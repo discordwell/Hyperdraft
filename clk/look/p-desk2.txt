@@ -1,0 +1,40 @@
+pressed c74 [{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875},{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875}] [["back under","Put Tungsten Carapace back under the deck"]] ["Put Tungsten Carapace back under the deck"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c59 [{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875},{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875}] [["back under","Put Buzzsaw Arm back under the deck"]] ["Put Buzzsaw Arm back under the deck"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c72 [{"x":445.2078094482422,"y":810.0625,"l":319.4234313964844,"w":251.56875610351562,"h":187.5,"t":716.3125},{"x":445.2078094482422,"y":810.0625,"l":319.4234313964844,"w":251.56875610351562,"h":187.5,"t":716.3125}] [["back under","Put Sacrificial Plating back under the deck"]] ["Put Sacrificial Plating back under the deck"] [object SVGAnimatedString] < clk-front < clk-sign clk-price < clk-item
+pressed c41 [{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875},{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Carbon-Steel Drudge for 2"]] ["Build Carbon-Steel Drudge for 2"] t-hand clk-hand < clk-bench < clk-bench-top < clk
+pressed c46 [{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875},{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Smelter Frame for 3"]] ["Build Smelter Frame for 3"] t-hand clk-hand < clk-bench < clk-bench-top < clk
+Send Carbon-Steel Drudge to attack {"from":{"x":1178.46875,"y":565.125,"l":1015.625,"w":325.6875,"h":318.4375,"t":405.90625},"to":[],"last":{"x":518.4,"y":560.4}} clk-half < clk < t-board < t-play < t-table
+pressed c80 [{"x":933.4577941894531,"y":846,"l":828.6375122070312,"w":209.64056396484375,"h":156.25,"t":767.875},{"x":933.4577941894531,"y":846,"l":828.6375122070312,"w":209.64056396484375,"h":156.25,"t":767.875}] [["set up","Set up Compounding Buttress for 3"]] ["Set up Compounding Buttress for 3"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+Send Carbon-Steel Drudge to attack {"from":{"x":1178.46875,"y":565.125,"l":1015.625,"w":325.6875,"h":318.4375,"t":405.90625},"to":[],"last":{"x":518.4,"y":560.4}} clk-cut clk-body < clk-half < clk < t-board < t-play
+Weld Apex Coilgun on Carbon-Steel Drudge for 5 {"from":{"x":249.90780639648438,"y":846,"l":145.08749389648438,"w":209.640625,"h":156.25,"t":767.875},"to":[{"x":1200.21875,"y":557.203125,"l":1033.328125,"w":333.78125,"h":326.34375,"t":394.03125}],"last":{"x":1200.21875,"y":557.203125,"l":1033.328125,"w":333.78125,"h":326.34375,"t":394.03125}} clk-cut clk-body < clk-cut clk-body < clk-half < clk < t-board
+Send Carbon-Steel Drudge to attack {"from":{"x":1200.21875,"y":557.203125,"l":1033.328125,"w":333.78125,"h":326.34375,"t":394.03125},"to":[],"last":{"x":518.4,"y":560.4}} clk-cut  < clk-part < clk-cut  < clk-part < clk-cut clk-body
+Send Carbon-Steel Drudge to attack {"from":{"x":1178.46875,"y":565.125,"l":1015.625,"w":325.6875,"h":318.4375,"t":405.90625},"to":[],"last":{"x":518.4,"y":560.4}} clk-cut  < clk-part < clk-cut  < clk-part < clk-cut clk-body
+Send Carbon-Steel Drudge to attack {"from":{"x":1200.21875,"y":557.203125,"l":1033.328125,"w":333.78125,"h":326.34375,"t":394.03125},"to":[],"last":{"x":518.4,"y":560.4}} clk-cut clk-body < clk-half < clk < t-board < t-play
+Send Carbon-Steel Drudge to attack {"from":{"x":1200.21875,"y":557.203125,"l":1033.328125,"w":333.78125,"h":326.34375,"t":394.03125},"to":[],"last":{"x":518.4,"y":560.4}} clk-cut clk-body < clk-cut clk-body < clk-half < clk < t-board
+{
+ "game": "clankers",
+ "size": "desk",
+ "moves": 37,
+ "over": {
+  "won": true,
+  "cause": "Carbon-Steel Drudge",
+  "turns": 14,
+  "broke": false
+ },
+ "pressed": 26,
+ "previews": 20,
+ "preview_ms": {
+  "median": 137,
+  "worst": 243
+ },
+ "wrong": {
+  "a press alone played c74": 1,
+  "a press alone played c59": 1,
+  "a press alone played c72": 1,
+  "a press alone played Carbon-Steel Drudge": 1,
+  "a press alone played Smelter Frame": 1,
+  "could not be made on the board: send (Send Carbon-Steel Drudge to attack)": 6,
+  "a press alone played Compounding Buttress": 1,
+  "could not be made on the board: weld (Weld Apex Coilgun on Carbon-Steel Drudge for 5)": 1
+ }
+}

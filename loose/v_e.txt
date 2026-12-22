@@ -1,0 +1,19 @@
+== e: decks:decks4.txt tt=8
+                   graves    redrite   wreckers    serpent
+corridor              69%        48%        52%        81%       63%
+blackfiles            59%        24%        64%        54%       50%
+nightshift            48%        34%        32%        68%       46%
+secondchance          54%        58%        45%        85%       60%
+                      58%        41%        48%        72%       55%  of 25600
+G burned out 17%  G locked up 38%  T stolen 38%  T time 7%  
+  G draw 11.79, G drop 4.31, G gain 3.52, T draw 2.62, T drop 2.07, T gain 6.72, arrest 0.24, back 1.16, break 3.90, break paid 9.28, burn 9.62, close 3.45, door cell 4.83, door office 0.00, half 20.68, heat 4.25, laid lie 6.16, laid true 5.40, leave 0.01, lie burn 3.42, lie heat 1.38, lock 2.28, met 8.32, moves 121.44, open lie 3.82, open office 0.04, open true 3.37, press paid 0.78, press shown 0.43, rescue 0.12, runs 8.39, runs office 0.06, slips 0.21, stays 0.13, steal cell 3.01, steal office 0.03, swap 0.10, take 2.46, way 0.86, wreck 1.12, 
+1.1 s, 0.04 ms a match
+                   graves    redrite   wreckers    serpent
+corridor              35%         5%        30%        20%       22%
+blackfiles           100%        30%        95%        90%       79%
+nightshift            40%        30%        55%        40%       41%
+secondchance          45%        20%        30%        70%       41%
+                      55%        21%        52%        55%       46%  of 320
+G burned out 32%  G locked up 14%  T stolen 52%  T time 2%  
+G draw 7.72, G drop 1.29, G gain 1.39, T draw 5.98, T drop 2.65, T gain 4.44, arrest 0.18, back 1.26, break 2.12, break paid 7.24, burn 17.57, close 1.77, door cell 2.51, door office 0.23, half 20.00, heat 10.35, laid lie 9.33, laid true 5.10, leave 0.53, lie burn 12.42, lie heat 4.71, lock 1.29, met 4.89, moves 106.31, open lie 7.97, open office 0.28, open true 4.33, press paid 0.16, press shown 0.19, rescue 0.73, runs 13.84, runs office 1.04, slips 0.17, stays 0.06, steal cell 4.08, steal office 0.15, swap 0.21, take 0.99, way 0.61, wreck 0.30, 
+11.2 s, 34.89 ms a match

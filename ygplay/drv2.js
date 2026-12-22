@@ -1,0 +1,1 @@
+const o=[]; await page.locator('text=Yes, give up').click(); await wait(1500); await shot('g07'); o.push((await page.innerText('body')).slice(-200)); await page.locator('text=Other decks').click(); await wait(1500); o.push(page.url()); await shot('g08'); return o.join('\n')

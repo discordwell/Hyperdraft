@@ -1,0 +1,8 @@
+corridor 0 vela ocean=2 clockwork=2 saint=3 rain=2 vending=2 zero=2 lastdoor=2 vault=1 hallway=2 team=2 choir=1 theater=1 budget=2 anchor=1 lockdown=1 coverstory=2 deepwell=1 drill=1
+blackfiles 0 vale mirror=2 moth=2 saint=2 knife=2 answerbox=2 folder=1 curfew=1 ghost=1 box=1 rook=2 lowalarm=2 siren=1 theater=2 archivist=2 theatre=1 broadcast=2 relocation=2 drill=1 coverstory=1
+nightshift 0 rem colony=4 vending=2 mold=2 knife=2 static_=1 moon=2 desk=2 lowalarm=2 lattice=2 labyrinth=1 intake=2 annex=1 directive=2 rotation=2 drill=2 coverstory=1
+secondchance 0 salt patient=3 heaven=2 clockwork=2 rain=1 vending=2 labyrinth=2 hallway=2 team=2 guillotine=1 choir=1 janitor=2 auditor=1 budget=1 rewrite=3 bonfire=1 coverstory=2 deepwell=2
+graves 1 graves sato=3 cross=2 noname=2 defector=1 halokey=2 van=2 briefcase=1 borrowedlock=1 press=3 sprint=3 sideways=2 embassy=2 blackout=2 stampede=2 coldtrail=2
+redrite 1 redline king=2 defector=1 noname=1 safehouse=1 redstring=2 chapel=2 borrowedlock=1 bell=4 injury=4 god=2 shepherd=2 sprint=3 oracle=1 blackout=2 press=2
+wreckers 1 kane venn=2 helix=3 cross=2 noname=1 motorcade=2 van=2 briefcase=1 fire=3 riot=3 picket=3 sprint=2 embassy=2 press=2 coldtrail=2
+serpent 1 ilya lucid=2 defector=3 sato=1 cross=1 redstring=2 halokey=1 briefcase=1 borrowedlock=1 photograph=3 oracle=3 sideways=3 coldtrail=2 sprint=3 press=2 embassy=2

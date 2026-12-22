@@ -1,0 +1,4 @@
+jj9 TREE=/tmp/mtg/snap/i python /tmp/mtgf/arena.py hard hard 14 300 golgari-simic
+jj0 TREE=/tmp/mtg/snap/i python /tmp/mtgf/arena.py hard hard 20 200
+jj1 TREE=/tmp/mtg/snap/i python /tmp/mtgf/arena.py hard hard 18 210
+jj2 TREE=/tmp/mtg/snap/i python /tmp/mtgf/arena.py hard hard 18 219

@@ -1,0 +1,20 @@
+{
+ "game": "clankers",
+ "size": "desk",
+ "moves": 44,
+ "over": {
+  "won": false,
+  "cause": "Subroutine Core",
+  "turns": 11,
+  "broke": false
+ },
+ "pressed": 68,
+ "previews": 35,
+ "preview_ms": {
+  "median": 122,
+  "worst": 265
+ },
+ "wrong": {
+  "could not be made on the board: back (Call Salvager-7 back)": 1
+ }
+}

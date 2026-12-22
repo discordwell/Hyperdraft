@@ -1,0 +1,159 @@
+# 08:44 ~/lab/ygo/v4 w3
+hard:tries=60 636 matches; turns 14.0, who begins wins 46% of 636 (+-4), ends {'life': 636}
+            warrior      goat   monarch      burn    dragon      all
+  warrior         -   46 (56)   30 (74)   36 (56)   57 (72)     42% of 258 (+-6)
+     goat   54 (56)         -   41 (54)   29 (72)   67 (54)     46% of 236 (+-6)
+  monarch   70 (74)   59 (54)         -   62 (72)   85 (54)     69% of 254 (+-6)
+     burn   64 (56)   71 (72)   38 (72)         -   62 (72)     59% of 272 (+-6)
+   dragon   43 (72)   33 (54)   15 (54)   38 (72)         -     33% of 252 (+-6)
+  warrior laid 2.06 bluff 0.29 asked 1.03 answered 0.78 could_guess 1.73 guess 1.16 right 0.76 bluff_seen 0.08 attack 6.17 decisions 25.68 ms/dec 26 slowest 0.32s
+     guesses 299 right 66% believed 63% {'attack': '220 right 69% believed 61%', 'summon': '7 right 100% believed 79%', 'neither': '72 right 51% believed 68%'} in battle 14%
+  burn laid 4.58 bluff 0.01 asked 4.76 answered 2.43 could_guess 1.01 guess 0.51 right 0.36 bluff_seen 0.04 attack 0.57 decisions 21.93 ms/dec 26 slowest 0.36s
+     guesses 140 right 71% believed 61% {'attack': '96 right 76% believed 58%', 'summon': '16 right 81% believed 77%', 'neither': '28 right 46% believed 60%'} in battle 5%
+  dragon laid 2.34 bluff 0.54 asked 1.37 answered 0.78 could_guess 1.39 guess 0.92 right 0.64 bluff_seen 0.02 attack 4.94 decisions 24.10 ms/dec 26 slowest 0.38s
+     guesses 232 right 70% believed 62% {'attack': '182 right 70% believed 60%', 'summon': '4 right 75% believed 67%', 'neither': '46 right 67% believed 71%'} in battle 11%
+  monarch laid 2.90 bluff 0.13 asked 2.56 answered 1.22 could_guess 1.61 guess 1.02 right 0.67 bluff_seen 0.05 attack 5.98 decisions 31.23 ms/dec 25 slowest 0.32s
+     guesses 259 right 66% believed 64% {'attack': '184 right 65% believed 61%', 'summon': '9 right 100% believed 81%', 'neither': '66 right 62% believed 69%'} in battle 17%
+  goat laid 4.60 bluff 0.21 asked 4.04 answered 1.89 could_guess 1.69 guess 1.14 right 0.75 bluff_seen 0.10 attack 5.37 decisions 38.04 ms/dec 27 slowest 0.38s
+     guesses 268 right 66% believed 65% {'attack': '189 right 65% believed 61%', 'summon': '9 right 100% believed 86%', 'neither': '70 right 66% believed 72%'} in battle 17%
+warrior (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Heavy Storm                                      81   68%   1.9    +8
+   Nobleman of Crossout                             79   78%   2.1    +7
+   The Warrior Returning Alive                      68   97%   0.9    +6
+   Pot of Greed                                     76  100%   0.2    +5
+   Don Zaloog                                      148   76%   1.6    +5
+   Exiled Force                                     79   87%   1.7    +4
+   Ring of Destruction                              85   98%   0.3    +3
+   My Body as a Shield                              73   77%   2.8    +3
+   Mystical Space Typhoon                           77   99%   0.6    +3
+   Reinforcement of the Army                       229   98%   0.2    +2
+   Smashing Ground                                 150   85%   2.7    +2
+   D.D. Warrior Lady                               145   76%   1.2    +1
+   Mystic Swordsman LV2                             79   62%   3.2    +0
+   Call of the Haunted                              72  100%   0.3    +0
+   Snatch Steal                                     70   81%   1.9    +0
+   Goblin Attack Force                             181   80%   1.7    -1
+   Marauding Captain                               241   92%   1.4    -1
+   Elemental HERO Wildheart                        176   84%   1.5    -2
+   Amazoness Swords Woman                           82   82%   1.5    -2
+   Axe of Despair                                   70   97%   0.5    -3
+   Mirror Force                                     70   96%   0.4    -3
+   Command Knight                                  163   74%   2.2    -3
+   Blade Knight                                    102   65%   3.6    -3
+   The A. Forces                                   144   97%   0.5    -4
+   Sakuretsu Armor                                 152   95%   0.3    -4
+   Mataza the Zapper                               101   61%   2.0    -4
+   Breaker the Magical Warrior                      78   96%   1.1    -5
+   Premature Burial                                 75   89%   1.6    -5
+goat (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                     97   99%   0.2   +13
+   Heavy Storm                                      97   61%   2.8   +10
+   Tribe-Infecting Virus                            98   86%   1.3   +10
+   Black Luster Soldier - Envoy of the Beginning    98   61%   3.4   +10
+   Sangan                                           89   67%   0.9    +9
+   Graceful Charity                                103  100%   0.2    +9
+   Ring of Destruction                              94   91%   0.3    +8
+   Premature Burial                                 97   76%   1.4    +8
+   Mirror Force                                     93   94%   0.2    +7
+   Metamorphosis                                   306   68%   2.5    +6
+   Snatch Steal                                     94   63%   2.2    +6
+   Torrential Tribute                               97   93%   0.6    +6
+   Nobleman of Crossout                            180   76%   3.3    +6
+   Dekoichi the Battlechanted Locomotive           206   84%   1.6    +6
+   Mystical Space Typhoon                          202   92%   0.6    +5
+   Airknight Parshath                               88   70%   3.4    +5
+   Solemn Judgment                                  87   79%   0.7    +5
+   Magician of Faith                               203   83%   1.7    +4
+   Sakuretsu Armor                                 198   93%   0.4    +4
+   Spirit Reaper                                   196   57%   2.2    +4
+   Breaker the Magical Warrior                     103   94%   1.0    +3
+   Call of the Haunted                              97   88%   0.3    +3
+   Scapegoat                                       281   66%   2.3    +3
+   Man-Eater Bug                                    98   72%   2.7    +2
+   Bottomless Trap Hole                             87   92%   0.7    +1
+   Tsukuyomi                                       106   59%   2.4    +1
+   Sinister Serpent                                103   78%   2.5    +1
+   Book of Moon                                    199   76%   1.7    -0
+   D.D. Warrior Lady                               113   80%   1.2    -1
+monarch (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Graceful Charity                                 94  100%   0.2   +10
+   Pot of Greed                                     79  100%   0.1    +9
+   Cyber Dragon                                    168   67%   3.2    +6
+   Caius the Shadow Monarch                        102   89%   2.8    +6
+   Treeborn Frog                                   186   84%   2.2    +4
+   Thestalos the Firestorm Monarch                 167   77%   3.0    +3
+   Monster Reborn                                   91   97%   1.2    +2
+   Heavy Storm                                      96   73%   2.8    +2
+   Torrential Tribute                               96   92%   1.0    +2
+   Sangan                                           84   77%   1.6    +2
+   Mobius the Frost Monarch                        166   77%   2.6    +1
+   Mystic Tomato                                   302   69%   3.2    +1
+   Gravekeeper's Spy                               250   88%   1.2    +0
+   Mystical Space Typhoon                           91   93%   0.6    -1
+   Gravekeeper's Guard                             189   79%   2.5    -1
+   Spirit Reaper                                    91   60%   2.3    -1
+   Compulsory Evacuation Device                    178   87%   1.3    -1
+   Raiza the Storm Monarch                         256   88%   2.5    -2
+   Dark Hole                                        76   59%   3.2    -2
+   Kuriboh                                          95   59%   2.2    -2
+   Soul Exchange                                   185   66%   3.3    -2
+   Enemy Controller                                180   82%   1.0    -3
+   Mirror Force                                     90   97%   0.3    -4
+   Call of the Haunted                              87   84%   0.9    -4
+   Ring of Destruction                              81   95%   0.3    -6
+   Book of Moon                                     84   77%   1.6    -8
+burn (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Level Limit - Area B                             62   98%   0.8   +16
+   Just Desserts                                    78   96%   0.9   +14
+   Ojama Trio                                       92   99%   0.3   +12
+   Messenger of Peace                               74   99%   0.7    +9
+   Secret Barrel                                    85   95%   0.7    +8
+   Gravity Bind                                    143   99%   0.3    +7
+   Lava Golem                                      157   84%   3.1    +5
+   Ring of Destruction                              68   97%   0.6    +4
+   Nightmare Wheel                                  84   98%   0.6    +4
+   Ceasefire                                        74   93%   1.8    +4
+   Pot of Greed                                     67  100%   0.2    +3
+   Dimension Wall                                  168   96%   1.2    +3
+   Chain Strike                                    145   93%   1.3    +2
+   Marshmallon                                     150   93%   1.6    +2
+   Stealth Bird                                    214   88%   1.6    +2
+   Des Koala                                       219   95%   0.7    +2
+   Giant Germ                                      201   94%   1.5    +1
+   Compulsory Evacuation Device                     76   88%   2.0    +1
+   Swords of Revealing Light                        73   96%   0.8    +1
+   Mirror Force                                     59   98%   0.3    +1
+   Magic Cylinder                                   70   99%   1.0    -0
+   Spirit Reaper                                    78   88%   2.0    -0
+   Torrential Tribute                               74   99%   1.0    -1
+   Wave-Motion Cannon                               82   98%   0.2    -1
+   Poison of the Old Man                           136   99%   1.3    -2
+   Cannon Soldier                                   90   77%   2.1    -4
+   Mystical Space Typhoon                           85   99%   0.8    -5
+   Solar Flare Dragon                               74   85%   1.5    -7
+dragon (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                     74  100%   0.3   +17
+   Graceful Charity                                 76  100%   0.3   +14
+   Mirror Force                                     69   91%   0.4   +10
+   Ring of Destruction                              84   99%   0.2    +8
+   Monster Reborn                                   76   95%   1.4    +7
+   Spear Dragon                                    172   83%   2.2    +6
+   Luster Dragon                                   234   93%   1.3    +4
+   Dragon's Mirror                                  80   66%   2.8    +4
+   Masked Dragon                                   252   88%   1.1    +3
+   Trade-In                                        179   88%   0.8    +3
+   Heavy Storm                                      94   83%   2.2    +2
+   Torrential Tribute                               75   96%   0.3    +1
+   Burst Breath                                     75   87%   0.6    +1
+   Black Dragon's Chick                            173   71%   3.4    +0
+   Twin-Headed Behemoth                            177   94%   1.0    +0
+   Red-Eyes Black Dragon                           157    3%   4.8    -0
+   Blue-Eyes White Dragon                          332    6%   6.4    -1
+   Premature Burial                                 80   95%   1.1    -2
+   Lightning Vortex                                 88   70%   3.1    -3
+   Stamping Destruction                            240   73%   2.5    -3
+   Kaibaman                                        168   67%   2.6    -3
+   Call of the Haunted                             176   94%   0.3    -3
+   The White Stone of Legend                       176   69%   1.6    -3
+   Snatch Steal                                     86   86%   2.2    -7
+# done 08:48

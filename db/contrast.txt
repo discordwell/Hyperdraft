@@ -1,0 +1,209 @@
+-- WU {2: '52+-8', 3: '59+-6', 4: '49+-8', 5: '36+-11', 9: '44+-10'}
+WU 5 lands v 2-4: 36 (+-11, 81/49 hands) against 54 (+-4, 748/436)  z=-3.1  ***
+WU 2 lands v 3-4: 52 (+-8, 191/115 hands) against 55 (+-5, 557/321)  z=-0.6
+WU six v seven: 44 (+-10, 213/105 hands) against 53 (+-4, 829/485)  z=-1.6
+WU no cheap creature v one+: 48 (+-6, 368/228 hands) against 57 (+-5, 461/257)  z=-2.3  ***
+WU two+ cheap creatures v 0-1: 60 (+-12, 93/59 hands) against 52 (+-4, 736/426)  z=1.4
+WU first creature turn<=2 v 3+: 59 (+-5, 578/332 hands) against 41 (+-6, 464/263)  z=4.7  ***
+WU over by turn 6 v 8+: 14 (+-7, 118/79 hands) against 60 (+-4, 748/481)  z=-11.1  ***
+WU first v second: 53 (+-6, 521/295 hands) against 48 (+-5, 521/295)  z=1.3
+-- WB {2: '59+-10', 3: '55+-8', 4: '48+-9', 5: '31+-11', 9: '41+-12'}
+WB 5 lands v 2-4: 31 (+-11, 90/40 hands) against 54 (+-5, 785/365)  z=-3.6  ***
+WB 2 lands v 3-4: 59 (+-10, 191/98 hands) against 52 (+-6, 594/267)  z=1.2
+WB six v seven: 41 (+-12, 129/75 hands) against 51 (+-5, 875/405)  z=-1.5
+WB no cheap creature v one+: 41 (+-10, 167/78 hands) against 54 (+-5, 708/327)  z=-2.3  ***
+WB two+ cheap creatures v 0-1: 52 (+-7, 349/171 hands) against 51 (+-6, 526/234)  z=0.1
+WB first creature turn<=2 v 3+: 54 (+-5, 810/387 hands) against 33 (+-8, 194/99)  z=4.5  ***
+WB over by turn 6 v 8+: 24 (+-10, 103/81 hands) against 54 (+-5, 722/374)  z=-5.3  ***
+WB first v second: 49 (+-6, 502/240 hands) against 51 (+-6, 502/240)  z=-0.6
+-- WR {2: '55+-9', 3: '59+-6', 4: '55+-8', 5: '40+-13', 9: '40+-10'}
+WR 5 lands v 2-4: 40 (+-13, 84/52 hands) against 57 (+-4, 757/441)  z=-2.3  ***
+WR 2 lands v 3-4: 55 (+-9, 196/108 hands) against 57 (+-5, 561/333)  z=-0.4
+WR six v seven: 40 (+-10, 195/99 hands) against 55 (+-4, 841/493)  z=-2.8  ***
+WR no cheap creature v one+: 53 (+-7, 255/151 hands) against 56 (+-5, 586/342)  z=-0.5
+WR two+ cheap creatures v 0-1: 58 (+-9, 203/121 hands) against 54 (+-5, 638/372)  z=0.7
+WR first creature turn<=2 v 3+: 56 (+-5, 628/386 hands) against 47 (+-6, 408/225)  z=2.4  ***
+WR over by turn 6 v 8+: 71 (+-7, 260/185 hands) against 39 (+-5, 531/357)  z=7.6  ***
+WR first v second: 53 (+-6, 518/296 hands) against 51 (+-6, 518/296)  z=0.4
+-- WG {2: '60+-10', 3: '58+-6', 4: '48+-8', 5: '38+-14', 9: '42+-9'}
+WG 5 lands v 2-4: 38 (+-14, 82/46 hands) against 56 (+-5, 747/442)  z=-2.5  ***
+WG 2 lands v 3-4: 60 (+-10, 193/113 hands) against 55 (+-5, 554/329)  z=0.9
+WG six v seven: 42 (+-9, 201/102 hands) against 54 (+-4, 829/488)  z=-2.4  ***
+WG no cheap creature v one+: 44 (+-9, 163/107 hands) against 56 (+-5, 666/381)  z=-2.4  ***
+WG two+ cheap creatures v 0-1: 65 (+-8, 263/151 hands) against 49 (+-5, 566/337)  z=3.6  ***
+WG first creature turn<=2 v 3+: 56 (+-4, 831/470 hands) against 35 (+-8, 199/124)  z=4.5  ***
+WG over by turn 6 v 8+: 60 (+-8, 275/194 hands) against 45 (+-5, 507/344)  z=3.2  ***
+WG first v second: 53 (+-6, 515/295 hands) against 51 (+-5, 515/295)  z=0.5
+-- UB {2: '55+-7', 3: '58+-6', 4: '50+-7', 5: '38+-12', 9: '31+-7'}
+UB 5 lands v 2-4: 38 (+-12, 64/64 hands) against 55 (+-4, 697/697)  z=-2.7  ***
+UB 2 lands v 3-4: 55 (+-7, 179/179 hands) against 54 (+-4, 518/518)  z=0.2
+UB six v seven: 31 (+-7, 173/173 hands) against 53 (+-4, 761/761)  z=-5.7  ***
+UB no cheap creature v one+: 42 (+-7, 176/176 hands) against 57 (+-4, 585/585)  z=-3.4  ***
+UB two+ cheap creatures v 0-1: 64 (+-6, 255/255 hands) against 48 (+-4, 506/506)  z=4.3  ***
+UB first creature turn<=2 v 3+: 54 (+-4, 712/712 hands) against 32 (+-6, 222/222)  z=6.3  ***
+UB over by turn 6 v 8+: 52 (+-8, 164/164 hands) against 49 (+-4, 554/554)  z=0.7
+UB first v second: 54 (+-5, 467/467 hands) against 44 (+-5, 467/467)  z=3.0  ***
+-- UR {2: '54+-7', 3: '59+-6', 4: '50+-7', 5: '41+-12', 9: '36+-7'}
+UR 5 lands v 2-4: 41 (+-12, 61/61 hands) against 55 (+-4, 714/714)  z=-2.1  ***
+UR 2 lands v 3-4: 54 (+-7, 214/214 hands) against 55 (+-4, 500/500)  z=-0.1
+UR six v seven: 36 (+-7, 157/157 hands) against 54 (+-4, 775/775)  z=-4.2  ***
+UR no cheap creature v one+: 53 (+-8, 135/135 hands) against 54 (+-4, 640/640)  z=-0.2
+UR two+ cheap creatures v 0-1: 53 (+-6, 312/312 hands) against 54 (+-5, 463/463)  z=-0.5
+UR first creature turn<=2 v 3+: 52 (+-4, 707/707 hands) against 45 (+-7, 225/225)  z=1.8
+UR over by turn 6 v 8+: 57 (+-8, 138/138 hands) against 46 (+-4, 600/600)  z=2.4  ***
+UR first v second: 55 (+-5, 466/466 hands) against 47 (+-5, 466/466)  z=2.4  ***
+-- UG {2: '47+-8', 3: '55+-6', 4: '47+-7', 5: '46+-14', 9: '41+-8'}
+UG 5 lands v 2-4: 46 (+-14, 50/50 hands) against 51 (+-4, 556/556)  z=-0.6
+UG 2 lands v 3-4: 47 (+-8, 144/144 hands) against 52 (+-5, 412/412)  z=-1.0
+UG six v seven: 41 (+-8, 162/162 hands) against 50 (+-4, 606/606)  z=-2.2  ***
+UG no cheap creature v one+: 45 (+-7, 207/207 hands) against 53 (+-5, 399/399)  z=-1.9
+UG two+ cheap creatures v 0-1: 52 (+-9, 114/114 hands) against 50 (+-4, 492/492)  z=0.3
+UG first creature turn<=2 v 3+: 53 (+-4, 509/509 hands) against 40 (+-6, 259/259)  z=3.4  ***
+UG over by turn 6 v 8+: 41 (+-7, 174/174 hands) against 53 (+-5, 408/408)  z=-2.6  ***
+UG first v second: 56 (+-5, 384/384 hands) against 41 (+-5, 384/384)  z=4.2  ***
+-- BR {2: '66+-10', 3: '56+-7', 4: '52+-9', 5: '39+-13', 9: '36+-9'}
+BR 5 lands v 2-4: 39 (+-13, 88/56 hands) against 57 (+-5, 731/425)  z=-2.7  ***
+BR 2 lands v 3-4: 66 (+-10, 198/114 hands) against 54 (+-5, 533/311)  z=2.0
+BR six v seven: 36 (+-9, 199/101 hands) against 55 (+-5, 819/481)  z=-3.7  ***
+BR no cheap creature v one+: 53 (+-9, 226/148 hands) against 56 (+-5, 593/333)  z=-0.6
+BR two+ cheap creatures v 0-1: 54 (+-9, 182/110 hands) against 56 (+-5, 637/371)  z=-0.3
+BR first creature turn<=2 v 3+: 57 (+-5, 676/383 hands) against 41 (+-7, 342/210)  z=3.7  ***
+BR over by turn 6 v 8+: 58 (+-8, 252/174 hands) against 50 (+-5, 525/357)  z=1.7
+BR first v second: 54 (+-6, 509/291 hands) against 49 (+-6, 509/291)  z=1.1
+-- BG {2: '39+-8', 3: '52+-6', 4: '48+-8', 5: '43+-14', 9: '41+-8'}
+BG 5 lands v 2-4: 43 (+-14, 72/40 hands) against 47 (+-4, 763/446)  z=-0.6
+BG 2 lands v 3-4: 39 (+-8, 223/127 hands) against 51 (+-5, 540/319)  z=-2.3  ***
+BG six v seven: 41 (+-8, 181/96 hands) against 47 (+-4, 835/486)  z=-1.4
+BG no cheap creature v one+: 49 (+-7, 282/162 hands) against 46 (+-5, 553/324)  z=0.6
+BG two+ cheap creatures v 0-1: 43 (+-8, 178/102 hands) against 48 (+-5, 657/384)  z=-1.0
+BG first creature turn<=2 v 3+: 49 (+-5, 619/357 hands) against 42 (+-5, 397/241)  z=2.0
+BG over by turn 6 v 8+: 30 (+-9, 151/108 hands) against 50 (+-4, 670/437)  z=-3.9  ***
+BG first v second: 47 (+-5, 508/291 hands) against 44 (+-5, 508/291)  z=0.9
+-- RG {2: '51+-10', 3: '57+-7', 4: '48+-9', 5: '43+-12', 9: '39+-9'}
+RG 5 lands v 2-4: 43 (+-12, 61/33 hands) against 53 (+-5, 739/427)  z=-1.6
+RG 2 lands v 3-4: 51 (+-10, 196/108 hands) against 54 (+-5, 543/319)  z=-0.5
+RG six v seven: 39 (+-9, 220/122 hands) against 52 (+-5, 800/460)  z=-2.7  ***
+RG no cheap creature v one+: 46 (+-6, 338/200 hands) against 57 (+-6, 462/260)  z=-2.6  ***
+RG two+ cheap creatures v 0-1: 60 (+-14, 111/63 hands) against 51 (+-5, 689/397)  z=1.2
+RG first creature turn<=2 v 3+: 56 (+-6, 541/301 hands) against 42 (+-5, 479/287)  z=3.6  ***
+RG over by turn 6 v 8+: 49 (+-8, 263/190 hands) against 50 (+-5, 505/345)  z=-0.1
+RG first v second: 52 (+-6, 510/291 hands) against 47 (+-6, 510/291)  z=1.1
+WU Soulherder by 4 v later: 63 (+-10, 108/69 hands) against 64 (+-6, 308/205)  z=-0.2
+      Soulherder cast at all 64+-5, deck 51
+WU Blade Splicer by 4 v later: 64 (+-7, 238/127 hands) against 60 (+-7, 227/158)  z=0.7
+      Blade Splicer cast at all 62+-5, deck 51
+WU Cloudblazer by 6 v later: 47 (+-11, 99/72 hands) against 59 (+-8, 169/131)  z=-1.6
+      Cloudblazer cast at all 54+-6, deck 51
+WU Wall of Omens by 3 v later: 64 (+-7, 223/130 hands) against 50 (+-8, 204/138)  z=2.5  ***
+      Wall of Omens cast at all 58+-5, deck 51
+WB Archangel of Thune by 6 v later: 62 (+-10, 185/103 hands) against 67 (+-9, 130/82)  z=-0.7
+      Archangel of Thune cast at all 64+-7, deck 50
+WB Doom Blade by 4 v later: 52 (+-12, 125/80 hands) against 53 (+-8, 197/120)  z=-0.1
+      Doom Blade cast at all 52+-7, deck 50
+WB Ajani's Pridemate by 3 v later: 74 (+-11, 116/50 hands) against 50 (+-8, 203/123)  z=3.5  ***
+      Ajani's Pridemate cast at all 59+-7, deck 50
+WB Vampire Nighthawk by 4 v later: 58 (+-11, 156/74 hands) against 65 (+-9, 170/94)  z=-1.1
+      Vampire Nighthawk cast at all 62+-7, deck 50
+WB Loxodon Warhammer by 5 v later: 47 (+-10, 130/67 hands) against 68 (+-8, 165/111)  z=-3.1  ***
+      Loxodon Warhammer cast at all 59+-7, deck 50
+WB Soul Warden by 2 v later: 54 (+-12, 138/77 hands) against 51 (+-9, 213/104)  z=0.4
+      Soul Warden cast at all 52+-7, deck 50
+WB Swords to Plowshares by 4 v later: 53 (+-11, 148/85 hands) against 43 (+-10, 170/98)  z=1.3
+      Swords to Plowshares cast at all 47+-7, deck 50
+WR Legion Warboss by 4 v later: 63 (+-9, 182/104 hands) against 48 (+-9, 130/88)  z=2.2  ***
+      Legion Warboss cast at all 56+-7, deck 52
+WR Siege-Gang Commander by 6 v later: 53 (+-10, 156/95 hands) against 49 (+-14, 51/37)  z=0.5
+      Siege-Gang Commander cast at all 52+-8, deck 52
+WR Goblin Bushwhacker by 2 v later: 35 (+-15, 31/24 hands) against 51 (+-7, 261/155)  z=-1.9
+      Goblin Bushwhacker cast at all 50+-7, deck 52
+WR Banisher Priest by 4 v later: 53 (+-12, 117/80 hands) against 55 (+-9, 156/97)  z=-0.3
+      Banisher Priest cast at all 54+-7, deck 52
+WR Adanto Vanguard by 3 v later: 63 (+-10, 123/69 hands) against 41 (+-10, 143/107)  z=2.9  ***
+      Adanto Vanguard cast at all 51+-8, deck 52
+WR Kari Zev, Skyship Raider by 3 v later: 64 (+-9, 201/110 hands) against 42 (+-9, 136/86)  z=3.5  ***
+      Kari Zev, Skyship Raider cast at all 55+-7, deck 52
+WG Healer's Hawk by 2 v later: 67 (+-9, 196/114 hands) against 54 (+-11, 134/85)  z=1.8
+      Healer's Hawk cast at all 62+-7, deck 52
+WG Luminarch Aspirant by 3 v later: 68 (+-8, 214/118 hands) against 47 (+-10, 135/92)  z=3.3  ***
+      Luminarch Aspirant cast at all 60+-6, deck 52
+WG Travel Preparations by 3 v later: 46 (+-17, 48/35 hands) against 55 (+-8, 221/147)  z=-0.9
+      Travel Preparations cast at all 53+-7, deck 52
+WG Overrun by 7 v later: 81 (+-9, 98/67 hands) against 66 (+-15, 50/41)  z=1.7
+      Overrun cast at all 76+-9, deck 52
+UB Mulldrifter by 6 v later: 56 (+-7, 203/203 hands) against 53 (+-11, 78/78)  z=0.5
+      Mulldrifter cast at all 55+-6, deck 49
+UB Man-o'-War by 4 v later: 45 (+-8, 158/158 hands) against 54 (+-7, 198/198)  z=-1.6
+      Man-o'-War cast at all 50+-5, deck 49
+UB Doom Blade by 4 v later: 43 (+-8, 141/141 hands) against 61 (+-7, 189/189)  z=-3.3  ***
+      Doom Blade cast at all 54+-5, deck 49
+UB Pteramander by 2 v later: 55 (+-8, 136/136 hands) against 49 (+-7, 210/210)  z=1.2
+      Pteramander cast at all 51+-5, deck 49
+UB Changeling Outcast by 2 v later: 55 (+-8, 162/162 hands) against 57 (+-7, 192/192)  z=-0.3
+      Changeling Outcast cast at all 56+-5, deck 49
+UB Slither Blade by 2 v later: 64 (+-7, 171/171 hands) against 55 (+-7, 198/198)  z=1.8
+      Slither Blade cast at all 59+-5, deck 49
+UB Baleful Strix by 3 v later: 58 (+-7, 170/170 hands) against 51 (+-8, 167/167)  z=1.2
+      Baleful Strix cast at all 54+-5, deck 49
+UR Glorybringer by 6 v later: 60 (+-7, 215/215 hands) against 58 (+-9, 114/114)  z=0.3
+      Glorybringer cast at all 59+-5, deck 51
+UR Flametongue Kavu by 5 v later: 61 (+-7, 168/168 hands) against 48 (+-9, 130/130)  z=2.1  ***
+      Flametongue Kavu cast at all 55+-6, deck 51
+UR Monastery Swiftspear by 2 v later: 55 (+-8, 155/155 hands) against 46 (+-7, 190/190)  z=1.7
+      Monastery Swiftspear cast at all 50+-5, deck 51
+UR Man-o'-War by 4 v later: 53 (+-9, 119/119 hands) against 52 (+-7, 216/216)  z=0.1
+      Man-o'-War cast at all 53+-5, deck 51
+UR Balmor, Battlemage Captain by 4 v later: 59 (+-8, 144/144 hands) against 52 (+-7, 191/191)  z=1.3
+      Balmor, Battlemage Captain cast at all 55+-5, deck 51
+UR Pteramander by 2 v later: 59 (+-8, 146/146 hands) against 52 (+-7, 209/209)  z=1.4
+      Pteramander cast at all 55+-5, deck 51
+UR Kiln Fiend by 3 v later: 47 (+-8, 147/147 hands) against 43 (+-8, 162/162)  z=0.8
+      Kiln Fiend cast at all 45+-6, deck 51
+UG Cloudfin Raptor by 2 v later: 51 (+-8, 148/148 hands) against 51 (+-9, 114/114)  z=0.1
+      Cloudfin Raptor cast at all 51+-6, deck 48
+UG Experiment One by 2 v later: 56 (+-8, 136/136 hands) against 44 (+-9, 107/107)  z=1.9
+      Experiment One cast at all 51+-6, deck 48
+UG Zegana, Utopian Speaker by 5 v later: 56 (+-10, 100/100 hands) against 55 (+-9, 110/110)  z=0.1
+      Zegana, Utopian Speaker cast at all 56+-7, deck 48
+UG Verdurous Gearhulk by 6 v later: 69 (+-7, 178/178 hands) against 55 (+-14, 51/51)  z=1.8
+      Verdurous Gearhulk cast at all 66+-6, deck 48
+UG Crocanura by 4 v later: too few
+UG Shambleshark by 4 v later: 55 (+-9, 127/127 hands) against 48 (+-11, 77/77)  z=1.0
+      Shambleshark cast at all 52+-7, deck 48
+BR Falkenrath Aristocrat by 5 v later: 70 (+-9, 149/95 hands) against 57 (+-9, 175/124)  z=2.1  ***
+      Falkenrath Aristocrat cast at all 63+-7, deck 52
+BR Zealous Conscripts by 6 v later: 60 (+-9, 172/101 hands) against 76 (+-8, 117/95)  z=-2.5  ***
+      Zealous Conscripts cast at all 67+-7, deck 52
+BR Mogg Fanatic by 2 v later: 49 (+-10, 174/104 hands) against 52 (+-7, 206/144)  z=-0.5
+      Mogg Fanatic cast at all 51+-6, deck 52
+BR Lightning Bolt by 4 v later: 52 (+-8, 235/137 hands) against 67 (+-8, 165/111)  z=-2.5  ***
+      Lightning Bolt cast at all 58+-6, deck 52
+BR Flametongue Kavu by 5 v later: 57 (+-8, 214/132 hands) against 67 (+-8, 138/99)  z=-1.6
+      Flametongue Kavu cast at all 61+-6, deck 52
+BR Mayhem Devil by 4 v later: 56 (+-11, 148/91 hands) against 50 (+-9, 141/105)  z=0.9
+      Mayhem Devil cast at all 53+-7, deck 52
+BR Carrion Feeder by 2 v later: 57 (+-10, 159/90 hands) against 55 (+-8, 205/130)  z=0.4
+      Carrion Feeder cast at all 56+-6, deck 52
+BG Lotleth Troll by 4 v later: 51 (+-9, 148/86 hands) against 52 (+-9, 128/96)  z=-0.0
+      Lotleth Troll cast at all 51+-6, deck 46
+BG Grave Titan by 7 v later: 60 (+-8, 156/97 hands) against 62 (+-12, 66/57)  z=-0.3
+      Grave Titan cast at all 61+-6, deck 46
+BG Thragtusk by 6 v later: 56 (+-9, 149/97 hands) against 50 (+-10, 100/80)  z=0.9
+      Thragtusk cast at all 54+-7, deck 46
+BG Stitcher's Supplier by 2 v later: 44 (+-10, 139/87 hands) against 42 (+-9, 130/97)  z=0.2
+      Stitcher's Supplier cast at all 43+-7, deck 46
+BG Vicious Offering by 4 v later: 40 (+-8, 189/122 hands) against 47 (+-7, 187/132)  z=-1.4
+      Vicious Offering cast at all 43+-6, deck 46
+RG Bloodbraid Elf by 5 v later: 67 (+-8, 201/115 hands) against 62 (+-12, 79/61)  z=0.6
+      Bloodbraid Elf cast at all 65+-7, deck 50
+RG Rancor by 4 v later: 62 (+-10, 126/84 hands) against 54 (+-8, 194/120)  z=1.2
+      Rancor cast at all 57+-6, deck 50
+RG Experiment One by 2 v later: 51 (+-11, 158/89 hands) against 38 (+-10, 142/93)  z=1.7
+      Experiment One cast at all 45+-8, deck 50
+RG Strangleroot Geist by 3 v later: 60 (+-10, 171/107 hands) against 59 (+-9, 135/76)  z=0.2
+      Strangleroot Geist cast at all 59+-7, deck 50
+RG Bloodrage Brawler by 3 v later: 60 (+-9, 204/110 hands) against 40 (+-11, 96/69)  z=2.8  ***
+      Bloodrage Brawler cast at all 54+-7, deck 50
+RG Thragtusk by 6 v later: 39 (+-9, 142/82 hands) against 52 (+-13, 65/54)  z=-1.6
+      Thragtusk cast at all 43+-8, deck 50
+RG Charging Monstrosaur by 6 v later: 57 (+-9, 152/94 hands) against 56 (+-11, 87/64)  z=0.1
+      Charging Monstrosaur cast at all 57+-7, deck 50

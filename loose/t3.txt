@@ -1,0 +1,9 @@
+                   graves    redrite   wreckers    serpent
+corridor              67%        57%        63%        67%       63%
+blackfiles            57%        57%        57%        43%       53%
+nightshift            43%        70%        67%        53%       58%
+secondchance          37%        80%        47%        57%       55%
+                      51%        66%        58%        55%       58%  of 480
+G burned out 13%  G locked up 45%  T stolen 42%  T time 1%  
+G draw 3.90, G drop 0.51, G gain 1.33, T draw 2.21, T drop 1.40, T gain 3.94, arrest 0.09, back 1.27, bailed 1.02, break 3.62, break paid 8.50, burn 9.91, close 2.81, door cell 4.19, door office 0.07, gazed 0.05, half 16.46, heat 8.06, laid lie 5.02, laid true 5.53, leave 1.02, lie burn 4.06, lie heat 4.44, lock 2.38, look 2.56, met 8.00, moves 95.65, open lie 3.94, open office 0.55, open true 3.62, press paid 0.30, press shown 0.39, rescue 0.40, runs 9.39, runs office 1.22, slips 0.28, stays 0.05, steal cell 3.28, steal office 0.30, swap 0.72, take 2.20, way 1.02, wreck 0.72, 
+136.4 s, 852.51 ms a match

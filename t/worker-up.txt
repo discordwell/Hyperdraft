@@ -1,0 +1,12 @@
+w1: python ok
+w1: [PyPy 7.3.17 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]
+w1: w1 has the pictures
+w2: python ok
+w2: [PyPy 7.3.17 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]
+w2: w2 has the pictures
+w3: python ok
+w3: [PyPy 7.3.17 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]
+w3: w3 has the pictures
+w4: python ok
+w4: [PyPy 7.3.17 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]
+w4: w4 has the pictures

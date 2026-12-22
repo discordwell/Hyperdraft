@@ -1,0 +1,2 @@
+cd ~/wt/hearthstone; $LEAD/bin/far -s /tmp/hs bash -c '(cd frontend && npx vite build 2>&1 | tail -1); for a in "desk x-d8 8 4 4 3" "desk x-d10 10 7 7 1" "phone x-p5 5 3 3 3" "phone x-p6 6 5 5 3" "phone x-p8 8 6 6 3" "phone x-p10 10 7 7 1"; do node /tmp/hs/full.mjs 8211 $a; done; node /tmp/hs/hover.mjs 8211 hv | grep -v "^Turn\|^You\|^Pal"' 2>&1 | tail -30
+. ~/venv/bin/activate; cd shots; python3 /tmp/hs/sheet.py /tmp/hs/s1.png 1 1 x-d8.png x-d10.png; python3 /tmp/hs/sheet.py /tmp/hs/s2.png 4 1 x-p5.png x-p6.png x-p8.png x-p10.png

@@ -1,0 +1,27 @@
+Ready {"from":null,"to":[],"last":{"x":100,"y":368.125,"l":14,"w":172,"h":240.25,"t":248}} pk-strike-name < pk-strike < pk-strikes < t-painting  < pk-scan 
+Retreat Duskull (Active), send in Charmander (Bench 1) for Fire Energy {"from":{"x":100,"y":368.125,"l":14,"w":172,"h":240.25,"t":248},"to":[{"x":43,"y":570.28125,"l":7,"w":72,"h":100.5625,"t":520}],"last":{"x":43,"y":570.28125,"l":7,"w":72,"h":100.5625,"t":520}} t-inspect-words < t-inspect < t-shade t-inspect-shade < t-painting  < pk-scan 
+Combustion: 20 damage to Dragapult ex (110 → 90) {"from":{"x":100,"y":368.125,"l":14,"w":172,"h":240.25,"t":248},"to":[{"x":290,"y":368.125,"l":204,"w":172,"h":240.25,"t":248}],"last":{"x":290,"y":368.125,"l":204,"w":172,"h":240.25,"t":248}} t-inspect-line < t-inspect-words < t-inspect < t-shade t-inspect-shade < pk-strike-name
+{
+ "game": "pokemon",
+ "size": "phone",
+ "moves": 45,
+ "over": {
+  "won": false,
+  "cause": "prizes",
+  "turns": 12,
+  "broke": false
+ },
+ "pressed": 126,
+ "previews": 79,
+ "preview_ms": {
+  "median": 82,
+  "worst": 130
+ },
+ "wrong": {
+  "only in the frame's panel: stop": 1,
+  "could not be made on the board: stop (Ready)": 1,
+  "off the side: Arven×2": 1,
+  "could not be made on the board: retreat (Retreat Duskull (Active), send in Charmander (Bench 1) for Fire Energy)": 1,
+  "could not be made on the board: attack (Combustion: 20 damage to Dragapult ex (110 → 90))": 1
+ }
+}

@@ -1,0 +1,172 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Burnout Bashtronaut, Hired Claw, Mountain, Mountain, Nova Hellkite, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => The End  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Burnout Bashtronaut, Hired Claw, Mountain, Mountain, Nova Hellkite, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Bitter Triumph, Requiting Hex, Qarsi Revenant, Overgrown Tomb, Wastewood Verge
+  A MAIN      main     => Play Mountain  (0.02s)
+  A MAIN      main     => Cast Hired Claw  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Hired Claw 1/2] [] hand: Sear, Burnout Bashtronaut, Mountain, Nova Hellkite, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Bitter Triumph, Requiting Hex, Qarsi Revenant, Overgrown Tomb, Wastewood Verge, Demon Wall
+  B MAIN      main     => Play Overgrown Tomb  (0.02s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.01s)
+  B MAIN      main     => Cast Requiting Hex → Hired Claw  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Sear, Burnout Bashtronaut, Mountain, Nova Hellkite, Mountain, Shock
+   B: 18 life, 1 lands (0 up), [] [] hand: Badgermole Cub, Bitter Triumph, Qarsi Revenant, Wastewood Verge, Demon Wall
+  A MAIN      main     => Play Mountain  (0.04s)
+  A MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [Burnout Bashtronaut 1/1] [] hand: Sear, Nova Hellkite, Mountain, Shock
+   B: 18 life, 1 lands (1 up), [] [] hand: Badgermole Cub, Bitter Triumph, Qarsi Revenant, Wastewood Verge, Demon Wall
+  B MAIN      main     => Play Blooming Marsh  (0.08s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Blooming Marsh  (0.01s)
+  A END_STEP  respond  => Cast Shock → Badgermole Cub  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1] [] hand: Sear, Nova Hellkite, Mountain
+   B: 18 life, 1 lands (0 up), [Blooming Marsh 1/1t] [] hand: Bitter Triumph, Qarsi Revenant, Wastewood Verge, Demon Wall
+  A MAIN      main     => Play Mountain  (0.07s)
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Blooming Marsh  (0.00s)
+  A DECLARE_A attack   => Burnout Bashtronaut → P2, Nova Hellkite → P2  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [Burnout Bashtronaut 1/1t] [] hand: Sear, Shock
+   B: 13 life, 2 lands (2 up), [] [] hand: Bitter Triumph, Qarsi Revenant, Wastewood Verge, Demon Wall
+  B MAIN      main     => Play Wastewood Verge  (0.09s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Burnout Bashtronaut 1/1] [] hand: Sear, Shock
+   B: 13 life, 3 lands (0 up), [Qarsi Revenant 3/3] [] hand: Bitter Triumph, Demon Wall, Swamp
+  A MAIN      main     => Cast Lightning Strike → Qarsi Revenant  (0.09s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Burnout Bashtronaut → P2  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 8 (B)
+   A: 20 life, 3 lands (1 up), [Burnout Bashtronaut 1/1t] [] hand: Sear, Shock
+   B: 12 life, 3 lands (3 up), [] [] hand: Bitter Triumph, Demon Wall, Swamp
+  B MAIN      main     => Play Swamp  (0.10s)
+  B MAIN      main     => Cast Demon Wall  (0.00s)
+  B MAIN      main     => Cast Requiting Hex (blight 1) → Burnout Bashtronaut  (0.00s)
+  A END_STEP  respond  => Cast Shock → Demon Wall  (0.02s)
+--- turn 9 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Sear, Burst Lightning
+   B: 14 life, 4 lands (1 up), [] [] hand: Bitter Triumph
+  A MAIN      main     => Pass  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 3 lands (3 up), [] [] hand: Sear, Burst Lightning
+   B: 14 life, 4 lands (4 up), [] [] hand: Bitter Triumph
+  B MAIN      main     => Play Wastewood Verge  (0.01s)
+--- turn 11 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Sear, Burst Lightning
+   B: 14 life, 5 lands (5 up), [] [] hand: Bitter Triumph
+  A MAIN      main     => Cast Hexing Squelcher  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 12 (B)
+   A: 20 life, 3 lands (1 up), [Hexing Squelcher 2/2] [] hand: Sear, Burst Lightning
+   B: 14 life, 5 lands (5 up), [] [] hand: Bitter Triumph
+  B MAIN      main     => Pass  (0.09s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 13 (A)
+   A: 20 life, 3 lands (3 up), [Hexing Squelcher 2/2] [] hand: Sear, Burst Lightning
+   B: 14 life, 5 lands (5 up), [] [] hand: Bitter Triumph, Shoot the Sheriff
+  A MAIN      main     => Pass  (0.08s)
+  A DECLARE_A attack   => Hexing Squelcher → P2  (0.00s)
+  B DECLARE_A respond  => Cast Shoot the Sheriff → Hexing Squelcher  (0.05s)
+  B DECLARE_A choice   <Shoot the Sheriff> counter_unless_paid: Pay 2 life, or Shoot the Sheriff is countered? => Pay 2 life  (0.01s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 14 (B)
+   A: 20 life, 3 lands (3 up), [] [] hand: Sear, Burst Lightning, Shock
+   B: 12 life, 5 lands (5 up), [] [] hand: Bitter Triumph
+--- turn 15 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Sear, Burst Lightning, Shock
+   B: 12 life, 5 lands (5 up), [] [] hand: Bitter Triumph, Shoot the Sheriff
+  A MAIN      main     => Play Mountain  (0.07s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.06s)
+--- turn 16 (B)
+   A: 20 life, 4 lands (4 up), [] [] hand: Sear, Burst Lightning, Shock
+   B: 12 life, 5 lands (5 up), [] [] hand: Bitter Triumph, Shoot the Sheriff
+  B MAIN      main     => Cast Badgermole Cub  (0.08s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Blooming Marsh  (0.25s)
+  B MAIN      main     => Activate Qarsi Revenant: Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on ta  (0.00s)
+  A END_STEP  respond  => Cast Shock → Badgermole Cub  (0.05s)
+--- turn 17 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Sear, Burst Lightning
+   B: 12 life, 4 lands (1 up), [Blooming Marsh 1/1t] [] hand: Bitter Triumph, Shoot the Sheriff
+  A MAIN      main     => Play Mountain  (0.05s)
+  A MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 18 (B)
+   A: 20 life, 5 lands (0 up), [Nova Hellkite 4/5t] [] hand: Sear, Burst Lightning
+   B: 8 life, 4 lands (4 up), [Blooming Marsh 1/1] [] hand: Bitter Triumph, Shoot the Sheriff
+  B MAIN      main     => Cast Shoot the Sheriff → Nova Hellkite  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Blooming Marsh → P1  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 19 (A)
+   A: 19 life, 5 lands (5 up), [] [] hand: Sear, Burst Lightning
+   B: 8 life, 4 lands (2 up), [Blooming Marsh 1/1t] [] hand: Bitter Triumph, Ouroboroid
+  A MAIN      main     => Cast Burst Lightning (kicker {4}) → P2  (0.11s)
+--- turn 20 (B)
+   A: 19 life, 5 lands (0 up), [] [] hand: Sear, Hexing Squelcher
+   B: 4 life, 4 lands (4 up), [Blooming Marsh 1/1] [] hand: Bitter Triumph, Ouroboroid
+  B MAIN      main     => Play Wastewood Verge  (0.04s)
+  B MAIN      main     => Cast Ouroboroid  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 21 (A)
+   A: 19 life, 5 lands (5 up), [] [] hand: Sear, Hexing Squelcher
+   B: 4 life, 5 lands (2 up), [Blooming Marsh 2/2t; Ouroboroid 2/4] [] hand: Bitter Triumph
+  A MAIN      main     => Play Soulstone Sanctuary  (0.06s)
+  A MAIN      main     => Cast Sear → Ouroboroid  (0.00s)
+  A MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+--- turn 22 (B)
+   A: 19 life, 5 lands (0 up), [Soulstone Sanctuary 3/3t] [] hand: Hexing Squelcher
+   B: 4 life, 5 lands (5 up), [Blooming Marsh 2/2] [] hand: Bitter Triumph
+  B MAIN      main     => Cast Analyze the Pollen (collect evidence 8)  (0.14s)
+  B MAIN      choice   collect_evidence: Analyze the Pollen: collect evidence 8 (exile grav => Requiting Hex (1), Badgermole Cub (2), Requiting Hex (1), Demon Wall (2), Shoot the Sheriff (2), Badgermole Cub (2), Shoot the Sheriff (2), Ouroboroid  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Ouroboroid  (0.33s)
+  B MAIN      main     => Cast Ouroboroid  (0.04s)
+--- turn 23 (A)
+   A: 19 life, 5 lands (5 up), [Soulstone Sanctuary 3/3] [] hand: Hexing Squelcher, Mountain
+   B: 4 life, 5 lands (1 up), [Blooming Marsh 3/3t; Ouroboroid 2/4] [] hand: Bitter Triumph
+  A MAIN      main     => Play Mountain  (0.02s)
+  A MAIN      main     => Cast Hexing Squelcher  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 24 (B)
+   A: 19 life, 6 lands (4 up), [Soulstone Sanctuary 3/3; Hexing Squelcher 2/2] [] hand: 
+   B: 4 life, 5 lands (5 up), [Blooming Marsh 3/3; Ouroboroid 2/4] [] hand: Bitter Triumph
+  B MAIN      main     => Play Soulstone Sanctuary  (0.07s)
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Ouroboroid → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 25 (A)
+   A: 15 life, 6 lands (6 up), [Soulstone Sanctuary 3/3; Hexing Squelcher 2/2] [] hand: 
+   B: 4 life, 5 lands (2 up), [Blooming Marsh 5/5t; Ouroboroid 4/6t; Soulstone Sanctuary 5/5] [] hand: Bitter Triumph
+  A MAIN      main     => Pass  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 26 (B)
+   A: 15 life, 6 lands (6 up), [Soulstone Sanctuary 3/3; Hexing Squelcher 2/2] [] hand: Mountain
+   B: 4 life, 5 lands (5 up), [Blooming Marsh 5/5; Ouroboroid 4/6; Soulstone Sanctuary 5/5] [] hand: Bitter Triumph
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Hexing Squelcher  (0.15s)
+  B MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.04s)
+  B MAIN      choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Badgermole Cub  (0.00s)
+  B MAIN      choice   <Bitter Triumph> counter_unless_paid: Pay 2 life, or Bitter Triumph is countered? => Pay 2 life  (0.01s)
+  B DECLARE_A attack   => Blooming Marsh → P1, Ouroboroid → P1, Soulstone Sanctuary → P1  (0.00s)
+  A DECLARE_B block    => Soulstone Sanctuary blocks Soulstone Sanctuary  (0.00s)
+END 651 mono_red_netdeck golgari_midrange hard hard winner B life turn 26 decisions 262
+A turn cpu median 0.06 max 0.13; one decision median 0.001 max 0.11
+B turn cpu median 0.09 max 0.18; one decision median 0.001 max 0.33

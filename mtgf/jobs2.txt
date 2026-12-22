@@ -1,0 +1,9 @@
+reg0 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard regular 20 0
+reg1 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard regular 20 9
+reg2 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard regular 20 18
+hh0 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard hard 20 0
+hh5 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard hard 20 5
+hh10 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard hard 20 10
+hh15 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard hard 20 15
+hh20 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard hard 20 20
+hh25 TREE=/tmp/mtg/snap/f python /tmp/mtgf/arena.py hard hard 20 25

@@ -1,0 +1,26 @@
+scp: hard against regular. 13 matches in 179 s on 2 cores
+
+  hard beats regular 83 in 100, give or take 25  (6 deals, each played from both seats)
+
+  hard wins with
+    secondchance                     100 in 100, give or take 43  (1)
+    serpent                          100 in 100, give or take 33  (3)
+    graves                           100 in 100, give or take 43  (1)
+    redrite                          100 in 100, give or take 43  (1)
+    wreckers                         100 in 100, give or take 43  (1)
+    corridor                         67 in 100, give or take 37  (3)
+    blackfiles                       67 in 100, give or take 37  (3)
+
+  who begins wins 38 in 100, give or take 23
+  turns: 9 / 17 / 19 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: stolen 8, locked up 5
+
+  cards never played
+    secondchance (2 matches): Rain Inside the Elevator, The Cover Story, The Recursive Hallway, Unlicensed Heaven
+    graves (3 matches): The Defector in Blue
+    redrite (2 matches): Agent No-Name, The Last Shepherd, The Red-String Office, The Twelve-Minute God
+    wreckers (2 matches): The Anomalous Embassy, The Broken Auction, The Burning Elevator, The Press Conference, The Quiet Motorcade
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 205 / 485 / 819    a whole turn 819 / 1820 / 2640
+    regular                          a move 7 / 25 / 84    a whole turn 31 / 133 / 208

@@ -1,0 +1,224 @@
+## Aang's Iceberg {2}{W} None/None ['azorius_si'] 
+    Flash | When this enchantment enters, exile up to one other target nonland permanent until this enchantment leaves the battlefield. | Waterbend {3}: Sacrifice this enchantment. If you do, scry 2. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+## Day of Judgment {2}{W}{W} None/None ['azorius_si', 'jeskai_con'] 
+    Destroy all creatures.
+## Demolition Field  None/None ['azorius_si'] 
+    {T}: Add {C}. | {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle.
+## Floodfarm Verge  None/None ['azorius_si', 'jeskai_con'] 
+    {T}: Add {W}. | {T}: Add {U}. Activate only if you control a Plains or an Island.
+## Get Lost {1}{W} None/None ['azorius_si', 'jeskai_con'] 
+    Destroy target creature, enchantment, or planeswalker. Its controller creates two Map tokens. (They're artifacts with "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.")
+## Hallowed Fountain  None/None ['azorius_si', 'jeskai_con'] 
+    ({T}: Add {W} or {U}.) | As this land enters, you may pay 2 life. If you don't, it enters tapped.
+## Island  None/None ['azorius_si', 'sc32_2026_'] 
+    ({T}: Add {U}.)
+## Marang River Regent {4}{U}{U} 6/7 ['azorius_si', 'simic_ouro'] ['TEXT']
+    Flying | When this creature enters, return up to two other target nonland permanents to their owners' hands. | // Adventure — Coil and Catch {3}{U} (Instant) | Draw three cards, then discard a card. (Then shuffle this card into its owner's library.)
+  SF: Flying | When this creature enters, return up to two other target nonland permanents to their owners' hands. | Draw three cards, then discard a card. (Then shuffle this card into its owner's library.)
+## Meticulous Archive  None/None ['azorius_si', 'jeskai_con'] 
+    ({T}: Add {W} or {U}.) | This land enters tapped. | When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+## No More Lies {W}{U} None/None ['azorius_si', 'jeskai_con'] 
+    Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+## Plains  None/None ['azorius_si', 'jeskai_con'] 
+    ({T}: Add {W}.)
+## Quantum Riddler {3}{U}{U} 4/6 ['azorius_si', 'sc64_2026_', 'simic_ouro'] 
+    Flying | When this creature enters, draw a card. | As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead. | Warp {1}{U}
+## Restless Anchorage  None/None ['azorius_si'] 
+    This land enters tapped. | {T}: Add {W} or {U}. | {1}{W}{U}: Until end of turn, this land becomes a 2/3 white and blue Bird creature with flying. It's still a land. | Whenever this land attacks, create a Map token.
+## Seam Rip {W} None/None ['azorius_si'] 
+    When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.
+## Soul-Guide Lantern {1} None/None ['azorius_si'] 
+    When this artifact enters, exile target card from a graveyard. | {T}, Sacrifice this artifact: Exile each opponent's graveyard. | {1}, {T}, Sacrifice this artifact: Draw a card.
+## Three Steps Ahead {U} None/None ['azorius_si', 'sc32_2026_'] 
+    Spree (Choose one or more additional costs.) | + {1}{U} — Counter target spell. | + {3} — Create a token that's a copy of target artifact or creature you control. | + {2} — Draw two cards, then discard a card.
+## Ugin, Eye of the Storms {7} None/None ['azorius_si'] ['TEXT']
+    [Loyalty: 7] When you cast this spell, exile up to one target permanent that's one or more colors. | Whenever you cast a colorless spell, exile up to one target permanent that's one or more colors. | +2: You gain 3 life and draw a card. | 0: Add {C}{C}{C}. | −11: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.
+  SF: When you cast this spell, exile up to one target permanent that's one or more colors. | Whenever you cast a colorless spell, exile up to one target permanent that's one or more colors. | +2: You gain 3 life and draw a card. | 0: Add {C}{C}{C}. | −11: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.
+## Burnout Bashtronaut {R} 1/1 ['mono_red_n'] 
+    Menace | Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.) | {2}: This creature gets +1/+0 until end of turn. | Max speed — This creature has double strike.
+## Burst Lightning {R} None/None ['mono_red_n'] 
+    Kicker {4} (You may pay an additional {4} as you cast this spell.) | Burst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.
+## Hexing Squelcher {1}{R} 2/2 ['mono_red_n'] 
+    This spell can't be countered. | Ward—Pay 2 life. | Spells you control can't be countered. | Other creatures you control have "Ward—Pay 2 life."
+## Hired Claw {R} 1/2 ['mono_red_n'] 
+    Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent. | {1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.
+## Lightning Strike {1}{R} None/None ['mono_red_n'] 
+    Lightning Strike deals 3 damage to any target.
+## Mountain  None/None ['jeskai_con', 'mono_red_n', 'sc32_2026_'] 
+    ({T}: Add {R}.)
+## Nova Hellkite {3}{R}{R} 4/5 ['mono_red_n'] 
+    Flying, haste | When this creature enters, it deals 1 damage to target creature an opponent controls. | Warp {2}{R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+## Sear {1}{R} None/None ['mono_red_n', 'sc32_2026_'] 
+    Sear deals 4 damage to target creature or planeswalker.
+## Shock {R} None/None ['mono_red_n'] 
+    Shock deals 2 damage to any target.
+## Soulstone Sanctuary  None/None ['golgari_mi', 'mono_red_n'] 
+    {T}: Add {C}. | {4}: This land becomes a 3/3 creature with vigilance and all creature types. It's still a land.
+## Sunspine Lynx {2}{R}{R} 5/4 ['mono_red_n'] 
+    Players can't gain life. | Damage can't be prevented. | When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.
+## Tersa Lightshatter {2}{R} 3/3 ['mono_red_n'] 
+    Haste | When Tersa Lightshatter enters, discard up to two cards, then draw that many cards. | Whenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn.
+## Ba Sing Se  None/None ['sc32_2026_'] 
+    This land enters tapped unless you control a basic land. | {T}: Add {G}. | {2}{G}, {T}: Earthbend 2. Activate only as a sorcery. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+## Badgermole Cub {1}{G} 2/2 ['golgari_mi', 'sc32_2026_', 'simic_ouro'] 
+    When this creature enters, earthbend 1. (Target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.) | Whenever you tap a creature for mana, add an additional {G}.
+## Bristly Bill, Spine Sower {1}{G} 2/2 ['sc32_2026_'] 
+    Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature. | {3}{G}{G}: Double the number of +1/+1 counters on each creature you control.
+## Earthbender Ascension {2}{G} None/None ['sc32_2026_'] 
+    When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle. | Landfall — Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.
+## Escape Tunnel  None/None ['sc32_2026_'] 
+    {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. | {T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn.
+## Fabled Passage  None/None ['sc32_2026_'] 
+    {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.
+## Fecund Greenshell {3}{G}{G} 4/6 ['sc32_2026_'] 
+    Reach | As long as you control ten or more lands, creatures you control get +2/+2. | Whenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand.
+## Forest  None/None ['golgari_mi', 'sc32_2026_', 'simic_ouro'] 
+    ({T}: Add {G}.)
+## Icetill Explorer {2}{G}{G} 2/4 ['sc32_2026_'] 
+    You may play an additional land on each of your turns. | You may play lands from your graveyard. | Landfall — Whenever a land you control enters, mill a card.
+## Llanowar Elves {G} 1/1 ['golgari_mi', 'sc32_2026_', 'simic_ouro'] 
+    {T}: Add {G}.
+## Mightform Harmonizer {2}{G}{G} 4/4 ['sc32_2026_'] 
+    Landfall — Whenever a land you control enters, double the power of target creature you control until end of turn. | Warp {2}{G} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+## Promising Vein  None/None ['sc32_2026_'] 
+    {T}: Add {C}. | {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+## Sapling Nursery {6}{G}{G} None/None ['sc32_2026_'] 
+    Affinity for Forests (This spell costs {1} less to cast for each Forest you control.) | Landfall — Whenever a land you control enters, create a 3/4 green Treefolk creature token with reach. | {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.
+## Sazh's Chocobo {G} 0/1 ['sc32_2026_'] 
+    Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.
+## Vivien Reid {3}{G}{G} None/None ['sc32_2026_'] ['TEXT']
+    [Loyalty: 5] +1: Look at the top four cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. | −3: Destroy target artifact, enchantment, or creature with flying. | −8: You get an emblem with "Creatures you control get +2/+2 and have vigilance, trample, and indestructible."
+  SF: +1: Look at the top four cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. | −3: Destroy target artifact, enchantment, or creature with flying. | −8: You get an emblem with "Creatures you control get +2/+2 and have vigilance, trample, and indestructible."
+## Analyze the Pollen {G} None/None ['golgari_mi'] 
+    As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.) | Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.
+## Bitter Triumph {1}{B} None/None ['golgari_mi', 'sc64_2026_'] 
+    As an additional cost to cast this spell, discard a card or pay 3 life. | Destroy target creature or planeswalker.
+## Blooming Marsh  None/None ['golgari_mi'] 
+    This land enters tapped unless you control two or fewer other lands. | {T}: Add {B} or {G}.
+## Deep-Cavern Bat {1}{B} 1/1 ['golgari_mi'] 
+    Flying, lifelink | When this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield.
+## Demon Wall {1}{B} 3/3 ['golgari_mi'] 
+    Defender | Menace (This creature can't be blocked except by two or more creatures.) | As long as this creature has a counter on it, it can attack as though it didn't have defender. | {5}{B}: Put two +1/+1 counters on this creature.
+## Maelstrom Pulse {1}{B}{G} None/None ['golgari_mi'] 
+    Destroy target nonland permanent and all other permanents with the same name as that permanent.
+## Multiversal Passage  None/None ['golgari_mi', 'sc32_2026_', 'sc64_2026_', 'simic_ouro'] 
+    As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped. | This land is the chosen type.
+## Ouroboroid {2}{G}{G} 1/3 ['golgari_mi', 'simic_ouro'] 
+    At the beginning of combat on your turn, put X +1/+1 counters on each creature you control, where X is this creature's power.
+## Overgrown Tomb  None/None ['golgari_mi'] 
+    ({T}: Add {B} or {G}.) | As this land enters, you may pay 2 life. If you don't, it enters tapped.
+## Qarsi Revenant {1}{B}{B} 3/3 ['golgari_mi'] 
+    Flying, deathtouch, lifelink | Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery.
+## Requiting Hex {B} None/None ['golgari_mi', 'sc64_2026_'] 
+    As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.) | Destroy target creature with mana value 2 or less. If this spell's additional cost was paid, you gain 2 life.
+## Restless Cottage  None/None ['golgari_mi'] 
+    This land enters tapped. | {T}: Add {B} or {G}. | {2}{B}{G}: This land becomes a 4/4 black and green Horror creature until end of turn. It's still a land. | Whenever this land attacks, create a Food token and exile up to one target card from a graveyard.
+## Sentinel of the Nameless City {2}{G} 3/4 ['golgari_mi'] 
+    Vigilance | Whenever this creature enters or attacks, create a Map token. (It's an artifact with "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.")
+## Shoot the Sheriff {1}{B} None/None ['golgari_mi', 'sc64_2026_'] 
+    Destroy target non-outlaw creature. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws. Everyone else is fair game.)
+## Swamp  None/None ['golgari_mi', 'sc64_2026_'] 
+    ({T}: Add {B}.)
+## The End {2}{B}{B} None/None ['golgari_mi'] 
+    This spell costs {2} less to cast if your life total is 5 or less. | Exile target creature or planeswalker. Search its controller's graveyard, hand, and library for any number of cards with the same name as that permanent and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.
+## Unholy Annex {2}{B} None/None ['golgari_mi'] ['TEXT']
+    Unholy Annex {2}{B}: | At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life. | // | Ritual Chamber {3}{B}{B}: | When you unlock this door, create a 6/6 black Demon creature token with flying.
+  SF: At the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life. | (You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.) | When you unlock this door, create a 6/6 black Demon creature token with flying. | (You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
+## Wastewood Verge  None/None ['golgari_mi'] 
+    {T}: Add {G}. | {T}: Add {B}. Activate only if you control a Swamp or a Forest.
+## Deadly Cover-Up {3}{B}{B} None/None ['sc64_2026_'] 
+    As an additional cost to cast this spell, you may collect evidence 6. | Destroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.
+## Doomsday Excruciator {B}{B}{B}{B}{B}{B} 6/6 ['sc64_2026_'] 
+    Flying | When this creature enters, if it was cast, each player exiles all but the bottom six cards of their library face down. | At the beginning of your upkeep, draw a card.
+## Duress {B} None/None ['sc64_2026_'] 
+    Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.
+## Gloomlake Verge  None/None ['sc64_2026_'] 
+    {T}: Add {U}. | {T}: Add {B}. Activate only if you control an Island or a Swamp.
+## Harvester of Misery {3}{B}{B} 5/4 ['sc64_2026_'] 
+    Menace | When this creature enters, other creatures get -2/-2 until end of turn. | {1}{B}, Discard this card: Target creature gets -2/-2 until end of turn.
+## Insatiable Avarice {B} None/None ['sc64_2026_'] 
+    Spree (Choose one or more additional costs.) | + {2} — Search your library for a card, then shuffle and put that card on top. | + {B}{B} — Target player draws three cards and loses 3 life.
+## Restless Reef  None/None ['sc64_2026_'] 
+    This land enters tapped. | {T}: Add {U} or {B}. | {2}{U}{B}: Until end of turn, this land becomes a 4/4 blue and black Shark creature with deathtouch. It's still a land. | Whenever this land attacks, target player mills four cards.
+## Stock Up {2}{U} None/None ['jeskai_con', 'sc64_2026_'] 
+    Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.
+## Undercity Sewers  None/None ['sc64_2026_'] 
+    ({T}: Add {U} or {B}.) | This land enters tapped. | When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+## Watery Grave  None/None ['sc64_2026_'] 
+    ({T}: Add {U} or {B}.) | As this land enters, you may pay 2 life. If you don't, it enters tapped.
+## Winternight Stories {2}{U} None/None ['sc64_2026_'] 
+    Draw three cards. Then discard two cards unless you discard a creature card. | Harmonize {4}{U} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)
+## Abandon Attachments {1}{U/R} None/None ['sc32_2026_'] 
+    You may discard a card. If you do, draw two cards.
+## Accumulate Wisdom {1}{U} None/None ['sc32_2026_'] 
+    Look at the top three cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order. Put each of those cards into your hand instead if there are three or more Lesson cards in your graveyard.
+## Agna Qel'a  None/None ['sc32_2026_'] 
+    This land enters tapped unless you control a basic land. | {T}: Add {U}. | {2}{U}, {T}: Draw a card, then discard a card.
+## Artist's Talent {1}{R} None/None ['sc32_2026_'] 
+    (Gain the next level as a sorcery to add its ability.) | Whenever you cast a noncreature spell, you may discard a card. If you do, draw a card. | {2}{R}: Level 2 | Noncreature spells you cast cost {1} less to cast. | {2}{R}: Level 3 | If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.
+## Boomerang Basics {U} None/None ['sc32_2026_'] 
+    Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.
+## Combustion Technique {1}{R} None/None ['sc32_2026_'] 
+    Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature. If that creature would die this turn, exile it instead.
+## Firebending Lesson {R} None/None ['sc32_2026_'] 
+    Kicker {4} (You may pay an additional {4} as you cast this spell.) | Firebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.
+## Gran-Gran {U} 1/2 ['sc32_2026_'] 
+    Whenever Gran-Gran becomes tapped, draw a card, then discard a card. | Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.
+## Iroh's Demonstration {1}{R} None/None ['sc32_2026_'] 
+    Choose one — | • Iroh's Demonstration deals 1 damage to each creature your opponents control. | • Iroh's Demonstration deals 4 damage to target creature.
+## It'll Quench Ya! {1}{U} None/None ['sc32_2026_'] 
+    Counter target spell unless its controller pays {2}.
+## Monument to Endurance {3} None/None ['sc32_2026_'] 
+    Whenever you discard a card, choose one that hasn't been chosen this turn — | • Draw a card. | • Create a Treasure token. | • Each opponent loses 3 life.
+## Riverpyre Verge  None/None ['jeskai_con', 'sc32_2026_'] 
+    {T}: Add {R}. | {T}: Add {U}. Activate only if you control an Island or a Mountain.
+## Spirebluff Canal  None/None ['sc32_2026_'] 
+    This land enters tapped unless you control two or fewer other lands. | {T}: Add {U} or {R}.
+## Steam Vents  None/None ['jeskai_con', 'sc32_2026_'] 
+    ({T}: Add {U} or {R}.) | As this land enters, you may pay 2 life. If you don't, it enters tapped.
+## Stormchaser's Talent {U} None/None ['sc32_2026_'] 
+    (Gain the next level as a sorcery to add its ability.) | When this Class enters, create a 1/1 blue and red Otter creature token with prowess. | {3}{U}: Level 2 | When this Class becomes level 2, return target instant or sorcery card from your graveyard to your hand. | {5}{U}: Level 3 | Whenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess.
+## Consult the Star Charts {1}{U} None/None ['jeskai_con'] 
+    Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.) | Look at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.
+## Elegant Parlor  None/None ['jeskai_con'] 
+    ({T}: Add {R} or {W}.) | This land enters tapped. | When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+## Jeskai Revelation {4}{U}{R}{W} None/None ['jeskai_con'] 
+    Return target spell or permanent to its owner's hand. Jeskai Revelation deals 4 damage to any target. Create two 1/1 white Monk creature tokens with prowess. Draw two cards. You gain 4 life.
+## Lightning Helix {R}{W} None/None ['jeskai_con'] 
+    Lightning Helix deals 3 damage to any target and you gain 3 life.
+## Mistrise Village  None/None ['jeskai_con'] 
+    This land enters tapped unless you control a Mountain or a Forest. | {T}: Add {U}. | {U}, {T}: The next spell you cast this turn can't be countered.
+## Rest in Peace {1}{W} None/None ['jeskai_con'] 
+    When this enchantment enters, exile all graveyards. | If a card or token would be put into a graveyard from anywhere, exile it instead.
+## Spell Snare {U} None/None ['jeskai_con'] 
+    Counter target spell with mana value 2.
+## Sunbillow Verge  None/None ['jeskai_con'] 
+    {T}: Add {W}. | {T}: Add {R}. Activate only if you control a Mountain or a Plains.
+## The Unagi of Kyoshi Island {3}{U}{U} 5/5 ['jeskai_con'] 
+    Flash | Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.) | Whenever an opponent draws their second card each turn, you draw two cards.
+## Thundering Falls  None/None ['jeskai_con'] 
+    ({T}: Add {U} or {R}.) | This land enters tapped. | When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+## Ultima {3}{W}{W} None/None ['jeskai_con'] 
+    Destroy all artifacts and creatures. End the turn. (Exile all spells and abilities from the stack, including this card. The player whose turn it is discards down to their maximum hand size. Damage wears off, and "this turn" and "until end of turn" effects end.)
+## Botanical Sanctum  None/None ['simic_ouro'] 
+    This land enters tapped unless you control two or fewer other lands. | {T}: Add {G} or {U}.
+## Breeding Pool  None/None ['simic_ouro'] 
+    ({T}: Add {G} or {U}.) | As this land enters, you may pay 2 life. If you don't, it enters tapped.
+## Craterhoof Behemoth {5}{G}{G}{G} 5/5 ['simic_ouro'] 
+    Haste | When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.
+## Formidable Speaker {2}{G} 2/4 ['simic_ouro'] 
+    When this creature enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle. | {1}, {T}: Untap another target permanent.
+## Gene Pollinator {G} 1/2 ['simic_ouro'] 
+    {T}, Tap an untapped permanent you control: Add one mana of any color.
+## Keen-Eyed Curator {G}{G} 3/3 ['simic_ouro'] 
+    As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample. | {1}: Exile target card from a graveyard.
+## Nature's Rhythm {X}{G}{G} None/None ['simic_ouro'] 
+    Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle. | Harmonize {X}{G}{G}{G}{G} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by an amount of generic mana equal to its power. Then exile this spell.)
+## Spider Manifestation {1}{R/G} 2/2 ['simic_ouro'] 
+    Reach | {T}: Add {R} or {G}. | Whenever you cast a spell with mana value 4 or greater, untap this creature.
+## Willowrush Verge  None/None ['simic_ouro'] 
+    {T}: Add {U}. | {T}: Add {G}. Activate only if you control a Forest or an Island.
+## Negate {1}{U} None/None ['simic_ouro'] 
+    Counter target noncreature spell.
+## Disdainful Stroke {1}{U} None/None ['simic_ouro'] 
+    Counter target spell with mana value 4 or greater.

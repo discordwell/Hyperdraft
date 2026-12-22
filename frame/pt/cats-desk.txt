@@ -1,0 +1,16 @@
+{
+ "game": "cats",
+ "size": "desk",
+ "moves": 14,
+ "over": {
+  "won": true,
+  "cause": "higher total",
+  "turns": 9
+ },
+ "previews": 9,
+ "preview_ms": {
+  "median": -1,
+  "worst": -1
+ },
+ "wrong": {}
+}

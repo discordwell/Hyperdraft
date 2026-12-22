@@ -1,0 +1,15 @@
+{
+ "game": "hearthstone",
+ "size": "desk",
+ "moves": 14,
+ "over": null,
+ "pressed": 80,
+ "previews": 11,
+ "preview_ms": {
+  "median": 126,
+  "worst": 152
+ },
+ "wrong": {
+  "a press alone played Call a Retainer": 1
+ }
+}

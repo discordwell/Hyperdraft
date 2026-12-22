@@ -1,0 +1,123 @@
+
+=== guards (hard nightshift) to move, decision 0
+  -> Lay a card in cell 1   (603 ms, of 34)
+  -> Lay a card in cell 2   (336 ms, of 26)
+  -> Heat cell 1   (462 ms, of 20)
+  -> The Intake Wing   (264 ms, of 20)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard redrite) to move, decision 5
+  -> Break into cell 1   (414 ms, of 15)
+  -> The Press Conference: cell 2   (538 ms, of 10)
+  -> Break into cell 2   (424 ms, of 9)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard nightshift) to move, decision 9
+  -> Gain 2 money   (408 ms, of 25)
+  -> Gain 2 money   (347 ms, of 25)
+  -> Lay a card in cell 1   (500 ms, of 25)
+  -> Lay a card in cell 2   (189 ms, of 19)
+  -> Put a door before cell 2   (550 ms, of 15)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard redrite) to move, decision 15
+  -> Break into cell 1   (411 ms, of 12)
+  -> Draw a card   (569 ms, of 10)
+  -> The Moral Injury: burn The Volunteer Bell   (367 ms, of 14)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard nightshift) to move, decision 19
+  -> Heat cell 2   (446 ms, of 11)
+  -> Heat cell 2   (387 ms, of 11)
+  -> Lay a card in cell 1   (526 ms, of 11)
+  -> Lay a card in cell 3   (458 ms, of 8)
+  -> Heat cell 3   (338 ms, of 6)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard redrite) to move, decision 25
+  -> The Crowded Safehouse   (374 ms, of 16)
+  -> Break into cell 1   (497 ms, of 15)
+  -> The Volunteer King   (239 ms, of 11)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard nightshift) to move, decision 29
+  -> Draw a card   (370 ms, of 8)
+  -> Put a door before the office   (286 ms, of 15)
+  -> Draw a card   (319 ms, of 8)
+  -> Lock up The Borrowed Moon in cell 2   (182 ms, of 11)
+  -> Lay a card in cell 2   (265 ms, of 7)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard redrite) to move, decision 35
+  -> Archive Sprint   (291 ms, of 11)
+  -> Take a card   (493 ms, of 5)
+  -> Take a card   (240 ms, of 4)
+  -> Break into cell 2   (347 ms, of 14)
+
+=== guards (hard nightshift) to move, decision 39
+  -> Close The Bureaucratic Labyrinth   (250 ms, of 2)
+
+=== thieves (hard redrite) to move, decision 40
+  -> Sister Redline: walk past it   (463 ms, of 2)
+  -> Open the last door   (261 ms, of 2)
+  -> The Last Shepherd   (461 ms, of 7)
+  -> Take back The Volunteer Bell   (385 ms, of 11)
+  -> Take back The Broken Curfew   (284 ms, of 10)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard nightshift) to move, decision 46
+  -> Lay a card in cell 1   (295 ms, of 16)
+  -> Lay a card in cell 4   (277 ms, of 12)
+  -> Heat cell 4   (288 ms, of 6)
+  -> Draw a card   (342 ms, of 6)
+  -> Lay a card in cell 2   (413 ms, of 7)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard redrite) to move, decision 52
+  -> Draw a card   (382 ms, of 19)
+  -> Break into cell 1   (216 ms, of 23)
+  -> The Counterfeit Oracle: cell 4   (150 ms, of 19)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard nightshift) to move, decision 56
+  -> Draw a card   (229 ms, of 12)
+  -> Draw a card   (229 ms, of 19)
+  -> Put a door before cell 2   (183 ms, of 22)
+  -> Lock up The Oracle Mold in cell 2   (492 ms, of 15)
+  -> Lay a card in cell 2   (444 ms, of 16)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard redrite) to move, decision 62
+  -> The Broken Curfew: cell 2   (290 ms, of 14)
+  -> Sister Redline: walk past it   (251 ms, of 2)
+  -> Open the last door   (184 ms, of 2)
+  -> Draw a card   (466 ms, of 11)
+  -> Draw a card   (438 ms, of 14)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard nightshift) to move, decision 68
+  -> Lay a card in cell 1   (434 ms, of 26)
+  -> Lay a card in cell 4   (519 ms, of 15)
+  -> Heat cell 1   (620 ms, of 10)
+  -> Heat cell 4   (344 ms, of 10)
+  -> Lay a card in cell 2   (405 ms, of 10)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard redrite) to move, decision 74
+  -> Break into the office   (294 ms, of 27)
+
+=== guards (hard nightshift) to move, decision 75
+  -> Leave it open   (260 ms, of 2)
+
+=== thieves (hard redrite) to move, decision 76
+  -> Turn back   (276 ms, of 2)
+  -> Break into cell 4   (194 ms, of 25)
+  -> Break into cell 1   (168 ms, of 16)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard nightshift) to move, decision 80
+  -> Lock up The Helpful Knife in cell 2   (30 ms, of 14)
+
+END Outcome(winner='guards', cause='locked up', turns=8) 81
+guards 37 plans, median 0.34 p95 0.55 max 0.62 s
+thieves 30 plans, median 0.36 p95 0.50 max 0.57 s

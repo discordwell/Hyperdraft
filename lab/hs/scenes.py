@@ -1,0 +1,58 @@
+"""Serves the worktree with laid-out matches: a table dealt with seed 9000+n is scene n."""
+import sys, os
+sys.path.insert(0, os.getcwd())
+from src.table.games import hearthstone as H
+from src.table.game import Dealt
+from src.engine.hearthstone_core import CARDS, Card, Minion, Move, Stone, KEYWORDS
+from src.ai.hearthstone.port import deal
+
+real = H.Hearthstone.deal
+ME = [0]
+def table(mine, theirs):
+    me = ME[0]
+    game = next(m for m in (deal(*((mine, theirs) if me == 0 else (theirs, mine)), seed) for seed in range(99)) if m.core.first == me)
+    g = game.core
+    while g.phase == "mulligan": g.do(Move("done"))
+    for s in g.sides: s.hand, s.hearth = [], []
+    return game, g
+def hold(g, seat, *keys): g.sides[seat].hand += [g.make(k) for k in keys]
+def lay(g, seat, *keys, down=False): g.sides[seat].hearth += [Stone(g.make(k), down) for k in keys]
+def stand(g, seat, *keys, kw=0):
+    for k in keys:
+        m = Minion(g.new_id(), CARDS[k]); m.sick = False; m.kw |= kw; g.sides[seat].board.append(m)
+def scene(n):
+    me = ME[0]; foe = 1 - me
+    if n == 1:  # before hidden traps, one of them known
+        game, g = table("Mage", "Hunter"); g.sides[me].mana = 7
+        stand(g, me, "trapper", "beast_friend"); stand(g, foe, "pack_mother", "pack_leader")
+        hold(g, me, "pack_mother", "pack_leader", "ember_mountain", "old_river"); lay(g, me, "ember_mountain", "old_river", "trapper")
+        t = next(c for c in g.sides[foe].deck if c.key == "jaws"); g.sides[foe].deck.remove(t); g.sides[foe].hearth.append(Stone(t, True))
+        t = next(c for c in g.sides[foe].deck if c.key == "powder_keg"); g.sides[foe].deck.remove(t); g.sides[foe].hearth.append(Stone(t._replace(seen=True), True))
+        lay(g, foe, "pack_leader", "trapper")
+    if n == 2:  # asked what to burn, and armour
+        game, g = table("Warlock", "Warrior"); g.sides[me].mana = 6; g.sides[foe].armor = 3; g.sides[me].armor = 5
+        hold(g, me, "blood_rite", "feed_the_fire", "burning_mare", "ember_mountain"); lay(g, me, "ember_mountain", "old_river")
+        stand(g, foe, "anvil_brute", "red_mask"); stand(g, me, "trapper"); g.sides[me].life = 9
+    if n == 3:  # powder keg answers an attack
+        game, g = table("Mage", "Hunter"); g.sides[me].mana = 3
+        stand(g, me, "trapper", "beast_friend", "pack_leader"); lay(g, foe, "powder_keg", down=True); hold(g, me, "old_river")
+    if n == 7:
+        game, g = table("Paladin", "Warrior"); g.sides[me].mana = 5; hold(g, me, "old_river", "banner_bearer"); lay(g, me, "ember_mountain"); stand(g, foe, "red_mask")
+    if n == 6:  # the deck is nearly out, and the enemy can win next turn
+        game, g = table("Warlock", "Hunter"); g.sides[me].mana = 5; g.sides[me].deck = g.sides[me].deck[:1]; g.sides[me].life = 8
+        hold(g, me, "old_river", "feed_the_fire"); lay(g, me, "ember_mountain", "old_river", "sleight", "trapper"); stand(g, foe, "pack_mother", "beast_friend"); stand(g, me, "trapper")
+    if n == 5:  # a full hand
+        game, g = table("Rogue", "Priest"); g.sides[me].mana = 9
+        hold(g, me, "sleight", "grandmaster", "old_river", "ember_mountain", "sleight", "old_river", "grandmaster", "ember_mountain"); lay(g, me, "ember_mountain", "old_river", "sleight")
+    if n == 4:  # rogue: take one back, then burn
+        game, g = table("Rogue", "Priest"); g.sides[me].mana = 9
+        hold(g, me, "sleight", "grandmaster", "old_river", "ember_mountain"); lay(g, me, "ember_mountain", "old_river", "sleight")
+    return game
+def laid(self, setup):
+    if setup.seed < 9000: return real(self, setup)
+    dealt = real(self, setup); ME[0] = setup.you or 0
+    return Dealt(scene(setup.seed - 9000), dealt.seats, dealt.bots)
+H.Hearthstone.deal = laid
+import uvicorn
+from src.server.main import socket_app
+uvicorn.run(socket_app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")

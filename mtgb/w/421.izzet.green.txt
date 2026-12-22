@@ -1,0 +1,117 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Tersa Lightshatter, Mountain, Spirebluff Canal, Spirebluff Canal, Stormchaser's Talent, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Quantum Riddler, Island  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => Fecund Greenshell  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Accumulate Wisdom, Spirebluff Canal, Tersa Lightshatter, Island, Riverpyre Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Earthbender Ascension, Mightform Harmonizer, Ba Sing Se, Mightform Harmonizer, Ba Sing Se, Sazh's Chocobo
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Accumulate Wisdom, Tersa Lightshatter, Island, Riverpyre Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Earthbender Ascension, Mightform Harmonizer, Ba Sing Se, Mightform Harmonizer, Ba Sing Se, Sazh's Chocobo, Escape Tunnel
+  B MAIN      main     => Play Ba Sing Se  (0.05s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Accumulate Wisdom, Tersa Lightshatter, Island, Riverpyre Verge, Combustion Technique
+   B: 20 life, 1 lands (0 up), [] [] hand: Earthbender Ascension, Mightform Harmonizer, Mightform Harmonizer, Ba Sing Se, Sazh's Chocobo, Escape Tunnel
+  A MAIN      main     => Play Riverpyre Verge  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Accumulate Wisdom, Tersa Lightshatter, Island, Combustion Technique
+   B: 20 life, 1 lands (1 up), [] [] hand: Earthbender Ascension, Mightform Harmonizer, Mightform Harmonizer, Ba Sing Se, Sazh's Chocobo, Escape Tunnel
+  B MAIN      main     => Play Escape Tunnel  (0.14s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.02s)
+  A END_STEP  respond  => Cast Combustion Technique → Sazh's Chocobo  (0.03s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Accumulate Wisdom, Tersa Lightshatter, Island
+   B: 20 life, 2 lands (0 up), [] [] hand: Earthbender Ascension, Mightform Harmonizer, Mightform Harmonizer, Ba Sing Se, Badgermole Cub
+  A MAIN      main     => Play Mountain  (0.08s)
+  A MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Accumulate Wisdom, Island  (0.03s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [Tersa Lightshatter 3/3t] [] hand: Nova Hellkite, Quantum Riddler
+   B: 17 life, 2 lands (2 up), [] [] hand: Earthbender Ascension, Mightform Harmonizer, Mightform Harmonizer, Ba Sing Se, Badgermole Cub, Forest
+  B MAIN      main     => Play Ba Sing Se  (0.17s)
+  B MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.04s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.02s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Tersa Lightshatter 3/3] [] hand: Nova Hellkite, Quantum Riddler, Firebending Lesson
+   B: 17 life, 3 lands (0 up), [Ba Sing Se 2/2t] ['Earthbender Ascension'] hand: Mightform Harmonizer, Mightform Harmonizer, Badgermole Cub, Forest
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.08s)
+  A MAIN      main     => Pass  (0.03s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2  (0.00s)
+  A DECLARE_B respond  => Cast Firebending Lesson → Ba Sing Se  (0.03s)
+--- turn 8 (B)
+   A: 20 life, 3 lands (0 up), [Tersa Lightshatter 3/3t] [] hand: Nova Hellkite, Gran-Gran
+   B: 14 life, 4 lands (4 up), [] ['Earthbender Ascension'] hand: Mightform Harmonizer, Mightform Harmonizer, Badgermole Cub, Forest, Mightform Harmonizer
+  B MAIN      main     => Cast Badgermole Cub  (0.16s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Ba Sing Se  (0.19s)
+  B MAIN      main     => Play Forest  (0.00s)
+  B MAIN      main     => Cast Mightform Harmonizer  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 3 lands (3 up), [Tersa Lightshatter 3/3] [] hand: Nova Hellkite, Gran-Gran, Agna Qel'a
+   B: 14 life, 4 lands (0 up), [Ba Sing Se 1/1t; Badgermole Cub 2/2; Mightform Harmonizer 4/4] ['Earthbender Ascension'] hand: Mightform Harmonizer, Mightform Harmonizer
+  A MAIN      main     => Play Agna Qel'a  (0.09s)
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.10s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Mightform Harmonizer  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2, Nova Hellkite → P2  (0.00s)
+  B DECLARE_B block    => Mightform Harmonizer blocks Tersa Lightshatter  (0.00s)
+  A MAIN      main     => Cast Gran-Gran  (0.02s)
+--- turn 10 (B)
+   A: 20 life, 4 lands (0 up), [Gran-Gran 1/2] [] hand: 
+   B: 10 life, 4 lands (4 up), [Ba Sing Se 1/1; Badgermole Cub 2/2] ['Earthbender Ascension'] hand: Mightform Harmonizer, Mightform Harmonizer, Fabled Passage
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.42s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.47s)
+  B MAIN      main     => Play Fabled Passage  (0.10s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Badgermole Cub  (0.19s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.05s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Ba Sing Se  (0.07s)
+  B MAIN      main     => Cast Mightform Harmonizer  (0.00s)
+  B DECLARE_A attack   => Badgermole Cub → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 11 (A)
+   A: 17 life, 4 lands (4 up), [Gran-Gran 1/2] [] hand: 
+   B: 10 life, 4 lands (0 up), [Ba Sing Se 3/3t; Ba Sing Se 1/1t; Badgermole Cub 3/3t; Mightform Harmonizer 4/4] ['Earthbender Ascension'] hand: Mightform Harmonizer
+  A MAIN      main     => Pass  (0.07s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 12 (B)
+   A: 17 life, 4 lands (4 up), [Gran-Gran 1/2] [] hand: Firebending Lesson
+   B: 10 life, 4 lands (4 up), [Ba Sing Se 3/3; Ba Sing Se 1/1; Badgermole Cub 3/3; Mightform Harmonizer 4/4] ['Earthbender Ascension'] hand: Mightform Harmonizer
+  B MAIN      main     => Cast Badgermole Cub  (0.19s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.59s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.12s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.48s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.08s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.16s)
+  B MAIN      main     => Cast Mightform Harmonizer  (0.02s)
+  B DECLARE_A attack   => Badgermole Cub → P1, Mightform Harmonizer → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 13 (A)
+   A: 10 life, 4 lands (4 up), [Gran-Gran 1/2] [] hand: Firebending Lesson
+   B: 10 life, 2 lands (0 up), [Ba Sing Se 5/5t; Forest 1/1t; Ba Sing Se 1/1t; Badgermole Cub 3/3t; Forest 2/2t; Mightform Harmonizer 4/4t; Badgermole Cub 2/2; Mightform Harmonizer 4/4] ['Earthbender Ascension'] hand: 
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.15s)
+  A MAIN      main     => Pass  (0.13s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 14 (B)
+   A: 10 life, 4 lands (2 up), [Gran-Gran 1/2] [] hand: Firebending Lesson, Gran-Gran
+   B: 10 life, 2 lands (2 up), [Ba Sing Se 5/5; Forest 1/1; Ba Sing Se 1/1; Badgermole Cub 3/3; Forest 2/2; Mightform Harmonizer 4/4; Badgermole Cub 2/2; Mightform Harmonizer 4/4] ['Earthbender Ascension'] hand: 
+  B MAIN      main     => Pass  (0.22s)
+  B DECLARE_A attack   => Ba Sing Se → P1, Forest → P1, Ba Sing Se → P1, Badgermole Cub → P1, Forest → P1, Mightform Harmonizer → P1, Badgermole Cub → P1, Mightform Harmonizer   (0.02s)
+  A DECLARE_B block    => Gran-Gran blocks Ba Sing Se  (0.00s)
+END 421 sc32_2026_02_03_ sc32_2026_02_03_ hard hard winner B life turn 14 decisions 127
+A turn cpu median 0.08 max 0.28; one decision median 0.003 max 0.15
+B turn cpu median 0.17 max 0.52; one decision median 0.024 max 0.59

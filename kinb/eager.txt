@@ -1,0 +1,1 @@
+turns=40,deals=6,again=40,tidy=6 beats /tmp/kinb/bot_e0.py@turns=40,deals=6,again=40,tidy=6: 0.483 +-0.052 of 360; s/turn 0.22 0.23; slowest 2.1; empty-deck ends 0.09; half turns 15.7; 214 s

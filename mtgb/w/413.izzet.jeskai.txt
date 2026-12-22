@@ -1,0 +1,151 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Firebending Lesson, Steam Vents, Abandon Attachments, Stormchaser's Talent, Tersa Lightshatter, Riverpyre Verge, Gran-Gran
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Firebending Lesson, Steam Vents, Abandon Attachments, Stormchaser's Talent, Tersa Lightshatter, Riverpyre Verge, Gran-Gran
+   B: 20 life, 0 lands (0 up), [] [] hand: Lightning Helix, Floodfarm Verge, Elegant Parlor, Floodfarm Verge, Hallowed Fountain, Stock Up, Hallowed Fountain
+  A MAIN      main     => Play Steam Vents  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 18 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Firebending Lesson, Abandon Attachments, Stormchaser's Talent, Tersa Lightshatter, Riverpyre Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Lightning Helix, Floodfarm Verge, Elegant Parlor, Floodfarm Verge, Hallowed Fountain, Stock Up, Hallowed Fountain, Floodfarm Verge
+  B MAIN      main     => Play Hallowed Fountain  (0.02s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 3 (A)
+   A: 18 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Firebending Lesson, Abandon Attachments, Stormchaser's Talent, Tersa Lightshatter, Riverpyre Verge
+   B: 20 life, 1 lands (0 up), [] [] hand: Lightning Helix, Floodfarm Verge, Elegant Parlor, Floodfarm Verge, Stock Up, Hallowed Fountain, Floodfarm Verge
+  A MAIN      main     => Play Riverpyre Verge  (0.08s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Abandon Attachments  (0.02s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 4 (B)
+   A: 18 life, 2 lands (1 up), [Gran-Gran 1/2t; Otter 1/1] ["Stormchaser's Talent"] hand: Firebending Lesson, Tersa Lightshatter, Mountain, Riverpyre Verge
+   B: 19 life, 1 lands (1 up), [] [] hand: Lightning Helix, Floodfarm Verge, Elegant Parlor, Floodfarm Verge, Stock Up, Hallowed Fountain, Floodfarm Verge
+  B MAIN      main     => Play Elegant Parlor  (0.02s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 5 (A)
+   A: 18 life, 2 lands (2 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: Firebending Lesson, Tersa Lightshatter, Mountain, Riverpyre Verge
+   B: 19 life, 2 lands (1 up), [] [] hand: Lightning Helix, Floodfarm Verge, Floodfarm Verge, Stock Up, Hallowed Fountain, Floodfarm Verge, Spell Snare
+  A MAIN      main     => Play Riverpyre Verge  (0.09s)
+  A MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Mountain  (0.01s)
+  A DECLARE_A attack   => Gran-Gran → P2, Otter → P2, Tersa Lightshatter → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.01s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (0 up), [Gran-Gran 1/2t; Otter 1/1t; Tersa Lightshatter 3/3t] ["Stormchaser's Talent"] hand: Firebending Lesson, Island, Quantum Riddler
+   B: 14 life, 2 lands (2 up), [] [] hand: Lightning Helix, Floodfarm Verge, Floodfarm Verge, Stock Up, Hallowed Fountain, Floodfarm Verge, Spell Snare
+  B MAIN      main     => Play Floodfarm Verge  (0.07s)
+  B MAIN      main     => Cast Lightning Helix → Tersa Lightshatter  (0.00s)
+--- turn 7 (A)
+   A: 18 life, 3 lands (3 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: Firebending Lesson, Island, Quantum Riddler
+   B: 17 life, 3 lands (1 up), [] [] hand: Floodfarm Verge, Stock Up, Hallowed Fountain, Floodfarm Verge, Spell Snare, Marang River Regent
+  A MAIN      main     => Play Island  (0.05s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Abandon Attachments  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2, Otter → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Multiversal Passage  (0.01s)
+--- turn 8 (B)
+   A: 18 life, 4 lands (0 up), [Gran-Gran 1/2t; Otter 1/1t] ["Stormchaser's Talent"] hand: Firebending Lesson, Quantum Riddler, Accumulate Wisdom, Abandon Attachments
+   B: 15 life, 3 lands (3 up), [] [] hand: Floodfarm Verge, Stock Up, Hallowed Fountain, Floodfarm Verge, Spell Snare, Marang River Regent, Quantum Riddler
+  B MAIN      main     => Cast Stock Up  (0.06s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Quantum Riddler, Day of Judgment  (0.14s)
+  B MAIN      main     => Play Floodfarm Verge  (0.01s)
+--- turn 9 (A)
+   A: 18 life, 4 lands (4 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: Firebending Lesson, Quantum Riddler, Accumulate Wisdom, Abandon Attachments
+   B: 15 life, 4 lands (1 up), [] [] hand: Hallowed Fountain, Floodfarm Verge, Spell Snare, Marang River Regent, Quantum Riddler, Quantum Riddler, Day of Judgment
+  A MAIN      main     => Play Island  (0.07s)
+  A MAIN      main     => Cast Quantum Riddler  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2, Otter → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Island  (0.01s)
+--- turn 10 (B)
+   A: 18 life, 5 lands (0 up), [Gran-Gran 1/2t; Otter 1/1t; Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Firebending Lesson, Accumulate Wisdom, Abandon Attachments, Quantum Riddler
+   B: 13 life, 4 lands (4 up), [] [] hand: Hallowed Fountain, Floodfarm Verge, Spell Snare, Marang River Regent, Quantum Riddler, Quantum Riddler, Day of Judgment, Meticulous Archive
+  B MAIN      main     => Play Floodfarm Verge  (0.07s)
+  B MAIN      main     => Cast Day of Judgment  (0.00s)
+--- turn 11 (A)
+   A: 18 life, 5 lands (5 up), [] ["Stormchaser's Talent"] hand: Firebending Lesson, Accumulate Wisdom, Abandon Attachments, Quantum Riddler
+   B: 13 life, 5 lands (1 up), [] [] hand: Hallowed Fountain, Spell Snare, Marang River Regent, Quantum Riddler, Quantum Riddler, Meticulous Archive
+  A MAIN      main     => Cast Quantum Riddler  (0.04s)
+--- turn 12 (B)
+   A: 18 life, 5 lands (0 up), [Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Firebending Lesson, Accumulate Wisdom, Abandon Attachments, Combustion Technique, Artist's Talent
+   B: 13 life, 5 lands (5 up), [] [] hand: Hallowed Fountain, Spell Snare, Marang River Regent, Quantum Riddler, Quantum Riddler, Meticulous Archive, Lightning Helix
+  B MAIN      main     => Cast Quantum Riddler  (0.08s)
+  B MAIN      main     => Play Elegant Parlor  (0.02s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 13 (A)
+   A: 18 life, 5 lands (5 up), [Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Firebending Lesson, Accumulate Wisdom, Abandon Attachments, Combustion Technique, Artist's Talent
+   B: 13 life, 6 lands (0 up), [Quantum Riddler 4/6] [] hand: Hallowed Fountain, Spell Snare, Marang River Regent, Quantum Riddler, Meticulous Archive, Lightning Helix
+  A MAIN      main     => Cast Firebending Lesson → Quantum Riddler  (0.19s)
+  A MAIN      main     => Cast Combustion Technique → Quantum Riddler  (0.07s)
+  A MAIN      main     => Play Spirebluff Canal  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+  B DECLARE_B block    => No blocks  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 14 (B)
+   A: 18 life, 6 lands (2 up), [Quantum Riddler 4/6t] ["Stormchaser's Talent"] hand: Accumulate Wisdom, Abandon Attachments, Artist's Talent
+   B: 9 life, 6 lands (6 up), [Quantum Riddler 4/6] [] hand: Hallowed Fountain, Spell Snare, Marang River Regent, Quantum Riddler, Meticulous Archive, Lightning Helix
+  B MAIN      main     => Play Hallowed Fountain  (0.10s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.13s)
+  B MAIN      main     => Cast Marang River Regent  (0.00s)
+  B MAIN      target   target: Marang River Regent: return up to two other nonlan => Quantum Riddler  (0.01s)
+  B DECLARE_A attack   => Quantum Riddler → P1  (0.00s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.03s)
+  A END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Iroh's Demonstration  (0.01s)
+--- turn 15 (A)
+   A: 14 life, 6 lands (6 up), [] ["Stormchaser's Talent"] hand: Abandon Attachments, Artist's Talent, Quantum Riddler, Iroh's Demonstration
+   B: 9 life, 7 lands (0 up), [Quantum Riddler 4/6t; Marang River Regent 6/7] [] hand: Spell Snare, Quantum Riddler, Meticulous Archive, Lightning Helix, Quantum Riddler
+  A MAIN      main     => Cast Quantum Riddler  (0.16s)
+  A MAIN      main     => Play Spirebluff Canal  (0.01s)
+--- turn 16 (B)
+   A: 14 life, 7 lands (1 up), [Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Abandon Attachments, Artist's Talent, Iroh's Demonstration, Quantum Riddler
+   B: 9 life, 7 lands (7 up), [Quantum Riddler 4/6; Marang River Regent 6/7] [] hand: Spell Snare, Quantum Riddler, Meticulous Archive, Lightning Helix, Quantum Riddler
+  B MAIN      main     => Cast Quantum Riddler  (0.09s)
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.02s)
+  B MAIN      main     => Pass  (0.01s)
+  B DECLARE_A attack   => Marang River Regent → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 17 (A)
+   A: 8 life, 7 lands (7 up), [Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Abandon Attachments, Artist's Talent, Iroh's Demonstration, Quantum Riddler
+   B: 9 life, 7 lands (0 up), [Quantum Riddler 4/6; Marang River Regent 6/7t; Quantum Riddler 4/6] [] hand: Spell Snare, Meticulous Archive, Lightning Helix, No More Lies, Jeskai Revelation, The Unagi of Kyoshi Island
+  A MAIN      main     => Cast Quantum Riddler  (0.21s)
+  A MAIN      main     => Cast Artist's Talent  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 18 (B)
+   A: 8 life, 7 lands (0 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] ["Stormchaser's Talent", "Artist's Talent"] hand: Abandon Attachments, Iroh's Demonstration, Monument to Endurance, Mountain
+   B: 9 life, 7 lands (7 up), [Quantum Riddler 4/6; Marang River Regent 6/7; Quantum Riddler 4/6] [] hand: Spell Snare, Meticulous Archive, Lightning Helix, No More Lies, Jeskai Revelation, The Unagi of Kyoshi Island
+  B MAIN      main     => Play Riverpyre Verge  (0.17s)
+  B MAIN      main     => Cast Lightning Helix → P1  (0.01s)
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  B DECLARE_A attack   => Quantum Riddler → P1, Marang River Regent → P1, Quantum Riddler → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Marang River Regent, Quantum Riddler blocks Quantum Riddler  (0.00s)
+--- turn 19 (A)
+   A: 1 life, 7 lands (7 up), [Quantum Riddler 4/6] ["Stormchaser's Talent", "Artist's Talent"] hand: Abandon Attachments, Iroh's Demonstration, Monument to Endurance, Mountain
+   B: 12 life, 8 lands (1 up), [Quantum Riddler 4/6t; Marang River Regent 6/7t; Quantum Riddler 4/6t; Quantum Riddler 4/6] [] hand: Spell Snare, Meticulous Archive, No More Lies, Jeskai Revelation, The Unagi of Kyoshi Island
+  A MAIN      main     => Cast Iroh's Demonstration  (0.25s)
+  A MAIN      target   <Iroh's Demonstration> target: Artist's Talent: discard a card to draw a card? => Mountain  (0.27s)
+  A MAIN      choice   modal_with_callback: Iroh's Demonstration — choose one: => Deal 4 damage to target creature  (0.14s)
+  A MAIN      target   target: target creature => Marang River Regent  (0.29s)
+  A MAIN      main     => Play Mountain  (0.06s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.00s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 3  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 20 (B)
+   A: 1 life, 8 lands (0 up), [Quantum Riddler 4/6] ["Stormchaser's Talent", "Artist's Talent"] hand: Abandon Attachments, Monument to Endurance, Abandon Attachments
+   B: 12 life, 8 lands (8 up), [Quantum Riddler 4/6; Marang River Regent 6/7; Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: Spell Snare, Meticulous Archive, No More Lies, Jeskai Revelation, The Unagi of Kyoshi Island
+  B MAIN      main     => Cast Stock Up  (0.06s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Consult the Star Charts, Lightning Helix  (0.35s)
+  B MAIN      main     => Play Meticulous Archive  (0.04s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Mistrise Village  (0.00s)
+  B MAIN      main     => Cast Lightning Helix → P1  (0.00s)
+END 413 sc32_2026_02_03_ jeskai_control_n hard hard winner B life turn 20 decisions 172
+A turn cpu median 0.09 max 0.32; one decision median 0.001 max 0.29
+B turn cpu median 0.08 max 0.18; one decision median 0.003 max 0.35

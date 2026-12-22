@@ -1,0 +1,3 @@
+search but random place for its lead v search: 0.153 (n 360)
+search but always takes the trick as cheaply as it can, else throws its lowest v search: 0.244 (n 360)
+search but leads its highest number v search: 0.263 (n 360)

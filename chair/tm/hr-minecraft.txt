@@ -1,0 +1,22 @@
+minecraft: hard against regular. 6 matches in 232 s on 2 cores; 1 not finished in time and left out
+
+  hard beats regular 67 in 100, give or take 31  (3 deals, each played from both seats)
+
+  hard wins with
+    compleated                       100 in 100, give or take 43  (1)
+    miner                            100 in 100, give or take 43  (1)
+    raider                           50 in 100, give or take 40  (2)
+    horrors                          50 in 100, give or take 40  (2)
+
+  who begins wins 25 in 100, give or take 34
+  turns: 14 / 19 / 20 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: no health left and no Bed to wake in 4, 8 oil: compleated 2
+
+  cards never played
+    compleated (2 matches): Atraxa, Grand Unifier, Carnophage, Compleated Villager, Glissa, the Traitor, Mycosynth Garden, Phyrexian Arena, Phyrexian Crusader, Putrefy, Sangromancer, Sheoldred, the Whispering One, Vorinclex, Voice of Hunger
+    horrors (4 matches): Herobrine, The Old Watcher, Wither Skeleton
+    miner (2 matches): Diamond Sword, Elder Guardian, Enchanting Table, Find Diamonds, Strip Mine, Warden
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 3192 / 4909    a whole turn 2562 / 5173 / 10310
+    regular                          a move 0 / 9 / 21    a whole turn 8 / 20 / 24

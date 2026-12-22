@@ -1,0 +1,143 @@
+
+--- 0 day miner(p1) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone | hand: Warden, Explore Map, Steve's Helper, Allay Courier, Ender Dragon
+      miner -|-|-  depth 1 1 1  base 7:Bed/6 torch [False, False, False]
+      comple -|-|-  depth 1 1 1  base 7:Bed/6 
+   Play Explore Map in the cave
+   Mine the cave yourself: 1 iron, 2 redstone
+   ?? ('play', 'a17', None)
+
+--- 0 day miner(p1) hp 20 v 20 oil 0 v 0 | 1 stone, 1 iron, 2 redstone | hand: Warden, Steve's Helper, Allay Courier, Ender Dragon, Furnace
+      miner -|-|-  depth 1 1 3  base 7:Bed/6 torch [False, False, False]
+      comple -|-|-  depth 1 1 1  base 7:Bed/6 
+   Play Allay Courier in the forest
+   End turn
+
+--- 1 day compleated(p2) hp 20 v 20 oil 0 v 0 | 2 wood, 2 stone | hand: Phyrexian Arena, Mycosynth Garden, Compleated Steve, Compleated Steve, Glistening Oil, Sangromancer
+      miner Allay Courier 1/1|-|-  depth 1 1 3  base 7:Bed/6 torch [False, False, False]
+      comple -|-|-  depth 1 1 1  base 7:Bed/6 
+   Play Compleated Steve in the cave
+   Play Compleated Steve in the cave
+   Mine the forest yourself: 2 wood
+   Craft a Torch in the cave for 1 wood
+   End turn
+
+--- 2 day miner(p1) hp 20 v 20 oil 0 v 0 | 1 stone, 1 iron, 1 redstone | hand: Warden, Steve's Helper, Ender Dragon, Furnace, Iron Pickaxe, Explore Map
+      miner Allay Courier 1/1|-|-  depth 1 1 3  base 7:Bed/6 torch [False, False, True]
+      comple -|-|Compleated Steve 2/3,Compleated Steve 2/3  depth 2 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Allay Courier mines the forest: 2 wood, 1 redstone
+   Play Steve's Helper in the cave
+   Play Explore Map in the forest
+   End turn
+
+--- 3 day compleated(p2) hp 20 v 20 oil 0 v 0 | 1 wood | hand: Phyrexian Arena, Mycosynth Garden, Glistening Oil, Sangromancer, Putrefy
+      miner Allay Courier 1/1z|-|Steve's Helper 1/3  depth 2 1 3  base 7:Bed/6 torch [False, False, True]
+      comple -|-|Compleated Steve 2/3,Compleated Steve 2/3  depth 2 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Putrefy on their Steve's Helper (Steve's Helper 3 → 0)
+   Cave Compleated Steve 1 strikes their base down the cave (their health 20 → 18, their oil 0 → 2)
+   Cave Compleated Steve 2 strikes their base down the cave (their health 18 → 15, their oil 2 → 5)
+   Craft a Torch on the back cave square of your base for 1 wood
+   End turn
+
+--- 4 NIGHT miner(p1) hp 15 v 20 oil 5 v 0 | 1 stone, 2 iron, 4 redstone, 1 diamond | hand: Warden, Ender Dragon, Furnace, Iron Pickaxe, Strip Mine, Elder Guardian
+      miner Allay Courier 1/1|-|-  depth 2 1 3  base 7:Bed/6 torch [False, False, True]
+      comple -|-|Compleated Steve 4/3z,Compleated Steve 4/3z  depth 2 1 2  base 7:Bed/6,8:Torch/1 
+   Play Strip Mine
+   Play Elder Guardian in the cave
+   Play Ender Dragon on the front forest square of their base (Torch 1 → 0)
+   You strike their base down the hills (Bed 6 → 5)
+   End turn
+
+--- 5 NIGHT compleated(p2) hp 20 v 15 oil 0 v 5 | nothing | hand: Phyrexian Arena, Mycosynth Garden, Glistening Oil, Sangromancer, Phyrexian Walker
+      miner Allay Courier 1/1z|-|Elder Guardian 3/6  depth 2 1 3  base 7:Bed/6 torch [False, False, True]
+      comple -|-|Compleated Steve 4/3,Compleated Steve 4/3  depth 2 1 2  base 0:Ender Dragon/7!,7:Bed/5 
+   Mine the cave yourself: 1 iron, 2 redstone
+   Cave Compleated Steve 1 steps from the cave to the hills
+   Play Sangromancer on the front forest square of their base
+   Cave Compleated Steve steps from the cave to the hills
+   End turn
+
+--- 6 NIGHT miner(p1) hp 15 v 20 oil 5 v 0 | 3 wood, 5 redstone | hand: Warden, Furnace, Iron Pickaxe, Allay Courier
+      miner Allay Courier 1/1|-|Elder Guardian 3/6  depth 2 1 3  base 0:Sangromancer/3!,7:Bed/6 torch [False, False, True]
+      comple -|Compleated Steve 4/3,Compleated Steve 4/3|-  depth 2 1 3  base 0:Ender Dragon/7!,7:Bed/5 
+   Ender Dragon strikes the other player (their health 20 → 13)
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Play Allay Courier in the cave
+   Elder Guardian strikes their base down the cave (their health 13 → 10)
+   Craft a Torch in the forest for 1 wood
+   Forest Allay Courier mines the forest: 3 wood, 1 redstone
+   Craft a Torch on the front hills square of your base for 1 wood
+   Craft a Torch on the middle hills square of your base for 1 wood
+   End turn
+
+--- 7 NIGHT compleated(p2) hp 10 v 15 oil 0 v 5 | 1 redstone | hand: Phyrexian Arena, Mycosynth Garden, Glistening Oil, Phyrexian Walker, Compleated Villager
+      miner Allay Courier 1/1z|-|Elder Guardian 3/6z,Allay Courier 1/1  depth 2 1 3  base 0:Sangromancer/2!,1:Torch/1,4:Torch/1,7:Bed/6 torch [True, False, True]
+      comple -|Compleated Steve 4/3,Compleated Steve 4/3|-  depth 2 1 3  base 0:Ender Dragon/7!,7:Bed/5 
+   Hills Compleated Steve 1 strikes their base down the hills (Bed 6 → 4, front hills Torch 1 → 0, middle hills Torch 1 → 0)
+   Hills Compleated Steve 2 strikes their base down the hills (Bed 4 → 0)
+   Mine the forest yourself: 3 wood
+   Play Compleated Villager on the front cave square of their base
+   Sangromancer strikes the other player (their health 15 → 12)
+   Play Glistening Oil on their forest Allay Courier
+   End turn
+
+--- 8 day miner(p1) hp 12 v 10 oil 5 v 0 | 3 wood, 1 iron, 7 redstone, 1 diamond | hand: Warden, Furnace, Iron Pickaxe, Diamond Armor, Warden
+      miner -|-|Elder Guardian 3/6,Allay Courier 1/1  depth 2 1 3  base 0:Sangromancer/2!,2:Compleated Villager/2! torch [True, False, True]
+      comple Allay Courier 1/1|Compleated Steve 4/3z,Compleated Steve 4/3z|-  depth 3 1 3  base 0:Ender Dragon/7!,7:Bed/5 
+   Allay Courier mines the cave: 1 iron, 3 redstone, 1 diamond
+   Play Diamond Armor
+   Elder Guardian steps from the cave to the hills
+   Ender Dragon strikes the other player (their health 10 → 3)
+   Mine the forest yourself: 3 wood
+   Craft a Torch on the middle hills square of your base for 1 wood
+   End turn
+
+--- 9 day compleated(p2) hp 4 v 12 oil 0 v 5 | 1 wood | hand: Phyrexian Arena, Mycosynth Garden, Phyrexian Walker, Carnophage
+      miner -|Elder Guardian 3/6|Allay Courier 1/1z  depth 3 1 3  base 0:Sangromancer/1!,2:Compleated Villager/1!,4:Torch/1 torch [True, False, True]
+      comple -|Compleated Steve 4/3,Compleated Steve 4/3|-  depth 3 1 3  base 0:Ender Dragon/7!,7:Bed/5 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Play Phyrexian Arena on the middle hills square of your base
+   Hills Compleated Steve 1 steps from the hills to the cave
+   Hills Compleated Steve steps from the hills to the cave
+   End turn
+
+--- 10 day miner(p1) hp 12 v 4 oil 5 v 0 | 5 wood, 1 iron, 10 redstone | hand: Warden, Furnace, Iron Pickaxe, Warden, Enchanting Table
+      miner -|Elder Guardian 3/6|Allay Courier 1/1  depth 3 1 3  base 0:Sangromancer/1!,2:Compleated Villager/1!,4:Torch/1 torch [True, False, True]
+      comple -|-|Compleated Steve 4/3,Compleated Steve 4/3  depth 3 1 3  base 0:Ender Dragon/7!,4:Phyrexian Arena/4,7:Bed/5 
+   Elder Guardian steps from the hills to the cave
+   Mine the forest yourself: 4 wood
+   Ender Dragon strikes the other player (they wake in the Bed at 20)
+   Allay Courier strikes their base down the cave (their health 20 → 19)
+   Craft a Torch on the back hills square of your base for 1 wood
+   End turn
+
+--- 11 day compleated(p2) hp 17 v 12 oil 0 v 5 | 1 wood, 1 stone, 1 iron, 2 redstone, 1 diamond | hand: Mycosynth Garden, Phyrexian Walker, Carnophage, Sangromancer
+      miner -|-|Elder Guardian 3/6,Allay Courier 1/1z  depth 3 1 3  base 2:Compleated Villager/1!,4:Torch/1,7:Torch/1 torch [True, False, True]
+      comple -|-|Compleated Steve 4/3,Compleated Steve 4/3  depth 3 1 3  base 0:Ender Dragon/7!,4:Phyrexian Arena/4 
+   Mine the hills yourself: 2 stone
+   Play Mycosynth Garden on the back cave square of your base
+   Play Phyrexian Walker in the hills
+   Cave Compleated Steve 1 steps from the cave to the hills
+   Cave Compleated Steve steps from the cave to the hills
+   Craft a Torch on the middle forest square of your base for 1 wood
+   End turn
+
+--- 12 NIGHT miner(p1) hp 12 v 17 oil 5 v 0 | 8 wood, 1 iron, 10 redstone | hand: Warden, Furnace, Iron Pickaxe, Warden, Enchanting Table, Find Diamonds
+      miner -|-|Elder Guardian 3/6,Allay Courier 1/1  depth 3 1 3  base 2:Compleated Villager/1!,4:Torch/1,7:Torch/1 torch [True, False, True]
+      comple -|Compleated Steve 4/3,Compleated Steve 4/3,Phyrexian Walker 1/4|-  depth 3 2 3  base 0:Ender Dragon/7!,3:Torch/1,4:Phyrexian Arena/4,8:Mycosynth Garden/4 
+   Ender Dragon strikes the other player (their health 17 → 10)
+   Elder Guardian strikes their base down the cave (Mycosynth Garden 4 → 1)
+   You strike their base down the cave (Mycosynth Garden 1 → 0)
+   Allay Courier mines the cave: 1 iron, 3 redstone, 1 diamond
+   Play Warden on the front hills square of their base (hills Compleated Steve 1 3 → 1, hills Compleated Steve 2 3 → 1, Phyrexian Walker 4 → 2, your Elder Guardian 6 → 4, your Allay Courier 1 → 0)
+   End turn
+
+--- 13 NIGHT compleated(p2) hp 8 v 12 oil 0 v 6 | 1 wood, 1 stone, 1 iron, 1 redstone, 1 diamond | hand: Carnophage, Sangromancer, Atraxa, Grand Unifier
+      miner -|-|Elder Guardian 3/4z  depth 3 1 3  base 4:Torch/1,7:Torch/1 torch [True, False, True]
+      comple -|Compleated Steve 5/1,Compleated Steve 5/1,Phyrexian Walker 1/2|-  depth 3 2 3  base 0:Ender Dragon/7!,1:Warden/6!,3:Torch/1,4:Phyrexian Arena/4 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Play Atraxa, Grand Unifier on the front forest square of their base
+   Hills Compleated Steve 1 strikes their base down the hills (middle hills Torch 1 → 0, back hills Torch 1 → 0)
+   Hills Compleated Steve 2 strikes their base down the hills (their health 12 → 10, their oil 6 → 8, you win)
+winner compleated compleated

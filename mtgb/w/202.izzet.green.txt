@@ -1,0 +1,121 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Spirebluff Canal, Multiversal Passage, Firebending Lesson, Abandon Attachments, Gran-Gran, Spirebluff Canal
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Spirebluff Canal, Multiversal Passage, Firebending Lesson, Abandon Attachments, Gran-Gran, Spirebluff Canal
+   B: 20 life, 0 lands (0 up), [] [] hand: Llanowar Elves, Sapling Nursery, Badgermole Cub, Fecund Greenshell, Fabled Passage, Sazh's Chocobo, Promising Vein
+  A MAIN      main     => Play Spirebluff Canal  (0.04s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Sear, Multiversal Passage, Firebending Lesson, Abandon Attachments, Spirebluff Canal
+   B: 20 life, 0 lands (0 up), [] [] hand: Llanowar Elves, Sapling Nursery, Badgermole Cub, Fecund Greenshell, Fabled Passage, Sazh's Chocobo, Promising Vein, Forest
+  B MAIN      main     => Play Forest  (0.08s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Sear, Multiversal Passage, Firebending Lesson, Abandon Attachments, Spirebluff Canal
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Sapling Nursery, Badgermole Cub, Fecund Greenshell, Fabled Passage, Sazh's Chocobo, Promising Vein
+  A MAIN      main     => Play Spirebluff Canal  (0.15s)
+  A MAIN      main     => Cast Firebending Lesson → Llanowar Elves  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Multiversal Passage  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [Gran-Gran 1/2t] [] hand: Sear, Abandon Attachments, Riverpyre Verge, Spirebluff Canal
+   B: 19 life, 1 lands (1 up), [] [] hand: Sapling Nursery, Badgermole Cub, Fecund Greenshell, Fabled Passage, Sazh's Chocobo, Promising Vein, Escape Tunnel
+  B MAIN      main     => Play Promising Vein  (0.17s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Sear, Abandon Attachments, Riverpyre Verge, Spirebluff Canal
+   B: 19 life, 1 lands (0 up), [Forest 1/1t; Badgermole Cub 2/2] [] hand: Sapling Nursery, Fecund Greenshell, Fabled Passage, Sazh's Chocobo, Escape Tunnel
+  A MAIN      main     => Play Spirebluff Canal  (0.10s)
+  A MAIN      main     => Cast Sear → Badgermole Cub  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Boomerang Basics  (0.02s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (1 up), [Gran-Gran 1/2t] [] hand: Abandon Attachments, Riverpyre Verge, Mountain
+   B: 18 life, 1 lands (1 up), [Forest 1/1] [] hand: Sapling Nursery, Fecund Greenshell, Fabled Passage, Sazh's Chocobo, Escape Tunnel
+  B MAIN      main     => Play Fabled Passage  (0.25s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.08s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.02s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Gran-Gran 1/2] [] hand: Abandon Attachments, Riverpyre Verge, Mountain
+   B: 18 life, 2 lands (0 up), [Forest 1/1t; Sazh's Chocobo 1/2] [] hand: Sapling Nursery, Fecund Greenshell, Escape Tunnel, Mightform Harmonizer
+  A MAIN      main     => Play Riverpyre Verge  (0.04s)
+  A MAIN      main     => Cast Artist's Talent  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (2 up), [Gran-Gran 1/2] ["Artist's Talent"] hand: Abandon Attachments, Mountain
+   B: 18 life, 2 lands (2 up), [Forest 1/1; Sazh's Chocobo 1/2] [] hand: Sapling Nursery, Fecund Greenshell, Escape Tunnel, Mightform Harmonizer
+  B MAIN      main     => Play Fabled Passage  (0.13s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.05s)
+  B MAIN      main     => Cast Mightform Harmonizer  (0.00s)
+  B DECLARE_A attack   => Sazh's Chocobo → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  A END_STEP  respond  => Cast Abandon Attachments  (0.03s)
+  A END_STEP  target   <Abandon Attachments> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.03s)
+  A END_STEP  target   target: Abandon Attachments: discard a card to draw two? => Mountain  (0.01s)
+--- turn 9 (A)
+   A: 17 life, 4 lands (4 up), [Gran-Gran 1/2] ["Artist's Talent"] hand: Stormchaser's Talent, Steam Vents, Three Steps Ahead
+   B: 18 life, 3 lands (0 up), [Forest 1/1t; Sazh's Chocobo 3/4t; Mightform Harmonizer 4/4] [] hand: Sapling Nursery, Fecund Greenshell, Escape Tunnel
+  A MAIN      main     => Play Steam Vents  (0.07s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.13s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.07s)
+  A MAIN      target   <Stormchaser's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.08s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.01s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Sear  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 10 (B)
+   A: 15 life, 5 lands (0 up), [Gran-Gran 1/2; Otter 1/1] ["Artist's Talent", "Stormchaser's Talent"] hand: Three Steps Ahead, Sear
+   B: 18 life, 3 lands (3 up), [Forest 1/1; Sazh's Chocobo 3/4; Mightform Harmonizer 4/4] [] hand: Sapling Nursery, Fecund Greenshell, Escape Tunnel, Forest
+  B MAIN      main     => Play Forest  (0.22s)
+  B MAIN      target   target: Mightform Harmonizer: double the power of target c => Forest  (0.22s)
+  B MAIN      main     => Cast Fecund Greenshell  (0.00s)
+  B DECLARE_A attack   => Sazh's Chocobo → P1, Mightform Harmonizer → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 11 (A)
+   A: 7 life, 5 lands (5 up), [Gran-Gran 1/2; Otter 1/1] ["Artist's Talent", "Stormchaser's Talent"] hand: Three Steps Ahead, Sear
+   B: 18 life, 4 lands (0 up), [Forest 1/1t; Sazh's Chocobo 4/5t; Mightform Harmonizer 4/4t; Fecund Greenshell 4/6] [] hand: Sapling Nursery, Escape Tunnel, Mightform Harmonizer
+  A MAIN      main     => Cast Sear → Mightform Harmonizer  (0.45s)
+  A MAIN      target   <Sear> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.16s)
+  A MAIN      main     => Cast Artist's Talent  (0.01s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.05s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 12 (B)
+   A: 7 life, 5 lands (3 up), [Gran-Gran 1/2; Otter 1/1] ["Artist's Talent", "Stormchaser's Talent", "Artist's Talent"] hand: Three Steps Ahead
+   B: 18 life, 4 lands (4 up), [Forest 1/1; Sazh's Chocobo 4/5; Fecund Greenshell 4/6] [] hand: Sapling Nursery, Escape Tunnel, Mightform Harmonizer
+  B MAIN      main     => Play Escape Tunnel  (0.30s)
+  B MAIN      main     => Cast Mightform Harmonizer  (0.21s)
+  A MAIN      respond  <Mightform Harmonizer> => Cast Three Steps Ahead [modes 1] → Mightform Harmonizer  (0.04s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.07s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Sazh's Chocobo → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.02s)
+--- turn 13 (A)
+   A: 1 life, 5 lands (5 up), [Gran-Gran 1/2; Otter 1/1] ["Artist's Talent", "Stormchaser's Talent", "Artist's Talent"] hand: Steam Vents
+   B: 18 life, 5 lands (0 up), [Forest 1/1t; Sazh's Chocobo 6/7t; Fecund Greenshell 4/6; Llanowar Elves 1/1] [] hand: Sapling Nursery
+  A MAIN      main     => Play Steam Vents  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 14 (B)
+   A: 1 life, 6 lands (2 up), [Gran-Gran 1/2; Otter 1/1] ["Artist's Talent", "Stormchaser's Talent", "Artist's Talent"] hand: 
+   B: 18 life, 5 lands (5 up), [Forest 1/1; Sazh's Chocobo 6/7; Fecund Greenshell 4/6; Llanowar Elves 1/1] [] hand: Sapling Nursery, Forest
+  B MAIN      main     => Play Forest  (0.05s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Forest → P1, Sazh's Chocobo → P1, Fecund Greenshell → P1, Llanowar Elves → P1  (0.00s)
+  A DECLARE_B block    => Gran-Gran blocks Sazh's Chocobo, Otter blocks Fecund Greenshell  (0.00s)
+END 202 sc32_2026_02_03_ sc32_2026_02_03_ hard hard winner B life turn 14 decisions 122
+A turn cpu median 0.10 max 0.49; one decision median 0.003 max 0.45
+B turn cpu median 0.17 max 0.60; one decision median 0.002 max 0.30

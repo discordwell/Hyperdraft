@@ -1,0 +1,21 @@
+depths: /tmp/chair/v2.py:dp_a2 against hard. 8 matches in 1067 s on 2 cores
+
+  /tmp/chair/v2.py:dp_a2 beats hard 38 in 100, give or take 27  (4 deals, each played from both seats)
+
+  /tmp/chair/v2.py:dp_a2 wins with
+    wolfpack                         67 in 100, give or take 37  (3)
+    silent                           50 in 100, give or take 40  (2)
+    deep                             0 in 100, give or take 33  (3)
+
+  who begins wins 100 in 100, give or take 38
+  turns: 17 / 20 / 21 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The Flagship was sunk by Flagship Fenris 3, The Flagship was sunk by Implosion 1, The Flagship was sunk by Black Demon 1, The Flagship was sunk by Old Campaigner 1, The Flagship was sunk by Night Hunter 1, The Flagship was sunk by Snorkel Boat 1
+
+  cards never played
+    deep (6 matches): Emergency Blow
+    wolfpack (6 matches): Wolf Admiral
+    silent (4 matches): Cold Layer, Jammer Boat
+
+  time to think here, ms: median / 95 in 100 / worst
+    /tmp/chair/v2.py:dp_a2           a move 9 / 261 / 660    a whole turn 283 / 914 / 1401
+    hard                             a move 5 / 173 / 406    a whole turn 165 / 594 / 744

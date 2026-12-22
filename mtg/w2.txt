@@ -1,0 +1,158 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Swamp, Duress, Stock Up, Deadly Cover-Up, Requiting Hex, Multiversal Passage, Stock Up
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Swamp, Duress, Stock Up, Deadly Cover-Up, Requiting Hex, Multiversal Passage, Stock Up
+   B: 20 life, 0 lands (0 up), [] [] hand: Shock, Hired Claw, Mountain, Lightning Strike, Shock, Soulstone Sanctuary, Sear
+  A MAIN      main     => Play Swamp  (0.16s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Duress, Stock Up, Deadly Cover-Up, Requiting Hex, Multiversal Passage, Stock Up
+   B: 20 life, 0 lands (0 up), [] [] hand: Shock, Hired Claw, Mountain, Lightning Strike, Shock, Soulstone Sanctuary, Sear, Mountain
+  B MAIN      main     => Play Mountain  (0.05s)
+  B MAIN      main     => Cast Hired Claw  (0.00s)
+  A END_STEP  respond  => Cast Requiting Hex → Hired Claw  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Duress, Stock Up, Deadly Cover-Up, Multiversal Passage, Stock Up, Restless Reef
+   B: 20 life, 1 lands (0 up), [] [] hand: Shock, Lightning Strike, Shock, Soulstone Sanctuary, Sear, Mountain
+  A MAIN      main     => Play Restless Reef  (0.18s)
+  A MAIN      main     => Cast Duress → P2  (0.00s)
+  A MAIN      target   target: Duress: their hand is revealed. Choose a noncreatu => Sear  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Stock Up, Deadly Cover-Up, Multiversal Passage, Stock Up
+   B: 20 life, 1 lands (1 up), [] [] hand: Shock, Lightning Strike, Shock, Soulstone Sanctuary, Mountain
+  B MAIN      main     => Play Mountain  (0.23s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.06s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Stock Up, Deadly Cover-Up, Multiversal Passage, Stock Up
+   B: 20 life, 2 lands (2 up), [] [] hand: Shock, Lightning Strike, Shock, Soulstone Sanctuary, Nova Hellkite
+  A MAIN      main     => Play Swamp  (0.24s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Insatiable Avarice, Stock Up  (0.25s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Deadly Cover-Up, Multiversal Passage, Stock Up, Insatiable Avarice, Stock Up
+   B: 20 life, 2 lands (2 up), [] [] hand: Shock, Lightning Strike, Shock, Soulstone Sanctuary, Nova Hellkite
+  B MAIN      main     => Play Soulstone Sanctuary  (0.29s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.11s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Deadly Cover-Up, Multiversal Passage, Stock Up, Insatiable Avarice, Stock Up
+   B: 20 life, 3 lands (3 up), [] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite, Nova Hellkite
+  A MAIN      main     => Cast Stock Up  (0.61s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Quantum Riddler, Doomsday Excruciator  (0.26s)
+  A MAIN      main     => Play Multiversal Passage  (0.06s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.27s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.02s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [] [] hand: Deadly Cover-Up, Insatiable Avarice, Stock Up, Restless Reef, Quantum Riddler, Doomsday Excruciator
+   B: 20 life, 3 lands (3 up), [] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.35s)
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Deadly Cover-Up, Insatiable Avarice, Stock Up, Restless Reef, Quantum Riddler, Doomsday Excruciator
+   B: 20 life, 3 lands (0 up), [Soulstone Sanctuary 3/3t] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite, Nova Hellkite
+  A MAIN      main     => Cast Stock Up  (0.33s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Duress, Requiting Hex  (0.26s)
+  A MAIN      main     => Play Restless Reef  (0.07s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.27s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (1 up), [] [] hand: Deadly Cover-Up, Insatiable Avarice, Quantum Riddler, Doomsday Excruciator, Doomsday Excruciator, Duress, Requiting Hex
+   B: 20 life, 3 lands (3 up), [Soulstone Sanctuary 3/3] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite, Nova Hellkite
+  B MAIN      main     => Cast Sunspine Lynx  (0.47s)
+--- turn 11 (A)
+   A: 17 life, 5 lands (5 up), [] [] hand: Deadly Cover-Up, Insatiable Avarice, Quantum Riddler, Doomsday Excruciator, Doomsday Excruciator, Duress, Requiting Hex
+   B: 19 life, 3 lands (0 up), [Soulstone Sanctuary 3/3t; Sunspine Lynx 5/4] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite, Nova Hellkite
+  A MAIN      main     => Cast Quantum Riddler  (0.98s)
+  A MAIN      main     => Play Gloomlake Verge  (0.26s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.06s)
+--- turn 12 (B)
+   A: 17 life, 6 lands (1 up), [Quantum Riddler 4/6] [] hand: Deadly Cover-Up, Insatiable Avarice, Doomsday Excruciator, Doomsday Excruciator, Duress, Requiting Hex, Quantum Riddler
+   B: 19 life, 3 lands (3 up), [Soulstone Sanctuary 3/3; Sunspine Lynx 5/4] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.64s)
+  B MAIN      main     => Cast Nova Hellkite  (0.01s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Quantum Riddler  (0.00s)
+  B DECLARE_A attack   => Sunspine Lynx → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 13 (A)
+   A: 12 life, 6 lands (6 up), [Quantum Riddler 4/6] [] hand: Deadly Cover-Up, Insatiable Avarice, Doomsday Excruciator, Doomsday Excruciator, Duress, Requiting Hex, Quantum Riddler
+   B: 19 life, 4 lands (0 up), [Soulstone Sanctuary 3/3t; Sunspine Lynx 5/4t; Nova Hellkite 4/5] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite
+  A MAIN      main     => Cast Quantum Riddler  (1.64s)
+  A MAIN      main     => Play Restless Reef  (0.42s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.28s)
+--- turn 14 (B)
+   A: 12 life, 7 lands (1 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: Deadly Cover-Up, Insatiable Avarice, Doomsday Excruciator, Doomsday Excruciator, Duress, Requiting Hex, Deadly Cover-Up
+   B: 19 life, 4 lands (4 up), [Soulstone Sanctuary 3/3; Sunspine Lynx 5/4; Nova Hellkite 4/5] [] hand: Shock, Lightning Strike, Shock, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.94s)
+  B MAIN      main     => Cast Nova Hellkite  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Quantum Riddler  (0.03s)
+  B MAIN      main     => Cast Shock → Quantum Riddler  (0.00s)
+  B DECLARE_A attack   => Sunspine Lynx → P1, Nova Hellkite → P1, Nova Hellkite → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Sunspine Lynx, Quantum Riddler blocks Nova Hellkite  (0.00s)
+--- turn 15 (A)
+   A: 8 life, 7 lands (7 up), [Quantum Riddler 4/6] [] hand: Deadly Cover-Up, Insatiable Avarice, Doomsday Excruciator, Doomsday Excruciator, Duress, Requiting Hex, Deadly Cover-Up
+   B: 19 life, 5 lands (0 up), [Soulstone Sanctuary 3/3t; Nova Hellkite 4/5t; Nova Hellkite 4/5t] [] hand: Lightning Strike, Shock
+  A MAIN      main     => Play Swamp  (1.46s)
+  A MAIN      main     => Cast Doomsday Excruciator  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.09s)
+--- turn 16 (B)
+   A: 8 life, 8 lands (2 up), [Quantum Riddler 4/6; Doomsday Excruciator 6/6] [] hand: Deadly Cover-Up, Insatiable Avarice, Doomsday Excruciator, Duress, Requiting Hex, Deadly Cover-Up
+   B: 19 life, 5 lands (5 up), [Soulstone Sanctuary 3/3; Nova Hellkite 4/5; Nova Hellkite 4/5] [] hand: Lightning Strike, Shock
+  B MAIN      main     => Play Mountain  (0.53s)
+  B MAIN      main     => Cast Shock → Doomsday Excruciator  (0.00s)
+  B MAIN      main     => Cast Lightning Strike → Quantum Riddler  (0.00s)
+  B DECLARE_A attack   => Nova Hellkite → P1, Nova Hellkite → P1  (0.00s)
+  A DECLARE_A respond  => Cast Requiting Hex (blight 1) → Soulstone Sanctuary  (0.27s)
+  A DECLARE_A choice   blight: Requiting Hex: choose a creature to get 1 -1/-1 co => Doomsday Excruciator  (0.03s)
+  A DECLARE_B block    => Quantum Riddler blocks Nova Hellkite, Doomsday Excruciator blocks Nova Hellkite  (0.00s)
+--- turn 17 (A)
+   A: 6 life, 8 lands (8 up), [Doomsday Excruciator 5/5] [] hand: Deadly Cover-Up, Insatiable Avarice, Doomsday Excruciator, Duress, Deadly Cover-Up
+   B: 19 life, 6 lands (4 up), [Soulstone Sanctuary 3/3t; Nova Hellkite 4/5t] [] hand: 
+  A MAIN      main     => Play Gloomlake Verge  (1.94s)
+  A MAIN      main     => Cast Doomsday Excruciator  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Doomsday Excruciator → P2  (0.00s)
+  A MAIN      main     => Pass  (0.74s)
+--- turn 18 (B)
+   A: 6 life, 9 lands (3 up), [Doomsday Excruciator 5/5t; Doomsday Excruciator 6/6] [] hand: Deadly Cover-Up, Insatiable Avarice, Duress, Deadly Cover-Up, Bitter Triumph
+   B: 14 life, 6 lands (6 up), [Soulstone Sanctuary 3/3; Nova Hellkite 4/5] [] hand: 
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+  A END_STEP  respond  => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Nova Hellkite  (0.38s)
+  A END_STEP  choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.04s)
+  A END_STEP  choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Duress  (0.26s)
+--- turn 19 (A)
+   A: 6 life, 9 lands (9 up), [Doomsday Excruciator 5/5; Doomsday Excruciator 6/6] [] hand: Deadly Cover-Up, Insatiable Avarice, Deadly Cover-Up
+   B: 14 life, 6 lands (5 up), [Soulstone Sanctuary 3/3; Burnout Bashtronaut 1/1] [] hand: 
+  A MAIN      main     => Play Watery Grave  (1.60s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+  A MAIN      main     => Cast Insatiable Avarice [modes 2] → P2  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Doomsday Excruciator → P2, Doomsday Excruciator → P2  (0.00s)
+  B DECLARE_A respond  => Cast Lightning Strike → P1  (0.27s)
+END 12 sc64_2026_02_02_ mono_red_netdeck hard hard winner A life turn 19 decisions 239
+A turn cpu median 0.98 max 2.69; one decision median 0.002 max 1.94
+B turn cpu median 0.40 max 0.95; one decision median 0.002 max 0.94

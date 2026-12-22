@@ -1,0 +1,120 @@
+builder 128 59
+   first trips FH                                               in  12%   +15
+   first trip C                                                 in  13%   +12
+   broke their Bed first                                        in  36%    +9
+   health lead at first night: ahead                            in  11%    +6
+   crafts wall in base                                          in  34%    +5
+   first trips FC                                               in  15%    +5
+   base has dark squares as night falls: True                   in  81%    +2
+   crafts torch in lane                                         in  79%    +2
+   health lead at first night: behind                           in  17%    +0
+   health lead at first night: even                             in  72%    -1
+   first trip F                                                 in  55%    -1
+   crafts torch in base                                         in  57%    -2
+   crafts sword                                                 in  59%    -3
+   first trips FF                                               in  22%    -5
+   first trip H                                                 in  27%    -6
+   base has dark squares as night falls: False                  in  19%    -9
+   first trips HF                                               in  12%   -12
+   Bed broken before waking                                     in  27%   -26
+miner 124 46
+   broke their Bed first                                        in  35%   +26
+   base has dark squares as night falls: False                  in  16%   +19
+   crafts torch in base                                         in  50%   +12
+   crafts torch in lane                                         in  71%    +4
+   crafts sword                                                 in  46%    +3
+   health lead at first night: behind                           in  30%    +3
+   first trip C                                                 in  66%    +2
+   first trips CC                                               in  32%    +2
+   first trip x                                                 in  14%    +1
+   first trips FC                                               in  14%    +1
+   first trip F                                                 in  16%    -1
+   crafts wall in base                                          in  36%    -2
+   health lead at first night: even                             in  62%    -2
+   Bed broken before waking                                     in  31%    -2
+   base has dark squares as night falls: True                   in  84%    -4
+   first trips Cx                                               in  26%    -8
+   any monster in their base the first night                    in  31%    -9
+   monster in their base the first night: Warden                in  23%   -14
+raider 123 50
+   monster in their base the first night: Spider                in  12%   +24
+   monster in their base the first night: Pillager Patrol       in  14%   +21
+   monster in their base the first night: Hollowed Villager     in  12%   +17
+   broke their Bed first                                        in  50%   +15
+   monster in their base the first night: Ravager               in  28%   +13
+   first trips Cx                                               in  12%   +10
+   first trips CC                                               in  45%   +10
+   monster in their base the first night: Skeleton Archer       in  12%   +10
+   health lead at first night: ahead                            in  15%    +8
+   monster in their base the first night: Enderman              in  24%    +7
+   first trip C                                                 in  67%    +6
+   first trip x                                                 in  11%    +4
+   monster in their base the first night: Creeper Ambush        in  27%    +2
+   base has dark squares as night falls: True                   in  97%    +2
+   any monster in their base the first night                    in  98%    +1
+   monster in their base the first night: Wither                in  24%    +0
+   crafts sword                                                 in  11%    +0
+   health lead at first night: even                             in  67%    -1
+   monster in their base the first night: Blaze                 in  42%    -2
+   health lead at first night: behind                           in  18%    -4
+   crafts wall in base                                          in  13%    -6
+   crafts torch in lane                                         in  34%    -7
+   monster in their base the first night: Creeper               in  12%   -10
+   crafts torch in base                                         in  27%   -10
+   monster in their base the first night: Phantom               in  15%   -13
+   Bed broken before waking                                     in  21%   -15
+   monster in their base the first night: Zombie                in  12%   -16
+   first trip F                                                 in  20%   -20
+   first trips FC                                               in  11%   -21
+compleated 141 51
+   first trips Cx                                               in  13%   +21
+   monster in their base the first night: Atraxa, Grand Unifier in  16%   +19
+   monster in their base the first night: Compleated Steve      in  13%   +17
+   monster in their base the first night: Phyrexian Crusader    in  13%   +17
+   monster in their base the first night: Sheoldred, the Whispering One in  27%   +15
+   monster in their base the first night: Compleated Villager   in  22%   +10
+   first trips FC                                               in  11%    +5
+   monster in their base the first night: Carnophage            in  21%    +4
+   health lead at first night: behind                           in  36%    +4
+   any monster in their base the first night                    in  79%    +3
+   first trips CF                                               in  17%    +3
+   monster in their base the first night: Sangromancer          in  24%    +2
+   first trip C                                                 in  74%    +1
+   base has dark squares as night falls: True                   in  99%    +0
+   health lead at first night: ahead                            in   9%    -1
+   health lead at first night: even                             in  56%    -2
+   first trips CC                                               in  35%    -2
+   crafts torch in lane                                         in  42%    -4
+   monster in their base the first night: Phyrexian Walker      in  13%    -4
+   crafts sword                                                 in  11%    -4
+   crafts torch in base                                         in  38%    -8
+   first trip F                                                 in  21%    -8
+   crafts wall in base                                          in  25%    -8
+   Bed broken before waking                                     in  33%   -12
+   monster in their base the first night: Glissa, the Traitor   in  13%   -19
+   first trips CH                                               in   9%   -20
+horrors 120 44
+   monster in their base the first night: Wither Skeleton       in  16%   +24
+   broke their Bed first                                        in  22%   +11
+   monster in their base the first night: Shadow Crawler        in  24%   +11
+   monster in their base the first night: Lost Soul             in  18%   +10
+   first trips CC                                               in  52%   +10
+   monster in their base the first night: Skinwalker            in  25%    +9
+   monster in their base the first night: Sleep-Stealer         in  32%    +8
+   monster in their base the first night: Herobrine             in  18%    +8
+   crafts torch in lane                                         in  22%    +8
+   first trip C                                                 in  78%    +6
+   monster in their base the first night: Whispering Wraith     in  12%    +6
+   monster in their base the first night: Cave Dweller          in  28%    +4
+   any monster in their base the first night                    in  90%    +2
+   health lead at first night: even                             in  62%    +1
+   crafts torch in base                                         in  32%    +1
+   base has dark squares as night falls: True                   in  99%    -0
+   first trips Cx                                               in  16%    -2
+   crafts wall in base                                          in  36%    -2
+   health lead at first night: behind                           in  28%    -3
+   monster in their base the first night: Ratman                in  22%    -7
+   first trip F                                                 in  17%   -14
+   first trips FC                                               in  12%   -16
+   monster in their base the first night: The Old Watcher       in  13%   -19
+   Bed broken before waking                                     in  31%   -25

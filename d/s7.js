@@ -1,0 +1,1 @@
+await shot('s7a'); await drag('Faerie Seer', [500, 560]); await wait(3500); await shot('s7b'); const a = await state(); await press('bottom'); await wait(1500); await shot('s7c'); const b = await state(); return [a, b]

@@ -1,0 +1,10 @@
+== L1_orchard_4o
+n 250 half turns 12 18 29 begins 0.49 first to lose a candle loses 0.52 ends by empty deck 0.16 candles the loser lost to it 0.39 winner 0.12 winner left 2.8 s/turn 0.18 max 1.8
+a match: {'play': 18.0, 'feed': 17.9, 'attack': 16.7, 'lay': 12.7, 'grow': 9.6, 'step': 7.1, 'promote': 5.6, 'end': 3.0, 'own ghost': 2.7, 'open': 2.0, 'take': 1.2, 'power': 1.2, 'their ghost': 0.8}
+         storm orcha   fen thiev  tent  dawn    all   empty-deck ends
+storm        -    54     0     0     0     0     54       4
+orchard     46     -    46    44    66    34     47      16
+fen          0    54     -     0     0     0     54      24
+thieves      0    56     0     -     0     0     56      38
+tent         0    34     0     0     -     0     34       0
+dawn         0    66     0     0     0     -     66      12

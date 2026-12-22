@@ -1,0 +1,183 @@
+
+== turn 0 p1 Festival  stadium -
+   P0 D60 H0 | - ||  | Counter()
+   vs P0 D60 H0 | - ||  | Counter()
+   hand: 
+   << Go first
+         got ['Manaphy', 'Applin', 'Festival Grounds', "Boss's Orders", 'Thwackey', 'Goldeen', 'Grookey']
+         got ['Iono', 'Iron Thorns ex', 'Lightning Energy', 'Lightning Energy', 'Bravery Charm', 'Lightning Energy', 'Lightning Energy']
+         got ['Bug Catching Set']
+   << Start with Iron Thorns ex
+   << Ready
+   Start with Goldeen
+   Put Applin on the Bench
+   Put Grookey on the Bench
+   Put Manaphy on the Bench
+   Ready
+         got ["Professor's Research"]
+
+== turn 1 p2 Miraidon  stadium -
+   P6 D46 H7 | Iron Thorns ex[]230/230 ||  | Counter()
+   vs P6 D46 H4 | Goldeen[]50/50 || Applin[]40/40, Grookey[]70/70, Manaphy[]70/70 | Counter()
+   hand: Bravery Charm, Iono, Lightning Energy, Lightning Energy, Lightning Energy, Lightning Energy, Professor's Research
+   Give Bravery Charm to Iron Thorns ex (Active)
+   Attach Lightning Energy to Iron Thorns ex (Active)
+   End your turn
+         got ['Buddy-Buddy Poffin']
+
+== turn 2 p1 Festival  stadium -
+   P6 D45 H5 | Goldeen[]50/50 || Applin[]40/40, Grookey[]70/70, Manaphy[]70/70 | Counter()
+   vs P6 D46 H5 | Iron Thorns ex[L]280/280+Bravery Charm ||  | Counter()
+   hand: Boss's Orders, Buddy-Buddy Poffin, Bug Catching Set, Festival Grounds, Thwackey
+   Play Buddy-Buddy Poffin
+   Put Applin on the Bench
+   Put Applin on the Bench
+   Play Festival Grounds
+   Play Bug Catching Set
+   Take Dipplin
+   No more
+   End your turn
+         got ['Iron Hands ex']
+
+== turn 3 p2 Miraidon  stadium Festival Grounds
+   P6 D45 H6 | Iron Thorns ex[L]280/280+Bravery Charm ||  | Counter()
+   vs P6 D42 H3 | Goldeen[]50/50 || Applin[]40/40, Grookey[]70/70, Manaphy[]70/70, Applin[]40/40, Applin[]40/40 | Counter()
+   hand: Iono, Iron Hands ex, Lightning Energy, Lightning Energy, Lightning Energy, Professor's Research
+   Attach Lightning Energy to Iron Thorns ex (Active)
+   Put Iron Hands ex on your Bench
+   Play Professor's Research
+         got ['Miraidon ex', 'Electric Generator', 'Electric Generator', 'Nest Ball', 'Switch', "Professor's Research", 'Miraidon ex']
+   Play Nest Ball
+   Put Latias ex on the Bench
+   Play Electric Generator
+   Lightning Energy to Iron Hands ex (Bench 1)
+   Lightning Energy to Iron Hands ex (Bench 1)
+   Play Electric Generator
+   Lightning Energy to Iron Hands ex (Bench 1)
+   Lightning Energy to Iron Hands ex (Bench 1)
+   Put Miraidon ex on your Bench
+   Put Miraidon ex on your Bench
+   Play Switch: send in Iron Hands ex (Bench 1)
+   Use Tandem Unit, Miraidon ex (Bench 3)
+   Put Raikou on the Bench
+   Amp You Very Much: 240 damage to Goldeen (50 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a23', 'cards': ['a23'], 'prizes': 2}
+         {'do': 'prize', 'seat': 1, 'n': 2}
+   << Send in Applin (Bench 1)
+         got ['Iono']
+
+== turn 4 p1 Festival  stadium Festival Grounds
+   P6 D41 H4 | Applin[]40/40 || Grookey[]70/70, Manaphy[]70/70, Applin[]40/40, Applin[]40/40 | Counter()
+   vs P4 D32 H3 | Iron Hands ex[LLLL]230/230 || Iron Thorns ex[LL]280/280+Bravery Charm, Latias ex[]210/210, Miraidon ex[]220/220, Miraidon ex[]220/220, Raikou[]120/120 | Counter({'Lightning': 2})
+   hand: Boss's Orders, Dipplin, Iono, Thwackey
+   Evolve Applin (Active) into Dipplin
+   Evolve Grookey (Bench 1) into Thwackey
+   Play Iono
+         got ['Grass Energy', 'Night Stretcher', 'Night Stretcher', 'Grass Energy', 'Grookey', 'Iono']
+         got ['Arven', 'Switch', 'Battle Cage', 'Fezandipiti ex']
+   Play Night Stretcher
+   Attach Grass Energy to Dipplin (Active)
+   Put Goldeen on your Bench
+   Use Boom Boom Groove, Thwackey (Bench 1)
+   Take Festival Grounds
+         got ['Festival Grounds']
+   Do the Wave: 100 damage to Iron Hands ex (230 → 130), then it may attack again
+   Do the Wave: 100 damage to Iron Hands ex (130 → 30)
+         got ['Night Stretcher']
+
+== turn 5 p2 Miraidon  stadium Festival Grounds
+   P4 D30 H5 | Iron Hands ex[LLLL]30/230 || Iron Thorns ex[LL]280/280+Bravery Charm, Latias ex[]210/210, Miraidon ex[]220/220, Miraidon ex[]220/220, Raikou[]120/120 | Counter({'Lightning': 2})
+   vs P6 D35 H5 | Dipplin[G]80/80 || Thwackey[]100/100, Manaphy[]70/70, Applin[]40/40, Applin[]40/40, Goldeen[]50/50 | Counter()
+   hand: Arven, Battle Cage, Fezandipiti ex, Night Stretcher, Switch
+   Play Night Stretcher
+   Attach Lightning Energy to Iron Thorns ex (Bench 1)
+   Play Battle Cage
+   Amp You Very Much: 120 damage to Dipplin (80 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a25', 'cards': ['a46'], 'prizes': 2}
+         {'do': 'prize', 'seat': 1, 'n': 2}
+   << Send in Applin (Bench 3)
+         got ['Grass Energy']
+
+== turn 6 p1 Festival  stadium Battle Cage
+   P6 D34 H6 | Applin[]40/40 || Thwackey[]100/100, Manaphy[]70/70, Applin[]40/40, Goldeen[]50/50 | Counter({'Grass': 1})
+   vs P2 D30 H5 | Iron Hands ex[LLLL]30/230 || Iron Thorns ex[LLL]280/280+Bravery Charm, Latias ex[]210/210, Miraidon ex[]220/220, Miraidon ex[]220/220, Raikou[]120/120 | Counter({'Lightning': 1})
+   hand: Festival Grounds, Grass Energy, Grass Energy, Grookey, Iono, Night Stretcher
+   Play Night Stretcher
+   Take back Dipplin
+   Evolve Applin (Active) into Dipplin
+   Attach Grass Energy to Dipplin (Active)
+   Play Festival Grounds
+   Play Iono
+         got ["Professor's Research", "Black Belt's Training", 'Grass Energy', 'Hyper Aroma', 'Buddy-Buddy Poffin', "Professor's Research"]
+         got ['Nest Ball', 'Lightning Energy']
+   Play Hyper Aroma
+   Take Dipplin
+   Take Dipplin
+   Take Thwackey
+   Evolve Applin (Bench 3) into Dipplin
+   Play Buddy-Buddy Poffin
+   Put Applin on the Bench
+   Use Boom Boom Groove, Thwackey (Bench 1)
+   Take Festival Grounds
+         got ['Festival Grounds']
+   Do the Wave: 100 damage to Iron Hands ex (30 → 0), then it may attack again
+         {'do': 'ko', 'seat': 1, 'on': 'b22', 'cards': ['b22'], 'prizes': 2}
+         {'do': 'prize', 'seat': 0, 'n': 2}
+   << Send in Iron Thorns ex (Bench 1)
+   Do the Wave: 100 damage to Iron Thorns ex (280 → 180)
+         got ['Lightning Energy']
+
+== turn 7 p2 Miraidon  stadium Festival Grounds
+   P2 D32 H3 | Iron Thorns ex[LLL]180/280+Bravery Charm || Latias ex[]210/210, Miraidon ex[]220/220, Miraidon ex[]220/220, Raikou[]120/120 | Counter({'Lightning': 5})
+   vs P4 D25 H9 | Dipplin[G]80/80 || Thwackey[]100/100, Manaphy[]70/70, Dipplin[]80/80, Goldeen[]50/50, Applin[]40/40 | Counter({'Grass': 1})
+   hand: Lightning Energy, Lightning Energy, Nest Ball
+   Play Nest Ball
+   Put Fezandipiti ex on the Bench
+   Attach Lightning Energy to Raikou (Bench 4)
+   Volt Cyclone: 140 damage to Dipplin (80 → 0)
+   Move it to Raikou (Bench 4)
+         {'do': 'ko', 'seat': 0, 'on': 'a16', 'cards': ['a46'], 'prizes': 1}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+   << Send in Dipplin (Bench 3)
+         got ['Buddy-Buddy Poffin']
+
+== turn 8 p1 Festival  stadium Festival Grounds
+   P4 D24 H10 | Dipplin[]80/80 || Thwackey[]100/100, Manaphy[]70/70, Goldeen[]50/50, Applin[]40/40 | Counter({'Grass': 2})
+   vs P1 D31 H2 | Iron Thorns ex[LL]180/280+Bravery Charm || Latias ex[]210/210, Miraidon ex[]220/220, Miraidon ex[]220/220, Raikou[LL]120/120, Fezandipiti ex[]210/210 | Counter({'Lightning': 5})
+   hand: Black Belt's Training, Buddy-Buddy Poffin, Dipplin, Festival Grounds, Grass Energy, Professor's Research, Professor's Research, Professor's Research, Seaking, Thwackey
+   Evolve Applin (Bench 4) into Dipplin
+   Attach Grass Energy to Dipplin (Active)
+   Evolve Goldeen (Bench 3) into Seaking
+   Use Boom Boom Groove, Thwackey (Bench 1)
+   Take Goldeen
+         got ['Goldeen']
+   Play Buddy-Buddy Poffin
+   Put Grookey on the Bench
+   Play Black Belt's Training
+   Do the Wave: 140 damage to Iron Thorns ex (180 → 40), then it may attack again
+   Do the Wave: 140 damage to Iron Thorns ex (40 → 0)
+         {'do': 'ko', 'seat': 1, 'on': 'b03', 'cards': ['b03'], 'prizes': 2}
+         {'do': 'prize', 'seat': 0, 'n': 2}
+   << Send in Raikou (Bench 4)
+         got ["Professor's Research"]
+
+== turn 9 p2 Miraidon  stadium Festival Grounds
+   P1 D30 H3 | Raikou[LL]120/120 || Latias ex[]210/210, Miraidon ex[]220/220, Miraidon ex[]220/220, Fezandipiti ex[]210/210 | Counter({'Lightning': 7})
+   vs P2 D22 H8 | Dipplin[G]80/80 || Thwackey[]100/100, Manaphy[]70/70, Seaking[]110/110, Dipplin[]80/80, Grookey[]70/70 | Counter({'Grass': 2})
+   hand: Battle Cage, Lightning Energy, Professor's Research
+   Attach Lightning Energy to Miraidon ex (Bench 2)
+   Play Battle Cage
+   Use Flip the Script, Fezandipiti ex (Bench 4)
+         got ['Arven', 'Zapdos', 'Nest Ball']
+   Play Nest Ball
+   Put Miraidon ex on the Bench
+   Play Arven
+   Take Electric Generator
+   Take Bravery Charm
+   Play Electric Generator
+   Lightning Energy to Miraidon ex (Bench 2)
+   Give Bravery Charm to Raikou (Active)
+   Electro Fall: 120 damage to Dipplin (80 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a35', 'cards': ['a21'], 'prizes': 1}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+Outcome(winner='p2', cause='prizes', turns=9)

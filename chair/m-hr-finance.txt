@@ -1,0 +1,24 @@
+finance: hard against regular. 17 matches in 64 s on 2 cores
+
+  hard beats regular 62 in 100, give or take 23  (8 deals, each played from both seats)
+
+  hard wins with
+    The Deep End                     100 in 100, give or take 33  (3)
+    Old Money                        100 in 100, give or take 38  (2)
+    Bear Raid                        75 in 100, give or take 34  (4)
+    Quick Money                      67 in 100, give or take 37  (3)
+    Bull Run                         25 in 100, give or take 34  (4)
+    Vulture Fund                     0 in 100, give or take 43  (1)
+
+  who begins wins 54 in 100, give or take 24
+  turns: 17 / 22 / 24 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 17
+
+  cards never played
+    Bear Raid (7 matches): Margin Call
+    Vulture Fund (2 matches): Zombie Company
+    Old Money (4 matches): Crash
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 123 / 273    a whole turn 91 / 385 / 1160
+    regular                          a move 0 / 5 / 12    a whole turn 4 / 17 / 31

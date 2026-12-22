@@ -1,0 +1,26 @@
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of null (reading 'scale')
+ ❯ Module.paintBowl src/table/games/cats/paint/signs.ts:487:5
+    485| export function paintBowl(px: number, fill: number, sick: boolean): Sh…
+    486|   const [x, y, w, h] = BOWL_BOX, c = canvas(w * px, h * px), g = brush…
+    487|   g.scale(px, px);
+       |     ^
+    488|   g.translate(-x, -y);
+    489|   bowl(g, 0, 0, 150, fill, sick);
+ ❯ paint src/table/games/cats/paint/jobs.ts:29:33
+ ❯ src/table/games/cats/bake.ts:62:20
+ ❯ processTicksAndRejections node:internal/process/task_queues:104:5
+
+This error originated in "src/table/games/cats/Drawn.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ Test Files  78 passed (78)
+      Tests  808 passed | 1 skipped (809)
+     Errors  1 error
+   Start at  10:04:11
+   Duration  102.34s (transform 37.20s, setup 34.41s, collect 127.20s, tests 228.69s, environment 161.86s, prepare 43.84s)
+
+end

@@ -1,0 +1,21 @@
+minecraft: hard against regular. 86 matches in 142 s on 2 cores
+
+  hard beats regular 62 in 100, give or take 9  (43 deals, each played from both seats)
+
+  hard wins with
+    builder                          85 in 100, give or take 16  (20)
+    horrors                          78 in 100, give or take 19  (18)
+    compleated                       60 in 100, give or take 22  (15)
+    miner                            41 in 100, give or take 21  (17)
+    raider                           38 in 100, give or take 21  (16)
+
+  who begins wins 59 in 100, give or take 12
+  turns: 16 / 30 / 39 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: no health left and no Bed to wake in 82, 8 oil: compleated 4
+
+  cards never played
+    compleated (30 matches): Mycosynth Garden
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 152 / 556    a whole turn 105 / 317 / 809
+    regular                          a move 0 / 9 / 53    a whole turn 6 / 22 / 74

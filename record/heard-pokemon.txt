@@ -1,0 +1,23 @@
+{
+ "game": "pokemon",
+ "size": "phone",
+ "moves": 36,
+ "over": {
+  "won": false,
+  "cause": "prizes",
+  "turns": 13,
+  "broke": false
+ },
+ "previews": 33,
+ "preview_ms": {
+  "median": 98,
+  "worst": 201
+ },
+ "wrong": {
+  "only in the frame's panel: stop": 2,
+  "could not be made on the board: stop (Ready)": 1,
+  "could not be made on the board: attack (Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck.)": 1,
+  "could not be made on the board: stop (No more)": 1
+ }
+}
+HEARD [["draw","foe",2320,""],["play","foe",3111,""],["play","you",6273,""],["play","you",5448,""],["play","you",7982,""],["play","you",13046,""],["draw","you",16610,""],["play","you",20723,""],["play","you",5626,""],["play","you",7268,""],["play","you",11586,""],["draw","you",11588,""],["end","you",17258,""],["draw","you",17271,""],["play","foe",17494,""],["draw","foe",20436,""],["draw","foe",22348,""],["play","foe",22934,""],["hit","foe",24251,""],["hit","foe",24448,""],["hit","foe",24886,""],["hit","foe",25106,""],["hit","foe",25458,""],["draw","foe",25881,""],["hit","foe",26180,""],["fall","foe",26190,""],["draw","foe",26193,""],["play","you",28939,""],["play","you",32134,""],["draw","you",32135,""],["play","you",35514,""],["play","you",42144,""],["draw","you",44443,""],["play","foe",45051,""],["play","foe",46649,""],["draw","foe",48039,""],["play","foe",48631,""],["draw","foe",50577,""],["draw","foe",50862,""],["draw","foe",51532,""],["draw","foe",51817,""],["play","foe",52127,""],["play","foe",53028,""],["draw","foe",54501,""],["draw","foe",54835,""],["play","foe",55131,""],["hit","foe",57878,""],["hit","foe",58204,""],["hit","foe",58387,""],["hit","foe",58572,""],["hit","foe",58906,""],["draw","foe",59277,""],["hit","foe",59494,""],["fall","foe",59502,""],["draw","foe",59503,""],["play","you",61204,""],["draw","you",61222,""],["play","you",63838,""],["play","you",66157,""],["play","you",70474,""],["end","you",71968,""],["draw","you",71968,""],["draw","foe",73515,""],["hit","foe",74482,""],["hit","foe",74790,""],["hit","foe",75494,""],["hit","foe",75788,""],["hit","foe",76457,""],["hit","foe",76781,""],["hit","foe",77498,""],["hit","foe",77821,""],["hit","foe",78523,""],["hit","foe",78819,""],["hit","foe",79532,""],["hit","foe",79902,""],["hit","foe",80564,""],["draw","foe",81417,""],["fall","foe",81726,""],["draw","foe",81726,""],["play","you",83610,""],["end","you",1813,""],["draw","you",1818,""],["play","foe",2055,""],["draw","foe",3970,""],["draw","foe",4258,""],["play","foe",5890,""],["hit","foe",7081,""],["hit","foe",7423,""],["draw","foe",7423,""],["play","you",8572,""],["play","you",11841,""],["end","you",14140,""],["draw","you",14141,""],["hit","foe",14747,""],["draw","foe",15330,""],["fall","foe",15637,""],["loss","you",15692,""]]

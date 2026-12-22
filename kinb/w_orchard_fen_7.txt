@@ -1,0 +1,157 @@
+   A Begin with Twiglet in front
+   B Begin with Eightlet in front
+-- turn 1 (A orchard)
+    A candles 6 hand 5 deck 34 | Twiglet 6/6 [] | 
+    B candles 6 hand 4 deck 35 | Eightlet 4/4 [] | 
+    hand: Morning Dew, Lamplighter, Sudden Spring, Quillkit, Blossom Stone
+   A Feed Blossom Stone to Twiglet (leaf and sun)
+   A Twiglet grows into Twinbough
+   A Lay Lamplighter, for Twinbough
+   A Lay Quillkit
+   A Play Morning Dew
+   A End the turn
+-- turn 2 (B fen)
+    A candles 6 hand 1 deck 34 | Twinbough 10/10 [L S S] | Lamplighter 4/4 [L]; Quillkit 5/5 [L]
+    B candles 6 hand 6 deck 33 | Eightlet 4/4 [] | 
+    hand: Rot Stone, Alley Reaper, Rot Stone, Greenwolf, Second Helping, The Tangle
+   B Feed Rot Stone to Eightlet (leaf and moon)
+   B Eightlet grows into Webmother
+   B Lay Alley Reaper
+   B Play Second Helping on Alley Reaper
+   B Lay Greenwolf
+   B Greenwolf comes forward, Webmother steps back and leaves 1 light
+   B Greenwolf: Bring It Down, 4 damage (10 → 6) to Twinbough
+-- turn 3 (A orchard)
+    A candles 6 hand 3 deck 32 | Twinbough 7/10 [L S S] | Lamplighter 4/4 [L]; Quillkit 5/5 [L]
+    B candles 6 hand 2 deck 31 | Greenwolf 5/5 [] | Alley Reaper 4/4 [M L]; Webmother 9/9 [L]
+    hand: Sudden Spring, Quillkit, Relight
+   A Play Sudden Spring on Quillkit: it becomes Gatepaw
+   A Play The Archive
+   A Take Second Helping
+   A Feed Blossom Stone to Twinbough (leaf and sun)
+   A Twinbough grows into Threesister
+   A Play Second Helping on Gatepaw
+   A Lay Quillkit
+   A Threesister: Three Songs, 8 damage (5 → 0, falls) to Greenwolf
+          B candles 6 -> 5
+   B Alley Reaper comes to the front
+-- turn 4 (B fen)
+    A candles 6 hand 1 deck 27 | Threesister 15/16 [L S S L S] | Lamplighter 4/4 [L]; Gatepaw 9/9 [L L L S]; Quillkit 5/5 []
+    B candles 5 hand 5 deck 28 | Alley Reaper 4/4 [M L] | Webmother 9/9 [L] | ghosts Greenwolf
+    hand: Rot Stone, The Tangle, Bad Bargain, Rot Stone, Call Them Back
+   B Feed Bad Bargain to Webmother (moon)
+   B Play The Tangle
+   B Alley Reaper: Collect the Hurt, 0 damage (15 → 15) to Threesister, and at their Threesister
+-- turn 5 (A orchard)
+    A candles 6 hand 3 deck 25 | Threesister 12/16 [L S S L S] | Lamplighter 4/4 [L]; Gatepaw 9/9 [L L L S]; Quillkit 5/5 []
+    B candles 5 hand 3 deck 28 | Alley Reaper 4/4 [M L] | Webmother 9/9 [L M] | ghosts Greenwolf
+    hand: Relight, Sudden Spring, Quillkit
+   A Play Sudden Spring on Quillkit: it becomes Gatepaw
+   A Feed their ghost of Greenwolf to Gatepaw on the bench (3) (leaf and leaf)
+   A Play Harvest
+   A Play Hold Fast
+   A Play Mending on Threesister
+   A Lay Quillkit
+   A Play Morning Dew
+   A End the turn
+-- turn 6 (B fen)
+    A candles 6 hand 4 deck 18 | Threesister 16/16 [L S S L S] | Lamplighter 4/4 [L]; Gatepaw 9/9 [L L L S]; Gatepaw 9/9 [L L] glow; Quillkit 5/5 [L]
+    B candles 5 hand 5 deck 26 | Alley Reaper 4/4 [M L] | Webmother 9/9 [L M]
+    hand: Rot Stone, Rot Stone, Call Them Back, Sudden Spring, The Wake
+   B Feed Rot Stone to Webmother (leaf and moon)
+   B Alley Reaper: Collect the Hurt, 0 damage (16 → 16) to Threesister
+-- turn 7 (A orchard)
+    A candles 6 hand 6 deck 16 | Threesister 16/16 [L S S L S] | Lamplighter 4/4 [L]; Gatepaw 9/9 [L L L S]; Gatepaw 9/9 [L L] glow; Quillkit 5/5 [L]
+    B candles 5 hand 4 deck 26 | Alley Reaper 4/4 [M L] | Webmother 9/9 [L M L M]
+    hand: Relight, Relight, Sudden Spring, Changing of the Guard, Stairway Tree, Second Helping
+   A Feed Relight to Gatepaw on the bench (2) (sun)
+   A Gatepaw on the bench (2) grows into Nightreader
+   A Play Second Helping on Gatepaw
+   A Play Sudden Spring on Quillkit: it becomes Gatepaw
+   A Threesister: Three Songs, 10 damage (4 → 0, falls) to Alley Reaper
+          B candles 5 -> 4
+   B Webmother comes to the front
+-- turn 8 (B fen)
+    A candles 6 hand 5 deck 12 | Threesister 16/16 [L S S L S] | Lamplighter 4/4 [L]; Nightreader 14/14 [L L L S S]; Gatepaw 9/9 [L L S L] glow; Gatepaw 9/9 [L]
+    B candles 4 hand 7 deck 23 | Webmother 9/9 [L M L M] |  | ghosts Alley Reaper
+    hand: Rot Stone, Call Them Back, Sudden Spring, The Wake, Greenwolf, Second Helping, Alley Reaper
+   B Feed the ghost of Alley Reaper to Webmother (moon and moon)
+   B Lay Greenwolf
+   B Webmother grows into The Carrion Priest
+   B Play Second Helping on Greenwolf
+   B Lay Alley Reaper
+   B Play Sudden Spring on their Gatepaw on the bench (3): it becomes Nightreader
+   B The Carrion Priest: Last Rites, 7 damage (16 → 9) to Threesister
+-- turn 9 (A orchard)
+    A candles 6 hand 10 deck 7 | Threesister 9/16 [L S S L S] | Lamplighter 4/4 [L]; Nightreader 14/14 [L L L S S]; Nightreader 14/14 [L L S L] glow; Gatepaw 9/9 [L]
+    B candles 4 hand 4 deck 20 | The Carrion Priest 13/13 [L M L M M M] glow | Greenwolf 5/5 [M L]; Alley Reaper 4/4 []
+    hand: Relight, Changing of the Guard, Stairway Tree, Stairway Tree, Petal, Lamplighter, Morning Dew, Changing of the Guard, Petal, Second Helping
+   A Play Changing of the Guard on Lamplighter
+   A Play Stairway Tree
+   A Play Changing of the Guard on Threesister
+   A Play Second Helping on Gatepaw
+   A Feed Relight to Gatepaw (sun)
+   A Gatepaw comes forward, Threesister steps back and leaves 2 lights
+   A Gatepaw grows into Nightreader
+   A Nightreader in front: Read Aloud, 7 damage (13 → 6) to The Carrion Priest
+-- turn 10 (B fen)
+    A candles 6 hand 5 deck 5 | Nightreader 14/14 [L S L S] | Lamplighter 4/4 [L]; Nightreader 14/14 [L L L S S]; Nightreader 14/14 [L L S L] glow; Threesister 11/16 [L S S]
+    B candles 4 hand 6 deck 18 | The Carrion Priest 6/13 [L M L M M M] glow | Greenwolf 5/5 [M L]; Alley Reaper 4/4 []
+    hand: Rot Stone, Call Them Back, The Wake, Call Them Back, The Tangle, Munch
+   B Lay Munch
+   B Play The Tangle
+   B The Carrion Priest: Last Rites, 8 damage (14 → 6) to Nightreader in front
+-- turn 11 (A orchard)
+    A candles 6 hand 10 deck 0 | Nightreader 6/14 [L S L S] | Lamplighter 4/4 [L]; Nightreader 14/14 [L L L S S]; Nightreader 14/14 [L L S L] glow; Threesister 11/16 [L S S]
+    B candles 4 hand 4 deck 18 | The Carrion Priest 6/13 [L M L M M M] glow | Greenwolf 5/5 [M L]; Alley Reaper 4/4 []; Munch 5/5 []
+    hand: Stairway Tree, Petal, Lamplighter, Morning Dew, Petal, Blossom Stone, Quillkit, Twiglet, Twiglet, Hold Fast
+   A Feed Stairway Tree to Nightreader in front (leaf)
+   A Nightreader on the bench (2) comes forward, Nightreader in front steps back and leaves 2 lights
+   A Play Hold Fast
+   A End the turn
+-- turn 12 (B fen)
+    A candles 6 hand 8 deck 0 | Nightreader 14/14 [L L L S S] | Lamplighter 4/4 [L]; Nightreader 6/14 [L S L]; Nightreader 14/14 [L L S L] glow; Threesister 11/16 [L S S]
+    B candles 4 hand 6 deck 16 | The Carrion Priest 6/13 [L M L M M M] glow | Greenwolf 5/5 [M L]; Alley Reaper 4/4 []; Munch 5/5 []
+    hand: Rot Stone, Call Them Back, The Wake, Call Them Back, Munch, Eightlet
+   B Feed Rot Stone to Munch (leaf and moon)
+   B Munch grows into Webmother
+   B Alley Reaper comes forward, The Carrion Priest steps back and leaves 2 lights
+   B Alley Reaper: Collect the Hurt, 0 damage (14 → 14) to Nightreader in front, and at their Nightreader on the bench (2)
+          A candles 6 -> 5
+-- turn 13 (A orchard)
+    A candles 5 hand 8 deck 0 | Nightreader 14/14 [L L L S S] | Lamplighter 4/4 [L]; Nightreader 3/14 [L S L]; Nightreader 14/14 [L L S L] glow; Threesister 11/16 [L S S]
+    B candles 4 hand 5 deck 16 | Alley Reaper 4/4 [] | Greenwolf 5/5 [M L]; The Carrion Priest 6/13 [L M L M] glow; Webmother 9/9 [L M]
+    hand: Petal, Lamplighter, Morning Dew, Petal, Blossom Stone, Quillkit, Twiglet, Twiglet
+   A Nightreader in front: Read Aloud, 10 damage (4 → 0, falls) to Alley Reaper
+          B candles 4 -> 3
+   B Greenwolf comes to the front
+-- turn 14 (B fen)
+    A candles 5 hand 8 deck 0 | Nightreader 14/14 [L L L S S] | Lamplighter 4/4 [L]; Nightreader 3/14 [L S L]; Nightreader 14/14 [L L S L] glow; Threesister 11/16 [L S S]
+    B candles 3 hand 9 deck 12 | Greenwolf 5/5 [M L] | The Carrion Priest 8/13 [L M L M] glow; Webmother 9/9 [L M] | ghosts Alley Reaper
+    hand: Call Them Back, The Wake, Call Them Back, Munch, Eightlet, Harvest, Mossling, Harvest, Follow the Lantern
+   B Play The Wake on the ghost of Alley Reaper for The Carrion Priest
+   B Feed Follow the Lantern to Webmother (moon)
+   B Lay Mossling
+   B Greenwolf: Bring It Down, 4 damage (14 → 10) to Nightreader in front
+          A candles 5 -> 4
+-- turn 15 (A orchard)
+    A candles 4 hand 8 deck 0 | Nightreader 10/14 [L L L S S] | Lamplighter 4/4 [L]; Nightreader 3/14 [L S L]; Nightreader 14/14 [L L S L] glow; Threesister 11/16 [L S S]
+    B candles 3 hand 6 deck 12 | Greenwolf 5/5 [M L] | The Carrion Priest 8/13 [L M L M M M] glow+glow; Webmother 9/9 [L M M]; Mossling 5/5 []
+    hand: Petal, Lamplighter, Morning Dew, Petal, Blossom Stone, Quillkit, Twiglet, Twiglet
+   A Feed Blossom Stone to Nightreader in front (leaf and sun)
+   A Nightreader in front: Read Aloud, 9 damage (5 → 0, falls) to Greenwolf
+          B candles 3 -> 2
+   B Mossling comes to the front
+-- turn 16 (B fen)
+    A candles 4 hand 7 deck 0 | Nightreader 10/14 [L L L S S L S] | Lamplighter 4/4 [L]; Nightreader 3/14 [L S L]; Nightreader 14/14 [L L S L] glow; Threesister 11/16 [L S S]
+    B candles 2 hand 10 deck 8 | Mossling 5/5 [] | The Carrion Priest 10/13 [L M L M M M] glow+glow; Webmother 9/9 [L M M] | ghosts Greenwolf
+    hand: Call Them Back, Call Them Back, Munch, Eightlet, Harvest, Harvest, Munch, Pinch the Wick, The Wake, Rot Stone
+   B Feed Munch to Webmother (leaf)
+   B Lay Eightlet
+   B Play Pinch the Wick on their Nightreader in front
+   B The Carrion Priest comes forward, Mossling steps back
+   B The Carrion Priest: Last Rites, 10 damage (10 → 0, falls) to Nightreader in front
+          A candles 4 -> 1
+   A Lamplighter comes to the front
+          A candles 1 -> 0
+winner B the deck was empty

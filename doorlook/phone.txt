@@ -1,0 +1,11 @@
+1 2126 {"glass":20,"ready":0,"img":20,"imgs":20}
+2 3333 {"glass":20,"ready":5,"img":15,"imgs":15}
+4 4493 {"glass":20,"ready":20,"img":0,"imgs":0}
+8 8649 {"glass":20,"ready":20,"img":0,"imgs":0}
+15 15597 {"glass":20,"ready":20,"img":0,"imgs":0}
+417,200,api/pic/card/beyond/kamigawa/the_wandering_emperor.png?w=640
+421,200,139/api/pic/card/beyond/kamigawa/cloud_cuckoo_land.png?w=640
+553,200,.1:8139/api/pic/card/beyond/kamigawa/kaito_shizuki.png?w=640
+553,200,8139/api/pic/card/beyond/kamigawa/honor_worn_shaku.png?w=640
+553,200,139/api/pic/card/beyond/kamigawa/ronin_houndmaster.png?w=640
+553,200,/pic/card/beyond/kamigawa/kami_of_hopeful_strength.png?w=640 18 3581,200,/pic/card/beyond/kamigawa/boseiju_who_shelters_all.png?w=640

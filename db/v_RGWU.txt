@@ -1,0 +1,137 @@
+      A Draw a new hand, one card smaller
+      A Keep this hand
+      A Put a card on the bottom: Llanowar Elves
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Forest, Forest, Domri's Ambush, Ghor-Clan Rampager, Mountain, Call of the Herd
+   B 20 lands 0 |  | hand Island, Island, Mulldrifter, Plains, Restoration Angel, Cloudgoat Ranger, Plains
+      A Play Forest
+--- 2 B
+   A 20 lands 1 |  | hand Forest, Domri's Ambush, Ghor-Clan Rampager, Mountain, Call of the Herd
+   B 20 lands 0 |  | hand Island, Island, Mulldrifter, Plains, Restoration Angel, Cloudgoat Ranger, Plains, Journey to Nowhere
+      B Play Plains
+--- 3 A
+   A 20 lands 1 |  | hand Forest, Domri's Ambush, Ghor-Clan Rampager, Mountain, Call of the Herd, Flametongue Kavu
+   B 20 lands 1 |  | hand Island, Island, Mulldrifter, Restoration Angel, Cloudgoat Ranger, Plains, Journey to Nowhere
+      A Play Mountain
+--- 4 B
+   A 20 lands 2 |  | hand Forest, Domri's Ambush, Ghor-Clan Rampager, Call of the Herd, Flametongue Kavu
+   B 20 lands 1 |  | hand Island, Island, Mulldrifter, Restoration Angel, Cloudgoat Ranger, Plains, Journey to Nowhere, Island
+      B Play Island
+--- 5 A
+   A 20 lands 2 |  | hand Forest, Domri's Ambush, Ghor-Clan Rampager, Call of the Herd, Flametongue Kavu, Forest
+   B 20 lands 2 |  | hand Island, Mulldrifter, Restoration Angel, Cloudgoat Ranger, Plains, Journey to Nowhere, Island
+      A Play Forest
+      A Cast Call of the Herd
+--- 6 B
+   A 20 lands 3 | Elephant 3/3 | hand Domri's Ambush, Ghor-Clan Rampager, Flametongue Kavu, Forest
+   B 20 lands 2 |  | hand Island, Mulldrifter, Restoration Angel, Cloudgoat Ranger, Plains, Journey to Nowhere, Island, Sower of Temptation
+      B Play Island
+      B Cast Journey to Nowhere
+--- 7 A
+   A 20 lands 3 |  | hand Domri's Ambush, Ghor-Clan Rampager, Flametongue Kavu, Forest, Experiment One
+   B 20 lands 3 | Journey to Nowhere | hand Mulldrifter, Restoration Angel, Cloudgoat Ranger, Plains, Island, Sower of Temptation
+      A Play Forest
+      A Cast Ghor-Clan Rampager
+--- 8 B
+   A 20 lands 4 | Ghor-Clan Rampager 4/4 | hand Domri's Ambush, Flametongue Kavu, Experiment One
+   B 20 lands 3 | Journey to Nowhere | hand Mulldrifter, Restoration Angel, Cloudgoat Ranger, Plains, Island, Sower of Temptation, Cloudblazer
+      B Play Plains
+      B Cast Sower of Temptation
+      B Sower of Temptation → their Ghor-Clan Rampager
+--- 9 A
+   A 20 lands 4 |  | hand Domri's Ambush, Flametongue Kavu, Experiment One, Bloodrage Brawler
+   B 20 lands 4 | Journey to Nowhere, Ghor-Clan Rampager 4/4, Sower of Temptation 2/2 | hand Mulldrifter, Restoration Angel, Cloudgoat Ranger, Island, Cloudblazer
+      A Cast Flametongue Kavu
+      A Flametongue Kavu → their Sower of Temptation
+--- 10 B
+   A 20 lands 4 | Ghor-Clan Rampager 4/4, Flametongue Kavu 4/2 | hand Domri's Ambush, Experiment One, Bloodrage Brawler
+   B 20 lands 4 | Journey to Nowhere | hand Mulldrifter, Restoration Angel, Cloudgoat Ranger, Island, Cloudblazer, Kor Skyfisher
+      B Play Island
+      B Cast Kor Skyfisher
+      B Return a permanent you control: your Journey to Nowhere
+      B Cast Journey to Nowhere
+      B Journey to Nowhere → their Ghor-Clan Rampager
+--- 11 A
+   A 20 lands 4 | Flametongue Kavu 4/2 | hand Domri's Ambush, Experiment One, Bloodrage Brawler, Arc Trail
+   B 20 lands 5 | Kor Skyfisher 2/3, Journey to Nowhere | hand Mulldrifter, Restoration Angel, Cloudgoat Ranger, Cloudblazer
+      A Cast Domri's Ambush → your Flametongue Kavu and their Kor Skyfisher
+      A Cast Experiment One
+      A Attack with Flametongue Kavu
+--- 12 B
+   A 20 lands 4 | Flametongue Kavu 5/3*, Experiment One 1/1 | hand Bloodrage Brawler, Arc Trail
+   B 15 lands 5 | Journey to Nowhere | hand Mulldrifter, Restoration Angel, Cloudgoat Ranger, Cloudblazer, Island
+      B Play Island
+      B Cast Cloudgoat Ranger
+--- 13 A
+   A 20 lands 4 | Flametongue Kavu 5/3, Experiment One 1/1 | hand Bloodrage Brawler, Arc Trail, Mountain
+   B 15 lands 6 | Journey to Nowhere, Cloudgoat Ranger 3/3, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Kithkin Soldier 1/1 | hand Mulldrifter, Restoration Angel, Cloudblazer
+      A Play Mountain
+      A Cast Arc Trail → their Kithkin Soldier and their 2nd Kithkin Soldier
+      A Cast Bloodrage Brawler
+      A No attack
+--- 14 B
+   A 20 lands 5 | Flametongue Kavu 5/3, Experiment One 2/2, Bloodrage Brawler 4/3 | hand 
+   B 15 lands 6 | Journey to Nowhere, Cloudgoat Ranger 3/3, Kithkin Soldier 1/1 | hand Mulldrifter, Restoration Angel, Cloudblazer, Plains
+      B Play Plains
+      B Cast Restoration Angel
+      B Restoration Angel → your Cloudgoat Ranger
+      B Cast Mulldrifter for its evoke cost
+      B No attack
+--- 15 A
+   A 20 lands 5 | Flametongue Kavu 5/3, Experiment One 2/2, Bloodrage Brawler 4/3 | hand Rancor
+   B 15 lands 7 | Journey to Nowhere, Kithkin Soldier 1/1, Restoration Angel 3/4, Cloudgoat Ranger 3/3, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Kithkin Soldier 1/1 | hand Cloudblazer, Blade Splicer, Man-o'-War
+      A Flash back Call of the Herd
+      A Cast Rancor → your Experiment One
+      A Attack with Flametongue Kavu and Experiment One
+      B Cloudgoat Ranger blocks Flametongue Kavu
+      A On to the damage
+--- 16 B
+   A 20 lands 5 | Experiment One 5/3*, Bloodrage Brawler 4/3, Elephant 3/3, Rancor | hand 
+   B 10 lands 7 | Journey to Nowhere, Kithkin Soldier 1/1, Restoration Angel 3/4, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Kithkin Soldier 1/1 | hand Cloudblazer, Blade Splicer, Man-o'-War, Wall of Omens
+      B Cast Blade Splicer
+      A Let Blade Splicer happen
+      A Let Blade Splicer's ability happen
+      B Cast Wall of Omens
+      A Let Wall of Omens happen
+      A Let Wall of Omens's ability happen
+      B Play Plains
+      B Cast Man-o'-War
+      A Let Man-o'-War happen
+      B Man-o'-War → their Elephant
+      A Let Man-o'-War's ability happen
+      B Attack with Kithkin Soldier, Restoration Angel, 2nd Kithkin Soldier, 3rd Kithkin Soldier and 4th Kithkin Soldier
+      A Bloodrage Brawler blocks Kithkin Soldier
+      A On to the damage
+--- 17 A
+   A 14 lands 5 | Experiment One 5/3, Bloodrage Brawler 4/3, Rancor | hand Strangleroot Geist
+   B 10 lands 8 | Journey to Nowhere, Restoration Angel 3/4*, Kithkin Soldier 1/1*, Kithkin Soldier 1/1*, Kithkin Soldier 1/1*, Blade Splicer 1/1, Phyrexian Golem 3/3, Wall of Omens 0/4, Man-o'-War 2/2 | hand Cloudblazer
+      A Cast Strangleroot Geist
+      A No attack
+--- 18 B
+   A 14 lands 5 | Experiment One 5/3, Bloodrage Brawler 4/3, Rancor, Strangleroot Geist 2/1 | hand 
+   B 10 lands 8 | Journey to Nowhere, Restoration Angel 3/4, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Blade Splicer 1/1, Phyrexian Golem 3/3, Wall of Omens 0/4, Man-o'-War 2/2 | hand Cloudblazer, Cloudkin Seer
+      B Cast Cloudblazer
+      A Let Cloudblazer happen
+      A Let Cloudblazer's ability happen
+      B Cast Ephemerate → your Blade Splicer
+      A Let Ephemerate happen
+      A Let Blade Splicer's ability happen
+      B Attack with Restoration Angel, Kithkin Soldier, 2nd Kithkin Soldier, 3rd Kithkin Soldier and Phyrexian Golem
+      A Experiment One blocks Kithkin Soldier; Bloodrage Brawler blocks Kithkin Soldier
+      A On to the damage
+      A On to the damage
+--- 19 A
+   A 7 lands 5 | Experiment One 5/3, Bloodrage Brawler 4/3, Rancor, Strangleroot Geist 2/1 | hand Leafkin Avenger
+   B 12 lands 8 | Journey to Nowhere, Restoration Angel 3/4*, Kithkin Soldier 1/1*, Phyrexian Golem 3/3*, Wall of Omens 0/4, Man-o'-War 2/2, Cloudblazer 2/2, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Cloudkin Seer, Banisher Priest
+      A Cast Leafkin Avenger
+      A Attack with Experiment One, Bloodrage Brawler and Strangleroot Geist
+      B 2nd Phyrexian Golem blocks Experiment One; Man-o'-War blocks Bloodrage Brawler; Cloudblazer blocks Bloodrage Brawler; Wall of Omens blocks Strangleroot Geist
+      A Experiment One: Remove two counters: regenerate
+      B Cast Ephemerate free → your Kithkin Soldier
+--- 20 B
+   A 7 lands 5 | Experiment One 3/1*, Rancor, Strangleroot Geist 2/1*, Leafkin Avenger 4/3 | hand 
+   B 12 lands 8 | Journey to Nowhere, Restoration Angel 3/4, Phyrexian Golem 3/3, Wall of Omens 0/4, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Cloudkin Seer, Banisher Priest, Keiga, the Tide Star
+      B Attack with Restoration Angel, Phyrexian Golem, Blade Splicer and 2nd Phyrexian Golem
+      A Leafkin Avenger blocks Blade Splicer
+won B life [-2, 12]

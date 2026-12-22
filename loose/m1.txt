@@ -1,0 +1,66 @@
+self chooser 0.506 +-0.077 n=160 first wins 0.569 turns 18.4 hearth 6.2 Counter({'the hero fell': 133, 'the deck ran out': 27}) 18s
+  per turn: {'attack': 1.08, 'burn': 0.909, 'burn_cheapest': 0.532, 'burn_dearest': 0.15, 'end': 1.0, 'hand': 5.066, 'mana_left': 0.405, 'pick': 0.075, 'play': 1.528, 'power': 0.257, 'skip_early': 0.004, 'skipped': 0.037, 'take': 0.111} of burns: dearest 0.17 cheapest 0.59
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/hearthstone/probe.py", line 53, in one
+    g=play(a,b,seed,bots,watch=watch)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/hearthstone/sim.py", line 12, in play
+    mv=bots[g.seat].move(g)
+       ^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/hearthstone/src/ai/hearthstone/bot.py", line 400, in move
+    line = plan(game, self.seat, self.level, self.rng, late)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/hearthstone/src/ai/hearthstone/bot.py", line 345, in plan
+    total += _finish(g, me, level, known, rng)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/hearthstone/src/ai/hearthstone/bot.py", line 307, in _finish
+    best = _search(g, foe, 3, level.answer, None, lambda: False)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/hearthstone/src/ai/hearthstone/bot.py", line 267, in _search
+    score = value(g, me, known)
+            ^^^^^^^^^^^^^^^^^^^
+  File "~/wt/hearthstone/src/ai/hearthstone/bot.py", line 151, in value
+    v = side_value(g, me, known) - side_value(g, foe, None)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/hearthstone/src/ai/hearthstone/bot.py", line 109, in side_value
+    v += _STONES[n]
+         ~~~~~~~^^^
+IndexError: list index out of range
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "$LEAD/reports/hearthstone/probe.py", line 61, in <module>
+    with Pool(W) as p: R=p.map(one,jobs,chunksize=4)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+IndexError: list index out of range
+Traceback (most recent call last):
+  File "$LEAD/reports/hearthstone/probe.py", line 9, in <module>
+    k,v=x.split('='); setattr(CORE,k,eval(v))
+                                     ^^^^^^^
+  File "<string>", line 1
+    (4
+    ^
+SyntaxError: '(' was never closed
+rand chooser 0.606 +-0.076 n=160 first wins 0.569 turns 18.2 hearth 6.9 Counter({'the hero fell': 133, 'the deck ran out': 27}) 13s
+  per turn: {'attack': 1.218, 'burn': 0.904, 'burn_cheapest': 0.52, 'burn_dearest': 0.155, 'end': 1.0, 'hand': 5.172, 'mana_left': 0.439, 'pick': 0.064, 'play': 1.512, 'power': 0.25, 'skip_early': 0.004, 'skipped': 0.035, 'take': 0.113} of burns: dearest 0.17 cheapest 0.58
+dear chooser 0.812 +-0.060 n=160 first wins 0.562 turns 17.9 hearth 6.8 Counter({'the hero fell': 143, 'the deck ran out': 17}) 13s
+  per turn: {'attack': 1.377, 'burn': 0.93, 'burn_cheapest': 0.536, 'burn_dearest': 0.165, 'end': 1.0, 'hand': 5.185, 'mana_left': 0.447, 'pick': 0.067, 'play': 1.527, 'power': 0.238, 'skip_early': 0.002, 'skipped': 0.036, 'take': 0.1} of burns: dearest 0.18 cheapest 0.58
+cheap chooser 0.606 +-0.076 n=160 first wins 0.531 turns 17.6 hearth 6.9 Counter({'the hero fell': 138, 'the deck ran out': 22}) 12s
+  per turn: {'attack': 1.245, 'burn': 0.921, 'burn_cheapest': 0.545, 'burn_dearest': 0.152, 'end': 1.0, 'hand': 5.206, 'mana_left': 0.424, 'pick': 0.067, 'play': 1.535, 'power': 0.273, 'skip_early': 0.002, 'skipped': 0.029, 'take': 0.113} of burns: dearest 0.16 cheapest 0.59
+never_take chooser 0.481 +-0.077 n=160 first wins 0.556 turns 18.3 hearth 6.7 Counter({'the hero fell': 134, 'the deck ran out': 26}) 16s
+  per turn: {'attack': 1.091, 'burn': 0.912, 'burn_cheapest': 0.542, 'burn_dearest': 0.15, 'end': 1.0, 'hand': 5.085, 'mana_left': 0.403, 'pick': 0.071, 'play': 1.518, 'power': 0.258, 'skip_early': 0.002, 'skipped': 0.035, 'take': 0.105} of burns: dearest 0.16 cheapest 0.59

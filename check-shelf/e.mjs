@@ -1,0 +1,13 @@
+import {start,ctx,errs,wait,ways,B} from './lib.mjs';
+const b=await start();
+for(const s of ['desk','phone']){const c=await ctx(b,s);const p=await c.newPage();await c.route('**/roguelike/games.json',async r=>{await wait(1500);await r.fallback()});
+ await p.addInitScript(()=>{window.__cls=0;new PerformanceObserver(l=>{for(const e of l.getEntries())window.__cls+=e.value}).observe({type:'layout-shift',buffered:true})});
+ await p.goto(B+'/');await p.waitForSelector('[data-testid=shelf-hearthstone]');await wait(400);const q='[data-testid=shelf-hearthstone] .shelf-play';const a=await p.locator(q).boundingBox();await p.screenshot({path:`shots/jump-${s}-before.png`});
+ await p.waitForSelector('[data-testid=shelf-delve]');await wait(300);const z=await p.locator(q).boundingBox();const under=await p.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);if(!e)return 'below the window at first ('+y+')';return (e.closest('article')?.dataset.testid??'')+' '+e.tagName+' '+(e.closest('a,button')?.getAttribute('href')??'')},[a.x+a.width/2,a.y+a.height/2]);
+ console.log('JUMP',s,'Hearthstone Play top',Math.round(a.y),'->',Math.round(z.y),'under the same point now:',under,'layout shift',await p.evaluate(()=>window.__cls));await c.close();}
+for(const mode of ['as is','as is','card pictures refused','card pictures refused']){const c=await ctx(b,'phone');const p=await c.newPage();
+ if(mode!=='as is'){await c.route('**/api/pic/**',r=>r.abort());await c.route(/assets\/(hearthstone|cats)-.*webp/,r=>r.abort());}
+ const s=await c.newCDPSession(p);await s.send('Network.enable');await s.send('Network.emulateNetworkConditions',{offline:false,latency:300,downloadThroughput:100000,uploadThroughput:50000});
+ const t=Date.now();await p.goto(B+'/',{waitUntil:'commit'});await p.waitForFunction(()=>{const i=document.querySelector('[data-testid=shelf-four-dollars] img');return i?.complete&&i.naturalWidth},null,{timeout:60000});console.log('FIRST PICTURE',mode,Date.now()-t,'ms');await c.close();}
+await (async()=>{const c=await ctx(b);const p=await c.newPage();p.setDefaultTimeout(15000);await p.goto(B+'/roguelike/delve/?hooks=1&variant=ring-and-a-half');await wait(5000);await p.screenshot({path:'shots/delve-1.png'});console.log('TITLE',(await p.innerText('body')).replace(/\s+/g,' ').slice(0,500));console.log(await p.$$eval('button,[data-variant]',x=>x.map(e=>e.textContent.trim().slice(0,40)+'|'+(e.dataset.variant??''))));console.log('hooks',await p.evaluate(()=>Object.keys(window.__yard??{})),await p.evaluate(()=>Object.keys(localStorage)));await c.close();})().catch(e=>console.log(String(e).slice(0,300)));
+await b.close();

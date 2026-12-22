@@ -1,0 +1,48 @@
+round 0
+                   graves    redrite   wreckers    serpent
+corridor              30%        20%        45%        60%       39%
+blackfiles            95%        47%        95%        60%       74%
+nightshift            65%        45%        77%        37%       56%
+secondchance          23%        37%        60%        83%       51%
+                      53%        37%        69%        60%       55%  of 960
+G burned out 26%  G locked up 29%  T stolen 44%  T time 1%  
+
+w0 one -0.06, g_score 2.95, t_score -1.99, g_near 0.11, t_near -1.21, g_money -0.20, t_money -0.61, g_hand 2.84, g_monsters -1.25, t_hand -0.80, t_thin 0.40, t_bare -0.15, laid 1.70, ready 1.49, lies 1.98, hot_lies -0.82, doors 0.92, shut 0.65, office 1.07, wall 0.17, shot -0.21, alarm -0.08, crew -2.66, gear -1.02, posts 1.62, watched 0.00, 
+w1 one 0.18, g_score 2.77, t_score -2.17, g_near -0.25, t_near -0.75, g_money -0.37, t_money -0.68, g_hand 2.97, g_monsters -1.44, t_hand -1.14, t_thin 0.13, t_bare 0.00, laid -0.13, ready 1.49, lies 1.36, hot_lies -0.44, doors 2.06, shut -0.18, office 1.21, wall 0.20, shot -0.29, alarm -0.14, crew -2.91, gear -0.98, posts 1.65, watched 0.00, 
+guess b0 -0.18 heat -0.15 night -0.17 door 0.51 moved -0.74 pool 0.48; monsters 0.42 of 14780; by heat 0.46(9440) 0.37(3764) 0.28(933) 0.44(462) 0.37(158) 0.39(23) 0.00(0) 0.00(0)
+round 1
+                   graves    redrite   wreckers    serpent
+corridor              43%        35%        55%        50%       46%
+blackfiles            93%        67%        95%        57%       78%
+nightshift            52%        38%        55%        40%       46%
+secondchance          43%        43%        48%        72%       52%
+                      58%        46%        63%        55%       55%  of 960
+G burned out 25%  G locked up 31%  T stolen 44%  T time 0%  
+
+w0 one 0.44, g_score 2.94, t_score -1.88, g_near -0.42, t_near -1.07, g_money -0.16, t_money -0.66, g_hand 2.86, g_monsters -1.37, t_hand -1.17, t_thin 0.18, t_bare -0.07, laid 1.59, ready 1.42, lies 1.74, hot_lies -0.45, doors 0.79, shut 0.94, office 0.33, wall -0.31, shot -0.04, alarm -0.15, crew -1.31, gear -1.08, posts 1.15, watched 0.00, 
+w1 one 0.69, g_score 2.75, t_score -2.04, g_near -0.83, t_near -0.61, g_money -0.33, t_money -0.65, g_hand 3.15, g_monsters -1.59, t_hand -1.27, t_thin 0.01, t_bare 0.00, laid -0.15, ready 1.32, lies 1.22, hot_lies -0.19, doors 2.01, shut -0.33, office 0.38, wall -0.28, shot -0.08, alarm -0.08, crew -1.31, gear -1.09, posts 1.22, watched 0.00, 
+guess b0 -0.09 heat -0.01 night -0.27 door 0.39 moved -0.32 pool 0.38; monsters 0.45 of 28315; by heat 0.48(17628) 0.38(7592) 0.32(1793) 0.53(933) 0.52(330) 0.54(39) 0.00(0) 0.00(0)
+round 2
+                   graves    redrite   wreckers    serpent
+corridor              48%        33%        55%        57%       48%
+blackfiles            93%        57%        95%        52%       74%
+nightshift            60%        53%        72%        45%       58%
+secondchance          38%        48%        57%        75%       55%
+                      60%        48%        70%        57%       59%  of 960
+G burned out 28%  G locked up 31%  T stolen 41%  T time 1%  
+
+w0 one 0.50, g_score 2.47, t_score -1.71, g_near 0.09, t_near -0.80, g_money -0.13, t_money -0.61, g_hand 2.56, g_monsters -1.31, t_hand -0.70, t_thin 0.22, t_bare 0.16, laid 1.51, ready 1.37, lies 1.37, hot_lies -0.34, doors 0.53, shut 1.25, office 0.02, wall -0.37, shot 0.04, alarm -0.08, crew -0.78, gear -1.27, posts 0.67, watched 0.00, 
+w1 one 0.55, g_score 2.20, t_score -1.83, g_near -0.32, t_near -0.62, g_money -0.27, t_money -0.56, g_hand 2.80, g_monsters -1.49, t_hand -0.78, t_thin 0.07, t_bare 0.00, laid -0.10, ready 1.16, lies 1.04, hot_lies -0.32, doors 1.56, shut -0.11, office -0.00, wall -0.34, shot 0.02, alarm -0.10, crew -0.76, gear -1.29, posts 0.76, watched 0.00, 
+guess b0 -0.06 heat -0.13 night -0.23 door 0.25 moved -0.24 pool 0.52; monsters 0.46 of 27512; by heat 0.51(16544) 0.38(7746) 0.34(1862) 0.51(997) 0.56(328) 0.54(35) 0.00(0) 0.00(0)
+round 3
+                   graves    redrite   wreckers    serpent
+corridor              65%        43%        68%        62%       60%
+blackfiles            92%        62%        97%        53%       76%
+nightshift            73%        50%        87%        47%       64%
+secondchance          42%        55%        57%        65%       55%
+                      68%        52%        77%        57%       64%  of 960
+G burned out 30%  G locked up 34%  T stolen 36%  T time 0%  
+
+w0 one 0.62, g_score 2.65, t_score -1.91, g_near 0.05, t_near -1.08, g_money -0.05, t_money -0.52, g_hand 1.91, g_monsters -0.99, t_hand -0.61, t_thin 0.22, t_bare 0.11, laid 1.47, ready 1.51, lies 1.49, hot_lies -0.59, doors 0.48, shut 0.96, office 0.60, wall -0.23, shot -0.06, alarm -0.09, crew -1.28, gear -1.18, posts 0.64, watched 0.00, 
+w1 one 0.60, g_score 2.29, t_score -1.99, g_near -0.24, t_near -1.06, g_money -0.17, t_money -0.53, g_hand 1.94, g_monsters -1.08, t_hand -0.74, t_thin 0.02, t_bare 0.00, laid -0.17, ready 1.26, lies 1.21, hot_lies -0.56, doors 1.48, shut -0.51, office 0.87, wall -0.15, shot -0.05, alarm -0.11, crew -1.30, gear -1.15, posts 0.67, watched 0.00, 
+guess b0 0.02 heat -0.10 night -0.13 door 0.33 moved -0.24 pool 0.57; monsters 0.47 of 27355; by heat 0.53(16311) 0.37(7763) 0.35(1931) 0.49(992) 0.58(328) 0.53(30) 0.00(0) 0.00(0)

@@ -1,0 +1,119 @@
+
+--- 0 day miner(p1) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone | hand: Enchanting Table, Find Diamonds, Furnace, Explore Map, Warden
+      miner -|-|-  depth 1 1 1  base 7:Bed/6 torch [False, False, False]
+      horror -|-|-  depth 1 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Explore Map in the cave
+   End turn
+
+--- 1 day horrors(p2) hp 20 v 20 oil 0 v 0 | 2 wood, 2 stone | hand: Lost Soul, Fog Roll, Goatman's Hex, Whispering Wraith, The Man from the Fog, The Old Watcher
+      miner -|-|-  depth 1 1 3  base 7:Bed/6 torch [False, False, False]
+      horror -|-|-  depth 1 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Whispering Wraith in the cave
+   Play The Old Watcher in the cave
+   End turn
+
+--- 2 day miner(p1) hp 20 v 20 oil 0 v 0 | 1 stone, 1 iron, 1 redstone | hand: Enchanting Table, Find Diamonds, Furnace, Warden, Diamond Armor, Iron Pickaxe
+      miner -|-|-  depth 1 1 3  base 7:Bed/6 torch [False, False, False]
+      horror -|-|Whispering Wraith 2/3,The Old Watcher 4/6  depth 1 1 2  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Play Warden in the cave (Whispering Wraith 3 → 1, The Old Watcher 6 → 4)
+   End turn
+
+--- 3 day horrors(p2) hp 20 v 20 oil 0 v 0 | nothing | hand: Lost Soul, Fog Roll, Goatman's Hex, The Man from the Fog, Drag to the Dark
+      miner -|-|Warden 6/6  depth 1 1 3  base 7:Bed/6 torch [False, False, False]
+      horror -|-|Whispering Wraith 2/1,The Old Watcher 4/4  depth 1 1 2  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone
+   Play Drag to the Dark on their Warden (Warden 6 → 0)
+   The Old Watcher strikes their base down the cave (their health 20 → 16)
+   Whispering Wraith strikes their base down the cave (their health 16 → 14)
+   End turn
+
+--- 4 NIGHT miner(p1) hp 14 v 20 oil 0 v 0 | 1 stone, 2 redstone | hand: Enchanting Table, Find Diamonds, Furnace, Diamond Armor, Shulker Sentry
+      miner -|-|-  depth 1 1 3  base 7:Bed/6 torch [False, False, False]
+      horror -|-|Whispering Wraith 2/1z,The Old Watcher 8/4z  depth 1 1 3  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Play Shulker Sentry in the cave
+   End turn
+
+--- 5 NIGHT horrors(p2) hp 20 v 14 oil 0 v 0 | 1 redstone | hand: Lost Soul, Fog Roll, Goatman's Hex, The Man from the Fog, Sleep-Stealer
+      miner -|-|Shulker Sentry 2/4  depth 1 1 3  base 7:Bed/6 torch [False, False, False]
+      horror -|-|Whispering Wraith 2/1,The Old Watcher 8/4  depth 1 1 3  base 7:Bed/6 
+   Mine the forest yourself: 2 wood
+   Play Sleep-Stealer on the front hills square of their base
+   The Old Watcher steps from the cave to the hills
+   End turn
+
+--- 6 NIGHT miner(p1) hp 14 v 20 oil 0 v 0 | 1 stone, 1 iron, 3 redstone | hand: Enchanting Table, Find Diamonds, Furnace, Diamond Armor, Elder Guardian
+      miner -|-|Shulker Sentry 2/4  depth 1 1 3  base 1:Sleep-Stealer/3!,7:Bed/6 torch [False, False, False]
+      horror -|The Old Watcher 8/4|Whispering Wraith 2/1  depth 2 1 3  base 7:Bed/6 
+   Mine the forest yourself: 2 wood
+   Craft a Torch in the forest for 1 wood
+   Shulker Sentry strikes their Whispering Wraith (Whispering Wraith 1 → 0, their health 20 → 19, your Shulker Sentry 4 → 2)
+   Craft a Torch in the cave for 1 wood
+   End turn
+
+--- 7 NIGHT horrors(p2) hp 19 v 14 oil 0 v 0 | 1 redstone | hand: Lost Soul, Fog Roll, Goatman's Hex, The Man from the Fog, Hollowed Villager
+      miner -|-|Shulker Sentry 2/2z  depth 2 1 3  base 1:Sleep-Stealer/3!,7:Bed/6 torch [True, False, True]
+      horror -|The Old Watcher 4/4|-  depth 2 1 3  base 7:Bed/6 
+   Play Fog Roll
+   The Old Watcher strikes their base down the hills (Bed 6 → 0, their health 14 → 12)
+   Mine the forest yourself: 3 wood
+   ?? ('play', 'b09', 'foe0')
+
+--- 7 NIGHT horrors(p2) hp 19 v 12 oil 0 v 0 | 3 wood | hand: Lost Soul, Goatman's Hex, The Man from the Fog, Hollowed Villager, Goatman's Hex
+      miner -|-|Shulker Sentry 2/2z  depth 2 1 3  base 1:Sleep-Stealer/3! torch [True, False, True]
+      horror -|The Old Watcher 8/4z|-  depth 3 1 3  base 7:Bed/6 
+   Sleep-Stealer strikes the other player (their health 12 → 10)
+   Play Hollowed Villager on the front forest square of their base
+   Play Lost Soul on the middle forest square of their base
+   End turn
+
+--- 8 day miner(p1) hp 10 v 19 oil 0 v 0 | 1 stone, 1 iron, 3 redstone | hand: Enchanting Table, Find Diamonds, Furnace, Diamond Armor, Elder Guardian, Warden
+      miner -|-|Shulker Sentry 2/2  depth 2 1 3  base 0:Hollowed Villager/2!,1:Sleep-Stealer/3!,3:Lost Soul/1! torch [True, False, True]
+      horror -|The Old Watcher 8/4z|-  depth 3 1 3  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Shulker Sentry strikes their base down the cave (their health 19 → 17)
+   Play Warden in the hills (The Old Watcher 4 → 2, your Shulker Sentry 2 → 0)
+   End turn
+
+--- 9 day horrors(p2) hp 17 v 10 oil 0 v 0 | 1 wood | hand: Goatman's Hex, The Man from the Fog, Goatman's Hex, Wither Skeleton
+      miner -|Warden 6/6|-  depth 2 1 3  base 0:Hollowed Villager/2!,1:Sleep-Stealer/3!,3:Lost Soul/1! torch [True, False, True]
+      horror -|The Old Watcher 2/2|-  depth 3 1 3  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Sleep-Stealer strikes the other player (their health 10 → 8)
+   Hollowed Villager strikes the other player (their health 8 → 7)
+   Lost Soul strikes the other player (their health 7 → 6)
+   End turn
+
+--- 10 day miner(p1) hp 6 v 17 oil 0 v 0 | 1 stone, 4 redstone | hand: Enchanting Table, Find Diamonds, Furnace, Diamond Armor, Elder Guardian, Diamond Armor
+      miner -|Warden 6/6|-  depth 2 1 3  base 0:Hollowed Villager/2!,1:Sleep-Stealer/3!,3:Lost Soul/1! torch [True, False, True]
+      horror -|The Old Watcher 2/2|-  depth 3 1 3  base 7:Bed/6 
+   Warden strikes their The Old Watcher (The Old Watcher 2 → 0, Bed 6 → 2, your Warden 6 → 4)
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   End turn
+
+--- 11 day horrors(p2) hp 17 v 6 oil 0 v 0 | 1 wood, 1 iron, 2 redstone, 1 diamond | hand: Goatman's Hex, The Man from the Fog, Goatman's Hex, Wither Skeleton, Shadow Crawler
+      miner -|Warden 6/4z|-  depth 2 1 3  base 0:Hollowed Villager/2!,1:Sleep-Stealer/3!,3:Lost Soul/1! torch [True, False, True]
+      horror -|-|-  depth 3 1 3  base 7:Bed/2 
+   Sleep-Stealer strikes the other player (their health 6 → 4)
+   You strike their base down the forest (their health 4 → 3)
+   Hollowed Villager strikes the other player (their health 3 → 2)
+   Lost Soul strikes the other player (their health 2 → 1)
+   End turn
+
+--- 12 NIGHT miner(p1) hp 1 v 17 oil 0 v 0 | 1 stone, 1 iron, 6 redstone, 1 diamond | hand: Enchanting Table, Find Diamonds, Furnace, Diamond Armor, Elder Guardian, Diamond Armor, Ender Dragon
+      miner -|Warden 6/4|-  depth 2 1 3  base 0:Hollowed Villager/2!,1:Sleep-Stealer/3!,3:Lost Soul/1! torch [True, False, True]
+      horror -|-|-  depth 3 1 3  base 7:Bed/2 
+   Warden strikes their base down the hills (Bed 2 → 0, their health 17 → 13)
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Play Diamond Armor
+   End turn
+
+--- 13 NIGHT horrors(p2) hp 13 v 1 oil 0 v 0 | 1 wood, 1 iron, 2 redstone, 1 diamond | hand: Goatman's Hex, The Man from the Fog, Goatman's Hex, Wither Skeleton, Shadow Crawler, Cave Dweller
+      miner -|Warden 6/4z|-  depth 2 1 3  base 0:Hollowed Villager/2!,1:Sleep-Stealer/3!,3:Lost Soul/1! torch [True, False, True]
+      horror -|-|-  depth 3 1 3  base  
+   Play Cave Dweller on the front cave square of their base
+   Cave Dweller strikes the other player (their health 1 → 0, you win)
+winner horrors killed

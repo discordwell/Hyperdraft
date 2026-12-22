@@ -1,0 +1,20 @@
+depths: hard against regular. 62 matches in 137 s on 2 cores
+
+  hard beats regular 69 in 100, give or take 10  (31 deals, each played from both seats)
+
+  hard wins with
+    carrier                          81 in 100, give or take 19  (16)
+    deep                             80 in 100, give or take 20  (15)
+    wolfpack                         75 in 100, give or take 20  (16)
+    silent                           40 in 100, give or take 22  (15)
+
+  who begins wins 52 in 100, give or take 14
+  turns: 16 / 26 / 28 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The Flagship was sunk by Implosion 9, The Flagship was sunk by Crush-Depth Doctrine 6, The Flagship was sunk by Drone 6, The Flagship was sunk by Flagship Fenris 5, The Flagship was sunk by Hunter-Killer 4, The Flagship was sunk by Black Demon 3, The Flagship was sunk by Black Sea Doctrine 3, The Flagship was sunk by Flagship Aurora 3
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 8 / 86 / 347    a whole turn 92 / 386 / 1237
+    regular                          a move 1 / 9 / 47    a whole turn 9 / 40 / 139

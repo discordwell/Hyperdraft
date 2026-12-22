@@ -1,0 +1,104 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Combustion Technique, Steam Vents, Firebending Lesson, Accumulate Wisdom, Stormchaser's Talent, Quantum Riddler, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Combustion Technique, Steam Vents, Firebending Lesson, Accumulate Wisdom, Stormchaser's Talent, Quantum Riddler, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Hexing Squelcher, Mountain, Shock, Mountain, Nova Hellkite, Sear, Hexing Squelcher
+  A MAIN      main     => Play Steam Vents  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+--- turn 2 (B)
+   A: 18 life, 1 lands (0 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Combustion Technique, Firebending Lesson, Accumulate Wisdom, Quantum Riddler, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Hexing Squelcher, Mountain, Shock, Mountain, Nova Hellkite, Sear, Hexing Squelcher, Mountain
+  B MAIN      main     => Play Mountain  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 3 (A)
+   A: 18 life, 1 lands (1 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Combustion Technique, Firebending Lesson, Accumulate Wisdom, Quantum Riddler, Mountain
+   B: 20 life, 1 lands (1 up), [] [] hand: Hexing Squelcher, Shock, Mountain, Nova Hellkite, Sear, Hexing Squelcher, Mountain
+  A MAIN      main     => Play Spirebluff Canal  (0.06s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  B DECLARE_A respond  => Cast Shock → Otter  (0.02s)
+--- turn 4 (B)
+   A: 18 life, 2 lands (0 up), [] ["Stormchaser's Talent"] hand: Combustion Technique, Firebending Lesson, Accumulate Wisdom, Mountain, Firebending Lesson
+   B: 20 life, 1 lands (1 up), [] [] hand: Hexing Squelcher, Mountain, Nova Hellkite, Sear, Hexing Squelcher, Mountain, Shock
+  B MAIN      main     => Play Mountain  (0.02s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+--- turn 5 (A)
+   A: 18 life, 2 lands (2 up), [] ["Stormchaser's Talent"] hand: Combustion Technique, Firebending Lesson, Accumulate Wisdom, Mountain, Firebending Lesson
+   B: 20 life, 2 lands (0 up), [Hexing Squelcher 2/2] [] hand: Nova Hellkite, Sear, Hexing Squelcher, Mountain, Shock
+  A MAIN      main     => Play Mountain  (0.06s)
+  A MAIN      main     => Cast Iroh's Demonstration  (0.00s)
+  A MAIN      choice   modal_with_callback: Iroh's Demonstration — choose one: => Deal 4 damage to target creature  (0.03s)
+  A MAIN      target   target: target creature => Hexing Squelcher  (0.00s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (1 up), [] ["Stormchaser's Talent"] hand: Combustion Technique, Firebending Lesson, Accumulate Wisdom, Firebending Lesson
+   B: 20 life, 2 lands (2 up), [] [] hand: Nova Hellkite, Sear, Hexing Squelcher, Mountain, Shock
+  B MAIN      main     => Play Mountain  (0.07s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+  A END_STEP  respond  => Cast Firebending Lesson → Hexing Squelcher  (0.02s)
+  A END_STEP  choice   <Firebending Lesson> counter_unless_paid: Pay 2 life, or Firebending Lesson is countered? => Pay 2 life  (0.01s)
+--- turn 7 (A)
+   A: 16 life, 3 lands (3 up), [] ["Stormchaser's Talent"] hand: Combustion Technique, Accumulate Wisdom, Firebending Lesson
+   B: 20 life, 3 lands (1 up), [] [] hand: Nova Hellkite, Sear, Shock, Soulstone Sanctuary
+  A MAIN      main     => Play Steam Vents  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.03s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Iroh's Demonstration  (0.01s)
+--- turn 8 (B)
+   A: 14 life, 4 lands (0 up), [] ["Stormchaser's Talent"] hand: Combustion Technique, Accumulate Wisdom, Firebending Lesson, Iroh's Demonstration
+   B: 20 life, 3 lands (3 up), [] [] hand: Nova Hellkite, Sear, Shock, Soulstone Sanctuary
+  B MAIN      main     => Play Soulstone Sanctuary  (0.09s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Nova Hellkite → P1  (0.00s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.02s)
+--- turn 9 (A)
+   A: 10 life, 4 lands (4 up), [] ["Stormchaser's Talent"] hand: Combustion Technique, Accumulate Wisdom, Firebending Lesson, Iroh's Demonstration
+   B: 20 life, 4 lands (0 up), [Burnout Bashtronaut 1/1] [] hand: Sear, Shock
+  A MAIN      main     => Cast Firebending Lesson → Burnout Bashtronaut  (0.16s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 10 (B)
+   A: 10 life, 4 lands (2 up), [Otter 1/1] ["Stormchaser's Talent", "Stormchaser's Talent"] hand: Combustion Technique, Accumulate Wisdom, Iroh's Demonstration
+   B: 20 life, 4 lands (4 up), [] [] hand: Sear, Shock
+  B MAIN      main     => Play Mountain  (0.05s)
+  B MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  B DECLARE_A attack   => Nova Hellkite → P1  (0.00s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.03s)
+  A END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Sear  (0.01s)
+--- turn 11 (A)
+   A: 6 life, 4 lands (4 up), [Otter 1/1] ["Stormchaser's Talent", "Stormchaser's Talent"] hand: Combustion Technique, Iroh's Demonstration, Sear
+   B: 20 life, 5 lands (0 up), [Nova Hellkite 4/5t] [] hand: Sear, Shock
+  A MAIN      main     => Cast Combustion Technique → Nova Hellkite  (0.08s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 12 (B)
+   A: 6 life, 4 lands (2 up), [Otter 1/1t] ["Stormchaser's Talent", "Stormchaser's Talent"] hand: Iroh's Demonstration, Sear, Monument to Endurance
+   B: 19 life, 5 lands (5 up), [] [] hand: Sear, Shock
+  B MAIN      main     => Cast Sunspine Lynx  (0.07s)
+  B MAIN      main     => Cast Shock → P1  (0.00s)
+  A END_STEP  respond  => Cast Sear → Sunspine Lynx  (0.01s)
+--- turn 13 (A)
+   A: 1 life, 4 lands (4 up), [Otter 1/1] ["Stormchaser's Talent", "Stormchaser's Talent"] hand: Iroh's Demonstration, Monument to Endurance, Gran-Gran
+   B: 18 life, 5 lands (0 up), [] [] hand: Sear
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.09s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Sear  (0.02s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+--- turn 14 (B)
+   A: 1 life, 4 lands (0 up), [Otter 1/1t] ["Stormchaser's Talent", "Stormchaser's Talent"] hand: Iroh's Demonstration, Monument to Endurance, Gran-Gran, Sear
+   B: 17 life, 5 lands (5 up), [] [] hand: Sear
+  B MAIN      main     => Play Mountain  (0.06s)
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Soulstone Sanctuary → P1  (0.00s)
+END 621 sc32_2026_02_03_ mono_red_netdeck hard hard winner B life turn 14 decisions 151
+A turn cpu median 0.06 max 0.19; one decision median 0.001 max 0.16
+B turn cpu median 0.06 max 0.18; one decision median 0.001 max 0.09

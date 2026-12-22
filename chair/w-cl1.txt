@@ -1,0 +1,304 @@
+
+=== p1 (hard forge) to move, decision 0
+Your turn 1, 2 compute left. You have not attacked yet this turn.
+You (FORGE-Δ): workshop 40 of 40, 3 compute next turn, 6 cards in hand, 34 in the deck.
+  no robots
+  hand: [c9] Ironclad Foreman (chassis 3/7, 2 mounts, costs 4); [c37] Forge Stoke (program, costs 0); [c5] Salvager-7 (chassis 2/3, 2 mounts, costs 2); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c8] Smelter Frame (chassis 2/5, 3 mounts, costs 3); [c32] Sacrificial Plating (armour 0/3, costs 1)
+They (MIRTHBOT-1): workshop 40 of 40, 3 compute next turn, 6 cards in hand, 34 in the deck.
+  no robots
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Build Salvager-7 for 2   (1 ms, of 2)
+  -> End the turn   (0 ms, of 1)
+
+=== p2 (hard mirth) to move, decision 2
+Your turn 1, 3 compute left. You have not attacked yet this turn.
+You (MIRTHBOT-1): workshop 40 of 40, 4 compute next turn, 6 cards in hand, 34 in the deck.
+  no robots
+  hand: [c76] Joybomb (program, costs 3); [c55] Skitterswarm (chassis 1/2, 1 mounts, costs 3); [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 4); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3); [c70] Scout Drone (weapon drone 1/2, costs 2)
+They (FORGE-Δ): workshop 40 of 40, 3 compute next turn, 5 cards in hand, 34 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; ready, 2 free mounts
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Build Skitterswarm for 3   (28 ms, of 5)
+  -> End the turn   (0 ms, of 1)
+
+=== p1 (hard forge) to move, decision 4
+Your turn 2, 3 compute left. You have not attacked yet this turn.
+You (FORGE-Δ): workshop 40 of 40, 4 compute next turn, 6 cards in hand, 33 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; ready, 2 free mounts
+  hand: [c9] Ironclad Foreman (chassis 3/7, 2 mounts, costs 4); [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c8] Smelter Frame (chassis 2/5, 3 mounts, costs 3); [c32] Sacrificial Plating (armour 0/3, costs 1); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5)
+They (MIRTHBOT-1): workshop 40 of 40, 4 compute next turn, 5 cards in hand, 34 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Send Salvager-7 to attack   (77 ms, of 4)
+  -> Attack with Salvager-7   (0 ms, of 4)
+
+=== p2 (hard mirth) to move, decision 6
+Their turn 2, 3 compute left. The attack waits for the blocks.
+You (MIRTHBOT-1): workshop 40 of 40, 4 compute next turn, 5 cards in hand, 34 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  hand: [c76] Joybomb (program, costs 3); [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 4); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3); [c70] Scout Drone (weapon drone 1/2, costs 2)
+They (FORGE-Δ): workshop 40 of 40, 4 compute next turn, 6 cards in hand, 33 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; exhausted, sent to attack, 2 free mounts
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+The attack as it stands:
+  [c5] Salvager-7, not blocked: 2 to the workshop
+  the workshop attacked is at 38 after it
+  -> Block nothing   (42 ms, of 4)
+
+=== p1 (hard forge) to move, decision 7
+Your turn 2, 3 compute left. You have attacked this turn.
+You (FORGE-Δ): workshop 40 of 40, 4 compute next turn, 6 cards in hand, 33 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; exhausted, 2 free mounts
+  hand: [c9] Ironclad Foreman (chassis 3/7, 2 mounts, costs 4); [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c8] Smelter Frame (chassis 2/5, 3 mounts, costs 3); [c32] Sacrificial Plating (armour 0/3, costs 1); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5)
+They (MIRTHBOT-1): workshop 38 of 40, 4 compute next turn, 5 cards in hand, 34 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Build Smelter Frame for 3   (74 ms, of 3)
+  -> End the turn   (0 ms, of 1)
+
+=== p2 (hard mirth) to move, decision 9
+Your turn 2, 4 compute left. You have not attacked yet this turn.
+You (MIRTHBOT-1): workshop 38 of 40, 5 compute next turn, 6 cards in hand, 33 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  hand: [c76] Joybomb (program, costs 3); [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 4); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3); [c70] Scout Drone (weapon drone 1/2, costs 2); [c59] Crowd Marcher (chassis 3/4, 1 mounts, costs 3)
+They (FORGE-Δ): workshop 40 of 40, 4 compute next turn, 5 cards in hand, 33 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; exhausted, 2 free mounts
+  [c8] Smelter Frame: hits for 2, 5 body in all; ready, 3 free mounts
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Build Crowd Marcher for 3   (1226 ms, of 12)
+  -> Build Scout Drone for 1   (1 ms, of 5)
+  -> End the turn   (4 ms, of 9)
+
+=== p1 (hard forge) to move, decision 12
+Your turn 3, 4 compute left. You have not attacked yet this turn.
+You (FORGE-Δ): workshop 40 of 40, 5 compute next turn, 6 cards in hand, 32 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; ready, 2 free mounts
+  [c8] Smelter Frame: hits for 2, 5 body in all; ready, 3 free mounts
+  hand: [c9] Ironclad Foreman (chassis 3/7, 2 mounts, costs 4); [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c32] Sacrificial Plating (armour 0/3, costs 1); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5); [c31] Sacrificial Plating (armour 0/3, costs 1)
+They (MIRTHBOT-1): workshop 38 of 40, 5 compute next turn, 4 cards in hand, 33 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c59] Crowd Marcher: hits for 3, 4 body in all; ready, 1 free mount
+  [c70] Scout Drone: hits for 1, 2 body in all; ready
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Weld Sacrificial Plating on Smelter Frame for 1   (1758 ms, of 6)
+  -> Send Smelter Frame to attack   (0 ms, of 5)
+  -> Attack with Smelter Frame   (13 ms, of 5)
+
+=== p2 (hard mirth) to move, decision 15
+Their turn 3, 3 compute left. The attack waits for the blocks.
+You (MIRTHBOT-1): workshop 38 of 40, 5 compute next turn, 4 cards in hand, 33 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c59] Crowd Marcher: hits for 3, 4 body in all; ready, 1 free mount
+  [c70] Scout Drone: hits for 1, 2 body in all; ready
+  hand: [c76] Joybomb (program, costs 3); [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 4); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3)
+They (FORGE-Δ): workshop 40 of 40, 5 compute next turn, 5 cards in hand, 32 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; ready, 2 free mounts
+  [c8] Smelter Frame: hits for 3, 9 body in all; exhausted, sent to attack, 2 free mounts; from the inside out: chassis 3/6 < [c32] Sacrificial Plating 0/3
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+The attack as it stands:
+  [c8] Smelter Frame, not blocked: 3 to the workshop
+  the workshop attacked is at 35 after it
+  -> Block nothing   (77 ms, of 6)
+
+=== p1 (hard forge) to move, decision 16
+Your turn 3, 3 compute left. You have attacked this turn.
+You (FORGE-Δ): workshop 40 of 40, 5 compute next turn, 5 cards in hand, 32 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; ready, 2 free mounts
+  [c8] Smelter Frame: hits for 3, 9 body in all; exhausted, 2 free mounts; from the inside out: chassis 3/6 < [c32] Sacrificial Plating 0/3
+  hand: [c9] Ironclad Foreman (chassis 3/7, 2 mounts, costs 4); [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5); [c31] Sacrificial Plating (armour 0/3, costs 1)
+They (MIRTHBOT-1): workshop 35 of 40, 5 compute next turn, 4 cards in hand, 33 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c59] Crowd Marcher: hits for 3, 4 body in all; ready, 1 free mount
+  [c70] Scout Drone: hits for 1, 2 body in all; ready
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Weld Sacrificial Plating on Smelter Frame for 1   (124 ms, of 3)
+  -> End the turn   (0 ms, of 1)
+
+=== p2 (hard mirth) to move, decision 18
+Your turn 3, 5 compute left. You have not attacked yet this turn.
+You (MIRTHBOT-1): workshop 35 of 40, 6 compute next turn, 6 cards in hand, 31 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c59] Crowd Marcher: hits for 3, 4 body in all; ready, 1 free mount
+  [c70] Scout Drone: hits for 1, 2 body in all; ready
+  hand: [c76] Joybomb (program, costs 3); [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 4); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3); [c42] Sparkbot (chassis 2/2, 1 mounts, costs 1); [c67] Joybuzzer (weapon drone 2/1, costs 1)
+They (FORGE-Δ): workshop 40 of 40, 5 compute next turn, 4 cards in hand, 32 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; ready, 2 free mounts
+  [c8] Smelter Frame: hits for 4, 13 body in all; exhausted, 1 free mount; from the inside out: chassis 4/7 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Build Joybuzzer for 1   (4267 ms, of 19)
+  -> Run Joybomb for 3   (26 ms, of 19)
+  -> Send Crowd Marcher to attack   (11 ms, of 16)
+  -> Send Tinkerling 1 to attack   (2 ms, of 16)
+  -> Send Tinkerling 2 to attack   (6 ms, of 16)
+  -> Send Joybuzzer to attack   (22 ms, of 16)
+  -> Send Scout Drone to attack   (18 ms, of 16)
+  -> Attack with Crowd Marcher and Tinkerling 1 and Tinkerling 2 and Joybuzzer and Scout Drone   (4 ms, of 16)
+
+=== p1 (hard forge) to move, decision 26
+Their turn 3, 1 compute left. The attack waits for the blocks.
+You (FORGE-Δ): workshop 40 of 40, 5 compute next turn, 4 cards in hand, 32 in the deck.
+  [c5] Salvager-7: hits for 2, 3 body in all; ready, 2 free mounts
+  [c8] Smelter Frame: hits for 4, 13 body in all; exhausted, 1 free mount; from the inside out: chassis 4/7 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3
+  hand: [c9] Ironclad Foreman (chassis 3/7, 2 mounts, costs 4); [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5)
+They (MIRTHBOT-1): workshop 35 of 40, 6 compute next turn, 4 cards in hand, 31 in the deck.
+  [c55] Skitterswarm: hits for 3, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 3, 1 body in all; exhausted, sent to attack, 1 free mount
+  [c82] Tinkerling: hits for 3, 1 body in all; exhausted, sent to attack, 1 free mount
+  [c59] Crowd Marcher: hits for 9, 4 body in all; exhausted, sent to attack, 1 free mount
+  [c70] Scout Drone: hits for 3, 2 body in all; exhausted, sent to attack
+  [c67] Joybuzzer: hits for 4, 1 body in all; exhausted, built this turn, so it cannot attack yet, sent to attack
+  programs run: Joybomb
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+The attack as it stands:
+  [c59] Crowd Marcher, not blocked: 9 to the workshop
+  [c81] Tinkerling, not blocked: 3 to the workshop
+  [c82] Tinkerling, not blocked: 3 to the workshop
+  [c67] Joybuzzer, not blocked: 4 to the workshop
+  [c70] Scout Drone, not blocked: 3 to the workshop
+  the workshop attacked is at 18 after it
+  -> Block their Scout Drone with Salvager-7   (48 ms, of 6)
+  -> Fight it out with these blocks   (7 ms, of 1)
+
+=== p2 (hard mirth) to move, decision 28
+Your turn 3, 1 compute left. You have attacked this turn.
+You (MIRTHBOT-1): workshop 35 of 40, 6 compute next turn, 4 cards in hand, 31 in the deck.
+  [c55] Skitterswarm: hits for 3, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 3, 1 body in all; exhausted, 1 free mount
+  [c82] Tinkerling: hits for 3, 1 body in all; exhausted, 1 free mount
+  [c59] Crowd Marcher: hits for 9, 4 body in all; exhausted, 1 free mount
+  [c67] Joybuzzer: hits for 4, 1 body in all; exhausted, built this turn, so it cannot attack yet
+  programs run: Joybomb
+  hand: [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 3); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3); [c42] Sparkbot (chassis 2/2, 1 mounts, costs 0)
+They (FORGE-Δ): workshop 21 of 40, 5 compute next turn, 4 cards in hand, 32 in the deck.
+  [c8] Smelter Frame: hits for 4, 13 body in all; exhausted, 1 free mount; from the inside out: chassis 4/7 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3
+The yard (either side may weld from it on its own turn, 1 compute each): [c70] Scout Drone 1/2
+  -> Build Sparkbot for 0   (146 ms, of 6)
+  -> Weld Scout Drone from the yard on Crowd Marcher for 1   (9 ms, of 6)
+  -> End the turn   (15 ms, of 1)
+
+=== p1 (hard forge) to move, decision 31
+Your turn 4, 5 compute left. You have not attacked yet this turn.
+You (FORGE-Δ): workshop 21 of 40, 6 compute next turn, 6 cards in hand, 30 in the deck.
+  [c8] Smelter Frame: hits for 4, 13 body in all; ready, 1 free mount; from the inside out: chassis 4/7 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3
+  hand: [c9] Ironclad Foreman (chassis 3/7, 2 mounts, costs 4); [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5); [c25] Anvil Drone (weapon 3/2, costs 3); [c26] Anvil Drone (weapon 3/2, costs 3)
+They (MIRTHBOT-1): workshop 35 of 40, 6 compute next turn, 3 cards in hand, 31 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; exhausted, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; exhausted, 1 free mount
+  [c59] Crowd Marcher: hits for 4, 6 body in all; exhausted; from the inside out: chassis 3/4 < [c70] Scout Drone 1/2
+  [c67] Joybuzzer: hits for 2, 1 body in all; exhausted
+  [c42] Sparkbot: hits for 2, 2 body in all; ready, 1 free mount
+  programs run: Joybomb
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Build Ironclad Foreman for 4   (514 ms, of 4)
+  -> Weld Anvil Drone on Smelter Frame for 0   (32 ms, of 4)
+  -> Send Smelter Frame to attack   (0 ms, of 2)
+  -> Attack with Smelter Frame   (0 ms, of 2)
+
+=== p2 (hard mirth) to move, decision 35
+Their turn 4, 1 compute left. The attack waits for the blocks.
+You (MIRTHBOT-1): workshop 35 of 40, 6 compute next turn, 3 cards in hand, 31 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; exhausted, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; exhausted, 1 free mount
+  [c59] Crowd Marcher: hits for 4, 6 body in all; exhausted; from the inside out: chassis 3/4 < [c70] Scout Drone 1/2
+  [c67] Joybuzzer: hits for 2, 1 body in all; exhausted
+  [c42] Sparkbot: hits for 2, 2 body in all; ready, 1 free mount
+  programs run: Joybomb
+  hand: [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 4); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3)
+They (FORGE-Δ): workshop 21 of 40, 6 compute next turn, 4 cards in hand, 30 in the deck.
+  [c8] Smelter Frame: hits for 10, 16 body in all; exhausted, sent to attack; from the inside out: chassis 5/8 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3 < [c25] Anvil Drone 5/2
+  [c9] Ironclad Foreman: hits for 3, 7 body in all; ready, built this turn, so it cannot attack yet, 2 free mounts
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+The attack as it stands:
+  [c8] Smelter Frame, not blocked: 10 to the workshop
+  the workshop attacked is at 25 after it
+  -> Block their Smelter Frame with Sparkbot   (274 ms, of 3)
+  -> Fight it out with these blocks   (0 ms, of 1)
+
+=== p1 (hard forge) to move, decision 37
+Your turn 4, 1 compute left. You have attacked this turn.
+You (FORGE-Δ): workshop 21 of 40, 6 compute next turn, 4 cards in hand, 30 in the deck.
+  [c8] Smelter Frame: hits for 5, 14 body in all; exhausted, 1 free mount; from the inside out: chassis 5/8 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3
+  [c9] Ironclad Foreman: hits for 3, 7 body in all; ready, built this turn, so it cannot attack yet, 2 free mounts
+  hand: [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5); [c26] Anvil Drone (weapon 3/2, costs 3)
+They (MIRTHBOT-1): workshop 27 of 40, 6 compute next turn, 3 cards in hand, 31 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; exhausted, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; exhausted, 1 free mount
+  [c59] Crowd Marcher: hits for 4, 6 body in all; exhausted; from the inside out: chassis 3/4 < [c70] Scout Drone 1/2
+  [c67] Joybuzzer: hits for 2, 1 body in all; exhausted
+  programs run: Joybomb
+The yard (either side may weld from it on its own turn, 1 compute each): [c25] Anvil Drone 3/2
+  -> Weld Anvil Drone from the yard on Smelter Frame for 0   (419 ms, of 4)
+  -> End the turn   (8 ms, of 1)
+
+=== p2 (hard mirth) to move, decision 39
+Your turn 4, 6 compute left. You have not attacked yet this turn.
+You (MIRTHBOT-1): workshop 27 of 40, 7 compute next turn, 6 cards in hand, 28 in the deck.
+  [c55] Skitterswarm: hits for 1, 2 body in all; ready, 1 free mount
+  [c81] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c82] Tinkerling: hits for 1, 1 body in all; ready, 1 free mount
+  [c59] Crowd Marcher: hits for 4, 6 body in all; ready; from the inside out: chassis 3/4 < [c70] Scout Drone 1/2
+  [c67] Joybuzzer: hits for 2, 1 body in all; ready
+  programs run: Joybomb
+  hand: [c63] Quickforge Drudge (chassis 3/5, 1 mounts, costs 4); [c79] Mass-Production Line (machine, costs 3); [c77] Joybomb (program, costs 3); [c72] Tickle-Saw (weapon drone 3/2, costs 3); [c75] Affection Module (gadget drone 1/2, costs 2); [c58] Crowd Marcher (chassis 3/4, 1 mounts, costs 3)
+They (FORGE-Δ): workshop 21 of 40, 6 compute next turn, 4 cards in hand, 30 in the deck.
+  [c8] Smelter Frame: hits for 9, 17 body in all; exhausted; from the inside out: chassis 6/9 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3 < [c25] Anvil Drone 3/2
+  [c9] Ironclad Foreman: hits for 3, 7 body in all; ready, 2 free mounts
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+  -> Build Tickle-Saw for 3   (2026 ms, of 21)
+  -> Run Joybomb for 3   (5 ms, of 21)
+  -> Send Skitterswarm to attack   (1 ms, of 13)
+  -> Send Tinkerling 1 to attack   (0 ms, of 13)
+  -> Send Tinkerling 2 to attack   (11 ms, of 13)
+  -> Send Crowd Marcher to attack   (2 ms, of 13)
+  -> Send Joybuzzer to attack   (17 ms, of 13)
+  -> Send Tickle-Saw to attack   (16 ms, of 13)
+  -> Attack with Skitterswarm and Tinkerling 1 and Tinkerling 2 and Crowd Marcher and Joybuzzer and Tickle-Saw   (1 ms, of 13)
+
+=== p1 (hard forge) to move, decision 48
+Their turn 4, 0 compute left. The attack waits for the blocks.
+You (FORGE-Δ): workshop 21 of 40, 6 compute next turn, 4 cards in hand, 30 in the deck.
+  [c8] Smelter Frame: hits for 9, 17 body in all; exhausted; from the inside out: chassis 6/9 < [c32] Sacrificial Plating 0/3 < [c31] Sacrificial Plating 0/3 < [c25] Anvil Drone 3/2
+  [c9] Ironclad Foreman: hits for 3, 7 body in all; ready, 2 free mounts
+  hand: [c37] Forge Stoke (program, costs 0); [c17] Apex Hulk (chassis 7/9, 3 mounts, costs 7); [c29] Apex Coilgun (weapon 5/3, takes 2 mounts, costs 5); [c26] Anvil Drone (weapon 3/2, costs 3)
+They (MIRTHBOT-1): workshop 27 of 40, 7 compute next turn, 4 cards in hand, 28 in the deck.
+  [c55] Skitterswarm: hits for 3, 2 body in all; exhausted, sent to attack, 1 free mount
+  [c81] Tinkerling: hits for 3, 1 body in all; exhausted, sent to attack, 1 free mount
+  [c82] Tinkerling: hits for 3, 1 body in all; exhausted, sent to attack, 1 free mount
+  [c59] Crowd Marcher: hits for 11, 6 body in all; exhausted, sent to attack; from the inside out: chassis 3/4 < [c70] Scout Drone 1/2
+  [c67] Joybuzzer: hits for 4, 1 body in all; exhausted, sent to attack
+  [c72] Tickle-Saw: hits for 5, 2 body in all; exhausted, built this turn, so it cannot attack yet, sent to attack
+  programs run: Joybomb, Joybomb
+The yard (either side may weld from it on its own turn, 1 compute each): empty
+The attack as it stands:
+  [c55] Skitterswarm, not blocked: 3 to the workshop
+  [c81] Tinkerling, not blocked: 3 to the workshop
+  [c82] Tinkerling, not blocked: 3 to the workshop
+  [c59] Crowd Marcher, not blocked: 11 to the workshop
+  [c67] Joybuzzer, not blocked: 4 to the workshop
+  [c72] Tickle-Saw, not blocked: 5 to the workshop
+  the workshop attacked is at 0 after it
+  -> Block their Skitterswarm with Ironclad Foreman   (24 ms, of 7)
+  -> Fight it out with these blocks   (0 ms, of 1)
+
+END Outcome(winner='p2', cause='Tickle-Saw', turns=8) 50
+p1 12 plans, median 0.06 p95 0.51 max 1.76 s
+p2 18 plans, median 0.02 p95 2.03 max 4.27 s

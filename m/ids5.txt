@@ -1,0 +1,8 @@
+crowd f82dfac7b7004ea2 123 main t12
+main 53aa84f2771b4573 75 main t10
+burn 90c3a0098a504283 49 main t8
+talent e41315daf1504867 69 main t10
+block 59de2ec1351b4b5e 47 block t7
+block2 704ada91d5ee4284 42 block t6
+walker none
+spree none

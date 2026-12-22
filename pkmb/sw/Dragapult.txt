@@ -1,0 +1,21 @@
+Dragapult                          Charizard Chien-Pao  Miraidon Gardevoir  Festival       all      n
+as it is                                  62        54        62        46        68      58.4   4379
+-Drakloak                                 55        49        58        39        68      54.1   4379
+-Bloodmoon Ursaluna ex                    61        46        60        44        68      55.8   4378
+-Arven                                    61        52        58        42        68      56.2   4378
+-Iono                                     63        51        56        43        69      56.5   4378
+-Rare Candy                               61        53        59        43        68      57.2   4378
+-Counter Catcher                          62        52        59        40        66      55.9   4378
+-Switch                                   62        52        60        41        68      56.7   4378
+-Technical Machine: Evolution             59        50        59        43        65      55.3   4377
+-Fire Energy                              60        54        60        43        68      56.7   4377
+-Dreepy                                   58        45        55        37        64      51.8   4354
+-Dragapult ex                             57        47        57        40        66      53.2   4354
+-Fezandipiti ex                           55        42        56        38        58      50.0   4354
+-Crispin                                  63        52        56        42        67      56.0   4354
+-Boss's Orders                            61        53        58        38        68      55.5   4354
+-Night Stretcher                          61        55        59        43        67      57.1   4354
+-Earthen Vessel                           63        55        60        43        69      57.9   4353
+-Sparkling Crystal                        59        50        57        40        64      54.1   4352
+-Artazon                                  61        53        58        45        69      57.1   4352
+-Psychic Energy                           62        54        58        43        67      56.6   4352

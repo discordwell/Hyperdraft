@@ -1,0 +1,103 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Ouroboroid, Quantum Riddler, Breeding Pool, Gene Pollinator, Spider Manifestation, Nature's Rhythm, Spider Manifestation
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Formidable Speaker  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => Nova Hellkite  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Forest, Botanical Sanctum, Llanowar Elves, Spider Manifestation, Negate, Willowrush Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Hexing Squelcher, Soulstone Sanctuary, Lightning Strike, Hexing Squelcher, Sear
+  A MAIN      main     => Play Botanical Sanctum  (0.04s)
+  A MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Forest, Spider Manifestation, Negate, Willowrush Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Hexing Squelcher, Soulstone Sanctuary, Lightning Strike, Hexing Squelcher, Sear, Mountain
+  B MAIN      main     => Play Mountain  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Forest, Spider Manifestation, Negate, Willowrush Verge, Gene Pollinator
+   B: 20 life, 1 lands (1 up), [] [] hand: Hexing Squelcher, Soulstone Sanctuary, Lightning Strike, Hexing Squelcher, Sear, Mountain
+  A MAIN      main     => Play Willowrush Verge  (0.09s)
+  A MAIN      main     => Cast Gene Pollinator  (0.00s)
+  A MAIN      main     => Cast Spider Manifestation  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [Llanowar Elves 1/1t; Gene Pollinator 1/2; Spider Manifestation 2/2] [] hand: Forest, Negate
+   B: 20 life, 1 lands (1 up), [] [] hand: Hexing Squelcher, Soulstone Sanctuary, Lightning Strike, Hexing Squelcher, Sear, Mountain, Mountain
+  B MAIN      main     => Play Mountain  (0.05s)
+  B MAIN      main     => Cast Lightning Strike → Spider Manifestation  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Llanowar Elves 1/1; Gene Pollinator 1/2] [] hand: Forest, Negate, Willowrush Verge
+   B: 20 life, 2 lands (0 up), [] [] hand: Hexing Squelcher, Soulstone Sanctuary, Hexing Squelcher, Sear, Mountain
+  A MAIN      main     => Play Willowrush Verge  (0.03s)
+  A DECLARE_A attack   => Llanowar Elves → P2, Gene Pollinator → P2  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (3 up), [Llanowar Elves 1/1t; Gene Pollinator 1/2t] [] hand: Forest, Negate
+   B: 18 life, 2 lands (2 up), [] [] hand: Hexing Squelcher, Soulstone Sanctuary, Hexing Squelcher, Sear, Mountain
+  B MAIN      main     => Play Mountain  (0.05s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Llanowar Elves 1/1; Gene Pollinator 1/2] [] hand: Forest, Negate, Llanowar Elves
+   B: 18 life, 3 lands (1 up), [Hexing Squelcher 2/2] [] hand: Soulstone Sanctuary, Hexing Squelcher, Sear, Lightning Strike
+  A MAIN      main     => Play Forest  (0.05s)
+  A MAIN      main     => Cast Llanowar Elves  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (3 up), [Llanowar Elves 1/1; Gene Pollinator 1/2; Llanowar Elves 1/1] [] hand: Negate
+   B: 18 life, 3 lands (3 up), [Hexing Squelcher 2/2] [] hand: Soulstone Sanctuary, Hexing Squelcher, Sear, Lightning Strike
+  B MAIN      main     => Play Mountain  (0.05s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Cast Sear → Gene Pollinator  (0.03s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [Llanowar Elves 1/1; Llanowar Elves 1/1] [] hand: Negate, Craterhoof Behemoth
+   B: 18 life, 4 lands (0 up), [Hexing Squelcher 2/2; Hexing Squelcher 2/2] [] hand: Soulstone Sanctuary, Lightning Strike
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 4 lands (4 up), [Llanowar Elves 1/1; Llanowar Elves 1/1] [] hand: Negate, Craterhoof Behemoth
+   B: 18 life, 4 lands (4 up), [Hexing Squelcher 2/2; Hexing Squelcher 2/2] [] hand: Soulstone Sanctuary, Lightning Strike
+  B MAIN      main     => Play Soulstone Sanctuary  (0.04s)
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  B DECLARE_A attack   => Hexing Squelcher → P1, Hexing Squelcher → P1  (0.00s)
+  A DECLARE_B block    => Llanowar Elves blocks Hexing Squelcher, Llanowar Elves blocks Hexing Squelcher  (0.00s)
+--- turn 11 (A)
+   A: 18 life, 4 lands (4 up), [] [] hand: Negate, Craterhoof Behemoth, Multiversal Passage
+   B: 18 life, 4 lands (0 up), [Hexing Squelcher 2/2t; Soulstone Sanctuary 3/3] [] hand: Lightning Strike, Burnout Bashtronaut
+  A MAIN      main     => Play Multiversal Passage  (0.04s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.06s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.02s)
+--- turn 12 (B)
+   A: 18 life, 5 lands (4 up), [] [] hand: Negate, Craterhoof Behemoth
+   B: 18 life, 4 lands (4 up), [Hexing Squelcher 2/2; Soulstone Sanctuary 3/3] [] hand: Lightning Strike, Burnout Bashtronaut
+  B MAIN      main     => Pass  (0.07s)
+  B DECLARE_A attack   => Hexing Squelcher → P1, Soulstone Sanctuary → P1  (0.00s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 13 (A)
+   A: 13 life, 5 lands (5 up), [] [] hand: Negate, Craterhoof Behemoth
+   B: 18 life, 4 lands (3 up), [Hexing Squelcher 2/2t; Soulstone Sanctuary 3/3; Burnout Bashtronaut 1/1] [] hand: Lightning Strike, Burst Lightning
+  A MAIN      main     => Play Breeding Pool  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+--- turn 14 (B)
+   A: 13 life, 6 lands (5 up), [] [] hand: Negate, Craterhoof Behemoth
+   B: 18 life, 4 lands (4 up), [Hexing Squelcher 2/2; Soulstone Sanctuary 3/3; Burnout Bashtronaut 1/1] [] hand: Lightning Strike, Burst Lightning
+  B MAIN      main     => Cast Lightning Strike → P1  (0.07s)
+  A MAIN      respond  <Lightning Strike> => Cast Negate → Lightning Strike  (0.02s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.02s)
+  B DECLARE_A attack   => Hexing Squelcher → P1, Soulstone Sanctuary → P1, Burnout Bashtronaut → P1  (0.00s)
+--- turn 15 (A)
+   A: 7 life, 6 lands (6 up), [] [] hand: Craterhoof Behemoth, Nature's Rhythm
+   B: 18 life, 4 lands (0 up), [Hexing Squelcher 2/2t; Soulstone Sanctuary 3/3; Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2] [] hand: Burst Lightning
+  A MAIN      main     => Cast Nature's Rhythm (X=4)  (0.04s)
+  A MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Ouroboroid  (0.08s)
+--- turn 16 (B)
+   A: 7 life, 6 lands (0 up), [Ouroboroid 2/4] [] hand: Craterhoof Behemoth
+   B: 18 life, 4 lands (4 up), [Hexing Squelcher 2/2; Soulstone Sanctuary 3/3; Burnout Bashtronaut 1/1; Hexing Squelcher 2/2] [] hand: Burst Lightning
+  B MAIN      main     => Play Mountain  (0.04s)
+  B MAIN      main     => Cast Burst Lightning (kicker {4}) → Ouroboroid  (0.00s)
+  B DECLARE_A attack   => Hexing Squelcher → P1, Soulstone Sanctuary → P1, Burnout Bashtronaut → P1, Hexing Squelcher → P1  (0.00s)
+END 502 simic_ouroboroid mono_red_netdeck hard regular winner B life turn 16 decisions 82
+A turn cpu median 0.04 max 0.09; one decision median 0.018 max 0.09
+B turn cpu median 0.05 max 0.15; one decision median 0.002 max 0.07

@@ -1,0 +1,4 @@
+2975 matches; turns 13.9; 0.0 s a match, slowest move 0.0 s; who begins wins 52; {'prizes': 2756, 'no_pokemon': 86, 'deck_out': 121, 'draw': 12}
+             Charizard Gardevoir       all  first second
+Charizard            .   76/2975        76     79     74
+Gardevoir      24/2975         .        24     26     21

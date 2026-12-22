@@ -1,0 +1,121 @@
+
+--- 0 day builder(p1) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone | hand: Furnace, Beacon, Panda Forager, Villager Mason, Iron Golem
+      builde -|-|-  depth 1 1 1  base 7:Bed/6 torch [False, False, False]
+      miner -|-|-  depth 1 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Villager Mason in the forest
+   Villager Mason: a Wall on the front forest square of your base
+   End turn
+
+--- 1 day miner(p2) hp 20 v 20 oil 0 v 0 | 2 wood, 2 stone | hand: Enchanting Table, Shulker Sentry, Furnace, Diamond Armor, Diamond Sword, Iron Pickaxe
+      builde Villager Mason 1/3|-|-  depth 1 1 2  base 0:Wall/4,7:Bed/6 torch [False, False, False]
+      miner -|-|-  depth 1 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Enchanting Table on the middle hills square of your base
+   Play Iron Pickaxe
+   End turn
+
+--- 2 day builder(p1) hp 20 v 20 oil 0 v 0 | 1 iron, 1 redstone | hand: Furnace, Beacon, Panda Forager, Iron Golem, Crafting Table
+      builde Villager Mason 1/3|-|-  depth 1 1 2  base 0:Wall/4,7:Bed/6 torch [False, False, False]
+      miner -|-|-  depth 1 1 2  base 4:Enchanting Table/4,7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone
+   Villager Mason mines the forest: 2 wood, 1 stone
+   Play Iron Golem in the hills
+   Play Panda Forager in the forest
+   End turn
+
+--- 3 day miner(p2) hp 20 v 20 oil 0 v 0 | 2 wood | hand: Shulker Sentry, Furnace, Diamond Armor, Diamond Sword, Warden
+      builde Villager Mason 1/3z,Panda Forager 2/4|Iron Golem 5/7|-  depth 1 1 3  base 0:Wall/4,7:Bed/6 torch [False, False, False]
+      miner -|-|-  depth 1 1 2  base 4:Enchanting Table/4,7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone
+   Craft a Torch in the hills for 1 wood
+   End turn
+
+--- 4 NIGHT builder(p1) hp 20 v 20 oil 0 v 0 | 3 redstone | hand: Furnace, Beacon, Crafting Table, Furnace
+      builde Villager Mason 1/3,Panda Forager 2/4|Iron Golem 5/7|-  depth 1 1 3  base 0:Wall/4,7:Bed/6 torch [False, True, False]
+      miner -|-|-  depth 1 1 3  base 4:Enchanting Table/4,7:Bed/6 
+   Iron Golem strikes their base down the hills (Bed 6 → 5, Enchanting Table 4 → 0)
+   Panda Forager strikes their base down the forest (their health 20 → 18)
+   Mine the hills yourself: 2 stone
+   Villager Mason strikes their base down the forest (their health 18 → 17)
+   Play Furnace on the back cave square of your base
+   End turn
+
+--- 5 NIGHT miner(p2) hp 17 v 20 oil 0 v 0 | 1 wood, 1 iron, 2 redstone | hand: Shulker Sentry, Furnace, Diamond Armor, Diamond Sword, Warden, Steve's Helper
+      builde Villager Mason 1/3z,Panda Forager 2/4z|Iron Golem 5/7z|-  depth 1 2 3  base 0:Wall/4,7:Bed/6,8:Furnace/4 torch [False, True, False]
+      miner -|-|-  depth 1 1 3  base 7:Bed/5 
+   You strike their base down the cave (Furnace 4 → 3)
+   Play Warden in the cave (Villager Mason 3 → 1, Iron Golem 7 → 5, Panda Forager 4 → 2)
+   Play Steve's Helper in the hills
+   End turn
+
+--- 6 NIGHT builder(p1) hp 20 v 17 oil 0 v 0 | 3 redstone | hand: Beacon, Crafting Table, Furnace, Village Reinforcements
+      builde Villager Mason 1/1,Panda Forager 2/2|Iron Golem 5/5|-  depth 1 2 3  base 0:Wall/4,7:Bed/6,8:Furnace/3 torch [False, True, False]
+      miner -|Steve's Helper 1/3|Warden 6/6  depth 1 1 3  base 7:Bed/5 
+   Mine the hills yourself: 2 stone, 1 iron
+   Play Beacon on the middle forest square of your base
+   Iron Golem strikes their Steve's Helper (Steve's Helper 3 → 0, Bed 5 → 2, your Iron Golem 5 → 4)
+   Villager Mason mines the forest: 2 wood, 1 stone
+   Play Village Reinforcements in the hills
+   Panda Forager strikes their base down the forest (their health 17 → 14)
+   Play Furnace on the front cave square of your base
+   End turn
+
+--- 7 NIGHT miner(p2) hp 14 v 20 oil 0 v 0 | 3 redstone | hand: Shulker Sentry, Furnace, Diamond Armor, Diamond Sword, Find Diamonds
+      builde Villager Mason 2/1z,Panda Forager 3/2z|Iron Golem 6/4z,Village Guard 3/3,Village Guard 3/3|-  depth 1 3 3  base 0:Wall/4,2:Furnace/4,3:Beacon/6,7:Bed/6,8:Furnace/3 torch [False, True, False]
+      miner -|-|Warden 6/6  depth 1 1 3  base 7:Bed/2 
+   You strike their base down the cave (front cave Furnace 4 → 3)
+   Warden strikes their base down the cave (back cave Furnace 3 → 0, front cave Furnace 3 → 0)
+   Play Shulker Sentry in the hills
+   End turn
+
+--- 8 day builder(p1) hp 20 v 14 oil 0 v 0 | 1 stone, 2 redstone | hand: Crafting Table, Crafting Table
+      builde Villager Mason 2/1,Panda Forager 3/2|Iron Golem 6/4,Village Guard 3/3,Village Guard 3/3|-  depth 1 3 3  base 0:Wall/4,3:Beacon/6,7:Bed/6 torch [False, True, False]
+      miner -|Shulker Sentry 2/4|Warden 6/6z  depth 1 1 3  base 7:Bed/2 
+   Iron Golem strikes their Shulker Sentry (Shulker Sentry 4 → 0, Bed 2 → 0, your Iron Golem 4 → 0)
+   Mine the hills yourself: 2 stone, 2 iron
+   Play Iron Golem in the forest
+   Panda Forager strikes their base down the forest (their health 14 → 11)
+   Hills Village Guard 1 strikes their base down the hills (their health 11 → 8)
+   Hills Village Guard 2 strikes their base down the hills (their health 8 → 5)
+   Villager Mason mines the forest: 2 wood, 1 stone
+   Craft a Torch in the cave for 1 wood
+   Play Crafting Table on the back cave square of your base
+   Craft a Wall on the front hills square of your base for 1 stone
+   Craft a Wall on the front cave square of your base for 1 stone
+   Craft a Wall on the middle hills square of your base for 1 stone
+   End turn
+
+--- 9 day miner(p2) hp 5 v 20 oil 0 v 0 | 1 iron, 4 redstone | hand: Furnace, Diamond Armor, Diamond Sword, Find Diamonds, Strip Mine
+      builde Villager Mason 2/1z,Panda Forager 3/2z,Iron Golem 6/7|Village Guard 3/3z,Village Guard 3/3z|-  depth 1 3 3  base 0:Wall/4,1:Wall/6,2:Wall/6,3:Beacon/6,4:Wall/6,7:Bed/6,8:Crafting Table/3 torch [False, True, True]
+      miner -|-|Warden 6/6  depth 1 1 3  base  
+   Mine the hills yourself: 2 stone
+   Warden steps from the cave to the hills
+   Play Strip Mine
+   Play Find Diamonds in the forest
+   Play Diamond Armor
+   End turn
+
+--- 10 day builder(p1) hp 20 v 5 oil 0 v 0 | 2 redstone | hand: Crafting Table, Farm Plot
+      builde Villager Mason 2/1,Panda Forager 3/2,Iron Golem 6/7|Village Guard 3/3,Village Guard 3/3|-  depth 1 3 3  base 0:Wall/4,1:Wall/6,2:Wall/6,3:Beacon/6,4:Wall/6,7:Bed/6,8:Crafting Table/3 torch [False, True, True]
+      miner -|Warden 6/6z|-  depth 3 2 3  base  
+   Iron Golem strikes their base down the forest (their health 5 → 2)
+   Panda Forager mines the forest: 3 wood
+   Mine the hills yourself: 2 stone, 2 iron
+   Craft an Iron Sword for 1 wood, 1 iron: your strike deals 3
+   Play Crafting Table on the middle cave square of your base
+   Play Farm Plot on the back forest square of your base
+   End turn
+
+--- 11 day miner(p2) hp 2 v 20 oil 0 v 0 | 1 wood, 1 stone, 6 redstone | hand: Furnace, Diamond Sword, Enchanting Table
+      builde Villager Mason 2/1,Panda Forager 3/2z,Iron Golem 6/7z|Village Guard 3/3,Village Guard 3/3|-  depth 1 3 3  base 0:Wall/4,1:Wall/6,2:Wall/6,3:Beacon/6,4:Wall/6,5:Crafting Table/3,6:Farm Plot/4,7:Bed/6,8:Crafting Table/3 torch [False, True, True]
+      miner -|Warden 6/6|-  depth 3 2 3  base  
+   You strike their Villager Mason (Villager Mason 1 → 0)
+   Warden strikes their hills Village Guard 1 (hills Village Guard 1 3 → 0, front hills Wall 6 → 3, your Warden 6 → 3)
+   End turn
+
+--- 12 NIGHT builder(p1) hp 20 v 2 oil 0 v 0 | 1 stone, 1 iron, 2 redstone | hand: Alex's Scout
+      builde Panda Forager 3/4,Iron Golem 6/7|Village Guard 3/3|-  depth 1 3 3  base 0:Wall/4,1:Wall/3,2:Wall/6,3:Beacon/6,4:Wall/6,5:Crafting Table/3,6:Farm Plot/4,7:Bed/6,8:Crafting Table/3 torch [False, True, True]
+      miner -|Warden 6/3z|-  depth 3 2 3  base  
+   You strike their base down the forest (their health 2 → 0, you win)
+winner builder killed

@@ -1,0 +1,13 @@
+{'borrow_new': True, 'tape': 'days', 'cash': '4'} {'games': 100, 'procs': 1}
+quick:attack=0.837,health=0.567,borrowed=0.311,text=0.741,card=0.815,held=0.18,hidden=0.7,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:never:attack=0.837,health=0.567,borrowed=0.311,text=0.741,card=0.815,held=0.18,hidden=0.7,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.625 of 200; first 0.53; turns median 12 p10 6 p90 21
+  a turn: borrowed 0.84 repaid 0.36, Debt at end 1.44, in debt 34%, most 31; cash wasted 0.51; hand 4.9; swings 0.35; ruined 0.04
+  capital lost to: {'attack': '53%', 'rate': '30%', 'due': '10%', 'hyena': '2%', 'default': '2%', 'weasel': '1%', 'grizzly': '1%', 'dry': '0%', 'shark': '0%'} springs/game 0.82
+  decks: {'Vulture Fund': '0.81 (64)', 'Bear Raid': '0.56 (72)', 'Old Money': '0.52 (64)', 'The Deep End': '0.44 (64)', 'Quick Money': '0.38 (64)', 'Bull Run': '0.32 (72)'}
+  19s
+quick:attack=0.837,health=0.567,borrowed=0.311,text=0.741,card=0.815,held=0.18,hidden=0.7,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:max:attack=0.837,health=0.567,borrowed=0.311,text=0.741,card=0.815,held=0.18,hidden=0.7,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.825 of 80; first 0.47; turns median 7 p10 5 p90 12
+{'borrow_new': True, 'tape': 'days', 'cash': '4'} {'games': 80, 'procs': 1}
+quick:attack=0.837,health=0.567,borrowed=0.311,text=0.741,card=0.815,held=0.18,hidden=0.7,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:attack=0.837,health=0.567,borrowed=0.311,text=0.741,card=0.815,held=0.18,hidden=0.7,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.512 of 80; first 0.54; turns median 9 p10 5 p90 17
+  a turn: borrowed 1.61 repaid 0.52, Debt at end 2.34, in debt 56%, most 20; cash wasted 0.46; hand 4.3; swings 0.33; ruined 0.05
+  capital lost to: {'attack': '42%', 'rate': '38%', 'due': '14%', 'default': '2%', 'hyena': '2%', 'weasel': '1%', 'grizzly': '0%', 'shark': '0%', 'dry': '0%'} springs/game 0.66
+  decks: {'Vulture Fund': '0.86 (28)', 'Bull Run': '0.50 (28)', 'Bear Raid': '0.50 (28)', 'Old Money': '0.39 (28)', 'The Deep End': '0.38 (24)', 'Quick Money': '0.33 (24)'}
+  7s

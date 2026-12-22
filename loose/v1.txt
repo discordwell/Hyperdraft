@@ -1,0 +1,11 @@
+MEMORY ALERT. At 08:36Z this Boat machine ran out of memory and the kernel killed 1 processes: 1 x python in ~/wt/server-look-2. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+                   graves   wreckers    serpent        gr2        wr2        se2
+blackfiles            86%        86%        28%        69%        44%        42%       59%
+bfA                   75%        56%        17%        75%        39%        11%       45%
+bfB                   86%        75%        28%        72%        58%        33%       59%
+bfC                   78%        69%         8%        83%        22%        22%       47%
+bfD                   67%        44%        19%        56%        39%        31%       43%
+                      78%        66%        20%        71%        41%        28%       51%  of 1080
+G burned out 20%  G locked up 30%  T stolen 49%  T time 1%  
+G draw 6.35, G drop 1.06, G gain 0.78, T draw 8.64, T drop 1.36, T gain 5.92, back 0.93, bailed 1.55, break 7.67, break paid 8.98, burn 20.76, close 4.62, door cell 5.39, door office 1.11, gazed 0.46, half 28.56, heat 14.78, laid lie 12.65, laid true 6.36, leave 3.10, lie burn 12.19, lie heat 12.09, lock 2.12, look 5.62, met 15.62, moves 166.25, open lie 10.15, open office 0.37, open true 5.34, press paid 0.56, press shown 0.57, runs 16.79, runs office 0.60, slips 1.30, steal cell 4.04, steal office 0.16, swap 3.81, take 7.01, way 0.17, wreck 1.49, 
+183.0 s, 508.37 ms a match

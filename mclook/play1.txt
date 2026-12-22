@@ -1,0 +1,45 @@
+{
+ "game": "minecraft",
+ "size": "phone",
+ "moves": 22,
+ "over": {
+  "won": false,
+  "cause": "8 oil: compleated",
+  "turns": 14
+ },
+ "previews": 13,
+ "preview_ms": {
+  "median": 111,
+  "worst": 135
+ },
+ "wrong": {
+  "off the side: WorkerQuickAlex's Scout21": 3,
+  "off the side: FliesEnder Dragon77": 16,
+  "off the side: Elder Guardian36": 9,
+  "off the side: Find Diamonds": 8,
+  "off the side: ReachShulker Sentry24": 8,
+  "could not be made on the board: play (Play Alex's Scout in the forest)": 1,
+  "off the side: Iron Pickaxe": 7,
+  "off the side: Diamond Sword": 2,
+  "off the side: Explore Map": 1,
+  "off the side: Diamond Armor": 2,
+  "could not be made on the board: play (Play Explore Map in the forest)": 1,
+  "off the side: Warden66": 1
+ }
+}
+{
+ "game": "minecraft",
+ "size": "desk",
+ "moves": 11,
+ "over": {
+  "won": false,
+  "cause": "no health left and no Bed to wake in",
+  "turns": 9
+ },
+ "previews": 17,
+ "preview_ms": {
+  "median": 101,
+  "worst": 139
+ },
+ "wrong": {}
+}

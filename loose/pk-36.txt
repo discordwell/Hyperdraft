@@ -1,0 +1,17 @@
+{
+ "game": "pokemon",
+ "size": "desk",
+ "moves": 36,
+ "over": null,
+ "pressed": 98,
+ "previews": 47,
+ "preview_ms": {
+  "median": 109,
+  "worst": 189
+ },
+ "wrong": {
+  "off the side: Nest Ball": 1,
+  "off the side: Fire Energy×2": 1,
+  "off the side: Fire Energy": 1
+ }
+}

@@ -1,0 +1,1 @@
+export default async function(page,snap){await page.setViewportSize({width:1728,height:934});await page.waitForTimeout(2500);await page.keyboard.press('5');await page.waitForTimeout(1500);await snap('five')}

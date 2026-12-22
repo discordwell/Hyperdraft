@@ -1,0 +1,11 @@
+== spec=spec7.txt per=4 its=2600 th=2 vs=1 (144 games 55s)
+ seat0 0.46 lead wins 0.65 | cats c/s/b 0.26 0.39 0.35 | sick/game 0.57 feeds/lead 0.08 | low leads 0.27 unseen 0.27 | as greedy 0.43 | half leader 0.63 changes 1.7 | pts 17.9 margin 10.4 | choices 1.5
+ leads c/s/b: 26/41/33 29/36/35 23/40/37 22/37/41 22/47/31 32/29/39 26/34/40 25/39/36 24/30/47 21/34/45
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.75    0.50    0.25    0.44    0.50    0.49
+ Naptime     0.25       -    0.75    0.44    0.75    0.12    0.46
+ Snack       0.50    0.25       -    0.12    0.19    0.62    0.34
+ Shadow      0.75    0.56    0.88       -    0.44    0.56    0.64
+ Greg        0.56    0.25    0.81    0.56       -    0.50    0.54
+ Denial      0.50    0.88    0.38    0.44    0.50       -    0.54
+ search v greedy 0.81 | couch-rusher v search 0.13 | greedy v random 0.90 (n 72)

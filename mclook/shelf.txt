@@ -1,0 +1,3 @@
+no roguelikes at http://127.0.0.1:8312
+no picture yet: yugioh, depths, scp, clankers
+minecraft: turn3 (25), turn3-played (25), turn4 (25), turn4-played (27)

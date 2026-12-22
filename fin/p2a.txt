@@ -1,0 +1,13 @@
+{'borrow_new': False, 'tape': 'days'} {'games': 100, 'procs': 1}
+quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:never:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.570 of 200; first 0.60; turns median 13 p10 9 p90 19
+  a turn: borrowed 0.51 repaid 0.20, Debt at end 0.86, in debt 26%, most 17; cash wasted 0.69; hand 4.9; swings 0.32; ruined 0.02
+  capital lost to: {'attack': '57%', 'rate': '24%', 'due': '10%', 'hyena': '3%', 'grizzly': '2%', 'default': '2%', 'weasel': '1%', 'shark': '0%', 'dry': '0%'} springs/game 1.27
+  decks: {'Vulture Fund': '0.72 (64)', 'Old Money': '0.70 (64)', 'Bear Raid': '0.62 (72)', 'The Deep End': '0.50 (64)', 'Quick Money': '0.27 (64)', 'Bull Run': '0.21 (72)'}
+  18s
+quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:max:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.675 of 80; first 0.57; turns median 11 p10 8 p90 16
+{'borrow_new': False, 'tape': 'days'} {'games': 80, 'procs': 1}
+quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.500 of 80; first 0.60; turns median 12 p10 9 p90 18
+  a turn: borrowed 0.89 repaid 0.30, Debt at end 1.31, in debt 40%, most 25; cash wasted 0.74; hand 4.7; swings 0.34; ruined 0.03
+  capital lost to: {'attack': '51%', 'rate': '27%', 'due': '13%', 'hyena': '3%', 'default': '2%', 'weasel': '1%', 'grizzly': '1%', 'shark': '0%', 'dry': '0%'} springs/game 1.1
+  decks: {'Vulture Fund': '0.71 (28)', 'Old Money': '0.64 (28)', 'Bear Raid': '0.61 (28)', 'The Deep End': '0.42 (24)', 'Bull Run': '0.32 (28)', 'Quick Money': '0.25 (24)'}
+  7s

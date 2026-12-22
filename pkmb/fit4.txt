@@ -1,0 +1,5 @@
+51503 choices, 1867 marks
+  pass 1: loss 0.694, the same move 68.7 in 100
+  pass 2: loss 0.622, the same move 72.1 in 100
+  pass 3: loss 0.615, the same move 72.4 in 100
+/tmp/pkmb/in/p4.bin: 522 KB

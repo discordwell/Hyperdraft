@@ -1,0 +1,95 @@
+
+--- 0 day horrors(p1) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone | hand: Lost Soul, Goatman's Hex, Sleep-Stealer, Hollowed Villager, Fog Roll
+   Mine the forest yourself: 2 wood
+   Play Sleep-Stealer in the cave
+   Play Hollowed Villager in the forest
+   End turn
+
+--- 1 day raider(p2) hp 20 v 20 oil 0 v 0 | 2 wood, 2 stone | hand: Enderman, Ravager, Phantom, Spider, Creeper Ambush, Pillager Patrol
+   Play Pillager Patrol in the cave
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Enderman in the cave
+   Craft a Torch in the cave for 1 wood
+   End turn
+
+--- 2 day horrors(p1) hp 20 v 20 oil 0 v 0 | 1 stone | hand: Lost Soul, Goatman's Hex, Fog Roll, Hollowed Villager
+   Hollowed Villager mines the forest: 3 wood, 1 stone
+   Play Hollowed Villager in the forest
+   Mine the cave yourself: 1 iron, 1 redstone
+   Sleep-Stealer strikes their Pillager Patrol (Pillager Patrol 3 → 1, your Sleep-Stealer 3 → 1)
+   Play Goatman's Hex (Pillager Patrol 1 → 0, Enderman 3 → 2)
+   Craft a Torch on the front hills square of your base for 1 wood
+   End turn
+
+--- 3 day raider(p2) hp 20 v 20 oil 0 v 0 | 1 stone | hand: Ravager, Phantom, Spider, Creeper Ambush, Blaze
+   Mine the cave yourself: 1 iron, 2 redstone
+   Enderman strikes out the torch in the cave
+   Play Blaze in the cave
+   End turn
+
+--- 4 NIGHT horrors(p1) hp 18 v 20 oil 0 v 0 | 1 wood, 1 stone, 1 iron | hand: Lost Soul, Fog Roll, Lost Soul
+   Mine the cave yourself: 1 iron, 2 redstone
+   Play Fog Roll
+   ?? ('play', 'a16', 'foe0')
+
+--- 4 NIGHT horrors(p1) hp 18 v 20 oil 0 v 0 | 1 wood, 1 stone, 2 iron, 1 redstone | hand: Lost Soul, Lost Soul, Sleep-Stealer
+   Forest Hollowed Villager 2 mines the forest: 3 wood, 1 stone
+   Play Sleep-Stealer on the front forest square of their base
+   Play Lost Soul on the front hills square of their base
+   Play Lost Soul on the front cave square of their base
+   Forest Hollowed Villager 1 strikes their base down the forest (their health 20 → 19)
+   Craft a Wall on the front cave square of your base for 2 stone
+   Cave Sleep-Stealer steps from the cave to the hills
+   End turn
+
+--- 5 NIGHT raider(p2) hp 19 v 18 oil 0 v 0 | 1 stone | hand: Ravager, Phantom, Spider, Creeper Ambush, Monster Spawner
+   Mine the forest yourself: 2 wood
+   Play Spider on the middle cave square of their base
+   Enderman strikes the other player in the cave (their health 18 → 14)
+   Blaze strikes the other player in the cave (their health 14 → 11)
+   End turn
+
+--- 6 NIGHT horrors(p1) hp 11 v 19 oil 0 v 0 | 2 iron, 1 redstone | hand: Wither Skeleton
+   Forest Hollowed Villager 2 mines the forest: 3 wood, 1 stone
+   Play Wither Skeleton on the middle forest square of their base
+   Hills Sleep-Stealer strikes their base down the hills (Bed 6 → 4)
+   Mine the hills yourself: 2 stone
+   Front forest Sleep-Stealer strikes the other player (their health 19 → 17)
+   Forest Hollowed Villager 1 strikes their base down the forest (their health 17 → 16)
+   Front hills Lost Soul strikes the other player (their health 16 → 15)
+   Front cave Lost Soul strikes the other player (their health 15 → 14)
+   Craft a Wall on the back cave square of your base for 2 stone
+   End turn
+
+--- 7 NIGHT raider(p2) hp 14 v 11 oil 0 v 0 | 1 wood | hand: Ravager, Phantom, Creeper Ambush, Monster Spawner, Monster Spawner
+   You strike their hills Sleep-Stealer (hills Sleep-Stealer 1 → 0, your health 14 → 12)
+   Spider strikes the other player (their health 11 → 9)
+   Enderman strikes their base down the cave (front cave Wall 2 → 0, back cave Wall 4 → 2)
+   Blaze strikes their base down the cave (Wall 2 → 0, their health 9 → 8)
+   End turn
+
+--- 8 day horrors(p1) hp 6 v 12 oil 0 v 0 | 3 wood, 1 iron, 1 redstone | hand: The Man from the Fog
+   Mine the hills yourself: 2 stone, 1 iron
+   Play The Man from the Fog in the cave
+   Craft a Wall on the front cave square of your base for 2 stone
+   Wither Skeleton strikes the other player (their health 12 → 9)
+   Forest Hollowed Villager 2 mines the forest: 3 wood, 1 stone
+   Craft a Torch in the cave for 1 wood
+   Sleep-Stealer strikes the other player (their health 9 → 7)
+   Forest Hollowed Villager 1 strikes their base down the forest (their health 7 → 6)
+   Front hills Lost Soul strikes the other player (their health 6 → 5)
+   Front cave Lost Soul strikes the other player (their health 5 → 4)
+   End turn
+
+--- 9 day raider(p2) hp 4 v 6 oil 0 v 0 | 1 wood | hand: Ravager, Phantom, Creeper Ambush, Monster Spawner, Monster Spawner, Pillager Patrol
+   Blaze strikes their The Man from the Fog (The Man from the Fog 3 → 0)
+   Mine the hills yourself: 2 stone
+   Spider strikes the other player (their health 6 → 4)
+   Enderman strikes out the torch in the cave
+   Play Pillager Patrol in the cave
+   End turn
+
+--- 10 day horrors(p1) hp 4 v 4 oil 0 v 0 | 5 wood, 1 stone | hand: Shadow Crawler
+   Wither Skeleton strikes the other player (their health 4 → 1)
+   You strike their base down the forest (their health 1 → 0, you win)
+winner horrors killed

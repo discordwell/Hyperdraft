@@ -1,0 +1,31 @@
+finance: hard against itself. 8 matches in 72 s on 2 cores
+
+  each deck over all it met
+    Bull Run                         80 in 100, give or take 31  (5)
+    Quick Money                      50 in 100, give or take 40  (2)
+    Bear Raid                        50 in 100, give or take 40  (2)
+    Old Money                        50 in 100, give or take 40  (2)
+    The Deep End                     33 in 100, give or take 37  (3)
+    Vulture Fund                     0 in 100, give or take 38  (2)
+
+  wins in 100 of the deck on the left against the deck above (matches)
+                               Bull Run  Quick Mon  Bear Raid  Old Money  The Deep   Vulture F
+  Bull Run                            .    100 (1)    100 (1)     50 (2)    100 (1)          .
+  Quick Money                     0 (1)          .          .          .    100 (1)          .
+  Bear Raid                       0 (1)          .          .          .          .    100 (1)
+  Old Money                      50 (2)          .          .          .          .          .
+  The Deep End                    0 (1)      0 (1)          .          .          .    100 (1)
+  Vulture Fund                        .          .      0 (1)          .      0 (1)          .
+
+  who begins wins 50 in 100, give or take 28
+  turns: 16 / 20 / 21 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 8
+
+  cards never played
+    Quick Money (2 matches): Hot Tip, Overdraft, Rocket Boots
+    Bear Raid (2 matches): Margin Call, Short Sale
+    Vulture Fund (2 matches): Zombie Company
+    Old Money (2 matches): Cash Cow, Crash, Hawk, Monopoly, Short Sale
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 126 / 223    a whole turn 95 / 356 / 516

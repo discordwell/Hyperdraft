@@ -1,0 +1,258 @@
+
+== turn 0 p1 Gardevoir  stadium -
+   P0 D60 H0 | - ||  | Counter()
+   vs P0 D60 H0 | - ||  | Counter()
+   hand: 
+   << Go second
+         got ['Ralts', 'Ultra Ball', "Professor's Research", 'Drifloon', 'Super Rod', 'Artazon', 'Secret Box']
+         got ['Ultra Ball', 'Beach Court', 'Raikou', 'Nest Ball', 'Beach Court', 'Switch', 'Arven']
+   Start with Ralts
+   Ready
+   << Start with Raikou
+   << Ready
+         got ['Gardevoir ex']
+
+== turn 1 p1 Gardevoir  stadium -
+   P6 D46 H7 | Ralts[]70/70 ||  | Counter()
+   vs P6 D47 H6 | Raikou[]120/120 ||  | Counter()
+   hand: Artazon, Drifloon, Gardevoir ex, Professor's Research, Secret Box, Super Rod, Ultra Ball
+   Play Artazon
+   Use Artazon
+   Put Munkidori on the Bench
+   Put Drifloon on your Bench
+   End your turn
+         got ['Lightning Energy']
+
+== turn 2 p2 Miraidon  stadium Artazon
+   P6 D46 H7 | Raikou[]120/120 ||  | Counter()
+   vs P6 D45 H5 | Ralts[]70/70 || Munkidori[]110/110, Drifloon[]70/70 | Counter()
+   hand: Arven, Beach Court, Beach Court, Lightning Energy, Nest Ball, Switch, Ultra Ball
+   Play Nest Ball
+   Put Squawkabilly ex on the Bench
+   Play Beach Court
+   Play Arven
+   Take Electric Generator
+   Take Bravery Charm
+   Attach Lightning Energy to Squawkabilly ex (Bench 1)
+   Retreat Raikou (Active), send in Squawkabilly ex (Bench 1) for free
+   Play Electric Generator
+   Use Squawk and Seize, Squawkabilly ex (Active)
+         got ['Switch', "Professor's Research", "Boss's Orders", 'Raikou', "Boss's Orders", 'Iono']
+   Put Raikou on your Bench
+   Motivate: 20 damage to Ralts (70 → 50)
+         got ['Night Stretcher']
+
+== turn 3 p1 Gardevoir  stadium Beach Court
+   P6 D44 H6 | Ralts[]50/70 || Munkidori[]110/110, Drifloon[]70/70 | Counter()
+   vs P6 D37 H5 | Squawkabilly ex[L]160/160 || Raikou[]120/120, Raikou[]120/120 | Counter()
+   hand: Gardevoir ex, Night Stretcher, Professor's Research, Secret Box, Super Rod, Ultra Ball
+   Play Secret Box
+   Discard Night Stretcher
+   Discard Ultra Ball
+   Discard Super Rod
+   Take Buddy-Buddy Poffin
+   Take Bravery Charm
+   Take Arven
+   Take Artazon
+   Play Artazon
+   Use Artazon
+   Put Munkidori on the Bench
+   Play Buddy-Buddy Poffin
+   Put Ralts on the Bench
+   Put Ralts on the Bench
+   Play Professor's Research
+         got ['Psychic Energy', 'Ultra Ball', 'Kirlia', 'Counter Catcher', 'Scream Tail', "Boss's Orders", 'Arven']
+   Evolve Ralts (Active) into Kirlia
+   Use Refinement, Kirlia (Active)
+   Discard Psychic Energy
+         got ['Iono', "Professor's Research"]
+   Play Ultra Ball
+   Discard Scream Tail
+   Discard Boss's Orders
+   Take Gardevoir ex
+   End your turn
+         got ['Beach Court']
+
+== turn 4 p2 Miraidon  stadium Artazon
+   P6 D36 H6 | Squawkabilly ex[L]160/160 || Raikou[]120/120, Raikou[]120/120 | Counter()
+   vs P6 D27 H5 | Kirlia[]60/80 || Munkidori[]110/110, Drifloon[]70/70, Munkidori[]110/110, Ralts[]70/70, Ralts[]70/70 | Counter({'Psychic': 1})
+   hand: Beach Court, Boss's Orders, Boss's Orders, Iono, Professor's Research, Switch
+   Use Artazon
+   Play Professor's Research
+         got ['Latias ex', 'Lightning Energy', 'Lightning Energy', 'Electric Generator', 'Lightning Energy', 'Electric Generator', 'Miraidon ex']
+   Play Electric Generator
+   Lightning Energy to Raikou (Bench 1)
+   Put Latias ex on your Bench
+   Attach Lightning Energy to Raikou (Bench 1)
+   Play Electric Generator
+   Lightning Energy to Raikou (Bench 2)
+   Put Miraidon ex on your Bench
+   Use Tandem Unit, Miraidon ex (Bench 4)
+   Put Iron Hands ex on the Bench
+   Retreat Squawkabilly ex (Active), send in Raikou (Bench 1) for free
+   Electro Fall: 120 damage to Kirlia (60 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a31', 'cards': ['a16'], 'prizes': 1}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+   << Send in Drifloon (Bench 2)
+         got ['Earthen Vessel']
+
+== turn 5 p1 Gardevoir  stadium Artazon
+   P6 D26 H6 | Drifloon[]70/70 || Munkidori[]110/110, Munkidori[]110/110, Ralts[]70/70, Ralts[]70/70 | Counter({'Psychic': 1})
+   vs P5 D26 H3 | Raikou[LL]120/120 || Squawkabilly ex[L]160/160, Raikou[L]120/120, Latias ex[]210/210, Miraidon ex[]220/220, Iron Hands ex[]230/230 | Counter()
+   hand: Arven, Counter Catcher, Earthen Vessel, Gardevoir ex, Iono, Professor's Research
+   Play Earthen Vessel
+   Discard Counter Catcher
+   Take Darkness Energy
+   Take Darkness Energy
+   Attach Darkness Energy to Munkidori (Bench 2)
+   Use Artazon
+   Put Flutter Mane on the Bench
+   Play Arven
+   Take Buddy-Buddy Poffin
+   Take Bravery Charm
+   Give Bravery Charm to Drifloon (Active)
+   End your turn
+         got ['Ultra Ball']
+
+== turn 6 p2 Miraidon  stadium Artazon
+   P5 D25 H4 | Raikou[LL]120/120 || Squawkabilly ex[L]160/160, Raikou[L]120/120, Latias ex[]210/210, Miraidon ex[]220/220, Iron Hands ex[]230/230 | Counter()
+   vs P6 D21 H5 | Drifloon[]120/120+Bravery Charm || Munkidori[]110/110, Munkidori[D]110/110, Ralts[]70/70, Ralts[]70/70, Flutter Mane[]90/90 | Counter({'Psychic': 1})
+   hand: Lightning Energy, Lightning Energy, Lightning Energy, Ultra Ball
+   Attach Lightning Energy to Raikou (Bench 2)
+   Electro Fall: 120 damage to Drifloon (120 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a58', 'cards': ['a58'], 'prizes': 1}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+   << Send in Munkidori (Bench 2)
+         got ['Earthen Vessel']
+
+== turn 7 p1 Gardevoir  stadium Artazon
+   P6 D20 H6 | Munkidori[D]110/110 || Munkidori[]110/110, Ralts[]70/70, Ralts[]70/70, Flutter Mane[]90/90 | Counter({'Psychic': 1})
+   vs P4 D25 H4 | Raikou[LL]120/120 || Squawkabilly ex[L]160/160, Raikou[LL]120/120, Latias ex[]210/210, Miraidon ex[]220/220, Iron Hands ex[]230/230 | Counter()
+   hand: Buddy-Buddy Poffin, Darkness Energy, Earthen Vessel, Gardevoir ex, Iono, Professor's Research
+   Attach Darkness Energy to Munkidori (Bench 1)
+   Use Artazon
+   Put Ralts on the Bench
+   Play Iono
+         got ['Psychic Energy', "Boss's Orders", 'Psychic Energy', 'Rescue Board', 'Buddy-Buddy Poffin', 'Psychic Energy']
+         got ['Night Stretcher', "Boss's Orders", 'Lightning Energy', 'Nest Ball']
+   Give Rescue Board to Munkidori (Active)
+   Retreat Munkidori (Active), send in Flutter Mane (Bench 4) for free
+   End your turn
+         got ['Miraidon ex']
+
+== turn 8 p2 Miraidon  stadium Artazon
+   P4 D24 H5 | Raikou[LL]120/120 || Squawkabilly ex[L]160/160, Raikou[LL]120/120, Latias ex[]210/210, Miraidon ex[]220/220, Iron Hands ex[]230/230 | Counter()
+   vs P6 D17 H5 | Flutter Mane[]90/90 || Munkidori[D]110/110, Ralts[]70/70, Ralts[]70/70, Munkidori[D]110/110+Rescue Board, Ralts[]70/70 | Counter({'Psychic': 1})
+   hand: Boss's Orders, Lightning Energy, Miraidon ex, Nest Ball, Night Stretcher
+   Attach Lightning Energy to Miraidon ex (Bench 4)
+   Electro Fall: 120 damage to Flutter Mane (90 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a20', 'cards': ['a20'], 'prizes': 1}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+   << Send in Munkidori (Bench 4)
+         got ['Buddy-Buddy Poffin']
+
+== turn 9 p1 Gardevoir  stadium Artazon
+   P6 D16 H6 | Munkidori[D]110/110+Rescue Board || Munkidori[D]110/110, Ralts[]70/70, Ralts[]70/70, Ralts[]70/70 | Counter({'Psychic': 1})
+   vs P3 D24 H5 | Raikou[LL]120/120 || Squawkabilly ex[L]160/160, Raikou[LL]120/120, Latias ex[]210/210, Miraidon ex[L]220/220, Iron Hands ex[]230/230 | Counter()
+   hand: Boss's Orders, Buddy-Buddy Poffin, Buddy-Buddy Poffin, Psychic Energy, Psychic Energy, Psychic Energy
+   Attach Psychic Energy to Munkidori (Active)
+   Use Artazon
+   Put Drifloon on the Bench
+   Mind Bend: 60 damage to Raikou (120 → 60)
+         got ['Ultra Ball']
+
+== turn 10 p2 Miraidon  stadium Artazon
+   P3 D23 H6 | Raikou[LL]60/120*confused || Squawkabilly ex[L]160/160, Raikou[LL]120/120, Latias ex[]210/210, Miraidon ex[L]220/220, Iron Hands ex[]230/230 | Counter()
+   vs P6 D15 H5 | Munkidori[DP]110/110+Rescue Board || Munkidori[D]110/110, Ralts[]70/70, Ralts[]70/70, Ralts[]70/70, Drifloon[]70/70 | Counter({'Psychic': 1})
+   hand: Boss's Orders, Maximum Belt, Miraidon ex, Nest Ball, Night Stretcher, Ultra Ball
+   Give Maximum Belt to Raikou (Bench 2)
+   Retreat Raikou (Active), send in Raikou (Bench 2) for free
+   Electro Fall: 120 damage to Munkidori (110 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a26', 'cards': ['a26'], 'prizes': 1}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+   << Send in Munkidori (Bench 1)
+         got ['Iono']
+
+== turn 11 p1 Gardevoir  stadium Artazon
+   P6 D14 H6 | Munkidori[D]110/110 || Ralts[]70/70, Ralts[]70/70, Ralts[]70/70, Drifloon[]70/70 | Counter({'Psychic': 2, 'Darkness': 1})
+   vs P2 D23 H6 | Raikou[LL]120/120+Maximum Belt || Squawkabilly ex[L]160/160, Raikou[LL]60/120, Latias ex[]210/210, Miraidon ex[L]220/220, Iron Hands ex[]230/230 | Counter()
+   hand: Boss's Orders, Buddy-Buddy Poffin, Buddy-Buddy Poffin, Iono, Psychic Energy, Psychic Energy
+   Attach Psychic Energy to Munkidori (Active)
+   Use Artazon
+   Play Iono
+         got ['Technical Machine: Evolution', 'Ultra Ball', 'Kirlia', 'Psychic Energy', 'Nest Ball', "Professor's Research"]
+         got ['Lightning Energy', 'Arven']
+   Evolve Ralts (Bench 1) into Kirlia
+   Use Refinement, Kirlia (Bench 1)
+   Discard Psychic Energy
+         got ['Earthen Vessel', 'Kirlia']
+   Play Ultra Ball
+   Discard Technical Machine: Evolution
+   Discard Nest Ball
+   Take Gardevoir ex
+   Play Earthen Vessel
+   Discard Kirlia
+   2 Psychic Energy
+   Mind Bend: 60 damage to Raikou (120 → 60)
+         got ['Bravery Charm']
+
+== turn 12 p2 Miraidon  stadium Artazon
+   P2 D26 H3 | Raikou[LL]60/120+Maximum Belt*confused || Squawkabilly ex[L]160/160, Raikou[LL]60/120, Latias ex[]210/210, Miraidon ex[L]220/220, Iron Hands ex[]230/230 | Counter()
+   vs P6 D7 H4 | Munkidori[DP]110/110 || Kirlia[]80/80, Ralts[]70/70, Ralts[]70/70, Drifloon[]70/70 | Counter({'Psychic': 3, 'Darkness': 1})
+   hand: Arven, Bravery Charm, Lightning Energy
+   Attach Lightning Energy to Miraidon ex (Bench 4)
+   Play Arven
+   Take Energy Switch
+   Take Rescue Board
+   Give Rescue Board to Iron Hands ex (Bench 5)
+   Play Energy Switch
+   Move Lightning Energy from Raikou (Active)
+   Move it to Miraidon ex (Bench 4)
+   Retreat Raikou (Active), send in Miraidon ex (Bench 4) for free
+   Photon Blaster: 220 damage to Munkidori (110 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a14', 'cards': ['a14'], 'prizes': 1}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+   << Send in Kirlia (Bench 1)
+         got ['Arven']
+
+== turn 13 p1 Gardevoir  stadium Artazon
+   P6 D6 H5 | Kirlia[]80/80 || Ralts[]70/70, Ralts[]70/70, Drifloon[]70/70 | Counter({'Psychic': 4, 'Darkness': 2})
+   vs P1 D24 H2 | Miraidon ex[LLL]220/220 || Squawkabilly ex[L]160/160, Raikou[LL]60/120, Latias ex[]210/210, Raikou[L]60/120+Maximum Belt, Iron Hands ex[]230/230+Rescue Board | Counter()
+   hand: Arven, Gardevoir ex, Professor's Research, Psychic Energy, Psychic Energy
+   Evolve Kirlia (Active) into Gardevoir ex
+   Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active)
+   Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active)
+   Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active)
+   Use Psychic Embrace, Gardevoir ex (Active): on Drifloon (Bench 3)
+   Attach Psychic Energy to Drifloon (Bench 3)
+   Miracle Force: 190 damage to Miraidon ex (220 → 30)
+         got ['Lightning Energy']
+
+== turn 14 p2 Miraidon  stadium Artazon
+   P1 D23 H3 | Miraidon ex[LLL]30/220 || Squawkabilly ex[L]160/160, Raikou[LL]60/120, Latias ex[]210/210, Raikou[L]60/120+Maximum Belt, Iron Hands ex[]230/230+Rescue Board | Counter()
+   vs P6 D6 H3 | Gardevoir ex[PPP]250/310 || Ralts[]70/70, Ralts[]70/70, Drifloon[PP]50/70 | Counter({'Darkness': 2})
+   hand: Bravery Charm, Lightning Energy, Miraidon ex
+   Attach Lightning Energy to Raikou (Bench 4)
+   Retreat Miraidon ex (Active), send in Raikou (Bench 2) for free
+   Give Bravery Charm to Miraidon ex (Bench 2)
+   Electro Fall: 120 damage to Gardevoir ex (250 → 130)
+         got ['Buddy-Buddy Poffin']
+
+== turn 15 p1 Gardevoir  stadium Artazon
+   P6 D5 H4 | Gardevoir ex[PPP]130/310 || Ralts[]70/70, Ralts[]70/70, Drifloon[PP]50/70 | Counter({'Darkness': 2})
+   vs P1 D23 H1 | Raikou[LL]60/120 || Squawkabilly ex[L]160/160, Miraidon ex[LLL]80/270+Bravery Charm, Latias ex[]210/210, Raikou[LL]60/120+Maximum Belt, Iron Hands ex[]230/230+Rescue Board | Counter()
+   hand: Arven, Buddy-Buddy Poffin, Professor's Research, Psychic Energy
+   Miracle Force: 190 damage to Raikou (60 → 0)
+         {'do': 'ko', 'seat': 1, 'on': 'b47', 'cards': ['b47'], 'prizes': 1}
+         {'do': 'prize', 'seat': 0, 'n': 1}
+   << Send in Miraidon ex (Bench 2)
+         got ['Arven']
+
+== turn 16 p2 Miraidon  stadium Artazon
+   P1 D22 H2 | Miraidon ex[LLL]80/270+Bravery Charm || Squawkabilly ex[L]160/160, Latias ex[]210/210, Raikou[LL]60/120+Maximum Belt, Iron Hands ex[]230/230+Rescue Board | Counter({'Lightning': 2})
+   vs P5 D5 H5 | Gardevoir ex[PPP]130/310 || Ralts[]70/70, Ralts[]70/70, Drifloon[PP]50/70 | Counter({'Darkness': 2})
+   hand: Arven, Miraidon ex
+   Photon Blaster: 220 damage to Gardevoir ex (130 → 0)
+         {'do': 'ko', 'seat': 0, 'on': 'a05', 'cards': ['a02'], 'prizes': 2}
+         {'do': 'prize', 'seat': 1, 'n': 1}
+Outcome(winner='p2', cause='prizes', turns=16)

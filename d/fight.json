@@ -1,0 +1,647 @@
+{
+ "id": "1608ed85395d4ff2",
+ "game": "draft",
+ "level": "regular",
+ "decks": {
+  "you": {
+   "id": "WR",
+   "name": "All out",
+   "line": "Fill the table fast, then one card that makes everybody bigger.",
+   "art": "/api/pic/cube/art/33c35bf8-ae43-41aa-aae9-4d7513f9058c",
+   "side": null
+  },
+  "foe": {
+   "id": "BG",
+   "name": "Graveyard",
+   "line": "Fill your graveyard, then make creatures as large as what lies in it.",
+   "art": "/api/pic/cube/art/db9ce92b-79cc-4e26-b511-30ae8ea6a2a1",
+   "side": null
+  }
+ },
+ "run": null,
+ "last": 42,
+ "steps": [
+  {
+   "n": 42,
+   "by": "you",
+   "kind": "send",
+   "label": "Blade Splicer attacks",
+   "source": "c53",
+   "targets": [],
+   "placement": "front",
+   "board": {
+    "turn": 8,
+    "active": "you",
+    "step": "main1",
+    "you": {
+     "id": "p2",
+     "life": 19,
+     "hand": [
+      "c58",
+      "c52",
+      "c60",
+      "c54",
+      "c46",
+      "c47"
+     ],
+     "hand_size": 6,
+     "library": 29,
+     "top": [],
+     "creatures": [
+      "c53",
+      "c48"
+     ],
+     "lands": [
+      "c70",
+      "c67",
+      "c79"
+     ],
+     "others": [],
+     "graveyard": [],
+     "exile": [],
+     "pool": {},
+     "mana": {
+      "total": 1,
+      "W": 1
+     },
+     "land_drop": true
+    },
+    "foe": {
+     "id": "p1",
+     "life": 20,
+     "hand": [],
+     "hand_size": 2,
+     "library": 30,
+     "top": [],
+     "creatures": [
+      "c1",
+      "c9",
+      "c21"
+     ],
+     "lands": [
+      "c40",
+      "c27",
+      "c35",
+      "c30"
+     ],
+     "others": [],
+     "graveyard": [
+      "c7"
+     ],
+     "exile": [],
+     "pool": {},
+     "mana": {
+      "total": 0
+     },
+     "land_drop": false
+    },
+    "stack": [],
+    "combat": {
+     "by": "you",
+     "stage": "placing",
+     "lanes": [
+      {
+       "attacker": "c53",
+       "at": "p1",
+       "blockers": [],
+       "dies": false,
+       "kills": [],
+       "through": 1
+      }
+     ],
+     "result": {
+      "you": 19,
+      "foe": 19,
+      "dies": []
+     },
+     "strikes": [
+      {
+       "step": 2,
+       "from": "c53",
+       "to": "p1",
+       "amount": 1
+      }
+     ],
+     "could": [
+      {
+       "blocker": "c1",
+       "attacker": "c53",
+       "blocker_dies": true,
+       "attacker_dies": true
+      },
+      {
+       "blocker": "c9",
+       "attacker": "c53",
+       "blocker_dies": true,
+       "attacker_dies": true
+      },
+      {
+       "blocker": "c21",
+       "attacker": "c53",
+       "blocker_dies": true,
+       "attacker_dies": true
+      }
+     ]
+    },
+    "ask": {
+     "kind": "main",
+     "prompt": "",
+     "source": null,
+     "options": [],
+     "picked": [],
+     "least": 1,
+     "most": 1
+    },
+    "stops": {
+     "hold": false,
+     "you": [],
+     "foe": []
+    },
+    "cards": {
+     "c58": {
+      "name": "Beetleback Chief",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Goblin Warrior",
+      "text": "When this creature enters, create two 1/1 red Goblin creature tokens.",
+      "cost": "{2}{R}{R}",
+      "value": 4,
+      "colors": [
+       "R"
+      ],
+      "rarity": "uncommon",
+      "art": "/api/pic/cube/art/1e3ccf3d-583c-46b4-b51e-ae1b0628d506",
+      "face": "/api/pic/cube/face/1e3ccf3d-583c-46b4-b51e-ae1b0628d506",
+      "artist": "Wayne England",
+      "power": 2,
+      "toughness": 2,
+      "base": [
+       2,
+       2
+      ]
+     },
+     "c52": {
+      "name": "Hordeling Outburst",
+      "types": [
+       "Sorcery"
+      ],
+      "line": "Sorcery",
+      "text": "Create three 1/1 red Goblin creature tokens.",
+      "cost": "{1}{R}{R}",
+      "value": 3,
+      "colors": [
+       "R"
+      ],
+      "rarity": "uncommon",
+      "art": "/api/pic/cube/art/a5c1bf52-2737-423a-b340-07448afcaea6",
+      "face": "/api/pic/cube/face/a5c1bf52-2737-423a-b340-07448afcaea6",
+      "artist": "Zoltan Boros"
+     },
+     "c60": {
+      "name": "Cloudgoat Ranger",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Giant Warrior Ranger",
+      "text": "When this creature enters, create three 1/1 white Kithkin Soldier creature tokens.\nTap three untapped Kithkin you control: This creature gets +2/+0 and gains flying until end of turn.",
+      "cost": "{3}{W}{W}",
+      "value": 5,
+      "colors": [
+       "W"
+      ],
+      "rarity": "uncommon",
+      "art": "/api/pic/cube/art/9e344859-7248-4498-8303-252f196a007b",
+      "face": "/api/pic/cube/face/9e344859-7248-4498-8303-252f196a007b",
+      "artist": "Adam Rex",
+      "power": 3,
+      "toughness": 3,
+      "base": [
+       3,
+       3
+      ],
+      "uses": [
+       {
+        "label": "Tap three Kithkin: +2/+0 and flying",
+        "cost": "",
+        "tap": false
+       }
+      ]
+     },
+     "c54": {
+      "name": "Glorious Anthem",
+      "types": [
+       "Enchantment"
+      ],
+      "line": "Enchantment",
+      "text": "Creatures you control get +1/+1.",
+      "cost": "{1}{W}{W}",
+      "value": 3,
+      "colors": [
+       "W"
+      ],
+      "rarity": "rare",
+      "art": "/api/pic/cube/art/61f867c5-0727-4408-b479-b81518daa0ec",
+      "face": "/api/pic/cube/face/61f867c5-0727-4408-b479-b81518daa0ec",
+      "artist": "Kev Walker"
+     },
+     "c46": {
+      "name": "Adanto Vanguard",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Vampire Soldier",
+      "text": "As long as this creature is attacking, it gets +2/+0.\nPay 4 life: This creature gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)",
+      "cost": "{1}{W}",
+      "value": 2,
+      "colors": [
+       "W"
+      ],
+      "rarity": "uncommon",
+      "art": "/api/pic/cube/art/21c950d7-b4f6-4902-8c9a-98f2933f9fa5",
+      "face": "/api/pic/cube/face/21c950d7-b4f6-4902-8c9a-98f2933f9fa5",
+      "artist": "Anna Steinbauer",
+      "power": 1,
+      "toughness": 1,
+      "base": [
+       1,
+       1
+      ],
+      "uses": [
+       {
+        "label": "Pay 4 life: indestructible",
+        "cost": "",
+        "tap": false
+       }
+      ]
+     },
+     "c47": {
+      "name": "Kari Zev, Skyship Raider",
+      "types": [
+       "Creature"
+      ],
+      "line": "Legendary Creature \u2014 Human Pirate",
+      "text": "First strike, menace\nWhenever Kari Zev attacks, create Ragavan, a legendary 2/1 red Monkey creature token. Ragavan enters tapped and attacking. Exile that token at end of combat.",
+      "cost": "{1}{R}",
+      "value": 2,
+      "colors": [
+       "R"
+      ],
+      "rarity": "rare",
+      "art": "/api/pic/cube/art/72495879-39ce-449d-ad2f-ef32ea46f3aa",
+      "face": "/api/pic/cube/face/72495879-39ce-449d-ad2f-ef32ea46f3aa",
+      "artist": "Brad Rigney",
+      "power": 1,
+      "toughness": 3,
+      "base": [
+       1,
+       3
+      ],
+      "keywords": [
+       "first strike",
+       "menace"
+      ]
+     },
+     "c53": {
+      "name": "Blade Splicer",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Phyrexian Human Artificer",
+      "text": "When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.\nGolems you control have first strike.",
+      "cost": "{2}{W}",
+      "value": 3,
+      "colors": [
+       "W"
+      ],
+      "rarity": "rare",
+      "art": "/api/pic/cube/art/b8e56a28-713b-4a13-a601-1128cf117539",
+      "face": "/api/pic/cube/face/b8e56a28-713b-4a13-a601-1128cf117539",
+      "artist": "Greg Staples",
+      "power": 1,
+      "toughness": 1,
+      "base": [
+       1,
+       1
+      ],
+      "damage": 0
+     },
+     "c48": {
+      "name": "Young Pyromancer",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Human Shaman",
+      "text": "Whenever you cast an instant or sorcery spell, create a 1/1 red Elemental creature token.",
+      "cost": "{1}{R}",
+      "value": 2,
+      "colors": [
+       "R"
+      ],
+      "rarity": "uncommon",
+      "art": "/api/pic/cube/art/e349c204-3a93-4bf7-b79a-5f5f261ea2d3",
+      "face": "/api/pic/cube/face/e349c204-3a93-4bf7-b79a-5f5f261ea2d3",
+      "artist": "Cynthia Sheppard",
+      "power": 2,
+      "toughness": 1,
+      "base": [
+       2,
+       1
+      ],
+      "sick": true,
+      "damage": 0
+     },
+     "c70": {
+      "name": "Plains",
+      "types": [
+       "Land"
+      ],
+      "line": "Basic Land \u2014 Plains",
+      "text": "({T}: Add {W}.)",
+      "value": 0,
+      "rarity": "common",
+      "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+      "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+      "artist": "Jesper Myrfors",
+      "damage": 0,
+      "tapped": true
+     },
+     "c67": {
+      "name": "Plains",
+      "types": [
+       "Land"
+      ],
+      "line": "Basic Land \u2014 Plains",
+      "text": "({T}: Add {W}.)",
+      "value": 0,
+      "rarity": "common",
+      "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+      "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+      "artist": "Jesper Myrfors",
+      "damage": 0
+     },
+     "c79": {
+      "name": "Mountain",
+      "types": [
+       "Land"
+      ],
+      "line": "Basic Land \u2014 Mountain",
+      "text": "({T}: Add {R}.)",
+      "value": 0,
+      "rarity": "common",
+      "art": "/api/pic/cube/art/eace2c85-976c-425e-9800-5a6ccbd91b56",
+      "face": "/api/pic/cube/face/eace2c85-976c-425e-9800-5a6ccbd91b56",
+      "artist": "Douglas Shuler",
+      "damage": 0,
+      "tapped": true
+     },
+     "c1": {
+      "name": "Shambling Ghast",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Zombie",
+      "text": "When this creature dies, choose one \u2014\n\u2022 Target creature an opponent controls gets -1/-1 until end of turn.\n\u2022 Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+      "cost": "{B}",
+      "value": 1,
+      "colors": [
+       "B"
+      ],
+      "rarity": "common",
+      "art": "/api/pic/cube/art/d96198a7-dd19-4940-bf8f-23135011fc84",
+      "face": "/api/pic/cube/face/d96198a7-dd19-4940-bf8f-23135011fc84",
+      "artist": "Dave Kendall",
+      "power": 1,
+      "toughness": 1,
+      "base": [
+       1,
+       1
+      ],
+      "damage": 0
+     },
+     "c9": {
+      "name": "Eternal Witness",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Human Shaman",
+      "text": "When this creature enters, you may return target card from your graveyard to your hand.",
+      "cost": "{1}{G}{G}",
+      "value": 3,
+      "colors": [
+       "G"
+      ],
+      "rarity": "uncommon",
+      "art": "/api/pic/cube/art/c7e10ca7-1e5d-4224-82cf-798a4d436d72",
+      "face": "/api/pic/cube/face/c7e10ca7-1e5d-4224-82cf-798a4d436d72",
+      "artist": "Terese Nielsen",
+      "power": 2,
+      "toughness": 1,
+      "base": [
+       2,
+       1
+      ],
+      "damage": 0
+     },
+     "c21": {
+      "name": "Reassembling Skeleton",
+      "types": [
+       "Creature"
+      ],
+      "line": "Creature \u2014 Skeleton Warrior",
+      "text": "{1}{B}: Return this card from your graveyard to the battlefield tapped.",
+      "cost": "{1}{B}",
+      "value": 2,
+      "colors": [
+       "B"
+      ],
+      "rarity": "uncommon",
+      "art": "/api/pic/cube/art/655f983e-3b23-48ee-89d5-d01d469d5a6f",
+      "face": "/api/pic/cube/face/655f983e-3b23-48ee-89d5-d01d469d5a6f",
+      "artist": "Austin Hsu",
+      "power": 1,
+      "toughness": 1,
+      "base": [
+       1,
+       1
+      ],
+      "sick": true,
+      "damage": 0,
+      "uses": [
+       {
+        "label": "Return it to the battlefield tapped",
+        "cost": "{1}{B}",
+        "tap": false
+       }
+      ]
+     },
+     "c40": {
+      "name": "Forest",
+      "types": [
+       "Land"
+      ],
+      "line": "Basic Land \u2014 Forest",
+      "text": "({T}: Add {G}.)",
+      "value": 0,
+      "rarity": "common",
+      "art": "/api/pic/cube/art/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+      "face": "/api/pic/cube/face/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+      "artist": "Christopher Rush",
+      "damage": 0,
+      "tapped": true
+     },
+     "c27": {
+      "name": "Swamp",
+      "types": [
+       "Land"
+      ],
+      "line": "Basic Land \u2014 Swamp",
+      "text": "({T}: Add {B}.)",
+      "value": 0,
+      "rarity": "common",
+      "art": "/api/pic/cube/art/6176936d-72e2-4205-8871-4c5a4f1cb2d8",
+      "face": "/api/pic/cube/face/6176936d-72e2-4205-8871-4c5a4f1cb2d8",
+      "artist": "Dan Frazier",
+      "damage": 0,
+      "tapped": true
+     },
+     "c35": {
+      "name": "Forest",
+      "types": [
+       "Land"
+      ],
+      "line": "Basic Land \u2014 Forest",
+      "text": "({T}: Add {G}.)",
+      "value": 0,
+      "rarity": "common",
+      "art": "/api/pic/cube/art/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+      "face": "/api/pic/cube/face/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+      "artist": "Christopher Rush",
+      "damage": 0,
+      "tapped": true
+     },
+     "c30": {
+      "name": "Swamp",
+      "types": [
+       "Land"
+      ],
+      "line": "Basic Land \u2014 Swamp",
+      "text": "({T}: Add {B}.)",
+      "value": 0,
+      "rarity": "common",
+      "art": "/api/pic/cube/art/6176936d-72e2-4205-8871-4c5a4f1cb2d8",
+      "face": "/api/pic/cube/face/6176936d-72e2-4205-8871-4c5a4f1cb2d8",
+      "artist": "Dan Frazier",
+      "damage": 0,
+      "tapped": true
+     },
+     "c7": {
+      "name": "Doom Blade",
+      "types": [
+       "Instant"
+      ],
+      "line": "Instant",
+      "text": "Destroy target nonblack creature.",
+      "cost": "{1}{B}",
+      "value": 2,
+      "colors": [
+       "B"
+      ],
+      "rarity": "common",
+      "art": "/api/pic/cube/art/6e19acff-f3dd-417a-a9ab-ea3e36c1ba61",
+      "face": "/api/pic/cube/face/6e19acff-f3dd-417a-a9ab-ea3e36c1ba61",
+      "artist": "Chippy"
+     }
+    }
+   },
+   "beats": [],
+   "undoes": null
+  }
+ ],
+ "turn": "you",
+ "watch": false,
+ "moving": "you",
+ "guest": null,
+ "ask": "main",
+ "moves": [
+  {
+   "id": "home:c53",
+   "label": "Keep Blade Splicer home",
+   "kind": "home",
+   "source": "c53",
+   "targets": [],
+   "modes": [],
+   "placement": "home",
+   "x": null,
+   "why_not": null,
+   "chance": false,
+   "attackers": [],
+   "blocks": []
+  },
+  {
+   "id": "go:attack",
+   "label": "Attack: Blade Splicer",
+   "kind": "attack",
+   "source": null,
+   "targets": [],
+   "modes": [],
+   "placement": null,
+   "x": null,
+   "why_not": null,
+   "chance": false,
+   "attackers": [
+    "c53"
+   ],
+   "blocks": []
+  },
+  {
+   "id": "go:combat",
+   "label": "Go to combat without attacking yet",
+   "kind": "combat",
+   "source": null,
+   "targets": [],
+   "modes": [],
+   "placement": null,
+   "x": null,
+   "why_not": null,
+   "chance": false,
+   "attackers": [],
+   "blocks": []
+  },
+  {
+   "id": "go:end",
+   "label": "End turn",
+   "kind": "end",
+   "source": null,
+   "targets": [],
+   "modes": [],
+   "placement": null,
+   "x": null,
+   "why_not": null,
+   "chance": false,
+   "attackers": [],
+   "blocks": []
+  },
+  {
+   "id": "hold",
+   "label": "Ask you every time you could answer",
+   "kind": "hold",
+   "source": null,
+   "targets": [],
+   "modes": [],
+   "placement": null,
+   "x": null,
+   "why_not": null,
+   "chance": false,
+   "attackers": [],
+   "blocks": []
+  }
+ ],
+ "undo": {
+  "can": true,
+  "why": null
+ },
+ "over": null,
+ "refused": null,
+ "late": false
+}

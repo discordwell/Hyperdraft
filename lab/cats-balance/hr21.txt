@@ -1,0 +1,1 @@
+hard (its 10000) v regular 0.824 (n 1008)

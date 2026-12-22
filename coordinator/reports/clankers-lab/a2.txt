@@ -1,0 +1,7 @@
+64 games 47s, 0.7s each | half-turns med 9 p10 6 p90 17 | first 0.42 | leader at 7 wins 0.77 | {'robots': 62, 'overtime': 2}
+per game: {'att': 13.0, 'blk': 5.7, 'toyard': 8.3, 'yard': 5.8} attackers with a part 0.4 two 0.26 floor 3.5 tallest 1.3 unspent 0.2 yard size 0.7
+deck        forge    ethos    mirth  bulwark   share (both seats)
+forge           -     0.62     0.00     1.00   0.54
+ethos        0.38        -     0.00     0.25   0.21
+mirth        1.00     1.00        -     1.00   1.00
+bulwark      0.00     0.75     0.00        -   0.25

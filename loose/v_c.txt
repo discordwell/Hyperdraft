@@ -1,0 +1,10 @@
+== c: decks:decks3.txt tt=8 salt_m=2 ocean=3
+                   graves    redrite   wreckers    serpent
+corridor              66%        41%        51%        78%       59%
+blackfiles            56%        22%        53%        30%       40%
+nightshift            40%        23%        29%        52%       36%
+secondchance          51%        38%        42%        76%       52%
+                      53%        31%        44%        59%       47%  of 102400
+G burned out 12%  G locked up 35%  T stolen 50%  T time 3%  
+G draw 4.42, G drop 1.62, G gain 1.75, T draw 3.46, T drop 2.26, T gain 4.80, arrest 0.21, back 0.72, break 3.82, break paid 8.25, burn 11.39, close 2.62, door cell 3.97, door office 0.03, half 21.18, heat 16.49, laid lie 5.38, laid true 5.11, leave 0.00, lie burn 3.62, lie heat 4.20, lock 2.42, met 6.87, moves 119.71, open lie 2.88, open office 0.43, open true 3.26, press paid 1.14, press shown 0.28, rescue 0.14, runs 7.30, runs office 0.44, slips 0.23, stays 0.06, steal cell 2.96, steal office 0.36, swap 0.41, take 1.56, way 0.82, wreck 0.85, 
+3.7 s, 0.04 ms a match

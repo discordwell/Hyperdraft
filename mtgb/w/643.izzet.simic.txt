@@ -1,0 +1,141 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Island, Mountain, Combustion Technique, Stormchaser's Talent, Multiversal Passage, Steam Vents, Agna Qel'a
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Nova Hellkite  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Mountain, Accumulate Wisdom, Island, Iroh's Demonstration, Accumulate Wisdom
+   B: 20 life, 0 lands (0 up), [] [] hand: Willowrush Verge, Multiversal Passage, Llanowar Elves, Formidable Speaker, Forest, Ouroboroid, Breeding Pool
+  A MAIN      main     => Play Multiversal Passage  (0.02s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Mountain, Accumulate Wisdom, Island, Iroh's Demonstration, Accumulate Wisdom
+   B: 20 life, 0 lands (0 up), [] [] hand: Willowrush Verge, Multiversal Passage, Llanowar Elves, Formidable Speaker, Forest, Ouroboroid, Breeding Pool, Ouroboroid
+  B MAIN      main     => Play Breeding Pool  (0.03s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Mountain, Accumulate Wisdom, Island, Iroh's Demonstration, Accumulate Wisdom, Quantum Riddler
+   B: 18 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Willowrush Verge, Multiversal Passage, Formidable Speaker, Forest, Ouroboroid, Ouroboroid
+  A MAIN      main     => Play Mountain  (0.05s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Accumulate Wisdom, Island, Iroh's Demonstration, Accumulate Wisdom, Steam Vents
+   B: 18 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Willowrush Verge, Multiversal Passage, Formidable Speaker, Forest, Ouroboroid, Ouroboroid, Quantum Riddler
+  B MAIN      main     => Play Willowrush Verge  (0.13s)
+  B MAIN      main     => Cast Formidable Speaker  (0.00s)
+  B MAIN      target   target: Formidable Speaker: discard a card to search for a => Multiversal Passage  (0.09s)
+  B MAIN      choice   library_search: Formidable Speaker: search for a creature card => Quantum Riddler  (0.04s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Accumulate Wisdom, Island, Iroh's Demonstration, Accumulate Wisdom, Steam Vents
+   B: 18 life, 2 lands (0 up), [Llanowar Elves 1/1t; Formidable Speaker 2/4] [] hand: Forest, Ouroboroid, Ouroboroid, Quantum Riddler, Quantum Riddler
+  A MAIN      main     => Play Steam Vents  (0.11s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.10s)
+  A MAIN      main     => Cast Firebending Lesson → Llanowar Elves  (0.00s)
+  A MAIN      main     => Cast Iroh's Demonstration  (0.00s)
+  A MAIN      choice   modal_with_callback: Iroh's Demonstration — choose one: => Deal 4 damage to target creature  (0.01s)
+  A MAIN      target   target: target creature => Formidable Speaker  (0.00s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (0 up), [] [] hand: Accumulate Wisdom, Island, Accumulate Wisdom
+   B: 18 life, 2 lands (2 up), [] [] hand: Forest, Ouroboroid, Ouroboroid, Quantum Riddler, Quantum Riddler, Botanical Sanctum
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.03s)
+  B MAIN      main     => Play Botanical Sanctum  (0.01s)
+--- turn 7 (A)
+   A: 18 life, 3 lands (3 up), [] [] hand: Accumulate Wisdom, Island, Accumulate Wisdom
+   B: 18 life, 3 lands (1 up), [] [] hand: Forest, Ouroboroid, Ouroboroid, Quantum Riddler, Badgermole Cub
+  A MAIN      main     => Play Island  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 8 (B)
+   A: 18 life, 4 lands (4 up), [] [] hand: Accumulate Wisdom, Accumulate Wisdom, Firebending Lesson
+   B: 18 life, 3 lands (3 up), [] [] hand: Forest, Ouroboroid, Ouroboroid, Quantum Riddler, Badgermole Cub
+  B MAIN      main     => Play Forest  (0.05s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Botanical Sanctum  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Botanical Sanctum → P1  (0.00s)
+  A DECLARE_A respond  => Cast Firebending Lesson → Badgermole Cub  (0.02s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.01s)
+--- turn 9 (A)
+   A: 17 life, 4 lands (4 up), [] [] hand: Accumulate Wisdom, Tersa Lightshatter, Quantum Riddler, Firebending Lesson
+   B: 18 life, 3 lands (1 up), [Botanical Sanctum 1/1t] [] hand: Ouroboroid, Ouroboroid, Quantum Riddler, Negate
+  A MAIN      main     => Cast Tersa Lightshatter  (0.09s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Accumulate Wisdom, Spirebluff Canal  (0.05s)
+  A MAIN      main     => Play Riverpyre Verge  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 10 (B)
+   A: 17 life, 5 lands (2 up), [Tersa Lightshatter 3/3t] [] hand: Quantum Riddler, Firebending Lesson, Firebending Lesson
+   B: 15 life, 3 lands (3 up), [Botanical Sanctum 1/1] [] hand: Ouroboroid, Ouroboroid, Quantum Riddler, Negate
+  B MAIN      main     => Play Multiversal Passage  (0.05s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.12s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.04s)
+  B MAIN      main     => Cast Ouroboroid  (0.00s)
+  A END_STEP  respond  => Cast Firebending Lesson → Botanical Sanctum  (0.03s)
+--- turn 11 (A)
+   A: 17 life, 5 lands (5 up), [Tersa Lightshatter 3/3] [] hand: Quantum Riddler, Firebending Lesson
+   B: 15 life, 5 lands (0 up), [Ouroboroid 2/4] [] hand: Ouroboroid, Quantum Riddler, Negate
+  A MAIN      main     => Cast Firebending Lesson (kicker {4}) → Ouroboroid  (0.10s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2  (0.00s)
+--- turn 12 (B)
+   A: 17 life, 5 lands (0 up), [Tersa Lightshatter 3/3t] [] hand: Quantum Riddler, Gran-Gran
+   B: 12 life, 5 lands (5 up), [] [] hand: Ouroboroid, Quantum Riddler, Negate, Nature's Rhythm
+  B MAIN      main     => Cast Quantum Riddler  (0.04s)
+--- turn 13 (A)
+   A: 17 life, 5 lands (5 up), [Tersa Lightshatter 3/3] [] hand: Quantum Riddler, Gran-Gran, Riverpyre Verge
+   B: 12 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Ouroboroid, Negate, Nature's Rhythm, Negate
+  A MAIN      main     => Cast Quantum Riddler  (0.05s)
+  A MAIN      main     => Play Riverpyre Verge  (0.02s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 14 (B)
+   A: 17 life, 6 lands (0 up), [Tersa Lightshatter 3/3; Quantum Riddler 4/6; Gran-Gran 1/2] [] hand: Combustion Technique
+   B: 12 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Ouroboroid, Negate, Nature's Rhythm, Negate, Forest
+  B MAIN      main     => Play Forest  (0.08s)
+  B MAIN      main     => Cast Ouroboroid  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 15 (A)
+   A: 17 life, 6 lands (6 up), [Tersa Lightshatter 3/3; Quantum Riddler 4/6; Gran-Gran 1/2] [] hand: Combustion Technique
+   B: 12 life, 6 lands (2 up), [Quantum Riddler 5/7; Ouroboroid 2/4] [] hand: Negate, Nature's Rhythm, Negate
+  A MAIN      main     => Cast Combustion Technique → Quantum Riddler  (0.13s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2, Quantum Riddler → P2, Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   <Tersa Lightshatter> discard: Gran-Gran: discard a card => Mountain  (0.01s)
+  B DECLARE_B block    => Ouroboroid blocks Gran-Gran  (0.00s)
+--- turn 16 (B)
+   A: 17 life, 6 lands (0 up), [Tersa Lightshatter 3/3t; Quantum Riddler 4/6t; Quantum Riddler 4/6] [] hand: Tersa Lightshatter
+   B: 5 life, 6 lands (6 up), [Ouroboroid 2/4] [] hand: Negate, Nature's Rhythm, Negate, Formidable Speaker
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.07s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 17 (A)
+   A: 17 life, 6 lands (6 up), [Tersa Lightshatter 3/3; Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: Tersa Lightshatter, Monument to Endurance
+   B: 5 life, 6 lands (1 up), [Ouroboroid 4/6; Quantum Riddler 6/8] [] hand: Negate, Nature's Rhythm, Negate, Formidable Speaker
+  A MAIN      main     => Cast Monument to Endurance  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 18 (B)
+   A: 17 life, 6 lands (3 up), [Tersa Lightshatter 3/3; Quantum Riddler 4/6; Quantum Riddler 4/6] ['Monument to Endurance'] hand: Tersa Lightshatter
+   B: 5 life, 6 lands (6 up), [Ouroboroid 4/6; Quantum Riddler 6/8] [] hand: Negate, Nature's Rhythm, Negate, Formidable Speaker, Nature's Rhythm
+  B MAIN      main     => Cast Nature's Rhythm (X=4)  (0.07s)
+  B MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Ouroboroid  (0.07s)
+  B DECLARE_A attack   => Ouroboroid → P1  (0.00s)
+  A DECLARE_B block    => Tersa Lightshatter blocks Ouroboroid  (0.00s)
+--- turn 19 (A)
+   A: 17 life, 6 lands (6 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] ['Monument to Endurance'] hand: Tersa Lightshatter, Combustion Technique
+   B: 5 life, 6 lands (0 up), [Ouroboroid 10/12t; Quantum Riddler 12/14; Ouroboroid 7/9] [] hand: Negate, Negate, Formidable Speaker, Nature's Rhythm
+  A MAIN      main     => Cast Tersa Lightshatter  (0.09s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Combustion Technique  (0.05s)
+  A MAIN      choice   modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.05s)
+  A MAIN      main     => Play Island  (0.02s)
+  A DECLARE_A attack   => Quantum Riddler → P2, Quantum Riddler → P2  (0.00s)
+  B DECLARE_B block    => Quantum Riddler blocks Quantum Riddler  (0.00s)
+END 643 sc32_2026_02_03_ simic_ouroboroid hard hard winner A life turn 19 decisions 128
+A turn cpu median 0.08 max 0.17; one decision median 0.001 max 0.13
+B turn cpu median 0.05 max 0.13; one decision median 0.014 max 0.13

@@ -1,0 +1,332 @@
+
+=== p1 (hard Bear Raid) to move, decision 0
+Turn 0, day 1. Opening hands: you may swap any of your cards, once. The Rate, day 1: 1, day 2: 1, day 3: 1, day 4: 1.
+You: 40 Capital, 0 Cash (1 next turn), 0 Debt. The next bill is 0 on day 1 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 5, library 25.
+They: 40 Capital, 0 Cash (1 next turn), 0 Debt. The next bill is 0 on day 1 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 6, library 24.
+Your hand: Black Swan (trader, costs 6, 5/5, Credit 0); Margin Call (order, costs 1); Bear Market (fixture, costs 3); Bear Cub (trader, costs 1, 1/3, Credit 0); Forced Sale (order, costs 3).
+  -> Swap Margin Call   (9 ms, of 6)
+  -> Swap Forced Sale   (0 ms, of 6)
+  -> Swap Bear Market   (0 ms, of 6)
+  -> Swap Black Swan   (0 ms, of 6)
+  -> Swap 4 and begin   (0 ms, of 6)
+
+=== p0 (hard Bull Run) to move, decision 5
+Turn 0, day 1. Opening hands: you may swap any of your cards, once. The Rate, day 1: 1, day 2: 1, day 3: 1, day 4: 1.
+You: 40 Capital, 0 Cash (1 next turn), 0 Debt. The next bill is 0 on day 1 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 6, library 24.
+They: 40 Capital, 0 Cash (1 next turn), 0 Debt. The next bill is 0 on day 1 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 5, library 25.
+Your hand: Buyout (order, costs 4); Merger (order, costs 1); Golden Parachute (gear, costs 2, 1/1, Credit 1); To the Moon (order, costs 2); Unicorn (trader, costs 5, 2/5, Credit 8); Bailout (order, costs 3).
+  -> Swap Merger   (0 ms, of 7)
+  -> Swap To the Moon   (0 ms, of 7)
+  -> Swap Golden Parachute   (0 ms, of 7)
+  -> Swap Bailout   (0 ms, of 7)
+  -> Swap Buyout   (0 ms, of 7)
+  -> Swap Unicorn   (0 ms, of 7)
+  -> Swap 6 and begin   (0 ms, of 7)
+
+=== p1 (hard Bear Raid) to move, decision 12
+Turn 1, day 1. Your turn. The Rate, day 1: 1, day 2: 1, day 3: 1, day 4: 1.
+You: 40 Capital, 1 Cash (2 next turn), 0 Debt. The next bill is 0 on day 1 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 6, library 24.
+They: 40 Capital, 0 Cash (1 next turn), 0 Debt. The next bill is 0 on day 1 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 6, library 24.
+Your hand: Bear Cub (trader, costs 1, 1/3, Credit 0); Bear Cub 2 (trader, costs 1, 1/3, Credit 0); Grizzly (trader, costs 5, 5/5, Credit 3); Bear Market (fixture, costs 3); Rate Hike (order, costs 1); Rate Hike 2 (order, costs 1).
+  -> Play Bear Cub   (8 ms, of 7)
+  -> End the turn   (0 ms, of 6)
+
+=== p0 (hard Bull Run) to move, decision 14
+Turn 2, day 1. Your turn. The Rate, day 1: 1, day 2: 1, day 3: 1, day 4: 1.
+You: 40 Capital, 1 Cash (2 next turn), 0 Debt. The next bill is 0 on day 1 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 7, library 23.
+They: 40 Capital, 0 Cash (2 next turn), 0 Debt. The next bill is 0 on day 2 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 5, library 24.
+  Traders: their Bear Cub (1/3, Debt 0 of 0 Credit, just came)
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Golden Calf (trader, costs 3, 2/4, Credit 1); Umbrella (gear, costs 1, 0/1, Credit 0, Insured); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Groundhog (trader, costs 2, 2/2, Credit 1); Merger (order, costs 1).
+  -> End the turn   (6 ms, of 8)
+
+=== p1 (hard Bear Raid) to move, decision 15
+Turn 3, day 2. Your turn. The Rate, day 2: 1, day 3: 1, day 4: 1, day 5: 3.
+You: 40 Capital, 2 Cash (3 next turn), 0 Debt. The next bill is 0 on day 2 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 6, library 23.
+  Traders: Bear Cub (1/3, Debt 0 of 0 Credit)
+They: 40 Capital, 1 Cash (2 next turn), 0 Debt. The next bill is 0 on day 2 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 7, library 23.
+Your hand: Bear Cub (trader, costs 1, 1/3, Credit 0); Grizzly (trader, costs 5, 5/5, Credit 3); Bear Market (fixture, costs 3); Rate Hike (order, costs 1); Rate Hike 2 (order, costs 1); Compound Interest (fixture, costs 2).
+  -> Play Bear Cub   (120 ms, of 8)
+  -> Line up Bear Cub to attack   (0 ms, of 7)
+  -> Attack with Bear Cub   (0 ms, of 8)
+  -> Play Rate Hike   (43 ms, of 6)
+  -> End the turn   (0 ms, of 5)
+
+=== p0 (hard Bull Run) to move, decision 20
+Turn 4, day 2. Your turn. The Rate, day 2: 1, day 3: 1, day 4: 1, day 5: 3.
+You: 39 Capital, 2 Cash (3 next turn), 0 Debt. The next bill is 0 on day 2 (Rate 3), which leaves 39 Capital; if every Trader died, 0 would fall due. Hand 8, library 22.
+They: 40 Capital, 0 Cash (3 next turn), 0 Debt. The next bill is 0 on day 3 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 4, library 23.
+  Traders: their Bear Cub (1/3, Debt 0 of 0 Credit, spent); their Bear Cub 2 (1/3, Debt 0 of 0 Credit, just came)
+  Discard: Rate Hike
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Golden Calf (trader, costs 3, 2/4, Credit 1); Umbrella (gear, costs 1, 0/1, Credit 0, Insured); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Groundhog (trader, costs 2, 2/2, Credit 1); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8).
+  -> Play Groundhog   (93 ms, of 9)
+  -> End the turn   (0 ms, of 9)
+
+=== p1 (hard Bear Raid) to move, decision 22
+Turn 5, day 3. Your turn. The Rate, day 3: 1, day 4: 1, day 5: 3, day 6: 0.
+You: 40 Capital, 3 Cash (4 next turn), 0 Debt. The next bill is 0 on day 3 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 5, library 22.
+  Traders: Bear Cub (1/3, Debt 0 of 0 Credit); Bear Cub 2 (1/3, Debt 0 of 0 Credit)
+  Discard: Rate Hike
+They: 39 Capital, 0 Cash (3 next turn), 0 Debt. The next bill is 0 on day 3 (Rate 1), which leaves 39 Capital; if every Trader died, 0 would fall due. Hand 7, library 22.
+  Traders: their Groundhog (2/2, Debt 0 of 1 Credit, just came)
+Your hand: Grizzly (trader, costs 5, 5/5, Credit 3); Bear Market (fixture, costs 3); Rate Hike (order, costs 1); Compound Interest (fixture, costs 2); Toxic Loan (order, costs 1).
+  -> Play Bear Market   (664 ms, of 8)
+  -> End the turn   (0 ms, of 7)
+
+=== p0 (hard Bull Run) to move, decision 24
+Turn 6, day 3. Your turn. The Rate, day 3: 1, day 4: 1, day 5: 3, day 6: 0.
+You: 39 Capital, 3 Cash (4 next turn), 0 Debt. The next bill is 0 on day 3 (Rate 1), which leaves 39 Capital; if every Trader died, 0 would fall due. Hand 8, library 21.
+  Traders: Groundhog (1/2, Debt 0 of 1 Credit)
+They: 40 Capital, 0 Cash (4 next turn), 0 Debt. The next bill is 0 on day 4 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 4, library 22.
+  Traders: their Bear Cub (1/3, Debt 0 of 0 Credit); their Bear Cub 2 (1/3, Debt 0 of 0 Credit)
+  Fixtures: their Bear Market
+  Discard: Rate Hike
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Golden Calf (trader, costs 3, 2/4, Credit 1); Umbrella (gear, costs 1, 0/1, Credit 0, Insured); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Day Trader (trader, costs 1, 1/2, Credit 1).
+  -> Play Golden Calf   (107 ms, of 11)
+  -> End the turn   (0 ms, of 11)
+
+=== p1 (hard Bear Raid) to move, decision 26
+Turn 7, day 4. Your turn. The Rate, day 4: 1, day 5: 3, day 6: 0, day 7: 2.
+You: 40 Capital, 4 Cash (5 next turn), 0 Debt. The next bill is 0 on day 4 (Rate 1), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 5, library 21.
+  Traders: Bear Cub (1/3, Debt 0 of 0 Credit); Bear Cub 2 (1/3, Debt 0 of 0 Credit)
+  Fixtures: Bear Market
+  Discard: Rate Hike
+They: 39 Capital, 0 Cash (4 next turn), 0 Debt. The next bill is 0 on day 4 (Rate 1), which leaves 39 Capital; if every Trader died, 0 would fall due. Hand 7, library 21.
+  Traders: their Groundhog (1/2, Debt 0 of 1 Credit); their Golden Calf (1/4, Debt 0 of 1 Credit, just came)
+Your hand: Grizzly (trader, costs 5, 5/5, Credit 3); Rate Hike (order, costs 1); Compound Interest (fixture, costs 2); Toxic Loan (order, costs 1); Hedgehog (trader, costs 2, 1/4, Credit 1).
+  -> Play Toxic Loan on their Golden Calf   (95 ms, of 9)
+  -> Play Hedgehog   (0 ms, of 7)
+  -> Play Rate Hike   (0 ms, of 7)
+  -> End the turn   (0 ms, of 6)
+
+=== p0 (hard Bull Run) to move, decision 30
+Turn 8, day 4. Your turn. The Rate, day 4: 1, day 5: 3, day 6: 0, day 7: 2.
+You: 39 Capital, 4 Cash (5 next turn), 3 Debt. The next bill is 9 on day 4 (Rate 3), which leaves 30 Capital; if every Trader died, 3 would fall due. Hand 8, library 20.
+  Traders: Groundhog (1/2, Debt 0 of 1 Credit); Golden Calf (4/4, Debt 3 of 1 Credit)
+They: 40 Capital, 0 Cash (5 next turn), 0 Debt. The next bill is 0 on day 5 (Rate 3), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 2, library 21.
+  Traders: their Bear Cub (3/3, Debt 0 of 0 Credit); their Bear Cub 2 (3/3, Debt 0 of 0 Credit); their Hedgehog (1/4, Debt 0 of 1 Credit, just came)
+  Fixtures: their Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Umbrella (gear, costs 1, 0/1, Credit 0, Insured); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Day Trader (trader, costs 1, 1/2, Credit 1); Stag 2 (trader, costs 3, 3/3, Credit 2).
+  -> Line up Golden Calf to attack   (92 ms, of 19)
+  -> Attack with Golden Calf   (0 ms, of 20)
+
+=== p1 (hard Bear Raid) to move, decision 32
+Turn 8, day 4. They attack; you choose the blocks. The Rate, day 4: 1, day 5: 3, day 6: 0, day 7: 2.
+You: 40 Capital, 0 Cash (5 next turn), 0 Debt. The next bill is 0 on day 5 (Rate 3), which leaves 40 Capital; if every Trader died, 0 would fall due. Hand 2, library 21.
+  Traders: Bear Cub (3/3, Debt 0 of 0 Credit); Bear Cub 2 (3/3, Debt 0 of 0 Credit); Hedgehog (1/4, Debt 0 of 1 Credit, just came)
+  Fixtures: Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike 2
+They: 39 Capital, 4 Cash (5 next turn), 3 Debt. The next bill is 9 on day 4 (Rate 3), which leaves 30 Capital; if every Trader died, 3 would fall due. Hand 8, library 20.
+  Traders: their Groundhog (1/2, Debt 0 of 1 Credit); their Golden Calf (4/4, Debt 3 of 1 Credit, spent)
+Attacking: their Golden Calf.
+As it stands you end at 36 Capital, they at 39, and nobody dies.
+Your hand: Grizzly (trader, costs 5, 5/5, Credit 3); Compound Interest (fixture, costs 2).
+  -> Block nothing   (0 ms, of 4)
+
+=== p0 (hard Bull Run) to move, decision 33
+Turn 8, day 4. Your turn. The Rate, day 4: 1, day 5: 3, day 6: 0, day 7: 2.
+You: 39 Capital, 4 Cash (5 next turn), 3 Debt. The next bill is 9 on day 4 (Rate 3), which leaves 30 Capital; if every Trader died, 3 would fall due. Hand 8, library 20.
+  Traders: Groundhog (1/2, Debt 0 of 1 Credit); Golden Calf (4/4, Debt 3 of 1 Credit, spent)
+They: 36 Capital, 0 Cash (5 next turn), 0 Debt. The next bill is 0 on day 5 (Rate 3), which leaves 36 Capital; if every Trader died, 0 would fall due. Hand 2, library 21.
+  Traders: their Bear Cub (3/3, Debt 0 of 0 Credit); their Bear Cub 2 (3/3, Debt 0 of 0 Credit); their Hedgehog (1/4, Debt 0 of 1 Credit, just came)
+  Fixtures: their Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Umbrella (gear, costs 1, 0/1, Credit 0, Insured); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Day Trader (trader, costs 1, 1/2, Credit 1); Stag 2 (trader, costs 3, 3/3, Credit 2).
+  -> Play Stag   (280 ms, of 17)
+  -> Borrow 1 on Groundhog   (0 ms, of 19)
+  -> Play Bull Calf   (232 ms, of 24)
+  -> Borrow 1 on Bull Calf   (0 ms, of 12)
+  -> Repay 1 on Golden Calf   (1 ms, of 26)
+  -> Borrow 1 on Stag   (0 ms, of 11)
+  -> Repay 1 on Golden Calf   (1 ms, of 25)
+  -> Borrow 1 on Bull Calf   (0 ms, of 10)
+  -> Repay 1 on Golden Calf   (1 ms, of 24)
+  -> End the turn and pay 12 Capital on your Debt   (0 ms, of 10)
+
+=== p1 (hard Bear Raid) to move, decision 43
+Turn 9, day 5. Your turn. The Rate, day 5: 3, day 6: 0, day 7: 2, day 8: 0.
+You: 36 Capital, 5 Cash (5 next turn), 0 Debt. The next bill is 0 on day 5 (Rate 3), which leaves 36 Capital; if every Trader died, 0 would fall due. Hand 3, library 20.
+  Traders: Bear Cub (3/3, Debt 0 of 0 Credit); Bear Cub 2 (3/3, Debt 0 of 0 Credit); Hedgehog (1/4, Debt 0 of 1 Credit)
+  Fixtures: Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike 2
+They: 27 Capital, 0 Cash (5 next turn), 4 Debt. The next bill is 12 on day 5 (Rate 3), which leaves 15 Capital; if every Trader died, 4 would fall due. Hand 7, library 19.
+  Traders: their Groundhog (3/3, Debt 1 of 1 Credit); their Golden Calf (1/4, Debt 0 of 1 Credit, spent); their Stag (4/4, Debt 1 of 2 Credit, just came); their Bull Calf (3/6, Debt 2 of 2 Credit, Tramples, just came)
+Your hand: Grizzly (trader, costs 5, 5/5, Credit 3); Compound Interest (fixture, costs 2); Downgrade (order, costs 1).
+  -> Play Grizzly   (164 ms, of 11)
+  -> Borrow 1 on Hedgehog   (0 ms, of 10)
+  -> Play Downgrade on their Stag   (0 ms, of 12)
+  -> End the turn and pay 3 Capital on your Debt   (0 ms, of 8)
+
+=== p0 (hard Bull Run) to move, decision 47
+Turn 10, day 5. Your turn. The Rate, day 5: 3, day 6: 0, day 7: 2, day 8: 0.
+You: 27 Capital, 5 Cash (5 next turn), 4 Debt. The next bill is 12 on day 5 (Rate 3), which leaves 15 Capital; if every Trader died, 4 would fall due. Hand 8, library 18.
+  Traders: Groundhog (3/3, Debt 1 of 1 Credit); Golden Calf (1/4, Debt 0 of 1 Credit); Stag (1/4, Debt 1 of 0 Credit); Bull Calf (3/6, Debt 2 of 2 Credit, Tramples)
+They: 33 Capital, 0 Cash (5 next turn), 1 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 33 Capital; if every Trader died, 1 would fall due. Hand 1, library 20.
+  Traders: their Bear Cub (3/3, Debt 0 of 0 Credit); their Bear Cub 2 (3/3, Debt 0 of 0 Credit); their Hedgehog (2/4, Debt 1 of 1 Credit); their Grizzly (5/5, Debt 0 of 3 Credit, just came)
+  Fixtures: their Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike, Downgrade
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Umbrella (gear, costs 1, 0/1, Credit 0, Insured); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Day Trader (trader, costs 1, 1/2, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Charging Bull (trader, costs 4, 4/5, Credit 3).
+  -> Play Charging Bull   (284 ms, of 38)
+  -> Borrow 1 on Charging Bull   (1 ms, of 42)
+  -> Put Umbrella on Groundhog   (308 ms, of 51)
+  -> Repay 1 on Stag   (1 ms, of 37)
+  -> End the turn and pay 12 Capital on your Debt   (0 ms, of 15)
+
+=== p1 (hard Bear Raid) to move, decision 52
+Turn 11, day 6. Your turn. The Rate, day 6: 0, day 7: 2, day 8: 0, day 9: 0.
+You: 33 Capital, 5 Cash (5 next turn), 1 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 33 Capital; if every Trader died, 1 would fall due. Hand 2, library 19.
+  Traders: Bear Cub (3/3, Debt 0 of 0 Credit); Bear Cub 2 (3/3, Debt 0 of 0 Credit); Hedgehog (2/4, Debt 1 of 1 Credit); Grizzly (5/5, Debt 0 of 3 Credit)
+  Fixtures: Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike 2, Downgrade
+They: 15 Capital, 0 Cash (5 next turn), 4 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 15 Capital; if every Trader died, 4 would fall due. Hand 7, library 17.
+  Traders: their Groundhog (3/4, Debt 1 of 1 Credit, Insured, wears Umbrella); their Golden Calf (1/4, Debt 0 of 1 Credit); their Stag (0/3, Debt 0 of 0 Credit); their Bull Calf (3/6, Debt 2 of 2 Credit, Tramples); their Charging Bull (5/6, Debt 1 of 3 Credit, just came)
+Your hand: Compound Interest (fixture, costs 2); Bloodhound (trader, costs 3, 3/3, Credit 2).
+  -> Play Bloodhound on their Bull Calf   (160 ms, of 15)
+  -> Borrow 3 on Grizzly   (0 ms, of 12)
+  -> Line up Hedgehog to attack   (0 ms, of 9)
+  -> Line up Grizzly to attack   (0 ms, of 10)
+  -> Attack with Hedgehog and Grizzly   (0 ms, of 10)
+
+=== p0 (hard Bull Run) to move, decision 57
+Turn 11, day 6. They attack; you choose the blocks. The Rate, day 6: 0, day 7: 2, day 8: 0, day 9: 0.
+You: 15 Capital, 0 Cash (5 next turn), 4 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 15 Capital; if every Trader died, 4 would fall due. Hand 7, library 17.
+  Traders: Groundhog (3/4, Debt 1 of 1 Credit, Insured, wears Umbrella); Golden Calf (1/4, Debt 0 of 1 Credit); Stag (0/3, Debt 0 of 0 Credit); Bull Calf (3/3, Debt 2 of 2 Credit, Tramples); Charging Bull (5/6, Debt 1 of 3 Credit, just came)
+They: 33 Capital, 5 Cash (5 next turn), 4 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 33 Capital; if every Trader died, 4 would fall due. Hand 1, library 19.
+  Traders: their Bear Cub (3/3, Debt 0 of 0 Credit); their Bear Cub 2 (3/3, Debt 0 of 0 Credit); their Hedgehog (2/4, Debt 1 of 1 Credit, spent); their Grizzly (8/5, Debt 3 of 3 Credit, spent); their Bloodhound (3/3, Debt 0 of 2 Credit, just came)
+  Fixtures: their Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike, Downgrade
+Attacking: their Hedgehog, their Grizzly.
+As it stands you end at 5 Capital, they at 33, and nobody dies.
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Day Trader (trader, costs 1, 1/2, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Buyout (order, costs 4).
+  -> Block their Grizzly with Charging Bull   (1 ms, of 11)
+  -> Let the blocks stand   (0 ms, of 6)
+
+=== p1 (hard Bear Raid) to move, decision 59
+Turn 11, day 6. Your turn. The Rate, day 6: 0, day 7: 2, day 8: 0, day 9: 0.
+You: 30 Capital, 5 Cash (5 next turn), 1 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 30 Capital; if every Trader died, 1 would fall due. Hand 1, library 19.
+  Traders: Bear Cub (3/3, Debt 0 of 0 Credit); Bear Cub 2 (3/3, Debt 0 of 0 Credit); Hedgehog (2/4, Debt 1 of 1 Credit, spent); Bloodhound (3/3, Debt 0 of 2 Credit, just came)
+  Fixtures: Bear Market
+  Discard: Rate Hike, Toxic Loan, Rate Hike 2, Downgrade, Grizzly
+They: 9 Capital, 0 Cash (5 next turn), 3 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 9 Capital; if every Trader died, 3 would fall due. Hand 7, library 17.
+  Traders: their Groundhog (3/4, Debt 1 of 1 Credit, Insured, wears Umbrella); their Golden Calf (1/4, Debt 0 of 1 Credit); their Stag (0/3, Debt 0 of 0 Credit); their Bull Calf (3/3, Debt 2 of 2 Credit, Tramples)
+  Discard: Charging Bull
+Your hand: Compound Interest (fixture, costs 2).
+  -> Play Compound Interest   (218 ms, of 5)
+  -> Repay 1 on Hedgehog   (0 ms, of 4)
+  -> End the turn   (0 ms, of 4)
+
+=== p0 (hard Bull Run) to move, decision 62
+Turn 12, day 6. Your turn. The Rate, day 6: 0, day 7: 2, day 8: 0, day 9: 0.
+You: 9 Capital, 5 Cash (5 next turn), 3 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 9 Capital; if every Trader died, 3 would fall due. Hand 8, library 16.
+  Traders: Groundhog (3/4, Debt 1 of 1 Credit, Insured, wears Umbrella); Golden Calf (1/4, Debt 0 of 1 Credit); Stag (0/3, Debt 0 of 0 Credit); Bull Calf (3/6, Debt 2 of 2 Credit, Tramples)
+  Discard: Charging Bull
+They: 30 Capital, 2 Cash (5 next turn), 0 Debt. The next bill is 0 on day 7 (Rate 2), which leaves 30 Capital; if every Trader died, 0 would fall due. Hand 0, library 19.
+  Traders: their Bear Cub (3/3, Debt 0 of 0 Credit); their Bear Cub 2 (3/3, Debt 0 of 0 Credit); their Hedgehog (1/4, Debt 0 of 1 Credit, spent); their Bloodhound (3/3, Debt 0 of 2 Credit, just came)
+  Fixtures: their Bear Market; their Compound Interest
+  Discard: Rate Hike, Toxic Loan, Rate Hike, Downgrade, Grizzly
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Day Trader (trader, costs 1, 1/2, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); Buyout (order, costs 4); To the Moon (order, costs 2).
+  -> Play Buyout on their Bear Cub   (89 ms, of 38)
+  -> Line up Groundhog to attack   (1 ms, of 34)
+  -> Line up Bull Calf to attack   (1 ms, of 35)
+  -> Attack with Groundhog and Bull Calf   (1 ms, of 35)
+
+=== p1 (hard Bear Raid) to move, decision 66
+Turn 12, day 6. They attack; you choose the blocks. The Rate, day 6: 0, day 7: 2, day 8: 0, day 9: 0.
+You: 30 Capital, 2 Cash (5 next turn), 0 Debt. The next bill is 0 on day 7 (Rate 2), which leaves 30 Capital; if every Trader died, 0 would fall due. Hand 0, library 19.
+  Traders: Bear Cub (3/3, Debt 0 of 0 Credit); Hedgehog (1/4, Debt 0 of 1 Credit, spent); Bloodhound (3/3, Debt 0 of 2 Credit, just came)
+  Fixtures: Bear Market; Compound Interest
+  Discard: Rate Hike, Toxic Loan, Rate Hike 2, Downgrade, Grizzly
+They: 9 Capital, 1 Cash (5 next turn), 4 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 9 Capital; if every Trader died, 4 would fall due. Hand 7, library 16.
+  Traders: their Groundhog (3/4, Debt 1 of 1 Credit, Insured, spent, wears Umbrella); their Golden Calf (1/4, Debt 0 of 1 Credit); their Stag (0/3, Debt 0 of 0 Credit); their Bull Calf (3/6, Debt 2 of 2 Credit, Tramples, spent); their Bear Cub (2/4, Debt 1 of 0 Credit, just came)
+  Discard: Charging Bull, Buyout
+Attacking: their Groundhog, their Bull Calf.
+As it stands you end at 24 Capital, they at 9, and nobody dies.
+Your hand: empty.
+  -> Block nothing   (0 ms, of 5)
+
+=== p0 (hard Bull Run) to move, decision 67
+Turn 12, day 6. Your turn. The Rate, day 6: 0, day 7: 2, day 8: 0, day 9: 0.
+You: 9 Capital, 1 Cash (5 next turn), 4 Debt. The next bill is 0 on day 6 (Rate 0), which leaves 9 Capital; if every Trader died, 4 would fall due. Hand 7, library 16.
+  Traders: Groundhog (3/4, Debt 1 of 1 Credit, Insured, spent, wears Umbrella); Golden Calf (1/4, Debt 0 of 1 Credit); Stag (0/3, Debt 0 of 0 Credit); Bull Calf (3/6, Debt 2 of 2 Credit, Tramples, spent); Bear Cub (2/4, Debt 1 of 0 Credit, just came)
+  Discard: Charging Bull, Buyout
+They: 24 Capital, 2 Cash (5 next turn), 0 Debt. The next bill is 0 on day 7 (Rate 2), which leaves 24 Capital; if every Trader died, 0 would fall due. Hand 0, library 19.
+  Traders: their Bear Cub (3/3, Debt 0 of 0 Credit); their Hedgehog (1/4, Debt 0 of 1 Credit, spent); their Bloodhound (3/3, Debt 0 of 2 Credit, just came)
+  Fixtures: their Bear Market; their Compound Interest
+  Discard: Rate Hike, Toxic Loan, Rate Hike, Downgrade, Grizzly
+Your hand: Golden Parachute (gear, costs 2, 1/1, Credit 1); Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Day Trader (trader, costs 1, 1/2, Credit 1); Stag (trader, costs 3, 3/3, Credit 2); To the Moon (order, costs 2).
+  -> Play Day Trader   (98 ms, of 30)
+  -> Borrow 1 on Day Trader   (0 ms, of 9)
+  -> Borrow 1 on Golden Calf   (487 ms, of 40)
+  -> Play Bull Calf   (11 ms, of 54)
+  -> Borrow 2 on Bull Calf 2   (0 ms, of 9)
+  -> Put Golden Parachute on Bull Calf   (7 ms, of 68)
+  -> End the turn   (0 ms, of 7)
+
+=== p1 (hard Bear Raid) to move, decision 74
+Turn 13, day 7. Your turn. The Rate, day 7: 2, day 8: 0, day 9: 0, day 10: 0.
+You: 24 Capital, 5 Cash (5 next turn), 0 Debt. The next bill is 0 on day 7 (Rate 2), which leaves 24 Capital; if every Trader died, 0 would fall due. Hand 1, library 18.
+  Traders: Bear Cub (3/3, Debt 0 of 0 Credit); Hedgehog (1/4, Debt 0 of 1 Credit); Bloodhound (3/3, Debt 0 of 2 Credit)
+  Fixtures: Bear Market; Compound Interest
+  Discard: Rate Hike, Toxic Loan, Rate Hike 2, Downgrade, Grizzly
+They: 9 Capital, 0 Cash (5 next turn), 14 Debt. The next bill is 28 on day 7 (Rate 2), which leaves -19 Capital; if every Trader died, 11 would fall due. Hand 5, library 15.
+  Traders: their Groundhog (4/4, Debt 2 of 1 Credit, Insured, spent, wears Umbrella); their Golden Calf (3/4, Debt 2 of 1 Credit); their Stag (0/3, Debt 0 of 0 Credit); their Bull Calf (5/8, Debt 3 of 3 Credit, Tramples, spent, wears Golden Parachute); their Bear Cub (3/4, Debt 2 of 0 Credit, just came); their Day Trader (3/3, Debt 2 of 1 Credit, just came); their Bull Calf 2 (4/7, Debt 3 of 2 Credit, Tramples, just came)
+  Discard: Charging Bull, Buyout
+Your hand: Short Sale (order, costs 1).
+  -> Play Short Sale on their Golden Calf   (534 ms, of 17)
+  -> Line up Bear Cub to attack   (0 ms, of 7)
+  -> Line up Hedgehog to attack   (0 ms, of 8)
+  -> Line up Bloodhound to attack   (0 ms, of 8)
+  -> Attack with Bear Cub, Hedgehog and Bloodhound   (0 ms, of 8)
+
+=== p0 (hard Bull Run) to move, decision 79
+Turn 13, day 7. They attack; you choose the blocks. The Rate, day 7: 2, day 8: 0, day 9: 0, day 10: 0.
+You: 7 Capital, 0 Cash (5 next turn), 12 Debt. The next bill is 24 on day 7 (Rate 2), which leaves -17 Capital; if every Trader died, 9 would fall due. Hand 5, library 15.
+  Traders: Groundhog (3/3, Debt 2 of 1 Credit, Insured, spent, wears Umbrella); Stag (0/3, Debt 0 of 0 Credit); Bull Calf (4/7, Debt 3 of 3 Credit, Tramples, spent, wears Golden Parachute); Bear Cub (2/3, Debt 2 of 0 Credit, just came); Day Trader (2/2, Debt 2 of 1 Credit, just came); Bull Calf 2 (3/6, Debt 3 of 2 Credit, Tramples, just came)
+  Discard: Charging Bull, Buyout, Golden Calf
+They: 24 Capital, 4 Cash (5 next turn), 0 Debt. The next bill is 0 on day 7 (Rate 2), which leaves 24 Capital; if every Trader died, 0 would fall due. Hand 0, library 18.
+  Traders: their Bear Cub (3/3, Debt 0 of 0 Credit, spent); their Hedgehog (1/4, Debt 0 of 1 Credit, spent); their Bloodhound (3/3, Debt 0 of 2 Credit, spent)
+  Fixtures: their Bear Market; their Compound Interest
+  Discard: Rate Hike, Toxic Loan, Rate Hike, Downgrade, Grizzly, Short Sale
+Attacking: their Bear Cub, their Hedgehog, their Bloodhound.
+As it stands you end at 0 Capital, they at 24, and nobody dies.
+Your hand: Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Stag (trader, costs 3, 3/3, Credit 2); To the Moon (order, costs 2).
+  -> Block their Bear Cub with Bull Calf 2   (1 ms, of 13)
+  -> Let the blocks stand   (0 ms, of 8)
+
+=== p1 (hard Bear Raid) to move, decision 81
+Turn 13, day 7. Your turn. The Rate, day 7: 2, day 8: 0, day 9: 0, day 10: 0.
+You: 24 Capital, 4 Cash (5 next turn), 0 Debt. The next bill is 0 on day 7 (Rate 2), which leaves 24 Capital; if every Trader died, 0 would fall due. Hand 0, library 18.
+  Traders: Hedgehog (1/4, Debt 0 of 1 Credit, spent); Bloodhound (3/3, Debt 0 of 2 Credit, spent)
+  Fixtures: Bear Market; Compound Interest
+  Discard: Rate Hike, Toxic Loan, Rate Hike 2, Downgrade, Grizzly, Short Sale, Bear Cub
+They: 3 Capital, 0 Cash (5 next turn), 12 Debt. The next bill is 24 on day 7 (Rate 2), which leaves -21 Capital; if every Trader died, 9 would fall due. Hand 5, library 15.
+  Traders: their Groundhog (3/3, Debt 2 of 1 Credit, Insured, spent, wears Umbrella); their Stag (0/3, Debt 0 of 0 Credit); their Bull Calf (4/7, Debt 3 of 3 Credit, Tramples, spent, wears Golden Parachute); their Bear Cub (2/3, Debt 2 of 0 Credit, just came); their Day Trader (2/2, Debt 2 of 1 Credit, just came); their Bull Calf 2 (3/3, Debt 3 of 2 Credit, Tramples, just came)
+  Discard: Charging Bull, Buyout, Golden Calf
+Your hand: empty.
+  -> End the turn   (232 ms, of 4)
+
+=== p0 (hard Bull Run) to move, decision 82
+Turn 14, day 7. Your turn. The Rate, day 7: 2, day 8: 0, day 9: 0, day 10: 0.
+You: 3 Capital, 5 Cash (5 next turn), 12 Debt. The next bill is 24 on day 7 (Rate 2), which leaves -21 Capital; if every Trader died, 9 would fall due. Hand 6, library 14.
+  Traders: Groundhog (3/3, Debt 2 of 1 Credit, Insured, wears Umbrella); Stag (0/3, Debt 0 of 0 Credit); Bull Calf (4/7, Debt 3 of 3 Credit, Tramples, wears Golden Parachute); Bear Cub (2/3, Debt 2 of 0 Credit); Day Trader (2/2, Debt 2 of 1 Credit); Bull Calf 2 (3/6, Debt 3 of 2 Credit, Tramples)
+  Discard: Charging Bull, Buyout, Golden Calf
+They: 24 Capital, 4 Cash (5 next turn), 0 Debt. The next bill is 0 on day 8 (Rate 0), which leaves 24 Capital; if every Trader died, 0 would fall due. Hand 0, library 18.
+  Traders: their Hedgehog (1/4, Debt 0 of 1 Credit, spent); their Bloodhound (3/3, Debt 0 of 2 Credit, spent)
+  Fixtures: their Bear Market; their Compound Interest
+  Discard: Rate Hike, Toxic Loan, Rate Hike, Downgrade, Grizzly, Short Sale, Bear Cub
+Your hand: Rocket Boots (gear, costs 2, 0/0, Credit 3, Fast); Merger (order, costs 1); Unicorn (trader, costs 5, 2/5, Credit 8); Stag (trader, costs 3, 3/3, Credit 2); To the Moon (order, costs 2); Dove (trader, costs 2, 1/3, Credit 1).
+  -> Play Dove   (170 ms, of 63)
+  -> Line up Bull Calf to attack   (5 ms, of 76)
+  -> Line up Bull Calf 2 to attack   (6 ms, of 77)
+  -> Line up Groundhog to attack   (2 ms, of 77)
+  -> Line up Day Trader to attack   (2 ms, of 77)
+  -> Line up Bear Cub to attack   (2 ms, of 77)
+  -> Attack with Bull Calf, Bull Calf 2, Groundhog, Day Trader and Bear Cub   (2 ms, of 77)
+  -> Play Stag   (139 ms, of 70)
+  -> Borrow 1 on Dove   (0 ms, of 8)
+  -> Play Merger: Bull Calf and Groundhog, onto Bull Calf   (12 ms, of 69)
+  -> End the turn and pay 13 Capital on your Debt   (0 ms, of 8)
+
+END Outcome(winner='p1', cause='out of Capital', turns=14) 93
+p0 17 plans, median 0.10 p95 0.31 max 0.49 s
+p1 11 plans, median 0.16 p95 0.53 max 0.66 s

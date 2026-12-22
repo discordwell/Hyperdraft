@@ -1,0 +1,33 @@
+{
+ "game": "draft",
+ "size": "phone",
+ "moves": 25,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 11
+ },
+ "previews": 17,
+ "preview_ms": {
+  "median": 90,
+  "worst": 131
+ },
+ "wrong": {}
+}
+{
+ "game": "draft",
+ "size": "desk",
+ "moves": 25,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 11
+ },
+ "previews": 13,
+ "preview_ms": {
+  "median": 86,
+  "worst": 99
+ },
+ "wrong": {}
+}
+done

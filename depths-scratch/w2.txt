@@ -1,0 +1,138 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+
+-- turn 1 (round 1, light Surface) A = deep
+   A T2 S2 hand[Deep Lurker, Shadow Vector, Dive Order, Resupply Run, Twin Screws] Mid: Flagship Leviathan 2/25 dark
+   B T0 S1 hand[Listening Post, Rubber Decoy, Phantom, Night Hunter, Black Sea Doctrine] Mid: Flagship Umbra 2/25 dark
+  A: Launch Deep Lurker at Crush
+  A: Look at their Flagship at Mid (2 Sonar)
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = silent
+   A T0 S0 hand[Shadow Vector, Dive Order, Resupply Run, Twin Screws] Mid: Flagship Leviathan 2/25 dark; Crush: Deep Lurker 5/3 dark
+   B T2 S3 hand[Listening Post, Rubber Decoy, Phantom, Night Hunter, Black Sea Doctrine, Stalker] Mid: Flagship Umbra 2/25
+  B: Launch Stalker at Periscope
+  B: Launch Listening Post at Periscope
+  B: Look at their Flagship at Mid (2 Sonar)
+  B: Your Flagship rises to Periscope
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = deep
+   A T2 S2 hand[Shadow Vector, Dive Order, Resupply Run, Twin Screws, Pressure Hull Veteran] Mid: Flagship Leviathan 2/25; Crush: Deep Lurker 5/3 dark
+   B T0 S0 hand[Rubber Decoy, Phantom, Night Hunter, Black Sea Doctrine] Peris: Flagship Umbra 2/25, Stalker 2/2 dark, Listening Post 0/3 dark
+  A: Play Resupply Run
+  A: Launch Shadow Vector at Mid
+  A: Your Deep Lurker fires at their Flagship: 2 damage (25 → 23)
+  B: Let it hit your Flagship: 2 damage (25 → 23)
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = silent
+   A T0 S0 hand[Dive Order, Twin Screws, Pressure Hull Veteran, Black Demon] Mid: Flagship Leviathan 2/25, Shadow Vector 4/4 dark; Crush: Deep Lurker 5/3
+   B T2 S3 hand[Rubber Decoy, Phantom, Night Hunter, Black Sea Doctrine, Cold Layer] Peris: Flagship Umbra 2/23, Stalker 2/2 dark, Listening Post 0/3 dark
+  B: Your Flagship dives to Mid (1 Sonar)
+  B: Your Flagship fires at their Flagship: 2 damage (25 → 23), and stays dark (1 Sonar)
+  B: Launch Rubber Decoy at Deep
+  B: Play Cold Layer at Surface
+  B: Your Stalker rises to the Surface
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = deep
+   A T2 S2 hand[Dive Order, Twin Screws, Pressure Hull Veteran, Black Demon, Deep Lurker] Mid: Flagship Leviathan 2/23, Shadow Vector 4/4 dark; Crush: Deep Lurker 5/3
+   B T0 S0 hand[Phantom, Night Hunter, Black Sea Doctrine] Surfa: Stalker 2/2 dark; Peris: Listening Post 0/3 dark; Mid: Flagship Umbra 2/23 dark; Deep: Rubber Decoy 0/1 dark
+  A: Launch Deep Lurker at Crush
+  A: Look at contact 1 at the Surface (1 Sonar)
+  A: Your Shadow Vector fires at their Stalker: 2 damage (2 → 0, sinks)
+  B: Your Listening Post guards: it takes 3 damage (3 → 0, sinks) and fires back for 0 damage (4 → 4)
+  A: Your Shadow Vector rises to Periscope
+  A: Your Shadow Vector fires at their Stalker: 3 damage (2 → 0, sinks)
+  B: Your Stalker guards: it takes 3 damage (2 → 0, sinks) and fires back for 1 damage (4 → 3)
+  A: Your Flagship dives to Deep (1 Sonar)
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = silent
+   A T0 S0 hand[Dive Order, Twin Screws, Pressure Hull Veteran, Black Demon] Peris: Shadow Vector 4/3; Deep: Flagship Leviathan 2/23 dark; Crush: Deep Lurker 5/3, Deep Lurker 5/3 dark
+   B T2 S2 hand[Phantom, Night Hunter, Black Sea Doctrine, Rubber Decoy] Mid: Flagship Umbra 2/23 dark; Deep: Rubber Decoy 0/1 dark
+  B: Launch Rubber Decoy at Periscope
+  B: Your Flagship rises to Periscope
+  B: Your Flagship fires at their Shadow Vector: 2 damage (3 → 1), and stays dark (1 Sonar)
+  B: Your Rubber Decoy 3 rises to Mid
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = deep
+   A T3 S2 hand[Dive Order, Twin Screws, Pressure Hull Veteran, Black Demon, Dive Order] Peris: Shadow Vector 4/1; Deep: Flagship Leviathan 2/23 dark; Crush: Deep Lurker 5/3, Deep Lurker 5/3 dark
+   B T1 S1 hand[Phantom, Night Hunter, Black Sea Doctrine] Peris: Flagship Umbra 2/23, Rubber Decoy 0/1; Mid: Rubber Decoy 0/1 dark
+  A: Launch Pressure Hull Veteran at the Surface
+  A: Look at contact 3 at Mid (1 Sonar)
+  A: Your Deep Lurker 1 fires at their Rubber Decoy: 2 damage (1 → 0, sinks)
+  B: Your Rubber Decoy guards: it takes 2 damage (1 → 0, sinks) and fires back for 0 damage (3 → 3)
+  A: Your Shadow Vector fires at their Flagship: 4 damage (23 → 19)
+  A: Your Shadow Vector rises to the Surface
+  A: Your Shadow Vector fires at their Flagship: 3 damage (19 → 16)
+  A: Your Deep Lurker 3 fires at their Flagship: 2 damage (16 → 14)
+  A: End the turn
+
+-- turn 8 (round 4, light Periscope) B = silent
+   A T0 S0 hand[Dive Order, Twin Screws, Black Demon, Dive Order] Surfa: Shadow Vector 4/1, Pressure Hull Veteran 2/5 dark; Deep: Flagship Leviathan 2/23 dark; Crush: Deep Lurker 5/3, Deep Lurker 5/3
+   B T4 S3 hand[Phantom, Night Hunter, Black Sea Doctrine, Listening Post] Peris: Flagship Umbra 2/14
+  B: Launch Night Hunter at the Surface
+  B: Launch Listening Post at the Surface
+  B: Your Flagship rises to the Surface
+  B: Your Flagship fires at their Shadow Vector: 2 damage (1 → 0, sinks), and stays dark (1 Sonar)
+  B: End the turn
+
+-- turn 9 (round 5, light Periscope) A = deep
+   A T3 S2 hand[Dive Order, Twin Screws, Black Demon, Dive Order, Triton] Surfa: Pressure Hull Veteran 2/5 dark; Deep: Flagship Leviathan 2/23 dark; Crush: Deep Lurker 5/3, Deep Lurker 5/3
+   B T1 S0 hand[Phantom, Black Sea Doctrine] Surfa: Flagship Umbra 2/14 dark, Night Hunter 3/3 dark, Listening Post 0/3 dark
+  A: Play Twin Screws
+  A: Look at their Flagship at the Surface (1 Sonar)
+  A: Your Deep Lurker 1 fires at their Flagship: 1 damage (14 → 13)
+  B: Let it hit your Flagship: 1 damage (14 → 13)
+  A: Your Deep Lurker 3 fires at their Flagship: 1 damage (13 → 12)
+  B: Let it hit your Flagship: 1 damage (13 → 12)
+  A: End the turn
+
+-- turn 10 (round 5, light Periscope) B = silent
+   A T1 S0 hand[Dive Order, Black Demon, Dive Order, Triton] Surfa: Pressure Hull Veteran 2/5 dark; Deep: Flagship Leviathan 2/23 dark; Crush: Deep Lurker 5/3, Deep Lurker 5/3
+   B T4 S3 hand[Phantom, Black Sea Doctrine, Stalker] Surfa: Flagship Umbra 2/12, Night Hunter 3/3 dark, Listening Post 0/3 dark
+  B: Launch Stalker at the Surface
+  B: Look at their Flagship at Deep (2 Sonar)
+  B: Look at contact 4 at the Surface (1 Sonar)
+  B: Your Flagship fires at their Pressure Hull Veteran: 2 damage (5 → 3)
+  A: Your Pressure Hull Veteran guards: it takes 2 damage (5 → 3) and fires back for 2 damage (12 → 10)
+  B: Your Night Hunter fires at their Pressure Hull Veteran: 3 damage (3 → 0, sinks)
+  B: End the turn
+
+-- turn 11 (round 6, light Periscope) A = deep
+   A T4 S2 hand[Dive Order, Black Demon, Dive Order, Triton, Resupply Run] Deep: Flagship Leviathan 2/23; Crush: Deep Lurker 5/3, Deep Lurker 5/3
+   B T2 S0 hand[Phantom, Black Sea Doctrine] Surfa: Flagship Umbra 2/10, Night Hunter 3/3 dark, Listening Post 0/3 dark, Stalker 2/2 dark
+  A: Play Resupply Run
+  A: Launch Black Demon at Mid
+  A: Your Deep Lurker 1 fires at their Flagship: 1 damage (10 → 9)
+  B: Let it hit your Flagship: 1 damage (10 → 9)
+  A: Your Deep Lurker 3 fires at their Flagship: 1 damage (9 → 8)
+  B: Let it hit your Flagship: 1 damage (9 → 8)
+  A: End the turn
+
+-- turn 12 (round 6, light Periscope) B = silent
+   A T0 S0 hand[Dive Order, Dive Order, Triton, Charge Pattern] Mid: Black Demon 5/6 dark; Deep: Flagship Leviathan 2/23; Crush: Deep Lurker 5/3, Deep Lurker 5/3
+   B T5 S3 hand[Phantom, Black Sea Doctrine, Stalker] Surfa: Flagship Umbra 2/8, Night Hunter 3/3 dark, Listening Post 0/3 dark, Stalker 2/2 dark
+  B: Launch Phantom at the Surface
+  B: End the turn
+
+-- turn 13 (round 7, light Mid) A = deep
+   A T4 S2 hand[Dive Order, Dive Order, Triton, Charge Pattern, Crush-Depth Doctrine] Mid: Black Demon 5/6; Deep: Flagship Leviathan 2/23; Crush: Deep Lurker 5/3, Deep Lurker 5/3
+   B T0 S2 hand[Black Sea Doctrine, Stalker] Surfa: Flagship Umbra 2/8, Night Hunter 3/3 dark, Listening Post 0/3 dark, Stalker 2/2 dark, Phantom 5/4 dark
+  A: Play Charge Pattern at Surface
+  A: Your Black Demon dives to Deep (1 Sonar)
+Outcome(winner='p1', cause='The Flagship was sunk by Black Demon', turns=13)
+{'p1': (2.54, 1.84), 'p2': (4.36, 2.7)}

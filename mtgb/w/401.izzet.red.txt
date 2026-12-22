@@ -1,0 +1,149 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Gran-Gran, Island, Steam Vents, Steam Vents, Multiversal Passage, Mountain, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Steam Vents  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Riverpyre Verge, Steam Vents, Spirebluff Canal, Riverpyre Verge, Iroh's Demonstration, Artist's Talent
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Mountain, Lightning Strike, Sunspine Lynx, Sear, Mountain, Burst Lightning
+  A MAIN      main     => Play Steam Vents  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Riverpyre Verge, Spirebluff Canal, Riverpyre Verge, Iroh's Demonstration, Artist's Talent
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Mountain, Lightning Strike, Sunspine Lynx, Sear, Mountain, Burst Lightning, Shock
+  B MAIN      main     => Play Mountain  (0.02s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Riverpyre Verge, Spirebluff Canal, Riverpyre Verge, Iroh's Demonstration, Artist's Talent
+   B: 20 life, 1 lands (1 up), [] [] hand: Mountain, Lightning Strike, Sunspine Lynx, Sear, Mountain, Burst Lightning, Shock
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+  A MAIN      main     => Cast Artist's Talent  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] ["Artist's Talent"] hand: Riverpyre Verge, Riverpyre Verge, Iroh's Demonstration, Firebending Lesson
+   B: 20 life, 1 lands (1 up), [] [] hand: Mountain, Lightning Strike, Sunspine Lynx, Sear, Mountain, Burst Lightning, Shock
+  B MAIN      main     => Play Mountain  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] ["Artist's Talent"] hand: Riverpyre Verge, Riverpyre Verge, Iroh's Demonstration, Firebending Lesson
+   B: 20 life, 2 lands (2 up), [] [] hand: Lightning Strike, Sunspine Lynx, Sear, Mountain, Burst Lightning, Shock, Soulstone Sanctuary
+  A MAIN      main     => Play Riverpyre Verge  (0.06s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+  B END_STEP  respond  => Cast Shock → Gran-Gran  (0.02s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (2 up), [] ["Artist's Talent"] hand: Riverpyre Verge, Iroh's Demonstration, Firebending Lesson
+   B: 20 life, 2 lands (2 up), [] [] hand: Lightning Strike, Sunspine Lynx, Sear, Mountain, Burst Lightning, Soulstone Sanctuary
+  B MAIN      main     => Play Mountain  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] ["Artist's Talent"] hand: Riverpyre Verge, Iroh's Demonstration, Firebending Lesson
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Strike, Sunspine Lynx, Sear, Burst Lightning, Soulstone Sanctuary, Lightning Strike
+  A MAIN      main     => Play Riverpyre Verge  (0.05s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (1 up), [] ["Artist's Talent"] hand: Iroh's Demonstration, Firebending Lesson, Firebending Lesson
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Strike, Sunspine Lynx, Sear, Burst Lightning, Soulstone Sanctuary, Lightning Strike
+  B MAIN      main     => Play Mountain  (0.03s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+--- turn 9 (A)
+   A: 16 life, 4 lands (4 up), [] ["Artist's Talent"] hand: Iroh's Demonstration, Firebending Lesson, Firebending Lesson
+   B: 20 life, 4 lands (0 up), [Sunspine Lynx 5/4] [] hand: Lightning Strike, Sear, Burst Lightning, Soulstone Sanctuary, Lightning Strike
+  A MAIN      main     => Cast Iroh's Demonstration  (0.14s)
+  A MAIN      target   <Iroh's Demonstration> target: Artist's Talent: discard a card to draw a card? => Firebending Lesson  (0.12s)
+  A MAIN      choice   modal_with_callback: Iroh's Demonstration — choose one: => Deal 4 damage to target creature  (0.13s)
+  A MAIN      target   target: target creature => Sunspine Lynx  (0.00s)
+  A MAIN      main     => Cast Accumulate Wisdom  (0.05s)
+  A MAIN      target   <Accumulate Wisdom> target: Artist's Talent: discard a card to draw a card? => Firebending Lesson  (0.07s)
+  A MAIN      main     => Cast Monument to Endurance  (0.04s)
+  A MAIN      target   <Monument to Endurance> target: Artist's Talent: discard a card to draw a card? => Abandon Attachments  (0.04s)
+  A MAIN      main     => Play Spirebluff Canal  (0.01s)
+--- turn 10 (B)
+   A: 16 life, 5 lands (0 up), [] ["Artist's Talent", 'Monument to Endurance'] hand: Stormchaser's Talent, Tersa Lightshatter, Gran-Gran
+   B: 20 life, 4 lands (4 up), [] [] hand: Lightning Strike, Sear, Burst Lightning, Soulstone Sanctuary, Lightning Strike
+  B MAIN      main     => Play Soulstone Sanctuary  (0.04s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 11 (A)
+   A: 11 life, 5 lands (5 up), [] ["Artist's Talent", 'Monument to Endurance'] hand: Stormchaser's Talent, Tersa Lightshatter, Gran-Gran
+   B: 19 life, 5 lands (1 up), [Sunspine Lynx 5/4] [] hand: Lightning Strike, Sear, Burst Lightning, Lightning Strike
+  A MAIN      main     => Cast Quantum Riddler  (0.10s)
+--- turn 12 (B)
+   A: 11 life, 5 lands (0 up), [Quantum Riddler 4/6] ["Artist's Talent", 'Monument to Endurance'] hand: Stormchaser's Talent, Tersa Lightshatter, Gran-Gran, Stormchaser's Talent
+   B: 19 life, 5 lands (5 up), [Sunspine Lynx 5/4] [] hand: Lightning Strike, Sear, Burst Lightning, Lightning Strike
+  B MAIN      main     => Play Mountain  (0.05s)
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 13 (A)
+   A: 11 life, 5 lands (5 up), [Quantum Riddler 4/6] ["Artist's Talent", 'Monument to Endurance'] hand: Stormchaser's Talent, Tersa Lightshatter, Gran-Gran, Stormchaser's Talent
+   B: 19 life, 5 lands (2 up), [Soulstone Sanctuary 3/3t; Sunspine Lynx 5/4] [] hand: Lightning Strike, Sear, Burst Lightning, Lightning Strike
+  A MAIN      main     => Cast Tersa Lightshatter  (0.18s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Gran-Gran, Mountain  (0.18s)
+  A MAIN      choice   <Monument to Endurance> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.18s)
+  A MAIN      choice   modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.11s)
+  A MAIN      main     => Cast Combustion Technique → Sunspine Lynx  (0.15s)
+  A MAIN      target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Stormchaser's Talent  (0.11s)
+  A MAIN      choice   <Combustion Technique> modal: Monument to Endurance: choose one that hasn't been => Create a Treasure token.  (0.00s)
+  A MAIN      main     => Play Island  (0.05s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+  B DECLARE_A respond  => Cast Lightning Strike → Tersa Lightshatter  (0.02s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 14 (B)
+   A: 11 life, 6 lands (0 up), [Quantum Riddler 4/6t] ["Artist's Talent", 'Monument to Endurance', 'Treasure'] hand: Stormchaser's Talent, Monument to Endurance, Sear
+   B: 12 life, 5 lands (5 up), [Soulstone Sanctuary 3/3] [] hand: Sear, Burst Lightning, Lightning Strike
+  B MAIN      main     => Cast Burst Lightning → Quantum Riddler  (0.05s)
+  B MAIN      main     => Cast Sear → Quantum Riddler  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Soulstone Sanctuary → P1  (0.00s)
+  B DECLARE_B respond  => Cast Lightning Strike → P1  (0.01s)
+--- turn 15 (A)
+   A: 5 life, 6 lands (6 up), [] ["Artist's Talent", 'Monument to Endurance', 'Treasure'] hand: Stormchaser's Talent, Monument to Endurance, Sear
+   B: 12 life, 5 lands (1 up), [Soulstone Sanctuary 3/3t] [] hand: Sear
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.23s)
+  A MAIN      main     => Cast Sear → Soulstone Sanctuary  (0.00s)
+  A MAIN      target   <Sear> target: Artist's Talent: discard a card to draw a card? => Firebending Lesson  (0.05s)
+  A MAIN      choice   <Sear> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.01s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 16 (B)
+   A: 5 life, 6 lands (0 up), [Quantum Riddler 4/6] ["Artist's Talent", 'Monument to Endurance', 'Treasure'] hand: Stormchaser's Talent, Monument to Endurance, Accumulate Wisdom
+   B: 9 life, 5 lands (5 up), [] [] hand: Sear
+  B MAIN      main     => Play Mountain  (0.02s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 17 (A)
+   A: 5 life, 6 lands (6 up), [Quantum Riddler 4/6] ["Artist's Talent", 'Monument to Endurance', 'Treasure'] hand: Stormchaser's Talent, Monument to Endurance, Accumulate Wisdom
+   B: 9 life, 6 lands (6 up), [] [] hand: Sear
+  A MAIN      main     => Play Mountain  (0.18s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      target   <Stormchaser's Talent> target: Artist's Talent: discard a card to draw a card? => Monument to Endurance  (0.24s)
+  A MAIN      choice   <Stormchaser's Talent> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.26s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.15s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Sear  (0.22s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+  A MAIN      main     => Pass  (0.11s)
+--- turn 18 (B)
+   A: 5 life, 7 lands (2 up), [Quantum Riddler 4/6t; Otter 1/1] ["Artist's Talent", 'Monument to Endurance', 'Treasure', "Stormchaser's Talent"] hand: Accumulate Wisdom, Stormchaser's Talent, Sear
+   B: 2 life, 6 lands (6 up), [] [] hand: Sear
+  B MAIN      main     => Cast Nova Hellkite  (0.02s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Otter  (0.01s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  A END_STEP  respond  => Cast Sear → Nova Hellkite  (0.05s)
+  A END_STEP  target   <Sear> target: Artist's Talent: discard a card to draw a card? => Accumulate Wisdom  (0.03s)
+  A END_STEP  choice   <Sear> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.01s)
+END 401 sc32_2026_02_03_ mono_red_netdeck hard regular winner A life turn 18 decisions 275
+A turn cpu median 0.10 max 0.45; one decision median 0.001 max 0.26
+B turn cpu median 0.05 max 0.09; one decision median 0.001 max 0.05

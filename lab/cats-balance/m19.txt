@@ -1,0 +1,66 @@
+== spec=spec19.txt per=60 its=10000 th=4 cards=1 (2160 games 1300s)
+ seat0 0.48 lead wins 0.64 | cats c/s/b 0.30 0.34 0.36 | sick/game 0.64 feeds/lead 0.07 | low leads 0.30 unseen 0.24 | as greedy 0.43 | half leader 0.63 changes 1.5 | pts 16.8 margin 10.1 | choices 1.7
+ leads c/s/b: 33/31/36 34/31/36 32/30/39 33/30/37 26/38/37 31/30/38 33/31/36 28/32/40 28/34/39 24/31/45
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.53    0.51    0.28    0.50    0.57    0.48
+ Naptime     0.47       -    0.55    0.43    0.54    0.38    0.47
+ Snack       0.49    0.45       -    0.55    0.50    0.55    0.51
+ Shadow      0.72    0.57    0.45       -    0.44    0.51    0.54
+ Greg        0.50    0.46    0.50    0.56       -    0.60    0.52
+ Denial      0.42    0.62    0.45    0.49    0.40       -    0.48
+ pair: lead changes, margin, sick, within 5 points
+  Couch    Naptime  0.53  ch 1.2 margin 12.7 sick 0.17 close 0.33
+  Couch    Snack    0.51  ch 1.2 margin 11.5 sick 0.22 close 0.35
+  Couch    Shadow   0.28  ch 1.5 margin 10.6 sick 0.62 close 0.29
+  Couch    Greg     0.50  ch 1.4 margin 8.9 sick 0.39 close 0.38
+  Couch    Denial   0.57  ch 1.2 margin 12.1 sick 0.35 close 0.28
+  Naptime  Snack    0.55  ch 1.5 margin 10.6 sick 0.54 close 0.33
+  Naptime  Shadow   0.43  ch 1.7 margin 9.2 sick 0.74 close 0.42
+  Naptime  Greg     0.54  ch 1.7 margin 11.6 sick 0.81 close 0.37
+  Naptime  Denial   0.38  ch 1.8 margin 10.0 sick 0.86 close 0.32
+  Snack    Shadow   0.55  ch 1.5 margin 8.5 sick 0.69 close 0.46
+  Snack    Greg     0.50  ch 1.4 margin 9.3 sick 0.57 close 0.40
+  Snack    Denial   0.55  ch 1.8 margin 10.3 sick 0.75 close 0.37
+  Shadow   Greg     0.44  ch 1.6 margin 8.1 sick 0.97 close 0.43
+  Shadow   Denial   0.51  ch 1.8 margin 7.9 sick 1.09 close 0.43
+  Greg     Denial   0.60  ch 1.6 margin 8.2 sick 1.02 close 0.41
+  Doctor        4  +2.3 | Naptime +5 Denial +0 | first 0.15 last 0.29 mean 2.4 | n 988 led 0.26 fired 0.78
+  ReggieII      3  +2.0 | Naptime +3 Greg +1 | first 0.26 last 0.17 mean 1.8 | n 1042 led 0.54 fired 0.00
+  Snuggles      6  +1.9 | Couch +3 Snack +2 Denial +1 | first 0.19 last 0.20 mean 2.0 | n 1545 led 0.32 fired 0.00
+  Inkblot       6  +1.8 | Couch +2 Shadow +27 Greg +1 Denial +2 | first 0.19 last 0.20 mean 2.0 | n 1535 led 0.64 fired 0.59
+  MayhemIV      4  +1.7 | Snack +2 Shadow +3 Greg +1 Denial +1 | first 0.21 last 0.16 mean 1.9 | n 1999 led 0.75 fired 0.58
+  GaryJr        2  +1.5 | Greg +2 | first 0.23 last 0.18 mean 1.9 | n 512 led 0.73 fired 0.00
+  Pomf          8  +1.0 | Couch +1 Naptime +0 Snack +2 | first 0.09 last 0.31 mean 2.6 | n 1566 led 0.48 fired 0.46
+  Duchess       6  +0.9 | Couch +1 Naptime +1 Shadow -54 | first 0.22 last 0.14 mean 1.8 | n 1024 led 0.63 fired 0.57
+  PrimaDonna    7  +0.9 | Couch +1 | first 0.30 last 0.07 mean 1.4 | n 507 led 0.83 fired 0.73
+  LoudKevin     7  +0.7 | Snack -2 Shadow +3 Greg +3 Denial -1 | first 0.15 last 0.19 mean 2.2 | n 1990 led 0.46 fired 0.94
+  Burglar       3  +0.5 | Couch -1 Shadow +2 | first 0.14 last 0.22 mean 2.2 | n 1037 led 0.47 fired 0.38
+  Jealous       7  +0.3 | Naptime +0 Snack -1 Shadow +1 | first 0.23 last 0.16 mean 1.8 | n 1492 led 0.57 fired 0.00
+  ShadowLoaf    1  +0.2 | Shadow +0 Denial +0 | first 0.23 last 0.15 mean 1.8 | n 992 led 0.24 fired 0.00
+  Tabitha       5  +0.1 | Naptime +0 | first 0.29 last 0.09 mean 1.4 | n 492 led 0.80 fired 0.00
+  Pancake       5  +0.1 | Shadow +0 | first 0.20 last 0.14 mean 1.8 | n 468 led 0.42 fired 0.44
+  Whiskers      7  +0.0 | Couch -2 Naptime +1 Snack +1 Shadow +38 | first 0.24 last 0.19 mean 1.9 | n 1543 led 0.45 fired 0.63
+  Brigadier     9  +0.0 | Couch -0 Snack +1 Shadow +46 Greg -1 | first 0.23 last 0.18 mean 1.9 | n 1536 led 0.59 fired 0.00
+  Phantom       2  -0.2 | Shadow -0 Greg -1 Denial +0 | first 0.22 last 0.12 mean 1.8 | n 1545 led 0.56 fired 0.55
+  TwoDinners    8  -0.2 | Snack -0 Shadow -0 Denial -0 | first 0.25 last 0.16 mean 1.8 | n 1491 led 0.53 fired 0.00
+  Whispertoes   3  -0.3 | Shadow -2 Denial +2 | first 0.28 last 0.11 mean 1.6 | n 977 led 0.64 fired 0.00
+  Stranger      9  -0.4 | Denial -0 | first 0.23 last 0.14 mean 1.8 | n 478 led 0.32 fired 0.00
+  Hairball      9  -0.4 | Shadow -1 Greg +0 Denial -0 | first 0.20 last 0.14 mean 1.9 | n 1532 led 0.53 fired 0.00
+  Toby          1  -0.6 | Couch -1 Naptime +0 Snack -1 Shadow +46 | first 0.23 last 0.19 mean 1.9 | n 1571 led 0.40 fired 0.00
+  Crumpet       4  -0.6 | Couch +2 Greg -3 | first 0.25 last 0.20 mean 1.9 | n 998 led 0.30 fired 0.87
+  Cinnamon      4  -0.9 | Naptime -2 Snack -0 Greg -0 | first 0.22 last 0.17 mean 1.9 | n 1518 led 0.43 fired 0.00
+  Carnage      10  -0.9 | Snack -1 Shadow -54 | first 0.19 last 0.23 mean 2.1 | n 548 led 0.25 fired 0.43
+  Eduardo       5  -0.9 | Snack +0 Shadow -2 | first 0.20 last 0.17 mean 1.9 | n 1015 led 0.46 fired 0.00
+  Biscuit       7  -1.0 | Couch -1 Naptime -0 Greg -2 | first 0.23 last 0.17 mean 1.9 | n 1580 led 0.38 fired 0.91
+  Tufts         3  -1.3 | Shadow +13 Greg -1 | first 0.23 last 0.19 mean 2.0 | n 488 led 0.32 fired 0.70
+  Ottoman       7  -1.3 | Couch -1 | first 0.21 last 0.17 mean 1.9 | n 504 led 0.41 fired 0.00
+  Landlord      8  -1.4 | Naptime -1 Denial -2 | first 0.32 last 0.13 mean 1.5 | n 994 led 0.71 fired 0.00
+  Earl          5  -1.5 | Snack -0 Shadow +46 Denial -3 | first 0.24 last 0.18 mean 1.9 | n 1017 led 0.52 fired 0.19
+  Eclipse       8  -1.5 | Snack -1 Shadow +6 Denial -2 | first 0.19 last 0.20 mean 2.0 | n 1016 led 0.33 fired 0.00
+  Mittens       6  -1.8 | Couch -2 Shadow +46 | first 0.14 last 0.19 mean 2.2 | n 530 led 0.82 fired 0.00
+  Pillow        6  -2.1 | Shadow -4 Greg -2 | first 0.19 last 0.20 mean 2.0 | n 494 led 0.43 fired 0.00
+  Knives        6  -2.2 | Naptime -2 Shadow -4 Greg -1 | first 0.21 last 0.19 mean 1.9 | n 1501 led 0.39 fired 0.64
+  Bartholomew   8  -2.2 | Couch -1 Naptime -3 Shadow -54 | first 0.30 last 0.13 mean 1.6 | n 1026 led 0.75 fired 0.74
+  Marshmallow   3  -2.4 | Naptime -2 | first 0.16 last 0.23 mean 2.2 | n 524 led 0.32 fired 0.00
+  Twin          6  -2.4 | Shadow -2 | first 0.26 last 0.14 mean 1.7 | n 471 led 0.45 fired 0.00
+  Unobserved    9  -2.9 | Shadow -3 | first 0.32 last 0.14 mean 1.6 | n 497 led 0.52 fired 0.00

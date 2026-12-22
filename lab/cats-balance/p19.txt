@@ -1,0 +1,94 @@
+round 10, whoever leads: place, how often, won
+  ahead 1438 couch 0.36 won 0.94 sun 0.28 won 0.96 bowl 0.36 won 0.96
+  level 140 couch 0.33 won 0.65 sun 0.26 won 0.67 bowl 0.41 won 0.77
+  behind 2022 couch 0.18 won 0.19 sun 0.31 won 0.33 bowl 0.50 won 0.31
+Couch v Naptime 0.59(249) led c/s/b won 82/4/14 lost 46/4/50 | sick 0.02 them 0.08 | better at round 6: >1 0.82(161) ~ 0.21(49) <-1 0.10(39)
+    own best: Bartholomew +5.6, Burglar +4.8, Whiskers +4.7, Mittens +4.2; worst Snuggles -0.6, Biscuit -0.7, Crumpet -1.5
+    theirs best: Landlord +2.4, Tabitha +2.0, Delilah +0.7, Bartholomew +0.1
+Couch v Snack 0.54(218) led c/s/b won 64/30/6 lost 59/29/12 | sick 0.11 them 0.00 | better at round 6: >1 0.61(136) ~ 0.53(47) <-1 0.27(35)
+    own best: Bartholomew +6.7, Mittens +4.3, Burglar +2.5, Ottoman +1.8; worst Duchess -0.7, Biscuit -0.9, Crumpet -1.7
+    theirs best: MayhemIV +12.3, Toby +0.4, Carnage +0.1, Pomf -0.3
+Couch v Shadow 0.42(247) led c/s/b won 46/40/14 lost 36/34/30 | sick 0.23 them 0.06 | better at round 6: >1 0.63(121) ~ 0.35(55) <-1 0.11(71)
+    own best: Brigadier +3.8, Bartholomew +3.4, Pomf +1.0, Snuggles +0.8; worst Biscuit -0.3, Ottoman -0.5, Burglar -1.9
+    theirs best: MayhemIV +11.4, ShadowLoaf +3.6, Kevin +1.5, Dinners -0.2
+Couch v Greg 0.53(243) led c/s/b won 56/28/17 lost 46/26/29 | sick 0.13 them 0.07 | better at round 6: >1 0.56(172) ~ 0.54(49) <-1 0.27(22)
+    own best: Bartholomew +6.1, Mittens +4.1, Whiskers +2.5, Toby +2.5; worst Crumpet -0.3, Brigadier -0.5, Biscuit -1.9
+    theirs best: MayhemIV +9.0, Cinnamon -0.3, Brigadier -0.8, Pillow -0.8
+Couch v Denial 0.55(235) led c/s/b won 75/14/12 lost 59/13/29 | sick 0.14 them 0.03 | better at round 6: >1 0.67(162) ~ 0.34(49) <-1 0.19(24)
+    own best: Bartholomew +4.7, Mittens +4.2, Burglar +3.5, Inkblot +3.3; worst Brigadier +0.5, Ottoman +0.3, Biscuit -2.2
+    theirs best: MayhemIV +12.9, ShadowLoaf +4.5, Kevin -0.3, Phantom -1.5
+Naptime v Couch 0.41(249) led c/s/b won 16/67/17 lost 3/51/46 | sick 0.08 them 0.02 | better at round 6: >1 0.90(39) ~ 0.79(49) <-1 0.18(161)
+    own best: Landlord +2.4, Tabitha +2.0, Delilah +0.7, Bartholomew +0.1; worst DrNaptime -3.7, Knives -3.7, Duchess -4.5
+    theirs best: Bartholomew +5.6, Burglar +4.8, Whiskers +4.7, Mittens +4.2
+Naptime v Snack 0.51(240) led c/s/b won 34/56/9 lost 32/57/11 | sick 0.38 them 0.01 | better at round 6: >1 0.55(55) ~ 0.50(168) <-1 0.47(17)
+    own best: Tabitha +3.2, Bartholomew +1.9, DrNaptime +1.8, Pomf +1.2; worst Marshmallow -0.9, Delilah -1.8, Knives -2.9
+    theirs best: MayhemIV +6.8, Pomf +1.1, Brigadier +0.7, Toby +0.5
+Naptime v Shadow 0.52(226) led c/s/b won 18/54/29 lost 15/59/26 | sick 0.43 them 0.05 | better at round 6: >1 0.64(51) ~ 0.50(130) <-1 0.47(45)
+    own best: Tabitha +2.9, DrNaptime +1.3, Landlord +0.8, Bartholomew +0.5; worst LoafingtonII -0.5, Marshmallow -1.0, Knives -3.3
+    theirs best: MayhemIV +10.5, Kevin +1.5, Whispertoes +0.4, Unobserved -0.4
+Naptime v Greg 0.60(269) led c/s/b won 13/60/27 lost 17/56/28 | sick 0.50 them 0.04 | better at round 6: >1 0.56(48) ~ 0.60(183) <-1 0.64(38)
+    own best: DrNaptime +7.2, Tabitha +3.2, Toby +1.8, Bartholomew +1.7; worst Biscuit -1.5, Delilah -1.8, Knives -2.7
+    theirs best: Kevin +2.2, MayhemIV +1.3, Inkblot +1.1, Brigadier +0.7
+Naptime v Denial 0.40(236) led c/s/b won 32/53/15 lost 25/54/21 | sick 0.36 them 0.07 | better at round 6: >1 0.40(60) ~ 0.39(123) <-1 0.43(53)
+    own best: Tabitha +3.9, Toby +1.9, Cinnamon +1.0, Pomf +0.5; worst Delilah -1.8, Whiskers -2.0, Knives -2.3
+    theirs best: MayhemIV +7.8, Landlord +1.5, Kevin +1.0, Inkblot +0.4
+Snack v Couch 0.46(218) led c/s/b won 23/15/62 lost 15/10/74 | sick 0.00 them 0.11 | better at round 6: >1 0.73(35) ~ 0.47(47) <-1 0.39(136)
+    own best: MayhemIV +12.3, Toby +0.4, Carnage +0.1, Pomf -0.3; worst Eclipse -3.7, Earl -4.9, Delilah -5.6
+    theirs best: Bartholomew +6.7, Mittens +4.3, Burglar +2.5, Ottoman +1.8
+Snack v Naptime 0.49(240) led c/s/b won 15/16/70 lost 13/13/74 | sick 0.01 them 0.38 | better at round 6: >1 0.53(17) ~ 0.50(168) <-1 0.45(55)
+    own best: MayhemIV +6.8, Pomf +1.1, Brigadier +0.7, Toby +0.5; worst Dinners -1.9, Earl -2.3, Eclipse -2.4
+    theirs best: Tabitha +3.2, Bartholomew +1.9, DrNaptime +1.8, Pomf +1.2
+Snack v Shadow 0.56(219) led c/s/b won 25/21/54 lost 18/25/57 | sick 0.09 them 0.22 | better at round 6: >1 0.75(40) ~ 0.47(117) <-1 0.63(62)
+    own best: Brigadier +3.1, Toby +2.0, Pomf +1.4, Cinnamon +1.3; worst Eclipse -2.1, Delilah -2.3, Kevin -2.5
+    theirs best: MayhemIV +2.4, ShadowLoaf +2.1, Eduardo +1.9, Whispertoes +1.3
+Snack v Greg 0.48(228) led c/s/b won 15/20/64 lost 10/21/69 | sick 0.10 them 0.22 | better at round 6: >1 0.49(39) ~ 0.47(141) <-1 0.49(48)
+    own best: Toby +2.8, MayhemIV +1.5, Pomf +1.3, Cinnamon +0.9; worst Delilah -1.4, Earl -2.0, Eclipse -3.0
+    theirs best: Inkblot +2.1, Cinnamon +1.7, Brigadier +1.0, Phantom +0.6
+Snack v Denial 0.57(249) led c/s/b won 25/16/59 lost 22/17/61 | sick 0.07 them 0.26 | better at round 6: >1 0.63(64) ~ 0.54(122) <-1 0.57(63)
+    own best: Toby +2.8, MayhemIV +2.4, Cinnamon +1.8, Snuggles +1.0; worst Carnage -1.3, Eclipse -1.9, Earl -2.1
+    theirs best: MayhemIV +2.6, Landlord +1.6, DrNaptime +0.5, Snuggles +0.4
+Shadow v Couch 0.58(247) led c/s/b won 29/27/44 lost 19/18/63 | sick 0.06 them 0.23 | better at round 6: >1 0.89(71) ~ 0.65(55) <-1 0.37(121)
+    own best: MayhemIV +11.4, ShadowLoaf +3.6, Kevin +1.5, Dinners -0.2; worst Pancake -3.5, Hairball -3.7, Twin -3.8
+    theirs best: Brigadier +3.8, Bartholomew +3.4, Pomf +1.0, Snuggles +0.8
+Shadow v Naptime 0.48(226) led c/s/b won 31/26/43 lost 37/15/48 | sick 0.05 them 0.43 | better at round 6: >1 0.53(45) ~ 0.50(130) <-1 0.36(51)
+    own best: MayhemIV +10.5, Kevin +1.5, Whispertoes +0.4, Unobserved -0.4; worst Hairball -2.3, Twin -2.4, Pancake -2.8
+    theirs best: Tabitha +2.9, DrNaptime +1.3, Landlord +0.8, Bartholomew +0.5
+Shadow v Snack 0.44(219) led c/s/b won 33/42/24 lost 40/38/23 | sick 0.22 them 0.09 | better at round 6: >1 0.37(62) ~ 0.53(117) <-1 0.25(40)
+    own best: MayhemIV +2.4, ShadowLoaf +2.1, Eduardo +1.9, Whispertoes +1.3; worst Twin -1.0, Pancake -1.1, Hairball -2.8
+    theirs best: Brigadier +3.1, Toby +2.0, Pomf +1.4, Cinnamon +1.3
+Shadow v Greg 0.44(246) led c/s/b won 22/42/36 lost 19/31/50 | sick 0.21 them 0.35 | better at round 6: >1 0.54(57) ~ 0.41(139) <-1 0.39(50)
+    own best: MayhemIV +3.8, Burglar +2.5, Kevin +1.9, Eduardo +1.1; worst Dinners -1.6, Knives -1.6, Twin -3.1
+    theirs best: Brigadier +3.0, Inkblot +2.4, LoafingtonII +1.4, Cinnamon +1.0
+Shadow v Denial 0.49(222) led c/s/b won 50/23/28 lost 50/22/27 | sick 0.28 them 0.41 | better at round 6: >1 0.55(94) ~ 0.47(81) <-1 0.38(47)
+    own best: MayhemIV +2.7, Unobserved +0.9, Kevin +0.7, Burglar +0.7; worst Knives -0.9, Pancake -0.9, Hairball -1.0
+    theirs best: Phantom +1.2, DrNaptime +1.2, Whispertoes +0.5, MayhemIV +0.4
+Greg v Couch 0.47(243) led c/s/b won 22/32/45 lost 14/37/49 | sick 0.07 them 0.13 | better at round 6: >1 0.73(22) ~ 0.46(49) <-1 0.44(172)
+    own best: MayhemIV +9.0, Cinnamon -0.3, Brigadier -0.8, Pillow -0.8; worst GaryJr -3.4, Hairball -3.8, Tufts -4.7
+    theirs best: Bartholomew +6.1, Mittens +4.1, Whiskers +2.5, Toby +2.5
+Greg v Naptime 0.40(269) led c/s/b won 33/18/49 lost 32/14/54 | sick 0.04 them 0.50 | better at round 6: >1 0.36(38) ~ 0.40(183) <-1 0.44(48)
+    own best: Kevin +2.2, MayhemIV +1.3, Inkblot +1.1, Brigadier +0.7; worst LoafingtonII -1.8, GaryJr -1.9, Hairball -2.8
+    theirs best: DrNaptime +7.2, Tabitha +3.2, Toby +1.8, Bartholomew +1.7
+Greg v Snack 0.52(228) led c/s/b won 38/45/18 lost 31/49/20 | sick 0.22 them 0.10 | better at round 6: >1 0.51(48) ~ 0.53(141) <-1 0.51(39)
+    own best: Inkblot +2.1, Cinnamon +1.7, Brigadier +1.0, Phantom +0.6; worst MayhemIV -0.4, Knives -1.8, Hairball -3.1
+    theirs best: Toby +2.8, MayhemIV +1.5, Pomf +1.3, Cinnamon +0.9
+Greg v Shadow 0.56(246) led c/s/b won 25/55/20 lost 23/49/28 | sick 0.35 them 0.21 | better at round 6: >1 0.61(50) ~ 0.59(139) <-1 0.46(57)
+    own best: Brigadier +3.0, Inkblot +2.4, LoafingtonII +1.4, Cinnamon +1.0; worst GaryJr -1.7, Hairball -1.7, MayhemIV -2.0
+    theirs best: MayhemIV +3.8, Burglar +2.5, Kevin +1.9, Eduardo +1.1
+Greg v Denial 0.48(273) led c/s/b won 39/35/26 lost 33/40/27 | sick 0.30 them 0.31 | better at round 6: >1 0.51(101) ~ 0.48(133) <-1 0.38(39)
+    own best: Inkblot +2.8, Cinnamon +1.7, Brigadier +1.3, Kevin +1.3; worst GaryJr -0.9, Knives -1.4, Hairball -1.6
+    theirs best: DrNaptime +1.8, MayhemIV +1.7, Landlord +1.5, Inkblot +0.9
+Denial v Couch 0.45(235) led c/s/b won 24/34/41 lost 13/23/64 | sick 0.03 them 0.14 | better at round 6: >1 0.81(24) ~ 0.66(49) <-1 0.33(162)
+    own best: MayhemIV +12.9, ShadowLoaf +4.5, Kevin -0.3, Phantom -1.5; worst Inkblot -5.0, Eclipse -5.3, Whispertoes -6.3
+    theirs best: Bartholomew +4.7, Mittens +4.2, Burglar +3.5, Inkblot +3.3
+Denial v Naptime 0.60(236) led c/s/b won 25/17/58 lost 23/15/62 | sick 0.07 them 0.36 | better at round 6: >1 0.57(53) ~ 0.61(123) <-1 0.60(60)
+    own best: MayhemIV +7.8, Landlord +1.5, Kevin +1.0, Inkblot +0.4; worst Hairball -1.4, Eclipse -1.4, Earl -2.7
+    theirs best: Tabitha +3.9, Toby +1.9, Cinnamon +1.0, Pomf +0.5
+Denial v Snack 0.43(249) led c/s/b won 36/43/22 lost 29/39/32 | sick 0.26 them 0.07 | better at round 6: >1 0.43(63) ~ 0.46(122) <-1 0.37(64)
+    own best: MayhemIV +2.6, Landlord +1.6, DrNaptime +0.5, Snuggles +0.4; worst Eclipse -1.7, Earl -2.1, Hairball -2.7
+    theirs best: Toby +2.8, MayhemIV +2.4, Cinnamon +1.8, Snuggles +1.0
+Denial v Shadow 0.51(222) led c/s/b won 13/41/46 lost 16/35/50 | sick 0.41 them 0.28 | better at round 6: >1 0.62(47) ~ 0.53(81) <-1 0.45(94)
+    own best: Phantom +1.2, DrNaptime +1.2, Whispertoes +0.5, MayhemIV +0.4; worst ShadowLoaf -1.1, Hairball -1.5, Eclipse -1.7
+    theirs best: MayhemIV +2.7, Unobserved +0.9, Kevin +0.7, Burglar +0.7
+Denial v Greg 0.52(273) led c/s/b won 18/30/52 lost 12/30/58 | sick 0.31 them 0.30 | better at round 6: >1 0.62(39) ~ 0.52(133) <-1 0.49(101)
+    own best: DrNaptime +1.8, MayhemIV +1.7, Landlord +1.5, Inkblot +0.9; worst Stranger -1.7, Hairball -2.0, Eclipse -2.6
+    theirs best: Inkblot +2.8, Cinnamon +1.7, Brigadier +1.3, Kevin +1.3

@@ -1,0 +1,108 @@
+   A Begin with Sizzle in front
+   B Begin with Twiglet in front
+-- turn 1 (A storm)
+    A candles 6 hand 5 deck 34 | Sizzle 3/3 [] | 
+    B candles 6 hand 4 deck 35 | Twiglet 6/6 [] | 
+    hand: Windup, Temper, Storm Glass, Sparkwright, Bellows
+   A Feed Storm Glass to Sizzle (ember and rain)
+   A Sizzle grows into Stormchaser
+   A Feed Windup to Stormchaser (ember)
+   A Lay Sparkwright
+   A Sparkwright comes forward, Stormchaser steps back and leaves 1 light
+   A End the turn
+-- turn 2 (B orchard)
+    A candles 6 hand 2 deck 34 | Sparkwright 5/5 [] | Stormchaser 7/7 [E R]
+    B candles 6 hand 6 deck 33 | Twiglet 5/6 [] | 
+    hand: Petal, Changing of the Guard, Stairway Tree, Quillkit, Hold Fast, Second Helping
+   B Feed Stairway Tree to Twiglet (leaf)
+   B Lay Petal
+   B Lay Quillkit
+   B Play Second Helping on Quillkit
+   B Twiglet: Poke, 2 damage (5 → 3) to Sparkwright
+-- turn 3 (A storm)
+    A candles 6 hand 4 deck 32 | Sparkwright 3/5 [] | Stormchaser 7/7 [E R]
+    B candles 6 hand 2 deck 31 | Twiglet 5/6 [L] | Petal 3/3 []; Quillkit 5/5 [L S]
+    hand: Temper, Bellows, Bookdrop, Sizzle
+   A Feed Temper to Stormchaser (ember)
+   A Lay Bookdrop
+   A Lay Sizzle
+   A Bookdrop: put under the deck Bellows
+   A Stormchaser comes forward, Sparkwright steps back
+   A Stormchaser: Chase the Storm, 4 damage (5 → 1) to Twiglet
+-- turn 4 (B orchard)
+    A candles 6 hand 1 deck 32 | Stormchaser 7/7 [E R E] | Sparkwright 3/5 []; Bookdrop 4/4 []; Sizzle 3/3 []
+    B candles 6 hand 4 deck 29 | Twiglet 1/6 [L] | Petal 3/3 []; Quillkit 5/5 [L S]
+    hand: Changing of the Guard, Hold Fast, Quillkit, Morning Dew
+   B Feed Hold Fast to Quillkit (sun)
+   B Lay Quillkit
+   B Quillkit on the bench (2) grows into Gatepaw
+   B Play Changing of the Guard on Quillkit
+   B Play Morning Dew
+   B Quillkit: Scratch, 2 damage (7 → 5) to Stormchaser
+-- turn 5 (A storm)
+    A candles 6 hand 3 deck 30 | Stormchaser 5/7 [E R E] | Sparkwright 3/5 []; Bookdrop 4/4 []; Sizzle 3/3 []
+    B candles 6 hand 2 deck 27 | Quillkit 5/5 [] | Petal 3/3 [L]; Gatepaw 9/9 [L S S]; Twiglet 3/6 [L]
+    hand: Bellows, Slip Away, Sizzle
+   A Feed Slip Away to Stormchaser (rain)
+   A Bookdrop comes forward, Stormchaser steps back and leaves 1 light
+   A Bookdrop: put under the deck Bellows
+   A Lay Sizzle
+   A Play Undertow on their Twiglet
+   A Bookdrop: Splash, 1 damage (2 → 1) to Twiglet
+-- turn 6 (B orchard)
+    A candles 6 hand 0 deck 30 | Bookdrop 4/4 [] | Sparkwright 3/5 []; Stormchaser 5/7 [E R E]; Sizzle 3/3 []; Sizzle 3/3 []
+    B candles 6 hand 4 deck 25 | Twiglet 1/6 [L] | Petal 3/3 [L]; Gatepaw 9/9 [L S S]; Quillkit 5/5 []
+    hand: Changing of the Guard, Hold Fast, Petal, Stairway Tree
+   B Feed Hold Fast to Gatepaw (sun)
+   B Gatepaw grows into The Quiet Judge
+   B Play Changing of the Guard on The Quiet Judge
+   B The Quiet Judge: Verdict, 4 damage (4 → 0, falls) to Bookdrop
+          A candles 6 -> 5
+   A Stormchaser comes to the front
+-- turn 7 (A storm)
+    A candles 5 hand 3 deck 27 | Stormchaser 5/7 [E R E] | Sparkwright 3/5 []; Sizzle 3/3 []; Sizzle 3/3 [] | ghosts Bookdrop
+    B candles 6 hand 2 deck 25 | The Quiet Judge 15/15 [L S S S] | Petal 3/3 [L]; Twiglet 3/6 [L]; Quillkit 5/5 []
+    hand: Call the Pack, Temper, Index Owl
+   A Feed Temper to Stormchaser (ember)
+   A Sizzle on the bench (3) comes forward, Stormchaser steps back and leaves 1 light
+   A Play Call the Pack
+   A Lay Index Owl
+   A Take Sizzle
+   A Sizzle in front: Spit, 2 damage (14 → 12) to The Quiet Judge
+-- turn 8 (B orchard)
+    A candles 5 hand 1 deck 26 | Sizzle 3/3 [] | Sparkwright 3/5 []; Sizzle 3/3 []; Stormchaser 5/7 [E R E]; Index Owl 4/4 [] | ghosts Bookdrop
+    B candles 6 hand 4 deck 23 | The Quiet Judge 12/15 [L S S S] | Petal 3/3 [L]; Twiglet 3/6 [L]; Quillkit 5/5 []
+    hand: Petal, Stairway Tree, Sudden Spring, Mending
+   B Feed Mending to Twiglet (sun)
+   B Twiglet grows into Twinbough
+   B Play Sudden Spring on their Sizzle in front: it becomes Skyfork
+   B The Quiet Judge: Verdict, 7 damage (7 → 0, falls) to Skyfork
+          A candles 5 -> 3
+   A Sizzle comes to the front
+-- turn 9 (A storm)
+    A candles 3 hand 4 deck 23 | Sizzle 3/3 [] | Sparkwright 3/5 []; Stormchaser 5/7 [E R E]; Index Owl 4/4 [] | ghosts Bookdrop, Skyfork
+    B candles 6 hand 2 deck 23 | The Quiet Judge 12/15 [L S S S] | Petal 3/3 [L]; Twinbough 7/10 [L S]; Quillkit 5/5 []
+    hand: Sizzle, Call the Pack, Floating Workshop, Bookdrop
+   A Feed the ghost of Skyfork to Sizzle (ember and ember)
+   A Sizzle grows into Skyfork
+   A Play Floating Workshop
+   A Play Call the Pack
+   A Take Bookdrop
+   A Feed Sizzle to Stormchaser (ember)
+   A Stormchaser grows into Furnace Wyrm
+   A Furnace Wyrm comes forward, Skyfork steps back and leaves 1 light
+   A Furnace Wyrm: Burn Everything, 12 damage (10 → 0, falls) to The Quiet Judge
+          B candles 6 -> 3
+   B Twinbough comes to the front
+-- turn 10 (B orchard)
+    A candles 3 hand 2 deck 22 | Furnace Wyrm 10/12 [E R] | Sparkwright 3/5 []; Skyfork 7/7 [E] claw; Index Owl 4/4 [] | ghosts Bookdrop
+    B candles 3 hand 5 deck 20 | Twinbough 8/10 [L S] | Petal 3/3 [L]; Quillkit 5/5 [] | ghosts The Quiet Judge
+    hand: Petal, Stairway Tree, Lamplighter, Blossom Stone, Twiglet
+   B Feed Blossom Stone to Twinbough (leaf and sun)
+   B Feed their ghost of Bookdrop to Petal (rain)
+   B Twinbough grows into Threesister
+   B Lay Lamplighter, for Quillkit
+   B Lay Twiglet
+   B Threesister: Three Songs, 10 damage (10 → 0, falls) to Furnace Wyrm
+          A candles 3 -> 0
+winner B Furnace Wyrm fell

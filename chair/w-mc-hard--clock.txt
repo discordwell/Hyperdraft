@@ -1,0 +1,96 @@
+
+=== p1 (hard builder) to move, decision 0
+  -> Mine the hills yourself: 2 stone   (16 ms, of 32)
+  -> Play Snow Golem in the forest   (0 ms, of 35)
+  -> Play Crafting Table on the middle hills square of your base   (0 ms, of 27)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (0 ms, of 15)
+  -> End turn   (0 ms, of 9)
+
+=== p2 (hard raider) to move, decision 5
+  -> Mine the cave yourself: 1 iron, 1 redstone   (17 ms, of 29)
+  -> Play TNT Blast on their Bed (Bed 4 → 0)   (0 ms, of 26)
+  -> Play Hollowed Villager in the hills   (0 ms, of 22)
+  -> End turn   (0 ms, of 20)
+
+=== p1 (hard builder) to move, decision 9
+  -> Mine the hills yourself: 2 stone, 1 iron   (40 ms, of 17)
+  -> Craft a Wall on the front forest square of your base for 1 stone   (0 ms, of 17)
+  -> Snow Golem strikes their base down the forest (their health 20 → 18)   (0 ms, of 16)
+  -> Craft a Wall on the middle cave square of your base for 1 stone   (0 ms, of 15)
+  -> End turn   (0 ms, of 10)
+
+=== p2 (hard raider) to move, decision 14
+  -> Mine the cave yourself: 1 iron, 2 redstone   (32 ms, of 32)
+  -> Hollowed Villager mines the hills: 3 stone   (0 ms, of 25)
+  -> Play Creeper in the cave   (0 ms, of 28)
+  -> Play Enderman in the cave   (0 ms, of 21)
+  -> Enderman: choose their front cave Wall   (0 ms, of 3)
+  -> Play Phantom in the cave   (0 ms, of 21)
+  -> End turn   (0 ms, of 21)
+
+=== p1 (hard builder) to move, decision 21
+  -> Mine the hills yourself: 2 stone, 2 iron   (94 ms, of 20)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (0 ms, of 17)
+  -> Craft a Wall on the front hills square of your base for 1 stone   (0 ms, of 16)
+  -> Snow Golem strikes their base down the forest (their health 18 → 16)   (0 ms, of 12)
+  -> End turn   (0 ms, of 11)
+
+=== p2 (hard raider) to move, decision 26
+  -> Mine the cave yourself: 1 iron, 1 redstone, 1 diamond   (45 ms, of 36)
+  -> Play Pillager Patrol in the cave   (1 ms, of 41)
+  -> Creeper strikes their base down the cave (middle cave Wall 6 → 0, front cave Wall 6 → 0, their health 20 → 13, your Creeper 1 → 0)   (0 ms, of 18)
+  -> Enderman strikes their base down the cave (their health 13 → 8)   (0 ms, of 17)
+  -> Phantom strikes their base down the cave (their health 8 → 4)   (0 ms, of 16)
+  -> Hollowed Villager mines the hills: 3 stone   (0 ms, of 15)
+  -> Craft a Wall on the front forest square of your base for 2 stone   (0 ms, of 18)
+  -> End turn   (0 ms, of 11)
+
+=== p1 (hard builder) to move, decision 34
+  -> Mine the hills yourself: 2 stone, 2 iron   (95 ms, of 19)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (0 ms, of 18)
+  -> Craft a Wall on the middle cave square of your base for 1 stone   (0 ms, of 17)
+  -> Snow Golem steps from the forest to the hills   (0 ms, of 13)
+  -> End turn   (0 ms, of 12)
+
+=== p2 (hard raider) to move, decision 39
+  -> Mine the forest yourself: 2 wood   (141 ms, of 23)
+  -> Play Skeleton Archer in the cave   (0 ms, of 33)
+  -> Enderman strikes their base down the cave (front cave Wall 6 → 1)   (0 ms, of 26)
+  -> Phantom strikes their base down the cave (front cave Wall 1 → 0, middle cave Wall 6 → 3)   (0 ms, of 25)
+  -> Pillager Patrol strikes their base down the cave (middle cave Wall 3 → 0)   (0 ms, of 24)
+  -> Hollowed Villager mines the hills: 3 stone   (0 ms, of 23)
+  -> End turn   (0 ms, of 27)
+
+=== p1 (hard builder) to move, decision 46
+  -> Mine the hills yourself: 2 stone, 2 iron   (52 ms, of 23)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (0 ms, of 21)
+  -> Craft a Wall on the middle cave square of your base for 1 stone   (0 ms, of 20)
+  -> Snow Golem steps from the hills to the cave   (0 ms, of 16)
+  -> End turn   (0 ms, of 13)
+
+=== p2 (hard raider) to move, decision 51
+  -> Enderman strikes their Snow Golem (Snow Golem 5 → 0, your Enderman 3 → 1)   (53 ms, of 41)
+  -> Phantom strikes their base down the cave (front cave Wall 6 → 2)   (1 ms, of 40)
+  -> Skeleton Archer strikes their base down the cave (front cave Wall 2 → 0, middle cave Wall 6 → 4)   (1 ms, of 39)
+  -> Pillager Patrol strikes their base down the cave (middle cave Wall 4 → 1)   (1 ms, of 38)
+  -> Mine the cave yourself: 1 iron, 1 redstone, 1 diamond   (1 ms, of 37)
+  -> Hollowed Villager strikes the other player in the hills (their health 4 → 3)   (1 ms, of 37)
+  -> Play Monster Spawner on the middle hills square of your base   (0 ms, of 34)
+  -> End turn   (0 ms, of 20)
+
+=== p1 (hard builder) to move, decision 59
+  -> Mine the hills yourself: 2 stone, 2 iron   (33 ms, of 24)
+  -> Play Iron Golem in the forest   (0 ms, of 18)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (0 ms, of 17)
+  -> End turn   (0 ms, of 13)
+
+=== p2 (hard raider) to move, decision 63
+  -> Phantom strikes their base down the cave (front cave Wall 6 → 2)   (23 ms, of 32)
+  -> Skeleton Archer strikes their Iron Golem (Iron Golem 7 → 3)   (0 ms, of 31)
+  -> Enderman strikes their Iron Golem (Iron Golem 3 → 0, front cave Wall 2 → 0, your Enderman 1 → 0)   (0 ms, of 30)
+  -> Pillager Patrol strikes their base down the cave (middle cave Wall 1 → 0, their health 3 → 1)   (0 ms, of 31)
+  -> You strike the other player in the hills (their health 1 → 0, you win)   (0 ms, of 30)
+
+END Outcome(winner='p2', cause='no health left and no Bed to wake in', turns=12) 68
+p1 6 plans, median 0.05 p95 0.09 max 0.10 s
+p2 6 plans, median 0.04 p95 0.05 max 0.14 s

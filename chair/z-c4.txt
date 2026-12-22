@@ -1,0 +1,20 @@
+clankers: hard against regular. 65 matches in 151 s on 3 cores
+
+  hard beats regular 67 in 100, give or take 10  (32 deals, each played from both seats)
+
+  hard wins with
+    mirth                            81 in 100, give or take 19  (16)
+    bulwark                          71 in 100, give or take 20  (17)
+    ethos                            69 in 100, give or take 21  (16)
+    forge                            44 in 100, give or take 22  (16)
+
+  who begins wins 59 in 100, give or take 13
+  turns: 11 / 15 / 19 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: Containment Sergeant 6, Tinkerling 6, Riot Mortar 5, Salvager-7 4, Bulwark Frame 4, Smelter Frame 4, Subroutine Core 3, Counterweight Walker 2
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 1 / 297 / 2797    a whole turn 121 / 991 / 2958
+    regular                          a move 1 / 15 / 90    a whole turn 9 / 54 / 138

@@ -1,0 +1,119 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Icetill Explorer, Forest, Icetill Explorer, Escape Tunnel, Sapling Nursery, Bristly Bill, Spine Sower, Escape Tunnel
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Icetill Explorer, Forest, Icetill Explorer, Escape Tunnel, Sapling Nursery, Bristly Bill, Spine Sower, Escape Tunnel
+   B: 20 life, 0 lands (0 up), [] [] hand: Hallowed Fountain, Elegant Parlor, Hallowed Fountain, Jeskai Revelation, Mistrise Village, Lightning Helix, Meticulous Archive
+  A MAIN      main     => Play Forest  (0.15s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Icetill Explorer, Icetill Explorer, Escape Tunnel, Sapling Nursery, Bristly Bill, Spine Sower, Escape Tunnel
+   B: 20 life, 0 lands (0 up), [] [] hand: Hallowed Fountain, Elegant Parlor, Hallowed Fountain, Jeskai Revelation, Mistrise Village, Lightning Helix, Meticulous Archive, Stock Up
+  B MAIN      main     => Play Hallowed Fountain  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Icetill Explorer, Icetill Explorer, Escape Tunnel, Sapling Nursery, Bristly Bill, Spine Sower, Escape Tunnel, Earthbender Ascension
+   B: 20 life, 1 lands (0 up), [] [] hand: Elegant Parlor, Hallowed Fountain, Jeskai Revelation, Mistrise Village, Lightning Helix, Meticulous Archive, Stock Up
+  A MAIN      main     => Play Escape Tunnel  (0.05s)
+  A MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  A MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.17s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [] [] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Bristly Bill, Spine Sower, Escape Tunnel, Earthbender Ascension
+   B: 20 life, 1 lands (1 up), [] [] hand: Elegant Parlor, Hallowed Fountain, Jeskai Revelation, Mistrise Village, Lightning Helix, Meticulous Archive, Stock Up, Lightning Helix
+  B MAIN      main     => Play Elegant Parlor  (0.04s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Bristly Bill, Spine Sower, Escape Tunnel, Earthbender Ascension, Fabled Passage
+   B: 20 life, 2 lands (1 up), [] [] hand: Hallowed Fountain, Jeskai Revelation, Mistrise Village, Lightning Helix, Meticulous Archive, Stock Up, Lightning Helix
+  A MAIN      main     => Cast Bristly Bill, Spine Sower  (0.31s)
+  A MAIN      main     => Play Escape Tunnel  (0.00s)
+  A MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.00s)
+  A MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  A MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.23s)
+  A MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [Bristly Bill, Spine Sower 4/4] [] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Earthbender Ascension, Fabled Passage
+   B: 20 life, 2 lands (2 up), [] [] hand: Hallowed Fountain, Jeskai Revelation, Mistrise Village, Lightning Helix, Meticulous Archive, Stock Up, Lightning Helix
+  B MAIN      main     => Play Mistrise Village  (0.34s)
+  B MAIN      main     => Cast Stock Up  (0.00s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Ultima, No More Lies  (0.26s)
+  B CLEANUP   choice   discard: discard a card => Hallowed Fountain  (0.03s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Bristly Bill, Spine Sower 4/4] [] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Earthbender Ascension, Fabled Passage, Mightform Harmonizer
+   B: 20 life, 3 lands (0 up), [] [] hand: Jeskai Revelation, Lightning Helix, Meticulous Archive, Lightning Helix, Stock Up, Ultima, No More Lies
+  A MAIN      main     => Cast Earthbender Ascension  (0.58s)
+  A MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.35s)
+  A MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.04s)
+  A MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.14s)
+  A MAIN      main     => Play Fabled Passage  (0.07s)
+  A MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.02s)
+  A MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  A MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.17s)
+  A MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Forest  (0.02s)
+  A DECLARE_A attack   => Bristly Bill, Spine Sower → P2  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (1 up), [Forest 3/3t; Bristly Bill, Spine Sower 6/6t] ['Earthbender Ascension'] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Mightform Harmonizer
+   B: 14 life, 3 lands (3 up), [] [] hand: Jeskai Revelation, Lightning Helix, Meticulous Archive, Lightning Helix, Stock Up, Ultima, No More Lies
+  B MAIN      main     => Play Meticulous Archive  (0.31s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  B MAIN      main     => Cast Lightning Helix → Forest  (0.00s)
+  A MAIN      target   <Bristly Bill, Spine Sower> target: Earthbender Ascension: a +1/+1 counter and trample => Bristly Bill, Spine Sower  (0.00s)
+  A MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 9 (A)
+   A: 20 life, 5 lands (5 up), [Bristly Bill, Spine Sower 8/8] ['Earthbender Ascension'] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Mightform Harmonizer
+   B: 17 life, 4 lands (1 up), [] [] hand: Jeskai Revelation, Lightning Helix, Stock Up, Ultima, No More Lies, Rest in Peace
+  A MAIN      main     => Activate Bristly Bill, Spine Sower: {3}{G}{G}: Double the number of +1/+1 counters on each creature you control.  (0.32s)
+  A DECLARE_A attack   => Bristly Bill, Spine Sower → P2  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [Bristly Bill, Spine Sower 14/14t] ['Earthbender Ascension'] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Mightform Harmonizer, Vivien Reid
+   B: 3 life, 4 lands (4 up), [] [] hand: Jeskai Revelation, Lightning Helix, Stock Up, Ultima, No More Lies, Rest in Peace
+  B MAIN      main     => Cast Day of Judgment  (0.35s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [] ['Earthbender Ascension'] hand: Icetill Explorer, Icetill Explorer, Sapling Nursery, Mightform Harmonizer, Vivien Reid, Promising Vein
+   B: 3 life, 4 lands (0 up), [] [] hand: Jeskai Revelation, Lightning Helix, Stock Up, Ultima, No More Lies, Rest in Peace
+  A MAIN      main     => Cast Sapling Nursery  (0.62s)
+  A MAIN      main     => Play Promising Vein  (0.00s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.00s)
+  A MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.31s)
+  A MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.04s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.23s)
+  A MAIN      main     => Pass  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 12 (B)
+   A: 20 life, 6 lands (2 up), [Treefolk Token 4/5; Treefolk Token 4/5] ['Earthbender Ascension', 'Sapling Nursery'] hand: Icetill Explorer, Icetill Explorer, Mightform Harmonizer, Vivien Reid
+   B: 3 life, 4 lands (4 up), [] [] hand: Jeskai Revelation, Lightning Helix, Stock Up, Ultima, No More Lies, Rest in Peace
+  B MAIN      main     => Cast Lightning Helix → P1  (0.36s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 13 (A)
+   A: 17 life, 6 lands (6 up), [Treefolk Token 4/5; Treefolk Token 4/5] ['Earthbender Ascension', 'Sapling Nursery'] hand: Icetill Explorer, Icetill Explorer, Mightform Harmonizer, Vivien Reid
+   B: 6 life, 4 lands (2 up), [] [] hand: Jeskai Revelation, Stock Up, Ultima, No More Lies, Rest in Peace, Jeskai Revelation
+  A MAIN      main     => Play Forest  (2.06s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.04s)
+  A MAIN      main     => Cast Icetill Explorer  (2.00s)
+  A MAIN      main     => Play Fabled Passage (from graveyard)  (0.00s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.04s)
+  A MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (1.34s)
+  A MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.07s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.40s)
+  A MAIN      main     => Cast Icetill Explorer  (0.81s)
+  B MAIN      respond  <Icetill Explorer> => Cast No More Lies → Icetill Explorer  (0.24s)
+  A DECLARE_A attack   => Treefolk Token → P2, Treefolk Token → P2  (0.00s)
+END 11 sc32_2026_02_03_ jeskai_control_n hard hard winner A life turn 13 decisions 145
+A turn cpu median 0.32 max 6.21; one decision median 0.001 max 2.06
+B turn cpu median 0.34 max 0.39; one decision median 0.002 max 0.36

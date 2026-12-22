@@ -1,0 +1,84 @@
+n 180 half turns 9 13 21 begins 0.52 first to lose a candle loses 0.58 ends by empty deck 0.02 candles the loser lost to it 0.04 winner 0.01 winner left 2.5 s/turn 0.22 max 1.5
+a match: {'play': 14.6, 'feed': 13.9, 'lay': 12.1, 'attack': 11.4, 'grow': 7.3, 'promote': 6.1, 'step': 5.0, 'own ghost': 2.9, 'end': 2.4, 'open': 2.0, 'power': 1.6, 'take': 1.5, 'their ghost': 0.8}
+         storm thiev  tent  dawn    all   empty-deck ends
+storm        -    53     0     0     53       0
+thieves     47     -    30    42     39       2
+tent         0    70     -     0     70       0
+dawn         0    58     0     -     58       7
+matches a pairing 0
+
+tent 70%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: jack 1.83/71% chainhound 0.58/63% ringmistress 0.33/60% finale 0.15/78% redeye 0.07/100% crimson 0.05/100%
+    rattle*4            105    4   71   69
+    cackle*4             99    1   69   69
+    lure*2               80    5   74   71
+    snuff*1              78    0   57   67
+    alleyreaper*2        77    3   65   68
+    firecracker*3        74    7   76   72
+    homesick*1           70    4   81   78
+    temper*3             66    3   72   68
+    sip*4                66    6   72   69
+    pack*3               60   18   66   67
+    wake*2               59    6   70   67
+    redtent*2            52   14   68   69
+    bargain*2            48   17   70   73
+    callback*3           21   10   67   70
+    showstone*4           0   88    0   69
+
+thieves 39%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: maskling 1.25/41% coinfang 0.79/53% hush 0.62/63% moonwing 0.57/50% nobody 0.54/47% dreamthief 0.27/47%
+    flitter*4            83    1   42   41
+    fingers*4            71    7   41   40
+    snitch*4             68    7   40   39
+    prismweasel*1        64   11   41   45
+    capelet*3            61    7   38   40
+    lure*2               59   16   43   40
+    undertow*2           57   14   43   41
+    pourover*1           53    9   41   37
+    indexowl*1           52    6   39   40
+    candle_eater*2       50   14   40   40
+    homesick*2           49   23   43   40
+    wake*2               47   19   44   44
+    moonhouse*2          46   23   37   36
+    callback*2           30   21   37   42
+    lullaby*2            29   19   37   41
+    slipaway*2           27   19   41   40
+    nightstone*4          0   80    0   40
+
+dawn 58%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: helmbeak 2.15/58% twinblade 0.43/48% sunplume 0.15/62%
+    sunfort*1            88    8   53   53
+    reliefguard*4        87    8   58   58
+    musketeer*2          84    5   59   56
+    firecracker*3        77    8   56   56
+    doorstone*1          74    4   62   61
+    gryphon*4            71    2   59   58
+    downy*4              69    5   57   58
+    emberchick*4         64   18   61   58
+    holdfast*2           64    6   46   54
+    archive*3            63   20   52   59
+    relight*2            62    4   53   58
+    halberds*2           51   13   56   55
+    mending*2            50   14   48   55
+    temper*2             48   27   59   57
+    dawnglass*4           0   77    0   58
+
+storm 53%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: cogbubble 1.32/47% stormchaser 1.05/60% clockwright 0.42/43% monsoon 0.40/76% skyfork 0.37/53% furnace 0.25/50% glasswater 0.17/40%
+    sparkwright*2        88    1   53   52
+    sizzle*4             72    8   55   54
+    firecracker*2        70   18   58   55
+    bellows*3            60   25   50   51
+    temper*2             60   26   49   47
+    workshop*2           57   28   49   50
+    windup*3             57   30   44   53
+    slipaway*2           56   25   55   53
+    bookdrop*3           53   25   52   54
+    deepbreath*4         51   17   55   55
+    undertow*2           49   22   50   53
+    pack*2               48   29   46   44
+    prism*2              45   22   45   52
+    indexowl*2           44   33   47   52
+    pourover*1           43   31   44   50
+    stormglass*4          0   85    0   53
+92 s

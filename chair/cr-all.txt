@@ -1,0 +1,23 @@
+==> /tmp/chair/cr/207.317435.log <==
+seeds to 213 moves offered beside the blocks: {('respond', 'cast', 'ok'): 2, ('respond', 'mana', 'ok'): 80, ('respond', 'act', 'ok'): 20} asked {('mulligan', 'mulligan'): 6, ('main', 'main'): 660, ('c
+exit 0
+
+==> /tmp/chair/cr/207.317437.log <==
+seeds to 214 moves offered beside the blocks: {('respond', 'cast', 'ok'): 2, ('respond', 'mana', 'ok'): 80, ('respond', 'act', 'ok'): 20} asked {('mulligan', 'mulligan'): 7, ('main', 'main'): 634, ('c
+exit 0
+
+==> /tmp/chair/cr/207.317440.log <==
+seeds to 213 moves offered beside the blocks: {('respond', 'cast', 'ok'): 2, ('respond', 'mana', 'ok'): 80, ('respond', 'act', 'ok'): 20} asked {('mulligan', 'mulligan'): 6, ('main', 'main'): 618, ('c
+exit 0
+
+==> /tmp/chair/cr/300.317443.log <==
+seeds to 305 moves offered beside the blocks: {('respond', 'act', 'ok'): 4, ('respond', 'mana', 'ok'): 4} asked {('mulligan', 'mulligan'): 8, ('choice', 'choice'): 38, ('main', 'main'): 746, ('respond
+exit 0
+
+==> /tmp/chair/cr/400.317445.log <==
+seeds to 404 moves offered beside the blocks: {} asked {('mulligan', 'mulligan'): 7, ('choice', 'choice'): 34, ('main', 'main'): 760, ('target', 'target'): 8, ('attack', 'attack'): 334, ('respond', 'r
+exit 0
+
+==> /tmp/chair/cr/500.317448.log <==
+seeds to 507 moves offered beside the blocks: {} asked {('mulligan', 'mulligan'): 7, ('main', 'main'): 872, ('target', 'target'): 49, ('choice', 'choice'): 44, ('respond', 'respond'): 152, ('attack', 
+exit 0

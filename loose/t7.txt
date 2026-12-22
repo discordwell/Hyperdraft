@@ -1,0 +1,20 @@
+                   graves         rA         rB         wN         sA
+blackfiles            42%        17%        36%        31%        39%       33%
+bA                    44%        39%        17%        36%        50%       37%
+bB                    44%        22%        36%        28%        50%       36%
+bC                    44%        22%        19%        28%        31%       29%
+bD                    28%        22%        11%        33%        44%       28%
+                      41%        24%        24%        31%        43%       33%  of 900
+G burned out 18%  G locked up 15%  T stolen 67%  T time 0%  
+G draw 5.19, G drop 1.58, G gain 1.04, T draw 5.38, T drop 4.20, T gain 2.10, back 0.79, bailed 0.58, break 2.88, break paid 4.30, burn 23.98, close 2.70, door cell 3.80, door office 0.26, gazed 0.12, half 22.90, heat 9.72, laid lie 12.28, laid true 6.68, leave 2.72, lie burn 12.40, lie heat 8.59, lock 1.32, look 2.42, met 9.64, moves 129.20, open lie 10.42, open office 0.55, open true 5.80, press paid 0.23, press shown 0.18, runs 17.56, runs office 0.82, slips 1.33, steal cell 4.47, steal office 0.16, swap 2.23, take 4.82, way 1.24, wreck 0.37, 
+blackfiles: ghost 2.17  archivist 1.68  mirror 1.24  curfew 1.11  drill 1.01  broadcast 1.00  answerbox 0.99  hallway 0.93  siren 0.90  lowalarm 0.86  desk 0.81  rook 0.80  theater 0.76  static_ 0.74  coverstory 0.72  theatre 0.72  knife 0.70  saint 0.69  rain 0.66  relocation 0.64  budget 0.63  portrait 0.57  
+graves: oracle 0.62  redstring 0.62  sideways 0.47  safehouse 0.47  benefactor 0.38  cross 0.29  blackout 0.25  sato 0.23  embassy 0.23  borrowedlock 0.22  press 0.21  van 0.20  bell 0.17  sprint 0.14  briefcase 0.14  defector 0.11  noname 0.10  
+bA: archivist 1.70  ghost 1.67  curfew 1.23  mirror 1.15  hallway 1.03  answerbox 0.98  drill 0.96  broadcast 0.94  siren 0.91  desk 0.90  lowalarm 0.88  theater 0.81  rook 0.79  coverstory 0.78  rain 0.76  relocation 0.74  saint 0.72  static_ 0.72  knife 0.70  theatre 0.64  portrait 0.53  
+bB: archivist 1.88  ghost 1.77  mirror 1.21  curfew 0.97  siren 0.92  answerbox 0.90  theater 0.87  hallway 0.87  desk 0.84  lowalarm 0.82  rook 0.81  broadcast 0.74  drill 0.73  static_ 0.73  coverstory 0.73  relocation 0.70  rain 0.70  saint 0.67  theatre 0.66  knife 0.66  budget 0.61  portrait 0.52  
+bC: ghost 2.05  archivist 1.95  mirror 1.34  curfew 1.26  answerbox 1.02  siren 0.96  theater 0.94  hallway 0.92  rook 0.91  lowalarm 0.90  broadcast 0.89  drill 0.89  coverstory 0.81  rain 0.76  relocation 0.75  static_ 0.75  saint 0.71  theatre 0.69  budget 0.67  knife 0.67  portrait 0.56  
+bD: ghost 2.45  archivist 2.16  curfew 1.22  mirror 1.19  answerbox 1.00  siren 0.94  lowalarm 0.92  broadcast 0.91  zero 0.90  hallway 0.88  theater 0.87  drill 0.86  rook 0.86  relocation 0.78  coverstory 0.76  static_ 0.74  saint 0.73  rain 0.71  budget 0.69  knife 0.69  theatre 0.63  portrait 0.56  
+rA: oracle 1.09  blackout 0.71  safehouse 0.64  defector 0.48  god 0.46  redstring 0.46  injury 0.37  noname 0.34  shepherd 0.30  embassy 0.29  bell 0.27  king 0.24  sprint 0.21  press 0.17  borrowedlock 0.14  chapel 0.12  halokey 0.12  motorcade 0.09  
+rB: oracle 1.19  blackout 0.81  safehouse 0.60  redstring 0.45  helix 0.43  injury 0.36  embassy 0.32  noname 0.32  god 0.31  king 0.26  defector 0.25  shepherd 0.24  bell 0.22  press 0.20  sprint 0.18  borrowedlock 0.17  chapel 0.08  motorcade 0.06  
+wN: oracle 0.84  redstring 0.66  photograph 0.59  safehouse 0.51  cross 0.33  benefactor 0.33  motorcade 0.32  embassy 0.31  sato 0.31  sprint 0.26  press 0.24  briefcase 0.24  bell 0.23  van 0.21  fire 0.17  helix 0.13  defector 0.09  coldtrail 0.08  
+sA: oracle 0.92  redstring 0.51  photograph 0.50  sprint 0.43  cross 0.39  briefcase 0.37  press 0.36  coldtrail 0.31  sato 0.29  embassy 0.28  lucid 0.27  sideways 0.26  motorcade 0.25  benefactor 0.24  fire 0.23  borrowedlock 0.22  noname 0.21  van 0.14  defector 0.13  helix 0.09  
+190.5 s, 635.12 ms a match

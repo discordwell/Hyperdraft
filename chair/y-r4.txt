@@ -1,0 +1,20 @@
+depths: hard against regular:beam=1,ends=1. 93 matches in 101 s on 3 cores
+
+  hard beats regular:beam=1,ends=1 83 in 100, give or take 8  (46 deals, each played from both seats)
+
+  hard wins with
+    carrier                          96 in 100, give or take 12  (23)
+    wolfpack                         91 in 100, give or take 13  (23)
+    deep                             87 in 100, give or take 15  (23)
+    silent                           58 in 100, give or take 18  (24)
+
+  who begins wins 54 in 100, give or take 11
+  turns: 15 / 25 / 35 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The Flagship was sunk by Flagship Fenris 12, The Flagship was sunk by Drone 11, The Flagship was sunk by Implosion 11, The Flagship was sunk by Flagship Aurora 6, The Flagship was sunk by Black Sea Doctrine 5, The Flagship was sunk by Flagship Umbra 4, The Flagship was sunk by Ditching Run 4, The Flagship was sunk by Phantom 3
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 6 / 104 / 575    a whole turn 97 / 456 / 1396
+    regular:beam=1,ends=1            a move 1 / 11 / 129    a whole turn 7 / 45 / 255

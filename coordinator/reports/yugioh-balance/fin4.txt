@@ -1,0 +1,8 @@
+# 09:08 ~/lab/ygo/v6 w4
+hard against regular mixed: 74% of 278 (+-5) ; turns 13.3
+  warrior 67% of 58 (+-12); goat 75% of 56 (+-11); monarch 89% of 56 (+-8); burn 89% of 54 (+-8); dragon 49% of 54 (+-13)
+  hard laid 3.04 bluff 0.17 asked 2.58 answered 1.36 could_guess 1.42 guess 1.05 right 0.77 bluff_seen 0.01 attack 4.94 decisions 27.66 ms/dec 202 slowest 2.42s
+     guesses 292 right 73% believed 67% {'attack': '244 right 75% believed 66%', 'summon': '18 right 67% believed 64%', 'neither': '30 right 67% believed 77%'} in battle 9%
+  regular laid 3.37 bluff 0.06 asked 2.43 answered 1.59 could_guess 1.22 guess 0.77 right 0.47 bluff_seen 0.04 attack 3.23 decisions 24.44 ms/dec 2 slowest 0.05s
+     guesses 215 right 61% believed 68% {'attack': '132 right 56% believed 66%', 'summon': '24 right 62% believed 67%', 'neither': '59 right 73% believed 73%'} in battle 23%
+# done 09:15

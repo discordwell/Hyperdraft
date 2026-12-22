@@ -1,0 +1,1 @@
+DUEL hard beats 120,0 77% +- 1 (1577 pairs; as guards 73%, as thieves 81%; ms a move 2.23 and 0.09)

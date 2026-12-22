@@ -1,0 +1,131 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Plains, Plains, Plains, Banisher Priest, Island, Journey to Nowhere, Cloudgoat Ranger
+   B 20 lands 0 |  | hand Mayhem Devil, Village Rites, Blightning, Reassembling Skeleton, Mountain, Swamp, Vampire Nighthawk
+      A Play Plains
+--- 2 B
+   A 20 lands 1 |  | hand Plains, Plains, Banisher Priest, Island, Journey to Nowhere, Cloudgoat Ranger
+   B 20 lands 0 |  | hand Mayhem Devil, Village Rites, Blightning, Reassembling Skeleton, Mountain, Swamp, Vampire Nighthawk, Carrion Feeder
+      B Play Mountain
+--- 3 A
+   A 20 lands 1 |  | hand Plains, Plains, Banisher Priest, Island, Journey to Nowhere, Cloudgoat Ranger, Plains
+   B 20 lands 1 |  | hand Mayhem Devil, Village Rites, Blightning, Reassembling Skeleton, Swamp, Vampire Nighthawk, Carrion Feeder
+      A Play Plains
+      A Cast Journey to Nowhere
+--- 4 B
+   A 20 lands 2 | Journey to Nowhere | hand Plains, Banisher Priest, Island, Cloudgoat Ranger, Plains
+   B 20 lands 1 |  | hand Mayhem Devil, Village Rites, Blightning, Reassembling Skeleton, Swamp, Vampire Nighthawk, Carrion Feeder, Mogg Fanatic
+      B Play Swamp
+      B Cast Mogg Fanatic
+      B Cast Village Rites
+--- 5 A
+   A 20 lands 2 | Journey to Nowhere | hand Plains, Banisher Priest, Island, Cloudgoat Ranger, Plains, Plains
+   B 20 lands 2 |  | hand Mayhem Devil, Blightning, Reassembling Skeleton, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander
+      A Play Island
+      A Cast Banisher Priest
+--- 6 B
+   A 20 lands 3 | Journey to Nowhere, Banisher Priest 2/2 | hand Plains, Cloudgoat Ranger, Plains, Plains
+   B 20 lands 2 |  | hand Mayhem Devil, Blightning, Reassembling Skeleton, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Legion Warboss
+      B Cast Reassembling Skeleton
+--- 7 A
+   A 20 lands 3 | Journey to Nowhere, Banisher Priest 2/2 | hand Plains, Cloudgoat Ranger, Plains, Plains, Ephemerate
+   B 20 lands 2 | Reassembling Skeleton 1/1 | hand Mayhem Devil, Blightning, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Legion Warboss
+      A Play Plains
+      A Attack with Banisher Priest
+      B No blocks
+      A On to the damage
+      A Cast Ephemerate → your Banisher Priest
+--- 8 B
+   A 20 lands 4 | Journey to Nowhere, Banisher Priest 2/2 | hand Cloudgoat Ranger, Plains, Plains
+   B 18 lands 2 |  | hand Mayhem Devil, Blightning, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Legion Warboss, Swamp
+      B Play Swamp
+      B Cast Blightning → them
+      A Discard: Plains
+      A Discard: Plains
+      A Ephemerate: no more
+--- 9 A
+   A 17 lands 4 | Journey to Nowhere, Banisher Priest 2/2 | hand Cloudgoat Ranger, Charming Prince
+   B 18 lands 3 |  | hand Mayhem Devil, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Legion Warboss
+      A Cast Charming Prince
+      A Charming Prince: no more
+      A Charming Prince: Gain 3 life
+      A Attack with Banisher Priest
+--- 10 B
+   A 20 lands 4 | Journey to Nowhere, Banisher Priest 2/2*, Charming Prince 2/2 | hand Cloudgoat Ranger
+   B 16 lands 3 |  | hand Mayhem Devil, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Legion Warboss, Judith, the Scourge Diva
+      B Cast Legion Warboss
+      B Attack with Goblin
+      A Charming Prince blocks Goblin
+--- 11 A
+   A 20 lands 4 | Journey to Nowhere, Banisher Priest 2/2, Charming Prince 2/2 | hand Cloudgoat Ranger, Plains
+   B 16 lands 3 | Legion Warboss 2/2 | hand Mayhem Devil, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Judith, the Scourge Diva
+      A Play Plains
+      A Cast Cloudgoat Ranger
+      A No attack
+--- 12 B
+   A 20 lands 5 | Journey to Nowhere, Banisher Priest 2/2, Charming Prince 2/2, Cloudgoat Ranger 3/3, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Kithkin Soldier 1/1 | hand 
+   B 16 lands 3 | Legion Warboss 2/2 | hand Mayhem Devil, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Judith, the Scourge Diva, Claim the Firstborn
+      B Cast Judith, the Scourge Diva
+      B Attack with Goblin
+      A Banisher Priest blocks Goblin
+--- 13 A
+   A 20 lands 5 | Journey to Nowhere, Charming Prince 2/2, Cloudgoat Ranger 3/3, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Kithkin Soldier 1/1 | hand Island
+   B 16 lands 3 | Legion Warboss 3/2, Judith, the Scourge Diva 2/2, Reassembling Skeleton 2/1 | hand Mayhem Devil, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Claim the Firstborn
+      A Play Island
+      A Cloudgoat Ranger: Tap three Kithkin: +2/+0 and flying
+      A Attack with Cloudgoat Ranger
+--- 14 B
+   A 20 lands 6 | Journey to Nowhere, Charming Prince 2/2, Cloudgoat Ranger 3/3*, Kithkin Soldier 1/1*, Kithkin Soldier 1/1*, Kithkin Soldier 1/1* | hand 
+   B 11 lands 3 | Legion Warboss 3/2, Judith, the Scourge Diva 2/2, Reassembling Skeleton 2/1 | hand Mayhem Devil, Vampire Nighthawk, Carrion Feeder, Shambling Ghast, Siege-Gang Commander, Claim the Firstborn, Mountain
+      B Play Mountain
+      B Cast Claim the Firstborn → their Kithkin Soldier
+      B Cast Shambling Ghast
+      B Attack with Kithkin Soldier, Reassembling Skeleton and Goblin
+      A Charming Prince blocks Kithkin Soldier
+      B Cast Carrion Feeder
+      B Carrion Feeder: Sacrifice a creature: +1/+1 counter
+      B Sacrifice: your Reassembling Skeleton
+      B Judith, the Scourge Diva → their Kithkin Soldier
+      B Carrion Feeder: Sacrifice a creature: +1/+1 counter
+      B Sacrifice: your Shambling Ghast
+      B Judith, the Scourge Diva → them
+      B Shambling Ghast: no more
+      B Reassembling Skeleton in your graveyard: Return it to the battlefield tapped
+      B Carrion Feeder: Sacrifice a creature: +1/+1 counter
+      B Sacrifice: your Reassembling Skeleton
+      B Judith, the Scourge Diva → their Kithkin Soldier
+--- 15 A
+   A 15 lands 6 | Journey to Nowhere, Cloudgoat Ranger 3/3 | hand Reflector Mage
+   B 11 lands 4 | Legion Warboss 3/2, Judith, the Scourge Diva 2/2, Goblin 2/1*, Carrion Feeder 5/4 | hand Mayhem Devil, Vampire Nighthawk, Siege-Gang Commander
+      A Cast Reflector Mage
+      B Let Reflector Mage happen
+      A Reflector Mage → their Judith, the Scourge Diva
+      B Let Reflector Mage's ability happen
+      A Attack with Cloudgoat Ranger
+      B No blocks
+      B Carrion Feeder: Sacrifice a creature: +1/+1 counter
+      B Sacrifice: your Goblin
+      B On to the damage
+--- 16 B
+   A 15 lands 6 | Journey to Nowhere, Cloudgoat Ranger 3/3*, Reflector Mage 2/3 | hand 
+   B 8 lands 4 | Legion Warboss 2/2, Carrion Feeder 5/5 | hand Mayhem Devil, Vampire Nighthawk, Siege-Gang Commander, Judith, the Scourge Diva, Lightning Bolt
+      B Cast Lightning Bolt → their Reflector Mage
+      B Cast Vampire Nighthawk
+      B Attack with Legion Warboss, Carrion Feeder and Goblin
+      B On to the damage
+      B Carrion Feeder: Sacrifice a creature: +1/+1 counter
+      B Sacrifice: your Legion Warboss
+--- 17 A
+   A 6 lands 6 | Journey to Nowhere, Cloudgoat Ranger 3/3 | hand Island
+   B 8 lands 4 | Carrion Feeder 6/6*, Vampire Nighthawk 2/3, Goblin 2/2* | hand Mayhem Devil, Siege-Gang Commander, Judith, the Scourge Diva
+      A Play Island
+      A No attack
+--- 18 B
+   A 6 lands 7 | Journey to Nowhere, Cloudgoat Ranger 3/3 | hand 
+   B 8 lands 4 | Carrion Feeder 6/6, Vampire Nighthawk 2/3, Goblin 2/2 | hand Mayhem Devil, Siege-Gang Commander, Judith, the Scourge Diva, Ravenous Chupacabra
+      B Cast Judith, the Scourge Diva
+      B Attack with Carrion Feeder, Vampire Nighthawk and Goblin
+      A Cloudgoat Ranger blocks Goblin
+      B On to the damage
+won B life [-4, 11]

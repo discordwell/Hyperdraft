@@ -1,0 +1,1 @@
+S="ssh -F $HOME/.ssh/$WORKERS"; mkdir -p /tmp/finlook/out; for i in 1 2 3 4; do rsync -a -e "$S" --exclude 'meta.txt' --exclude '*.log' worker$i:/tmp/finlook/out/ /tmp/finlook/out/ ; rsync -a -e "$S" worker$i:/tmp/finlook/out/meta.txt /tmp/finlook/out/meta$i.txt; done

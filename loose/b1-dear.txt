@@ -1,0 +1,1 @@
+{"mode": "dear", "seed": 1, "games": 2, "chooser": 1, "first": 2, "turns": 24.0, "turns_ended_without_a_burn_it_could_make": [3, 23]}

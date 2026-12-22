@@ -1,0 +1,3 @@
+#!/bin/bash
+# vary.sh COPY W DECK SECS TRIES VARIANTS...
+R=$LEAD/reports/yugioh-balance; cd ~/lab/ygo/$1; w=$2; shift 2; $LEAD/bin/far -w $w -s $R env OPP="$OPP" python $R/vary.py "$@"

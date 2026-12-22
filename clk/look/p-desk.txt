@@ -1,0 +1,35 @@
+pressed c74 [{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875},{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875}] [["back under","Put Tungsten Carapace back under the deck"]] ["Put Tungsten Carapace back under the deck"] clk-cut  < clk-lies < clk-item < t-thing t-hand-card
+pressed c72 [{"x":445.20782470703125,"y":846,"l":340.38751220703125,"w":209.640625,"h":156.25,"t":767.875},{"x":445.20782470703125,"y":846,"l":340.38751220703125,"w":209.640625,"h":156.25,"t":767.875}] [["back under","Put Sacrificial Plating back under the deck"]] ["Put Sacrificial Plating back under the deck"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c41 [{"x":542.8578186035156,"y":810.0625,"l":417.07342529296875,"w":251.56878662109375,"h":187.5,"t":716.3125},{"x":542.8578033447266,"y":842.411865234375,"l":435.9443664550781,"w":213.82687377929688,"h":159.3701171875,"t":762.726806640625}] [["back under","Put Carbon-Steel Drudge back under the deck"]] ["Put Carbon-Steel Drudge back under the deck"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c46 [{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875},{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Smelter Frame for 3"]] ["Build Smelter Frame for 3"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c46 [{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875},{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875}] [["send","Send Smelter Frame to attack"]] ["Send Smelter Frame to attack"] clk-cut clk-body < clk-half < clk < t-board
+pressed c46 [{"x":984.8359375,"y":559.3203125,"l":818.34375,"w":332.984375,"h":266.703125,"t":425.96875},{"x":984.8359375,"y":559.3203125,"l":818.34375,"w":332.984375,"h":266.703125,"t":425.96875}] [["back","Call Smelter Frame back"]] ["Call Smelter Frame back"] clk-cut clk-body < clk-half < clk < t-board
+pressed c46 [{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875},{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875}] [["send","Send Smelter Frame to attack"]] ["Send Smelter Frame to attack"] clk-cut clk-body < clk-half < clk < t-board
+pressed c43 [{"x":1128.7578125,"y":846,"l":1023.9375,"w":209.640625,"h":156.25,"t":767.875},{"x":1128.7578125,"y":846,"l":1023.9375,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Salvager-7 for 2"]] ["Build Salvager-7 for 2"] t-hand clk-hand < clk-bench < clk-bench-top < clk-cut clk-body
+pressed c46 [{"x":984.8359375,"y":559.3203125,"l":818.34375,"w":332.984375,"h":266.703125,"t":425.96875},{"x":984.8359375,"y":559.3203125,"l":818.34375,"w":332.984375,"h":266.703125,"t":425.96875}] [["back","Call Smelter Frame back"]] ["Call Smelter Frame back"] clk-cut clk-body < clk-half < clk < t-board
+pressed c46 [{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875},{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875}] [["send","Send Smelter Frame to attack"]] ["Weld Apex Coilgun on Smelter Frame for 5","Weld Forge-Cannon on Smelter Frame for 4","Weld Tungsten Carapace on Smelter Frame for 4","Weld Modular Railgun on Smelter Frame for 2","Send Smelter Frame to attack"] clk-half < clk < t-board < t-play
+pressed c46 [{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875},{"x":1200.2265625,"y":568.625,"l":1010.765625,"w":378.921875,"h":303.5,"t":416.875}] [["send","Send Smelter Frame to attack"]] ["Weld Modular Railgun on Smelter Frame for 2","Send Smelter Frame to attack"] clk-cut clk-body < clk-half < clk < t-board
+{
+ "game": "clankers",
+ "size": "desk",
+ "moves": 35,
+ "over": {
+  "won": false,
+  "cause": "Vault Chassis",
+  "turns": 13,
+  "broke": false
+ },
+ "pressed": 38,
+ "previews": 22,
+ "preview_ms": {
+  "median": 82,
+  "worst": 127
+ },
+ "wrong": {
+  "a press alone played c74": 1,
+  "a press alone played c72": 1,
+  "a press alone played c41": 1,
+  "a press alone played Smelter Frame": 7,
+  "a press alone played Salvager-7": 1
+ }
+}

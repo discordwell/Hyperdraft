@@ -1,0 +1,6 @@
+✓ built in 29.24s
+look-phone-forge-mirth-5-0 turn you over false {"back under":6,"keep":1}
+no weld
+no send
+look-phone-forge-mirth-5-6 turn you over false {"weld":1,"send":1,"end":1}
+look-phone-bulwark-ethos-8-16 turn you over false {"build":3,"run":1,"yard":3,"act":3,"send":2,"end":1,"send_all":1}

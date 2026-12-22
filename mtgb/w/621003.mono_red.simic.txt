@@ -1,0 +1,85 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Hired Claw, Mountain, Mountain, Mountain, Mountain, Lightning Strike
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => Quantum Riddler  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Hired Claw, Mountain, Mountain, Mountain, Mountain, Lightning Strike
+   B: 20 life, 0 lands (0 up), [] [] hand: Ouroboroid, Multiversal Passage, Breeding Pool, Spider Manifestation, Spider Manifestation, Botanical Sanctum
+  A MAIN      main     => Play Mountain  (0.01s)
+  A MAIN      main     => Cast Hired Claw  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Hired Claw 1/2] [] hand: Sear, Mountain, Mountain, Mountain, Lightning Strike
+   B: 20 life, 0 lands (0 up), [] [] hand: Ouroboroid, Multiversal Passage, Breeding Pool, Spider Manifestation, Spider Manifestation, Botanical Sanctum, Gene Pollinator
+  B MAIN      main     => Play Breeding Pool  (0.02s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.01s)
+  B MAIN      main     => Cast Gene Pollinator  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Hired Claw 1/2] [] hand: Sear, Mountain, Mountain, Mountain, Lightning Strike, Shock
+   B: 18 life, 1 lands (0 up), [Gene Pollinator 1/2] [] hand: Ouroboroid, Multiversal Passage, Spider Manifestation, Spider Manifestation, Botanical Sanctum
+  A MAIN      main     => Play Mountain  (0.04s)
+  A MAIN      main     => Cast Shock → Gene Pollinator  (0.00s)
+  A DECLARE_A attack   => Hired Claw → P2  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [Hired Claw 1/2t] [] hand: Sear, Mountain, Mountain, Lightning Strike
+   B: 16 life, 1 lands (1 up), [] [] hand: Ouroboroid, Multiversal Passage, Spider Manifestation, Spider Manifestation, Botanical Sanctum, Gene Pollinator
+  B MAIN      main     => Play Botanical Sanctum  (0.02s)
+  B MAIN      main     => Cast Spider Manifestation  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Hired Claw 1/2] [] hand: Sear, Mountain, Mountain, Lightning Strike
+   B: 16 life, 2 lands (0 up), [Spider Manifestation 2/2] [] hand: Ouroboroid, Multiversal Passage, Spider Manifestation, Gene Pollinator
+  A MAIN      main     => Play Mountain  (0.03s)
+  A MAIN      main     => Cast Lightning Strike → Spider Manifestation  (0.00s)
+  A DECLARE_A attack   => Hired Claw → P2  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (1 up), [Hired Claw 1/2t] [] hand: Sear, Mountain, Mountain
+   B: 14 life, 2 lands (2 up), [] [] hand: Ouroboroid, Multiversal Passage, Spider Manifestation, Gene Pollinator, Breeding Pool
+  B MAIN      main     => Play Multiversal Passage  (0.02s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.05s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.03s)
+  B MAIN      main     => Cast Spider Manifestation  (0.02s)
+  B MAIN      main     => Cast Gene Pollinator  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Hired Claw 1/2] [] hand: Sear, Mountain, Mountain
+   B: 12 life, 3 lands (0 up), [Spider Manifestation 2/2; Gene Pollinator 1/2] [] hand: Ouroboroid, Breeding Pool
+  A MAIN      main     => Play Mountain  (0.02s)
+  A MAIN      main     => Cast Sear → Spider Manifestation  (0.00s)
+  A DECLARE_A attack   => Hired Claw → P2  (0.00s)
+  B DECLARE_B block    => Gene Pollinator blocks Hired Claw  (0.00s)
+  A DECLARE_B respond  => Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [Hired Claw 2/3t] [] hand: Mountain, Mountain
+   B: 11 life, 3 lands (3 up), [] [] hand: Ouroboroid, Breeding Pool, Formidable Speaker
+  B MAIN      main     => Play Breeding Pool  (0.01s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  B MAIN      main     => Cast Ouroboroid  (0.01s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [Hired Claw 2/3] [] hand: Mountain, Mountain, Mountain
+   B: 9 life, 4 lands (0 up), [Ouroboroid 2/4] [] hand: Formidable Speaker
+  A MAIN      main     => Play Mountain  (0.01s)
+  A DECLARE_A attack   => Hired Claw → P2  (0.00s)
+  B DECLARE_B block    => Ouroboroid blocks Hired Claw  (0.00s)
+  A DECLARE_B respond  => Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.  (0.01s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (3 up), [Hired Claw 3/4t] [] hand: Mountain, Mountain
+   B: 8 life, 4 lands (4 up), [Ouroboroid 2/4] [] hand: Formidable Speaker, Badgermole Cub
+  B MAIN      main     => Cast Badgermole Cub  (0.02s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Botanical Sanctum  (0.02s)
+  B MAIN      main     => Cast Formidable Speaker  (0.00s)
+  B DECLARE_A attack   => Ouroboroid → P1  (0.00s)
+--- turn 11 (A)
+   A: 16 life, 5 lands (5 up), [Hired Claw 3/4] [] hand: Mountain, Mountain, Mountain
+   B: 8 life, 3 lands (0 up), [Botanical Sanctum 3/3t; Ouroboroid 4/6t; Badgermole Cub 4/4; Formidable Speaker 4/6] [] hand: 
+  A MAIN      main     => Play Mountain  (0.01s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 12 (B)
+   A: 16 life, 6 lands (6 up), [Hired Claw 3/4] [] hand: Mountain, Mountain
+   B: 8 life, 3 lands (3 up), [Botanical Sanctum 3/3; Ouroboroid 4/6; Badgermole Cub 4/4; Formidable Speaker 4/6] [] hand: 
+  B MAIN      main     => Pass  (0.03s)
+  B DECLARE_A attack   => Botanical Sanctum → P1, Ouroboroid → P1, Badgermole Cub → P1, Formidable Speaker → P1  (0.00s)
+  A DECLARE_B block    => Hired Claw blocks Formidable Speaker  (0.00s)
+END 621003 mono_red_netdeck simic_ouroboroid hard regular winner B life turn 12 decisions 54
+A turn cpu median 0.02 max 0.04; one decision median 0.001 max 0.04
+B turn cpu median 0.02 max 0.04; one decision median 0.002 max 0.05

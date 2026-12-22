@@ -1,0 +1,16 @@
+{
+ "game": "yugioh",
+ "size": "desk",
+ "moves": 16,
+ "over": null,
+ "previews": 16,
+ "preview_ms": {
+  "median": 84,
+  "worst": 106
+ },
+ "wrong": {
+  "could not be made on the board: play (Play The Warrior Returning Alive on Command Knight)": 1,
+  "could not be made on the board: answer (Answer with Call of the Haunted on Mystic Swordsman LV2)": 1
+ }
+}
+HEARD [["play","foe",1170,""],["end","foe",3161,""],["draw","foe",3866,""],["play","you",6705,""],["play","you",9548,""],["fall","foe",15622,""],["play","you",18593,""],["play","you",20803,""],["fall","you",23244,""],["end","you",24877,""],["draw","you",25172,""],["play","foe",25307,""],["hit","foe",27790,""],["hit","foe",28090,""],["end","foe",28747,""],["draw","foe",29430,""],["play","you",2567,""],["end","you",3737,""],["draw","you",4054,""],["fall","foe",5810,""],["play","foe",6397,""],["hit","foe",8892,""],["hit","foe",9191,""],["hit","foe",10436,""],["hit","foe",10741,""],["end","foe",11351,""],["draw","foe",12047,""],["play","you",14328,""],["hit","you",17445,""],["hit","you",17773,""],["fall","you",18121,""],["play","you",20416,""],["end","you",21723,""],["draw","you",22076,""],["play","foe",22217,""],["play","you",3034,""]]

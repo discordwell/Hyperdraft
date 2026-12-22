@@ -1,0 +1,6 @@
+now                          44.7   burn 17 (1080) dragon 66 (1078) monarch 44 (1082) warrior 51 (1080)
+tsuku for bug                43.9   burn 17 (1226) dragon 67 (1226) monarch 40 (1228) warrior 53 (1224)
+tsuku for lady               41.7   burn 15 (1158) dragon 63 (1156) monarch 38 (1160) warrior 51 (1156)
+tsuku for dust               44.1   burn 14 (1178) dragon 66 (1178) monarch 43 (1178) warrior 53 (1176)
+tsuku for reaper             44.5   burn 18 (1064) dragon 66 (1066) monarch 42 (1064) warrior 52 (1064)
+tsuku for bottomless         43.4   burn 17 (1062) dragon 64 (1060) monarch 40 (1060) warrior 53 (1060)

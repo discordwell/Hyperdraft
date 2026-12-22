@@ -1,0 +1,123 @@
+
+=== p1 (regular builder) to move, decision 0
+  -> Mine the hills yourself: 2 stone   (8 ms, of 32)
+  -> Play Snow Golem in the forest   (0 ms, of 35)
+  -> Play Crafting Table on the middle hills square of your base   (0 ms, of 27)
+  -> Craft a Wall on the front forest square of your base for 1 stone   (0 ms, of 15)
+  -> End turn   (0 ms, of 9)
+
+=== p2 (regular raider) to move, decision 5
+  -> Mine the cave yourself: 1 iron, 1 redstone   (9 ms, of 29)
+  -> Play TNT Blast on their Bed (Bed 4 → 0)   (0 ms, of 26)
+  -> Play Hollowed Villager in the forest   (0 ms, of 22)
+  -> End turn   (0 ms, of 20)
+
+=== p1 (regular builder) to move, decision 9
+  -> Snow Golem strikes their Hollowed Villager (Hollowed Villager 2 → 0, your Snow Golem 5 → 4)   (5 ms, of 17)
+  -> Mine the hills yourself: 2 stone, 1 iron   (0 ms, of 16)
+  -> Craft a Wall on the front hills square of your base for 1 stone   (0 ms, of 16)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (0 ms, of 15)
+  -> End turn   (0 ms, of 10)
+
+=== p2 (regular raider) to move, decision 14
+  -> Mine the cave yourself: 1 iron, 2 redstone   (5 ms, of 27)
+  -> Craft an Iron Sword for 1 wood, 2 iron: your strike deals 3   (0 ms, of 20)
+  -> End turn   (0 ms, of 10)
+
+=== p1 (regular builder) to move, decision 17
+  -> Mine the cave yourself: 1 iron, 1 redstone   (8 ms, of 18)
+  -> Play Beacon on the back forest square of your base   (0 ms, of 20)
+  -> Snow Golem strikes their base down the forest (their health 20 → 17)   (0 ms, of 11)
+  -> End turn   (0 ms, of 10)
+
+=== p2 (regular raider) to move, decision 21
+  -> Mine the hills yourself: 2 stone   (5 ms, of 18)
+  -> Play Creeper on the middle cave square of their base   (0 ms, of 26)
+  -> End turn   (0 ms, of 11)
+
+=== p1 (regular builder) to move, decision 24
+  -> You strike their Creeper (Creeper 1 → 0, your health 20 → 14)   (5 ms, of 19)
+  -> Snow Golem strikes their base down the forest (their health 17 → 14)   (0 ms, of 12)
+  -> End turn   (0 ms, of 11)
+
+=== p2 (regular raider) to move, decision 27
+  -> Mine the cave yourself: 1 iron, 1 redstone, 1 diamond   (5 ms, of 17)
+  -> Play Enderman on the middle cave square of their base   (0 ms, of 15)
+  -> Enderman: choose their front forest Wall   (0 ms, of 3)
+  -> End turn   (0 ms, of 11)
+
+=== p1 (regular builder) to move, decision 31
+  -> Mine the forest yourself: 2 wood   (8 ms, of 20)
+  -> Play Panda Forager in the forest   (0 ms, of 21)
+  -> Snow Golem strikes their base down the forest (their health 14 → 11)   (0 ms, of 13)
+  -> End turn   (0 ms, of 12)
+
+=== p2 (regular raider) to move, decision 35
+  -> Mine the hills yourself: 2 stone, 1 iron   (6 ms, of 19)
+  -> Craft a Wall on the front forest square of your base for 2 stone   (3 ms, of 28)
+  -> Enderman strikes the other player (their health 14 → 10)   (0 ms, of 14)
+  -> Play Blaze in the cave   (0 ms, of 12)
+  -> End turn   (3 ms, of 12)
+
+=== p1 (regular builder) to move, decision 40
+  -> Mine the hills yourself: 2 stone, 2 iron   (17 ms, of 23)
+  -> Play Iron Golem in the forest   (0 ms, of 21)
+  -> Snow Golem strikes their base down the forest (Wall 4 → 1)   (0 ms, of 19)
+  -> Panda Forager mines the forest: 4 wood   (0 ms, of 18)
+  -> Play Chest on the middle forest square of your base   (3 ms, of 25)
+  -> Craft a Wall on the front forest square of your base for 1 stone   (0 ms, of 19)
+  -> End turn   (0 ms, of 16)
+
+=== p2 (regular raider) to move, decision 47
+  -> Mine the hills yourself: 2 stone, 2 iron   (7 ms, of 21)
+  -> Play Monster Spawner on the back forest square of your base   (1 ms, of 28)
+  -> Enderman strikes the other player (their health 10 → 6)   (0 ms, of 15)
+  -> Blaze strikes their Iron Golem (Iron Golem 7 → 4)   (0 ms, of 13)
+  -> End turn   (0 ms, of 12)
+
+=== p1 (regular builder) to move, decision 52
+  -> Iron Golem strikes their base down the forest (Wall 1 → 0, Monster Spawner 3 → 0, their health 11 → 9)   (32 ms, of 30)
+  -> Mine the hills yourself: 2 stone, 2 iron   (0 ms, of 29)
+  -> Play Wolf Pack in the forest   (0 ms, of 26)
+  -> Wolf Pack strikes their base down the forest (their health 9 → 3)   (0 ms, of 19)
+  -> Snow Golem strikes their base down the forest (they wake in the Bed at 20)   (0 ms, of 18)
+  -> Panda Forager mines the forest: 4 wood   (0 ms, of 17)
+  -> Craft a Wall on the back cave square of your base for 1 stone   (0 ms, of 21)
+  -> Craft a Wall on the back hills square of your base for 1 stone   (0 ms, of 17)
+  -> Craft a Torch in the hills for 1 wood   (0 ms, of 16)
+  -> Play Village Reinforcements in the hills   (9 ms, of 15)
+  -> End turn   (0 ms, of 16)
+
+=== p2 (regular raider) to move, decision 63
+  -> Enderman strikes the other player (their health 6 → 2)   (11 ms, of 27)
+  -> Mine the cave yourself: 1 iron, 1 redstone, 1 diamond   (0 ms, of 24)
+  -> Play Ravager in the forest   (0 ms, of 15)
+  -> Blaze steps from the cave to the hills   (0 ms, of 14)
+  -> End turn   (0 ms, of 13)
+
+=== p1 (regular builder) to move, decision 68
+  -> Panda Forager mines the forest: 4 wood   (43 ms, of 32)
+  -> Mine the hills yourself: 2 stone, 2 iron   (1 ms, of 29)
+  -> Play Village Reinforcements in the hills   (1 ms, of 25)
+  -> Hills Village Guard 1 strikes their Blaze (Blaze 3 → 0, your hills Village Guard 1 3 → 0)   (0 ms, of 21)
+  -> Hills Village Guard 1 strikes their base down the hills (their health 20 → 17)   (0 ms, of 25)
+  -> Play Alex's Scout in the cave   (0 ms, of 23)
+  -> Alex's Scout strikes their Enderman (Enderman 3 → 0, your Alex's Scout 1 → 0)   (0 ms, of 26)
+  -> Craft a Wall on the middle cave square of your base for 1 stone   (0 ms, of 21)
+  -> Wolf Pack strikes their Ravager (Ravager 4 → 0, their health 17 → 15, your Wolf Pack 3 → 0)   (0 ms, of 19)
+  -> Iron Golem strikes their base down the forest (their health 15 → 9)   (0 ms, of 17)
+  -> Snow Golem strikes their base down the forest (their health 9 → 6)   (0 ms, of 16)
+  -> End turn   (0 ms, of 15)
+
+=== p2 (regular raider) to move, decision 80
+  -> Mine the hills yourself: 2 stone, 2 iron   (2 ms, of 21)
+  -> Play Creeper in the forest   (0 ms, of 27)
+  -> End turn   (0 ms, of 11)
+
+=== p1 (regular builder) to move, decision 83
+  -> Hills Village Guard 1 strikes their base down the hills (their health 6 → 3)   (6 ms, of 41)
+  -> Iron Golem strikes their Creeper (Creeper 1 → 0, their health 3 → 0, your Iron Golem 4 → 0, you win)   (1 ms, of 37)
+
+END Outcome(winner='p1', cause='no health left and no Bed to wake in', turns=17) 85
+p1 8 plans, median 0.01 p95 0.03 max 0.04 s
+p2 5 plans, median 0.01 p95 0.01 max 0.01 s

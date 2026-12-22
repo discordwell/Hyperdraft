@@ -1,0 +1,23 @@
+20 turns; median 15.9 s; 9 in 10 under 31.5 worst 36.4
+  2.2 s a turn  0.75 a turn   2.9 s each  'play X' e.g. Play Arven
+  1.8 s a turn  0.90 a turn   2.0 s each  'pick 1 damage counter on their X ex (X ' e.g. 1 damage counter on their Miraidon ex (Bench 2)
+  1.4 s a turn  0.75 a turn   1.8 s each  'pick 1 damage counter on their X (X 1)' e.g. 1 damage counter on their Ralts (Bench 1)
+  1.2 s a turn  0.55 a turn   2.2 s each  'pick 1 damage counter on their X (X 3)' e.g. 1 damage counter on their Ralts (Bench 3)
+  1.0 s a turn  0.55 a turn   1.8 s each  'pick X: takes a card' e.g. Recon Directive: takes a card
+  1.0 s a turn  0.55 a turn   1.7 s each  'pick X' e.g. Take Rescue Board
+  0.9 s a turn  0.45 a turn   2.1 s each  'pick 1 damage counter on their X (X 2)' e.g. 1 damage counter on their Drifloon (Bench 2)
+  0.6 s a turn  0.30 a turn   2.0 s each  'pick 1 damage counter on their X (X 5)' e.g. 1 damage counter on their Pidgey (Bench 5)
+  0.5 s a turn  0.30 a turn   1.6 s each  'ability X, X (X 1)' e.g. Use Recon Directive, Drakloak (Bench 1)
+  0.5 s a turn  0.35 a turn   1.3 s each  'pick X on the X' e.g. Put Dreepy on the Bench
+  0.4 s a turn  0.15 a turn   2.9 s each  'energy X to X (X 1)' e.g. Attach Psychic Energy to Drakloak (Bench 1)
+  0.4 s a turn  0.30 a turn   1.3 s each  'stadium X' e.g. Use Artazon
+  0.3 s a turn  0.10 a turn   3.1 s each  'bench X on your X' e.g. Put Dreepy on your Bench
+  0.3 s a turn  0.15 a turn   1.9 s each  'ability X, X (X 2)' e.g. Use Recon Directive, Drakloak (Bench 2)
+  0.3 s a turn  0.10 a turn   2.7 s each  'evolve X (X 1) into X' e.g. Evolve Dreepy (Bench 1) into Drakloak
+  0.3 s a turn  0.15 a turn   1.8 s each  'energy X to X (X 2)' e.g. Attach Psychic Energy to Dreepy (Bench 2)
+  0.2 s a turn  0.15 a turn   1.5 s each  'pick X a X face down' e.g. Puts a Pokémon face down
+  0.2 s a turn  0.10 a turn   2.1 s each  'pick bare X first' e.g. Go first
+  0.2 s a turn  0.10 a turn   2.0 s each  'energy X to X ex (X)' e.g. Attach Fire Energy to Bloodmoon Ursaluna ex (Active)
+  0.2 s a turn  0.10 a turn   2.0 s each  'energy X to X (X)' e.g. Attach Fire Energy to Drakloak (Active)
+  0.2 s a turn  0.10 a turn   1.8 s each  'attack X: 200 damage to X (90 → 0)' e.g. Phantom Dive: 200 damage to Flutter Mane (90 → 0)
+  0.2 s a turn  0.05 a turn   3.5 s each  'pick 1 damage counter on their X (X 4)' e.g. 1 damage counter on their Ralts (Bench 4)

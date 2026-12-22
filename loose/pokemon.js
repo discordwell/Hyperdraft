@@ -1,0 +1,18 @@
+
+    const board=document.getElementById('board'), mode4=document.getElementById('mode4'), oppMove=document.getElementById('oppMove'), oppTarget=document.getElementById('oppTarget'), codex=document.getElementById('codex');
+    const ghost=document.getElementById('dragGhost'); let activeMode=1, drag=null;
+    function setMode(n){activeMode=n; history.replaceState(null,'',`?m=${n}`); mode4.classList.toggle('show',n===4); oppMove.classList.toggle('show',n===3); oppTarget.classList.toggle('is-target',n===2); document.querySelectorAll('.hand-card').forEach(c=>c.classList.toggle('selected',n===2&&c.dataset.drag==='boss'));}
+    const initial=Number(new URLSearchParams(location.search).get('m')); setMode(initial>=1&&initial<=4?initial:1);
+    document.addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key))setMode(Number(e.key));});
+    document.querySelectorAll('.hand-card').forEach(card=>{card.addEventListener('pointerdown',e=>{drag={card,startX:e.clientX,startY:e.clientY};card.setPointerCapture?.(e.pointerId);ghost.style.display='block';ghost.style.left=(e.clientX-42)+'px';ghost.style.top=(e.clientY-56)+'px';setMode(2);e.preventDefault();});});
+    document.addEventListener('pointermove',e=>{if(!drag)return;ghost.style.left=(e.clientX-42)+'px';ghost.style.top=(e.clientY-56)+'px';const r=oppTarget.getBoundingClientRect();const hit=e.clientX>r.left-18&&e.clientX<r.right+18&&e.clientY>r.top-18&&e.clientY<r.bottom+18;oppTarget.classList.toggle('hit',hit);});
+    document.addEventListener('pointerup',e=>{if(!drag)return;const r=oppTarget.getBoundingClientRect();const hit=e.clientX>r.left-18&&e.clientX<r.right+18&&e.clientY>r.top-18&&e.clientY<r.bottom+18;ghost.style.display='none';oppTarget.classList.remove('hit');if(hit){oppTarget.title='Boss’s Orders · Chien-Pao ex to Bench · Iron Bundle to Active';document.querySelector('.preview-label').textContent='queued effect';document.querySelector('.preview .numbers').innerHTML='<b>IRON BUNDLE</b> → ACTIVE';}drag=null;});
+    document.getElementById('helpBtn').addEventListener('click',()=>codex.classList.toggle('open')); document.getElementById('menuBtn').addEventListener('click',()=>codex.classList.toggle('open'));
+    document.getElementById('undo').addEventListener('click',()=>{setMode(1);document.querySelector('.preview-label').textContent='next attack';document.querySelector('.preview .numbers').innerHTML='180 <b>→</b> 130';});
+    document.getElementById('endTurn').addEventListener('click',()=>setMode(3));
+    const deckArt={Charizard:'mountain_smoldering_crag.png', 'Chien-Pao':'tideshepherd_koi_spirit.png', Miraidon:'otawara_imperial_stronghold.png', Gardevoir:'inkblot.png', Dragapult:'soratami_mirror_mage.png', Festival:'boseijus_reach.png'};
+    const deckType={Charizard:'FIRE · PRIZE RAMP','Chien-Pao':'WATER · ENERGY FLOOD',Miraidon:'LIGHTNING · SPRINT',Gardevoir:'PSYCHIC · DISCARD',Dragapult:'FIRE / PSYCHIC · SPLIT',Festival:'GRASS · DOUBLE HIT'};
+    const faces={Charizard:'CHARIZARD','Chien-Pao':'CHIEN-PAO',Miraidon:'MIRAIDON',Gardevoir:'GARDEVOIR',Dragapult:'DRAGAPULT',Festival:'DIPPLIN'};
+    document.querySelectorAll('.deck-tile').forEach(tile=>tile.addEventListener('click',()=>{document.querySelectorAll('.deck-tile').forEach(t=>t.classList.remove('active'));tile.classList.add('active');const d=tile.dataset.deck;document.getElementById('deckName').textContent=d;document.getElementById('deckType').textContent=deckType[d];document.getElementById('deckFace').textContent=faces[d];document.getElementById('deckArt').src=`pics/assets/card_art/beyond/kamigawa/${deckArt[d]}`;}));
+    document.getElementById('chooseDeck').addEventListener('click',()=>setMode(1));
+  

@@ -1,0 +1,13 @@
+{
+ "game": "finance",
+ "size": "desk",
+ "moves": 16,
+ "over": null,
+ "previews": 1,
+ "preview_ms": {
+  "median": 130,
+  "worst": 130
+ },
+ "wrong": {}
+}
+HEARD [["play","foe",656,""]]

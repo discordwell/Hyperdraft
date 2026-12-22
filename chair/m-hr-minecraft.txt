@@ -1,0 +1,23 @@
+minecraft: hard against regular. 11 matches in 64 s on 2 cores
+
+  hard beats regular 50 in 100, give or take 22  (5 deals, each played from both seats)
+
+  hard wins with
+    compleated                       100 in 100, give or take 38  (2)
+    raider                           50 in 100, give or take 40  (2)
+    horrors                          50 in 100, give or take 40  (2)
+    miner                            50 in 100, give or take 40  (2)
+    builder                          0 in 100, give or take 33  (3)
+
+  who begins wins 22 in 100, give or take 25
+  turns: 20 / 30 / 33 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: no health left and no Bed to wake in 10, 8 oil: compleated 1
+
+  cards never played
+    raider (4 matches): Blood Moon, Phantom, Wither
+    compleated (4 matches): Mycosynth Garden, Sangromancer
+    horrors (4 matches): Sculk Catalyst
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 97 / 309    a whole turn 75 / 221 / 407
+    regular                          a move 0 / 13 / 40    a whole turn 7 / 34 / 49

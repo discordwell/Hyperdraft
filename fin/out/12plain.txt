@@ -1,0 +1,9 @@
+SNAP=v7 python arena.py quick quick:plain games=200 procs=1
+Tue Dec 22 04:00:48 AM UTC 2026
+{} {'games': 200, 'procs': 1}
+quick beats quick:plain: 0.505 of 400; first 0.62; turns median 14 p10 9 p90 21
+  a turn: borrowed 1.16 repaid 0.29, Debt at end 1.89, in debt 49%, most 41; cash wasted 0.75; hand 4.0; swings 0.57; ruined 0.04
+  capital lost to: {'attack': '50%', 'rate': '26%', 'due': '15%', 'hyena': '3%', 'grizzly': '2%', 'default': '2%', 'weasel': '1%', 'dump': '1%', 'shark': '0%', 'dry': '0%'} springs/game 1.36
+  decks: {'Vulture Fund': '0.57 (136)', 'The Deep End': '0.56 (128)', 'Bear Raid': '0.56 (136)', 'Old Money': '0.49 (136)', 'Bull Run': '0.45 (136)', 'Quick Money': '0.38 (128)'}
+  564s
+Tue Dec 22 04:10:12 AM UTC 2026

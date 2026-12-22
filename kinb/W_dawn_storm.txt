@@ -1,0 +1,115 @@
+   A Begin with Gryphon Rider in front
+   B Begin with Sizzle in front
+-- turn 1 (A dawn)
+    A candles 6 hand 5 deck 34 | Gryphon Rider 4/4 [] | 
+    B candles 6 hand 4 deck 35 | Sizzle 3/3 [] | 
+    hand: The Archive, Changing of the Guard, Emberchick, Mending, Temper
+   A Lay Emberchick
+   A Emberchick comes forward, Gryphon Rider steps back
+   A Play Changing of the Guard on Gryphon Rider
+   A End the turn
+-- turn 2 (B storm)
+    A candles 6 hand 3 deck 34 | Gryphon Rider 4/4 [] | Emberchick 3/3 []
+    B candles 6 hand 6 deck 33 | Sizzle 1/3 [] | 
+    hand: Floating Workshop, Bellows, Bellows, Bookdrop, Prism, Undertow
+   B Feed Bellows to Sizzle (ember)
+   B Lay Bookdrop
+   B Play Floating Workshop
+   B Feed Bellows to Sizzle (ember)
+   B Sizzle grows into Skyfork
+   B Play Undertow on their Emberchick
+   B Skyfork: Forked Lightning, 4 damage (3 → 0, falls) to Emberchick, and at their Gryphon Rider
+          A candles 6 -> 4
+-- turn 3 (A dawn)
+    A candles 4 hand 8 deck 30 | -- |  | ghosts Gryphon Rider
+    B candles 6 hand 1 deck 33 | Skyfork 5/7 [E E] | Bookdrop 4/4 []
+    hand: The Archive, Mending, Temper, Emberchick, Changing of the Guard, Hold Fast, Firecracker, Musketeer
+   A Lay Emberchick
+   A Feed the ghost of Gryphon Rider to Emberchick (sun)
+   A Feed Firecracker to Emberchick (ember)
+   A Lay Musketeer
+   A Musketeer comes forward, Emberchick steps back
+   A Musketeer: Riposte, 2 damage (5 → 3) to Skyfork
+-- turn 4 (B storm)
+    A candles 4 hand 5 deck 30 | Musketeer 4/4 [] | Emberchick 3/3 [S E] glow
+    B candles 6 hand 3 deck 31 | Skyfork 3/7 [E E] | Bookdrop 4/4 []
+    hand: Prism, Bookdrop, Firecracker
+   B Feed Prism to Skyfork (rain)
+   B Feed Bookdrop to Skyfork (rain)
+   B Skyfork grows into Monsoon Wyrm
+   B Play Firecracker on their Emberchick
+   B Monsoon Wyrm: Downpour, 6 damage (4 → 0, falls) to Musketeer
+          A candles 4 -> 2
+-- turn 5 (A dawn)
+    A candles 2 hand 10 deck 26 | -- |  | ghosts Musketeer
+    B candles 6 hand 0 deck 31 | Monsoon Wyrm 5/11 [E E R R] | Bookdrop 4/4 []
+    hand: The Archive, Mending, Temper, Changing of the Guard, Hold Fast, Hold Fast, Emberchick, Three Halberds, Three Halberds, Firecracker
+   A Lay Emberchick
+   A Feed Mending to Emberchick (sun)
+   A Lay Three Halberds (copy 2)
+   A Lay Three Halberds
+   A Three Halberds on the bench (1) comes forward, Emberchick steps back
+   A Play The Archive
+   A Take Downy
+   A Lay Downy
+   A Play Temper
+   A Play Firecracker on their Bookdrop
+   A Three Halberds in front: Together, 6 damage (5 → 0, falls) to Monsoon Wyrm
+          B candles 6 -> 3
+   B Bookdrop comes to the front
+-- turn 6 (B storm)
+    A candles 2 hand 3 deck 25 | Three Halberds 5/5 [] | Emberchick 3/3 [S]; Three Halberds 5/5 []; Downy 4/4 [] | ghosts Musketeer
+    B candles 3 hand 3 deck 28 | Bookdrop 2/4 [] |  | ghosts Monsoon Wyrm
+    hand: Temper, Temper, Index Owl
+   B Feed the ghost of Monsoon Wyrm to Bookdrop (ember and ember and rain)
+   B Bookdrop grows into Cogbubble
+   B Feed their ghost of Musketeer to Cogbubble (ember)
+   B Cogbubble: Steam, 4 damage (5 → 1) to Three Halberds in front
+-- turn 7 (A dawn)
+    A candles 2 hand 5 deck 23 | Three Halberds 1/5 [] burn1 | Emberchick 3/3 [S]; Three Halberds 5/5 []; Downy 4/4 []
+    B candles 3 hand 3 deck 28 | Cogbubble 5/7 [E E R E] claw+glow | 
+    hand: Changing of the Guard, Hold Fast, Hold Fast, Changing of the Guard, Downy
+   A Feed Changing of the Guard to Downy (sun)
+   A Emberchick comes forward, Three Halberds in front steps back
+   A Lay Downy
+   A Play Changing of the Guard on Three Halberds on the bench (1)
+   A Three Halberds in front: Together, 4 damage (5 → 1) to Cogbubble
+-- turn 8 (B storm)
+    A candles 2 hand 2 deck 23 | Three Halberds 1/5 [] | Emberchick 3/3 [S]; Three Halberds 5/5 []; Downy 4/4 [S]; Downy 4/4 []
+    B candles 3 hand 5 deck 26 | Cogbubble 1/7 [E E R E] claw+glow | 
+    hand: Temper, Temper, Index Owl, Windup, Deep Breath
+   B Lay Windup
+   B Feed Deep Breath to Windup (rain)
+   B Windup comes forward, Cogbubble steps back and leaves 1 light
+   B Windup: Unwind, 1 damage (1 → 0, falls) to Three Halberds in front
+          A candles 2 -> 1
+   A Emberchick comes to the front
+-- turn 9 (A dawn)
+    A candles 1 hand 5 deck 20 | Emberchick 3/3 [S] | Three Halberds 5/5 []; Downy 4/4 [S]; Downy 4/4 [] | ghosts Three Halberds
+    B candles 3 hand 3 deck 26 | Windup 4/4 [R] | Cogbubble 1/7 [E E R] claw+glow
+    hand: Hold Fast, Hold Fast, Dawn Glass, Temper, The Archive
+   A Play Hold Fast
+   A Feed Temper to Emberchick (ember)
+   A Emberchick grows into Helmbeak
+   A Feed the ghost of Three Halberds to Helmbeak (sun)
+   A Helmbeak: Charge, 3 damage (4 → 1) to Windup
+-- turn 10 (B storm)
+    A candles 1 hand 3 deck 20 | Helmbeak 7/7 [S E S] glow | Three Halberds 5/5 []; Downy 4/4 [S]; Downy 4/4 []
+    B candles 3 hand 5 deck 24 | Windup 1/4 [R] | Cogbubble 1/7 [E E R] claw+glow
+    hand: Temper, Temper, Index Owl, Sparkwright, Bellows
+   B Feed Bellows to Windup (ember)
+   B Windup grows into Cogbubble
+   B Cogbubble in front: Steam, 0 damage (7 → 7) to Helmbeak
+-- turn 11 (A dawn)
+    A candles 1 hand 5 deck 18 | Helmbeak 7/7 [S E S] glow burn1 | Three Halberds 5/5 []; Downy 4/4 [S]; Downy 4/4 []
+    B candles 3 hand 4 deck 24 | Cogbubble 4/7 [R E] | Cogbubble 1/7 [E E R] claw+glow
+    hand: Hold Fast, Dawn Glass, The Archive, Musketeer, Firecracker
+   A Feed The Archive to Downy on the bench (3) (sun)
+   A Feed Musketeer to Downy on the bench (3) (ember)
+   A Downy on the bench (3) grows into Helmbeak
+   A Play Firecracker on their Cogbubble on the bench (1)
+          B candles 3 -> 1
+   A Helmbeak on the bench (3) comes forward, Helmbeak in front steps back and leaves 1 light
+   A Helmbeak in front: Charge, 5 damage (4 → 0, falls) to Cogbubble
+          B candles 1 -> 0
+winner A Cogbubble fell

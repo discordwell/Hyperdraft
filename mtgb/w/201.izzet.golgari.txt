@@ -1,0 +1,145 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Accumulate Wisdom, Monument to Endurance, Mountain, Spirebluff Canal, Island, Monument to Endurance, Combustion Technique
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Accumulate Wisdom, Monument to Endurance, Mountain, Spirebluff Canal, Island, Monument to Endurance, Combustion Technique
+   B: 20 life, 0 lands (0 up), [] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Llanowar Elves, Overgrown Tomb, Wastewood Verge, Requiting Hex
+  A MAIN      main     => Play Spirebluff Canal  (0.02s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Accumulate Wisdom, Monument to Endurance, Mountain, Island, Monument to Endurance, Combustion Technique
+   B: 20 life, 0 lands (0 up), [] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Llanowar Elves, Overgrown Tomb, Wastewood Verge, Requiting Hex, Swamp
+  B MAIN      main     => Play Wastewood Verge  (0.04s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Accumulate Wisdom, Monument to Endurance, Mountain, Island, Monument to Endurance, Combustion Technique, Steam Vents
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Overgrown Tomb, Requiting Hex, Swamp
+  A MAIN      main     => Play Island  (0.04s)
+  A MAIN      main     => Cast Combustion Technique → Llanowar Elves  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Accumulate Wisdom, Monument to Endurance, Mountain, Monument to Endurance, Steam Vents
+   B: 20 life, 1 lands (1 up), [] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Overgrown Tomb, Requiting Hex, Swamp, Bitter Triumph
+  B MAIN      main     => Play Swamp  (0.03s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Accumulate Wisdom, Monument to Endurance, Mountain, Monument to Endurance, Steam Vents
+   B: 20 life, 2 lands (2 up), [] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Overgrown Tomb, Requiting Hex, Bitter Triumph
+  A MAIN      main     => Play Spirebluff Canal  (0.04s)
+  A MAIN      main     => Cast Monument to Endurance  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] ['Monument to Endurance'] hand: Accumulate Wisdom, Mountain, Monument to Endurance, Steam Vents
+   B: 20 life, 2 lands (2 up), [] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Overgrown Tomb, Requiting Hex, Bitter Triumph, Bitter Triumph
+  B MAIN      main     => Play Overgrown Tomb  (0.03s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] ['Monument to Endurance'] hand: Accumulate Wisdom, Mountain, Monument to Endurance, Steam Vents
+   B: 20 life, 3 lands (2 up), [] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Requiting Hex, Bitter Triumph, Bitter Triumph
+  A MAIN      main     => Play Mountain  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (4 up), [] ['Monument to Endurance'] hand: Accumulate Wisdom, Monument to Endurance, Steam Vents, It'll Quench Ya!
+   B: 20 life, 3 lands (3 up), [] [] hand: Requiting Hex, Multiversal Passage, Ouroboroid, Requiting Hex, Bitter Triumph, Bitter Triumph
+  B MAIN      main     => Play Swamp  (0.05s)
+  B MAIN      main     => Cast Ouroboroid  (0.00s)
+  A MAIN      respond  <Ouroboroid> => Cast It'll Quench Ya! → Ouroboroid  (0.01s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.03s)
+  A END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Abandon Attachments  (0.01s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] ['Monument to Endurance'] hand: Monument to Endurance, Steam Vents, Abandon Attachments
+   B: 20 life, 4 lands (0 up), [] [] hand: Requiting Hex, Multiversal Passage, Requiting Hex, Bitter Triumph, Bitter Triumph
+  A MAIN      main     => Play Steam Vents  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.07s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+  A MAIN      main     => Cast Monument to Endurance  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 10 (B)
+   A: 18 life, 5 lands (2 up), [Gran-Gran 1/2] ['Monument to Endurance', 'Monument to Endurance'] hand: Abandon Attachments
+   B: 20 life, 4 lands (4 up), [] [] hand: Requiting Hex, Multiversal Passage, Requiting Hex, Bitter Triumph, Bitter Triumph
+  B MAIN      main     => Play Soulstone Sanctuary  (0.18s)
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  B MAIN      main     => Cast Requiting Hex → Gran-Gran  (0.00s)
+--- turn 11 (A)
+   A: 18 life, 5 lands (5 up), [] ['Monument to Endurance', 'Monument to Endurance'] hand: Abandon Attachments
+   B: 20 life, 4 lands (0 up), [Soulstone Sanctuary 3/3t] [] hand: Multiversal Passage, Requiting Hex, Bitter Triumph, Bitter Triumph
+  A MAIN      main     => Cast Stormchaser's Talent  (0.05s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => It'll Quench Ya!  (0.02s)
+--- turn 12 (B)
+   A: 18 life, 5 lands (0 up), [Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent"] hand: Abandon Attachments, It'll Quench Ya!
+   B: 20 life, 4 lands (4 up), [Soulstone Sanctuary 3/3] [] hand: Multiversal Passage, Requiting Hex, Bitter Triumph, Bitter Triumph
+  B MAIN      main     => Play Multiversal Passage  (0.36s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.45s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.41s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Soulstone Sanctuary → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Pass  (0.22s)
+--- turn 13 (A)
+   A: 15 life, 5 lands (5 up), [Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent"] hand: Abandon Attachments, It'll Quench Ya!
+   B: 20 life, 5 lands (4 up), [Soulstone Sanctuary 3/3] [] hand: Requiting Hex, Bitter Triumph, Bitter Triumph, Blooming Marsh
+  A MAIN      main     => Cast Monument to Endurance  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 14 (B)
+   A: 15 life, 5 lands (2 up), [Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance'] hand: Abandon Attachments, It'll Quench Ya!
+   B: 20 life, 5 lands (5 up), [Soulstone Sanctuary 3/3] [] hand: Requiting Hex, Bitter Triumph, Bitter Triumph, Blooming Marsh
+  B MAIN      main     => Play Blooming Marsh  (0.44s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Soulstone Sanctuary → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.50s)
+  B MAIN      main     => Pass  (0.00s)
+  A END_STEP  respond  => Cast Abandon Attachments  (0.06s)
+  A END_STEP  target   target: Abandon Attachments: discard a card to draw two? => It'll Quench Ya!  (0.07s)
+  A END_STEP  choice   <Monument to Endurance> modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.07s)
+  A END_STEP  choice   <Monument to Endurance> modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.05s)
+  A END_STEP  choice   modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.02s)
+--- turn 15 (A)
+   A: 12 life, 5 lands (5 up), [Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance'] hand: Firebending Lesson, Riverpyre Verge, Gran-Gran, Stormchaser's Talent, Accumulate Wisdom
+   B: 20 life, 6 lands (4 up), [Soulstone Sanctuary 3/3; Llanowar Elves 1/1] [] hand: Requiting Hex, Bitter Triumph, Bitter Triumph
+  A MAIN      main     => Play Riverpyre Verge  (0.45s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => It'll Quench Ya!  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  B END_STEP  respond  => Cast Requiting Hex → Gran-Gran  (0.13s)
+--- turn 16 (B)
+   A: 12 life, 6 lands (0 up), [Otter 1/1; Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent"] hand: Firebending Lesson, Accumulate Wisdom, Iroh's Demonstration, It'll Quench Ya!
+   B: 20 life, 6 lands (6 up), [Soulstone Sanctuary 3/3; Llanowar Elves 1/1] [] hand: Bitter Triumph, Bitter Triumph
+  B MAIN      main     => Cast Demon Wall  (0.22s)
+  B MAIN      main     => Activate Demon Wall: {5}{B}: Put two +1/+1 counters on this creature.  (0.00s)
+--- turn 17 (A)
+   A: 12 life, 6 lands (6 up), [Otter 1/1; Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent"] hand: Firebending Lesson, Accumulate Wisdom, Iroh's Demonstration, It'll Quench Ya!
+   B: 20 life, 6 lands (0 up), [Soulstone Sanctuary 3/3t; Llanowar Elves 1/1t; Demon Wall 5/5] [] hand: Bitter Triumph, Bitter Triumph
+  A MAIN      main     => Cast Firebending Lesson (kicker {4}) → Demon Wall  (0.23s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+--- turn 18 (B)
+   A: 12 life, 6 lands (1 up), [Otter 1/1t; Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent"] hand: Accumulate Wisdom, Iroh's Demonstration, It'll Quench Ya!, Monument to Endurance
+   B: 19 life, 6 lands (6 up), [Soulstone Sanctuary 3/3; Llanowar Elves 1/1] [] hand: Bitter Triumph, Bitter Triumph
+  B MAIN      main     => Cast Unholy Annex  (0.31s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+--- turn 19 (A)
+   A: 10 life, 6 lands (6 up), [Otter 1/1; Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent"] hand: Accumulate Wisdom, Iroh's Demonstration, It'll Quench Ya!, Monument to Endurance
+   B: 21 life, 6 lands (0 up), [Soulstone Sanctuary 3/3t; Llanowar Elves 1/1t; Demon 6/6] ['Unholy Annex'] hand: Bitter Triumph, Bitter Triumph, Restless Cottage
+  A MAIN      main     => Play Riverpyre Verge  (0.12s)
+  A MAIN      main     => Cast Monument to Endurance  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 20 (B)
+   A: 10 life, 7 lands (4 up), [Otter 1/1; Otter 1/1] ['Monument to Endurance', 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent", 'Monument to Endurance'] hand: Accumulate Wisdom, Iroh's Demonstration, It'll Quench Ya!
+   B: 21 life, 6 lands (6 up), [Soulstone Sanctuary 3/3; Llanowar Elves 1/1; Demon 6/6] ['Unholy Annex'] hand: Bitter Triumph, Bitter Triumph, Restless Cottage
+  B MAIN      main     => Play Restless Cottage  (0.54s)
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Otter  (0.00s)
+  B MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.22s)
+  B MAIN      choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Blooming Marsh  (0.08s)
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Otter  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Soulstone Sanctuary → P1, Llanowar Elves → P1, Demon → P1  (0.00s)
+END 201 sc32_2026_02_03_ golgari_midrange hard hard winner B life turn 20 decisions 206
+A turn cpu median 0.05 max 0.46; one decision median 0.001 max 0.45
+B turn cpu median 0.21 max 0.94; one decision median 0.003 max 0.54

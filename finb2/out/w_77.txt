@@ -1,0 +1,145 @@
+== turn 0 seat 0 rate 1 tape [1, 1, 1, 2]
+   0: cap 40 cash 0 hand ['Stock Split', 'Short Sale', 'Bluff', 'Grasshopper', 'Cheetah']
+      
+   1: cap 40 cash 0 hand ['Piggy Bank', 'Crash', 'Trust Fund', 'Hot Tip', 'Piggy Bank', 'Squirrel', 'Dividend']
+      
+     0 keep
+     1 keep
+== turn 1 seat 0 rate 1 tape [1, 1, 1, 2]
+   0: cap 40 cash 1 hand ['Grasshopper', 'Bluff', 'Hare', 'Overdraft', 'Hot Tip', 'Hot Tip']
+      
+   1: cap 40 cash 0 hand ['Piggy Bank', 'Trust Fund', 'Hot Tip', 'Piggy Bank', 'Squirrel', 'Short Sale', 'Hot Tip']
+      
+     0 play Hare ()
+     0 send Hare
+     0 fight
+     0 play Overdraft ('Hare',)
+     0 play Hot Tip ()
+     0 pick 2
+     0 play Grasshopper ()
+     0 play Hot Tip ()
+     0 pick 0
+     0 end
+== turn 2 seat 1 rate 1 tape [1, 1, 1, 2]
+   0: cap 37 cash 0 hand ['Bluff', 'Stock Split', 'After Hours']
+      [Hare 5/2 D3/0 z new] [Grasshopper 2/2 new]
+   1: cap 38 cash 1 hand ['Piggy Bank', 'Trust Fund', 'Hot Tip', 'Piggy Bank', 'Squirrel', 'Short Sale', 'Hot Tip', 'Cash Cow']
+      
+     1 play Squirrel ()
+     1 end
+== turn 3 seat 0 rate 1 tape [1, 1, 2, 0]
+   0: cap 37 cash 2 hand ['Bluff', 'Stock Split', 'After Hours', 'Grasshopper']
+      [Hare 5/2 D3/0] [Grasshopper 2/2]
+   1: cap 38 cash 0 hand ['Piggy Bank', 'Trust Fund', 'Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Cash Cow']
+      [Squirrel 1/2 new]
+     0 play Grasshopper ()
+     0 send Hare
+     0 send Grasshopper
+     0 fight
+     1 done
+     0 play Bluff ('Squirrel',)
+     0 end
+== turn 4 seat 1 rate 1 tape [1, 1, 2, 0]
+   0: cap 34 cash 0 hand ['Stock Split', 'After Hours', 'Rocket Boots']
+      [Hare 5/2 D3/0 z] [Grasshopper 2/2 z] [Grasshopper 2/2 new]
+   1: cap 31 cash 2 hand ['Piggy Bank', 'Trust Fund', 'Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Cash Cow', 'Cash Cow']
+      [Squirrel 2/3]
+     1 play Trust Fund ()
+     1 send Squirrel
+     1 fight
+     0 done
+     1 end
+== turn 5 seat 0 rate 1 tape [1, 2, 0, 0]
+   0: cap 31 cash 3 hand ['Stock Split', 'After Hours', 'Rocket Boots', 'Fox']
+      [Hare 5/2 D3/0] [Grasshopper 2/2] [Grasshopper 2/2]
+   1: cap 31 cash 0 hand ['Piggy Bank', 'Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Cash Cow', 'Cash Cow']
+      [Squirrel 3/4 z] [Trust Fund 1/1 new]
+     0 send Hare
+     0 send Grasshopper
+     0 send Grasshopper
+     0 fight
+     0 play Fox ()
+     0 play After Hours ('Hare',)
+     0 send Hare
+     0 fight
+     0 end
+== turn 6 seat 1 rate 1 tape [1, 2, 0, 0]
+   0: cap 28 cash 0 hand ['Stock Split', 'Rocket Boots']
+      [Hare 5/2 D3/0 z] [Grasshopper 2/2 z] [Grasshopper 2/2 z] [Fox 2/3 D0/1 new]
+   1: cap 17 cash 3 hand ['Piggy Bank', 'Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Cash Cow', 'Cash Cow', 'Hawk']
+      [Squirrel 4/5] [Trust Fund 1/1]
+     1 play Cash Cow ()
+     1 send Squirrel
+     1 fight
+     0 block Fox Squirrel
+     0 done
+     1 end
+== turn 7 seat 0 rate 2 tape [2, 0, 0, 3]
+   0: cap 28 cash 4 hand ['Stock Split', 'Rocket Boots', 'Hare']
+      [Hare 5/2 D3/0] [Grasshopper 2/2] [Grasshopper 2/2]
+   1: cap 17 cash 0 hand ['Piggy Bank', 'Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Cash Cow', 'Hawk']
+      [Squirrel 4/5 z] [Cash Cow 3/6 D0/1 new] [Trust Fund 1/1]
+     0 repay Hare 3
+     0 play Hare ()
+     0 send Hare
+     0 send Grasshopper
+     0 send Grasshopper
+     0 send Hare
+     0 fight
+     1 block Cash Cow Grasshopper
+     1 done
+     0 end
+== turn 8 seat 1 rate 2 tape [2, 0, 0, 3]
+   0: cap 28 cash 0 hand ['Stock Split', 'Rocket Boots']
+      [Hare 2/2 z] [Grasshopper 2/2 z] [Hare 2/2 z new]
+   1: cap 11 cash 5 hand ['Piggy Bank', 'Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Cash Cow', 'Hawk', 'Crash']
+      [Squirrel 5/6] [Cash Cow 3/6 D0/1] [Trust Fund 1/1]
+     1 play Cash Cow ()
+     1 send Squirrel
+     1 send Cash Cow
+     1 fight
+     1 play Piggy Bank ()
+     1 end
+== turn 9 seat 0 rate 0 tape [0, 0, 3, 1]
+   0: cap 20 cash 5 hand ['Stock Split', 'Rocket Boots', 'Cheetah']
+      [Hare 2/2] [Grasshopper 2/2] [Hare 2/2]
+   1: cap 11 cash 0 hand ['Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Hawk', 'Crash']
+      [Squirrel 5/6 z] [Cash Cow 3/6 D0/1 z] [Cash Cow 3/6 D0/1 new] [Trust Fund 1/1] [Piggy Bank 1/1 new holds1]
+     0 send Hare
+     0 send Hare
+     0 fight
+     1 block Cash Cow Hare
+     1 done
+     0 play Cheetah ()
+     0 borrow Cheetah 3
+     0 end
+== turn 10 seat 1 rate 0 tape [0, 0, 3, 1]
+   0: cap 20 cash 4 hand ['Stock Split', 'Rocket Boots']
+      [Grasshopper 2/2] [Hare 2/2 z] [Cheetah 7/3 D3/3 new]
+   1: cap 9 cash 7 hand ['Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Hawk', 'Crash', 'Hedgehog']
+      [Squirrel 6/7] [Cash Cow 3/6 D0/1] [Cash Cow 3/6 D0/1] [Trust Fund 1/1] [Piggy Bank 1/1 holds1]
+     1 play Crash ()
+     1 send Squirrel
+     1 send Cash Cow
+     1 send Cash Cow
+     1 fight
+     1 borrow Cash Cow 1
+     1 play Hawk ()
+     1 use Piggy Bank ('Hawk',)
+     1 end
+== turn 11 seat 0 rate 1 tape [0, 3, 1, 0]
+   0: cap 5 cash 5 hand ['Stock Split', 'Rocket Boots', 'Lone Wolf']
+      
+   1: cap 8 cash 0 hand ['Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Hedgehog']
+      [Squirrel 6/7 z] [Cash Cow 3/5 D1/1 z] [Cash Cow 3/6 D0/1 z] [Hawk 6/5 D0/1 new] [Trust Fund 1/1]
+     0 play Lone Wolf ()
+     0 play Stock Split ('Lone Wolf',)
+     0 end
+== turn 12 seat 1 rate 1 tape [0, 3, 1, 0]
+   0: cap 5 cash 0 hand ['Rocket Boots']
+      [Lone Wolf 4/4 D0/2 new] [Lone Wolf 4/4 D0/2 new]
+   1: cap 8 cash 7 hand ['Hot Tip', 'Piggy Bank', 'Short Sale', 'Hot Tip', 'Hedgehog', 'Squirrel']
+      [Squirrel 6/7] [Cash Cow 3/5 D1/1] [Cash Cow 3/6 D0/1] [Hawk 6/5 D0/1] [Trust Fund 1/1]
+     1 send Hawk
+     1 fight
+WINNER 1 12 out of Capital

@@ -1,0 +1,179 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Swamp, Swamp, Vraska's Contempt, Grave Titan, Swamp, Dreg Mangler, Doom Blade
+   B 20 lands 0 |  | hand Island, Claustrophobia, Charming Prince, Plains, Journey to Nowhere, Plains, Island
+      A Play Swamp
+--- 2 B
+   A 20 lands 1 |  | hand Swamp, Vraska's Contempt, Grave Titan, Swamp, Dreg Mangler, Doom Blade
+   B 20 lands 0 |  | hand Island, Claustrophobia, Charming Prince, Plains, Journey to Nowhere, Plains, Island, Banisher Priest
+      B Play 2nd Plains
+--- 3 A
+   A 20 lands 1 |  | hand Swamp, Vraska's Contempt, Grave Titan, Swamp, Dreg Mangler, Doom Blade, Thragtusk
+   B 20 lands 1 |  | hand Island, Claustrophobia, Charming Prince, Plains, Journey to Nowhere, Island, Banisher Priest
+      A Play Swamp
+--- 4 B
+   A 20 lands 2 |  | hand Vraska's Contempt, Grave Titan, Swamp, Dreg Mangler, Doom Blade, Thragtusk
+   B 20 lands 1 |  | hand Island, Claustrophobia, Charming Prince, Plains, Journey to Nowhere, Island, Banisher Priest, Plains
+      B Play 2nd Plains
+      B Cast Charming Prince
+      A Cast Doom Blade → their Charming Prince
+      B Charming Prince: Gain 3 life
+--- 5 A
+   A 20 lands 2 |  | hand Vraska's Contempt, Grave Titan, Swamp, Dreg Mangler, Thragtusk, Jarad, Golgari Lich Lord
+   B 23 lands 2 |  | hand Island, Claustrophobia, Plains, Journey to Nowhere, Island, Banisher Priest
+      A Play Swamp
+--- 6 B
+   A 20 lands 3 |  | hand Vraska's Contempt, Grave Titan, Dreg Mangler, Thragtusk, Jarad, Golgari Lich Lord
+   B 23 lands 2 |  | hand Island, Claustrophobia, Plains, Journey to Nowhere, Island, Banisher Priest, Ephemerate
+      B Play Island
+--- 7 A
+   A 20 lands 3 |  | hand Vraska's Contempt, Grave Titan, Dreg Mangler, Thragtusk, Jarad, Golgari Lich Lord, Smuggler's Copter
+   B 23 lands 3 |  | hand Claustrophobia, Plains, Journey to Nowhere, Island, Banisher Priest, Ephemerate
+      A Cast Smuggler's Copter
+--- 8 B
+   A 20 lands 3 | Smuggler's Copter | hand Vraska's Contempt, Grave Titan, Dreg Mangler, Thragtusk, Jarad, Golgari Lich Lord
+   B 23 lands 3 |  | hand Claustrophobia, Plains, Journey to Nowhere, Island, Banisher Priest, Ephemerate, Island
+      B Play 2nd Island
+--- 9 A
+   A 20 lands 3 | Smuggler's Copter | hand Vraska's Contempt, Grave Titan, Dreg Mangler, Thragtusk, Jarad, Golgari Lich Lord, Cemetery Reaper
+   B 23 lands 4 |  | hand Claustrophobia, Plains, Journey to Nowhere, Island, Banisher Priest, Ephemerate
+      A Cast Cemetery Reaper
+      A Smuggler's Copter: Crew
+      A Attack with Smuggler's Copter
+      A Smuggler's Copter: draw a card, then discard one
+      A Discard: Dreg Mangler
+      A Play Forest
+--- 10 B
+   A 20 lands 4 | Smuggler's Copter*, Cemetery Reaper 2/2* | hand Vraska's Contempt, Grave Titan, Thragtusk, Jarad, Golgari Lich Lord
+   B 20 lands 4 |  | hand Claustrophobia, Plains, Journey to Nowhere, Island, Banisher Priest, Ephemerate, Plains
+      B Play 2nd Plains
+      B Cast Banisher Priest
+--- 11 A
+   A 20 lands 4 | Smuggler's Copter | hand Vraska's Contempt, Grave Titan, Thragtusk, Jarad, Golgari Lich Lord, Swamp
+   B 20 lands 5 | Banisher Priest 2/2 | hand Claustrophobia, Plains, Journey to Nowhere, Island, Ephemerate
+      A Play Swamp
+      A Cast Thragtusk
+      B Let Thragtusk happen
+      B Let Thragtusk's ability happen
+      A Smuggler's Copter: Crew
+      B Let Smuggler's Copter's ability happen
+      A Attack with Smuggler's Copter
+      B Cast Ephemerate → your Banisher Priest
+      B Banisher Priest → their Smuggler's Copter
+      A Smuggler's Copter: draw a card, then discard one
+      A Discard: Jarad, Golgari Lich Lord
+      B Ephemerate: no more
+--- 12 B
+   A 25 lands 5 | Thragtusk 5/3*, Cemetery Reaper 2/2 | hand Vraska's Contempt, Grave Titan, Vicious Offering
+   B 20 lands 5 | Banisher Priest 2/2 | hand Claustrophobia, Plains, Journey to Nowhere, Island, Wall of Omens
+      B Play Island
+      B Cast Claustrophobia → their Thragtusk
+      B Cast Wall of Omens
+      B Attack with Banisher Priest
+      A No blocks
+--- 13 A
+   A 23 lands 5 | Thragtusk 5/3*, Cemetery Reaper 2/2 | hand Vraska's Contempt, Grave Titan, Vicious Offering, Shambling Ghast
+   B 20 lands 6 | Banisher Priest 2/2*, Claustrophobia, Wall of Omens 0/4 | hand Plains, Journey to Nowhere, Plains
+      A Cemetery Reaper: Exile a creature card: a Zombie → Dreg Mangler in your graveyard
+      A Cast Vicious Offering, sacrificing a creature → their Banisher Priest
+      A Sacrifice: your Thragtusk
+--- 14 B
+   A 23 lands 5 | Cemetery Reaper 2/2*, Zombie 3/3, Beast 3/3, Smuggler's Copter | hand Vraska's Contempt, Grave Titan, Shambling Ghast
+   B 20 lands 6 | Wall of Omens 0/4 | hand Plains, Journey to Nowhere, Plains, Restoration Angel
+      B Play Plains
+      B Cast Restoration Angel
+      B Restoration Angel → your Wall of Omens
+      B Cast Journey to Nowhere
+      B Journey to Nowhere → their Cemetery Reaper
+--- 15 A
+   A 23 lands 5 | Zombie 2/2, Beast 3/3, Smuggler's Copter | hand Vraska's Contempt, Grave Titan, Shambling Ghast, Verdurous Gearhulk
+   B 20 lands 7 | Restoration Angel 3/4, Wall of Omens 0/4, Journey to Nowhere | hand Plains, Plains
+      A Cast Vraska's Contempt → their Restoration Angel
+      A Cast Shambling Ghast
+      A Smuggler's Copter: Crew
+      A Crew: tap a creature: your Shambling Ghast
+      A Attack with Zombie, Beast and Smuggler's Copter
+      A Smuggler's Copter: draw a card, then discard one
+      A Discard: Swamp
+      B Wall of Omens blocks Beast
+--- 16 B
+   A 25 lands 5 | Zombie 2/2*, Beast 3/3*, Smuggler's Copter*, Shambling Ghast 1/1* | hand Grave Titan, Verdurous Gearhulk
+   B 15 lands 7 | Wall of Omens 0/4, Journey to Nowhere | hand Plains, Plains, Blade Splicer
+      B Play Plains
+      B Cast Blade Splicer
+--- 17 A
+   A 25 lands 5 | Zombie 2/2, Beast 3/3, Smuggler's Copter, Shambling Ghast 1/1 | hand Grave Titan, Verdurous Gearhulk, Eternal Witness
+   B 15 lands 8 | Wall of Omens 0/4, Journey to Nowhere, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Plains
+      A Smuggler's Copter: Crew
+      A Crew: tap a creature: your Zombie
+      A Attack with Smuggler's Copter
+      A Smuggler's Copter: draw a card, then discard one
+      A Discard: Forest
+--- 18 B
+   A 25 lands 5 | Zombie 2/2*, Beast 3/3, Smuggler's Copter*, Shambling Ghast 1/1 | hand Grave Titan, Verdurous Gearhulk, Eternal Witness
+   B 12 lands 8 | Wall of Omens 0/4, Journey to Nowhere, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Plains, Sower of Temptation
+      B Play Plains
+      B No attack
+      B Cast Sower of Temptation
+      B Sower of Temptation → their Beast
+--- 19 A
+   A 25 lands 5 | Zombie 2/2, Smuggler's Copter, Shambling Ghast 1/1 | hand Grave Titan, Verdurous Gearhulk, Eternal Witness, Ravenous Chupacabra
+   B 12 lands 9 | Beast 3/3, Wall of Omens 0/4, Journey to Nowhere, Blade Splicer 1/1, Phyrexian Golem 3/3, Sower of Temptation 2/2 | hand 
+      A Cast Ravenous Chupacabra
+      A Ravenous Chupacabra → their Phyrexian Golem
+      A Smuggler's Copter: Crew
+      A Crew: tap a creature: your Shambling Ghast
+      A Attack with Smuggler's Copter
+      A Smuggler's Copter: draw a card, then discard one
+      A Discard: Eternal Witness
+      B No blocks
+--- 20 B
+   A 25 lands 5 | Zombie 2/2, Smuggler's Copter*, Shambling Ghast 1/1*, Ravenous Chupacabra 2/2 | hand Grave Titan, Verdurous Gearhulk, Scavenging Ooze
+   B 9 lands 9 | Beast 3/3, Wall of Omens 0/4, Journey to Nowhere, Blade Splicer 1/1, Sower of Temptation 2/2 | hand Plains
+      B Play Plains
+      B Attack with Sower of Temptation
+      A No answer to the attack
+--- 21 A
+   A 23 lands 5 | Zombie 2/2, Smuggler's Copter, Shambling Ghast 1/1, Ravenous Chupacabra 2/2 | hand Grave Titan, Verdurous Gearhulk, Scavenging Ooze, Forest
+   B 9 lands 10 | Beast 3/3, Wall of Omens 0/4, Journey to Nowhere, Blade Splicer 1/1, Sower of Temptation 2/2* | hand 
+      A Play Forest
+      A Cast Grave Titan
+      A Smuggler's Copter: Crew
+      A Crew: tap a creature: your Shambling Ghast
+      A Attack with Smuggler's Copter
+      A Smuggler's Copter: draw a card, then discard one
+      A Discard: Putrefy
+--- 22 B
+   A 23 lands 6 | Zombie 2/2, Smuggler's Copter*, Shambling Ghast 1/1*, Ravenous Chupacabra 2/2, Grave Titan 6/6, Zombie 2/2, Zombie 2/2 | hand Verdurous Gearhulk, Scavenging Ooze
+   B 6 lands 10 | Beast 3/3, Wall of Omens 0/4, Journey to Nowhere, Blade Splicer 1/1, Sower of Temptation 2/2 | hand Cloudgoat Ranger
+      B Cast Cloudgoat Ranger
+      B Attack with Sower of Temptation
+      A No answer to the attack
+--- 23 A
+   A 21 lands 6 | Zombie 2/2, Smuggler's Copter, Shambling Ghast 1/1, Ravenous Chupacabra 2/2, Grave Titan 6/6, Zombie 2/2, Zombie 2/2 | hand Verdurous Gearhulk, Scavenging Ooze, Swamp
+   B 6 lands 10 | Beast 3/3, Wall of Omens 0/4, Journey to Nowhere, Blade Splicer 1/1, Sower of Temptation 2/2*, Cloudgoat Ranger 3/3, Kithkin Soldier 1/1, Kithkin Soldier 1/1, Kithkin Soldier 1/1 | hand 
+      A Play Swamp
+      A Cast Verdurous Gearhulk
+      A Counter 1 of 4 goes on: your Ravenous Chupacabra
+      A Counter 2 of 4 goes on: your Ravenous Chupacabra
+      A Counter 3 of 4 goes on: your Ravenous Chupacabra
+      A Counter 4 of 4 goes on: your Shambling Ghast
+      A Smuggler's Copter: Crew
+      A Crew: tap a creature: your Zombie
+      A Attack with Smuggler's Copter, Shambling Ghast, Ravenous Chupacabra, Grave Titan, 2nd Zombie and 3rd Zombie
+      A Smuggler's Copter: draw a card, then discard one
+      A Discard: Lotleth Troll
+      B Cloudgoat Ranger blocks Shambling Ghast; Beast blocks Ravenous Chupacabra; Blade Splicer blocks Grave Titan; Wall of Omens blocks Zombie; Kithkin Soldier blocks Zombie; 2nd Kithkin Soldier blocks Zombie
+      A Shambling Ghast → their Cloudgoat Ranger
+--- 24 B
+   A 21 lands 7 | Zombie 2/2*, Smuggler's Copter*, Ravenous Chupacabra 5/5*, Grave Titan 6/6*, Zombie 2/2*, Verdurous Gearhulk 4/4, Zombie 2/2, Zombie 2/2 | hand Scavenging Ooze
+   B 3 lands 10 | Wall of Omens 0/4, Journey to Nowhere, Sower of Temptation 2/2, Kithkin Soldier 1/1 | hand Island
+      B Play Island
+      B No attack
+--- 25 A
+   A 21 lands 7 | Zombie 2/2, Smuggler's Copter, Ravenous Chupacabra 5/5, Grave Titan 6/6, Zombie 2/2, Verdurous Gearhulk 4/4, Zombie 2/2, Zombie 2/2 | hand Scavenging Ooze, Kessig Cagebreakers
+   B 3 lands 11 | Wall of Omens 0/4, Journey to Nowhere, Sower of Temptation 2/2, Kithkin Soldier 1/1 | hand 
+      A Attack with Zombie, Ravenous Chupacabra, Grave Titan, 2nd Zombie, Verdurous Gearhulk, 3rd Zombie and 4th Zombie
+      B Wall of Omens blocks Zombie; Kithkin Soldier blocks Ravenous Chupacabra; Sower of Temptation blocks Grave Titan
+won A life [21, -7]

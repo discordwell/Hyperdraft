@@ -1,0 +1,28 @@
+depths: hard against itself. 13 matches in 68 s on 2 cores
+
+  each deck over all it met
+    deep                             86 in 100, give or take 26  (7)
+    carrier                          67 in 100, give or take 30  (6)
+    wolfpack                         43 in 100, give or take 29  (7)
+    silent                           0 in 100, give or take 25  (6)
+
+  wins in 100 of the deck on the left against the deck above (matches)
+                                   deep    carrier   wolfpack     silent
+  deep                                .    100 (2)     67 (3)    100 (2)
+  carrier                         0 (2)          .    100 (2)    100 (2)
+  wolfpack                       33 (3)      0 (2)          .    100 (2)
+  silent                          0 (2)      0 (2)      0 (2)          .
+
+  surely worse than 60 to 40: wolfpack over silent 100 in 100, give or take 38; deep over silent 100 in 100, give or take 38; deep over carrier 100 in 100, give or take 38; carrier over wolfpack 100 in 100, give or take 38; carrier over silent 100 in 100, give or take 38
+
+  who begins wins 62 in 100, give or take 23
+  turns: 16 / 23 / 24 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The Flagship was sunk by Implosion 3, The Flagship was sunk by Deep Lurker 2, The Flagship was sunk by The Ace 2, The Flagship was sunk by Ditching Run 2, The Flagship was sunk by Black Demon 1, The Flagship was sunk by Coastal Raider 1, The Flagship was sunk by Drone 1, The Flagship was sunk by Flagship Aurora 1
+
+  cards never played
+    silent (6 matches): Nightfall
+    carrier (6 matches): Dawn Sortie
+    wolfpack (7 matches): Wolf Admiral
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 5 / 78 / 511    a whole turn 56 / 288 / 2830

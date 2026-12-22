@@ -1,0 +1,21 @@
+mtg: hard against regular. 4 matches in 227 s on 2 cores
+
+  hard beats regular 50 in 100, give or take 33  (2 deals, each played from both seats)
+
+  hard wins with
+    sc32_2026_02_03_4th_izzet_lessons_netdeck 100 in 100, give or take 43  (1)
+    azorius_simulacrum_netdeck       50 in 100, give or take 40  (2)
+    jeskai_control_netdeck           0 in 100, give or take 43  (1)
+
+  who begins wins 50 in 100, give or take 35
+  turns: 26 / 46 / 49 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: life 4
+
+  cards never played
+    azorius_simulacrum_netdeck (4 matches): Day of Judgment, Get Lost
+    jeskai_control_netdeck (2 matches): Day of Judgment, Plains, Sunbillow Verge, Thundering Falls
+    sc32_2026_02_03_4th_izzet_lessons_netdeck (2 matches): Firebending Lesson, Iroh's Demonstration, It'll Quench Ya!, Mountain, Multiversal Passage, Sear, Three Steps Ahead
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 5 / 996 / 2612    a whole turn 646 / 4117 / 6401
+    regular                          a move 4 / 155 / 669    a whole turn 97 / 751 / 2136

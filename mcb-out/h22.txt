@@ -1,0 +1,89 @@
+== table hard:finals=0  mode=- n=342
+  first seat 51%  turns 9/12/19  {'killed': 308, 'compleated': 34}
+  s/turn 0.116 worst 0.7
+  decks builder 51%/136  miner 47%/138  raider 49%/136  compleated 53%/136  horrors 50%/138
+   builder       .     47/34   41/32   56/34   61/36 
+   miner       53/34     .     53/36   21/34   62/34 
+   raider      59/32   47/36     .     50/34   38/34 
+   compleated  44/34   79/34   50/34     .     38/34 
+   horrors     39/36   38/34   62/34   62/34     .   
+  -- builder 51%: card  drawn  played%  same-turn%  turns held  win when drawn / played
+     Furnace                           120   32%    6%   2.3    54%  59%
+     Iron Door                         121   48%   12%   2.6    52%  43%
+     Beacon                            129   58%   17%   1.8    59%  61%
+     Village Reinforcements            125   61%   14%   2.1    54%  61%
+     Village Watchtower                133   71%   34%   1.2    55%  59%
+     Farm Plot                         128   71%   31%   1.4    51%  51%
+     Crafting Table                    129   75%   29%   1.2    50%  51%
+     Iron Golem                        120   77%   18%   2.0    53%  54%
+     Wolf Pack                         127   87%   43%   0.9    58%  59%
+     Villager Mason                    136   88%   62%   0.6    60%  61%
+     Alex's Scout                      133   89%   79%   0.2    59%  58%
+     Chest                             128   89%   52%   0.7    52%  48%
+     Snow Golem                        122   91%   74%   0.3    48%  47%
+     Steve's Helper                    125   93%   72%   0.3    58%  55%
+     Panda Forager                     117   95%   81%   0.3    60%  59%
+  -- miner 47%: card  drawn  played%  same-turn%  turns held  win when drawn / played
+     Furnace                           131   42%   14%   1.7    45%  40%
+     Diamond Sword                     141   46%    5%   2.8    50%  49%
+     Diamond Armor                     126   52%    6%   2.3    50%  51%
+     Shulker Sentry                    122   52%   17%   2.2    43%  42%
+     Ender Dragon                      125   53%    6%   3.1    51%  62%
+     Warden                            126   71%   20%   1.7    52%  53%
+     Iron Pickaxe                      142   71%   35%   1.2    47%  43%
+     Enchanting Table                  123   72%   40%   1.1    49%  51%
+     Explore Map                       128   78%   59%   0.5    51%  53%
+     Elder Guardian                    140   79%   21%   1.9    51%  52%
+     Find Diamonds                     140   80%   58%   0.7    48%  50%
+     Strip Mine                        121   85%   59%   0.4    51%  47%
+     Alex's Scout                      126   88%   74%   0.2    47%  48%
+     Steve's Helper                    126   88%   76%   0.3    52%  51%
+     Allay Courier                     120   93%   78%   0.2    52%  48%
+  -- raider 49%: card  drawn  played%  same-turn%  turns held  win when drawn / played
+     Monster Spawner                    81   27%    5%   2.5    35%  55%
+     Creeper                            89   47%   13%   2.1    47%  52%
+     Phantom                           103   48%    3%   2.4    53%  55%
+     Skeleton Archer                    85   48%   22%   1.4    54%  66%
+     Blood Moon                         89   52%   22%   1.5    49%  59%
+     Wither                            101   54%   10%   1.9    40%  44%
+     Spider                            106   56%   33%   1.0    47%  49%
+     Ravager                            99   66%   16%   1.6    61%  57%
+     Creeper Ambush                    103   66%   24%   1.6    49%  46%
+     Pillager Patrol                   101   69%   44%   0.6    47%  46%
+     Zombie                            105   70%   46%   0.6    40%  36%
+     Enderman                           86   81%   48%   0.8    50%  47%
+     TNT Blast                          95   85%   56%   0.7    53%  48%
+     Blaze                             105   88%   19%   1.5    52%  54%
+     Hollowed Villager                 101   92%   79%   0.2    49%  45%
+  -- compleated 53%: card  drawn  played%  same-turn%  turns held  win when drawn / played
+     Vorinclex, Voice of Hunger        124   21%    1%   3.1    53%  62%
+     Glissa, the Traitor               126   22%    7%   1.5    56%  57%
+     Glistening Oil                    106   49%   13%   1.7    58%  58%
+     Sangromancer                      122   52%   20%   1.3    58%  60%
+     Phyrexian Crusader                115   53%   20%   1.4    58%  57%
+     Carnophage                        122   64%   20%   1.8    57%  58%
+     Sheoldred, the Whispering One     120   64%    9%   2.1    53%  61%
+     Disfigure                         124   69%   27%   1.3    54%  58%
+     Phyrexian Arena                   133   71%   45%   0.7    56%  56%
+     Mycosynth Garden                  123   71%   29%   1.4    46%  45%
+     Atraxa, Grand Unifier             119   72%   11%   2.6    57%  62%
+     Phyrexian Walker                  105   81%   53%   0.7    57%  56%
+     Compleated Villager               120   82%   45%   0.7    56%  56%
+     Compleated Steve                  119   85%   59%   0.5    59%  60%
+     Putrefy                           115   86%   37%   0.9    57%  58%
+  -- horrors 50%: card  drawn  played%  same-turn%  turns held  win when drawn / played
+     The Man from the Fog              115   28%    5%   2.2    43%  41%
+     Herobrine                         121   29%    0%   3.0    41%  57%
+     Wither Skeleton                   109   37%   15%   1.7    48%  55%
+     The Old Watcher                   106   48%    3%   2.3    48%  59%
+     Lost Soul                         115   50%   14%   1.8    46%  47%
+     Whispering Wraith                 102   53%   23%   1.5    50%  48%
+     Goatman's Hex                     112   55%   15%   1.9    55%  44%
+     Drag to the Dark                  120   63%   20%   1.5    44%  38%
+     Ratman                            103   67%   26%   1.3    48%  46%
+     Cave Dweller                      126   71%   25%   1.2    50%  53%
+     Skinwalker                        102   72%   21%   1.7    45%  38%
+     Sleep-Stealer                     100   72%   40%   0.9    53%  47%
+     Fog Roll                          116   79%   35%   0.9    47%  41%
+     Shadow Crawler                    113   84%   36%   0.9    58%  57%
+     Hollowed Villager                 107   92%   79%   0.2    50%  47%

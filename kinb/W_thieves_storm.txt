@@ -1,0 +1,99 @@
+   A Begin with Capelet in front
+   B Begin with Sizzle in front
+-- turn 1 (A thieves)
+    A candles 6 hand 5 deck 34 | Capelet 5/5 [] | 
+    B candles 6 hand 4 deck 35 | Sizzle 3/3 [] | 
+    hand: Snitch, Light Fingers, Slip Away, The Wake, Pour Over
+   A Feed Slip Away to Capelet (rain)
+   A Lay Snitch
+   A End the turn
+-- turn 2 (B storm)
+    A candles 6 hand 3 deck 34 | Capelet 5/5 [R] | Snitch 4/4 []
+    B candles 6 hand 6 deck 33 | Sizzle 3/3 [] | 
+    hand: Storm Glass, Bookdrop, Bellows, Storm Glass, Floating Workshop, Deep Breath
+   B Feed Storm Glass to Sizzle (ember and rain)
+   B Sizzle grows into Stormchaser
+   B Feed Storm Glass to Stormchaser (ember and rain)
+   B Lay Bookdrop
+   B Stormchaser: Chase the Storm, 5 damage (4 → 0, falls) to Capelet
+          A candles 6 -> 5
+   A Snitch comes to the front
+-- turn 3 (A thieves)
+    A candles 5 hand 6 deck 31 | Snitch 4/4 [] |  | ghosts Capelet
+    B candles 6 hand 3 deck 33 | Stormchaser 7/7 [E R E R] | Bookdrop 4/4 []
+    hand: Light Fingers, The Wake, Pour Over, Moonless House, Flitter, Lullaby
+   A Feed the ghost of Capelet to Snitch (rain)
+   A Lay Flitter
+   A Play Light Fingers on their Stormchaser for Flitter
+   A Play Moonless House
+   A Play Lullaby
+   A Snitch: Pickpocket, 2 damage (7 → 5) to Stormchaser
+-- turn 4 (B storm)
+    A candles 5 hand 2 deck 31 | Snitch 4/4 [R R] knack | Flitter 4/4 [E R]
+    B candles 6 hand 5 deck 31 | Stormchaser 5/7 [E] zz | Bookdrop 4/4 []
+    hand: Bellows, Floating Workshop, Deep Breath, Firecracker, Sparkwright
+   B Feed Floating Workshop to Stormchaser (rain)
+   B Lay Sparkwright
+   B Play Bellows
+   B Feed Deep Breath to Stormchaser (rain)
+   B Feed Firecracker to Stormchaser (ember)
+   B Stormchaser grows into Monsoon Wyrm
+   B Monsoon Wyrm: Downpour, 6 damage (4 → 0, falls) to Snitch
+          A candles 5 -> 4
+   A Flitter comes to the front
+-- turn 5 (A thieves)
+    A candles 4 hand 5 deck 28 | Flitter 2/4 [E R] |  | ghosts Snitch
+    B candles 6 hand 0 deck 31 | Monsoon Wyrm 9/11 [E R R E] | Bookdrop 4/4 []; Sparkwright 5/5 []
+    hand: The Wake, Pour Over, Flitter, Night Stone, The Wake
+   A Feed Flitter to Flitter (moon)
+   A Flitter grows into Coinfang
+   A Play The Wake on the ghost of Snitch for Coinfang
+   A Coinfang: Collect, 4 damage (9 → 5) to Monsoon Wyrm
+-- turn 6 (B storm)
+    A candles 4 hand 4 deck 27 | Coinfang 7/9 [E R M M] knack | 
+    B candles 6 hand 2 deck 29 | Monsoon Wyrm 5/11 [E R R E] | Bookdrop 4/4 []; Sparkwright 5/5 []
+    hand: Windup, Sizzle
+   B Lay Sizzle
+   B Feed Windup to Sizzle (ember)
+   B Monsoon Wyrm: Downpour, 6 damage (6 → 0, falls) to Coinfang
+          A candles 4 -> 2
+-- turn 7 (A thieves)
+    A candles 2 hand 7 deck 24 | -- |  | ghosts Coinfang
+    B candles 6 hand 0 deck 29 | Monsoon Wyrm 5/11 [E R R E] | Bookdrop 4/4 []; Sparkwright 5/5 []; Sizzle 3/3 [E]
+    hand: Pour Over, Night Stone, The Wake, Moonless House, Night Stone, Capelet, Flitter
+   A Lay Flitter
+   A Feed the ghost of Coinfang to Flitter (rain and moon)
+   A Lay Capelet
+   A Capelet: bring forward Capelet
+   A Flitter comes forward, Capelet steps back
+   A Flitter: Nip, 2 damage (5 → 3) to Monsoon Wyrm
+-- turn 8 (B storm)
+    A candles 2 hand 5 deck 24 | Flitter 4/4 [R M] fang | Capelet 5/5 []
+    B candles 6 hand 2 deck 27 | Monsoon Wyrm 3/11 [E R R E] | Bookdrop 4/4 []; Sparkwright 5/5 []; Sizzle 3/3 [E]
+    hand: Deep Breath, Sparkwright
+   B Feed Deep Breath to Sizzle (rain)
+   B Sizzle grows into Stormchaser
+   B Feed Sparkwright to Stormchaser (ember)
+   B Monsoon Wyrm: Downpour, 6 damage (3 → 0, falls) to Flitter
+          A candles 2 -> 1
+   A Capelet comes to the front
+-- turn 9 (A thieves)
+    A candles 1 hand 8 deck 21 | Capelet 3/5 [] |  | ghosts Flitter
+    B candles 6 hand 0 deck 27 | Monsoon Wyrm 3/11 [E R R E] | Bookdrop 4/4 []; Sparkwright 5/5 []; Stormchaser 7/7 [E R E]
+    hand: Pour Over, Night Stone, The Wake, Moonless House, Night Stone, Call Them Back, Snitch, Light Fingers
+   A Feed Night Stone to Capelet (rain and moon)
+   A Capelet grows into Maskling
+   A Play The Wake on the ghost of Flitter for Maskling
+   A Maskling: Borrowed Face, 6 damage (3 → 0, falls) to Monsoon Wyrm
+          B candles 6 -> 3
+   B Sparkwright comes to the front
+-- turn 10 (B storm)
+    A candles 1 hand 6 deck 21 | Maskling 8/9 [R M M] fang | 
+    B candles 3 hand 3 deck 24 | Sparkwright 5/5 [] | Bookdrop 4/4 []; Stormchaser 7/7 [E R E] | ghosts Monsoon Wyrm
+    hand: Undertow, Storm Glass, Undertow
+   B Feed the ghost of Monsoon Wyrm to Stormchaser (ember and ember and rain)
+   B Stormchaser grows into Furnace Wyrm
+   B Furnace Wyrm comes forward, Sparkwright steps back
+   B Furnace Wyrm: Burn Everything, 13 damage (8 → 0, falls) to Maskling
+          A candles 1 -> 0
+winner B Maskling fell

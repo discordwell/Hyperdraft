@@ -1,0 +1,92 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Gran-Gran, Accumulate Wisdom, Artist's Talent, Mountain, Nova Hellkite, Quantum Riddler, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Gran-Gran, Accumulate Wisdom, Artist's Talent, Mountain, Nova Hellkite, Quantum Riddler, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: Llanowar Elves, Forest, Forest, Fabled Passage, Forest, Badgermole Cub, Icetill Explorer
+  A MAIN      main     => Play Island  (0.03s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Accumulate Wisdom, Artist's Talent, Mountain, Nova Hellkite, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: Llanowar Elves, Forest, Forest, Fabled Passage, Forest, Badgermole Cub, Icetill Explorer, Mightform Harmonizer
+  B MAIN      main     => Play Forest  (0.06s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Accumulate Wisdom, Artist's Talent, Mountain, Nova Hellkite, Quantum Riddler, Tersa Lightshatter
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Forest, Fabled Passage, Forest, Badgermole Cub, Icetill Explorer, Mightform Harmonizer
+  A MAIN      main     => Play Mountain  (0.04s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Accumulate Wisdom  (0.04s)
+  B DECLARE_B block    => No blocks  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [Gran-Gran 1/2t] [] hand: Artist's Talent, Nova Hellkite, Tersa Lightshatter, Artist's Talent, Monument to Endurance
+   B: 19 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Forest, Fabled Passage, Forest, Badgermole Cub, Icetill Explorer, Mightform Harmonizer, Fecund Greenshell
+  B MAIN      main     => Cast Badgermole Cub  (0.11s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.00s)
+  B MAIN      main     => Play Forest  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Artist's Talent, Nova Hellkite, Tersa Lightshatter, Artist's Talent, Monument to Endurance, Monument to Endurance
+   B: 19 life, 1 lands (1 up), [Forest 1/1t; Llanowar Elves 1/1t; Badgermole Cub 2/2] [] hand: Fabled Passage, Forest, Icetill Explorer, Mightform Harmonizer, Fecund Greenshell
+  A MAIN      main     => Cast Artist's Talent  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 2 lands (0 up), [Gran-Gran 1/2] ["Artist's Talent"] hand: Nova Hellkite, Tersa Lightshatter, Artist's Talent, Monument to Endurance, Monument to Endurance
+   B: 19 life, 1 lands (1 up), [Forest 1/1; Llanowar Elves 1/1; Badgermole Cub 2/2] [] hand: Fabled Passage, Forest, Icetill Explorer, Mightform Harmonizer, Fecund Greenshell, Promising Vein
+  B MAIN      main     => Cast Fecund Greenshell  (0.26s)
+  B MAIN      main     => Play Forest  (0.10s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+  B MAIN      choice   shockland: Fecund Greenshell: put Forest onto the battlefield => Yes  (0.02s)
+  B DECLARE_A attack   => Badgermole Cub → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 7 (A)
+   A: 18 life, 2 lands (2 up), [Gran-Gran 1/2] ["Artist's Talent"] hand: Nova Hellkite, Tersa Lightshatter, Artist's Talent, Monument to Endurance, Monument to Endurance, Mountain
+   B: 19 life, 3 lands (0 up), [Forest 1/1t; Llanowar Elves 1/1t; Badgermole Cub 2/2t; Fecund Greenshell 4/6; Sazh's Chocobo 1/2] [] hand: Fabled Passage, Icetill Explorer, Mightform Harmonizer, Promising Vein
+  A MAIN      main     => Play Mountain  (0.17s)
+  A MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Artist's Talent  (0.03s)
+  A DECLARE_A attack   => No attack  (0.01s)
+--- turn 8 (B)
+   A: 18 life, 3 lands (0 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] ["Artist's Talent"] hand: Nova Hellkite, Monument to Endurance, Monument to Endurance, Nova Hellkite
+   B: 19 life, 3 lands (3 up), [Forest 1/1; Llanowar Elves 1/1; Badgermole Cub 2/2; Fecund Greenshell 4/6; Sazh's Chocobo 1/2] [] hand: Fabled Passage, Icetill Explorer, Mightform Harmonizer, Promising Vein, Bristly Bill, Spine Sower
+  B MAIN      main     => Cast Icetill Explorer  (0.75s)
+  B MAIN      main     => Cast Bristly Bill, Spine Sower  (0.62s)
+  B MAIN      main     => Play Fabled Passage  (0.00s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Sazh's Chocobo  (0.79s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.35s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.36s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Icetill Explorer  (0.75s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.34s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Fecund Greenshell  (0.69s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.06s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Fecund Greenshell  (0.22s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Fecund Greenshell → P1, Sazh's Chocobo → P1  (0.00s)
+  A DECLARE_B block    => Gran-Gran blocks Sazh's Chocobo  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 9 (A)
+   A: 12 life, 3 lands (3 up), [Tersa Lightshatter 3/3] ["Artist's Talent"] hand: Nova Hellkite, Monument to Endurance, Monument to Endurance, Nova Hellkite, Stormchaser's Talent
+   B: 19 life, 5 lands (3 up), [Forest 1/1t; Llanowar Elves 1/1t; Badgermole Cub 2/2; Fecund Greenshell 6/8t; Sazh's Chocobo 6/7t; Icetill Explorer 3/5; Bristly Bill, Spine Sower 2/2] [] hand: Mightform Harmonizer, Promising Vein, Sapling Nursery
+  A MAIN      main     => Cast Stormchaser's Talent  (0.17s)
+  A MAIN      target   <Stormchaser's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.09s)
+  A DECLARE_A attack   => No attack  (0.01s)
+--- turn 10 (B)
+   A: 12 life, 3 lands (2 up), [Tersa Lightshatter 3/3; Otter 1/1] ["Artist's Talent", "Stormchaser's Talent"] hand: Nova Hellkite, Monument to Endurance, Monument to Endurance, Nova Hellkite
+   B: 19 life, 5 lands (5 up), [Forest 1/1; Llanowar Elves 1/1; Badgermole Cub 2/2; Fecund Greenshell 6/8; Sazh's Chocobo 6/7; Icetill Explorer 3/5; Bristly Bill, Spine Sower 2/2] [] hand: Mightform Harmonizer, Promising Vein, Sapling Nursery
+  B MAIN      main     => Activate Bristly Bill, Spine Sower: {3}{G}{G}: Double the number of +1/+1 counters on each creature you control.  (0.99s)
+  B MAIN      main     => Play Escape Tunnel (from graveyard)  (0.00s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.75s)
+  B MAIN      main     => Play Forest (from graveyard)  (0.64s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (1.18s)
+  B MAIN      main     => Activate Bristly Bill, Spine Sower: {3}{G}{G}: Double the number of +1/+1 counters on each creature you control.  (0.42s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.09s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Badgermole Cub  (0.12s)
+  B DECLARE_A attack   => Badgermole Cub → P1, Fecund Greenshell → P1, Sazh's Chocobo → P1, Icetill Explorer → P1, Bristly Bill, Spine Sower → P1  (0.01s)
+  A DECLARE_B block    => Otter blocks Fecund Greenshell, Tersa Lightshatter blocks Sazh's Chocobo [block:45255c47>0677f331,e5de337a>287570d4]  (0.00s)
+END 442 sc32_2026_02_03_ sc32_2026_02_03_ hard hard winner B life turn 10 decisions 83
+A turn cpu median 0.04 max 0.17; one decision median 0.006 max 0.17
+B turn cpu median 0.36 max 2.10; one decision median 0.001 max 1.18

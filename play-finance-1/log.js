@@ -1,0 +1,1 @@
+const p = S.page; await p.locator('[aria-label="What happened"]').tap(); await sleep(700); await S.shot('p3'); const t = (await p.innerText('body')).slice(-1500); await p.locator('.t-close').last().tap(); await sleep(400); return t.replace(/\n+/g, '\n');

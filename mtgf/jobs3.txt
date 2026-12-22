@@ -1,0 +1,11 @@
+regA0 REG=16,1,4,1,6,800,2.5,2.0 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard regular 28 0
+regB0 REG=16,1,4,1,6,800,3.5,2.0 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard regular 28 0
+leg0 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard legacy 14 0
+regA1 REG=16,1,4,1,6,800,2.5,2.0 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard regular 28 14
+regB1 REG=16,1,4,1,6,800,3.5,2.0 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard regular 28 14
+hh0 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard hard 20 0
+hh5 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard hard 20 5
+hh10 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard hard 20 10
+hh15 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard hard 20 15
+hh20 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard hard 20 20
+hh25 TREE=/tmp/mtg/snap/g python /tmp/mtgf/arena.py hard hard 20 25

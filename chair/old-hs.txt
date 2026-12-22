@@ -1,0 +1,33 @@
+hearthstone: hard against /tmp/chair/old.py:hard. 13 matches in 133 s on 3 cores
+
+  hard beats /tmp/chair/old.py:hard 58 in 100, give or take 26  (6 deals, each played from both seats)
+
+  hard wins with
+    Shaman                           100 in 100, give or take 43  (1)
+    Warlock                          100 in 100, give or take 38  (2)
+    Hunter                           100 in 100, give or take 38  (2)
+    Druid                            100 in 100, give or take 43  (1)
+    Priest                           100 in 100, give or take 43  (1)
+    Mage                             33 in 100, give or take 37  (3)
+    Paladin                          0 in 100, give or take 43  (1)
+    Rogue                            0 in 100, give or take 43  (1)
+    Warrior                          0 in 100, give or take 43  (1)
+
+  who begins wins 54 in 100, give or take 24
+  turns: 21 / 32 / 34 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: hero at 0 13
+
+  cards never played
+    Shaman (2 matches): Al'Akir the Windlord, Ancestral Healing, Bloodlust, Boulderfist Ogre, Fire Elemental, Lightning Storm, Mana Tide Totem, Stormwind Champion
+    Warlock (5 matches): Mortal Coil
+    Mage (5 matches): Blizzard, Polymorph
+    Paladin (2 matches): Azure Drake, Blessing of Kings, Blessing of Might, Divine Favor, Guardian of Kings, Lay on Hands, Sen'jin Shieldmasta, Sword of Justice, Tirion Fordring
+    Hunter (4 matches): Explosive Trap, Knife Juggler, Starving Buzzard
+    Rogue (2 matches): Dark Iron Dwarf, Defias Ringleader, Eviscerate, Sprint
+    Druid (2 matches): Ancient of Lore, Azure Drake, Cenarius, Claw, Druid of the Claw, Force of Nature, Harvest Golem, Nourish, Savage Roar, Sen'jin Shieldmasta, Starfire, Wild Growth, Wrath
+    Warrior (2 matches): Gorehowl, Grommash Hellscream, Sen'jin Shieldmasta, Shield Block, Slam
+    Priest (2 matches): Northshire Cleric
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 1 / 457 / 692    a whole turn 386 / 1222 / 1922
+    /tmp/chair/old.py:hard           a move 1 / 747 / 1020    a whole turn 612 / 1723 / 4313

@@ -1,0 +1,80 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+...............................F........................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+................................F........................                [100%]
+=================================== FAILURES ===================================
+__________ test_a_game_with_a_search_of_its_own_is_asked_for_its_odds __________
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_game_with_a_search_of_its_own_is_asked_for_its_odds():
+        from src.table.thinking import best, think
+        match = seat_two("cats", 4)
+        chair, rng = Seat(match, Guest(new_code())), random.Random(3)
+        while not (chair.mine and match.ask(chair.seat) == "main" and len(moves_of(match)) > 6):
+            assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+        own = (moves_of(match)[-1],)
+        fared = best(match.rules, match.game, chair.seat, chair.deck, 1.0, 1, [own])
+        assert {w.line[0].id for w in fared} == {m.id for m in moves_of(match)} and len(fared) == len(moves_of(match))
+        assert fared[0].tries == max(w.tries for w in fared) and all(0 <= w.mean <= 1 for w in fared)
+>       assert think(chair, 1.0, [own]).count("YOUR LINE") == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x2fbde8e0>('YOUR LINE')
+E        +    where <built-in method count of str object at 0x2fbde8e0> = 'Lines weighed for you, best first:\n1. WINS 41% of 392 (+-2) Jealous Delilah for the sunbeam\n   as moves: lead:p2c06...The Cat Burglar 31%, The Magnificent Bartholomew 31%, The Penumbra Twin 31%, The Prima Donna 31%, Toby the Tubster 31%'.count
+E        +      where 'Lines weighed for you, best first:\n1. WINS 41% of 392 (+-2) Jealous Delilah for the sunbeam\n   as moves: lead:p2c06...The Cat Burglar 31%, The Magnificent Bartholomew 31%, The Penumbra Twin 31%, The Prima Donna 31%, Toby the Tubster 31%' = <function think at 0x7760727cdbc0>(<src.table.guest.Seat object at 0x77606df56570>, 1.0, [(Action(id='lead:p2c07:bowl', label='The Penumbra Twin for the bowl', kind='lead', source='p2c07', targets=(), modes=(), placement='bowl', x=None, disabled_reason=None, chance=False, attackers=(), blocks=()),)])
+
+tests/table/test_guest.py:269: AssertionError
+_________ test_the_wiki_shows_every_card_and_says_what_the_board_says __________
+[gw7] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_the_wiki_shows_every_card_and_says_what_the_board_says():
+        page = wiki.build()
+        assert proof_faults(page) == []
+        root = Path(__file__).parents[2] / "frontend"
+        assert dict(KEYWORDS.values()) == json.loads((root / "src/table/games/minecraft/words.json").read_text(encoding="utf-8"))
+        for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
+>           assert (root / "public" / art.lstrip("/")).is_file(), art
+E           AssertionError: /minecraft/bed.webp
+E           assert False
+E            +  where False = is_file()
+E            +    where is_file = ((PosixPath('~/wt/mtg/frontend') / 'public') / 'minecraft/bed.webp').is_file
+E            +      where 'minecraft/bed.webp' = <built-in method lstrip of str object at 0x74f675c5a770>('/')
+E            +        where <built-in method lstrip of str object at 0x74f675c5a770> = '/minecraft/bed.webp'.lstrip
+
+tests/table/test_minecraft_rules.py:334: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_guest.py::test_a_game_with_a_search_of_its_own_is_asked_for_its_odds
+FAILED tests/table/test_minecraft_rules.py::test_the_wiki_shows_every_card_and_says_what_the_board_says
+2 failed, 2431 passed in 367.18s (0:06:07)

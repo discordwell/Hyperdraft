@@ -1,0 +1,49 @@
+{
+ "game": "pokemon",
+ "size": "phone",
+ "moves": 45,
+ "over": {
+  "won": false,
+  "cause": "prizes",
+  "turns": 12,
+  "broke": false
+ },
+ "pressed": 126,
+ "previews": 82,
+ "preview_ms": {
+  "median": 95,
+  "worst": 226
+ },
+ "wrong": {
+  "only in the frame's panel: stop": 1,
+  "could not be made on the board: stop (Ready)": 1,
+  "off the side: Arven×2": 1,
+  "could not be made on the board: retreat (Retreat Duskull (Active), send in Charmander (Bench 1) for Fire Energy)": 1,
+  "could not be made on the board: attack (Combustion: 20 damage to Dragapult ex (110 → 90))": 1,
+  "a press alone played Chi-Yu": 1
+ }
+}
+{
+ "game": "pokemon",
+ "size": "desk",
+ "moves": 45,
+ "over": {
+  "won": false,
+  "cause": "prizes",
+  "turns": 12,
+  "broke": false
+ },
+ "pressed": 126,
+ "previews": 59,
+ "preview_ms": {
+  "median": 95,
+  "worst": 158
+ },
+ "wrong": {
+  "only in the frame's panel: stop": 1,
+  "could not be made on the board: stop (Ready)": 1,
+  "off the side: Nest Ball": 1,
+  "off the side: Fire Energy×2": 1,
+  "off the side: Rare Candy": 1
+ }
+}

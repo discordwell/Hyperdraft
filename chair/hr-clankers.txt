@@ -1,0 +1,21 @@
+clankers: hard against regular. 42 matches in 131 s on 2 cores
+
+  hard beats regular 62 in 100, give or take 11  (21 deals, each played from both seats)
+
+  hard wins with
+    mirth                            90 in 100, give or take 21  (10)
+    forge                            67 in 100, give or take 26  (9)
+    ethos                            64 in 100, give or take 25  (11)
+    bulwark                          33 in 100, give or take 24  (12)
+
+  who begins wins 33 in 100, give or take 16
+  turns: 12 / 22 / 27 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: Smelter Frame 3, Subroutine Core 3, Affection-Bot 3, Joyful Walker 3, Tinkerling 3, Counterweight Walker 2, Mortar Lieutenant 2, Vault Chassis 2
+
+  cards never played
+    forge (18 matches): Big Swing, Lugnut Cradle
+    mirth (20 matches): Mass-Production Line, Swarm Surge
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 112 / 2650    a whole turn 35 / 719 / 2820
+    regular                          a move 0 / 5 / 110    a whole turn 2 / 37 / 129

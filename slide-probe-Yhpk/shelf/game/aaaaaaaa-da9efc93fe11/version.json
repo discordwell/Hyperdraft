@@ -1,0 +1,51 @@
+{
+ "row": {
+  "id": "game",
+  "game": "game",
+  "title": "Game",
+  "hook": null,
+  "formerly": [],
+  "cover": null,
+  "difficulties": [
+   "regular",
+   "hard"
+  ],
+  "screen": null,
+  "contentHash": "h-game",
+  "saveKey": "yard.game.save",
+  "storage": "yard.game.",
+  "runlogFormat": 1,
+  "wiki": true,
+  "art": null,
+  "commit": "aaaaaaaa",
+  "note": null,
+  "news": null,
+  "date": "2026-12-21T00:00:00+00:00",
+  "version": "aaaaaaaa-da9efc93fe11"
+ },
+ "files": {
+  "art/B/status.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "art/B/x.webp": "62e4cda2390046f4f57d4edd8fc96a999e2aa9f5732b00abfc0ff7e2c06e41c0",
+  "assets/index.js": "6731b1abd4f82eac29c65b6fe6ae8b0f3a2c4b63ea66147df78825c1717a0d37",
+  "assets/index.js.br": "e07ae8e627a512a3a5c003054950ee5ac122d2e80c353733d9f495b38d4d550a",
+  "assets/only-one.js": "6731b1abd4f82eac29c65b6fe6ae8b0f3a2c4b63ea66147df78825c1717a0d37",
+  "assets/only-one.js.br": "e07ae8e627a512a3a5c003054950ee5ac122d2e80c353733d9f495b38d4d550a",
+  "assets/small.js": "f90dddb084f7918c985e506577163805a6a5d6412817a703ae53ef667e222d8b",
+  "audio/a.webm": "910b68b6384dcb1a89567f085709ea02dccfeb92e9a70875244ae4359de6259f",
+  "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "entry.json": "56cc9fa432c50460c3bb21cf596d2c9b7b0c009ab008ac53ec61e9b993442efc",
+  "index.html": "71190f2747835fcdea08371a597d1cb7200d523b951ff1a1896c346c29eb58f6",
+  "m.wasm": "eab74ff4cfe827ab226900a57e92fed28aa24f9256fd98dafc92a00d2ede09dd",
+  "m.wasm.br": "270d4b6140421c6890c18321fa6bf3145c9ef1fc261c87dc38c8c92fde0a5b8f",
+  "odd.xyz": "d27fcc5259c0a4e01682799f30b4666816eb165b1c1d01702279e1379622cf20",
+  "only-one.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "pic.svg": "30ba2937fbd00a59ef539adf4ea7c58e80b0a65de16bf92e01a71c1ecf8671d4",
+  "pic.svg.br": "33f2cda172e253f6267312f8cf1f959627436e3eee780204f107a2c5bc502893",
+  "save-format.json": "f194ef2fe5ffd436065639c36e9463c42371d9f881ff91586a4929b6a4fcfdbe",
+  "wiki/ask.json": "a7da34df8e381066b80ce769a4275b40e50ecf1598b162ea1b78e6bb50c1b9cc",
+  "wiki/ask.json.br": "099be445b169ade3c74ff2465e4c930ee3868a787a2d56f5ddef924a4a74ef1d",
+  "wiki/index.html": "4768681e8cbbf20158203e1ae5b031921d35df1341b9fbc6cba33398ce178179",
+  "wiki.css": "20cfdeb901c641effc0a57f8100a133fa13c9ab52e89e09132e0016853c951fb",
+  "wiki.css.br": "3354f49e3e535e7e5312bc572aaeff4930f22696c34b338b12edbe0580d01f0a"
+ }
+}

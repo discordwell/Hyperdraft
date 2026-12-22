@@ -1,0 +1,30 @@
+kindling: hard against regular. 60 matches in 171 s on 2 cores
+  hard beats regular 82 in 100, give or take 11  (30 deals, each played from both seats)
+  who begins wins 54 in 100, give or take 14
+    hard                             a move 1 / 205 / 666    a whole turn 165 / 418 / 886
+    regular                          a move 1 / 17 / 59    a whole turn 15 / 37 / 82
+minecraft: hard against regular. 6 matches in 232 s on 2 cores; 1 not finished in time and left out
+  hard beats regular 67 in 100, give or take 31  (3 deals, each played from both seats)
+  who begins wins 25 in 100, give or take 34
+    hard                             a move 0 / 3192 / 4909    a whole turn 2562 / 5173 / 10310
+    regular                          a move 0 / 9 / 21    a whole turn 8 / 20 / 24
+mtg: hard against regular. 4 matches in 227 s on 2 cores
+  hard beats regular 50 in 100, give or take 33  (2 deals, each played from both seats)
+  who begins wins 50 in 100, give or take 35
+    hard                             a move 5 / 996 / 2612    a whole turn 646 / 4117 / 6401
+    regular                          a move 4 / 155 / 669    a whole turn 97 / 751 / 2136
+pokemon: hard against regular. 22 matches in 173 s on 2 cores
+  hard beats regular 77 in 100, give or take 18  (11 deals, each played from both seats)
+  who begins wins 22 in 100, give or take 19
+    hard                             a move 0 / 345 / 726    a whole turn 398 / 2082 / 3794
+    regular                          a move 4 / 31 / 134    a whole turn 36 / 171 / 428
+scp: hard against regular. 13 matches in 179 s on 2 cores
+  hard beats regular 83 in 100, give or take 25  (6 deals, each played from both seats)
+  who begins wins 38 in 100, give or take 23
+    hard                             a move 205 / 485 / 819    a whole turn 819 / 1820 / 2640
+    regular                          a move 7 / 25 / 84    a whole turn 31 / 133 / 208
+yugioh: hard against regular. 16 matches in 232 s on 2 cores; 1 not finished in time and left out
+  hard beats regular 75 in 100, give or take 22  (8 deals, each played from both seats)
+  who begins wins 42 in 100, give or take 23
+    hard                             a move 220 / 506 / 775    a whole turn 772 / 2242 / 4585
+    regular                          a move 3 / 8 / 27    a whole turn 10 / 30 / 55

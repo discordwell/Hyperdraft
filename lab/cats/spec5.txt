@@ -1,0 +1,12 @@
+num Hairball 9
+num Jealous 7
+num TwoDinners 8
+num Ottoman 7
+num Mittens 6
+deck Couch karen Mittens Crumpet Ottoman Twin Toby Brigadier Whiskers PrimaDonna Pomf Biscuit Marshmallow Duchess Burglar Bartholomew
+deck Naptime reginald Bartholomew ReggieII Landlord Pillow Marshmallow Toby Doctor Biscuit Twin Tabitha Duchess Tufts PrimaDonna Cinnamon
+deck Snack mayhem3 Snuggles Cinnamon TwoDinners Doctor Toby Pomf Eduardo Earl Whiskers Landlord Carnage Pancake Tabitha Eclipse
+deck Shadow gary Unobserved Inkblot Twin Knives Whispertoes ShadowLoaf Burglar Jealous Pancake TwoDinners Earl Phantom Eduardo MayhemIV
+deck Greg greg Tufts Phantom Knives Crumpet Cinnamon Brigadier Biscuit ReggieII Pillow Stranger Hairball Inkblot Eduardo GaryJr
+deck Denial zoomies Eclipse Hairball Earl LoudKevin Jealous Landlord TwoDinners Phantom Burglar Eduardo ShadowLoaf Whispertoes Unobserved PrimaDonna
+num LoudKevin 7

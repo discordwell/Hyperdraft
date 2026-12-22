@@ -1,0 +1,47 @@
+pressed c51 [{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656},{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656}] [["back under","Put Magenta Buzzer back under the deck"]] ["Put Magenta Buzzer back under the deck"]  < clk-photo  < clk-print < clk-lies clk-print-box
+pressed c76 [{"x":61.08000183105469,"y":704,"l":17.830001831054688,"w":86.5,"h":96,"t":656},{"x":61.08000183105469,"y":704,"l":17.830001831054688,"w":86.5,"h":96,"t":656}] [["back under","Put Joybomb back under the deck"]] ["Put Joybomb back under the deck"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c66 [{"x":128.0400047302246,"y":704,"l":69.04000091552734,"w":118.00000762939453,"h":96,"t":656},{"x":128.0400047302246,"y":704,"l":69.04000091552734,"w":118.00000762939453,"h":96,"t":656}] [["back under","Put Hum-Swarm Alpha back under the deck"]] ["Put Hum-Swarm Alpha back under the deck"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c50 [{"x":99.60781478881836,"y":704,"l":63.568748474121094,"w":72.07813262939453,"h":96,"t":656},{"x":99.60781478881836,"y":704,"l":63.568748474121094,"w":72.07813262939453,"h":96,"t":656}] [["build","Build Magenta Buzzer for 2"]] ["Build Magenta Buzzer for 2"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c43 [{"x":195,"y":704,"l":151.75,"w":86.5,"h":96,"t":656},{"x":195,"y":704,"l":151.75,"w":86.5,"h":96,"t":656}] [["build","Build Sparkbot for 1"]] ["Build Sparkbot for 1"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c43 [{"x":309.984375,"y":241.109375,"l":259.203125,"w":101.5625,"h":89.75,"t":196.234375},{"x":309.984375,"y":241.109375,"l":259.203125,"w":101.5625,"h":89.75,"t":196.234375}] [["send","Send Sparkbot to attack"]] ["Send Sparkbot to attack"] clk-half < clk < t-board < t-play
+pressed c43 [{"x":228.5265625,"y":466.1875,"l":200.828125,"w":92.328125,"h":81.59375,"t":425.390625},{"x":228.5265625,"y":466.1875,"l":200.828125,"w":92.328125,"h":81.59375,"t":425.390625}] [["back","Call Sparkbot back"]] ["Call Sparkbot back"] clk-half < clk < t-board < t-play
+pressed c43 [{"x":228.5265625,"y":466.1875,"l":200.828125,"w":92.328125,"h":81.59375,"t":425.390625},{"x":228.5265625,"y":466.1875,"l":200.828125,"w":92.328125,"h":81.59375,"t":425.390625}] [["back","Call Sparkbot back"]] ["Call Sparkbot back"] clk-half < clk < t-board < t-play
+pressed c48 [{"x":226.80780792236328,"y":704,"l":190.7687530517578,"w":72.07810974121094,"h":96,"t":656},{"x":226.80780792236328,"y":704,"l":190.7687530517578,"w":72.07810974121094,"h":96,"t":656}] [["build","Build Linked Crawler for 2"]] ["Build Linked Crawler for 2"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c72 [{"x":312,"y":538.71875,"l":274.421875,"w":75.15625,"h":51.71875,"t":512.859375},{"x":312,"y":538.71875,"l":274.421875,"w":75.15625,"h":51.71875,"t":512.859375}] [["down","Tickle-Saw climbs down from Sparkbot"]] ["Tickle-Saw climbs down from Sparkbot"] clk-half < clk < t-board < t-play
+pressed c43 [{"x":340.4921875,"y":588.625,"l":300.484375,"w":80.015625,"h":70.71875,"t":553.265625},{"x":340.4921875,"y":588.625,"l":300.484375,"w":80.015625,"h":70.71875,"t":553.265625}] [["send","Send Sparkbot to attack"]] ["Send Sparkbot to attack"] clk-half < clk < t-board < t-play
+pressed c82 [{"x":297.4140625,"y":414.0703125,"l":250.4375,"w":67.109375,"h":81.828125,"t":373.15625},{"x":297.4140625,"y":414.0703125,"l":250.4375,"w":67.109375,"h":81.828125,"t":373.15625}] [["send","Send Tinkerling 1 to attack"]] ["Send Tinkerling 1 to attack"] clk-half < clk < t-board < t-play
+pressed c65 [{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656},{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656}] [["build","Build Hum-Swarm Alpha for 4"]] ["Build Hum-Swarm Alpha for 4"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c47 [{"x":61.08000183105469,"y":704,"l":17.830001831054688,"w":86.5,"h":96,"t":656},{"x":61.08000183105469,"y":704,"l":17.830001831054688,"w":86.5,"h":96,"t":656}] [["build","Build Linked Crawler for 2"]] ["Build Linked Crawler for 2"]  < clk-photo  < clk-print < clk-lies clk-print-box
+pressed c84 [{"x":313.9921875,"y":245.0703125,"l":280.4375,"w":67.109375,"h":81.828125,"t":204.15625},{"x":313.9921875,"y":245.0703125,"l":280.4375,"w":67.109375,"h":81.828125,"t":204.15625}] [["send","Send Tinkerling to attack"]] ["Send Tinkerling to attack"] clk-cut clk-body < clk-half < clk < t-board
+pressed c78 [{"x":114.02344131469727,"y":704,"l":63.568748474121094,"w":72.07813262939453,"h":96,"t":656},{"x":99.60781478881836,"y":704,"l":63.568748474121094,"w":72.07813262939453,"h":96,"t":656}] [["run","Run Swarm Surge for 3"]] ["Run Swarm Surge for 3"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c85 [{"x":313.9921875,"y":245.0703125,"l":280.4375,"w":67.109375,"h":81.828125,"t":204.15625},{"x":313.9921875,"y":245.0703125,"l":280.4375,"w":67.109375,"h":81.828125,"t":204.15625}] [["send","Send Tinkerling to attack"]] ["Send Tinkerling to attack"] clk-half < clk < t-board < t-play
+{
+ "game": "clankers",
+ "size": "phone",
+ "moves": 56,
+ "over": {
+  "won": false,
+  "cause": "Bulwark Frame",
+  "turns": 13,
+  "broke": false
+ },
+ "pressed": 56,
+ "previews": 39,
+ "preview_ms": {
+  "median": 82,
+  "worst": 106
+ },
+ "wrong": {
+  "a press alone played c51": 1,
+  "a press alone played c76": 1,
+  "a press alone played c66": 1,
+  "a press alone played Magenta Buzzer": 1,
+  "a press alone played Sparkbot": 5,
+  "a press alone played Linked Crawler": 2,
+  "a press alone played Tickle-Saw": 1,
+  "a press alone played Tinkerling 1": 1,
+  "a press alone played Hum-Swarm Alpha": 1,
+  "a press alone played Tinkerling": 2,
+  "a press alone played c78": 1
+ }
+}

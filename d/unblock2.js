@@ -1,0 +1,9 @@
+const S = async () => { const s = await page.evaluate(async (i) => { const p = await (await fetch('/api/table/' + i + '?since=999999')).json(); return { last: p.last, m: p.moves.filter((m) => !m.why_not).map((m) => m.id) } }, page.url().split('/').pop()); return s.last + ' ' + s.m.join(' ') }
+const out = [await S()], mv = (await S()).split(' ').find((m) => m.startsWith('guard:')); const [b, a] = mv.slice(6).split('>')
+const box = (id) => page.evaluate((id) => { const e = [...document.querySelectorAll(`[data-thing="${id}"]`)].find((x) => x.getBoundingClientRect().width > 3 && !x.closest('[data-ghost]')); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }, id)
+await drag(await box(b), await box(a)); out.push('guard ' + await S()); await shot('ub1')
+const homes = await page.evaluate(() => { const r = document.querySelector('[data-place="home"]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })
+const p = await box(b), q = { x: homes.x + homes.w * .5, y: homes.y + homes.h * .5 }
+await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x + 10, p.y - 12, { steps: 3 }); await wait(120)
+const see = () => page.evaluate(([x, y]) => { const c = []; for (let e = document.elementFromPoint(x, y); e && !e.matches('.t-play'); e = e.parentElement) if (e.dataset.thing || e.dataset.place || e.className) c.push(String(e.className).slice(0, 30) + '[' + Object.entries(e.dataset).map(([k, v]) => k + '=' + v).join(' ') + ']'); return c.join(' < ') }, [q.x, q.y])
+out.push(['from', p, 'to', q]); await page.mouse.move(q.x, q.y, { steps: 10 }); out.push('0 ' + await see()); await wait(150); out.push('150 ' + await see()); await wait(700); out.push('850 ' + await see()); await shot('ubh'); await page.mouse.up(); await wait(1200); out.push('unguard still there: ' + (await S()).includes('unguard')); return out

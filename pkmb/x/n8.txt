@@ -1,0 +1,11 @@
+259066 train 28512 test 853 facts
+old value: loss 0.5096 brier 0.1735
+pass 1: loss 0.4770 brier 0.1599 (2 s)
+pass 2: loss 0.4719 brier 0.1580 (2 s)
+pass 3: loss 0.4705 brier 0.1574 (2 s)
+pass 4: loss 0.4698 brier 0.1571 (3 s)
+pass 5: loss 0.4693 brier 0.1569 (3 s)
+
+real	0m17.569s
+user	0m17.305s
+sys	0m0.262s

@@ -1,0 +1,143 @@
+== per=8 its=2000 vs=1 cards=1 (288 games 77s)
+ seat0 0.51 lead wins 0.65 | cats c/s/b 0.29 0.38 0.33 | sick/game 0.41 feeds/lead 0.07 | low leads 0.23 unseen 0.30 | as greedy 0.42 | half leader 0.62 changes 1.4 | pts 19.2 margin 9.9 | choices 0.0
+ leads c/s/b: 32/40/28 30/36/34 32/32/36 36/33/31 26/38/36 29/34/37 27/38/35 25/32/43 25/41/35 24/31/45
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.38    0.66    0.44    0.44    0.62    0.51
+ Naptime     0.62       -    0.62    0.56    0.72    0.88    0.68
+ Snack       0.34    0.38       -    0.62    0.62    0.56    0.51
+ Shadow      0.56    0.44    0.38       -    0.28    0.34    0.40
+ Greg        0.56    0.28    0.38    0.72       -    0.78    0.54
+ Denial      0.38    0.12    0.44    0.66    0.22       -    0.36
+  ReggieII      5 win when played 0.63 (n  135) led 0.73 fired/play 0.00
+  Doctor        4 win when played 0.62 (n  133) led 0.41 fired/play 0.80
+  Tufts         3 win when played 0.61 (n  123) led 0.24 fired/play 0.82
+  Duchess       6 win when played 0.60 (n  129) led 0.59 fired/play 0.73
+  Snuggles      8 win when played 0.59 (n  122) led 0.37 fired/play 0.00
+  Pillow        6 win when played 0.59 (n  145) led 0.39 fired/play 0.00
+  Bartholomew  10 win when played 0.58 (n  144) led 0.66 fired/play 0.00
+  Biscuit       7 win when played 0.58 (n  204) led 0.37 fired/play 0.97
+  Pomf          9 win when played 0.57 (n  210) led 0.55 fired/play 0.54
+  Brigadier     9 win when played 0.57 (n  130) led 0.64 fired/play 0.00
+  Toby          1 win when played 0.56 (n  203) led 0.40 fired/play 0.00
+  Marshmallow   3 win when played 0.55 (n  142) led 0.34 fired/play 0.00
+  Cinnamon      4 win when played 0.55 (n  148) led 0.47 fired/play 0.00
+  Ottoman       6 win when played 0.54 (n  141) led 0.45 fired/play 0.00
+  Tabitha       2 win when played 0.53 (n  143) led 0.64 fired/play 0.00
+  Carnage      10 win when played 0.52 (n  129) led 0.36 fired/play 0.33
+  Whiskers      7 win when played 0.52 (n  127) led 0.48 fired/play 0.67
+  MayhemIV      3 win when played 0.51 (n  135) led 0.67 fired/play 0.54
+  Inkblot       7 win when played 0.51 (n  141) led 0.67 fired/play 0.82
+  Mittens       5 win when played 0.49 (n   72) led 0.58 fired/play 0.00
+  Phantom       2 win when played 0.48 (n  143) led 0.61 fired/play 0.52
+  Landlord      8 win when played 0.48 (n  208) led 0.79 fired/play 0.00
+  Pancake       4 win when played 0.46 (n  202) led 0.43 fired/play 0.00
+  GaryJr        1 win when played 0.46 (n  132) led 0.59 fired/play 0.00
+  PrimaDonna    6 win when played 0.46 (n  131) led 0.75 fired/play 0.54
+  Stranger      8 win when played 0.46 (n  141) led 0.38 fired/play 0.00
+  TwoDinners    5 win when played 0.46 (n  214) led 0.53 fired/play 0.00
+  Burglar       3 win when played 0.45 (n  132) led 0.54 fired/play 0.21
+  Crumpet       4 win when played 0.45 (n  138) led 0.26 fired/play 0.67
+  Knives        5 win when played 0.44 (n  132) led 0.26 fired/play 0.56
+  Eduardo       4 win when played 0.44 (n  206) led 0.54 fired/play 0.00
+  Earl          5 win when played 0.43 (n  129) led 0.45 fired/play 0.40
+  ShadowLoaf    1 win when played 0.43 (n  135) led 0.33 fired/play 0.00
+  Twin          0 win when played 0.43 (n  132) led 0.65 fired/play 0.00
+  Hairball      3 win when played 0.41 (n   69) led 0.42 fired/play 0.00
+  Zoomies       6 win when played 0.40 (n  142) led 0.42 fired/play 0.96
+  Whispertoes   2 win when played 0.40 (n  139) led 0.55 fired/play 0.00
+  Unobserved    9 win when played 0.39 (n  138) led 0.48 fired/play 0.00
+  Kevin         7 win when played 0.37 (n   64) led 0.36 fired/play 0.00
+  Jealous       4 win when played 0.33 (n  129) led 0.45 fired/play 0.00
+ search v greedy 0.80 | couch-rusher v search 0.19 | greedy v random 0.89 (n 144)
+== per=8 its=2000 couchPlay=1 vs=1 (288 games 32s)
+ seat0 0.53 lead wins 0.66 | cats c/s/b 0.25 0.40 0.35 | sick/game 0.44 feeds/lead 0.09 | low leads 0.23 unseen 0.31 | as greedy 0.39 | half leader 0.73 changes 1.3 | pts 19.6 margin 11.0 | choices 0.0
+ leads c/s/b: 16/52/32 22/42/35 24/41/35 26/40/35 22/36/42 23/41/36 29/36/35 23/34/43 30/31/39 20/31/49
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.47    0.47    0.62    0.31    0.72    0.52
+ Naptime     0.53       -    0.81    0.59    0.75    0.88    0.71
+ Snack       0.53    0.19       -    0.47    0.53    0.62    0.47
+ Shadow      0.38    0.41    0.53       -    0.44    0.69    0.49
+ Greg        0.69    0.25    0.47    0.56       -    0.56    0.51
+ Denial      0.28    0.12    0.38    0.31    0.44       -    0.31
+ search v greedy 0.62 | couch-rusher v search 0.30 | greedy v random 0.93 (n 144)
+== per=8 its=2000 couchPlay=1 couchDiv=2 vs=1 (288 games 29s)
+ seat0 0.52 lead wins 0.64 | cats c/s/b 0.25 0.40 0.35 | sick/game 0.50 feeds/lead 0.09 | low leads 0.24 unseen 0.32 | as greedy 0.40 | half leader 0.67 changes 1.3 | pts 18.9 margin 11.3 | choices 0.0
+ leads c/s/b: 17/48/35 20/45/35 20/47/33 25/34/41 24/41/36 24/40/36 28/36/36 27/31/42 32/33/35 22/33/45
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.38    0.34    0.69    0.31    0.62    0.47
+ Naptime     0.62       -    0.81    0.50    0.56    0.78    0.66
+ Snack       0.66    0.19       -    0.81    0.56    0.84    0.61
+ Shadow      0.31    0.50    0.19       -    0.25    0.34    0.32
+ Greg        0.69    0.44    0.44    0.75       -    0.75    0.61
+ Denial      0.38    0.22    0.16    0.66    0.25       -    0.33
+ search v greedy 0.67 | couch-rusher v search 0.25 | greedy v random 0.98 (n 144)
+== per=8 its=2000 over=1 (288 games 26s)
+ seat0 0.50 lead wins 0.65 | cats c/s/b 0.30 0.37 0.33 | sick/game 0.46 feeds/lead 0.08 | low leads 0.23 unseen 0.31 | as greedy 0.45 | half leader 0.63 changes 1.4 | pts 19.6 margin 8.0 | choices 0.0
+ leads c/s/b: 31/41/27 35/34/31 30/37/33 32/36/32 27/40/32 30/33/38 30/35/36 32/29/39 27/37/36 20/32/49
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.38    0.59    0.41    0.31    0.81    0.50
+ Naptime     0.62       -    0.75    0.72    0.59    0.88    0.71
+ Snack       0.41    0.25       -    0.59    0.34    0.62    0.44
+ Shadow      0.59    0.28    0.41       -    0.31    0.31    0.38
+ Greg        0.69    0.41    0.66    0.69       -    0.53    0.59
+ Denial      0.19    0.12    0.38    0.69    0.47       -    0.37
+== per=8 its=2000 order=3 (288 games 27s)
+ seat0 0.53 lead wins 0.66 | cats c/s/b 0.27 0.38 0.35 | sick/game 0.50 feeds/lead 0.09 | low leads 0.24 unseen 0.31 | as greedy 0.42 | half leader 0.52 changes 1.6 | pts 19.3 margin 9.4 | choices 0.0
+ leads c/s/b: 30/38/32 33/34/33 32/33/35 30/35/34 27/37/36 21/35/44 27/42/30 25/31/43 28/36/36 18/33/48
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.38    0.62    0.34    0.47    0.69    0.50
+ Naptime     0.62       -    0.78    0.66    0.50    0.66    0.64
+ Snack       0.38    0.22       -    0.62    0.50    0.75    0.49
+ Shadow      0.66    0.34    0.38       -    0.34    0.62    0.47
+ Greg        0.53    0.50    0.50    0.66       -    0.81    0.60
+ Denial      0.31    0.34    0.25    0.38    0.19       -    0.29
+== per=8 its=2000 sleek=0 (288 games 26s)
+ seat0 0.50 lead wins 0.61 | cats c/s/b 0.29 0.37 0.34 | sick/game 0.54 feeds/lead 0.08 | low leads 0.24 unseen 0.31 | as greedy 0.42 | half leader 0.65 changes 1.5 | pts 18.0 margin 9.4 | choices 0.0
+ leads c/s/b: 29/33/38 35/34/31 28/33/39 33/32/35 25/32/42 24/41/35 28/33/39 30/33/38 30/36/35 19/32/49
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.50    0.47    0.69    0.31    0.59    0.51
+ Naptime     0.50       -    0.88    0.50    0.62    0.75    0.65
+ Snack       0.53    0.12       -    0.50    0.62    0.47    0.45
+ Shadow      0.31    0.50    0.50       -    0.50    0.44    0.45
+ Greg        0.69    0.38    0.38    0.50       -    0.53    0.49
+ Denial      0.41    0.25    0.53    0.56    0.47       -    0.44
+== per=8 its=2000 fluffy=0 (288 games 29s)
+ seat0 0.53 lead wins 0.65 | cats c/s/b 0.30 0.38 0.32 | sick/game 0.55 feeds/lead 0.07 | low leads 0.22 unseen 0.29 | as greedy 0.44 | half leader 0.71 changes 1.3 | pts 16.8 margin 13.5 | choices 0.0
+ leads c/s/b: 51/33/16 39/33/29 36/33/31 29/39/33 24/40/35 24/36/40 23/43/34 20/40/40 22/39/39 20/38/43
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.81    0.50    0.12    0.34    0.28    0.41
+ Naptime     0.19       -    0.31    0.22    0.25    0.25    0.24
+ Snack       0.50    0.69       -    0.31    0.31    0.25    0.41
+ Shadow      0.88    0.78    0.69       -    0.50    0.34    0.64
+ Greg        0.66    0.75    0.69    0.50       -    0.44    0.61
+ Denial      0.72    0.75    0.75    0.66    0.56       -    0.69
+== per=8 its=2000 scrappy=0 (288 games 28s)
+ seat0 0.48 lead wins 0.60 | cats c/s/b 0.28 0.36 0.36 | sick/game 0.58 feeds/lead 0.08 | low leads 0.00 unseen 0.31 | as greedy 0.43 | half leader 0.73 changes 1.2 | pts 17.9 margin 10.8 | choices 0.0
+ leads c/s/b: 31/34/36 33/33/34 28/27/45 29/31/40 28/35/36 27/28/44 30/39/32 25/30/45 26/39/34 24/31/45
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.38    0.69    0.94    0.66    0.62    0.66
+ Naptime     0.62       -    0.69    1.00    0.75    0.62    0.74
+ Snack       0.31    0.31       -    0.69    0.72    0.59    0.53
+ Shadow      0.06    0.00    0.31       -    0.12    0.06    0.11
+ Greg        0.34    0.25    0.28    0.88       -    0.50    0.45
+ Denial      0.38    0.38    0.41    0.94    0.50       -    0.52
+== per=8 its=2000 sneaky=0 (288 games 36s)
+ seat0 0.47 lead wins 0.66 | cats c/s/b 0.29 0.38 0.33 | sick/game 0.42 feeds/lead 0.08 | low leads 0.23 unseen 0.17 | as greedy 0.43 | half leader 0.64 changes 1.5 | pts 18.9 margin 10.3 | choices 0.0
+ leads c/s/b: 33/35/32 35/33/32 32/34/34 33/35/33 28/40/33 28/34/38 32/37/31 27/31/41 26/36/38 24/30/47
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.44    0.56    0.53    0.50    0.88    0.58
+ Naptime     0.56       -    0.88    0.56    0.56    0.88    0.69
+ Snack       0.44    0.12       -    0.41    0.69    0.69    0.47
+ Shadow      0.47    0.44    0.59       -    0.38    0.31    0.44
+ Greg        0.50    0.44    0.31    0.62       -    0.69    0.51
+ Denial      0.12    0.12    0.31    0.69    0.31       -    0.31
+== per=8 its=2000 mayhemSwap=0 (288 games 34s)
+ seat0 0.50 lead wins 0.66 | cats c/s/b 0.28 0.40 0.33 | sick/game 0.38 feeds/lead 0.07 | low leads 0.24 unseen 0.30 | as greedy 0.43 | half leader 0.65 changes 1.3 | pts 19.5 margin 9.6 | choices 1.4
+ leads c/s/b: 28/43/29 30/34/35 31/36/32 30/38/32 25/39/35 27/40/33 28/37/35 24/36/40 24/38/39 27/28/45
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.38    0.66    0.59    0.47    0.62    0.54
+ Naptime     0.62       -    0.62    0.75    0.50    0.88    0.68
+ Snack       0.34    0.38       -    0.59    0.59    0.56    0.49
+ Shadow      0.41    0.25    0.41       -    0.38    0.22    0.33
+ Greg        0.53    0.50    0.41    0.62       -    0.53    0.52
+ Denial      0.38    0.12    0.44    0.78    0.47       -    0.44

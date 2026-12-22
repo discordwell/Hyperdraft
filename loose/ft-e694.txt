@@ -1,0 +1,5 @@
+562 tests dealt:
+141 passed in 115.51s (0:01:55)
+141 passed in 94.99s (0:01:34)
+140 passed in 44.45s
+139 passed, 1 skipped in 81.36s (0:01:21)

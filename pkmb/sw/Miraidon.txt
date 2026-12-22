@@ -1,0 +1,12 @@
+Miraidon                           Charizard Chien-Pao Gardevoir Dragapult  Festival       all      n
+as it is                                  48        58        36        44        49      47.0   4600
+Prime, Charm, Raikou for Squawk           41        57        37        39        50      44.8   4600
+Prime, Charm, Raikou for Latias           35        52        31        34        47      40.0   4600
+Prime, Charm, 3 Cage                      46        60        41        50        53      49.8   4600
+Prime, Charm, Ursa for Squawk             44        63        40        46        52      49.0   4600
+Prime, Charm, Chi-Yu none                 43        58        39        40        52      46.5   4600
+Prime, Charm                              47        59        41        46        54      49.3   4601
+Prime, Charm, Raikou for Thorns           28        52        38        44        50      42.4   4601
+Prime, Charm, 2 Iono for Rod              50        63        42        44        52      50.2   4599
+Prime, Charm, Mimikyu for Squawk          39        60        33        41        46      43.9   4599
+Prime, Charm, 3 Arven 1 Iono              45        61        41        45        53      49.2   4598

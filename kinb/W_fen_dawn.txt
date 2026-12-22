@@ -1,0 +1,188 @@
+   A Begin with Munch in front
+   B Begin with Musketeer in front
+-- turn 1 (A fen)
+    A candles 6 hand 5 deck 34 | Munch 5/5 [] | 
+    B candles 6 hand 4 deck 35 | Musketeer 4/4 [] | 
+    hand: Alley Reaper, Sudden Spring, Greenwolf, Second Helping, Bad Bargain
+   A Feed Bad Bargain to Munch (moon)
+   A Play Sudden Spring on Munch: it becomes Drainsting
+   A Lay Greenwolf
+   A Play Second Helping on Drainsting
+   A Lay Alley Reaper
+   A Alley Reaper comes forward, Drainsting steps back and leaves 1 light
+   A End the turn
+-- turn 2 (B dawn)
+    A candles 6 hand 0 deck 32 | Alley Reaper 4/4 [] | Greenwolf 5/5 []; Drainsting 8/8 [M L]
+    B candles 6 hand 6 deck 33 | Musketeer 4/4 [] | 
+    hand: Gryphon Rider, Emberchick, Downy, Three Halberds, Mending, Temper
+   B Lay Emberchick
+   B Lay Downy
+   B Lay Three Halberds
+   B Three Halberds comes forward, Musketeer steps back
+   B Lay Gryphon Rider
+   B Three Halberds: Together, 4 damage (4 → 0, falls) to Alley Reaper
+          A candles 6 -> 5
+   A Drainsting comes to the front
+-- turn 3 (A fen)
+    A candles 5 hand 3 deck 29 | Drainsting 8/8 [M L] | Greenwolf 5/5 [] | ghosts Alley Reaper
+    B candles 6 hand 2 deck 33 | Three Halberds 5/5 [] | Emberchick 3/3 []; Downy 4/4 []; Musketeer 4/4 []; Gryphon Rider 4/4 []
+    hand: Mossling, Second Helping, Greenwolf
+   A Feed the ghost of Alley Reaper to Drainsting (moon)
+   A Lay Mossling
+   A Drainsting: Sting, 3 damage (5 → 2) to Three Halberds
+-- turn 4 (B dawn)
+    A candles 5 hand 2 deck 29 | Drainsting 8/8 [M L M] glow | Greenwolf 5/5 []; Mossling 5/5 []
+    B candles 6 hand 4 deck 31 | Three Halberds 2/5 [] burn2 | Emberchick 3/3 []; Downy 4/4 []; Musketeer 4/4 []; Gryphon Rider 4/4 []
+    hand: Mending, Temper, Changing of the Guard, Sunrise Fort
+   B Feed Temper to Downy (ember)
+   B Play Sunrise Fort
+   B Play Changing of the Guard on Gryphon Rider
+   B Three Halberds comes forward, Gryphon Rider steps back
+   B Three Halberds: Together, 6 damage (6 → 0, falls) to Drainsting
+          A candles 5 -> 3
+   A Greenwolf comes to the front
+-- turn 5 (A fen)
+    A candles 3 hand 5 deck 26 | Greenwolf 5/5 [] | Mossling 5/5 [] | ghosts Drainsting
+    B candles 6 hand 1 deck 31 | Three Halberds 2/5 [] | Emberchick 3/3 []; Downy 4/4 [E]; Musketeer 4/4 []; Gryphon Rider 4/4 []
+    hand: Second Helping, Greenwolf, The Tangle, Mossling, Mossling
+   A Feed the ghost of Drainsting to Mossling (moon and moon)
+   A Mossling grows into Rustguard
+   A Lay Mossling (copy 2)
+   A Lay Mossling
+   A Greenwolf: Bring It Down, 2 damage (2 → 0, falls) to Three Halberds
+          B candles 6 -> 5
+   B Gryphon Rider comes to the front
+-- turn 6 (B dawn)
+    A candles 3 hand 3 deck 26 | Greenwolf 3/5 [] | Rustguard 10/10 [M M] sting; Mossling 5/5 []; Mossling 5/5 []
+    B candles 5 hand 4 deck 28 | Gryphon Rider 4/4 [] | Emberchick 3/3 []; Downy 4/4 [E]; Musketeer 4/4 [] | ghosts Three Halberds
+    hand: Mending, Changing of the Guard, Gryphon Rider, Relight
+   B Feed Gryphon Rider to Emberchick (sun)
+   B Musketeer comes forward, Gryphon Rider steps back
+   B Play Relight on the ghost of Three Halberds
+          B candles 5 -> 6
+   B Musketeer: Riposte, 4 damage (3 → 0, falls) to Greenwolf
+          A candles 3 -> 2
+   A Rustguard comes to the front
+-- turn 7 (A fen)
+    A candles 2 hand 6 deck 23 | Rustguard 10/10 [M M] sting | Mossling 5/5 []; Mossling 5/5 [] | ghosts Greenwolf
+    B candles 6 hand 2 deck 28 | Musketeer 4/4 [] | Emberchick 3/3 [S]; Downy 4/4 [E]; Gryphon Rider 4/4 []
+    hand: Second Helping, Greenwolf, The Tangle, Follow the Lantern, Second Helping, The Wake
+   A Play Follow the Lantern on their Emberchick
+   A Feed the ghost of Greenwolf to Rustguard (leaf)
+   A Play Second Helping on Mossling on the bench (2)
+   A Mossling on the bench (2) grows into Rustguard
+   A Play The Tangle
+   A Rustguard in front: Shield Bash, 5 damage (3 → 0, falls) to Emberchick
+          B candles 6 -> 5
+   B Gryphon Rider comes to the front
+-- turn 8 (B dawn)
+    A candles 2 hand 3 deck 21 | Rustguard 8/10 [M M L] sting+glow | Mossling 5/5 []; Rustguard 10/10 [M M]
+    B candles 5 hand 6 deck 25 | Gryphon Rider 4/4 [] | Musketeer 4/4 []; Downy 4/4 [E]
+    hand: Mending, Changing of the Guard, Emberchick, Firecracker, Downy, Three Halberds
+   B Feed Firecracker to Downy (ember)
+   B Downy grows into Sunplume
+   B Sunplume comes forward, Gryphon Rider steps back
+   B Lay Emberchick
+   B Sunplume: Fan the Fire, 4 damage (8 → 4) to Rustguard in front
+-- turn 9 (A fen)
+    A candles 2 hand 5 deck 19 | Rustguard 4/10 [M M L] sting+glow | Mossling 5/5 []; Rustguard 10/10 [M M]
+    B candles 5 hand 4 deck 25 | Sunplume 6/7 [E E] | Musketeer 4/4 []; Gryphon Rider 4/4 []; Emberchick 3/3 []
+    hand: Greenwolf, Second Helping, The Wake, Homesick, Follow the Lantern
+   A Rustguard in front: Shield Bash, 5 damage (6 → 1) to Sunplume
+-- turn 10 (B dawn)
+    A candles 2 hand 5 deck 19 | Rustguard 4/10 [M M L] sting+glow | Mossling 5/5 []; Rustguard 10/10 [M M]
+    B candles 5 hand 6 deck 23 | Sunplume 1/7 [E E] | Musketeer 4/4 []; Gryphon Rider 4/4 []; Emberchick 3/3 []
+    hand: Mending, Changing of the Guard, Downy, Three Halberds, Downy, Dawn Glass
+   B Feed Dawn Glass to Emberchick (ember and sun)
+   B Emberchick grows into Helmbeak
+   B Play Changing of the Guard on Gryphon Rider
+   B Play Mending on Sunplume
+   B Musketeer comes forward, Gryphon Rider steps back
+   B Musketeer: Riposte, 2 damage (2 → 0, falls) to Rustguard in front
+          A candles 2 -> 1
+   A Rustguard comes to the front
+-- turn 11 (A fen)
+    A candles 1 hand 8 deck 16 | Rustguard 10/10 [M M] | Mossling 5/5 [] | ghosts Rustguard
+    B candles 5 hand 3 deck 23 | Musketeer 3/4 [] | Gryphon Rider 4/4 []; Sunplume 7/7 [E E]; Helmbeak 7/7 [E S]
+    hand: Greenwolf, Second Helping, The Wake, Homesick, Follow the Lantern, The Wake, Alley Reaper, Pinch the Wick
+   A Feed the ghost of Rustguard to Mossling (moon and moon and moon)
+   A Mossling grows into Rustguard
+   A Play Homesick on their Sunplume
+   A Play Follow the Lantern on their Downy
+   A Play Pinch the Wick on their Helmbeak
+   A Rustguard in front: Shield Bash, 5 damage (4 → 0, falls) to Downy
+          B candles 5 -> 4
+   B Gryphon Rider comes to the front
+-- turn 12 (B dawn)
+    A candles 1 hand 5 deck 16 | Rustguard 8/10 [M M] | Rustguard 10/10 [M M M] moss
+    B candles 4 hand 6 deck 20 | Gryphon Rider 4/4 [] | Musketeer 4/4 []; Helmbeak 7/7 [] | ghosts Downy
+    hand: Downy, Three Halberds, Downy, The Archive, Gryphon Rider, Emberchick
+   B Feed the ghost of Downy to Helmbeak (sun and sun)
+   B Lay Downy (copy 2)
+   B Helmbeak comes forward, Gryphon Rider steps back
+   B Helmbeak: Charge, 7 damage (8 → 1) to Rustguard in front
+-- turn 13 (A fen)
+    A candles 1 hand 7 deck 14 | Rustguard 1/10 [M M] | Rustguard 10/10 [M M M] moss
+    B candles 4 hand 5 deck 20 | Helmbeak 7/7 [S S] swoop | Musketeer 4/4 []; Gryphon Rider 4/4 []; Downy 4/4 []
+    hand: Greenwolf, Second Helping, The Wake, The Wake, Alley Reaper, Sudden Spring, Munch
+   A Feed Second Helping to Rustguard on the bench (1) (leaf)
+   A Play Sudden Spring on Rustguard on the bench (1): it becomes Mirewyrm
+   A Lay Munch
+   A Lay Alley Reaper
+   A Mirewyrm comes forward, Rustguard steps back and leaves 1 light
+   A Mirewyrm: swallow Rustguard
+   A Mirewyrm: Gape, 7 damage (7 → 0, falls) to Helmbeak
+          B candles 4 -> 2
+   B Gryphon Rider comes to the front
+-- turn 14 (B dawn)
+    A candles 1 hand 3 deck 14 | Mirewyrm 13/15 [M M M L M] moss | Munch 5/5 []; Alley Reaper 4/4 []
+    B candles 2 hand 8 deck 17 | Gryphon Rider 4/4 [] | Musketeer 4/4 []; Downy 4/4 [] | ghosts Helmbeak
+    hand: Downy, Three Halberds, The Archive, Gryphon Rider, Emberchick, Dawn Glass, Temper, Firecracker
+   B Play Firecracker on their Mirewyrm
+   B Feed the ghost of Helmbeak to Downy (ember and sun and ember)
+   B Play Temper
+   B Downy grows into Sunplume
+   B Lay Downy
+   B Play The Archive
+   B Take Emberchick
+   B Gryphon Rider: Dive, 4 damage (11 → 7) to Mirewyrm
+-- turn 15 (A fen)
+    A candles 1 hand 5 deck 12 | Mirewyrm 9/15 [M M M L M] moss | Munch 5/5 []; Alley Reaper 4/4 []
+    B candles 2 hand 5 deck 16 | Gryphon Rider 4/4 [] | Musketeer 4/4 []; Sunplume 7/7 [E S E] swoop; Downy 4/4 []
+    hand: Greenwolf, The Wake, The Wake, Rot Stone, Eightlet
+   A Feed Rot Stone to Munch (leaf and moon)
+   A Munch grows into Webmother
+   A Mirewyrm: swallow Webmother
+   A Mirewyrm: Gape, 9 damage (4 → 0, falls) to Gryphon Rider
+          B candles 2 -> 1
+   B Sunplume comes to the front
+-- turn 16 (B dawn)
+    A candles 1 hand 4 deck 12 | Mirewyrm 13/15 [M M M L M L M] moss | Alley Reaper 4/4 []
+    B candles 1 hand 8 deck 13 | Sunplume 7/7 [E S E] swoop | Musketeer 4/4 []; Downy 4/4 [] | ghosts Gryphon Rider
+    hand: Three Halberds, Gryphon Rider, Emberchick, Dawn Glass, Emberchick, Hold Fast, Firecracker, Gryphon Rider
+   B Feed the ghost of Gryphon Rider to Sunplume (sun and sun)
+   B Play Firecracker on their Mirewyrm
+   B Sunplume grows into Highsun
+          B candles 1 -> 2
+   B Lay Emberchick
+   B Highsun: High Noon, 7 damage (11 → 4) to Mirewyrm
+-- turn 17 (A fen)
+    A candles 1 hand 6 deck 10 | Mirewyrm 6/15 [M M M L M L M] moss | Alley Reaper 4/4 []
+    B candles 2 hand 7 deck 12 | Highsun 12/12 [E S E S S] swoop+glow | Musketeer 4/4 []; Downy 4/4 []; Emberchick 3/3 []
+    hand: Greenwolf, The Wake, The Wake, Eightlet, Eightlet, The Tangle
+   A Feed The Wake to Mirewyrm (moon)
+   A Mirewyrm: swallow Alley Reaper
+   A Lay Eightlet
+   A Lay Eightlet
+   A Lay Greenwolf
+   A Mirewyrm: Gape, 10 damage (12 → 2) to Highsun
+-- turn 18 (B dawn)
+    A candles 1 hand 2 deck 10 | Mirewyrm 10/15 [M M M L M L M M] moss | Eightlet 4/4 []; Eightlet 4/4 []; Greenwolf 5/5 []
+    B candles 2 hand 9 deck 10 | Highsun 2/12 [E S E S S] swoop+glow | Musketeer 4/4 []; Downy 4/4 []; Emberchick 3/3 []
+    hand: Three Halberds, Gryphon Rider, Dawn Glass, Emberchick, Hold Fast, Gryphon Rider, Musketeer, Hold Fast, Changing of the Guard
+   B Lay Gryphon Rider
+   B Play Changing of the Guard on Gryphon Rider
+   B Highsun comes forward, Gryphon Rider steps back
+   B Highsun: High Noon, 9 damage (8 → 0, falls) to Mirewyrm
+          A candles 1 -> 0
+winner B Mirewyrm fell

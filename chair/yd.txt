@@ -1,0 +1,30 @@
+
+  hard:nodes=20 wins with
+    WB                               100 in 100, give or take 33  (3)
+    UB                               67 in 100, give or take 30  (6)
+    UR                               67 in 100, give or take 37  (3)
+    WG                               50 in 100, give or take 31  (6)
+    RG                               50 in 100, give or take 40  (2)
+    WU                               33 in 100, give or take 37  (3)
+    BR                               33 in 100, give or take 30  (6)
+    UG                               0 in 100, give or take 33  (3)
+    WR                               0 in 100, give or take 38  (2)
+
+  who begins wins 53 in 100, give or take 17
+  turns: 14 / 18 / 26 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: Out of life 34
+
+  cards never played
+    WG (12 matches): Forest, Healer's Hawk, Overrun, Plains, Swords to Plowshares, Unbreakable Formation, Verdurous Gearhulk
+    RG (4 matches): Arc Trail, Briarhorn, Burst Lightning, Call of the Herd, Charging Monstrosaur, Deadbridge Goliath, Forest, Ghor-Clan Rampager, Mountain, Ram Through, Rancor, Steel Leaf Champion, Strangleroot Geist, Thragtusk, Verdurous Gearhulk
+    UB (12 matches): Island, Swamp
+    WU (6 matches): Attended Knight, Charming Prince, Island, Man-o'-War, Plains, Whirler Rogue
+    UG (6 matches): Crocanura, Deadbridge Goliath, Epic Confrontation, Forest, Island, Jadelight Ranger, Man-o'-War, Prosperous Thief, Shardless Agent
+    WB (6 matches): Banisher Priest, Gray Merchant of Asphodel, Loxodon Warhammer, Plains, Selfless Spirit, Swamp, Swords to Plowshares, Vraska's Contempt
+    UR (6 matches): Burst Lightning, Control Magic, Glorybringer, Island, Legion Warboss, Mountain, Pia and Kiran Nalaar
+    BR (12 matches): Goblin Bombardment, Mountain, Swamp
+    WR (4 matches): Adanto Vanguard, Attended Knight, Beetleback Chief, Cloudgoat Ranger, Figure of Destiny, Goblin Bushwhacker, Hellrider, Hero of Bladehold, Heroic Reinforcements, Hordeling Outburst, Kari Zev, Skyship Raider, Legion Warboss, Mountain, Plains, Selfless Spirit, Siege-Gang Commander, Swords to Plowshares
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard:nodes=20                    a move 1 / 93 / 523    a whole turn 29 / 290 / 757
+    hard:nodes=900                   a move 1 / 120 / 833    a whole turn 47 / 378 / 1396

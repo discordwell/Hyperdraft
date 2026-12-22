@@ -1,0 +1,132 @@
+
+== turn 0 p1 Chien-Pao
+   P0 D60 H0 | - || 
+  vs P0 D60 H0 | - || 
+   hand: 
+   <<Go first   0ms
+         got ['Irida', 'Chien-Pao ex', 'Water Energy', 'Iono', 'Iron Bundle', 'Iron Bundle', 'Baxcalibur']
+         got ["Boss's Orders", 'Psychic Energy', 'Munkidori', 'Earthen Vessel', 'Psychic Energy', "Professor's Research", 'Munkidori']
+   <<Start with Munkidori   0ms
+   <<Put Munkidori on the Bench   0ms
+   <<Ready   0ms
+   Start with Chien-Pao ex   0ms
+   Ready   0ms
+         got ['Kirlia']
+
+== turn 1 p2 Gardevoir
+   P6 D46 H6 | Munkidori[]110/110 || Munkidori[]110/110
+  vs P6 D47 H6 | Chien-Pao ex[]220/220 || 
+   hand: Boss's Orders, Psychic Energy, Earthen Vessel, Psychic Energy, Professor's Research, Kirlia
+   Attach Psychic Energy to Munkidori (Active)   5432ms
+   End your turn   0ms
+         got ['Water Energy']
+
+== turn 2 p1 Chien-Pao
+   P6 D46 H7 | Chien-Pao ex[]220/220 || 
+  vs P6 D46 H5 | Munkidori[P]110/110 || Munkidori[]110/110
+   hand: Irida, Water Energy, Iono, Iron Bundle, Iron Bundle, Baxcalibur, Water Energy
+   Play Irida   16207ms
+   Take Arctibax   13277ms
+   Take Buddy-Buddy Poffin   6627ms
+   Play Buddy-Buddy Poffin   0ms
+   2 Frigibax   6920ms
+   Attach Water Energy to Chien-Pao ex (Active)   0ms
+   Put Iron Bundle on your Bench   0ms
+   Use Shivery Chill, Chien-Pao ex (Active)   0ms
+   2 Water Energy   4701ms
+   Put Iron Bundle on your Bench   0ms
+   Use Hyper Blower, Iron Bundle (Bench 3)   0ms
+   End your turn   59ms
+         got ['Arven']
+
+== turn 3 p2 Gardevoir
+   P6 D45 H6 | Munkidori[]110/110 || Munkidori[P]110/110
+  vs P6 D40 H6 | Chien-Pao ex[W]220/220 || Frigibax[]60/60, Frigibax[]60/60, Iron Bundle[]100/100
+   hand: Boss's Orders, Earthen Vessel, Psychic Energy, Professor's Research, Kirlia, Arven
+   Play Arven   7303ms
+   Take Buddy-Buddy Poffin   734ms
+   Take Bravery Charm   10285ms
+   Play Buddy-Buddy Poffin   0ms
+   Put Drifloon on the Bench   16902ms
+   Put Ralts on the Bench   0ms
+   Attach Psychic Energy to Drifloon (Bench 2)   0ms
+   Give Bravery Charm to Munkidori (Active)   0ms
+   End your turn   0ms
+         got ['Frigibax']
+
+== turn 4 p1 Chien-Pao
+   P6 D39 H7 | Chien-Pao ex[W]220/220 || Frigibax[]60/60, Frigibax[]60/60, Iron Bundle[]100/100
+  vs P6 D41 H4 | Munkidori[]160/160+Bravery Charm || Munkidori[P]110/110, Drifloon[P]70/70, Ralts[]70/70
+   hand: Iono, Baxcalibur, Water Energy, Arctibax, Water Energy, Water Energy, Frigibax
+   Attach Water Energy to Chien-Pao ex (Active)   19017ms
+   Evolve Frigibax (Bench 1) into Arctibax   0ms
+   Use Shivery Chill, Chien-Pao ex (Active)   0ms
+   2 Water Energy   11593ms
+   Play Iono   0ms
+         got ['Chien-Pao ex', 'Nest Ball', 'Water Energy', "Boss's Orders", 'Superior Energy Retrieval', 'Radiant Greninja']
+         got ['Night Stretcher', 'Earthen Vessel', 'Bravery Charm', 'Arven', 'Psychic Energy', 'Kirlia']
+   Play Nest Ball   21370ms
+   Put Chien-Pao ex on the Bench   13098ms
+   Put Radiant Greninja on your Bench   0ms
+   Use Hyper Blower, Iron Bundle (Bench 3)   0ms
+   <<Send in Munkidori (Bench 1)   3222ms
+   Put Chien-Pao ex on your Bench   0ms
+   Use Concealed Cards, Radiant Greninja (Bench 4)   0ms
+         got ['Baxcalibur', 'Baxcalibur']
+   Hail Blade: up to 120 damage to Munkidori   3338ms
+   Discard Water Energy from Chien-Pao ex (Active): 60 more   1ms
+   Discard Water Energy from Chien-Pao ex (Active): 60 more   0ms
+         {'do': 'ko', 'seat': 1, 'on': 'b43', 'cards': ['b43'], 'prizes': 1}
+         {'do': 'prize', 'seat': 0, 'n': 1}
+   <<Send in Drifloon (Bench 2)   2178ms
+         got ['Psychic Energy']
+
+== turn 5 p2 Gardevoir
+   P6 D38 H7 | Drifloon[P]70/70 || Munkidori[]160/160+Bravery Charm, Ralts[]70/70
+  vs P5 D34 H5 | Chien-Pao ex[]220/220 || Arctibax[]90/90, Frigibax[]60/60, Chien-Pao ex[]220/220, Radiant Greninja[]130/130, Chien-Pao ex[]220/220
+   hand: Night Stretcher, Earthen Vessel, Bravery Charm, Arven, Psychic Energy, Kirlia, Psychic Energy
+   Attach Psychic Energy to Drifloon (Active)   17773ms
+   Play Arven   0ms
+   Take Buddy-Buddy Poffin   9312ms
+   Take Technical Machine: Evolution   0ms
+   Evolve Ralts (Bench 2) into Kirlia   32926ms
+   Play Buddy-Buddy Poffin   51850ms
+   Put Ralts on the Bench   24242ms
+   Put Ralts on the Bench   0ms
+   Use Refinement, Kirlia (Bench 2)   0ms
+   Discard Bravery Charm   0ms
+         got ["Professor's Research", 'Earthen Vessel']
+   Give Technical Machine: Evolution to Drifloon (Active)   7622ms
+   Play Earthen Vessel   0ms
+   Discard Night Stretcher   0ms
+   Take Darkness Energy   9162ms
+   Take Darkness Energy   0ms
+   Play Earthen Vessel   0ms
+   Discard Psychic Energy   0ms
+   2 Psychic Energy   3993ms
+   Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck.   0ms
+   Evolve Kirlia (Bench 2)   7858ms
+   Evolve Ralts (Bench 3)   0ms
+         got ['Super Rod']
+
+== turn 6 p1 Chien-Pao
+   P5 D33 H6 | Chien-Pao ex[]220/220 || Arctibax[]90/90, Frigibax[]60/60, Chien-Pao ex[]220/220, Radiant Greninja[]130/130, Chien-Pao ex[]220/220
+  vs P6 D26 H5 | Drifloon[PP]70/70 || Munkidori[]160/160+Bravery Charm, Gardevoir ex[]310/310, Kirlia[]80/80, Ralts[]70/70
+   hand: Boss's Orders, Superior Energy Retrieval, Baxcalibur, Baxcalibur, Superior Energy Retrieval, Super Rod
+   Evolve Arctibax (Bench 1) into Baxcalibur   38178ms
+   Use Shivery Chill, Chien-Pao ex (Active)   0ms
+   2 Water Energy   61361ms
+   Use Concealed Cards, Radiant Greninja (Bench 4)   0ms
+         got ['Rare Candy', 'Iono']
+   Play Superior Energy Retrieval   62599ms
+   Discard Superior Energy Retrieval   28ms
+   Discard Super Rod   0ms
+   4 Water Energy   0ms
+   Use Super Cold, Baxcalibur (Bench 1): on Chien-Pao ex (Active)   0ms
+   Attach Water Energy to Chien-Pao ex (Active)   0ms
+   Play Boss's Orders: pull up their Kirlia (Bench 3)   0ms
+   Hail Blade: up to 120 damage to Kirlia   0ms
+   Discard Water Energy from Chien-Pao ex (Active): 60 more   0ms
+   Discard Water Energy from Chien-Pao ex (Active): 60 more   0ms
+         {'do': 'ko', 'seat': 1, 'on': 'b20', 'cards': ['b17'], 'prizes': 1}
+         {'do': 'prize', 'seat': 0, 'n': 1}

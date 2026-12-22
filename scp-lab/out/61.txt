@@ -1,0 +1,17 @@
+started
+draw  turn 31 acts 2 hand 6 money 14/44 nask 0 run 0
+play directive turn 31 acts 4 hand 5 money 11/44 nask 0 run 0
+draw  turn 31 acts 3 hand 6 money 11/44 nask 0 run 0
+draw  turn 31 acts 2 hand 7 money 11/44 nask 0 run 0
+play directive turn 31 acts 4 hand 6 money 8/44 nask 0 run 0
+play coverstory turn 31 acts 3 hand 5 money 14/44 nask 0 run 0
+draw  turn 31 acts 2 hand 6 money 14/44 nask 0 run 0
+play directive turn 31 acts 4 hand 5 money 11/44 nask 0 run 0
+draw  turn 31 acts 3 hand 6 money 11/44 nask 0 run 0
+play directive turn 31 acts 5 hand 5 money 8/44 nask 0 run 0
+draw  turn 31 acts 4 hand 6 money 8/44 nask 0 run 0
+play coverstory turn 31 acts 3 hand 5 money 14/44 nask 0 run 0
+draw  turn 31 acts 2 hand 6 money 14/44 nask 0 run 0
+play directive turn 31 acts 4 hand 5 money 11/44 nask 0 run 0
+draw  turn 31 acts 3 hand 6 money 11/44 nask 0 run 0
+done 6 s

@@ -1,0 +1,22 @@
+....F..                                                                  [100%]
+=================================== FAILURES ===================================
+____________________ test_the_opponent_is_on_the_clock[scp] ____________________
+
+game = 'scp'
+
+    @pytest.mark.parametrize("game", GAMES)
+    def test_the_opponent_is_on_the_clock(game):
+        """A person is waiting: the search bots sat at the table for a day without the clock that holds them to a second
+        or three, because it was handed to a wrapper that had no use for it."""
+        match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
+        for bot in match.bots.values():
+>           assert (getattr(bot, "clock", None) or getattr(getattr(bot, "planner", None), "clock", None)) is not None
+E           AssertionError: assert ((None or None)) is not None
+E            +  where None = getattr(<src.ai.scp.bot.Bot object at 0x7783ca6d58e0>, 'clock', None)
+E            +  and   None = getattr(None, 'clock', None)
+E            +    where None = getattr(<src.ai.scp.bot.Bot object at 0x7783ca6d58e0>, 'planner', None)
+
+tests/table/test_match.py:153: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_match.py::test_the_opponent_is_on_the_clock[scp] - As...
+1 failed, 6 passed, 73 deselected in 7.38s

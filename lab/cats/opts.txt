@@ -1,0 +1,1 @@
+regh=1 garyPlus=1 kevBowl=1 princess=3 karen=0 karenB=1

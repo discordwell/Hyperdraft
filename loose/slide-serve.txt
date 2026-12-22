@@ -1,0 +1,3 @@
+✓ built in 22.14s
+StreamableHTTP session manager started
+left running on worker2, log /tmp/far-slide.log there

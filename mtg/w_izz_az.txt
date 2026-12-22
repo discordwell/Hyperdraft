@@ -1,0 +1,289 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Combustion Technique, Gran-Gran, Accumulate Wisdom, Firebending Lesson, Artist's Talent, Steam Vents, Spirebluff Canal
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Combustion Technique, Gran-Gran, Accumulate Wisdom, Firebending Lesson, Artist's Talent, Steam Vents, Spirebluff Canal
+   B: 20 life, 0 lands (0 up), [] [] hand: Day of Judgment, Hallowed Fountain, Hallowed Fountain, Three Steps Ahead, Floodfarm Verge, Meticulous Archive, Restless Anchorage
+  A MAIN      main     => Play Spirebluff Canal  (0.29s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Combustion Technique, Accumulate Wisdom, Firebending Lesson, Artist's Talent, Steam Vents
+   B: 20 life, 0 lands (0 up), [] [] hand: Day of Judgment, Hallowed Fountain, Hallowed Fountain, Three Steps Ahead, Floodfarm Verge, Meticulous Archive, Restless Anchorage, Get Lost
+  B MAIN      main     => Play Hallowed Fountain  (0.11s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Combustion Technique, Accumulate Wisdom, Firebending Lesson, Artist's Talent, Steam Vents
+   B: 20 life, 1 lands (0 up), [] [] hand: Day of Judgment, Hallowed Fountain, Three Steps Ahead, Floodfarm Verge, Meticulous Archive, Restless Anchorage, Get Lost
+  A MAIN      main     => Play Steam Vents  (0.09s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.29s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Accumulate Wisdom  (0.08s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [Gran-Gran 1/2t] [] hand: Combustion Technique, Firebending Lesson, Artist's Talent, Accumulate Wisdom, It'll Quench Ya!
+   B: 19 life, 1 lands (1 up), [] [] hand: Day of Judgment, Hallowed Fountain, Three Steps Ahead, Floodfarm Verge, Meticulous Archive, Restless Anchorage, Get Lost
+  B MAIN      main     => Play Hallowed Fountain  (0.32s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Combustion Technique, Firebending Lesson, Artist's Talent, Accumulate Wisdom, It'll Quench Ya!
+   B: 17 life, 2 lands (2 up), [] [] hand: Day of Judgment, Three Steps Ahead, Floodfarm Verge, Meticulous Archive, Restless Anchorage, Get Lost, Day of Judgment
+  A MAIN      main     => Pass  (0.27s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Spirebluff Canal  (0.28s)
+  A MAIN      main     => Pass  (0.32s)
+--- turn 6 (B)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2t] [] hand: Combustion Technique, Firebending Lesson, Artist's Talent, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration
+   B: 16 life, 2 lands (2 up), [] [] hand: Day of Judgment, Three Steps Ahead, Floodfarm Verge, Meticulous Archive, Restless Anchorage, Get Lost, Day of Judgment
+  B MAIN      main     => Play Floodfarm Verge  (0.34s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 7 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Combustion Technique, Firebending Lesson, Artist's Talent, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration
+   B: 16 life, 3 lands (3 up), [] [] hand: Day of Judgment, Three Steps Ahead, Meticulous Archive, Restless Anchorage, Get Lost, Day of Judgment, Island
+  A MAIN      main     => Pass  (0.33s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Mountain  (0.36s)
+  A MAIN      main     => Pass  (0.15s)
+--- turn 8 (B)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2t] [] hand: Combustion Technique, Firebending Lesson, Artist's Talent, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique
+   B: 15 life, 3 lands (3 up), [] [] hand: Day of Judgment, Three Steps Ahead, Meticulous Archive, Restless Anchorage, Get Lost, Day of Judgment, Island
+  B MAIN      main     => Play Meticulous Archive  (0.47s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Soul-Guide Lantern  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (0.07s)
+--- turn 9 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Combustion Technique, Firebending Lesson, Artist's Talent, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique
+   B: 15 life, 4 lands (3 up), [] [] hand: Day of Judgment, Three Steps Ahead, Restless Anchorage, Get Lost, Day of Judgment, Island, Demolition Field
+  A MAIN      main     => Pass  (0.58s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Boomerang Basics  (0.09s)
+  A MAIN      main     => Cast Artist's Talent  (0.57s)
+--- turn 10 (B)
+   A: 20 life, 2 lands (0 up), [Gran-Gran 1/2t] ["Artist's Talent"] hand: Combustion Technique, Firebending Lesson, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Gran-Gran
+   B: 14 life, 4 lands (4 up), [] [] hand: Day of Judgment, Three Steps Ahead, Restless Anchorage, Get Lost, Day of Judgment, Island, Demolition Field
+  B MAIN      main     => Play Island  (1.51s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (0.14s)
+--- turn 11 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] ["Artist's Talent"] hand: Combustion Technique, Firebending Lesson, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Gran-Gran
+   B: 14 life, 5 lands (5 up), [] [] hand: Day of Judgment, Three Steps Ahead, Restless Anchorage, Get Lost, Day of Judgment, Demolition Field, Island
+  A MAIN      main     => Pass  (1.79s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.42s)
+  A MAIN      main     => Pass  (1.12s)
+  A CLEANUP   choice   discard: discard a card => Firebending Lesson  (0.48s)
+--- turn 12 (B)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2t] ["Artist's Talent"] hand: Combustion Technique, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Firebending Lesson
+   B: 13 life, 5 lands (5 up), [] [] hand: Day of Judgment, Three Steps Ahead, Restless Anchorage, Get Lost, Day of Judgment, Demolition Field, Island
+  B MAIN      main     => Play Restless Anchorage  (1.26s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (0.72s)
+--- turn 13 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] ["Artist's Talent"] hand: Combustion Technique, Accumulate Wisdom, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Firebending Lesson
+   B: 13 life, 6 lands (5 up), [] [] hand: Day of Judgment, Three Steps Ahead, Get Lost, Day of Judgment, Demolition Field, Island, Get Lost
+  A MAIN      main     => Play Multiversal Passage  (1.10s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.62s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.08s)
+  A MAIN      main     => Pass  (0.37s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Accumulate Wisdom  (0.35s)
+  A MAIN      main     => Pass  (0.89s)
+--- turn 14 (B)
+   A: 18 life, 3 lands (3 up), [Gran-Gran 1/2t] ["Artist's Talent"] hand: Combustion Technique, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Firebending Lesson, Abandon Attachments
+   B: 12 life, 6 lands (6 up), [] [] hand: Day of Judgment, Three Steps Ahead, Get Lost, Day of Judgment, Demolition Field, Island, Get Lost
+  B MAIN      main     => Play Island  (2.33s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (0.98s)
+--- turn 15 (A)
+   A: 18 life, 3 lands (3 up), [Gran-Gran 1/2] ["Artist's Talent"] hand: Combustion Technique, It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Firebending Lesson, Abandon Attachments
+   B: 12 life, 7 lands (7 up), [] [] hand: Day of Judgment, Three Steps Ahead, Get Lost, Day of Judgment, Demolition Field, Get Lost, Aang's Iceberg
+  A MAIN      main     => Play Riverpyre Verge  (0.95s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Firebending Lesson  (0.07s)
+  B DECLARE_A respond  => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.31s)
+  B DECLARE_B block    => Restless Anchorage blocks Gran-Gran  (0.00s)
+  A DECLARE_B respond  => Cast Combustion Technique → Restless Anchorage  (0.13s)
+  A DECLARE_B target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.08s)
+  B DECLARE_B respond  => Cast Aang's Iceberg  (0.34s)
+  B DECLARE_B target   target: Aang's Iceberg: exile up to one other target nonla => Gran-Gran  (0.04s)
+  A MAIN      main     => Pass  (0.19s)
+--- turn 16 (B)
+   A: 18 life, 4 lands (3 up), [] ["Artist's Talent"] hand: It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments, Monument to Endurance
+   B: 12 life, 6 lands (6 up), [] ["Aang's Iceberg"] hand: Day of Judgment, Three Steps Ahead, Get Lost, Day of Judgment, Demolition Field, Get Lost
+  B MAIN      main     => Play Demolition Field  (3.45s)
+  B MAIN      main     => Cast Soul-Guide Lantern  (0.02s)
+  B MAIN      target   target: Soul-Guide Lantern: exile a card from a graveyard => Combustion Technique  (0.11s)
+  B MAIN      main     => Activate Soul-Guide Lantern: {1}, {T}, Sacrifice this artifact: Draw a card.  (0.01s)
+  B MAIN      main     => Pass  (0.18s)
+  B MAIN      main     => Pass  (0.36s)
+--- turn 17 (A)
+   A: 18 life, 4 lands (4 up), [] ["Artist's Talent"] hand: It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments, Monument to Endurance
+   B: 12 life, 7 lands (5 up), [] ["Aang's Iceberg"] hand: Day of Judgment, Three Steps Ahead, Get Lost, Day of Judgment, Get Lost, Three Steps Ahead
+  A MAIN      main     => Play Mountain  (0.81s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.01s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.17s)
+--- turn 18 (B)
+   A: 18 life, 5 lands (2 up), [] ["Artist's Talent"] hand: It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments, Monument to Endurance
+   B: 12 life, 7 lands (7 up), [] ["Aang's Iceberg"] hand: Day of Judgment, Three Steps Ahead, Get Lost, Day of Judgment, Get Lost, Three Steps Ahead
+  B MAIN      main     => Pass  (2.04s)
+  B MAIN      main     => Pass  (2.05s)
+--- turn 19 (A)
+   A: 18 life, 5 lands (5 up), [] ["Artist's Talent"] hand: It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments, Monument to Endurance
+   B: 12 life, 7 lands (7 up), [] ["Aang's Iceberg"] hand: Day of Judgment, Three Steps Ahead, Get Lost, Day of Judgment, Get Lost, Three Steps Ahead, Aang's Iceberg
+  A MAIN      main     => Cast Stormchaser's Talent  (2.35s)
+  B MAIN      respond  <Artist's Talent> => Cast Three Steps Ahead [modes 1, 3] → Stormchaser's Talent  (0.39s)
+  B MAIN      choice   <Artist's Talent> discard: Three Steps Ahead: discard a card => Restless Anchorage  (0.38s)
+  A MAIN      target   target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.06s)
+  A MAIN      main     => Cast Monument to Endurance  (0.97s)
+  A MAIN      target   <Monument to Endurance> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.43s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.13s)
+--- turn 20 (B)
+   A: 18 life, 5 lands (2 up), [] ["Artist's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments
+   B: 12 life, 7 lands (7 up), [] ["Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Three Steps Ahead, Aang's Iceberg, Meticulous Archive
+  B MAIN      main     => Play Plains  (3.68s)
+  B MAIN      main     => Cast Aang's Iceberg  (0.01s)
+  B MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Monument to Endurance  (0.04s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (0.57s)
+--- turn 21 (A)
+   A: 18 life, 5 lands (5 up), [] ["Artist's Talent"] hand: It'll Quench Ya!, Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments
+   B: 12 life, 8 lands (5 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Three Steps Ahead, Meticulous Archive
+  A MAIN      main     => Cast Stormchaser's Talent  (1.33s)
+  B MAIN      respond  <Artist's Talent> => Cast Three Steps Ahead [modes 1, 3] → Stormchaser's Talent  (0.49s)
+  A MAIN      respond  <Three Steps Ahead> => Cast It'll Quench Ya! → Three Steps Ahead  (0.62s)
+  A MAIN      target   <It'll Quench Ya!> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.42s)
+  A MAIN      target   <Stormchaser's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.32s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 3  (0.55s)
+--- turn 22 (B)
+   A: 18 life, 5 lands (0 up), [Otter 1/1] ["Artist's Talent", "Stormchaser's Talent"] hand: Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments
+   B: 12 life, 8 lands (8 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Meticulous Archive
+  B MAIN      main     => Pass  (2.05s)
+  B MAIN      main     => Pass  (2.15s)
+--- turn 23 (A)
+   A: 18 life, 5 lands (5 up), [Otter 1/1] ["Artist's Talent", "Stormchaser's Talent"] hand: Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments
+   B: 12 life, 8 lands (8 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Meticulous Archive, Day of Judgment
+  A MAIN      main     => Play Island  (1.84s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.01s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => It'll Quench Ya!  (0.11s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  A MAIN      main     => Pass  (0.76s)
+--- turn 24 (B)
+   A: 18 life, 6 lands (2 up), [Otter 1/1t] ["Artist's Talent", "Stormchaser's Talent"] hand: Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments, It'll Quench Ya!
+   B: 11 life, 8 lands (8 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Meticulous Archive, Day of Judgment
+  B MAIN      main     => Pass  (2.31s)
+  B MAIN      main     => Pass  (2.24s)
+--- turn 25 (A)
+   A: 18 life, 6 lands (6 up), [Otter 1/1] ["Artist's Talent", "Stormchaser's Talent"] hand: Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments, It'll Quench Ya!
+   B: 11 life, 8 lands (8 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Meticulous Archive, Day of Judgment, Meticulous Archive
+  A MAIN      main     => Cast Boomerang Basics → Aang's Iceberg  (3.08s)
+  A MAIN      target   <Boomerang Basics> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.07s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  B DECLARE_A respond  => Cast Aang's Iceberg  (0.91s)
+  B DECLARE_A target   target: Aang's Iceberg: exile up to one other target nonla => Artist's Talent  (0.05s)
+  A MAIN      main     => Pass  (0.36s)
+--- turn 26 (B)
+   A: 18 life, 6 lands (5 up), [Otter 1/1t] ["Stormchaser's Talent", 'Monument to Endurance'] hand: Iroh's Demonstration, Combustion Technique, Abandon Attachments, Abandon Attachments, It'll Quench Ya!
+   B: 10 life, 8 lands (8 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Meticulous Archive, Day of Judgment, Meticulous Archive
+  B MAIN      main     => Play Meticulous Archive  (2.59s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (2.30s)
+  A END_STEP  respond  => Cast Abandon Attachments  (0.13s)
+  A END_STEP  target   target: Abandon Attachments: discard a card to draw two? => Abandon Attachments  (0.90s)
+  A END_STEP  choice   modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.04s)
+  A END_STEP  respond  => Cast Abandon Attachments  (0.36s)
+  A END_STEP  target   target: Abandon Attachments: discard a card to draw two? => Spirebluff Canal  (0.44s)
+  A END_STEP  choice   modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.04s)
+--- turn 27 (A)
+   A: 18 life, 6 lands (6 up), [Otter 1/1] ["Stormchaser's Talent", 'Monument to Endurance'] hand: Iroh's Demonstration, Combustion Technique, It'll Quench Ya!, Island, Artist's Talent, Steam Vents
+   B: 7 life, 9 lands (8 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment, Meticulous Archive, Restless Anchorage
+  A MAIN      main     => Play Riverpyre Verge  (3.63s)
+  A MAIN      main     => Cast Combustion Technique → Otter  (1.91s)
+  A MAIN      main     => Cast Iroh's Demonstration  (0.44s)
+  A MAIN      choice   modal_with_callback: Iroh's Demonstration — choose one: => Deal 4 damage to target creature  (0.31s)
+  A MAIN      main     => Pass  (0.04s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 28 (B)
+   A: 18 life, 7 lands (3 up), [] ["Stormchaser's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Island, Artist's Talent, Steam Vents
+   B: 7 life, 9 lands (9 up), [] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment, Meticulous Archive, Restless Anchorage
+  B MAIN      main     => Cast Quantum Riddler  (3.13s)
+  B MAIN      main     => Play Meticulous Archive  (1.03s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (1.46s)
+--- turn 29 (A)
+   A: 18 life, 7 lands (7 up), [] ["Stormchaser's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Island, Artist's Talent, Steam Vents
+   B: 7 life, 10 lands (4 up), [Quantum Riddler 4/6] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment, Restless Anchorage, Marang River Regent
+  A MAIN      main     => Play Island  (0.48s)
+  A MAIN      main     => Activate Stormchaser's Talent: {5}{U}: Level 3  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 30 (B)
+   A: 18 life, 8 lands (2 up), [] ["Stormchaser's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Artist's Talent, Steam Vents, Island
+   B: 7 life, 10 lands (10 up), [Quantum Riddler 4/6] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment, Restless Anchorage, Marang River Regent
+  B MAIN      main     => Play Restless Anchorage  (3.83s)
+  B MAIN      main     => Cast Marang River Regent  (0.01s)
+  B MAIN      target   target: Marang River Regent: return up to two other nonlan => Monument to Endurance, Stormchaser's Talent  (0.07s)
+  B MAIN      main     => Pass  (0.02s)
+  B DECLARE_A attack   => Quantum Riddler → P1  (0.00s)
+  B MAIN      main     => Pass  (1.03s)
+--- turn 31 (A)
+   A: 14 life, 8 lands (8 up), [] [] hand: It'll Quench Ya!, Artist's Talent, Steam Vents, Island, Monument to Endurance, Stormchaser's Talent
+   B: 7 life, 11 lands (4 up), [Quantum Riddler 4/6t; Marang River Regent 6/7] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment, Seam Rip
+  A MAIN      main     => Cast Sear → Marang River Regent  (4.28s)
+  A MAIN      main     => Play Steam Vents  (1.14s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.04s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.01s)
+  A MAIN      main     => Cast Monument to Endurance  (0.14s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.33s)
+--- turn 32 (B)
+   A: 14 life, 9 lands (2 up), [Otter 1/1] ["Stormchaser's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Artist's Talent, Island
+   B: 7 life, 11 lands (11 up), [Quantum Riddler 4/6; Marang River Regent 6/7] ["Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment, Seam Rip
+  B MAIN      main     => Play Island  (6.49s)
+  B MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.02s)
+  B MAIN      main     => Cast Seam Rip  (0.02s)
+  B MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Stormchaser's Talent  (0.06s)
+  B MAIN      main     => Pass  (0.02s)
+  B DECLARE_A attack   => Quantum Riddler → P1, Restless Anchorage → P1, Marang River Regent → P1  (0.00s)
+  B MAIN      main     => Pass  (6.11s)
+--- turn 33 (A)
+   A: 2 life, 9 lands (9 up), [Otter 1/1] ['Monument to Endurance'] hand: It'll Quench Ya!, Artist's Talent, Island
+   B: 7 life, 12 lands (7 up), [Quantum Riddler 4/6t; Marang River Regent 6/7t] ["Aang's Iceberg", "Aang's Iceberg", 'Seam Rip', 'Map Token'] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment
+  A MAIN      main     => Play Island  (0.21s)
+  A MAIN      main     => Pass  (0.76s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  A MAIN      main     => Cast Artist's Talent  (0.64s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.02s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 3  (0.02s)
+--- turn 34 (B)
+   A: 2 life, 10 lands (2 up), [Otter 1/1t] ['Monument to Endurance', "Artist's Talent"] hand: It'll Quench Ya!, Three Steps Ahead
+   B: 6 life, 12 lands (12 up), [Quantum Riddler 4/6; Marang River Regent 6/7] ["Aang's Iceberg", "Aang's Iceberg", 'Seam Rip', 'Map Token'] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Day of Judgment
+  B MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (6.43s)
+  B MAIN      main     => Pass  (0.02s)
+  B DECLARE_A attack   => Quantum Riddler → P1, Restless Anchorage → P1, Marang River Regent → P1  (0.00s)
+END 5 sc32_2026_02_03_ azorius_simulacr hard hard winner B life turn 34 decisions 643
+A turn cpu median 1.64 max 6.06; one decision median 0.007 max 4.28
+B turn cpu median 4.08 max 12.66; one decision median 0.010 max 6.49

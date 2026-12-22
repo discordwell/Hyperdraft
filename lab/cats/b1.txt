@@ -1,0 +1,36 @@
+N=300 th=1 its=2000 placeBy=0 over=0 bowlCap=4 couchPts=1 tieLeader=0 couchMax=0 
+  self: seat0 0.47 lead wins 0.26 | cats couch 0.00 sun 0.63 bowl 0.37 | overflow/game 0.00 feeds/lead 0.00 | as greedy 0.58 | halftime leader wins 0.86 lead changes 1.2 | pts 23.7 margin 7.0
+  search v greedy 0.76 | couch-rusher v search 0.02 | greedy v random 0.91  (+-0.03)
+N=300 th=1 its=2000 placeBy=0 over=0 bowlCap=4 couchPts=0 tieLeader=0 
+  self: seat0 0.39 lead wins 0.36 | cats couch 0.25 sun 0.40 bowl 0.34 | overflow/game 0.00 feeds/lead 0.00 | as greedy 0.59 | halftime leader wins 0.65 lead changes 1.2 | pts 18.4 margin 9.2
+  search v greedy 0.66 | couch-rusher v search 0.07 | greedy v random 0.92  (+-0.03)
+N=300 th=1 its=2000 placeBy=0 over=1 couchPts=0 tieLeader=0 
+  self: seat0 0.49 lead wins 0.33 | cats couch 0.13 sun 0.54 bowl 0.33 | overflow/game 0.00 feeds/lead 0.00 | as greedy 0.56 | halftime leader wins 0.71 lead changes 1.3 | pts 20.7 margin 8.5
+  search v greedy 0.55 | couch-rusher v search 0.07 | greedy v random 0.93  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=1 
+  self: seat0 0.42 lead wins 0.60 | cats couch 0.22 sun 0.38 bowl 0.40 | overflow/game 0.60 feeds/lead 0.12 | as greedy 0.43 | halftime leader wins 0.59 lead changes 1.3 | pts 13.7 margin 6.6
+  search v greedy 0.93 | couch-rusher v search 0.04 | greedy v random 0.84  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=2 
+  self: seat0 0.40 lead wins 0.62 | cats couch 0.21 sun 0.40 bowl 0.39 | overflow/game 0.52 feeds/lead 0.12 | as greedy 0.40 | halftime leader wins 0.57 lead changes 1.5 | pts 12.8 margin 8.7
+  search v greedy 0.93 | couch-rusher v search 0.02 | greedy v random 0.79  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=3 
+  self: seat0 0.40 lead wins 0.58 | cats couch 0.24 sun 0.32 bowl 0.43 | overflow/game 0.67 feeds/lead 0.13 | as greedy 0.45 | halftime leader wins 0.63 lead changes 1.3 | pts 13.5 margin 6.3
+  search v greedy 0.89 | couch-rusher v search 0.03 | greedy v random 0.85  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=2 boostPerCat=1 
+  self: seat0 0.39 lead wins 0.60 | cats couch 0.17 sun 0.39 bowl 0.43 | overflow/game 0.70 feeds/lead 0.13 | as greedy 0.39 | halftime leader wins 0.49 lead changes 1.4 | pts 11.2 margin 9.4
+  search v greedy 0.95 | couch-rusher v search 0.01 | greedy v random 0.83  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=2 leadOrder=1 
+  self: seat0 0.43 lead wins 0.61 | cats couch 0.30 sun 0.36 bowl 0.34 | overflow/game 0.16 feeds/lead 0.09 | as greedy 0.40 | halftime leader wins 0.58 lead changes 1.3 | pts 15.3 margin 8.4
+  search v greedy 0.86 | couch-rusher v search 0.21 | greedy v random 0.84  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=2 leadOrder=2 
+  self: seat0 0.48 lead wins 0.62 | cats couch 0.18 sun 0.40 bowl 0.42 | overflow/game 0.59 feeds/lead 0.12 | as greedy 0.34 | halftime leader wins 0.60 lead changes 1.5 | pts 12.1 margin 10.6
+  search v greedy 0.94 | couch-rusher v search 0.06 | greedy v random 0.71  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=2 breeds=1 
+  self: seat0 0.44 lead wins 0.54 | cats couch 0.19 sun 0.52 bowl 0.30 | overflow/game 0.31 feeds/lead 0.09 | as greedy 0.37 | halftime leader wins 0.68 lead changes 0.9 | pts 15.8 margin 8.7
+  search v greedy 0.83 | couch-rusher v search 0.10 | greedy v random 0.80  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=2 breeds=1 boostPerCat=1 
+  self: seat0 0.45 lead wins 0.55 | cats couch 0.17 sun 0.54 bowl 0.29 | overflow/game 0.24 feeds/lead 0.09 | as greedy 0.37 | halftime leader wins 0.65 lead changes 0.9 | pts 16.8 margin 8.6
+  search v greedy 0.84 | couch-rusher v search 0.13 | greedy v random 0.76  (+-0.03)
+N=300 th=1 its=2000 placeBy=1 over=2 breeds=1 leadBonus=1 
+  self: seat0 0.47 lead wins 0.60 | cats couch 0.18 sun 0.54 bowl 0.28 | overflow/game 0.24 feeds/lead 0.08 | as greedy 0.37 | halftime leader wins 0.67 lead changes 0.9 | pts 16.6 margin 8.4
+  search v greedy 0.85 | couch-rusher v search 0.09 | greedy v random 0.81  (+-0.03)

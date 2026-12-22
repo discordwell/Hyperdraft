@@ -1,0 +1,30 @@
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 68,
+ "over": {
+  "won": true,
+  "cause": "empty library",
+  "turns": 22,
+  "broke": false
+ },
+ "pressed": 60,
+ "previews": 43,
+ "preview_ms": {
+  "median": 190,
+  "worst": 577
+ },
+ "wrong": {
+  "could not be made on the board: mana (Tap Forest for G), its place or target is not on the board": 1,
+  "a press alone played Forest": 4,
+  "only in the frame's panel: choose": 3,
+  "could not be made on the board: choose (Choose nothing)": 3,
+  "could not be made on the board: act (Ba Sing Se: {2}{G}, {T}: Earthbend 2.)": 2,
+  "only in the frame's panel: combat": 3,
+  "could not be made on the board: combat (Go to combat without attacking yet)": 3,
+  "only in the frame's panel: attack": 3,
+  "could not be made on the board: attack (No attack)": 3,
+  "could not be made on the board: act (Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.)": 1,
+  "could not be made on the board: act (Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle)": 1
+ }
+}

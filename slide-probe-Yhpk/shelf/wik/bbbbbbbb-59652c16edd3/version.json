@@ -1,0 +1,34 @@
+{
+ "row": {
+  "id": "wik",
+  "game": "wik",
+  "title": "Wik",
+  "hook": null,
+  "formerly": [],
+  "cover": null,
+  "difficulties": [
+   "regular",
+   "hard"
+  ],
+  "screen": null,
+  "contentHash": "h-wik",
+  "saveKey": "yard.wik.save",
+  "storage": "yard.wik.",
+  "runlogFormat": 1,
+  "wiki": true,
+  "art": null,
+  "commit": "bbbbbbbb",
+  "note": null,
+  "news": null,
+  "date": "2026-12-21T00:00:00+00:00",
+  "version": "bbbbbbbb-59652c16edd3"
+ },
+ "files": {
+  "assets/index.js": "6225104cdda9cdf0da57bfb1caabe4b15c503a72411440e4117b5b1181cdd5af",
+  "entry.json": "f7281be3522067fa5f8810778e673fd0659c54a1a478e11311a1918db7d1c5ee",
+  "index.html": "ae07fa6aa760170335d9544e8442f244961d073ac0168cb8cc0b06f23cde7717",
+  "save-format.json": "8b63044c64f8fe802afb14701d5e665dbcb1cf5e08692c848bceed722020a9eb",
+  "wiki/assets/site.js": "2d2a3ec243f608a7a9243f563dab235b3926d3d8ec6ecfd751f1ffc332d888a0",
+  "wiki/index.html": "18ab8f3b1d074e301a7df4ca416bbda87ce02776dd21992480fc11d36dbc3e67"
+ }
+}

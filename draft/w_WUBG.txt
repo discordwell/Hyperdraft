@@ -1,0 +1,151 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Banisher Priest, Journey to Nowhere, Plains, Inspiring Overseer, Island, Wall of Omens, Keiga, the Tide Star
+   B 20 lands 0 |  | hand Forest, Forest, Vicious Offering, Forest, Gravedigger, Forest, Gorging Vulture
+      A Play Plains
+--- 2 B
+   A 20 lands 1 |  | hand Banisher Priest, Journey to Nowhere, Inspiring Overseer, Island, Wall of Omens, Keiga, the Tide Star
+   B 20 lands 0 |  | hand Forest, Forest, Vicious Offering, Forest, Gravedigger, Forest, Gorging Vulture, Gurmag Angler
+      B Play Forest
+--- 3 A
+   A 20 lands 1 |  | hand Banisher Priest, Journey to Nowhere, Inspiring Overseer, Island, Wall of Omens, Keiga, the Tide Star, Reflector Mage
+   B 20 lands 1 |  | hand Forest, Vicious Offering, Forest, Gravedigger, Forest, Gorging Vulture, Gurmag Angler
+      A Play Island
+      A Cast Wall of Omens
+--- 4 B
+   A 20 lands 2 | Wall of Omens 0/4 | hand Banisher Priest, Journey to Nowhere, Inspiring Overseer, Keiga, the Tide Star, Reflector Mage, Plains
+   B 20 lands 1 |  | hand Forest, Vicious Offering, Forest, Gravedigger, Forest, Gorging Vulture, Gurmag Angler, Swamp
+      B Play Forest
+--- 5 A
+   A 20 lands 2 | Wall of Omens 0/4 | hand Banisher Priest, Journey to Nowhere, Inspiring Overseer, Keiga, the Tide Star, Reflector Mage, Plains, Mulldrifter
+   B 20 lands 2 |  | hand Vicious Offering, Forest, Gravedigger, Forest, Gorging Vulture, Gurmag Angler, Swamp
+      A Play Plains
+      A Cast Inspiring Overseer
+--- 6 B
+   A 21 lands 3 | Wall of Omens 0/4, Inspiring Overseer 2/1 | hand Banisher Priest, Journey to Nowhere, Keiga, the Tide Star, Reflector Mage, Mulldrifter, Blade Splicer
+   B 20 lands 2 |  | hand Vicious Offering, Forest, Gravedigger, Forest, Gorging Vulture, Gurmag Angler, Swamp, Swamp
+      B Play Swamp
+      B Cast Gorging Vulture
+--- 7 A
+   A 21 lands 3 | Wall of Omens 0/4, Inspiring Overseer 2/1 | hand Banisher Priest, Journey to Nowhere, Keiga, the Tide Star, Reflector Mage, Mulldrifter, Blade Splicer, Flickerwisp
+   B 21 lands 3 | Gorging Vulture 2/2 | hand Vicious Offering, Forest, Gravedigger, Forest, Gurmag Angler, Swamp
+      A Cast Journey to Nowhere
+      A Journey to Nowhere → their Gorging Vulture
+      A Attack with Inspiring Overseer
+--- 8 B
+   A 21 lands 3 | Wall of Omens 0/4, Inspiring Overseer 2/1*, Journey to Nowhere | hand Banisher Priest, Keiga, the Tide Star, Reflector Mage, Mulldrifter, Blade Splicer, Flickerwisp
+   B 19 lands 3 |  | hand Vicious Offering, Forest, Gravedigger, Forest, Gurmag Angler, Swamp, Swamp
+      B Play Forest
+      B Cast Gurmag Angler
+      B Delve: exile a card: Swamp in your graveyard
+      B Delve: exile a card: Penumbra Spider in your graveyard
+      B Delve: exile a card: Swamp in your graveyard
+      B Delve: exile a card: Forest in your graveyard
+--- 9 A
+   A 21 lands 3 | Wall of Omens 0/4, Inspiring Overseer 2/1, Journey to Nowhere | hand Banisher Priest, Keiga, the Tide Star, Reflector Mage, Mulldrifter, Blade Splicer, Flickerwisp, Thraben Inspector
+   B 19 lands 4 | Gurmag Angler 5/5 | hand Vicious Offering, Gravedigger, Forest, Swamp, Swamp
+      A Cast Reflector Mage
+      A Attack with Inspiring Overseer
+--- 10 B
+   A 21 lands 3 | Wall of Omens 0/4, Inspiring Overseer 2/1*, Journey to Nowhere, Reflector Mage 2/3 | hand Banisher Priest, Keiga, the Tide Star, Mulldrifter, Blade Splicer, Flickerwisp, Thraben Insp
+   B 17 lands 4 |  | hand Vicious Offering, Gravedigger, Forest, Swamp, Swamp, Gurmag Angler, Ravenous Chupacabra
+      B Play Swamp
+      B Cast Ravenous Chupacabra
+      B Ravenous Chupacabra → their Inspiring Overseer
+--- 11 A
+   A 21 lands 3 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3 | hand Banisher Priest, Keiga, the Tide Star, Mulldrifter, Blade Splicer, Flickerwisp, Thraben Inspector, Island
+   B 17 lands 5 | Ravenous Chupacabra 2/2 | hand Vicious Offering, Gravedigger, Forest, Swamp, Gurmag Angler
+      A Play Island
+      A Cast Blade Splicer
+      A Cast Thraben Inspector
+      A Attack with Reflector Mage
+      B No blocks
+--- 12 B
+   A 21 lands 4 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3*, Blade Splicer 1/1, Phyrexian Golem 3/3, Thraben Inspector 1/2, Clue | hand Banisher Priest, Keiga, the Tide Star, Mulldrif
+   B 15 lands 5 | Ravenous Chupacabra 2/2 | hand Vicious Offering, Gravedigger, Forest, Swamp, Gurmag Angler, Swamp
+      B Play Forest
+      B Cast Vicious Offering, sacrificing a creature → their Phyrexian Golem
+      B Cast Gravedigger
+      B Gravedigger → Ravenous Chupacabra in your graveyard
+--- 13 A
+   A 21 lands 4 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Blade Splicer 1/1, Thraben Inspector 1/2, Clue | hand Banisher Priest, Keiga, the Tide Star, Mulldrifter, Flickerwisp, Clou
+   B 15 lands 6 | Gravedigger 2/2 | hand Swamp, Gurmag Angler, Swamp, Ravenous Chupacabra
+      A Cast Flickerwisp
+      A Flickerwisp → your Blade Splicer
+      A Attack with Reflector Mage
+      B No blocks
+--- 14 B
+   A 21 lands 4 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3*, Thraben Inspector 1/2, Clue, Flickerwisp 3/1, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Banisher Priest, Keiga, the Ti
+   B 13 lands 6 | Gravedigger 2/2 | hand Swamp, Gurmag Angler, Swamp, Ravenous Chupacabra, Rhizome Lurcher
+      B Play Swamp
+      B Cast Ravenous Chupacabra
+      B Ravenous Chupacabra → their Flickerwisp
+      B No attack
+--- 15 A
+   A 21 lands 4 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Thraben Inspector 1/2, Clue, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Banisher Priest, Keiga, the Tide Star, Mulldrift
+   B 13 lands 7 | Gravedigger 2/2, Ravenous Chupacabra 2/2 | hand Gurmag Angler, Swamp, Rhizome Lurcher
+      A Clue: Sacrifice: draw a card
+      A Attack with Phyrexian Golem
+      B No blocks
+--- 16 B
+   A 21 lands 4 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Thraben Inspector 1/2, Blade Splicer 1/1, Phyrexian Golem 3/3* | hand Banisher Priest, Keiga, the Tide Star, Mulldrifter, C
+   B 10 lands 7 | Gravedigger 2/2, Ravenous Chupacabra 2/2 | hand Gurmag Angler, Swamp, Rhizome Lurcher, Satyr Wayfinder
+      B Play Swamp
+      B Cast Satyr Wayfinder
+      B Cast Rhizome Lurcher
+      B Cast Gurmag Angler
+      B Delve: exile a card: Vicious Offering in your graveyard
+      B Delve: exile a card: Scavenging Ooze in your graveyard
+      B Delve: exile a card: Vampire Nighthawk in your graveyard
+      B Delve: exile a card: Stitcher's Supplier in your graveyard
+      B No attack
+--- 17 A
+   A 21 lands 4 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Thraben Inspector 1/2, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Banisher Priest, Keiga, the Tide Star, Mulldrifter, Cl
+   B 10 lands 8 | Gravedigger 2/2, Ravenous Chupacabra 2/2, Satyr Wayfinder 1/1, Rhizome Lurcher 6/6, Gurmag Angler 5/5 | hand 
+      A Play Island
+      A Cast Banisher Priest
+      A Banisher Priest → their Rhizome Lurcher
+      A No attack
+--- 18 B
+   A 21 lands 5 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Thraben Inspector 1/2, Blade Splicer 1/1, Phyrexian Golem 3/3, Banisher Priest 2/2 | hand Keiga, the Tide Star, Mulldrifter
+   B 10 lands 8 | Gravedigger 2/2, Ravenous Chupacabra 2/2, Satyr Wayfinder 1/1, Gurmag Angler 5/5 | hand Swamp
+      B Play Swamp
+      B No attack
+--- 19 A
+   A 21 lands 5 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Thraben Inspector 1/2, Blade Splicer 1/1, Phyrexian Golem 3/3, Banisher Priest 2/2 | hand Keiga, the Tide Star, Mulldrifter
+   B 10 lands 9 | Gravedigger 2/2, Ravenous Chupacabra 2/2, Satyr Wayfinder 1/1, Gurmag Angler 5/5 | hand 
+      A Cast Sower of Temptation
+      A Sower of Temptation → their Gurmag Angler
+      A Attack with Reflector Mage, Thraben Inspector, Blade Splicer, Phyrexian Golem and Banisher Priest
+      B Gravedigger blocks Thraben Inspector; Ravenous Chupacabra blocks Blade Splicer; Satyr Wayfinder blocks Phyrexian Golem
+--- 20 B
+   A 21 lands 5 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3*, Phyrexian Golem 3/3*, Gurmag Angler 5/5, Banisher Priest 2/2*, Sower of Temptation 2/2 | hand Keiga, the Tide Star, Mulldr
+   B 6 lands 9 | Gravedigger 2/2, Ravenous Chupacabra 2/2 | hand Eternal Witness
+      B Cast Eternal Witness
+      B Eternal Witness → Satyr Wayfinder in your graveyard
+      B Cast Satyr Wayfinder
+      B Take a land: Forest
+      B Play Forest
+      B No attack
+--- 21 A
+   A 21 lands 5 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Phyrexian Golem 3/3, Gurmag Angler 5/5, Banisher Priest 2/2, Sower of Temptation 2/2 | hand Keiga, the Tide Star, Mulldrift
+   B 6 lands 10 | Gravedigger 2/2, Ravenous Chupacabra 2/2, Eternal Witness 2/1, Satyr Wayfinder 1/1 | hand 
+      A Play Plains
+      A Cast Cloudblazer
+      A No attack
+--- 22 B
+   A 23 lands 6 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Phyrexian Golem 3/3, Gurmag Angler 5/5, Banisher Priest 2/2, Sower of Temptation 2/2, Cloudblazer 2/2 | hand Keiga, the Tid
+   B 6 lands 10 | Gravedigger 2/2, Ravenous Chupacabra 2/2, Eternal Witness 2/1, Satyr Wayfinder 1/1 | hand Glowspore Shaman
+      B Cast Glowspore Shaman
+      B A land goes on top of your library: Swamp in your graveyard
+      B No attack
+--- 23 A
+   A 23 lands 6 | Wall of Omens 0/4, Journey to Nowhere, Reflector Mage 2/3, Phyrexian Golem 3/3, Gurmag Angler 5/5, Banisher Priest 2/2, Sower of Temptation 2/2, Cloudblazer 2/2 | hand Keiga, the Tid
+   B 6 lands 10 | Gravedigger 2/2, Ravenous Chupacabra 2/2, Eternal Witness 2/1, Satyr Wayfinder 1/1, Glowspore Shaman 3/1 | hand 
+      A Play Plains
+      A Cast Claustrophobia → their Satyr Wayfinder
+      A Attack with Reflector Mage, Phyrexian Golem, Gurmag Angler, Banisher Priest, Sower of Temptation and Cloudblazer
+      B Ravenous Chupacabra blocks Gurmag Angler; Glowspore Shaman blocks Gurmag Angler; Gravedigger blocks Banisher Priest; Eternal Witness blocks Banisher Priest
+      A Banisher Priest hits their Eternal Witness
+won A life [23, -3]

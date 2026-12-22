@@ -1,0 +1,174 @@
+1800 of 1800 matches in 138s; turns 16.6; first wins 41% +-2; {'the hero fell': 1787, 'the deck ran out': 13}
+seconds: a match 0.13, a turn 0.008, slowest move 0.37
+           all  Warlo Hunte Pries Rogue Druid Warri  Mage Shama Palad
+Warlock     79     .     70    94    72    82    70    88    72    82
+Hunter      64     30    .     68    54    80    58    72    74    74
+Priest      57      6    32    .     58    62    66    94    74    66
+Rogue       52     28    46    42    .     64    56    40    64    80
+Druid       45     18    20    38    36    .     58    70    60    58
+Warrior     43     30    42    34    44    42    .     66    40    46
+Mage        40     12    28     6    60    30    34    .     68    82
+Shaman      39     28    26    26    36    40    60    32    .     62
+Paladin     31     18    26    34    20    42    54    18    38    . 
+beyond 60: ['Warlock>Hunter 70', 'Warlock>Priest 94', 'Warlock>Rogue 72', 'Warlock>Druid 82', 'Warlock>Warrior 70', 'Warlock>Mage 88', 'Warlock>Shaman 72', 'Warlock>Paladin 82', 'Hunter>Priest 68', 'Hunter>Druid 80', 'Hunter>Mage 72', 'Hunter>Shaman 74', 'Hunter>Paladin 74', 'Priest>Druid 62', 'Priest>Warrior 66', 'Priest>Mage 94', 'Priest>Shaman 74', 'Priest>Paladin 66', 'Rogue>Druid 64', 'Rogue>Shaman 64', 'Rogue>Paladin 80', 'Druid>Mage 70', 'Warrior>Mage 66', 'Mage>Shaman 68', 'Mage>Paladin 82', 'Shaman>Paladin 62']
+Druid: 45% +-5 of 400  at end of turn: hand 4.7 (9+ 0%) mana left 0.39 stones 4.2 no burn/take 0% power 0.33; lost to full hand 0.04 a match, deck empty 15%
+  forest_kirin: played 0.07 burned 0.71 taken 0.00 stuck 0.07 lost 0.00 held 0.4  win when played +8, burned +2
+  petal_beast: played 0.18 burned 0.28 taken 0.04 stuck 0.40 lost 0.00 held 2.2  win when played +10, burned +4
+  green_star: played 0.23 burned 0.64 taken 0.15 stuck 0.13 lost 0.00 held 1.2  win when played +18, burned +1
+  old_river: played 0.23 burned 0.60 taken 0.12 stuck 0.12 lost 0.00 held 1.1  win when played +19, burned -3
+  awaken: played 0.30 burned 0.22 taken 0.05 stuck 0.35 lost 0.00 held 1.9  win when played -0, burned +5
+  red_sky_dragon: played 0.35 burned 0.60 taken 0.20 stuck 0.05 lost 0.01 held 0.6  win when played +13, burned +5
+  cellar_scorpion: played 0.41 burned 0.09 taken 0.01 stuck 0.28 lost 0.00 held 1.4  win when played +3, burned +11
+  ember_mountain: played 0.43 burned 0.35 taken 0.10 stuck 0.07 lost 0.00 held 1.1  win when played +14, burned -11
+  mirror_maiden: played 0.46 burned 0.24 taken 0.10 stuck 0.22 lost 0.00 held 2.1  win when played +7, burned -2
+  sapling_rite: played 0.47 burned 0.07 taken 0.00 stuck 0.24 lost 0.00 held 0.4  win when played +3, burned +11
+  hearth_keeper: played 0.48 burned 0.14 taken 0.05 stuck 0.26 lost 0.00 held 1.6  win when played +8, burned +9
+  the_woods_walk: played 0.50 burned 0.62 taken 0.31 stuck 0.06 lost 0.01 held 0.1  win when played +1, burned +3
+  shape_walker: played 0.51 burned 0.13 taken 0.04 stuck 0.17 lost 0.00 held 1.9  win when played +1, burned +4
+  thorn_or_seed: played 0.56 burned 0.13 taken 0.00 stuck 0.14 lost 0.00 held 1.6  win when played +1, burned +21
+  grandfather_tree: played 0.57 burned 0.17 taken 0.10 stuck 0.11 lost 0.00 held 1.8  win when played +5, burned +15
+  spring_rain: played 0.61 burned 0.07 taken 0.00 stuck 0.14 lost 0.00 held 1.0  win when played +1, burned -9
+  wild_swing: played 0.65 burned 0.15 taken 0.07 stuck 0.10 lost 0.00 held 1.7  win when played +2, burned +3
+Hunter: 64% +-5 of 400  at end of turn: hand 3.9 (9+ 0%) mana left 0.40 stones 4.0 no burn/take 0% power 0.27; lost to full hand 0.00 a match, deck empty 8%
+  ambush: played 0.00 burned 0.77 taken 0.01 stuck 0.08 lost 0.00 held 0.0  win when played -64, burned +0
+  jaws: played 0.00 burned 0.68 taken 0.04 stuck 0.08 lost 0.00 held 0.0  win when played -64, burned +2
+  powder_keg: played 0.00 burned 0.72 taken 0.01 stuck 0.06 lost 0.00 held 0.0  win when played -64, burned +4
+  snare: played 0.00 burned 0.70 taken 0.01 stuck 0.09 lost 0.00 held 0.0  win when played -64, burned +2
+  horned_king: played 0.11 burned 0.29 taken 0.09 stuck 0.39 lost 0.00 held 3.2  win when played +18, burned -9
+  coal_thrower: played 0.26 burned 0.34 taken 0.01 stuck 0.05 lost 0.00 held 0.4  win when played +0, burned +1
+  spirit_steed: played 0.27 burned 0.31 taken 0.12 stuck 0.23 lost 0.00 held 1.3  win when played -5, burned +11
+  pack_mother: played 0.32 burned 0.14 taken 0.05 stuck 0.28 lost 0.00 held 2.9  win when played +5, burned -2
+  red_hunter: played 0.39 burned 0.24 taken 0.10 stuck 0.20 lost 0.00 held 1.6  win when played +0, burned -8
+  blade_rat: played 0.42 burned 0.02 taken 0.00 stuck 0.24 lost 0.00 held 1.3  win when played -0, burned +7
+  loose_the_hounds: played 0.47 burned 0.11 taken 0.04 stuck 0.20 lost 0.00 held 1.8  win when played -8, burned +5
+  old_tracker: played 0.52 burned 0.08 taken 0.01 stuck 0.12 lost 0.00 held 2.2  win when played +3, burned -7
+  pack_leader: played 0.53 burned 0.08 taken 0.03 stuck 0.16 lost 0.00 held 1.2  win when played +1, burned +5
+  beast_friend: played 0.54 burned 0.12 taken 0.07 stuck 0.12 lost 0.00 held 1.8  win when played +2, burned -14
+  silver_lancer: played 0.54 burned 0.01 taken 0.01 stuck 0.14 lost 0.00 held 0.8  win when played +1, burned -4
+  trapper: played 0.54 burned 0.01 taken 0.00 stuck 0.11 lost 0.00 held 1.1  win when played -0, burned -0
+  aimed_shot: played 0.59 burned 0.10 taken 0.04 stuck 0.05 lost 0.00 held 2.4  win when played +7, burned +2
+  beetle_keeper: played 0.60 burned 0.03 taken 0.01 stuck 0.10 lost 0.00 held 0.7  win when played +2, burned +5
+Mage: 40% +-5 of 400  at end of turn: hand 4.0 (9+ 0%) mana left 0.33 stones 3.8 no burn/take 0% power 0.31; lost to full hand 0.02 a match, deck empty 27%
+  star_charts: played 0.14 burned 0.29 taken 0.00 stuck 0.44 lost 0.00 held 2.2  win when played +4, burned -8
+  red_sky_dragon: played 0.16 burned 0.85 taken 0.13 stuck 0.05 lost 0.00 held 0.4  win when played +8, burned +1
+  moon_queen: played 0.24 burned 0.15 taken 0.01 stuck 0.46 lost 0.00 held 4.2  win when played +24, burned -13
+  cloud_reader: played 0.38 burned 0.34 taken 0.00 stuck 0.09 lost 0.00 held 0.5  win when played +1, burned -3
+  temple_guardian: played 0.43 burned 0.59 taken 0.16 stuck 0.03 lost 0.00 held 0.2  win when played -1, burned -3
+  rising_tide: played 0.47 burned 0.58 taken 0.02 stuck 0.07 lost 0.00 held 1.0  win when played +2, burned +3
+  moon_spark: played 0.49 burned 0.33 taken 0.00 stuck 0.06 lost 0.00 held 0.9  win when played -2, burned +4
+  moonlit_warden: played 0.50 burned 0.06 taken 0.01 stuck 0.29 lost 0.00 held 2.9  win when played -3, burned -8
+  cold_moon: played 0.52 burned 0.48 taken 0.02 stuck 0.07 lost 0.00 held 0.9  win when played +1, burned -2
+  coal_thrower: played 0.55 burned 0.25 taken 0.00 stuck 0.04 lost 0.00 held 0.5  win when played -3, burned +3
+  echo: played 0.59 burned 0.29 taken 0.00 stuck 0.02 lost 0.00 held 0.7  win when played +2, burned -0
+  scroll_keeper: played 0.60 burned 0.06 taken 0.01 stuck 0.18 lost 0.00 held 3.1  win when played +0, burned -15
+  falling_star: played 0.61 burned 0.40 taken 0.05 stuck 0.03 lost 0.00 held 0.8  win when played +1, burned +4
+  lantern_goblin: played 0.62 burned 0.10 taken 0.00 stuck 0.15 lost 0.00 held 1.2  win when played -2, burned +4
+  mirror_twin: played 0.65 burned 0.03 taken 0.01 stuck 0.13 lost 0.00 held 1.7  win when played +0, burned +2
+  sky_dancer: played 0.78 burned 0.01 taken 0.00 stuck 0.04 lost 0.00 held 0.6  win when played +2, burned -20
+Paladin: 31% +-5 of 400  at end of turn: hand 3.7 (9+ 0%) mana left 0.43 stones 4.0 no burn/take 0% power 0.35; lost to full hand 0.00 a match, deck empty 4%
+  lantern_goblin: played 0.10 burned 0.40 taken 0.02 stuck 0.20 lost 0.00 held 2.0  win when played -4, burned +3
+  candle_priestess: played 0.11 burned 0.52 taken 0.00 stuck 0.09 lost 0.00 held 0.8  win when played -13, burned +2
+  field_marshal: played 0.13 burned 0.42 taken 0.03 stuck 0.11 lost 0.00 held 1.0  win when played +7, burned +1
+  banner_bearer: played 0.14 burned 0.51 taken 0.00 stuck 0.05 lost 0.00 held 0.4  win when played -5, burned +3
+  castle_lord: played 0.17 burned 0.10 taken 0.01 stuck 0.36 lost 0.00 held 2.6  win when played +14, burned -10
+  drill_captain: played 0.17 burned 0.47 taken 0.03 stuck 0.06 lost 0.00 held 0.7  win when played +8, burned -0
+  spirit_steed: played 0.21 burned 0.22 taken 0.06 stuck 0.35 lost 0.00 held 2.1  win when played -1, burned -1
+  coal_thrower: played 0.30 burned 0.37 taken 0.00 stuck 0.05 lost 0.00 held 0.9  win when played -2, burned +1
+  oath: played 0.32 burned 0.43 taken 0.18 stuck 0.13 lost 0.00 held 0.7  win when played +9, burned +1
+  muster: played 0.42 burned 0.33 taken 0.09 stuck 0.05 lost 0.00 held 0.2  win when played +2, burned -1
+  lay_down_arms: played 0.45 burned 0.07 taken 0.01 stuck 0.16 lost 0.00 held 2.4  win when played +1, burned +6
+  hearth_keeper: played 0.52 burned 0.03 taken 0.01 stuck 0.15 lost 0.00 held 1.7  win when played +4, burned -31
+  dawn: played 0.52 burned 0.03 taken 0.02 stuck 0.10 lost 0.00 held 2.1  win when played +4, burned -2
+  silver_lancer: played 0.55 burned 0.01 taken 0.00 stuck 0.14 lost 0.00 held 1.2  win when played +1, burned -4
+  sworn_brothers: played 0.57 burned 0.05 taken 0.02 stuck 0.09 lost 0.00 held 1.9  win when played +1, burned -26
+  loyal_hound: played 0.61 burned 0.01 taken 0.00 stuck 0.06 lost 0.00 held 0.4  win when played +0, burned -31
+  fox_guard: played 0.64 burned 0.00 taken 0.00 stuck 0.03 lost 0.00 held 0.5  win when played +3, burned +19
+Priest: 57% +-5 of 400  at end of turn: hand 4.9 (9+ 0%) mana left 0.47 stones 4.3 no burn/take 0% power 0.15; lost to full hand 0.02 a match, deck empty 19%
+  morning_star: played 0.12 burned 0.09 taken 0.01 stuck 0.62 lost 0.00 held 4.5  win when played +19, burned -4
+  red_sky_dragon: played 0.24 burned 0.83 taken 0.27 stuck 0.18 lost 0.00 held 0.7  win when played +23, burned +4
+  last_rites: played 0.25 burned 0.63 taken 0.13 stuck 0.10 lost 0.00 held 0.5  win when played +9, burned +7
+  whisper: played 0.26 burned 0.13 taken 0.02 stuck 0.40 lost 0.00 held 3.0  win when played +19, burned -9
+  lantern_goblin: played 0.35 burned 0.28 taken 0.00 stuck 0.21 lost 0.00 held 1.2  win when played +4, burned +4
+  paper_ward: played 0.40 burned 0.35 taken 0.00 stuck 0.08 lost 0.00 held 0.9  win when played +9, burned -2
+  call_back: played 0.42 burned 0.14 taken 0.06 stuck 0.29 lost 0.00 held 2.7  win when played +10, burned -2
+  temple_guardian: played 0.43 burned 0.67 taken 0.27 stuck 0.08 lost 0.00 held 0.2  win when played +8, burned +3
+  ash_speaker: played 0.46 burned 0.10 taken 0.01 stuck 0.28 lost 0.00 held 3.0  win when played +16, burned +4
+  mercy_turned: played 0.46 burned 0.08 taken 0.04 stuck 0.32 lost 0.00 held 2.4  win when played +6, burned -3
+  wandering_healer: played 0.46 burned 0.31 taken 0.01 stuck 0.09 lost 0.00 held 1.3  win when played +7, burned +1
+  soul_theft: played 0.58 burned 0.07 taken 0.03 stuck 0.16 lost 0.00 held 1.5  win when played +9, burned -19
+  open_heart: played 0.61 burned 0.12 taken 0.04 stuck 0.12 lost 0.00 held 2.4  win when played +6, burned -10
+  burning_prayer: played 0.67 burned 0.05 taken 0.00 stuck 0.08 lost 0.00 held 1.8  win when played +2, burned -2
+  ash_reader: played 0.68 burned 0.00 taken 0.00 stuck 0.13 lost 0.00 held 0.7  win when played +3, burned +9
+  bell_ringer: played 0.73 burned 0.00 taken 0.00 stuck 0.06 lost 0.00 held 0.3  win when played +1, burned -57
+  stone_breaker: played 0.77 burned 0.05 taken 0.03 stuck 0.07 lost 0.00 held 1.2  win when played +7, burned +18
+Rogue: 52% +-5 of 400  at end of turn: hand 3.8 (9+ 0%) mana left 0.46 stones 3.1 no burn/take 0% power 0.49; lost to full hand 0.01 a match, deck empty 5%
+  lantern_goblin: played 0.28 burned 0.49 taken 0.01 stuck 0.09 lost 0.00 held 1.0  win when played -4, burned +2
+  red_sky_dragon: played 0.29 burned 0.97 taken 0.00 stuck 0.17 lost 0.00 held 0.9  win when played +5, burned +1
+  smoke_bomb: played 0.32 burned 0.57 taken 0.02 stuck 0.05 lost 0.00 held 0.3  win when played -3, burned +4
+  ring_of_blades: played 0.33 burned 0.29 taken 0.00 stuck 0.16 lost 0.00 held 1.1  win when played -6, burned +7
+  sleight: played 0.35 burned 0.32 taken 0.00 stuck 0.08 lost 0.00 held 1.2  win when played +8, burned -7
+  lone_shadow: played 0.41 burned 0.30 taken 0.01 stuck 0.21 lost 0.00 held 1.1  win when played +4, burned -0
+  grandmaster: played 0.45 burned 0.27 taken 0.00 stuck 0.20 lost 0.00 held 1.4  win when played +3, burned +2
+  first_strike: played 0.46 burned 0.19 taken 0.00 stuck 0.08 lost 0.00 held 1.0  win when played +0, burned -4
+  strike_force: played 0.47 burned 0.39 taken 0.01 stuck 0.17 lost 0.00 held 0.8  win when played -1, burned -0
+  throat_cutter: played 0.47 burned 0.47 taken 0.00 stuck 0.14 lost 0.00 held 0.4  win when played -0, burned +1
+  twin_knives: played 0.49 burned 0.18 taken 0.00 stuck 0.15 lost 0.00 held 1.2  win when played -2, burned +6
+  red_cut: played 0.56 burned 0.19 taken 0.01 stuck 0.04 lost 0.00 held 1.1  win when played +2, burned +5
+  night_smuggler: played 0.56 burned 0.07 taken 0.00 stuck 0.09 lost 0.00 held 0.7  win when played +1, burned +9
+  spirit_steed: played 0.58 burned 0.52 taken 0.00 stuck 0.10 lost 0.00 held 0.5  win when played -0, burned -1
+  roof_runner: played 0.64 burned 0.03 taken 0.00 stuck 0.07 lost 0.00 held 0.6  win when played -1, burned -18
+  hearth_keeper: played 0.65 burned 0.22 taken 0.00 stuck 0.06 lost 0.00 held 0.7  win when played +11, burned -1
+  stone_breaker: played 0.69 burned 0.23 taken 0.00 stuck 0.05 lost 0.00 held 0.5  win when played +2, burned +1
+  ashborn_falconer: played 0.87 burned 0.64 taken 0.02 stuck 0.14 lost 0.00 held 0.6  win when played +1, burned -9
+Shaman: 39% +-5 of 400  at end of turn: hand 4.3 (9+ 0%) mana left 0.59 stones 3.8 no burn/take 0% power 0.90; lost to full hand 0.01 a match, deck empty 13%
+  five_stars: played 0.08 burned 0.31 taken 0.06 stuck 0.49 lost 0.00 held 2.2  win when played +17, burned -1
+  red_sky_dragon: played 0.14 burned 0.78 taken 0.23 stuck 0.09 lost 0.00 held 0.8  win when played +3, burned +1
+  tide_dragon: played 0.16 burned 0.45 taken 0.13 stuck 0.27 lost 0.00 held 1.0  win when played +9, burned +0
+  coal_thrower: played 0.19 burned 0.60 taken 0.00 stuck 0.04 lost 0.00 held 0.2  win when played -7, burned +3
+  frog_song: played 0.35 burned 0.20 taken 0.01 stuck 0.20 lost 0.00 held 2.3  win when played -2, burned +1
+  stone_elder: played 0.39 burned 0.25 taken 0.10 stuck 0.24 lost 0.00 held 2.0  win when played +4, burned -3
+  tide_walker: played 0.51 burned 0.14 taken 0.01 stuck 0.17 lost 0.00 held 1.7  win when played +2, burned -14
+  sun_shaman: played 0.54 burned 0.24 taken 0.11 stuck 0.13 lost 0.00 held 1.4  win when played -3, burned -6
+  clear_sky: played 0.54 burned 0.10 taken 0.00 stuck 0.10 lost 0.00 held 1.0  win when played -1, burned -1
+  black_storm: played 0.55 burned 0.11 taken 0.02 stuck 0.12 lost 0.00 held 2.3  win when played -0, burned -2
+  wind_drummer: played 0.55 burned 0.12 taken 0.01 stuck 0.11 lost 0.00 held 0.9  win when played +0, burned -2
+  smoke_drinker: played 0.59 burned 0.11 taken 0.00 stuck 0.09 lost 0.00 held 0.8  win when played +1, burned +12
+  thunder_bolt: played 0.65 burned 0.10 taken 0.00 stuck 0.02 lost 0.00 held 1.3  win when played +1, burned -0
+  four_winds: played 0.68 burned 0.05 taken 0.01 stuck 0.07 lost 0.00 held 1.0  win when played -3, burned +9
+  fox_spirits: played 0.70 burned 0.04 taken 0.01 stuck 0.04 lost 0.00 held 1.0  win when played -0, burned -15
+Warlock: 79% +-4 of 400  at end of turn: hand 3.0 (9+ 0%) mana left 0.84 stones 4.9 no burn/take 0% power 0.15; lost to full hand 0.01 a match, deck empty 3%
+  fire_imp: played 0.08 burned 0.62 taken 0.01 stuck 0.04 lost 0.00 held 0.1  win when played -8, burned -1
+  red_sky_dragon: played 0.14 burned 0.74 taken 0.23 stuck 0.08 lost 0.00 held 1.7  win when played -9, burned -1
+  demon_gate: played 0.17 burned 0.42 taken 0.04 stuck 0.12 lost 0.00 held 1.9  win when played +1, burned -1
+  last_fire: played 0.20 burned 0.50 taken 0.10 stuck 0.08 lost 0.00 held 1.9  win when played +21, burned -7
+  all_burns: played 0.25 burned 0.39 taken 0.06 stuck 0.15 lost 0.00 held 1.7  win when played +1, burned -2
+  lantern_goblin: played 0.25 burned 0.44 taken 0.04 stuck 0.08 lost 0.00 held 0.8  win when played -3, burned -1
+  coal_thrower: played 0.27 burned 0.43 taken 0.00 stuck 0.04 lost 0.00 held 0.2  win when played -6, burned +2
+  ember_mountain: played 0.30 burned 0.44 taken 0.11 stuck 0.07 lost 0.00 held 1.1  win when played -5, burned -7
+  pit_lord: played 0.33 burned 0.29 taken 0.05 stuck 0.15 lost 0.00 held 1.1  win when played -2, burned -2
+  pyre_tender: played 0.43 burned 0.23 taken 0.01 stuck 0.10 lost 0.00 held 1.1  win when played -7, burned +12
+  hearth_keeper: played 0.44 burned 0.23 taken 0.07 stuck 0.12 lost 0.00 held 1.2  win when played -1, burned -0
+  burning_mare: played 0.47 burned 0.29 taken 0.08 stuck 0.06 lost 0.00 held 1.2  win when played +0, burned -3
+  ash_fiend: played 0.51 burned 0.14 taken 0.02 stuck 0.10 lost 0.00 held 1.0  win when played -1, burned -4
+  heart_drinker: played 0.52 burned 0.22 taken 0.05 stuck 0.05 lost 0.00 held 1.4  win when played -2, burned +8
+  feed_the_fire: played 0.53 burned 0.14 taken 0.00 stuck 0.07 lost 0.00 held 0.7  win when played +3, burned +3
+  blood_rite: played 0.53 burned 0.10 taken 0.01 stuck 0.07 lost 0.00 held 0.3  win when played +0, burned -15
+  smoke_drinker: played 0.55 burned 0.16 taken 0.01 stuck 0.07 lost 0.00 held 0.7  win when played +0, burned -1
+Warrior: 43% +-5 of 400  at end of turn: hand 3.8 (9+ 0%) mana left 0.45 stones 3.8 no burn/take 0% power 0.32; lost to full hand 0.01 a match, deck empty 28%
+  old_river: played 0.07 burned 0.70 taken 0.03 stuck 0.18 lost 0.00 held 1.3  win when played +5, burned +0
+  wounded_general: played 0.10 burned 0.56 taken 0.01 stuck 0.30 lost 0.00 held 2.1  win when played +19, burned +0
+  red_sky_dragon: played 0.14 burned 0.90 taken 0.05 stuck 0.04 lost 0.00 held 0.7  win when played +17, burned +2
+  hammer_ring: played 0.28 burned 0.68 taken 0.01 stuck 0.07 lost 0.00 held 0.4  win when played -5, burned -1
+  shield_rush: played 0.28 burned 0.67 taken 0.02 stuck 0.05 lost 0.00 held 0.1  win when played +6, burned -2
+  ember_blade: played 0.49 burned 0.22 taken 0.06 stuck 0.25 lost 0.00 held 2.2  win when played +9, burned -1
+  finishing_cut: played 0.55 burned 0.16 taken 0.00 stuck 0.14 lost 0.00 held 1.8  win when played +0, burned -4
+  smelt: played 0.57 burned 0.20 taken 0.00 stuck 0.08 lost 0.00 held 2.0  win when played +3, burned -12
+  forge_master: played 0.60 burned 0.26 taken 0.04 stuck 0.10 lost 0.00 held 1.4  win when played +1, burned -2
+  last_one_standing: played 0.64 burned 0.16 taken 0.03 stuck 0.04 lost 0.00 held 1.4  win when played +3, burned +1
+  pour: played 0.65 burned 0.23 taken 0.06 stuck 0.06 lost 0.00 held 1.6  win when played +5, burned +0
+  iron_wall: played 0.65 burned 0.12 taken 0.03 stuck 0.08 lost 0.00 held 1.3  win when played -2, burned +9
+  anvil_brute: played 0.69 burned 0.15 taken 0.04 stuck 0.11 lost 0.00 held 1.6  win when played +2, burned +3
+  red_mask: played 0.70 burned 0.04 taken 0.00 stuck 0.13 lost 0.00 held 1.1  win when played +1, burned -22
+  forge_maiden: played 0.74 burned 0.05 taken 0.01 stuck 0.08 lost 0.00 held 0.8  win when played -1, burned +12
+  stone_breaker: played 0.81 burned 0.07 taken 0.02 stuck 0.02 lost 0.00 held 0.9  win when played +2, burned -12
+  ashborn_falconer: played 1.12 burned 0.88 taken 0.19 stuck 0.12 lost 0.00 held 0.6  win when played +2, burned -14

@@ -1,0 +1,867 @@
+
+=== p1 (hard wolfpack) to move, decision 0
+Round 1, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 25/25, 2 Torpedoes (+2 a turn), 2 Sonar (+2), 5 cards in hand, 25 to draw
+They: Flagship 25/25, 0 Torpedoes (+2 a turn), 1 Sonar (+2), 5 cards in hand, 25 to draw
+Mid
+  yours [f0] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+Your hand
+  [a1] Sea Scout: 1 Torpedo, 1/1, Surface to Mid
+  [a2] Hammerhead: 4 Torpedoes, 5/4, Surface to Mid, Ram
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  -> Launch Sea Scout at Mid and find their Flagship   (7 ms, of 11)
+  -> End the turn   (0 ms, of 9)
+
+=== p2 (hard carrier) to move, decision 2
+Round 1, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 25/25, 2 Torpedoes (+2 a turn), 3 Sonar (+2), 6 cards in hand, 24 to draw
+They: Flagship 25/25, 1 Torpedo (+2 a turn), 2 Sonar (+2), 4 cards in hand, 25 to draw
+Mid
+  yours [f1] Flagship Aurora 2/25 (seen, loaded, reaches Surface to Deep)
+  theirs [f0] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [a1] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, looking costs 1 Sonar)
+Your hand
+  [b1] Recon Drone: 1 Torpedo, 1/1, Surface only, Homing
+  [b2] Periscope Sweep: 1 Sonar
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b5] Chart Plot: 1 Torpedo and 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  -> Launch Recon Drone at the Surface   (10 ms, of 16)
+  -> Your Flagship dives to Deep (1 Sonar)   (0 ms, of 16)
+  -> Look at their Flagship at Mid (1 Sonar)   (0 ms, of 15)
+  -> Play Chart Plot   (6 ms, of 13)
+  -> End the turn   (1 ms, of 10)
+
+=== p1 (hard wolfpack) to move, decision 7
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 3 Torpedoes (+2 a turn), 4 Sonar (+2), 5 cards in hand, 24 to draw
+They: Flagship 25/25, 0 Torpedoes (+2 a turn), 0 Sonar (+2), 6 cards in hand, 22 to draw
+Surface, lit
+  theirs [b1] Recon Drone 1/1 (Homing, seen, loaded, reaches Surface only)
+Mid
+  yours [f0] Flagship Fenris 2/25 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a1] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Your hand
+  [a2] Hammerhead: 4 Torpedoes, 5/4, Surface to Mid, Ram
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a6] Wolf Cub: 1 Torpedo, 1/2, Surface to Mid, Pack
+  -> Your Flagship rises to Periscope   (7 ms, of 12)
+  -> Your Flagship fires at their Recon Drone: 1 damage (1 → 0, sinks)   (0 ms, of 11)
+
+=== p2 (hard carrier) to move, decision 9
+Round 2, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 0 Torpedoes (+2 a turn), 0 Sonar (+2), 6 cards in hand, 22 to draw
+They: Flagship 25/25, 3 Torpedoes (+2 a turn), 4 Sonar (+2), 5 cards in hand, 24 to draw
+Surface, lit
+  yours [b1] Recon Drone 1/1 (Homing, seen, loaded, reaches Surface only, launched this turn)
+Periscope
+  theirs [f0] Flagship Fenris 3/25 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  theirs [a1] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, looking costs 1 Sonar)
+Deep
+  yours [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep, has moved)
+A torpedo is under way: Flagship Fenris at Recon Drone, 1 damage
+Your hand
+  [b2] Periscope Sweep: 1 Sonar
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b8] Patrol Bomber: 2 Torpedoes, 3/1, Surface only, Homing
+  -> Your Recon Drone guards: it takes 1 damage (1 → 0, sinks) and fires back for 1 damage (25 → 24)   (0 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 10
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 24/25, 3 Torpedoes (+2 a turn), 4 Sonar (+2), 5 cards in hand, 24 to draw
+They: Flagship 25/25, 0 Torpedoes (+2 a turn), 0 Sonar (+2), 6 cards in hand, 22 to draw
+Periscope
+  yours [f0] Flagship Fenris 3/24 (Pack, seen, torpedo spent, reaches Surface to Deep, has moved)
+Mid
+  yours [a1] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Your hand
+  [a2] Hammerhead: 4 Torpedoes, 5/4, Surface to Mid, Ram
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a6] Wolf Cub: 1 Torpedo, 1/2, Surface to Mid, Pack
+  -> Launch Wolf Cub at Mid   (5 ms, of 11)
+  -> End the turn   (0 ms, of 9)
+
+=== p2 (hard carrier) to move, decision 12
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 2 Torpedoes (+2 a turn), 2 Sonar (+2), 7 cards in hand, 21 to draw
+They: Flagship 24/25, 2 Torpedoes (+2 a turn), 4 Sonar (+2), 4 cards in hand, 24 to draw
+Periscope
+  theirs [f0] Flagship Fenris 2/24 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  theirs [a1] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, looking costs 1 Sonar)
+  theirs [a6] Contact 2, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+Deep
+  yours [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep)
+Your hand
+  [b2] Periscope Sweep: 1 Sonar
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b8] Patrol Bomber: 2 Torpedoes, 3/1, Surface only, Homing
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  -> Launch Patrol Bomber at the Surface   (12 ms, of 16)
+  -> Look at their Sea Scout at Mid (1 Sonar)   (0 ms, of 16)
+  -> End the turn   (15 ms, of 15)
+
+=== p1 (hard wolfpack) to move, decision 15
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 24/25, 4 Torpedoes (+2 a turn), 6 Sonar (+2), 5 cards in hand, 23 to draw
+They: Flagship 25/25, 0 Torpedoes (+2 a turn), 1 Sonar (+2), 6 cards in hand, 21 to draw
+Surface, lit
+  theirs [b8] Patrol Bomber 3/1 (Homing, seen, loaded, reaches Surface only)
+Periscope
+  yours [f0] Flagship Fenris 2/24 (Pack, seen, loaded, reaches Surface to Deep)
+Mid
+  yours [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  yours [a6] Wolf Cub 1/2 (Pack, dark, loaded, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Your hand
+  [a2] Hammerhead: 4 Torpedoes, 5/4, Surface to Mid, Ram
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a7] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  -> Launch Hammerhead at Mid   (12 ms, of 15)
+  -> Your Flagship fires at their Patrol Bomber: 1 damage (1 → 0, sinks)   (0 ms, of 12)
+
+=== p2 (hard carrier) to move, decision 17
+Round 3, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 25/25, 0 Torpedoes (+2 a turn), 1 Sonar (+2), 6 cards in hand, 21 to draw
+They: Flagship 24/25, 0 Torpedoes (+2 a turn), 6 Sonar (+2), 4 cards in hand, 23 to draw
+Surface, lit
+  yours [b8] Patrol Bomber 3/1 (Homing, seen, loaded, reaches Surface only, launched this turn)
+Periscope
+  theirs [f0] Flagship Fenris 3/24 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  theirs [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  theirs [a6] Contact 2, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+  theirs [a2] Contact 3, a dark shape: 4 Torpedoes paid, looking costs 1 Sonar
+Deep
+  yours [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep)
+A torpedo is under way: Flagship Fenris at Patrol Bomber, 1 damage
+Your hand
+  [b2] Periscope Sweep: 1 Sonar
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  -> Your Patrol Bomber guards: it takes 1 damage (1 → 0, sinks) and fires back for 3 damage (24 → 21)   (1 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 18
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 21/25, 0 Torpedoes (+2 a turn), 6 Sonar (+2), 4 cards in hand, 23 to draw
+They: Flagship 25/25, 0 Torpedoes (+2 a turn), 1 Sonar (+2), 6 cards in hand, 21 to draw
+Periscope
+  yours [f0] Flagship Fenris 3/21 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  yours [a6] Wolf Cub 2/2 (Pack, dark, loaded, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/4 (Ram, dark, loaded, reaches Surface to Mid, launched this turn)
+Deep
+  theirs [f1] Flagship Aurora 2/25 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a7] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  -> Your Flagship dives to Mid (1 Sonar)   (10 ms, of 11)
+  -> Look at their Flagship at Deep (3 Sonar)   (0 ms, of 10)
+  -> End the turn   (6 ms, of 10)
+
+=== p2 (hard carrier) to move, decision 21
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 25/25, 2 Torpedoes (+2 a turn), 3 Sonar (+2), 7 cards in hand, 20 to draw
+They: Flagship 21/25, 0 Torpedoes (+2 a turn), 2 Sonar (+2), 4 cards in hand, 23 to draw
+Mid
+  theirs [f0] Flagship Fenris 2/21 (Pack, dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  theirs [a6] Contact 2, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+  theirs [a2] Contact 3, a dark shape: 4 Torpedoes paid, looking costs 1 Sonar
+Deep
+  yours [f1] Flagship Aurora 2/25 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [b2] Periscope Sweep: 1 Sonar
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  -> Play Periscope Sweep on their Flagship   (22 ms, of 19)
+  -> Launch Crash Boat at Periscope   (25 ms, of 18)
+  -> End the turn   (0 ms, of 17)
+
+=== p1 (hard wolfpack) to move, decision 24
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 21/25, 3 Torpedoes (+3 a turn), 4 Sonar (+2), 5 cards in hand, 22 to draw
+They: Flagship 25/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+Periscope, lit
+  theirs [b11] Crash Boat 4/1 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 2/21 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  yours [a6] Wolf Cub 1/2 (Pack, dark, loaded, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/4 (Ram, dark, loaded, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/25 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a7] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  [a8] Sea Scout: 1 Torpedo, 1/1, Surface to Mid
+  -> Your Hammerhead fires at their Crash Boat: 4 damage (1 → 0, sinks)   (30 ms, of 18)
+
+=== p2 (hard carrier) to move, decision 25
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 25/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+They: Flagship 21/25, 3 Torpedoes (+3 a turn), 4 Sonar (+2), 5 cards in hand, 22 to draw
+Periscope, lit
+  yours [b11] Crash Boat 4/1 (seen, loaded, reaches Surface to Periscope, launched this turn)
+Mid
+  theirs [f0] Flagship Fenris 3/21 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  theirs [a6] Contact 2, a dark shape: 1 Torpedo paid, looking costs 0 Sonar
+  theirs [a2] Hammerhead 5/4 (Ram, seen, torpedo spent, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/25 (seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Hammerhead at Crash Boat, 4 damage
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  -> Your Crash Boat guards: it takes 4 damage (1 → 0, sinks) and fires back for 3 damage (4 → 1)   (1 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 26
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 21/25, 3 Torpedoes (+3 a turn), 4 Sonar (+2), 5 cards in hand, 22 to draw
+They: Flagship 22/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+Mid
+  yours [f0] Flagship Fenris 3/21 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  yours [a6] Wolf Cub 2/2 (Pack, dark, loaded, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/22 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a7] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  [a8] Sea Scout: 1 Torpedo, 1/1, Surface to Mid
+  -> Launch Coastal Raider at the Surface   (28 ms, of 16)
+  -> Your Wolf Cub fires at their Flagship: 1 damage (22 → 21)   (0 ms, of 15)
+
+=== p2 (hard carrier) to move, decision 28
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 22/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+They: Flagship 21/25, 1 Torpedo (+3 a turn), 4 Sonar (+2), 4 cards in hand, 22 to draw
+Surface, lit
+  theirs [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 4/21 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  theirs [a6] Wolf Cub 3/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/22 (seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Wolf Cub at Flagship Aurora, 1 damage
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  -> Let it hit your Flagship: 1 damage (22 → 21)   (1 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 29
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 21/25, 1 Torpedo (+3 a turn), 4 Sonar (+2), 4 cards in hand, 22 to draw
+They: Flagship 21/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope, launched this turn)
+Mid
+  yours [f0] Flagship Fenris 4/21 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  yours [a6] Wolf Cub 3/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/21 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a8] Sea Scout: 1 Torpedo, 1/1, Surface to Mid
+  -> Your Flagship fires at their Flagship: 3 damage (21 → 18)   (15 ms, of 14)
+
+=== p2 (hard carrier) to move, decision 30
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 21/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+They: Flagship 21/25, 1 Torpedo (+3 a turn), 4 Sonar (+2), 4 cards in hand, 22 to draw
+Surface, lit
+  theirs [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 5/21 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  theirs [a6] Wolf Cub 4/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/21 (seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Flagship Fenris at Flagship Aurora, 3 damage
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  -> Your Flagship guards: it takes 3 damage (21 → 18) and fires back for 1 damage (21 → 20)   (0 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 31
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 20/25, 1 Torpedo (+3 a turn), 4 Sonar (+2), 4 cards in hand, 22 to draw
+They: Flagship 18/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope, launched this turn)
+Mid
+  yours [f0] Flagship Fenris 5/20 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  yours [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  yours [a6] Wolf Cub 4/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/18 (seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a8] Sea Scout: 1 Torpedo, 1/1, Surface to Mid
+  -> Launch Sea Scout at Mid   (12 ms, of 13)
+  -> Your Flagship dives to Deep (1 Sonar)   (0 ms, of 11)
+  -> End the turn   (0 ms, of 10)
+
+=== p2 (hard carrier) to move, decision 34
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 18/25, 4 Torpedoes (+3 a turn), 4 Sonar (+2), 7 cards in hand, 18 to draw
+They: Flagship 20/25, 0 Torpedoes (+3 a turn), 3 Sonar (+2), 3 cards in hand, 22 to draw
+Surface, lit
+  theirs [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  theirs [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  theirs [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a8] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, looking costs 0 Sonar)
+Deep
+  yours [f1] Flagship Aurora 2/18 (seen, loaded, reaches Surface to Deep)
+  theirs [f0] Flagship Fenris 2/20 (Pack, dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b7] Drone Swarm: 3 Torpedoes
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b12] Light Carrier: 3 Torpedoes, 1/5, Surface only
+  -> Play Drone Swarm   (40 ms, of 18)
+  -> Your Flagship fires at their Sea Scout 1: 1 damage (1 → 0, sinks)   (38 ms, of 29)
+
+=== p1 (hard wolfpack) to move, decision 36
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 20/25, 0 Torpedoes (+3 a turn), 3 Sonar (+2), 3 cards in hand, 22 to draw
+They: Flagship 18/25, 1 Torpedo (+3 a turn), 4 Sonar (+2), 6 cards in hand, 18 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope, launched this turn)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [t2] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+Mid
+  yours [a1] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+  yours [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  yours [a8] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, launched this turn)
+Deep
+  yours [f0] Flagship Fenris 2/20 (Pack, dark, torpedo spent, reaches Surface to Deep, has moved)
+  theirs [f1] Flagship Aurora 2/18 (seen, torpedo spent, reaches Surface to Deep)
+A torpedo is under way: Flagship Aurora at Sea Scout, 1 damage
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  -> Your Sea Scout 1 guards: it takes 1 damage (1 → 0, sinks) and fires back for 0 damage (18 → 18)   (4 ms, of 3)
+
+=== p2 (hard carrier) to move, decision 37
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 18/25, 1 Torpedo (+3 a turn), 4 Sonar (+2), 6 cards in hand, 18 to draw
+They: Flagship 20/25, 0 Torpedoes (+3 a turn), 3 Sonar (+2), 3 cards in hand, 22 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only, launched this turn)
+  yours [t2] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only, launched this turn)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only, launched this turn)
+  theirs [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  theirs [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a8] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, looking costs 0 Sonar)
+Deep
+  yours [f1] Flagship Aurora 2/18 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [f0] Flagship Fenris 2/20 (Pack, dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b12] Light Carrier: 3 Torpedoes, 1/5, Surface only
+  -> Look at their Flagship at Deep (1 Sonar)   (115 ms, of 23)
+  -> Your Drone 4 fires at their Flagship: 1 damage (20 → 19)   (17 ms, of 25)
+
+=== p1 (hard wolfpack) to move, decision 39
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 20/25, 0 Torpedoes (+3 a turn), 3 Sonar (+2), 3 cards in hand, 22 to draw
+They: Flagship 18/25, 1 Torpedo (+3 a turn), 3 Sonar (+2), 6 cards in hand, 18 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope, launched this turn)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [t2] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+Mid
+  yours [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  yours [a8] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, launched this turn)
+Deep
+  yours [f0] Flagship Fenris 2/20 (Pack, seen, torpedo spent, reaches Surface to Deep, has moved)
+  theirs [f1] Flagship Aurora 2/18 (seen, torpedo spent, reaches Surface to Deep)
+A torpedo is under way: Drone at Flagship Fenris, 1 damage
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  -> Let it hit your Flagship: 1 damage (20 → 19)   (3 ms, of 3)
+
+=== p2 (hard carrier) to move, decision 40
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 18/25, 1 Torpedo (+3 a turn), 3 Sonar (+2), 6 cards in hand, 18 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 3 Sonar (+2), 3 cards in hand, 22 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only, launched this turn)
+  yours [t2] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only, launched this turn)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only, launched this turn)
+  theirs [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  theirs [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a8] Sea Scout 1/1 (dark, loaded, reaches Surface to Mid, looking costs 0 Sonar)
+Deep
+  yours [f1] Flagship Aurora 2/18 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [f0] Flagship Fenris 2/19 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b12] Light Carrier: 3 Torpedoes, 1/5, Surface only
+  -> Look at their Sea Scout at Mid (0 Sonar)   (32 ms, of 22)
+  -> End the turn   (24 ms, of 23)
+
+=== p1 (hard wolfpack) to move, decision 42
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 3 Torpedoes (+3 a turn), 5 Sonar (+2), 4 cards in hand, 21 to draw
+They: Flagship 18/25, 1 Torpedo (+3 a turn), 3 Sonar (+2), 6 cards in hand, 18 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [t2] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+Mid
+  yours [a6] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, loaded, reaches Surface to Mid)
+  yours [a8] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+Deep
+  yours [f0] Flagship Fenris 2/19 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Aurora 2/18 (seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  -> Your Hammerhead fires at their Flagship: 4 damage (18 → 14)   (44 ms, of 19)
+  -> Your Coastal Raider fires at their Drone 4: 4 damage (1 → 0, sinks)   (87 ms, of 16)
+
+=== p2 (hard carrier) to move, decision 44
+Round 5, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 14/25, 1 Torpedo (+3 a turn), 3 Sonar (+2), 6 cards in hand, 18 to draw
+They: Flagship 19/25, 3 Torpedoes (+3 a turn), 5 Sonar (+2), 4 cards in hand, 21 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only, launched this turn)
+  yours [t2] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only, launched this turn)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only, launched this turn)
+  theirs [a7] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [a6] Wolf Cub 3/2 (Pack, seen, loaded, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a8] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/14 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [f0] Flagship Fenris 4/19 (Pack, seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Coastal Raider at Drone, 4 damage
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b12] Light Carrier: 3 Torpedoes, 1/5, Surface only
+  -> Your Drone 5 guards: it takes 4 damage (1 → 0, sinks) and fires back for 1 damage (3 → 2)   (22 ms, of 3)
+
+=== p1 (hard wolfpack) to move, decision 45
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 3 Torpedoes (+3 a turn), 5 Sonar (+2), 4 cards in hand, 21 to draw
+They: Flagship 14/25, 1 Torpedo (+3 a turn), 3 Sonar (+2), 6 cards in hand, 18 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/2 (seen, torpedo spent, reaches Surface to Periscope)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+Mid
+  yours [a6] Wolf Cub 3/2 (Pack, seen, loaded, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  yours [a8] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+Deep
+  yours [f0] Flagship Fenris 4/19 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Aurora 2/14 (seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  -> Your Flagship fires at their Flagship: 4 damage (14 → 10)   (45 ms, of 16)
+  -> Your Wolf Cub fires at their Flagship: 3 damage (10 → 7)   (31 ms, of 13)
+  -> Your Flagship rises to Mid   (31 ms, of 10)
+  -> End the turn   (0 ms, of 10)
+
+=== p2 (hard carrier) to move, decision 49
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 7/25, 4 Torpedoes (+3 a turn), 5 Sonar (+2), 7 cards in hand, 17 to draw
+They: Flagship 19/25, 3 Torpedoes (+3 a turn), 5 Sonar (+2), 4 cards in hand, 21 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [a7] Coastal Raider 4/2 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 2/19 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a8] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/7 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b12] Light Carrier: 3 Torpedoes, 1/5, Surface only
+  [b13] Fleet Admiral: 6 Torpedoes, 3/8, Surface only
+  -> Your Drone 4 fires at their Hammerhead: 1 damage (1 → 0, sinks)   (28 ms, of 27)
+
+=== p1 (hard wolfpack) to move, decision 50
+Round 5, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 3 Torpedoes (+3 a turn), 5 Sonar (+2), 4 cards in hand, 21 to draw
+They: Flagship 7/25, 4 Torpedoes (+3 a turn), 5 Sonar (+2), 7 cards in hand, 17 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/2 (seen, torpedo spent, reaches Surface to Periscope)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+Mid
+  yours [f0] Flagship Fenris 2/19 (Pack, seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  yours [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+  yours [a8] Sea Scout 1/1 (seen, loaded, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/7 (seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Drone at Hammerhead, 1 damage
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  -> Your Sea Scout guards: it takes 1 damage (1 → 0, sinks) and fires back for 0 damage (1 → 1)   (2 ms, of 2)
+
+=== p2 (hard carrier) to move, decision 51
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 7/25, 4 Torpedoes (+3 a turn), 5 Sonar (+2), 7 cards in hand, 17 to draw
+They: Flagship 19/25, 3 Torpedoes (+3 a turn), 5 Sonar (+2), 4 cards in hand, 21 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [a7] Coastal Raider 4/2 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 2/19 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a6] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Mid)
+  theirs [a2] Hammerhead 5/1 (Ram, seen, torpedo spent, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/7 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b12] Light Carrier: 3 Torpedoes, 1/5, Surface only
+  [b13] Fleet Admiral: 6 Torpedoes, 3/8, Surface only
+  -> Your Drone 6 fires at their Hammerhead: 1 damage (1 → 0, sinks)   (29 ms, of 21)
+  -> Launch Light Carrier at the Surface   (97 ms, of 17)
+  -> Your Flagship rises to Mid   (1 ms, of 17)
+  -> Your Flagship fires at their Wolf Cub: 2 damage (2 → 0, sinks)   (0 ms, of 16)
+  -> End the turn   (149 ms, of 15)
+
+=== p1 (hard wolfpack) to move, decision 56
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 19/25, 6 Torpedoes (+3 a turn), 7 Sonar (+2), 5 cards in hand, 20 to draw
+They: Flagship 7/25, 1 Torpedo (+3 a turn), 5 Sonar (+2), 6 cards in hand, 17 to draw
+Surface, lit
+  yours [a7] Coastal Raider 4/2 (seen, loaded, reaches Surface to Periscope)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [b12] Light Carrier 1/5 (seen, loaded, reaches Surface only)
+Mid
+  yours [f0] Flagship Fenris 2/19 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Aurora 2/7 (seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  [a10] Pack Leader: 3 Torpedoes, 2/4, Surface to Mid
+  -> Launch Pack Leader at the Surface   (646 ms, of 18)
+  -> Your Coastal Raider fires at their Light Carrier: 5 damage (5 → 0, sinks)   (0 ms, of 14)
+
+=== p2 (hard carrier) to move, decision 58
+Round 6, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 7/25, 1 Torpedo (+3 a turn), 5 Sonar (+2), 6 cards in hand, 17 to draw
+They: Flagship 19/25, 3 Torpedoes (+3 a turn), 7 Sonar (+2), 4 cards in hand, 20 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  yours [b12] Light Carrier 1/5 (seen, loaded, reaches Surface only, launched this turn)
+  theirs [a7] Coastal Raider 5/2 (seen, torpedo spent, reaches Surface to Periscope)
+  theirs [a10] Pack Leader 2/4 (seen, loaded, reaches Surface to Mid)
+Mid
+  yours [f1] Flagship Aurora 2/7 (seen, torpedo spent, reaches Surface to Deep, has moved)
+  theirs [f0] Flagship Fenris 3/19 (Pack, seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Coastal Raider at Light Carrier, 5 damage
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b13] Fleet Admiral: 6 Torpedoes, 3/8, Surface only
+  -> Your Light Carrier guards: it takes 5 damage (5 → 0, sinks) and fires back for 1 damage (2 → 1)   (57 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 59
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 19/25, 3 Torpedoes (+3 a turn), 7 Sonar (+2), 4 cards in hand, 20 to draw
+They: Flagship 7/25, 1 Torpedo (+3 a turn), 5 Sonar (+2), 6 cards in hand, 17 to draw
+Surface, lit
+  yours [a7] Coastal Raider 5/1 (seen, torpedo spent, reaches Surface to Periscope)
+  yours [a10] Pack Leader 2/4 (seen, loaded, reaches Surface to Mid, launched this turn)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+Mid
+  yours [f0] Flagship Fenris 3/19 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Aurora 2/7 (seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  -> Your Flagship fires at their Flagship: 3 damage (7 → 4)   (261 ms, of 12)
+  -> Your Flagship rises to Periscope   (181 ms, of 9)
+  -> End the turn   (0 ms, of 8)
+
+=== p2 (hard carrier) to move, decision 62
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 4/25, 4 Torpedoes (+3 a turn), 7 Sonar (+2), 7 cards in hand, 16 to draw
+They: Flagship 19/25, 3 Torpedoes (+3 a turn), 7 Sonar (+2), 4 cards in hand, 20 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [a7] Coastal Raider 5/1 (seen, torpedo spent, reaches Surface to Periscope)
+  theirs [a10] Pack Leader 2/4 (seen, loaded, reaches Surface to Mid)
+Periscope, lit
+  theirs [f0] Flagship Fenris 2/19 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [f1] Flagship Aurora 2/4 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b10] Air Cover: 3 Torpedoes
+  [b13] Fleet Admiral: 6 Torpedoes, 3/8, Surface only
+  [b14] Crash Boat: 1 Torpedo, 4/1, Surface to Periscope
+  -> Play Air Cover   (289 ms, of 22)
+  -> Your Drone 4 fires at their Coastal Raider: 1 damage (1 → 0, sinks)   (23 ms, of 21)
+  -> Launch Crash Boat at the Surface   (20 ms, of 18)
+  -> Your Flagship fires at their Flagship: 1 damage (19 → 18)   (0 ms, of 17)
+  -> Your Flagship dives to Deep (1 Sonar)   (15 ms, of 16)
+  -> End the turn   (0 ms, of 15)
+
+=== p1 (hard wolfpack) to move, decision 68
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 18/25, 7 Torpedoes (+4 a turn), 9 Sonar (+2), 5 cards in hand, 19 to draw
+They: Flagship 4/25, 0 Torpedoes (+4 a turn), 6 Sonar (+2), 5 cards in hand, 16 to draw; standing orders: Air Cover
+Surface, lit
+  yours [a10] Pack Leader 2/4 (seen, loaded, reaches Surface to Mid)
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  theirs [b14] Crash Boat 4/1 (seen, loaded, reaches Surface to Periscope)
+Periscope, lit
+  yours [f0] Flagship Fenris 2/18 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  theirs [f1] Flagship Aurora 2/4 (dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  [a11] Wolf Admiral: 6 Torpedoes, 5/6, Surface to Mid
+  -> Launch Wolf Admiral at Periscope   (20 ms, of 20)
+  -> Your Pack Leader dives to Periscope (1 Sonar)   (0 ms, of 16)
+  -> Your Pack Leader fires at their Drone 4: 1 damage (1 → 0, sinks)   (0 ms, of 15)
+
+=== p2 (hard carrier) to move, decision 71
+Round 7, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 4/25, 0 Torpedoes (+4 a turn), 6 Sonar (+2), 5 cards in hand, 16 to draw; standing orders: Air Cover
+They: Flagship 18/25, 1 Torpedo (+4 a turn), 8 Sonar (+2), 4 cards in hand, 19 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  yours [t3] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+  yours [b14] Crash Boat 4/1 (seen, loaded, reaches Surface to Periscope, launched this turn)
+Periscope, lit
+  theirs [f0] Flagship Fenris 4/18 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [a10] Pack Leader 2/4 (seen, torpedo spent, reaches Surface to Mid)
+  theirs [a11] Wolf Admiral 6/6 (seen, loaded, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/4 (dark, torpedo spent, reaches Surface to Deep, has moved)
+A torpedo is under way: Pack Leader at Drone, 1 damage
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b13] Fleet Admiral: 6 Torpedoes, 3/8, Surface only
+  -> Your Drone 6 guards: it takes 1 damage (1 → 0, sinks) and fires back for 1 damage (4 → 3)   (2 ms, of 3)
+
+=== p1 (hard wolfpack) to move, decision 72
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 18/25, 1 Torpedo (+4 a turn), 8 Sonar (+2), 4 cards in hand, 19 to draw
+They: Flagship 4/25, 0 Torpedoes (+4 a turn), 6 Sonar (+2), 5 cards in hand, 16 to draw; standing orders: Air Cover
+Surface, lit
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+  theirs [b14] Crash Boat 4/1 (seen, loaded, reaches Surface to Periscope)
+Periscope, lit
+  yours [f0] Flagship Fenris 4/18 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a10] Pack Leader 2/3 (seen, torpedo spent, reaches Surface to Mid, has moved)
+  yours [a11] Wolf Admiral 6/6 (seen, loaded, reaches Surface to Mid, launched this turn)
+Deep
+  theirs [f1] Flagship Aurora 2/4 (dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a4] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  -> Play Saturation Strike   (9 ms, of 12)
+  -> Your Flagship fires at their Crash Boat: 3 damage (1 → 0, sinks)   (8 ms, of 11)
+  -> Look at their Flagship at Deep (1 Sonar)   (2 ms, of 9)
+  -> End the turn   (1 ms, of 8)
+
+=== p2 (hard carrier) to move, decision 76
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 4/25, 4 Torpedoes (+4 a turn), 8 Sonar (+2), 6 cards in hand, 15 to draw; standing orders: Air Cover
+They: Flagship 18/25, 0 Torpedoes (+4 a turn), 6 Sonar (+2), 3 cards in hand, 19 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, loaded, reaches Surface only)
+Periscope, lit
+  theirs [f0] Flagship Fenris 3/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a10] Pack Leader 2/3 (seen, torpedo spent, reaches Surface to Mid)
+  theirs [a11] Wolf Admiral 6/6 (seen, loaded, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/4 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b13] Fleet Admiral: 6 Torpedoes, 3/8, Surface only
+  [b15] Star Shell: 1 Sonar
+  -> Your Drone fires at their Flagship: 1 damage (18 → 17)   (11 ms, of 19)
+  -> End the turn   (9 ms, of 17)
+
+=== p1 (hard wolfpack) to move, decision 78
+Round 8, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 17/25, 4 Torpedoes (+4 a turn), 8 Sonar (+2), 4 cards in hand, 18 to draw
+They: Flagship 4/25, 4 Torpedoes (+4 a turn), 8 Sonar (+2), 6 cards in hand, 15 to draw; standing orders: Air Cover
+Surface, lit
+  theirs [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+Periscope, lit
+  yours [f0] Flagship Fenris 3/17 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a10] Pack Leader 2/3 (seen, loaded, reaches Surface to Mid)
+  yours [a11] Wolf Admiral 6/6 (seen, loaded, reaches Surface to Mid)
+Deep
+  theirs [f1] Flagship Aurora 2/4 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [a3] Wolfpack Doctrine: 4 Torpedoes
+  [a5] Saturation Strike: 1 Torpedo and 1 Sonar
+  [a9] The Ace: 4 Torpedoes, 4/3, Surface to Mid
+  [a12] Old Campaigner: 3 Torpedoes, 3/3, Surface to Mid
+  -> Your Wolf Admiral fires at their Flagship: 4 damage (4 → 0, sinks)   (4 ms, of 20)
+
+=== p2 (hard carrier) to move, decision 79
+Round 8, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 4/25, 4 Torpedoes (+4 a turn), 8 Sonar (+2), 6 cards in hand, 15 to draw; standing orders: Air Cover
+They: Flagship 17/25, 4 Torpedoes (+4 a turn), 8 Sonar (+2), 4 cards in hand, 18 to draw
+Surface, lit
+  yours [t1] Drone 1/1 (Homing, Quick, seen, torpedo spent, reaches Surface only)
+Periscope, lit
+  theirs [f0] Flagship Fenris 4/17 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [a10] Pack Leader 2/3 (seen, loaded, reaches Surface to Mid)
+  theirs [a11] Wolf Admiral 6/6 (seen, torpedo spent, reaches Surface to Mid)
+Deep
+  yours [f1] Flagship Aurora 2/4 (seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Wolf Admiral at Flagship Aurora, 4 damage
+Your hand
+  [b3] Dawn Sortie: 1 Torpedo and 1 Sonar
+  [b4] Star Shell: 1 Sonar
+  [b6] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b9] Fleet Carrier: 5 Torpedoes, 2/7, Surface only
+  [b13] Fleet Admiral: 6 Torpedoes, 3/8, Surface only
+  [b15] Star Shell: 1 Sonar
+  -> Your Flagship guards: it takes 4 damage (4 → 0, sinks) and fires back for 0 damage (6 → 6)   (0 ms, of 2)
+
+END Outcome(winner='p1', cause='The Flagship was sunk by Wolf Admiral', turns=15) 80
+p1 21 plans, median 0.02 p95 0.26 max 0.65 s
+p2 24 plans, median 0.02 p95 0.12 max 0.29 s

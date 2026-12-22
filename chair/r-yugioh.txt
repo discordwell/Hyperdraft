@@ -1,0 +1,25 @@
+yugioh: hard against regular. 15 matches in 118 s on 3 cores
+
+  hard beats regular 57 in 100, give or take 20  (7 deals, each played from both seats)
+
+  hard wins with
+    burn                             75 in 100, give or take 34  (4)
+    monarch                          67 in 100, give or take 37  (3)
+    goat                             67 in 100, give or take 37  (3)
+    dragon                           50 in 100, give or take 40  (2)
+    warrior                          33 in 100, give or take 37  (3)
+
+  who begins wins 36 in 100, give or take 25
+  turns: 11 / 28 / 32 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: no life points left 15
+
+  cards never played
+    monarch (5 matches): Call of the Haunted, Mobius the Frost Monarch, Monster Reborn, Ring of Destruction, Spirit Reaper
+    burn (8 matches): Ceasefire, Chain Strike, Just Desserts, Level Limit - Area B, Mirror Force, Ojama Trio, Pot of Greed, Torrential Tribute
+    dragon (4 matches): Armed Dragon LV3, Armed Dragon LV5, Armed Dragon LV7, Blue-Eyes White Dragon, Burst Breath, Dragon's Mirror, Graceful Charity, Kaibaman, Mirror Force, Premature Burial, Red-Eyes Black Dragon, Snatch Steal, Spear Dragon, Stamping Destruction, Trade-In, Twin-Headed Behemoth
+    goat (6 matches): Bottomless Trap Hole, Graceful Charity, Tsukuyomi
+    warrior (7 matches): Don Zaloog, Smashing Ground, The Warrior Returning Alive
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 311 / 783 / 1812    a whole turn 1242 / 3333 / 4585
+    regular                          a move 13 / 45 / 84    a whole turn 47 / 165 / 297

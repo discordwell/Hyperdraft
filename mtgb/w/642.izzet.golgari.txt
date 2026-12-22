@@ -1,0 +1,113 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Mountain, Quantum Riddler, Quantum Riddler, Burst Lightning, Combustion Technique, Spirebluff Canal, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Mountain, Quantum Riddler, Quantum Riddler, Burst Lightning, Combustion Technique, Spirebluff Canal, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: Unholy Annex, Sentinel of the Nameless City, Requiting Hex, Qarsi Revenant, Forest, Overgrown Tomb, Qarsi Revenant
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Mountain, Quantum Riddler, Quantum Riddler, Burst Lightning, Combustion Technique, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: Unholy Annex, Sentinel of the Nameless City, Requiting Hex, Qarsi Revenant, Forest, Overgrown Tomb, Qarsi Revenant
+  B MAIN      main     => Play Overgrown Tomb  (0.01s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Mountain, Quantum Riddler, Quantum Riddler, Burst Lightning, Combustion Technique, Island
+   B: 20 life, 1 lands (0 up), [] [] hand: Unholy Annex, Sentinel of the Nameless City, Requiting Hex, Qarsi Revenant, Forest, Qarsi Revenant, Soulstone Sanctuary
+  A MAIN      main     => Play Mountain  (0.05s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Quantum Riddler, Burst Lightning, Combustion Technique, Island, Steam Vents, Island
+   B: 20 life, 1 lands (1 up), [] [] hand: Unholy Annex, Sentinel of the Nameless City, Requiting Hex, Qarsi Revenant, Forest, Qarsi Revenant, Soulstone Sanctuary, Sentinel of the Nameless City
+  B MAIN      main     => Play Forest  (0.01s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Quantum Riddler, Burst Lightning, Combustion Technique, Island, Steam Vents, Island
+   B: 20 life, 2 lands (2 up), [] [] hand: Unholy Annex, Sentinel of the Nameless City, Requiting Hex, Qarsi Revenant, Qarsi Revenant, Soulstone Sanctuary, Sentinel of the Nameless City
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.07s)
+  A MAIN      main     => Play Island  (0.03s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (1 up), [] [] hand: Burst Lightning, Combustion Technique, Steam Vents, Island, Firebending Lesson, Island
+   B: 20 life, 2 lands (2 up), [] [] hand: Unholy Annex, Sentinel of the Nameless City, Requiting Hex, Qarsi Revenant, Qarsi Revenant, Soulstone Sanctuary, Sentinel of the Nameless City, Ouroboroid
+  B MAIN      main     => Play Soulstone Sanctuary  (0.02s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Burst Lightning, Combustion Technique, Steam Vents, Island, Firebending Lesson, Island
+   B: 20 life, 3 lands (0 up), [Sentinel of the Nameless City 3/4] ['Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Qarsi Revenant, Sentinel of the Nameless City, Ouroboroid
+  A MAIN      main     => Play Island  (0.09s)
+  A MAIN      main     => Cast Firebending Lesson → Sentinel of the Nameless City  (0.00s)
+  A MAIN      main     => Cast Burst Lightning → Sentinel of the Nameless City  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (2 up), [] [] hand: Combustion Technique, Steam Vents, Island, Island
+   B: 20 life, 3 lands (3 up), [] ['Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Qarsi Revenant, Sentinel of the Nameless City, Ouroboroid, Llanowar Elves
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.05s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Combustion Technique, Steam Vents, Island, Island
+   B: 20 life, 3 lands (0 up), [Sentinel of the Nameless City 3/4] ['Map Token', 'Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Qarsi Revenant, Ouroboroid, Llanowar Elves
+  A MAIN      main     => Play Island  (0.06s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Combustion Technique, Steam Vents, Island, Gran-Gran
+   B: 20 life, 3 lands (3 up), [Sentinel of the Nameless City 3/4] ['Map Token', 'Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Qarsi Revenant, Ouroboroid, Llanowar Elves, Swamp
+  B MAIN      main     => Play Swamp  (0.09s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Combustion Technique, Steam Vents, Island, Gran-Gran
+   B: 20 life, 4 lands (0 up), [Sentinel of the Nameless City 3/4; Qarsi Revenant 3/3; Llanowar Elves 1/1] ['Map Token', 'Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Ouroboroid
+  A MAIN      main     => Play Steam Vents  (0.08s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.10s)
+  A MAIN      main     => Cast Combustion Technique → Qarsi Revenant  (0.07s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+  A MAIN      main     => Cast Gran-Gran  (0.02s)
+--- turn 12 (B)
+   A: 20 life, 6 lands (2 up), [Quantum Riddler 4/6t; Gran-Gran 1/2] [] hand: Island, Steam Vents
+   B: 16 life, 4 lands (4 up), [Sentinel of the Nameless City 3/4; Llanowar Elves 1/1] ['Map Token', 'Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Ouroboroid
+  B MAIN      main     => Cast Ouroboroid  (0.33s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid  (0.00s)
+  B MAIN      choice   explore: Ouroboroid explores: Unholy Annex is on top of you => Leave Unholy Annex on top  (0.02s)
+  B DECLARE_A attack   => Sentinel of the Nameless City → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 13 (A)
+   A: 15 life, 6 lands (6 up), [Quantum Riddler 4/6; Gran-Gran 1/2] [] hand: Island, Steam Vents, Quantum Riddler
+   B: 16 life, 4 lands (0 up), [Sentinel of the Nameless City 5/6; Llanowar Elves 3/3t; Ouroboroid 4/6] ['Map Token', 'Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Sentinel of the Nameless City
+  A MAIN      main     => Cast Quantum Riddler  (0.04s)
+  A MAIN      main     => Play Steam Vents  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 14 (B)
+   A: 15 life, 7 lands (1 up), [Quantum Riddler 4/6; Gran-Gran 1/2; Quantum Riddler 4/6] [] hand: Island, Gran-Gran
+   B: 16 life, 4 lands (4 up), [Sentinel of the Nameless City 5/6; Llanowar Elves 3/3; Ouroboroid 4/6] ['Map Token', 'Map Token'] hand: Unholy Annex, Requiting Hex, Qarsi Revenant, Sentinel of the Nameless City
+  B MAIN      main     => Cast Requiting Hex → Gran-Gran  (0.44s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Sentinel of the Nameless City → P1, Llanowar Elves → P1, Ouroboroid → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Sentinel of the Nameless City, Quantum Riddler blocks Ouroboroid  (0.00s)
+--- turn 15 (A)
+   A: 8 life, 7 lands (7 up), [] [] hand: Island, Gran-Gran, Stormchaser's Talent
+   B: 16 life, 4 lands (0 up), [Sentinel of the Nameless City 9/10; Llanowar Elves 7/7t; Ouroboroid 8/10t; Sentinel of the Nameless City 7/8] ['Map Token', 'Map Token', 'Map Token', 'Map Token'] hand: Unholy Annex, Qarsi Revenant, Unholy Annex
+  A MAIN      main     => Play Island  (0.12s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+--- turn 16 (B)
+   A: 8 life, 8 lands (1 up), [Quantum Riddler 4/6; Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: 
+   B: 16 life, 4 lands (4 up), [Sentinel of the Nameless City 9/10; Llanowar Elves 7/7; Ouroboroid 8/10; Sentinel of the Nameless City 7/8] ['Map Token', 'Map Token', 'Map Token', 'Map Token'] hand: Unholy Annex, Qarsi Revenant, Unholy Annex
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Quantum Riddler  (0.41s)
+  B MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => pay 3 life  (0.35s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid  (0.00s)
+  B MAIN      choice   explore: Ouroboroid explores: Badgermole Cub is on top of y => Leave Badgermole Cub on top  (0.24s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid  (0.00s)
+  B MAIN      choice   explore: Ouroboroid explores: Badgermole Cub is on top of y => Leave Badgermole Cub on top  (0.14s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Sentinel of the Nameless City → P1, Llanowar Elves → P1, Ouroboroid → P1, Sentinel of the Nameless City → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+END 642 sc32_2026_02_03_ golgari_midrange hard hard winner B life turn 16 decisions 87
+A turn cpu median 0.09 max 0.17; one decision median 0.001 max 0.12
+B turn cpu median 0.07 max 0.45; one decision median 0.002 max 0.44

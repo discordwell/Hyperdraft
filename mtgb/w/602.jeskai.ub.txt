@@ -1,0 +1,158 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Hallowed Fountain, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Hallowed Fountain, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Quantum Riddler, Watery Grave, Duress, Swamp, Swamp, Shoot the Sheriff
+  A MAIN      main     => Play Hallowed Fountain  (0.01s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Quantum Riddler, Watery Grave, Duress, Swamp, Swamp, Shoot the Sheriff, Quantum Riddler
+  B MAIN      main     => Play Watery Grave  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment, Sunbillow Verge
+   B: 20 life, 1 lands (0 up), [] [] hand: Multiversal Passage, Quantum Riddler, Duress, Swamp, Swamp, Shoot the Sheriff, Quantum Riddler
+  A MAIN      main     => Play Sunbillow Verge  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 1 lands (1 up), [] [] hand: Multiversal Passage, Quantum Riddler, Duress, Swamp, Swamp, Shoot the Sheriff, Quantum Riddler, Swamp
+  B MAIN      main     => Play Swamp  (0.04s)
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A MAIN      respond  <Quantum Riddler> => Cast No More Lies → Quantum Riddler  (0.01s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Elegant Parlor, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment, Steam Vents
+   B: 20 life, 2 lands (0 up), [] [] hand: Multiversal Passage, Duress, Swamp, Shoot the Sheriff, Quantum Riddler, Swamp
+  A MAIN      main     => Play Steam Vents  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Hallowed Fountain, Sunbillow Verge  (0.02s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (0 up), [] [] hand: Elegant Parlor, Marang River Regent, Day of Judgment, Day of Judgment, Hallowed Fountain, Sunbillow Verge
+   B: 20 life, 2 lands (2 up), [] [] hand: Multiversal Passage, Duress, Swamp, Shoot the Sheriff, Quantum Riddler, Swamp, Watery Grave
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.09s)
+  B MAIN      main     => Play Multiversal Passage  (0.03s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.02s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.01s)
+--- turn 7 (A)
+   A: 18 life, 3 lands (3 up), [] [] hand: Elegant Parlor, Marang River Regent, Day of Judgment, Day of Judgment, Hallowed Fountain, Sunbillow Verge, Consult the Star Charts
+   B: 20 life, 3 lands (0 up), [] [] hand: Duress, Swamp, Shoot the Sheriff, Swamp, Watery Grave, Undercity Sewers
+  A MAIN      main     => Play Elegant Parlor  (0.02s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 8 (B)
+   A: 18 life, 4 lands (3 up), [] [] hand: Marang River Regent, Day of Judgment, Day of Judgment, Hallowed Fountain, Sunbillow Verge, Consult the Star Charts
+   B: 20 life, 3 lands (3 up), [] [] hand: Duress, Swamp, Shoot the Sheriff, Swamp, Watery Grave, Undercity Sewers
+  B MAIN      main     => Cast Stock Up  (0.09s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Harvester of Misery, Deadly Cover-Up  (0.20s)
+  B MAIN      main     => Play Swamp  (0.02s)
+  B MAIN      main     => Cast Duress → P1  (0.00s)
+  B MAIN      target   target: Duress: their hand is revealed. Choose a noncreatu => Day of Judgment  (0.01s)
+  A END_STEP  respond  => Cast Consult the Star Charts  (0.02s)
+  A END_STEP  target   target: Consult the Star Charts: put 1 into your hand (the => Day of Judgment  (0.01s)
+--- turn 9 (A)
+   A: 18 life, 4 lands (4 up), [] [] hand: Marang River Regent, Day of Judgment, Hallowed Fountain, Sunbillow Verge, Day of Judgment, No More Lies
+   B: 20 life, 4 lands (0 up), [] [] hand: Shoot the Sheriff, Swamp, Watery Grave, Undercity Sewers, Harvester of Misery, Deadly Cover-Up
+  A MAIN      main     => Play Hallowed Fountain  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 10 (B)
+   A: 18 life, 5 lands (4 up), [] [] hand: Marang River Regent, Day of Judgment, Sunbillow Verge, Day of Judgment, No More Lies
+   B: 20 life, 4 lands (4 up), [] [] hand: Shoot the Sheriff, Swamp, Watery Grave, Undercity Sewers, Harvester of Misery, Deadly Cover-Up, Stock Up
+  B MAIN      main     => Play Swamp  (0.09s)
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A MAIN      respond  <Quantum Riddler> => Cast No More Lies → Quantum Riddler  (0.01s)
+--- turn 11 (A)
+   A: 18 life, 5 lands (5 up), [] [] hand: Marang River Regent, Day of Judgment, Sunbillow Verge, Day of Judgment, Consult the Star Charts
+   B: 20 life, 5 lands (0 up), [] [] hand: Shoot the Sheriff, Watery Grave, Undercity Sewers, Harvester of Misery, Deadly Cover-Up, Stock Up
+  A MAIN      main     => Play Sunbillow Verge  (0.02s)
+  A MAIN      main     => Cast Marang River Regent  (0.00s)
+--- turn 12 (B)
+   A: 18 life, 6 lands (0 up), [Marang River Regent 6/7] [] hand: Day of Judgment, Day of Judgment, Consult the Star Charts
+   B: 20 life, 5 lands (5 up), [] [] hand: Shoot the Sheriff, Watery Grave, Undercity Sewers, Harvester of Misery, Deadly Cover-Up, Stock Up
+  B MAIN      main     => Cast Stock Up  (0.11s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Doomsday Excruciator, Doomsday Excruciator  (0.38s)
+  B MAIN      main     => Play Watery Grave  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+  B MAIN      main     => Cast Shoot the Sheriff → Marang River Regent  (0.00s)
+--- turn 13 (A)
+   A: 18 life, 6 lands (6 up), [] [] hand: Day of Judgment, Day of Judgment, Consult the Star Charts
+   B: 20 life, 6 lands (0 up), [] [] hand: Undercity Sewers, Harvester of Misery, Deadly Cover-Up, Shoot the Sheriff, Doomsday Excruciator, Doomsday Excruciator
+  A MAIN      main     => Play Steam Vents  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 14 (B)
+   A: 18 life, 7 lands (6 up), [] [] hand: Day of Judgment, Day of Judgment, Consult the Star Charts
+   B: 20 life, 6 lands (6 up), [] [] hand: Undercity Sewers, Harvester of Misery, Deadly Cover-Up, Shoot the Sheriff, Doomsday Excruciator, Doomsday Excruciator
+  B MAIN      main     => Play Swamp  (0.10s)
+  B MAIN      main     => Cast Harvester of Misery  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+  A END_STEP  respond  => Cast Consult the Star Charts (kicker {1}{U})  (0.03s)
+  A END_STEP  target   target: Consult the Star Charts: put 2 into your hand (the => Quantum Riddler, Quantum Riddler  (0.03s)
+--- turn 15 (A)
+   A: 18 life, 7 lands (7 up), [] [] hand: Day of Judgment, Day of Judgment, Quantum Riddler, Quantum Riddler
+   B: 20 life, 7 lands (2 up), [Harvester of Misery 5/4] [] hand: Undercity Sewers, Deadly Cover-Up, Shoot the Sheriff, Doomsday Excruciator, Doomsday Excruciator
+  A MAIN      main     => Play Hallowed Fountain  (0.07s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.11s)
+  A MAIN      main     => Cast Day of Judgment  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 16 (B)
+   A: 18 life, 8 lands (3 up), [] [] hand: Day of Judgment, Quantum Riddler, Quantum Riddler
+   B: 20 life, 7 lands (7 up), [] [] hand: Undercity Sewers, Deadly Cover-Up, Shoot the Sheriff, Doomsday Excruciator, Doomsday Excruciator, Watery Grave
+  B MAIN      main     => Play Undercity Sewers  (0.10s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Swamp  (0.00s)
+  B MAIN      main     => Cast Doomsday Excruciator  (0.00s)
+--- turn 17 (A)
+   A: 18 life, 8 lands (8 up), [] [] hand: Day of Judgment, Quantum Riddler, Quantum Riddler, Floodfarm Verge
+   B: 20 life, 8 lands (1 up), [Doomsday Excruciator 6/6] [] hand: Deadly Cover-Up, Shoot the Sheriff, Doomsday Excruciator, Watery Grave
+  A MAIN      main     => Cast Quantum Riddler  (0.09s)
+  A MAIN      main     => Pass  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 18 (B)
+   A: 18 life, 8 lands (3 up), [Quantum Riddler 4/6] [] hand: Day of Judgment, Quantum Riddler, Floodfarm Verge, Mountain
+   B: 20 life, 8 lands (8 up), [Doomsday Excruciator 6/6] [] hand: Deadly Cover-Up, Shoot the Sheriff, Doomsday Excruciator, Watery Grave
+  B MAIN      main     => Play Watery Grave  (0.23s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.16s)
+  B MAIN      main     => Cast Shoot the Sheriff → Quantum Riddler  (0.00s)
+  B MAIN      main     => Cast Doomsday Excruciator  (0.00s)
+  B DECLARE_A attack   => Doomsday Excruciator → P1  (0.00s)
+--- turn 19 (A)
+   A: 12 life, 8 lands (8 up), [] [] hand: Day of Judgment, Quantum Riddler, Floodfarm Verge, Mountain, Get Lost
+   B: 20 life, 9 lands (0 up), [Doomsday Excruciator 6/6t; Doomsday Excruciator 6/6] [] hand: Deadly Cover-Up, Restless Reef, Swamp
+  A MAIN      main     => Cast Quantum Riddler  (0.14s)
+  A MAIN      main     => Play Floodfarm Verge  (0.09s)
+  A MAIN      main     => Cast Get Lost → Doomsday Excruciator  (0.00s)
+--- turn 20 (B)
+   A: 12 life, 9 lands (2 up), [Quantum Riddler 4/6] [] hand: Day of Judgment, Mountain, Stock Up
+   B: 20 life, 9 lands (9 up), [Doomsday Excruciator 6/6] ['Map', 'Map'] hand: Deadly Cover-Up, Restless Reef, Swamp, Harvester of Misery, Swamp
+  B MAIN      main     => Play Restless Reef  (0.40s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Doomsday Excruciator  (0.00s)
+  B MAIN      choice   explore: Doomsday Excruciator explores: Insatiable Avarice  => Leave Insatiable Avarice on top  (0.31s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Doomsday Excruciator  (0.00s)
+  B MAIN      choice   explore: Doomsday Excruciator explores: Insatiable Avarice  => Leave Insatiable Avarice on top  (0.12s)
+  B MAIN      main     => Cast Harvester of Misery  (0.00s)
+  B DECLARE_A attack   => Doomsday Excruciator → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 21 (A)
+   A: 6 life, 9 lands (9 up), [Quantum Riddler 4/6] [] hand: Day of Judgment, Mountain, Stock Up, Plains
+   B: 20 life, 10 lands (2 up), [Doomsday Excruciator 8/8t; Harvester of Misery 5/4] [] hand: Deadly Cover-Up, Swamp, Swamp
+  A MAIN      main     => Play Plains  (0.08s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 22 (B)
+   A: 6 life, 10 lands (6 up), [] [] hand: Mountain, Stock Up
+   B: 20 life, 10 lands (10 up), [] [] hand: Deadly Cover-Up, Swamp, Swamp
+  B MAIN      main     => Play Swamp  (0.18s)
+  B MAIN      main     => Cast Insatiable Avarice [modes 2] → P1  (0.00s)
+END 602 jeskai_control_n sc64_2026_02_02_ hard hard winner B empty library turn 22 decisions 141
+A turn cpu median 0.03 max 0.22; one decision median 0.001 max 0.14
+B turn cpu median 0.12 max 0.41; one decision median 0.002 max 0.40

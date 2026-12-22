@@ -1,0 +1,134 @@
+      A Draw a new hand, one card smaller
+      A Keep this hand
+      A Put a card on the bottom: Village Rites
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Swamp, Midnight Reaper, Swamp, Claim the Firstborn, Swamp, Mountain
+   B 20 lands 0 |  | hand Cruel Celebrant, Swamp, Swamp, Plains, Swamp, Charming Prince, Plains
+      A Play Swamp
+--- 2 B
+   A 20 lands 1 |  | hand Midnight Reaper, Swamp, Claim the Firstborn, Swamp, Mountain
+   B 20 lands 0 |  | hand Cruel Celebrant, Swamp, Swamp, Plains, Swamp, Charming Prince, Plains, Selfless Spirit
+      B Play Swamp
+--- 3 A
+   A 20 lands 1 |  | hand Midnight Reaper, Swamp, Claim the Firstborn, Swamp, Mountain, Hordeling Outburst
+   B 20 lands 1 |  | hand Cruel Celebrant, Swamp, Plains, Swamp, Charming Prince, Plains, Selfless Spirit
+      A Play Swamp
+--- 4 B
+   A 20 lands 2 |  | hand Midnight Reaper, Claim the Firstborn, Swamp, Mountain, Hordeling Outburst
+   B 20 lands 1 |  | hand Cruel Celebrant, Swamp, Plains, Swamp, Charming Prince, Plains, Selfless Spirit, Gray Merchant of Asphodel
+      B Play 2nd Plains
+      B Cast Charming Prince
+      B Charming Prince: Gain 3 life
+--- 5 A
+   A 20 lands 2 |  | hand Midnight Reaper, Claim the Firstborn, Swamp, Mountain, Hordeling Outburst, Mogg Fanatic
+   B 23 lands 2 | Charming Prince 2/2 | hand Cruel Celebrant, Swamp, Plains, Swamp, Selfless Spirit, Gray Merchant of Asphodel
+      A Play Swamp
+      A Cast Midnight Reaper
+--- 6 B
+   A 20 lands 3 | Midnight Reaper 3/2 | hand Claim the Firstborn, Mountain, Hordeling Outburst, Mogg Fanatic
+   B 23 lands 2 | Charming Prince 2/2 | hand Cruel Celebrant, Swamp, Plains, Swamp, Selfless Spirit, Gray Merchant of Asphodel, Plains
+      B Play Swamp
+      B Cast Selfless Spirit
+      B Attack with Charming Prince
+      A No blocks
+      B On to the damage
+--- 7 A
+   A 18 lands 3 | Midnight Reaper 3/2 | hand Claim the Firstborn, Mountain, Hordeling Outburst, Mogg Fanatic, Mountain
+   B 23 lands 3 | Charming Prince 2/2*, Selfless Spirit 2/1 | hand Cruel Celebrant, Plains, Swamp, Gray Merchant of Asphodel, Plains
+      A Play Mountain
+      A Cast Mogg Fanatic
+      B Let Mogg Fanatic happen
+      A Mogg Fanatic: Sacrifice: 1 damage → their Selfless Spirit
+      B Let Midnight Reaper's ability happen
+      B Let Mogg Fanatic's ability happen
+      A Attack with Midnight Reaper
+--- 8 B
+   A 17 lands 4 | Midnight Reaper 3/2* | hand Claim the Firstborn, Hordeling Outburst, Mountain, Swamp
+   B 20 lands 3 | Charming Prince 2/2 | hand Cruel Celebrant, Plains, Swamp, Gray Merchant of Asphodel, Plains, Swords to Plowshares
+      B Play Plains
+      B Cast Swords to Plowshares → their Midnight Reaper
+      B Cast Cruel Celebrant
+      B Attack with Charming Prince
+--- 9 A
+   A 18 lands 4 |  | hand Claim the Firstborn, Hordeling Outburst, Mountain, Swamp, Young Pyromancer
+   B 20 lands 4 | Charming Prince 2/2*, Cruel Celebrant 1/2 | hand Swamp, Gray Merchant of Asphodel, Plains
+      A Play Mountain
+      A Cast Hordeling Outburst
+--- 10 B
+   A 18 lands 5 | Goblin 1/1, Goblin 1/1, Goblin 1/1 | hand Claim the Firstborn, Swamp, Young Pyromancer
+   B 20 lands 4 | Charming Prince 2/2, Cruel Celebrant 1/2 | hand Swamp, Gray Merchant of Asphodel, Plains, Doom Blade
+      B Play Swamp
+      B Cast Gray Merchant of Asphodel
+      B Attack with Charming Prince and Cruel Celebrant
+      A Goblin blocks Charming Prince; 2nd Goblin blocks Charming Prince
+--- 11 A
+   A 13 lands 5 | Goblin 1/1 | hand Claim the Firstborn, Swamp, Young Pyromancer, Beetleback Chief
+   B 24 lands 5 | Cruel Celebrant 1/2*, Gray Merchant of Asphodel 2/4 | hand Plains, Doom Blade
+      A Play Swamp
+      A Cast Beetleback Chief
+      A No attack
+--- 12 B
+   A 13 lands 6 | Goblin 1/1, Beetleback Chief 2/2, Goblin 1/1, Goblin 1/1 | hand Claim the Firstborn, Young Pyromancer
+   B 24 lands 5 | Cruel Celebrant 1/2, Gray Merchant of Asphodel 2/4 | hand Plains, Doom Blade, Gorging Vulture
+      B Play Plains
+      B Cast Gorging Vulture
+      B Cast Doom Blade → their Beetleback Chief
+      B Attack with Cruel Celebrant and Gray Merchant of Asphodel
+      A Goblin blocks Cruel Celebrant; 2nd Goblin blocks Cruel Celebrant
+      B Cruel Celebrant hits their Goblin
+--- 13 A
+   A 10 lands 6 | Goblin 1/1, Goblin 1/1 | hand Claim the Firstborn, Young Pyromancer, Mayhem Devil
+   B 26 lands 6 | Gray Merchant of Asphodel 2/4*, Gorging Vulture 2/2 | hand 
+      A Cast Mayhem Devil
+      A Cast Young Pyromancer
+      A No attack
+--- 14 B
+   A 10 lands 6 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1 | hand Claim the Firstborn
+   B 26 lands 6 | Gray Merchant of Asphodel 2/4, Gorging Vulture 2/2 | hand Soul Warden
+      B Cast Soul Warden
+      B Attack with Gorging Vulture
+--- 15 A
+   A 8 lands 6 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1 | hand Claim the Firstborn, Mountain
+   B 26 lands 6 | Gray Merchant of Asphodel 2/4, Gorging Vulture 2/2*, Soul Warden 1/1 | hand 
+      A Play Mountain
+      A Cast Claim the Firstborn → their Gorging Vulture
+      A Attack with Gorging Vulture
+--- 16 B
+   A 8 lands 7 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1, Elemental 1/1 | hand 
+   B 25 lands 6 | Gray Merchant of Asphodel 2/4, Gorging Vulture 2/2, Soul Warden 1/1 | hand Ajani's Pridemate
+      B Cast Ajani's Pridemate
+      B Attack with Gorging Vulture
+--- 17 A
+   A 6 lands 7 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1, Elemental 1/1 | hand Mountain
+   B 26 lands 6 | Gray Merchant of Asphodel 2/4, Gorging Vulture 2/2*, Soul Warden 1/1, Ajani's Pridemate 3/3 | hand 
+      A Play Mountain
+      A No attack
+--- 18 B
+   A 6 lands 8 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1, Elemental 1/1 | hand 
+   B 26 lands 6 | Gray Merchant of Asphodel 2/4, Gorging Vulture 2/2, Soul Warden 1/1, Ajani's Pridemate 3/3 | hand Plains
+      B Play Plains
+      B Attack with Gorging Vulture
+--- 19 A
+   A 4 lands 8 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1, Elemental 1/1 | hand Swamp
+   B 26 lands 7 | Gray Merchant of Asphodel 2/4, Gorging Vulture 2/2*, Soul Warden 1/1, Ajani's Pridemate 3/3 | hand 
+      A Play Swamp
+      A No attack
+--- 20 B
+   A 4 lands 9 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1, Elemental 1/1 | hand 
+   B 26 lands 7 | Gray Merchant of Asphodel 2/4, Gorging Vulture 2/2, Soul Warden 1/1, Ajani's Pridemate 3/3 | hand Archangel of Thune
+      B Cast Archangel of Thune
+      B Attack with Gorging Vulture
+--- 21 A
+   A 1 lands 9 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1, Elemental 1/1 | hand Flametongue Kavu
+   B 27 lands 7 | Gray Merchant of Asphodel 3/5, Gorging Vulture 3/3*, Soul Warden 2/2, Ajani's Pridemate 5/5, Archangel of Thune 4/5 | hand 
+      A Cast Flametongue Kavu
+      A Flametongue Kavu → their Gorging Vulture
+      A No attack
+--- 22 B
+   A 1 lands 9 | Goblin 1/1, Goblin 1/1, Mayhem Devil 3/3, Young Pyromancer 2/1, Elemental 1/1, Flametongue Kavu 4/2 | hand 
+   B 28 lands 7 | Gray Merchant of Asphodel 4/6, Soul Warden 3/3, Ajani's Pridemate 7/7, Archangel of Thune 5/6 | hand Swamp
+      B Play Swamp
+      B Attack with Gray Merchant of Asphodel and Archangel of Thune
+      A Goblin blocks Gray Merchant of Asphodel; 2nd Goblin blocks Gray Merchant of Asphodel; Flametongue Kavu blocks Gray Merchant of Asphodel
+won B life [-4, 33]

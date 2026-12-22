@@ -1,0 +1,21 @@
+{
+ "game": "finance",
+ "size": "phone",
+ "moves": 57,
+ "over": {
+  "won": false,
+  "cause": "out of Capital",
+  "turns": 14
+ },
+ "previews": 46,
+ "preview_ms": {
+  "median": 78,
+  "worst": 147
+ },
+ "wrong": {
+  "404 http://127.0.0.1:8301/assets/bloodhound.2-BXv8IHF8.webp": 2,
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)": 3,
+  "404 http://127.0.0.1:8301/assets/bloodhound.1-CH3IzhHR.webp": 1
+ }
+}
+done

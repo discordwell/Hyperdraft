@@ -1,0 +1,20 @@
+depths: /tmp/chair/dp/new.py:make12 against hard. 24 matches in 157 s on 2 cores
+
+  /tmp/chair/dp/new.py:make12 beats hard 50 in 100, give or take 19  (12 deals, each played from both seats)
+
+  /tmp/chair/dp/new.py:make12 wins with
+    silent                           71 in 100, give or take 28  (7)
+    deep                             50 in 100, give or take 31  (6)
+    carrier                          50 in 100, give or take 35  (4)
+    wolfpack                         29 in 100, give or take 28  (7)
+
+  who begins wins 78 in 100, give or take 19
+  turns: 17 / 26 / 28 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The Flagship was sunk by Implosion 3, The Flagship was sunk by Phantom 3, The Flagship was sunk by Snorkel Boat 3, The Flagship was sunk by Black Demon 2, The Flagship was sunk by Long Hunter 2, The Flagship was sunk by Drone 2, The Flagship was sunk by Echo Repeater 1, The Flagship was sunk by Old Campaigner 1
+
+  cards never played
+    carrier (8 matches): Dawn Sortie, Hunter-Killer
+
+  time to think here, ms: median / 95 in 100 / worst
+    /tmp/chair/dp/new.py:make12      a move 8 / 116 / 872    a whole turn 108 / 589 / 2387
+    hard                             a move 4 / 121 / 551    a whole turn 97 / 513 / 1221

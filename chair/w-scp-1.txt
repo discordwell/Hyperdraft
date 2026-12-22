@@ -1,0 +1,195 @@
+
+=== guards (hard corridor) to move, decision 0
+Round 1 of 30, your turn.
+You are the guards: 0 of 6 points, 5 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  your hand: Containment Door Zero [k8], The Basement Ocean [k26], The Doorbreaker Team [k25], The Midnight Budget [k13], Containment Door Zero [k14], The Midnight Budget [k11]
+  leader: Warden Vela Cross [k60]
+They are the thieves: 0 of 9 points, 5 money, 0 of 4 actions left, 5 cards in hand (keeps 6), 25 in the deck
+  leader: Felicity Graves [k61]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Put a door before cell 1   (2923 ms, of 44)
+  -> Lay a card in cell 1   (1340 ms, of 35)
+  -> Heat cell 1   (510 ms, of 28)
+  -> Lay a card in cell 2   (723 ms, of 28)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 5
+Round 1 of 30, your turn.
+You are the thieves: 0 of 9 points, 5 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  your hand: The Halo Key [k42], The Broken Curfew [k46], The Broken Curfew [k49], Chief Sato [k32], The Anomalous Embassy [k45], The Getaway Tunnel [k44]
+  leader: Felicity Graves [k61]
+They are the guards: 0 of 6 points, 5 money, 0 of 4 actions left, 3 cards in hand (keeps 6), 24 in the deck
+  leader: Warden Vela Cross [k60]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; doors from the outside in: an open door you cannot read
+Cell 2: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Break into cell 2   (1329 ms, of 16)
+  -> The Broken Curfew: cell 1   (1447 ms, of 11)
+  -> Draw a card   (1003 ms, of 9)
+  -> Draw a card   (398 ms, of 9)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard corridor) to move, decision 10
+Round 2 of 30, your turn.
+You are the guards: 0 of 6 points, 5 money, 4 of 4 actions left, 4 cards in hand (keeps 6), 23 in the deck
+  your hand: The Midnight Budget [k13], Containment Door Zero [k14], The Midnight Budget [k11], Rain Inside the Elevator [k23]
+  leader: Warden Vela Cross [k60]
+  thrown away: Containment Door Zero [k8]
+They are the thieves: 0 of 9 points, 3 money, 0 of 4 actions left, 6 cards in hand (keeps 6), 22 in the deck
+  leader: Felicity Graves [k61]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: The Basement Ocean [k26], heat 1, a monster worth 3, needs 4 heat, 1 of the guards' turns old, the thieves know it; doors from the outside in: The Doorbreaker Team [k25], shot, strength 4, open, 0 to close
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Lay a card in cell 2   (1435 ms, of 23)
+  -> Lay a card in cell 3   (1092 ms, of 18)
+  -> The Midnight Budget   (1028 ms, of 10)
+  -> The Midnight Budget   (824 ms, of 8)
+  -> End turn   (6 ms, of 1)
+
+=== thieves (hard graves) to move, decision 15
+Round 2 of 30, your turn.
+You are the thieves: 0 of 9 points, 3 money, 4 of 4 actions left, 7 cards in hand (keeps 6), 21 in the deck
+  your hand: The Halo Key [k42], Chief Sato [k32], The Anomalous Embassy [k45], The Getaway Tunnel [k44], The Press Conference [k43], The Door That Opens Sideways [k57], The Broken Auction [k50]
+  leader: Felicity Graves [k61]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49]
+They are the guards: 0 of 6 points, 1 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 23 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k13], The Midnight Budget [k11]
+  thrown away: Containment Door Zero [k8]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: The Basement Ocean [k26], heat 1, a monster worth 3, needs 4 heat, 1 of the guards' turns old; doors from the outside in: an open door you cannot read
+Cell 2: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; no doors
+Cell 3: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; no doors
+Cell 4: empty; no doors
+  -> Gain 2 money   (869 ms, of 16)
+  -> Break into cell 2   (609 ms, of 16)
+  -> Break into cell 3   (836 ms, of 14)
+  -> Break into cell 1   (696 ms, of 11)
+
+=== guards (hard corridor) to move, decision 19
+Round 2 of 30, their turn.
+BREAK-IN into cell 1: they stand before The Doorbreaker Team [k25], shot, strength 4, open, 0 to close; a lie would burn 2
+You are the guards: 0 of 6 points, 1 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 23 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k13], The Midnight Budget [k11]
+  thrown away: Containment Door Zero [k8], Containment Door Zero [k14]
+They are the thieves: 2 of 9 points, 4 money, 0 of 4 actions left, 6 cards in hand (keeps 6), 21 in the deck
+  leader: Felicity Graves [k61]
+  monsters won: Rain Inside the Elevator [k23]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49], The Broken Auction [k50]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: The Basement Ocean [k26], heat 1, a monster worth 3, needs 4 heat, 1 of the guards' turns old, the thieves know it; doors from the outside in: The Doorbreaker Team [k25], shot, strength 4, open, 0 to close
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Close The Doorbreaker Team   (516 ms, of 2)
+
+=== thieves (hard graves) to move, decision 20
+Round 2 of 30, your turn.
+BREAK-IN into cell 1: they stand before The Doorbreaker Team [k25], shot, strength 4, CLOSED, nobody in the crew breaks it, walking on burns 1; a lie would burn 2
+You are the thieves: 2 of 9 points, 4 money, 0 of 4 actions left, 6 cards in hand (keeps 6), 21 in the deck
+  your hand: The Halo Key [k42], Chief Sato [k32], The Anomalous Embassy [k45], The Getaway Tunnel [k44], The Press Conference [k43], The Door That Opens Sideways [k57]
+  leader: Felicity Graves [k61]
+  monsters won: Rain Inside the Elevator [k23]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49], The Broken Auction [k50]
+They are the guards: 0 of 6 points, 1 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 23 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k13], The Midnight Budget [k11]
+  thrown away: Containment Door Zero [k8], Containment Door Zero [k14]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: The Basement Ocean [k26], heat 1, a monster worth 3, needs 4 heat, 1 of the guards' turns old; doors from the outside in: The Doorbreaker Team [k25], shot, strength 4, CLOSED, nobody in the crew breaks it, walking on burns 1
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Walk on: 1 of your cards burn   (596 ms, of 2)
+  -> Open the last door   (244 ms, of 2)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard corridor) to move, decision 23
+Round 3 of 30, your turn.
+You are the guards: 0 of 6 points, 1 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 22 in the deck
+  your hand: The Cover Story [k27]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k13], The Midnight Budget [k11]
+  thrown away: Containment Door Zero [k8], Containment Door Zero [k14]
+They are the thieves: 5 of 9 points, 4 money, 0 of 4 actions left, 5 cards in hand (keeps 6), 21 in the deck
+  leader: Felicity Graves [k61]
+  monsters won: Rain Inside the Elevator [k23], The Basement Ocean [k26]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49], The Broken Auction [k50], The Anomalous Embassy [k45]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; doors from the outside in: The Doorbreaker Team [k25], shot, strength 4, CLOSED, nobody in the crew breaks it, walking on burns 1
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> The Cover Story   (460 ms, of 8)
+  -> Draw a card   (1531 ms, of 3)
+  -> Lay a card in cell 2   (987 ms, of 7)
+  -> Heat cell 2   (177 ms, of 4)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 28
+Round 3 of 30, your turn.
+You are the thieves: 5 of 9 points, 4 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 20 in the deck
+  your hand: The Halo Key [k42], Chief Sato [k32], The Getaway Tunnel [k44], The Press Conference [k43], The Door That Opens Sideways [k57], The Cold Trail [k31]
+  leader: Felicity Graves [k61]
+  monsters won: Rain Inside the Elevator [k23], The Basement Ocean [k26]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49], The Broken Auction [k50], The Anomalous Embassy [k45]
+They are the guards: 0 of 6 points, 7 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 21 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k13], The Midnight Budget [k11]
+  thrown away: Containment Door Zero [k8], Containment Door Zero [k14], The Cover Story [k27]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; doors from the outside in: The Doorbreaker Team [k25], shot, strength 4, CLOSED, nobody in the crew breaks it, walking on burns 1
+Cell 2: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Break into cell 2   (320 ms, of 11)
+  -> End turn   (154 ms, of 8)
+
+=== guards (hard corridor) to move, decision 30
+Round 4 of 30, your turn.
+You are the guards: 0 of 6 points, 7 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 20 in the deck
+  your hand: The Singing Vending Machine [k15]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k13], The Midnight Budget [k11]
+  thrown away: Containment Door Zero [k8], Containment Door Zero [k14], The Cover Story [k27]
+They are the thieves: 8 of 9 points, 8 money, 0 of 4 actions left, 6 cards in hand (keeps 6), 20 in the deck
+  leader: Felicity Graves [k61]
+  monsters won: Rain Inside the Elevator [k23], The Basement Ocean [k26], The Clockwork Saint [k4]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49], The Broken Auction [k50], The Anomalous Embassy [k45]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; doors from the outside in: The Doorbreaker Team [k25], shot, strength 4, CLOSED, nobody in the crew breaks it, walking on burns 1
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Draw a card   (178 ms, of 7)
+  -> Put a door before cell 1   (135 ms, of 16)
+  -> Lay a card in cell 1   (176 ms, of 7)
+  -> Heat cell 1   (128 ms, of 4)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 35
+Round 4 of 30, your turn.
+You are the thieves: 8 of 9 points, 8 money, 4 of 4 actions left, 7 cards in hand (keeps 6), 19 in the deck
+  your hand: The Halo Key [k42], Chief Sato [k32], The Getaway Tunnel [k44], The Press Conference [k43], The Door That Opens Sideways [k57], The Cold Trail [k31], Chief Sato [k54]
+  leader: Felicity Graves [k61]
+  monsters won: Rain Inside the Elevator [k23], The Basement Ocean [k26], The Clockwork Saint [k4]
+  thrown away: The Broken Curfew [k46], The Broken Curfew [k49], The Broken Auction [k50], The Anomalous Embassy [k45]
+They are the guards: 0 of 6 points, 7 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 19 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k13], The Midnight Budget [k11]
+  thrown away: Containment Door Zero [k8], Containment Door Zero [k14], The Cover Story [k27]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; doors from the outside in: an open door you cannot read; The Doorbreaker Team [k25], shot, strength 4, CLOSED, nobody in the crew breaks it, walking on burns 1
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> The Door That Opens Sideways: into cell 1 past the closed door, 2 from the inside   (421 ms, of 14)
+  -> Walk on: 1 of your cards burn   (314 ms, of 2)
+  -> Open the last door   (317 ms, of 2)
+
+END Outcome(winner='thieves', cause='stolen', turns=4) 38
+guards 18 plans, median 0.62 p95 1.53 max 2.92 s
+thieves 15 plans, median 0.60 p95 1.33 max 1.45 s

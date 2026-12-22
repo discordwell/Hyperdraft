@@ -1,0 +1,107 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Boomerang Basics, Accumulate Wisdom, Gran-Gran, Boomerang Basics, Steam Vents, Artist's Talent, Steam Vents
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Boomerang Basics, Accumulate Wisdom, Gran-Gran, Boomerang Basics, Steam Vents, Artist's Talent, Steam Vents
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Forest, Sentinel of the Nameless City, Badgermole Cub, Soulstone Sanctuary, Llanowar Elves, Wastewood Verge
+  A MAIN      main     => Play Steam Vents  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 18 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Boomerang Basics, Accumulate Wisdom, Boomerang Basics, Artist's Talent, Steam Vents
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Forest, Sentinel of the Nameless City, Badgermole Cub, Soulstone Sanctuary, Llanowar Elves, Wastewood Verge, Swamp
+  B MAIN      main     => Play Blooming Marsh  (0.03s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 18 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Boomerang Basics, Accumulate Wisdom, Boomerang Basics, Artist's Talent, Steam Vents, Combustion Technique
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Forest, Sentinel of the Nameless City, Badgermole Cub, Soulstone Sanctuary, Wastewood Verge, Swamp
+  A MAIN      main     => Play Steam Vents  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.06s)
+  A MAIN      main     => Cast Boomerang Basics → Llanowar Elves  (0.02s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Boomerang Basics  (0.02s)
+--- turn 4 (B)
+   A: 18 life, 2 lands (0 up), [Gran-Gran 1/2t] [] hand: Accumulate Wisdom, Artist's Talent, Combustion Technique, Gran-Gran
+   B: 19 life, 1 lands (1 up), [] [] hand: Forest, Sentinel of the Nameless City, Badgermole Cub, Soulstone Sanctuary, Wastewood Verge, Swamp, Llanowar Elves, Swamp
+  B MAIN      main     => Play Wastewood Verge  (0.10s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Blooming Marsh  (0.02s)
+--- turn 5 (A)
+   A: 18 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Accumulate Wisdom, Artist's Talent, Combustion Technique, Gran-Gran
+   B: 19 life, 1 lands (0 up), [Blooming Marsh 1/1t; Badgermole Cub 2/2] [] hand: Forest, Sentinel of the Nameless City, Soulstone Sanctuary, Swamp, Llanowar Elves, Swamp
+  A MAIN      main     => Cast Combustion Technique → Badgermole Cub  (0.05s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.02s)
+  A MAIN      main     => Play Island  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (1 up), [Gran-Gran 1/2t] [] hand: Accumulate Wisdom, Artist's Talent, Artist's Talent
+   B: 18 life, 1 lands (1 up), [Blooming Marsh 1/1] [] hand: Forest, Sentinel of the Nameless City, Soulstone Sanctuary, Swamp, Llanowar Elves, Swamp
+  B MAIN      main     => Play Swamp  (0.09s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.02s)
+--- turn 7 (A)
+   A: 18 life, 3 lands (3 up), [Gran-Gran 1/2] [] hand: Artist's Talent, Artist's Talent, Steam Vents, Riverpyre Verge, It'll Quench Ya!, Spirebluff Canal
+   B: 18 life, 2 lands (0 up), [Blooming Marsh 1/1t; Sentinel of the Nameless City 3/4] ['Map Token'] hand: Forest, Soulstone Sanctuary, Llanowar Elves, Swamp, Ouroboroid
+  A MAIN      main     => Cast Artist's Talent  (0.15s)
+  A MAIN      main     => Cast Artist's Talent  (0.11s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Steam Vents  (0.12s)
+  A MAIN      main     => Play Riverpyre Verge  (0.07s)
+  A MAIN      main     => Cast Monument to Endurance  (0.00s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.06s)
+  A MAIN      target   <Monument to Endurance> target: Artist's Talent: discard a card to draw a card? => Spirebluff Canal  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 8 (B)
+   A: 18 life, 4 lands (0 up), [Gran-Gran 1/2] ["Artist's Talent", "Artist's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Island
+   B: 18 life, 2 lands (2 up), [Blooming Marsh 1/1; Sentinel of the Nameless City 3/4] ['Map Token'] hand: Forest, Soulstone Sanctuary, Llanowar Elves, Swamp, Ouroboroid, Sentinel of the Nameless City
+  B MAIN      main     => Play Forest  (0.18s)
+  B MAIN      main     => Cast Ouroboroid  (0.00s)
+  B DECLARE_A attack   => Sentinel of the Nameless City → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 9 (A)
+   A: 14 life, 4 lands (4 up), [Gran-Gran 1/2] ["Artist's Talent", "Artist's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Island, Accumulate Wisdom
+   B: 18 life, 3 lands (0 up), [Blooming Marsh 2/2t; Sentinel of the Nameless City 4/5; Ouroboroid 2/4] ['Map Token', 'Map Token'] hand: Soulstone Sanctuary, Llanowar Elves, Swamp, Sentinel of the Nameless City
+  A MAIN      main     => Play Island  (0.03s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 10 (B)
+   A: 14 life, 5 lands (2 up), [Gran-Gran 1/2] ["Artist's Talent", "Artist's Talent", 'Monument to Endurance'] hand: It'll Quench Ya!, Accumulate Wisdom
+   B: 18 life, 3 lands (3 up), [Blooming Marsh 2/2; Sentinel of the Nameless City 4/5; Ouroboroid 2/4] ['Map Token', 'Map Token'] hand: Soulstone Sanctuary, Llanowar Elves, Swamp, Sentinel of the Nameless City
+  B MAIN      main     => Play Swamp  (0.53s)
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Gran-Gran  (0.41s)
+  B MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.49s)
+  B MAIN      choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Soulstone Sanctuary  (0.40s)
+  A MAIN      respond  <Bitter Triumph> => Cast It'll Quench Ya! → Bitter Triumph  (0.05s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Accumulate Wisdom  (0.06s)
+  A MAIN      choice   <Artist's Talent> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.08s)
+  A MAIN      target   <It'll Quench Ya!> target: Artist's Talent: discard a card to draw a card? => Accumulate Wisdom  (0.02s)
+  A MAIN      choice   <It'll Quench Ya!> modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.01s)
+  B MAIN      choice   <Bitter Triumph> counter_unless_paid: Pay {2}, or Bitter Triumph is countered? => Pay {2}  (0.15s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid  (0.05s)
+  B MAIN      choice   explore: Ouroboroid explores: Ouroboroid is on top of your  => Leave Ouroboroid on top  (0.01s)
+  B DECLARE_A attack   => Sentinel of the Nameless City → P1, Ouroboroid → P1  (0.00s)
+--- turn 11 (A)
+   A: 1 life, 5 lands (5 up), [] ["Artist's Talent", "Artist's Talent", 'Monument to Endurance'] hand: Riverpyre Verge, Boomerang Basics, Combustion Technique
+   B: 15 life, 4 lands (0 up), [Blooming Marsh 5/5t; Sentinel of the Nameless City 7/8; Ouroboroid 6/8t] ['Map Token', 'Map Token'] hand: Llanowar Elves, Sentinel of the Nameless City
+  A MAIN      main     => Play Riverpyre Verge  (0.25s)
+  A MAIN      main     => Cast Boomerang Basics → Ouroboroid  (0.00s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.11s)
+  A MAIN      target   <Boomerang Basics> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.09s)
+  A MAIN      main     => Cast Combustion Technique → Sentinel of the Nameless City  (0.00s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 3  (0.00s)
+--- turn 12 (B)
+   A: 1 life, 6 lands (1 up), [] ["Artist's Talent", "Artist's Talent", 'Monument to Endurance'] hand: 
+   B: 15 life, 4 lands (4 up), [Blooming Marsh 5/5] ['Map Token', 'Map Token'] hand: Llanowar Elves, Sentinel of the Nameless City, Ouroboroid, Ouroboroid
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Blooming Marsh  (0.14s)
+  B MAIN      choice   explore: Blooming Marsh explores: Badgermole Cub is on top  => Leave Badgermole Cub on top  (0.11s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Blooming Marsh  (0.06s)
+  B MAIN      choice   explore: Blooming Marsh explores: Badgermole Cub is on top  => Leave Badgermole Cub on top  (0.03s)
+  B MAIN      main     => Pass  (0.02s)
+  B DECLARE_A attack   => Blooming Marsh → P1  (0.00s)
+END 422 sc32_2026_02_03_ golgari_midrange hard hard winner B life turn 12 decisions 94
+A turn cpu median 0.07 max 0.33; one decision median 0.001 max 0.25
+B turn cpu median 0.14 max 0.98; one decision median 0.034 max 0.53

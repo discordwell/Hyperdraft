@@ -1,0 +1,232 @@
+
+== turn 0 p1 Chien-Pao  stadium -
+   P0 D60 H0 | - ||  | Counter()
+   vs P0 D60 H0 | - ||  | Counter()
+   hand: 
+   Go first
+         got ['Baxcalibur', 'Water Energy', 'Nest Ball', 'Nest Ball', 'Arctibax', 'Chien-Pao ex', 'Frigibax']
+         got ['Bloodmoon Ursaluna ex', 'Psychic Energy', 'Ultra Ball', 'Buddy-Buddy Poffin', "Boss's Orders", 'Dragapult ex', 'Counter Catcher']
+         got ['Water Energy']
+   Start with Chien-Pao ex
+   Put Frigibax on the Bench
+   Ready
+   << Start with Bloodmoon Ursaluna ex
+   << Ready
+         got ['Counter Catcher']
+
+== turn 1 p1 Chien-Pao  stadium -
+   P6 D45 H7 | Chien-Pao ex[]220/220 || Frigibax[]60/60 | Counter()
+   vs P6 D47 H6 | Bloodmoon Ursaluna ex[]260/260 ||  | Counter()
+   hand: Arctibax, Baxcalibur, Counter Catcher, Nest Ball, Nest Ball, Water Energy, Water Energy
+   Play Nest Ball
+   Put Mew ex on the Bench
+   Play Nest Ball
+   Put Chien-Pao ex on the Bench
+   Use Shivery Chill, Chien-Pao ex (Active)
+   2 Water Energy
+   Attach Water Energy to Chien-Pao ex (Active)
+   End your turn
+         got ['Technical Machine: Evolution']
+
+== turn 2 p2 Dragapult  stadium -
+   P6 D46 H7 | Bloodmoon Ursaluna ex[]260/260 ||  | Counter()
+   vs P6 D41 H6 | Chien-Pao ex[W]220/220 || Frigibax[]60/60, Mew ex[]180/180, Chien-Pao ex[]220/220 | Counter()
+   hand: Boss's Orders, Buddy-Buddy Poffin, Counter Catcher, Dragapult ex, Psychic Energy, Technical Machine: Evolution, Ultra Ball
+   Play Buddy-Buddy Poffin
+   2 Dreepy
+   Attach Psychic Energy to Bloodmoon Ursaluna ex (Active)
+   Give Technical Machine: Evolution to Bloodmoon Ursaluna ex (Active)
+   Play Boss's Orders: pull up their Frigibax (Bench 1)
+   Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck.
+   Evolve Dreepy (Bench 1)
+   Evolve Dreepy (Bench 2)
+         got ['Frigibax']
+
+== turn 3 p1 Chien-Pao  stadium -
+   P6 D40 H7 | Frigibax[]60/60 || Chien-Pao ex[W]220/220, Mew ex[]180/180, Chien-Pao ex[]220/220 | Counter()
+   vs P6 D42 H3 | Bloodmoon Ursaluna ex[P]260/260 || Drakloak[]90/90, Drakloak[]90/90 | Counter()
+   hand: Arctibax, Baxcalibur, Counter Catcher, Frigibax, Water Energy, Water Energy, Water Energy
+   Attach Water Energy to Frigibax (Active)
+   Put Frigibax on your Bench
+   Retreat Frigibax (Active), send in Chien-Pao ex (Bench 1) for Water Energy
+   Use Shivery Chill, Chien-Pao ex (Active)
+   2 Water Energy
+   Evolve Frigibax (Bench 1) into Arctibax
+   End your turn
+         got ['Ultra Ball']
+
+== turn 4 p2 Dragapult  stadium -
+   P6 D41 H4 | Bloodmoon Ursaluna ex[P]260/260 || Drakloak[]90/90, Drakloak[]90/90 | Counter()
+   vs P6 D38 H6 | Chien-Pao ex[W]220/220 || Arctibax[]90/90, Mew ex[]180/180, Chien-Pao ex[]220/220, Frigibax[]60/60 | Counter({'Water': 1})
+   hand: Counter Catcher, Dragapult ex, Ultra Ball, Ultra Ball
+   Use Recon Directive, Drakloak (Bench 1)
+   Take Iono
+         got ['Iono']
+   Use Recon Directive, Drakloak (Bench 2)
+   Take Rare Candy
+         got ['Rare Candy']
+   Evolve Drakloak (Bench 1) into Dragapult ex
+   Play Ultra Ball
+   Discard Ultra Ball
+   Discard Rare Candy
+   Take Dragapult ex
+   Evolve Drakloak (Bench 2) into Dragapult ex
+   Play Iono
+         got ['Earthen Vessel', 'Switch', 'Buddy-Buddy Poffin', "Boss's Orders", 'Fire Energy', 'Fire Energy']
+         got ['Baxcalibur', 'Superior Energy Retrieval', 'Superior Energy Retrieval', 'Superior Energy Retrieval', 'Buddy-Buddy Poffin', 'Arctibax']
+   Attach Fire Energy to Dragapult ex (Bench 1)
+   Play Buddy-Buddy Poffin
+   2 Dreepy
+   Play Switch: send in Dragapult ex (Bench 1)
+   Jet Headbutt: 70 damage to Chien-Pao ex (220 → 150)
+         got ['Frigibax']
+
+== turn 5 p1 Chien-Pao  stadium -
+   P6 D37 H7 | Chien-Pao ex[W]150/220 || Arctibax[]90/90, Mew ex[]180/180, Chien-Pao ex[]220/220, Frigibax[]60/60 | Counter({'Water': 1})
+   vs P6 D31 H3 | Dragapult ex[R]320/320 || Bloodmoon Ursaluna ex[P]260/260, Dragapult ex[]320/320, Dreepy[]70/70, Dreepy[]70/70 | Counter()
+   hand: Arctibax, Baxcalibur, Buddy-Buddy Poffin, Frigibax, Superior Energy Retrieval, Superior Energy Retrieval, Superior Energy Retrieval
+   Use Shivery Chill, Chien-Pao ex (Active)
+   2 Water Energy
+   Attach Water Energy to Chien-Pao ex (Active)
+   Evolve Arctibax (Bench 1) into Baxcalibur
+   Use Super Cold, Baxcalibur (Bench 1): on Mew ex (Bench 2)
+   Play Superior Energy Retrieval
+   Discard Arctibax
+   Discard Frigibax
+   Use Super Cold, Baxcalibur (Bench 1): on Mew ex (Bench 2)
+   Play Buddy-Buddy Poffin
+   Put Frigibax on the Bench
+   Use Restart, Mew ex (Bench 2)
+         got ['Iono']
+   Play Iono
+         got ['Switch', 'Irida', 'Prime Catcher', 'Ultra Ball', 'Iron Bundle', 'Baxcalibur']
+         got ['Rare Candy', 'Buddy-Buddy Poffin', 'Psychic Energy', 'Nest Ball', 'Counter Catcher', 'Switch']
+   Play Switch: send in Chien-Pao ex (Bench 3)
+   Use Shivery Chill, Chien-Pao ex (Active)
+   2 Water Energy
+   Use Super Cold, Baxcalibur (Bench 1): on Chien-Pao ex (Active)
+   Use Super Cold, Baxcalibur (Bench 1): on Chien-Pao ex (Active)
+   Hail Blade: up to 360 damage to Dragapult ex
+   Discard Water Energy from Mew ex (Bench 2): 60 more
+   Discard Water Energy from Chien-Pao ex (Bench 3): 60 more
+   Discard Water Energy from Mew ex (Bench 2): 60 more
+   Discard Water Energy from Chien-Pao ex (Bench 3): 60 more
+   Discard Water Energy from Chien-Pao ex (Active): 60 more
+   Discard Water Energy from Chien-Pao ex (Active): 60 more
+         {'do': 'ko', 'seat': 1, 'on': 'b10', 'cards': ['b53'], 'prizes': 2}
+         {'do': 'prize', 'seat': 0, 'n': 2}
+   << Send in Dragapult ex (Bench 2)
+         got ['Super Rod']
+
+== turn 6 p2 Dragapult  stadium -
+   P6 D27 H7 | Dragapult ex[]320/320 || Bloodmoon Ursaluna ex[P]260/260, Dreepy[]70/70, Dreepy[]70/70 | Counter({'Fire': 1})
+   vs P4 D27 H7 | Chien-Pao ex[]220/220 || Baxcalibur[]160/160, Mew ex[]180/180, Chien-Pao ex[]150/220, Frigibax[]60/60, Frigibax[]60/60 | Counter({'Water': 6})
+   hand: Buddy-Buddy Poffin, Counter Catcher, Nest Ball, Psychic Energy, Rare Candy, Super Rod, Switch
+   Play Nest Ball
+   Play Counter Catcher: pull up their Baxcalibur (Bench 1)
+   Attach Psychic Energy to Dragapult ex (Active)
+   Play Super Rod
+   Shuffle back Fire Energy
+   Shuffle back Dreepy
+   Done
+   Play Buddy-Buddy Poffin
+   Put Dreepy on the Bench
+   Jet Headbutt: 70 damage to Baxcalibur (160 → 90)
+         got ['Water Energy']
+
+== turn 7 p1 Chien-Pao  stadium -
+   P4 D26 H8 | Baxcalibur[]90/160 || Chien-Pao ex[]220/220, Mew ex[]180/180, Chien-Pao ex[]150/220, Frigibax[]60/60, Frigibax[]60/60 | Counter({'Water': 6})
+   vs P6 D28 H2 | Dragapult ex[P]320/320 || Bloodmoon Ursaluna ex[P]260/260, Dreepy[]70/70, Dreepy[]70/70, Dreepy[]70/70 | Counter()
+   hand: Baxcalibur, Irida, Iron Bundle, Prime Catcher, Radiant Greninja, Ultra Ball, Water Energy, Water Energy
+   Attach Water Energy to Baxcalibur (Active)
+   Use Super Cold, Baxcalibur (Active): on Baxcalibur (Active)
+   Play Irida
+   Take Chien-Pao ex
+   Take Superior Energy Retrieval
+   Play Superior Energy Retrieval
+   Discard Ultra Ball
+   Discard Iron Bundle
+   4 Water Energy
+   Use Super Cold, Baxcalibur (Active): on Baxcalibur (Active)
+   Use Super Cold, Baxcalibur (Active): on Mew ex (Bench 2)
+   Use Super Cold, Baxcalibur (Active): on Mew ex (Bench 2)
+   Use Super Cold, Baxcalibur (Active): on Mew ex (Bench 2)
+   Play Prime Catcher: pull up their Bloodmoon Ursaluna ex (Bench 1)
+   Send in Chien-Pao ex (Bench 1)
+   Use Shivery Chill, Chien-Pao ex (Active)
+   2 Water Energy
+   Use Super Cold, Baxcalibur (Bench 1): on Chien-Pao ex (Active)
+   Use Super Cold, Baxcalibur (Bench 1): on Chien-Pao ex (Active)
+   Hail Blade: up to 480 damage to Bloodmoon Ursaluna ex
+   Discard Water Energy from Baxcalibur (Bench 1): 60 more
+   Discard Water Energy from Mew ex (Bench 2): 60 more
+   Discard Water Energy from Baxcalibur (Bench 1): 60 more
+   Discard Water Energy from Mew ex (Bench 2): 60 more
+   Discard Water Energy from Baxcalibur (Bench 1): 60 more
+   Strike for 300
+         {'do': 'ko', 'seat': 1, 'on': 'b46', 'cards': ['b46'], 'prizes': 2}
+         {'do': 'prize', 'seat': 0, 'n': 2}
+   << Send in Dragapult ex (Bench 1)
+         got ['Iono']
+
+== turn 8 p2 Dragapult  stadium -
+   P6 D27 H3 | Dragapult ex[P]320/320 || Dreepy[]70/70, Dreepy[]70/70, Dreepy[]70/70 | Counter({'Psychic': 1})
+   vs P2 D22 H5 | Chien-Pao ex[WW]220/220 || Baxcalibur[]90/160, Mew ex[W]180/180, Chien-Pao ex[]150/220, Frigibax[]60/60, Frigibax[]60/60 | Counter({'Water': 7})
+   hand: Iono, Rare Candy, Switch
+   Play Iono
+         got ['Night Stretcher', 'Fire Energy', 'Earthen Vessel', 'Crispin', 'Earthen Vessel', 'Psychic Energy']
+         got ['Irida', 'Super Rod']
+   Attach Fire Energy to Dragapult ex (Active)
+   Play Night Stretcher
+   Take back Drakloak
+   Evolve Dreepy (Bench 1) into Drakloak
+   Use Recon Directive, Drakloak (Bench 1)
+   Take Professor's Research
+         got ["Professor's Research"]
+   Play Earthen Vessel
+   Discard Earthen Vessel
+   Take Psychic Energy
+   Take Psychic Energy
+   Phantom Dive: 200 damage to Chien-Pao ex (220 → 20)
+   1 damage counter on their Frigibax (Bench 4)
+   1 damage counter on their Frigibax (Bench 4)
+   1 damage counter on their Frigibax (Bench 5)
+   1 damage counter on their Frigibax (Bench 5)
+   1 damage counter on their Frigibax (Bench 5)
+   1 damage counter on their Frigibax (Bench 5)
+         got ['Counter Catcher']
+
+== turn 9 p1 Chien-Pao  stadium -
+   P2 D24 H3 | Chien-Pao ex[WW]20/220 || Baxcalibur[]90/160, Mew ex[W]180/180, Chien-Pao ex[]150/220, Frigibax[]40/60, Frigibax[]20/60 | Counter({'Water': 7})
+   vs P6 D20 H5 | Dragapult ex[PR]320/320 || Drakloak[]90/90, Dreepy[]70/70, Dreepy[]70/70 | Counter({'Psychic': 1})
+   hand: Counter Catcher, Irida, Super Rod
+   Use Shivery Chill, Chien-Pao ex (Active)
+   2 Water Energy
+   Attach Water Energy to Chien-Pao ex (Bench 3)
+   Use Super Cold, Baxcalibur (Bench 1): on Chien-Pao ex (Bench 3)
+   Play Super Rod
+   Shuffle back Water Energy
+   Shuffle back Water Energy
+   Shuffle back Water Energy
+   Use Restart, Mew ex (Bench 2)
+         got ["Boss's Orders"]
+   Play Irida
+   Take Baxcalibur
+   Take Superior Energy Retrieval
+   Play Superior Energy Retrieval
+   Discard Counter Catcher
+   Discard Boss's Orders
+   4 Water Energy
+   Use Super Cold, Baxcalibur (Bench 1): on Frigibax (Bench 4)
+   Use Super Cold, Baxcalibur (Bench 1): on Frigibax (Bench 5)
+   Hail Blade: up to 420 damage to Dragapult ex
+   Discard Water Energy from Chien-Pao ex (Bench 3): 60 more
+   Discard Water Energy from Mew ex (Bench 2): 60 more
+   Discard Water Energy from Chien-Pao ex (Bench 3): 60 more
+   Discard Water Energy from Frigibax (Bench 4): 60 more
+   Discard Water Energy from Frigibax (Bench 5): 60 more
+   Discard Water Energy from Chien-Pao ex (Active): 60 more
+   Strike for 360
+         {'do': 'ko', 'seat': 1, 'on': 'b12', 'cards': ['b50'], 'prizes': 2}
+         {'do': 'prize', 'seat': 0, 'n': 2}
+Outcome(winner='p1', cause='prizes', turns=9)

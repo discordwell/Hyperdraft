@@ -1,0 +1,7 @@
+FAILED tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[depths]
+FAILED tests/table/test_minecraft_rules.py::test_a_turn_as_the_wiki_tells_it
+505 tests dealt:
+127 passed in 90.49s (0:01:30)
+1 failed, 125 passed in 85.39s (0:01:25)
+1 failed, 125 passed in 47.86s
+125 passed, 1 skipped in 60.90s (0:01:00)

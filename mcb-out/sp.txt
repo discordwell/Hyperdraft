@@ -1,0 +1,12 @@
+regular s/turn 0.0132
+hard s/turn 0.164
+quick playout 0.0333 s, 0.00177 a turn, 18.8 turns
+answer playout 0.0359 s, 0.00197 a turn, 18.3 turns
+regular s/turn 0.0071
+hard s/turn 0.118
+quick playout 0.0195 s, 0.00104 a turn, 18.8 turns
+answer playout 0.0251 s, 0.00137 a turn, 18.3 turns
+regular s/turn 0.0056
+hard s/turn 0.077
+quick playout 0.0193 s, 0.00103 a turn, 18.8 turns
+answer playout 0.0274 s, 0.00150 a turn, 18.3 turns

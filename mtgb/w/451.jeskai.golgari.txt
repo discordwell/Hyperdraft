@@ -1,0 +1,138 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Floodfarm Verge, Hallowed Fountain, Riverpyre Verge, Marang River Regent, No More Lies, Lightning Helix, Elegant Parlor
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Floodfarm Verge, Hallowed Fountain, Riverpyre Verge, Marang River Regent, No More Lies, Lightning Helix, Elegant Parlor
+   B: 20 life, 0 lands (0 up), [] [] hand: Demon Wall, Overgrown Tomb, Sentinel of the Nameless City, Llanowar Elves, Overgrown Tomb, Badgermole Cub, Badgermole Cub
+  A MAIN      main     => Play Hallowed Fountain  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Floodfarm Verge, Riverpyre Verge, Marang River Regent, No More Lies, Lightning Helix, Elegant Parlor
+   B: 20 life, 0 lands (0 up), [] [] hand: Demon Wall, Overgrown Tomb, Sentinel of the Nameless City, Llanowar Elves, Overgrown Tomb, Badgermole Cub, Badgermole Cub, Wastewood Verge
+  B MAIN      main     => Play Wastewood Verge  (0.03s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Floodfarm Verge, Riverpyre Verge, Marang River Regent, No More Lies, Lightning Helix, Elegant Parlor, Day of Judgment
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Demon Wall, Overgrown Tomb, Sentinel of the Nameless City, Overgrown Tomb, Badgermole Cub, Badgermole Cub
+  A MAIN      main     => Play Riverpyre Verge  (0.04s)
+  A MAIN      main     => Cast Lightning Helix → Llanowar Elves  (0.00s)
+--- turn 4 (B)
+   A: 23 life, 2 lands (0 up), [] [] hand: Floodfarm Verge, Marang River Regent, No More Lies, Elegant Parlor, Day of Judgment
+   B: 20 life, 1 lands (1 up), [] [] hand: Demon Wall, Overgrown Tomb, Sentinel of the Nameless City, Overgrown Tomb, Badgermole Cub, Badgermole Cub, Restless Cottage
+  B MAIN      main     => Play Overgrown Tomb  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.03s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Overgrown Tomb  (0.01s)
+--- turn 5 (A)
+   A: 23 life, 2 lands (2 up), [] [] hand: Floodfarm Verge, Marang River Regent, No More Lies, Elegant Parlor, Day of Judgment, Jeskai Revelation
+   B: 18 life, 1 lands (0 up), [Overgrown Tomb 1/1t; Badgermole Cub 2/2] [] hand: Demon Wall, Sentinel of the Nameless City, Overgrown Tomb, Badgermole Cub, Restless Cottage
+  A MAIN      main     => Play Elegant Parlor  (0.02s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 6 (B)
+   A: 23 life, 3 lands (2 up), [] [] hand: Floodfarm Verge, Marang River Regent, No More Lies, Day of Judgment, Jeskai Revelation
+   B: 18 life, 1 lands (1 up), [Overgrown Tomb 1/1; Badgermole Cub 2/2] [] hand: Demon Wall, Sentinel of the Nameless City, Overgrown Tomb, Badgermole Cub, Restless Cottage, Swamp
+  B MAIN      main     => Play Restless Cottage  (0.15s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  A MAIN      respond  <Badgermole Cub> => Cast No More Lies → Badgermole Cub  (0.01s)
+  B DECLARE_A attack   => Badgermole Cub → P1  (0.00s)
+--- turn 7 (A)
+   A: 21 life, 3 lands (3 up), [] [] hand: Floodfarm Verge, Marang River Regent, Day of Judgment, Jeskai Revelation, Mistrise Village
+   B: 18 life, 2 lands (1 up), [Overgrown Tomb 1/1t; Badgermole Cub 2/2t] [] hand: Demon Wall, Sentinel of the Nameless City, Overgrown Tomb, Swamp
+  A MAIN      main     => Play Floodfarm Verge  (0.04s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 8 (B)
+   A: 21 life, 4 lands (0 up), [] [] hand: Marang River Regent, Jeskai Revelation, Mistrise Village
+   B: 18 life, 3 lands (3 up), [] [] hand: Demon Wall, Sentinel of the Nameless City, Overgrown Tomb, Swamp, Llanowar Elves
+  B MAIN      main     => Play Swamp  (0.10s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 9 (A)
+   A: 21 life, 4 lands (4 up), [] [] hand: Marang River Regent, Jeskai Revelation, Mistrise Village, Spell Snare
+   B: 18 life, 4 lands (0 up), [Sentinel of the Nameless City 3/4; Llanowar Elves 1/1] ['Map Token'] hand: Demon Wall, Overgrown Tomb
+  A MAIN      main     => Play Mistrise Village  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 10 (B)
+   A: 21 life, 5 lands (5 up), [] [] hand: Marang River Regent, Jeskai Revelation, Spell Snare
+   B: 18 life, 4 lands (4 up), [Sentinel of the Nameless City 3/4; Llanowar Elves 1/1] ['Map Token'] hand: Demon Wall, Overgrown Tomb
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.11s)
+  B MAIN      main     => Play Overgrown Tomb  (0.07s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.08s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Sentinel of the Nameless City → P1, Llanowar Elves → P1  (0.00s)
+  B MAIN      main     => Cast Demon Wall  (0.13s)
+  A MAIN      respond  <Demon Wall> => Cast Spell Snare → Demon Wall  (0.01s)
+  B MAIN      main     => Cast Llanowar Elves  (0.04s)
+--- turn 11 (A)
+   A: 17 life, 5 lands (5 up), [] [] hand: Marang River Regent, Jeskai Revelation
+   B: 18 life, 5 lands (0 up), [Sentinel of the Nameless City 3/4; Llanowar Elves 1/1t; Llanowar Elves 1/1] ['Map Token'] hand: Forest
+  A MAIN      main     => Play Hallowed Fountain  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.04s)
+  A MAIN      main     => Cast Marang River Regent  (0.00s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Llanowar Elves, Sentinel of the Nameless City  (0.01s)
+--- turn 12 (B)
+   A: 15 life, 6 lands (0 up), [Marang River Regent 6/7] [] hand: Jeskai Revelation
+   B: 18 life, 5 lands (5 up), [Llanowar Elves 1/1] ['Map Token'] hand: Forest, Llanowar Elves, Sentinel of the Nameless City
+  B MAIN      main     => Play Forest  (0.16s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Cast Unholy Annex  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.00s)
+--- turn 13 (A)
+   A: 15 life, 6 lands (6 up), [Marang River Regent 6/7] [] hand: Jeskai Revelation
+   B: 16 life, 6 lands (0 up), [Llanowar Elves 1/1t; Sentinel of the Nameless City 3/4] ['Map Token', 'Unholy Annex'] hand: Llanowar Elves, Overgrown Tomb, Requiting Hex
+  A MAIN      main     => Cast Quantum Riddler  (0.04s)
+  A DECLARE_A attack   => Marang River Regent → P2  (0.00s)
+--- turn 14 (B)
+   A: 15 life, 6 lands (1 up), [Marang River Regent 6/7t; Quantum Riddler 4/6] [] hand: Jeskai Revelation, Consult the Star Charts
+   B: 10 life, 6 lands (6 up), [Llanowar Elves 1/1; Sentinel of the Nameless City 3/4] ['Map Token', 'Unholy Annex'] hand: Llanowar Elves, Overgrown Tomb, Requiting Hex
+  B MAIN      main     => Play Overgrown Tomb  (0.35s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.33s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Demon  (0.15s)
+  B MAIN      choice   explore: Demon explores: Unholy Annex is on top of your lib => Leave Unholy Annex on top  (0.03s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 15 (A)
+   A: 13 life, 6 lands (6 up), [Marang River Regent 6/7; Quantum Riddler 4/6] [] hand: Jeskai Revelation, Consult the Star Charts
+   B: 12 life, 7 lands (0 up), [Llanowar Elves 1/1t; Sentinel of the Nameless City 3/4; Demon 7/7; Llanowar Elves 1/1] ['Unholy Annex'] hand: Requiting Hex, The End, Unholy Annex
+  A MAIN      main     => Pass  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 16 (B)
+   A: 13 life, 6 lands (6 up), [Marang River Regent 6/7; Quantum Riddler 4/6] [] hand: Jeskai Revelation, Consult the Star Charts, Jeskai Revelation
+   B: 12 life, 7 lands (7 up), [Llanowar Elves 1/1; Sentinel of the Nameless City 3/4; Demon 7/7; Llanowar Elves 1/1] ['Unholy Annex'] hand: Requiting Hex, The End, Unholy Annex
+  B MAIN      main     => Cast The End → Marang River Regent  (0.40s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Demon → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.04s)
+  B MAIN      choice   explore: Sentinel of the Nameless City explores: Badgermole => Leave Badgermole Cub on top  (0.01s)
+  A END_STEP  respond  => Cast Consult the Star Charts (kicker {1}{U})  (0.04s)
+  A END_STEP  target   target: Consult the Star Charts: put 2 into your hand (the => Meticulous Archive, The Unagi of Kyoshi Island  (0.03s)
+--- turn 17 (A)
+   A: 4 life, 6 lands (6 up), [Quantum Riddler 4/6] [] hand: Jeskai Revelation, Jeskai Revelation, Meticulous Archive, The Unagi of Kyoshi Island
+   B: 14 life, 7 lands (0 up), [Llanowar Elves 1/1t; Sentinel of the Nameless City 3/4; Demon 7/7t; Llanowar Elves 1/1; Sentinel of the Nameless City 4/5] ['Unholy Annex'] hand: Requiting Hex, Unholy Annex, Badgermole Cub
+  A MAIN      main     => Play Meticulous Archive  (0.04s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 18 (B)
+   A: 4 life, 7 lands (6 up), [Quantum Riddler 4/6] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Steam Vents
+   B: 14 life, 7 lands (7 up), [Llanowar Elves 1/1; Sentinel of the Nameless City 3/4; Demon 7/7; Llanowar Elves 1/1; Sentinel of the Nameless City 4/5] ['Unholy Annex'] hand: Requiting Hex, Unholy Annex, Badgermole Cub
+  B MAIN      main     => Play Blooming Marsh  (0.42s)
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.00s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Blooming Marsh  (0.46s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Cottage → P1, Llanowar Elves → P1, Sentinel of the Nameless City → P1, Demon → P1, Llanowar Elves → P1, Sentinel of the Nameless City → P1  (0.00s)
+  B DECLARE_A target   target: Restless Cottage: exile up to one card from a grav => No More Lies  (0.04s)
+  A DECLARE_A respond  => Cast The Unagi of Kyoshi Island  (0.02s)
+  A DECLARE_B block    => Quantum Riddler blocks Demon, The Unagi of Kyoshi Island blocks Sentinel of the Nameless City  (0.00s)
+END 451 jeskai_control_n golgari_midrange hard hard winner B life turn 18 decisions 155
+A turn cpu median 0.04 max 0.05; one decision median 0.001 max 0.04
+B turn cpu median 0.16 max 0.50; one decision median 0.002 max 0.46

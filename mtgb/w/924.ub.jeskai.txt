@@ -1,0 +1,168 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Requiting Hex, Swamp, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Gloomlake Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Requiting Hex, Swamp, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Gloomlake Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Floodfarm Verge, Elegant Parlor, Lightning Helix, No More Lies, Quantum Riddler, Hallowed Fountain, Lightning Helix
+  A MAIN      main     => Play Swamp  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Gloomlake Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Floodfarm Verge, Elegant Parlor, Lightning Helix, No More Lies, Quantum Riddler, Hallowed Fountain, Lightning Helix, Jeskai Revelation
+  B MAIN      main     => Play Hallowed Fountain  (0.01s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Gloomlake Verge, Swamp
+   B: 20 life, 1 lands (0 up), [] [] hand: Floodfarm Verge, Elegant Parlor, Lightning Helix, No More Lies, Quantum Riddler, Lightning Helix, Jeskai Revelation
+  A MAIN      main     => Play Gloomlake Verge  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Swamp
+   B: 20 life, 1 lands (1 up), [] [] hand: Floodfarm Verge, Elegant Parlor, Lightning Helix, No More Lies, Quantum Riddler, Lightning Helix, Jeskai Revelation, Day of Judgment
+  B MAIN      main     => Play Floodfarm Verge  (0.02s)
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Swamp, Undercity Sewers
+   B: 20 life, 2 lands (0 up), [] [] hand: Elegant Parlor, Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Sunbillow Verge
+  A MAIN      main     => Play Undercity Sewers  (0.01s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (2 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Swamp
+   B: 20 life, 2 lands (2 up), [] [] hand: Elegant Parlor, Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Sunbillow Verge, Hallowed Fountain
+  B MAIN      main     => Play Elegant Parlor  (0.03s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Sunbillow Verge  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Swamp, Gloomlake Verge
+   B: 20 life, 3 lands (2 up), [] [] hand: Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Sunbillow Verge, Hallowed Fountain
+  A MAIN      main     => Play Gloomlake Verge  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (4 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Swamp
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Sunbillow Verge, Hallowed Fountain
+  B MAIN      main     => Play Sunbillow Verge  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.04s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Requiting Hex, Swamp
+   B: 20 life, 4 lands (4 up), [] [] hand: Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Hallowed Fountain, Elegant Parlor
+  A MAIN      main     => Cast Winternight Stories  (0.05s)
+  A MAIN      choice   discard: Winternight Stories: discard two cards, or one cre => Swamp, Swamp  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 4 lands (1 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Stock Up, Stock Up
+   B: 20 life, 4 lands (4 up), [] [] hand: Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Hallowed Fountain, Elegant Parlor
+  B MAIN      main     => Play Hallowed Fountain  (0.08s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.11s)
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.07s)
+--- turn 11 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Stock Up, Stock Up, Watery Grave
+   B: 18 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Elegant Parlor, Consult the Star Charts
+  A MAIN      main     => Cast Stock Up  (0.07s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Shoot the Sheriff, Harvester of Misery  (0.10s)
+  A MAIN      main     => Play Watery Grave  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.04s)
+  A MAIN      main     => Cast Shoot the Sheriff → Quantum Riddler  (0.00s)
+--- turn 12 (B)
+   A: 18 life, 5 lands (0 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Stock Up, Harvester of Misery
+   B: 18 life, 5 lands (5 up), [] [] hand: Lightning Helix, No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Elegant Parlor, Consult the Star Charts
+  B MAIN      main     => Play Elegant Parlor  (0.07s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  B MAIN      main     => Cast Lightning Helix → P1  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 13 (A)
+   A: 15 life, 5 lands (5 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Stock Up, Harvester of Misery
+   B: 21 life, 6 lands (3 up), [] [] hand: No More Lies, Lightning Helix, Jeskai Revelation, Day of Judgment, Consult the Star Charts, Get Lost
+  A MAIN      main     => Cast Harvester of Misery  (0.07s)
+  B MAIN      respond  <Harvester of Misery> => Cast No More Lies → Harvester of Misery  (0.02s)
+--- turn 14 (B)
+   A: 15 life, 5 lands (0 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Stock Up, Shoot the Sheriff
+   B: 21 life, 6 lands (6 up), [] [] hand: Lightning Helix, Jeskai Revelation, Day of Judgment, Consult the Star Charts, Get Lost
+  B MAIN      main     => Cast Lightning Helix → P1  (0.06s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 15 (A)
+   A: 12 life, 5 lands (5 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Stock Up, Shoot the Sheriff
+   B: 24 life, 6 lands (4 up), [] [] hand: Jeskai Revelation, Day of Judgment, Consult the Star Charts, Get Lost, Get Lost
+  A MAIN      main     => Cast Stock Up  (0.07s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Shoot the Sheriff, Quantum Riddler  (0.09s)
+  A MAIN      main     => Play Restless Reef  (0.03s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  B END_STEP  respond  => Cast Consult the Star Charts (kicker {1}{U})  (0.04s)
+  B END_STEP  target   target: Consult the Star Charts: put 2 into your hand (the => Day of Judgment, Quantum Riddler  (0.04s)
+--- turn 16 (B)
+   A: 12 life, 6 lands (0 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Shoot the Sheriff, Shoot the Sheriff
+   B: 24 life, 6 lands (6 up), [] [] hand: Jeskai Revelation, Day of Judgment, Get Lost, Get Lost, Day of Judgment, Quantum Riddler, Riverpyre Verge
+  B MAIN      main     => Cast Quantum Riddler  (0.08s)
+  B MAIN      main     => Play Riverpyre Verge  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 17 (A)
+   A: 12 life, 6 lands (6 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Shoot the Sheriff, Shoot the Sheriff
+   B: 24 life, 7 lands (2 up), [Quantum Riddler 4/6] [] hand: Jeskai Revelation, Day of Judgment, Get Lost, Get Lost, Day of Judgment, No More Lies
+  A MAIN      main     => Cast Shoot the Sheriff → Quantum Riddler  (0.09s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 18 (B)
+   A: 12 life, 6 lands (4 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Shoot the Sheriff, Bitter Triumph
+   B: 24 life, 7 lands (7 up), [] [] hand: Jeskai Revelation, Day of Judgment, Get Lost, Get Lost, Day of Judgment, No More Lies
+  B MAIN      main     => Pass  (0.06s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 19 (A)
+   A: 12 life, 6 lands (6 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Shoot the Sheriff, Bitter Triumph
+   B: 24 life, 7 lands (7 up), [] [] hand: Jeskai Revelation, Day of Judgment, Get Lost, Get Lost, Day of Judgment, No More Lies, Mistrise Village
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.08s)
+  B MAIN      respond  <Quantum Riddler> => Cast No More Lies → Quantum Riddler  (0.02s)
+  A MAIN      main     => Cast Duress → P2  (0.02s)
+  A MAIN      target   target: Duress: their hand is revealed. Choose a noncreatu => Jeskai Revelation  (0.02s)
+--- turn 20 (B)
+   A: 12 life, 6 lands (0 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Shoot the Sheriff, Bitter Triumph
+   B: 24 life, 7 lands (7 up), [] [] hand: Day of Judgment, Get Lost, Get Lost, Day of Judgment, Mistrise Village, Jeskai Revelation
+  B MAIN      main     => Pass  (0.06s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 21 (A)
+   A: 12 life, 6 lands (6 up), [] [] hand: Requiting Hex, Doomsday Excruciator, Doomsday Excruciator, Requiting Hex, Insatiable Avarice, Shoot the Sheriff, Bitter Triumph
+   B: 24 life, 7 lands (7 up), [] [] hand: Day of Judgment, Get Lost, Get Lost, Day of Judgment, Mistrise Village, Jeskai Revelation
+  A MAIN      main     => Cast Quantum Riddler  (0.09s)
+  B END_STEP  respond  => Cast Jeskai Revelation → Quantum Riddler, Quantum Riddler  (0.04s)
+  A CLEANUP   choice   discard: discard 2 cards => Requiting Hex, Requiting Hex  (0.00s)
+--- turn 22 (B)
+   A: 12 life, 6 lands (1 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Insatiable Avarice, Shoot the Sheriff, Bitter Triumph, Doomsday Excruciator, Quantum Riddler
+   B: 28 life, 7 lands (7 up), [Monk 1/1; Monk 1/1] [] hand: Day of Judgment, Get Lost, Get Lost, Day of Judgment, Mistrise Village, Mountain, No More Lies
+  B MAIN      main     => Play Mistrise Village  (0.31s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Monk → P1, Monk → P1  (0.00s)
+  B DECLARE_B respond  => Cast Jeskai Revelation → Gloomlake Verge, P1  (0.05s)
+  B CLEANUP   choice   discard: discard a card => Mountain  (0.03s)
+--- turn 23 (A)
+   A: 6 life, 5 lands (5 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Insatiable Avarice, Shoot the Sheriff, Bitter Triumph, Doomsday Excruciator, Quantum Riddler, Gloomlake Verge
+   B: 32 life, 8 lands (1 up), [Monk 1/1t; Monk 1/1t; Monk 1/1; Monk 1/1] [] hand: Day of Judgment, Get Lost, Get Lost, Day of Judgment, No More Lies, Ultima, Meticulous Archive
+  A MAIN      main     => Cast Quantum Riddler  (0.08s)
+  A MAIN      main     => Play Gloomlake Verge  (0.02s)
+  A CLEANUP   choice   discard: discard a card => Insatiable Avarice  (0.02s)
+--- turn 24 (B)
+   A: 6 life, 6 lands (1 up), [Quantum Riddler 4/6] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Doomsday Excruciator, Stock Up, Deadly Cover-Up
+   B: 32 life, 8 lands (8 up), [Monk 1/1; Monk 1/1; Monk 1/1; Monk 1/1] [] hand: Day of Judgment, Get Lost, Get Lost, Day of Judgment, No More Lies, Ultima, Meticulous Archive
+  B MAIN      main     => Play Meticulous Archive  (0.43s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+  B DECLARE_A attack   => Monk → P1, Monk → P1, Monk → P1, Monk → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Monk  (0.00s)
+  B DECLARE_B respond  => Cast Jeskai Revelation → Quantum Riddler, Quantum Riddler  (0.08s)
+  B CLEANUP   choice   discard: discard a card => Consult the Star Charts  (0.04s)
+--- turn 25 (A)
+   A: 3 life, 6 lands (6 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Doomsday Excruciator, Stock Up, Deadly Cover-Up, Quantum Riddler
+   B: 36 life, 9 lands (1 up), [Monk 1/1t; Monk 1/1t; Monk 1/1t; Monk 1/1t; Monk 1/1; Monk 1/1] [] hand: Day of Judgment, Get Lost, Get Lost, Day of Judgment, No More Lies, Ultima, Marang River Regent
+  A MAIN      main     => Cast Quantum Riddler  (0.10s)
+  A MAIN      main     => Play Swamp  (0.04s)
+  A MAIN      main     => Cast Shoot the Sheriff → Monk  (0.00s)
+--- turn 26 (B)
+   A: 3 life, 7 lands (0 up), [Quantum Riddler 4/6] [] hand: Doomsday Excruciator, Doomsday Excruciator, Bitter Triumph, Doomsday Excruciator, Stock Up, Deadly Cover-Up, Doomsday Excruciator
+   B: 36 life, 9 lands (9 up), [Monk 1/1; Monk 1/1; Monk 1/1; Monk 1/1; Monk 1/1] [] hand: Day of Judgment, Get Lost, Get Lost, Day of Judgment, No More Lies, Ultima, Marang River Regent
+  B MAIN      main     => Cast Marang River Regent  (0.38s)
+  B MAIN      target   target: Marang River Regent: return up to two other nonlan => Quantum Riddler  (0.38s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Monk → P1, Monk → P1, Monk → P1, Monk → P1, Monk → P1  (0.00s)
+END 924 sc64_2026_02_02_ jeskai_control_n regular hard winner B life turn 26 decisions 192
+A turn cpu median 0.09 max 0.14; one decision median 0.002 max 0.10
+B turn cpu median 0.10 max 0.44; one decision median 0.002 max 0.43

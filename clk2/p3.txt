@@ -1,0 +1,24 @@
+{
+ "game": "clankers",
+ "size": "phone",
+ "moves": 75,
+ "over": {
+  "won": false,
+  "cause": "Vault Chassis",
+  "turns": 13,
+  "broke": false
+ },
+ "pressed": 158,
+ "previews": 116,
+ "preview_ms": {
+  "median": 111,
+  "worst": 284
+ },
+ "wrong": {
+  "off the side: t-thing t-hand-card Joybomb -10 98": 1,
+  "off the side: t-thing t-hand-card Quickforge Drudge 292 400": 1,
+  "off the side: t-thing t-hand-card Sparkbot -24 -2": 1,
+  "404 http://127.0.0.1:8242/assets/sparkbot-DIgCnZwd.webp": 3,
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)": 3
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "game": "hearthstone",
+ "size": "phone",
+ "moves": 15,
+ "over": {
+  "won": false,
+  "cause": "hero at 0",
+  "turns": 13
+ },
+ "previews": 11,
+ "preview_ms": {
+  "median": -1,
+  "worst": -1
+ },
+ "wrong": {
+  "door: off the side: PPriest": 2,
+  "door: off the side: RRogue": 2,
+  "door: off the side: SShaman": 2,
+  "door: off the side: WWarlock": 2,
+  "door: off the side: DDruid": 2,
+  "could not be made on the board: hero_power (Use hero power: Reinforce)": 1
+ }
+}

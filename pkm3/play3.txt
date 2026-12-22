@@ -1,0 +1,48 @@
+Play Electric Generator {"from":{"x":638.17724609375,"y":819.42041015625,"l":562.3568115234375,"w":151.640869140625,"h":210.687255859375,"t":714.0767822265625},"to":[],"last":{"x":864,"y":504.88}} pk-field < pk-place < [object SVGAnimatedString] < [object SVGAnimatedString] < [object SVGAnimatedString]
+Attach Lightning Energy to Iron Thorns ex (Active) {"from":{"x":-86.08230209350586,"y":565.6830444335938,"l":-126.08229064941406,"w":79.9999771118164,"h":109.4512939453125,"t":510.9573974609375},"to":[{"x":624,"y":408.25,"l":452,"w":344,"h":480.5,"t":168}],"last":{"x":624,"y":408.25,"l":452,"w":344,"h":480.5,"t":168}} pk-power < pk-strikes < t-painting  < pk-scan  < pk-stand
+{
+ "game": "pokemon",
+ "size": "desk",
+ "moves": 37,
+ "over": {
+  "won": false,
+  "cause": "prizes",
+  "turns": 8,
+  "broke": false
+ },
+ "pressed": 53,
+ "previews": 39,
+ "preview_ms": {
+  "median": 117,
+  "worst": 254
+ },
+ "wrong": {
+  "could not be made on the board: play (Play Electric Generator)": 1,
+  "off the side: Beach Court": 1,
+  "off the side: Lightning Energy×2": 1,
+  "could not be made on the board: energy (Attach Lightning Energy to Iron Thorns ex (Active))": 1,
+  "off the side: Electric Generator": 1
+ }
+}
+
+{
+ "game": "pokemon",
+ "size": "phone",
+ "moves": 45,
+ "over": {
+  "won": false,
+  "cause": "prizes",
+  "turns": 12,
+  "broke": false
+ },
+ "pressed": 102,
+ "previews": 80,
+ "preview_ms": {
+  "median": 114,
+  "worst": 258
+ },
+ "wrong": {
+  "off the side: Arven×2": 1
+ }
+}
+

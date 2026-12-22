@@ -1,0 +1,125 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Island, Demolition Field, Meticulous Archive, Plains, Plains, Restless Anchorage, Restless Anchorage
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Meticulous Archive  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Soul-Guide Lantern, Plains, Restless Anchorage, Plains, Seam Rip, No More Lies
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Formidable Speaker, Botanical Sanctum, Botanical Sanctum, Craterhoof Behemoth, Spider Manifestation, Forest
+  A MAIN      main     => Play Restless Anchorage  (0.06s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Soul-Guide Lantern, Plains, Plains, Seam Rip, No More Lies
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Formidable Speaker, Botanical Sanctum, Botanical Sanctum, Craterhoof Behemoth, Spider Manifestation, Forest, Willowrush Verge
+  B MAIN      main     => Play Botanical Sanctum  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Soul-Guide Lantern, Plains, Plains, Seam Rip, No More Lies, No More Lies
+   B: 20 life, 1 lands (1 up), [] [] hand: Badgermole Cub, Formidable Speaker, Botanical Sanctum, Craterhoof Behemoth, Spider Manifestation, Forest, Willowrush Verge
+  A MAIN      main     => Play Plains  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Soul-Guide Lantern, Plains, Seam Rip, No More Lies, No More Lies
+   B: 20 life, 1 lands (1 up), [] [] hand: Badgermole Cub, Formidable Speaker, Botanical Sanctum, Craterhoof Behemoth, Spider Manifestation, Forest, Willowrush Verge, Ouroboroid
+  B MAIN      main     => Play Botanical Sanctum  (0.08s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  A MAIN      respond  <Badgermole Cub> => Cast No More Lies → Badgermole Cub  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Soul-Guide Lantern, Plains, Seam Rip, No More Lies, Plains
+   B: 20 life, 2 lands (0 up), [] [] hand: Formidable Speaker, Craterhoof Behemoth, Spider Manifestation, Forest, Willowrush Verge, Ouroboroid
+  A MAIN      main     => Play Plains  (0.06s)
+  A MAIN      main     => Cast Soul-Guide Lantern  (0.00s)
+  A MAIN      target   target: Soul-Guide Lantern: exile a card from a graveyard => No More Lies  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (2 up), [] ['Soul-Guide Lantern'] hand: Seam Rip, No More Lies, Plains
+   B: 20 life, 2 lands (2 up), [] [] hand: Formidable Speaker, Craterhoof Behemoth, Spider Manifestation, Forest, Willowrush Verge, Ouroboroid
+  B MAIN      main     => Play Willowrush Verge  (0.08s)
+  B MAIN      main     => Cast Spider Manifestation  (0.00s)
+  A MAIN      respond  <Spider Manifestation> => Cast No More Lies → Spider Manifestation  (0.01s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] ['Soul-Guide Lantern'] hand: Seam Rip, Plains
+   B: 20 life, 3 lands (1 up), [] [] hand: Formidable Speaker, Craterhoof Behemoth, Forest, Ouroboroid, Quantum Riddler
+  A MAIN      main     => Play Island  (0.12s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  A MAIN      main     => Pass  (0.21s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [] ['Soul-Guide Lantern', 'Map Token'] hand: Seam Rip, Plains
+   B: 18 life, 3 lands (3 up), [] [] hand: Formidable Speaker, Craterhoof Behemoth, Forest, Ouroboroid, Quantum Riddler
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.06s)
+  B MAIN      main     => Play Forest  (0.02s)
+  B MAIN      main     => Cast Spider Manifestation  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] ['Soul-Guide Lantern', 'Map Token'] hand: Seam Rip, Plains
+   B: 18 life, 4 lands (0 up), [Spider Manifestation 2/2] [] hand: Formidable Speaker, Craterhoof Behemoth, Ouroboroid, Spider Manifestation
+  A MAIN      main     => Play Plains  (0.20s)
+  A MAIN      main     => Cast Seam Rip  (0.00s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Spider Manifestation  (0.00s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [] ['Soul-Guide Lantern', 'Map Token', 'Seam Rip', 'Map Token'] hand: Restless Anchorage
+   B: 16 life, 4 lands (4 up), [] [] hand: Formidable Speaker, Craterhoof Behemoth, Ouroboroid, Spider Manifestation
+  B MAIN      main     => Cast Spider Manifestation  (0.08s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [] ['Soul-Guide Lantern', 'Map Token', 'Seam Rip', 'Map Token'] hand: Restless Anchorage
+   B: 16 life, 4 lands (1 up), [Spider Manifestation 2/2; Llanowar Elves 1/1] [] hand: Formidable Speaker, Craterhoof Behemoth, Ouroboroid
+  A MAIN      main     => Play Restless Anchorage  (0.16s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.00s)
+  A MAIN      choice   explore: Restless Anchorage explores: Three Steps Ahead is  => Leave Three Steps Ahead on top  (0.33s)
+  A MAIN      main     => Pass  (0.03s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.01s)
+  B DECLARE_B block    => No blocks  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 12 (B)
+   A: 20 life, 6 lands (0 up), [] ['Soul-Guide Lantern', 'Seam Rip', 'Map Token', 'Map Token'] hand: Meticulous Archive
+   B: 13 life, 4 lands (4 up), [Spider Manifestation 2/2; Llanowar Elves 1/1] [] hand: Formidable Speaker, Craterhoof Behemoth, Ouroboroid
+  B MAIN      main     => Play Forest  (0.08s)
+  B MAIN      main     => Cast Ouroboroid  (0.00s)
+  B MAIN      main     => Cast Formidable Speaker  (0.00s)
+  B MAIN      target   target: Formidable Speaker: discard a card to search for a => Craterhoof Behemoth  (0.03s)
+  B MAIN      choice   library_search: Formidable Speaker: search for a creature card => Marang River Regent  (0.06s)
+--- turn 13 (A)
+   A: 20 life, 6 lands (6 up), [] ['Soul-Guide Lantern', 'Seam Rip', 'Map Token', 'Map Token'] hand: Meticulous Archive
+   B: 13 life, 5 lands (0 up), [Spider Manifestation 3/3t; Llanowar Elves 2/2t; Ouroboroid 2/4; Formidable Speaker 3/5] [] hand: Marang River Regent
+  A MAIN      main     => Play Meticulous Archive  (0.27s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  A DECLARE_B respond  => Activate Soul-Guide Lantern: {1}, {T}, Sacrifice this artifact: Draw a card.  (0.03s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.03s)
+  A MAIN      choice   explore: Restless Anchorage explores: Marang River Regent i => Leave Marang River Regent on top  (0.04s)
+--- turn 14 (B)
+   A: 20 life, 7 lands (0 up), [] ['Seam Rip', 'Map Token', 'Map Token'] hand: Three Steps Ahead, Get Lost
+   B: 10 life, 5 lands (5 up), [Spider Manifestation 3/3; Llanowar Elves 2/2; Ouroboroid 2/4; Formidable Speaker 3/5] [] hand: Marang River Regent
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.16s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Spider Manifestation → P1, Llanowar Elves → P1, Ouroboroid → P1, Formidable Speaker → P1  (0.00s)
+--- turn 15 (A)
+   A: 2 life, 7 lands (7 up), [] ['Seam Rip', 'Map Token', 'Map Token'] hand: Three Steps Ahead, Get Lost
+   B: 10 life, 5 lands (0 up), [Spider Manifestation 5/5t; Llanowar Elves 4/4t; Ouroboroid 4/6t; Formidable Speaker 5/7t; Quantum Riddler 6/8] [] hand: Marang River Regent, Negate
+  A MAIN      main     => Cast Marang River Regent  (0.23s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Ouroboroid, Quantum Riddler  (0.05s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Marang River Regent  (0.00s)
+  A MAIN      main     => Play Demolition Field  (0.06s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Marang River Regent  (0.00s)
+  A MAIN      choice   explore: Marang River Regent explores: Aang's Iceberg is on => Leave Aang's Iceberg on top  (0.02s)
+--- turn 16 (B)
+   A: 2 life, 8 lands (0 up), [Marang River Regent 7/8] ['Seam Rip'] hand: Three Steps Ahead, Get Lost
+   B: 10 life, 5 lands (5 up), [Spider Manifestation 5/5; Llanowar Elves 4/4; Formidable Speaker 5/7] [] hand: Marang River Regent, Negate, Ouroboroid, Quantum Riddler
+  B MAIN      main     => Cast Marang River Regent  (0.23s)
+  B MAIN      target   target: Marang River Regent: return up to two other nonlan => Marang River Regent  (0.09s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Spider Manifestation → P1, Formidable Speaker → P1  (0.00s)
+END 207000 azorius_simulacr simic_ouroboroid hard hard winner B life turn 16 decisions 171
+A turn cpu median 0.21 max 0.34; one decision median 0.001 max 0.33
+B turn cpu median 0.08 max 0.23; one decision median 0.001 max 0.23

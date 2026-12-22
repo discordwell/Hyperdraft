@@ -1,0 +1,4 @@
+s.head=()=>page.evaluate(()=>{const p=document.querySelector('.t-play');return ['',p.hasAttribute('data-watching')]});
+s.rd=(...n)=>{for(const x of n){const c=Object.values(s.C).find(c=>c.name===x); s.L(x+': '+(c?`${c.cost||''} ${c.line} | ${c.text}`:'?'))}};
+s.quiet=async(pre,max=12)=>{let k=0,q=0,last=-1; for(let i=0;i<200;i++){const h=await s.head(); const l=await page.evaluate(()=>document.querySelector('.t-play')?.innerText.slice(0,140)); if(l!==last){last=l;q=0;if(pre&&k<max){await s.w(350);await shot(pre+k++)}} else if(!h[1]&&++q>4)break; await s.w(200)} await s.mine(); await s.w(600); if(pre)await shot(pre+'z'); await s.st()};
+s.go=async(rx,pre,max=12)=>{const l=(await s.full()).last; await s.btn(rx); await s.w(700); if((await s.full()).last===l){s.L('(second tap)'); await s.btn(rx)} await s.quiet(pre,max)};

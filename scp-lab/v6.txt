@@ -1,0 +1,8 @@
+===== {'wall': 1, 'lie': 2, 'front': 6, 'tt': 10} 12 rounds
+                   graves    redrite   wreckers    serpent
+corridor              67%         7%        60%        50%      46%
+blackfiles            70%         7%        70%        10%      39%
+nightshift            20%         0%        23%         7%      12%
+secondchance          43%         3%        27%        10%      21%
+{'T stolen': 70.0, 'G burned out': 16.2, 'G locked up': 13.1, 'T time': 0.4, 'G time': 0.2}
+{'back': 0.63, 'break': 3.58, 'burn': 15.56, 'close': 2.39, 'half': 16.45, 'laid lie': 6.69, 'laid true': 6.1, 'lie burn': 12.2, 'lock': 1.31, 'moves': 102.37, 'office opened': 0.21, 'office runs': 0.24, 'opened lie': 5.5, 'opened true': 5.28, 'runs': 11.37, 'stolen cell': 4.5, 'stolen office': 0.15, 'take': 1.56}

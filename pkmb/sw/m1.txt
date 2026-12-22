@@ -1,0 +1,22 @@
+Miraidon                           Charizard Chien-Pao Gardevoir Dragapult  Festival       all      n
+as it is                                  50        60        47        49        53      51.6   3087
+-Iron Hands ex                            48        63        47        48        56      52.4   3085
+-Iron Thorns ex                           29        58        44        46        50      45.8   3085
+-Squawkabilly ex                          43        60        44        46        52      48.9   3084
+-Professor's Research                     47        58        45        47        52      49.9   3084
+-Iono                                     51        60        45        46        51      50.6   3084
+-Switch                                   47        62        45        46        51      50.1   3084
+-Prime Catcher                            47        59        40        47        50      48.6   3084
+-Lightning Energy                         49        61        46        45        50      50.1   3084
+-Miraidon ex                              45        61        43        48        55      50.3   3086
+-Zapdos                                   47        61        48        49        54      51.7   3086
+-Latias ex                                36        49        34        40        43      40.4   3086
+-Arven                                    49        63        45        49        52      51.5   3085
+-Boss's Orders                            48        61        41        47        52      49.9   3086
+-Nest Ball                                47        60        45        48        51      50.2   3085
+-Night Stretcher                          48        61        46        48        51      50.7   3086
+-Battle Cage                              50        62        46        46        50      50.9   3085
+-Raikou                                   45        61        29        45        51      46.1   3087
+-Fezandipiti ex                           44        59        40        42        48      46.7   3086
+-Electric Generator                       46        61        45        43        47      48.2   3085
+-Bravery Charm                            48        58        44        48        49      49.3   3085

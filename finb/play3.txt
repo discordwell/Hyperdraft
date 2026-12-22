@@ -1,0 +1,37 @@
+{
+ "game": "finance",
+ "size": "phone",
+ "moves": 31,
+ "over": {
+  "won": false,
+  "cause": "out of Capital",
+  "turns": 17,
+  "broke": false
+ },
+ "previews": 19,
+ "preview_ms": {
+  "median": 95,
+  "worst": 137
+ },
+ "wrong": {
+  "only in the frame's panel: pick": 1,
+  "could not be made on the board: pick (Take Hawk), its card is not on the board": 1
+ }
+}
+{
+ "game": "finance",
+ "size": "desk",
+ "moves": 60,
+ "over": null,
+ "previews": 58,
+ "preview_ms": {
+  "median": 85,
+  "worst": 134
+ },
+ "wrong": {
+  "off the side: 1Tripwire": 1,
+  "off the side: 33Loan Shark": 1,
+  "off the side: 3": 1
+ }
+}
+done

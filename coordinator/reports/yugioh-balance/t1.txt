@@ -1,0 +1,8 @@
+# 08:57 ~/lab/ygo/v5 w4
+hard:tries=1200 against hard:tries=150 mirror: 53% of 70 (+-12) ; turns 13.5
+  warrior 62% of 16 (+-24); burn 42% of 12 (+-28); monarch 43% of 14 (+-26); goat 69% of 16 (+-23); dragon 42% of 12 (+-28)
+  hard:tries=1200 laid 2.97 bluff 0.04 asked 2.29 answered 1.11 could_guess 1.47 guess 1.19 right 0.80 bluff_seen 0.03 attack 4.56 decisions 27.16 ms/dec 612 slowest 7.75s
+     guesses 83 right 67% believed 67% {'attack': '58 right 76% believed 66%', 'summon': '19 right 42% believed 67%', 'neither': '6 right 67% believed 81%'} in battle 7%
+  hard:tries=150 laid 3.30 bluff 0.21 asked 2.30 answered 1.26 could_guess 1.59 guess 1.19 right 0.84 bluff_seen 0.01 attack 4.07 decisions 27.00 ms/dec 77 slowest 0.74s
+     guesses 83 right 71% believed 67% {'attack': '59 right 71% believed 65%', 'summon': '19 right 74% believed 70%', 'neither': '5 right 60% believed 84%'} in battle 10%
+# done 09:03

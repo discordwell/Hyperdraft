@@ -1,0 +1,167 @@
+# 10:08 ~/lab/ygo/d9 w2
+quick 4034 matches; turns 15.5, who begins wins 45% of 4034 (+-2), ends {'life': 4005, 'deck': 29}
+            warrior      goat   monarch      burn    dragon      all
+  warrior         -  57 (348)  50 (462)  37 (346)  52 (460)     49% of 1616 (+-2)
+     goat  43 (348)         -  54 (348)  20 (462)  59 (346)     42% of 1504 (+-2)
+  monarch  50 (462)  46 (348)         -  31 (460)  54 (344)     45% of 1614 (+-2)
+     burn  63 (346)  80 (462)  69 (460)         -  69 (458)     71% of 1726 (+-2)
+   dragon  48 (460)  41 (346)  46 (344)  31 (458)         -     41% of 1608 (+-2)
+  warrior laid 2.32 bluff 0.00 asked 1.52 answered 1.23 could_guess 2.23 guess 0.00 right 0.00 bluff_seen 0.00 attack 7.81 decisions 29.69 ms/dec 0 slowest 0.05s
+  monarch laid 3.34 bluff 0.41 asked 3.68 answered 1.79 could_guess 2.05 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.96 decisions 35.12 ms/dec 0 slowest 0.03s
+  goat laid 5.06 bluff 0.00 asked 6.07 answered 2.82 could_guess 2.30 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.46 decisions 42.07 ms/dec 0 slowest 0.03s
+  burn laid 4.98 bluff 0.00 asked 7.79 answered 2.99 could_guess 1.72 guess 0.00 right 0.00 bluff_seen 0.00 attack 0.89 decisions 26.02 ms/dec 0 slowest 0.03s
+  dragon laid 2.02 bluff 0.19 asked 1.48 answered 0.93 could_guess 1.83 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.53 decisions 28.42 ms/dec 0 slowest 0.06s
+64 steps of 500 matches
+quick 8742 matches; turns 15.5, who begins wins 45% of 8742 (+-1), ends {'life': 8669, 'deck': 73}
+            warrior      goat   monarch      burn    dragon      all
+  warrior         -  54 (750)  52 (998)  33 (750) 52 (1000)     48% of 3498 (+-2)
+     goat  46 (750)         -  54 (750)  20 (998)  63 (750)     44% of 3248 (+-2)
+  monarch  48 (998)  46 (750)         - 32 (1000)  53 (748)     44% of 3496 (+-2)
+     burn  67 (750)  80 (998) 68 (1000)         -  69 (998)     71% of 3746 (+-1)
+   dragon 48 (1000)  37 (750)  47 (748)  31 (998)         -     40% of 3496 (+-2)
+  warrior laid 2.28 bluff 0.00 asked 1.49 answered 1.19 could_guess 2.20 guess 0.00 right 0.00 bluff_seen 0.00 attack 7.74 decisions 29.72 ms/dec 0 slowest 0.02s
+  goat laid 4.97 bluff 0.00 asked 6.09 answered 2.82 could_guess 2.22 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.62 decisions 42.38 ms/dec 0 slowest 0.07s
+  monarch laid 3.24 bluff 0.31 asked 3.68 answered 1.76 could_guess 1.93 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.64 decisions 34.84 ms/dec 0 slowest 0.04s
+  burn laid 4.97 bluff 0.00 asked 8.00 answered 3.03 could_guess 1.70 guess 0.00 right 0.00 bluff_seen 0.00 attack 0.90 decisions 26.16 ms/dec 0 slowest 0.03s
+  dragon laid 1.88 bluff 0.00 asked 1.58 answered 0.95 could_guess 1.88 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.43 decisions 28.70 ms/dec 0 slowest 0.02s
+warrior (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                   1058  100%   0.2    +6  still in hand at the end   0%
+   Nobleman of Crossout                           1118   82%   2.2    +4  still in hand at the end  16%
+   Mirror Force                                   1027   98%   0.2    +4  still in hand at the end   2%
+   Elemental HERO Stratos                         3595   73%   3.4    +4  still in hand at the end  27%
+   Smashing Ground                                2185   75%   2.8    +4  still in hand at the end  23%
+   Ring of Destruction                            1116   97%   0.2    +4  still in hand at the end   3%
+   Snatch Steal                                   1084   83%   2.2    +4  still in hand at the end  16%
+   Bottomless Trap Hole                           2171   97%   0.2    +3  still in hand at the end   3%
+   Heavy Storm                                    1040   76%   1.9    +3  still in hand at the end  22%
+   Elemental HERO Wildheart                       3106   90%   1.3    +3  still in hand at the end   9%
+   Sakuretsu Armor                                2200   97%   0.2    +2  still in hand at the end   3%
+   Call of the Haunted                            1097   98%   0.2    +1  still in hand at the end   2%
+   Breaker the Magical Warrior                    1122   94%   1.2    +1  still in hand at the end   6%
+   Command Knight                                 2266   91%   1.8    +0  still in hand at the end   9%
+   Mystical Space Typhoon                         1129   96%   0.3    +0  still in hand at the end   4%
+   The A. Forces                                  2198   98%   0.3    +0  still in hand at the end   2%
+   Exiled Force                                   1039   72%   3.3    -0  still in hand at the end  26%
+   Marauding Captain                              3270   98%   0.4    -0  still in hand at the end   2%
+   Reinforcement of the Army                      3351   98%   0.2    -1  still in hand at the end   2%
+   Goblin Attack Force                            4476   91%   2.1    -2  still in hand at the end  10%
+   Amazoness Swords Woman                         1102   95%   1.1    -2  still in hand at the end   5%
+   D.D. Warrior Lady                              2313   76%   2.9    -2  still in hand at the end  24%
+   Warrior Lady of the Wasteland                  2155   80%   2.6    -3  still in hand at the end  19%
+   Don Zaloog                                     2234   93%   1.5    -3  still in hand at the end   7%
+   Premature Burial                               1122   79%   2.1    -4  still in hand at the end  20%
+goat (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                   1387  100%   0.2   +14  still in hand at the end   1%
+   Graceful Charity                               1365   99%   0.2   +10  still in hand at the end   2%
+   Heavy Storm                                    1475   63%   2.7    +9  still in hand at the end  33%
+   Tribe-Infecting Virus                          1551   90%   0.8    +9  still in hand at the end   8%
+   Black Luster Soldier - Envoy of the Beginning  1531   63%   5.7    +8  still in hand at the end  35%
+   Airknight Parshath                             1520   76%   3.5    +8  still in hand at the end  20%
+   Ring of Destruction                            1508   96%   0.2    +8  still in hand at the end   4%
+   Breaker the Magical Warrior                    1530   86%   1.2    +8  still in hand at the end   9%
+   Snatch Steal                                   1441   71%   2.7    +8  still in hand at the end  26%
+   Metamorphosis                                  4411   64%   2.8    +8  still in hand at the end  26%
+   Magician of Faith                              3447   86%   1.3    +8  still in hand at the end  10%
+   Sangan                                         1486   72%   2.2    +7  still in hand at the end  10%
+   Dekoichi the Battlechanted Locomotive          2780   84%   0.9    +7  still in hand at the end   9%
+   Mirror Force                                   1439   97%   0.2    +7  still in hand at the end   3%
+   Chaos Sorcerer                                 1508   55%   5.0    +7  still in hand at the end  42%
+   Sinister Serpent                               1408   70%   3.6    +6  still in hand at the end  47%
+   Bottomless Trap Hole                           1415   87%   0.2    +6  still in hand at the end   3%
+   Nobleman of Crossout                           2955   58%   2.9    +6  still in hand at the end  23%
+   Premature Burial                               1457   67%   2.9    +6  still in hand at the end  31%
+   Scapegoat                                      4283   80%   1.4    +6  still in hand at the end  17%
+   Sakuretsu Armor                                2892   88%   0.2    +5  still in hand at the end   3%
+   Mystical Space Typhoon                         2879   86%   0.3    +5  still in hand at the end   4%
+   Torrential Tribute                             1496   95%   0.2    +5  still in hand at the end   5%
+   D.D. Warrior Lady                              1540   80%   2.0    +5  still in hand at the end  13%
+   Man-Eater Bug                                  1480   68%   1.3    +5  still in hand at the end  10%
+   Call of the Haunted                            1497   88%   0.2    +5  still in hand at the end   3%
+   Dust Tornado                                   1501   84%   0.4    +4  still in hand at the end   6%
+   Book of Moon                                   1447   70%   1.6    +4  still in hand at the end  14%
+   Spirit Reaper                                  2965   60%   2.0    +4  still in hand at the end  14%
+   Solemn Judgment                                1471   68%   1.3    +2  still in hand at the end  15%
+monarch (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Caius the Shadow Monarch                       1306   83%   3.0    +8  still in hand at the end  16%
+   Raiza the Storm Monarch                        2781   91%   2.4    +8  still in hand at the end   8%
+   Pot of Greed                                   1282  100%   0.2    +6  still in hand at the end   0%
+   Graceful Charity                               1310  100%   0.2    +6  still in hand at the end   0%
+   Mobius the Frost Monarch                       2718   89%   1.9    +6  still in hand at the end   9%
+   Thestalos the Firestorm Monarch                1398   87%   2.2    +5  still in hand at the end  12%
+   Dark Hole                                      1346   62%   3.2    +3  still in hand at the end  30%
+   Heavy Storm                                    1410   78%   1.9    +3  still in hand at the end  21%
+   Cyber Dragon                                   1337   81%   2.0    +3  still in hand at the end  18%
+   Ring of Destruction                            1371   98%   0.2    +2  still in hand at the end   2%
+   Monster Reborn                                 1332   96%   1.0    +2  still in hand at the end   4%
+   Mirror Force                                   1337   97%   0.2    +1  still in hand at the end   3%
+   Torrential Tribute                             1332   97%   0.2    +0  still in hand at the end   3%
+   Call of the Haunted                            1363   93%   0.2    +0  still in hand at the end   3%
+   Gravekeeper's Spy                              3484   89%   1.1    +0  still in hand at the end   5%
+   Mystical Space Typhoon                         1398   95%   0.2    -0  still in hand at the end   2%
+   Soul Exchange                                  2733   62%   3.5    -1  still in hand at the end  29%
+   Mystic Tomato                                  4194   78%   3.3    -1  still in hand at the end  18%
+   Gravekeeper's Guard                            2637   74%   2.4    -1  still in hand at the end  15%
+   Treeborn Frog                                  2712   87%   1.6    -1  still in hand at the end  10%
+   Compulsory Evacuation Device                   1344   78%   1.2    -1  still in hand at the end  16%
+   Dekoichi the Battlechanted Locomotive          3056   90%   1.0    -1  still in hand at the end   8%
+   Spirit Reaper                                  1336   65%   2.9    -1  still in hand at the end  20%
+   Brain Control                                  2727   82%   1.4    -2  still in hand at the end  12%
+   Sangan                                         1288   75%   2.8    -2  still in hand at the end  15%
+   Book of Moon                                   1313   80%   1.3    -3  still in hand at the end  14%
+   Enemy Controller                               2814   92%   0.2    -4  still in hand at the end   4%
+   Kuriboh                                        1387   62%   3.1    -5  still in hand at the end  20%
+burn (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Gravity Bind                                   1038   99%   0.3    +8  still in hand at the end   2%
+   Marshmallon                                    1063   98%   0.5    +7  still in hand at the end   3%
+   Pot of Greed                                   1036  100%   0.2    +7  still in hand at the end   0%
+   Dimension Wall                                 2097   94%   0.6    +7  still in hand at the end   5%
+   Magic Cylinder                                 1034   98%   0.2    +6  still in hand at the end   2%
+   Ring of Destruction                            1006   98%   0.2    +6  still in hand at the end   2%
+   Nightmare Wheel                                1096   99%   0.3    +6  still in hand at the end   1%
+   Messenger of Peace                             1008   99%   0.2    +6  still in hand at the end   1%
+   Swords of Revealing Light                      1012   98%   0.3    +6  still in hand at the end   2%
+   Stealth Bird                                   3139   98%   0.6    +4  still in hand at the end   3%
+   Mirror Force                                   1014   98%   0.2    +4  still in hand at the end   2%
+   Des Koala                                      3144   95%   1.2    +4  still in hand at the end   4%
+   Secret Barrel                                  1088   99%   0.2    +3  still in hand at the end   1%
+   Lava Golem                                     2174   89%   2.9    +3  still in hand at the end  10%
+   Wave-Motion Cannon                             1054   99%   0.2    +3  still in hand at the end   1%
+   Ceasefire                                      1072   96%   0.5    +2  still in hand at the end   4%
+   Ojama Trio                                     1021   99%   0.2    +2  still in hand at the end   1%
+   Spirit Reaper                                  1017   84%   2.7    +2  still in hand at the end  14%
+   Just Desserts                                  1065   99%   0.2    +2  still in hand at the end   2%
+   Waboku                                         1027   97%   0.5    +2  still in hand at the end   3%
+   Poison of the Old Man                          2145   99%   0.3    +1  still in hand at the end   1%
+   Giant Germ                                     2905   90%   2.1    +1  still in hand at the end   9%
+   Compulsory Evacuation Device                   1093   84%   1.5    -0  still in hand at the end  13%
+   Solar Flare Dragon                             3217   83%   2.2    -1  still in hand at the end  16%
+   Torrential Tribute                              986   99%   0.3    -1  still in hand at the end   1%
+   Chain Strike                                   2115   98%   0.3    -1  still in hand at the end   2%
+   Cannon Soldier                                 1011   78%   2.7    -2  still in hand at the end  19%
+   Mystical Space Typhoon                         1071   98%   0.3    -3  still in hand at the end   2%
+dragon (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Graceful Charity                               1325  100%   0.2   +10  still in hand at the end   0%
+   Pot of Greed                                   1327  100%   0.2    +9  still in hand at the end   0%
+   Heavy Storm                                    1363   82%   1.6    +6  still in hand at the end  16%
+   Monster Reborn                                 1321   97%   1.0    +4  still in hand at the end   3%
+   Trade-In                                       2623   67%   2.4    +4  still in hand at the end  23%
+   The White Stone of Legend                      4021   54%   2.0    +4  still in hand at the end   8%
+   Mirror Force                                   1374   97%   0.2    +3  still in hand at the end   3%
+   Ancient Rules                                  2759   62%   2.7    +3  still in hand at the end  34%
+   Cards of Consonance                            2635   59%   2.8    +3  still in hand at the end  34%
+   Luster Dragon                                  2761   95%   1.1    +3  still in hand at the end   5%
+   Spear Dragon                                   2782   90%   1.7    +3  still in hand at the end   9%
+   Blue-Eyes White Dragon                         6296   46%   3.0    +3  still in hand at the end  29%
+   Blizzard Dragon                                4069   97%   0.4    +3  still in hand at the end   2%
+   Torrential Tribute                             1341   97%   0.2    +3  still in hand at the end   3%
+   Ring of Destruction                            1425   96%   0.2    +2  still in hand at the end   4%
+   Dragon's Mirror                                1430   76%   3.4    +2  still in hand at the end  22%
+   Bottomless Trap Hole                           1352   95%   0.2    +1  still in hand at the end   3%
+   Call of the Haunted                            1330   94%   0.2    +1  still in hand at the end   3%
+   Stamping Destruction                           4168   75%   2.0    +1  still in hand at the end  19%
+   Masked Dragon                                  3720   92%   1.3    +1  still in hand at the end   6%
+   Decoy Dragon                                   2624   54%   2.6    +0  still in hand at the end  14%
+   Snatch Steal                                   1301   83%   2.0    -0  still in hand at the end  16%
+   Premature Burial                               1383   82%   1.4    -1  still in hand at the end  17%
+   Burst Stream of Destruction                    1412   32%   6.2    -1  still in hand at the end  59%
+# done 10:10

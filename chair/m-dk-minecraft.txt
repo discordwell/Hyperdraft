@@ -1,0 +1,31 @@
+minecraft: hard against itself. 16 matches in 61 s on 2 cores
+
+  each deck over all it met
+    compleated                       83 in 100, give or take 28  (6)
+    miner                            71 in 100, give or take 28  (7)
+    builder                          50 in 100, give or take 31  (6)
+    horrors                          33 in 100, give or take 30  (6)
+    raider                           14 in 100, give or take 26  (7)
+
+  wins in 100 of the deck on the left against the deck above (matches)
+                              compleate      miner    builder    horrors     raider
+  compleated                          .    100 (2)    100 (1)     50 (2)    100 (1)
+  miner                           0 (2)          .    100 (2)    100 (1)    100 (2)
+  builder                         0 (1)      0 (2)          .    100 (1)    100 (2)
+  horrors                        50 (2)      0 (1)      0 (1)          .     50 (2)
+  raider                          0 (1)      0 (2)      0 (2)     50 (2)          .
+
+  surely worse than 60 to 40: miner over raider 100 in 100, give or take 38; miner over builder 100 in 100, give or take 38; compleated over miner 100 in 100, give or take 38; builder over raider 100 in 100, give or take 38
+
+  who begins wins 56 in 100, give or take 22
+  turns: 17 / 36 / 37 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: no health left and no Bed to wake in 15, 8 oil: compleated 1
+
+  cards never played
+    compleated (6 matches): Mycosynth Garden
+    horrors (6 matches): Herobrine, Sculk Catalyst, Shadow Crawler
+    raider (7 matches): Blood Moon
+    builder (6 matches): Iron Door
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 85 / 315    a whole turn 56 / 172 / 557

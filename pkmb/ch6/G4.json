@@ -1,0 +1,5 @@
+{"no Drif": {"Drifloon": -1, "Munkidori": 1}, "no Scream": {"Scream Tail": -1, "Munkidori": 1}, "neither: 3 Munk, Switch": {"Drifloon": -1, "Scream Tail": -1, "Munkidori": 1, "Switch": 1},
+ "neither: Switch, Research": {"Drifloon": -1, "Scream Tail": -1, "Professor's Research": 1, "Switch": 1},
+ "neither: 2 Switch": {"Drifloon": -1, "Scream Tail": -1, "Switch": 2},
+ "neither: Fez, Switch": {"Drifloon": -1, "Scream Tail": -1, "Fezandipiti ex": 1, "Switch": 1},
+ "2 Drif": {"Scream Tail": -1, "Drifloon": 1}, "Clef for Scream": {"Scream Tail": -1, "Lillie's Clefairy ex": 1}, "Flutter for Scream": {"Scream Tail": -1, "Flutter Mane": 1}}

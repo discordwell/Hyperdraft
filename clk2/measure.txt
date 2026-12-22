@@ -1,0 +1,120 @@
+
+== desk
+1 lanes           200 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 225 least 70
+     m3 n77 sums 0.00 figs 0.20 Salvager-7(0) under Foundryman(1) (3 v 5, attacking)
+     m3 n78 sums 0.00 figs 0.20 Salvager-7(0) under Foundryman(1) (3 v 5, blocks)
+2 lanes            77 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 212 least 70
+     m3 n84 sums 0.00 figs 0.20 Salvager-7(0) under Foundryman(1) (3 v 5, blocks)
+     m3 n82 sums 0.00 figs 0.09 Salvager-7(0) under Foundryman(1) (3 v 5, attacking)
+3 lanes            27 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 172 least 50
+     m22 n40 sums 0.00 figs 0.06 Tinkerling(0) under Joyful Walker(0) (6 v 14, attacking)
+     m9 n58 sums 0.00 figs 0.01 Bulwark Frame(1) under Endurance Frame(2) (5 v 12, blocks)
+4 lanes            12 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 172 least 50
+     m9 n76 sums 0.00 figs 0.00 Containment Scribe(0) under Endurance Frame(2) (5 v 11, attacking)
+     m2 n30 sums 0.00 figs 0.00  (1 v 5, attacking)
+5 lanes            14 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 195 least 55
+     m22 n42 sums 0.00 figs 0.07 Tinkerling(0) under Joyful Walker(0) (6 v 14, attacking)
+     m9 n77 sums 0.00 figs 0.00 Containment Scribe(0) under Endurance Frame(2) (5 v 11, attacking)
+6+ lanes           69 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 149 least 30
+     m13 n92 sums 0.00 figs 0.12 Containment Scribe(0) under Endurance Frame(3) (9 v 5, attacking)
+     m13 n95 sums 0.00 figs 0.12 Containment Scribe(0) under Endurance Frame(2) (9 v 5, blocks)
+none, 0 robots      1 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 0 least 0
+     m0 n9 sums 0.00 figs 0.00  (0 v 0, building)
+none, 1 robots     36 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 330 least 330
+     m0 n10 sums 0.00 figs 0.00  (0 v 1, building)
+     m0 n12 sums 0.00 figs 0.00  (1 v 1, building)
+none, 2 robots    116 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 322 least 262
+     m0 n14 sums 0.00 figs 0.00  (1 v 2, building)
+     m0 n16 sums 0.00 figs 0.00  (1 v 2, building)
+none, 3 robots     83 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 262 least 205
+     m7 n54 sums 0.00 figs 0.06 Embankment(2) under Counterweight Walker(1) (3 v 1, building)
+     m7 n55 sums 0.00 figs 0.06 Embankment(2) under Counterweight Walker(2) (3 v 1, building)
+none, 4 robots     56 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 245 least 205
+     m12 n44 sums 0.00 figs 0.06 Embankment(1) under Counterweight Walker(1) (3 v 4, building)
+     m12 n45 sums 0.00 figs 0.06 Embankment(1) under Counterweight Walker(2) (3 v 4, building)
+none, 5 robots     82 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 246 least 205
+     m3 n76 sums 0.00 figs 0.10 Salvager-7(0) under Foundryman(1) (3 v 5, building)
+     m3 n79 sums 0.00 figs 0.10 Salvager-7(0) under Foundryman(1) (3 v 5, attacked)
+none, 6+ robots   198 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 178 least 87
+     m12 n51 sums 0.00 figs 0.06 Embankment(1) under Counterweight Walker(2) (3 v 6, building)
+     m13 n70 sums 0.00 figs 0.02 Containment Scribe(0) under Endurance Frame(3) (6 v 5, building)
+
+== laptop
+1 lanes           200 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 207 least 62
+     m3 n77 sums 0.00 figs 0.11 Salvager-7(0) under Foundryman(1) (3 v 5, attacking)
+     m3 n78 sums 0.00 figs 0.11 Salvager-7(0) under Foundryman(1) (3 v 5, blocks)
+2 lanes            77 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 212 least 62
+     m3 n84 sums 0.00 figs 0.11 Salvager-7(0) under Foundryman(1) (3 v 5, blocks)
+     m13 n87 sums 0.00 figs 0.07 Containment Scribe(0) under Loop Engine(0) (9 v 5, attacking)
+3 lanes            27 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 172 least 42
+     m22 n40 sums 0.00 figs 0.09 Tinkerling(0) under Joyful Walker(0) (6 v 14, attacking)
+     m9 n56 sums 0.00 figs 0.00 Subroutine Core(0) under Endurance Frame(2) (5 v 12, attacking)
+4 lanes            12 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 161 least 42
+     m9 n76 sums 0.00 figs 0.00 Containment Scribe(0) under Endurance Frame(2) (5 v 11, attacking)
+     m2 n30 sums 0.00 figs 0.00  (1 v 5, attacking)
+5 lanes            14 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 174 least 47
+     m22 n42 sums 0.00 figs 0.08 Tinkerling(0) under Joyful Walker(0) (6 v 14, attacking)
+     m11 n28 sums 0.00 figs 0.00 Tinkerling(0) under Joyful Walker(1) (1 v 5, attacking)
+6+ lanes           69 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 141 least 26
+     m13 n92 sums 0.00 figs 0.12 Containment Scribe(0) under Endurance Frame(3) (9 v 5, attacking)
+     m22 n44 sums 0.00 figs 0.10 Tinkerling(0) under Joyful Walker(0) (6 v 14, attacking)
+none, 0 robots      1 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 0 least 0
+     m0 n9 sums 0.00 figs 0.00  (0 v 0, building)
+none, 1 robots     36 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 330 least 330
+     m0 n10 sums 0.00 figs 0.00  (0 v 1, building)
+     m0 n12 sums 0.00 figs 0.00  (1 v 1, building)
+none, 2 robots    116 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 322 least 262
+     m7 n26 sums 0.00 figs 0.10 Embankment(0) under Mortar Lieutenant(1) (2 v 1, building)
+     m7 n36 sums 0.00 figs 0.10 Embankment(0) under Mortar Lieutenant(1) (2 v 1, building)
+none, 3 robots     83 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 262 least 205
+     m7 n54 sums 0.00 figs 0.15 Embankment(2) under Counterweight Walker(1) (3 v 1, building)
+     m7 n55 sums 0.00 figs 0.15 Embankment(2) under Counterweight Walker(2) (3 v 1, building)
+none, 4 robots     56 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 246 least 205
+     m7 n56 sums 0.00 figs 0.17 Mortar Lieutenant(1) under Counterweight Walker(2) (4 v 1, building)
+     m15 n47 sums 0.00 figs 0.15 Embankment(1) under Counterweight Walker(1) (4 v 3, building)
+none, 5 robots     82 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 245 least 205
+     m12 n57 sums 0.00 figs 0.15 Embankment(1) under Counterweight Walker(2) (4 v 5, attacked)
+     m12 n58 sums 0.00 figs 0.15 Embankment(1) under Counterweight Walker(3) (4 v 5, attacked)
+none, 6+ robots   198 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 156 least 76
+     m12 n51 sums 0.00 figs 0.15 Embankment(1) under Counterweight Walker(2) (3 v 6, building)
+     m13 n83 sums 0.00 figs 0.13 Containment Scribe(0) under Loop Engine(0) (9 v 5, building)
+
+== phone
+1 lanes           200 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 97 least 33
+     m3 n77 sums 0.00 figs 0.12 Apex Hulk(0) under Foundryman(1) (3 v 5, attacking)
+     m3 n78 sums 0.00 figs 0.12 Apex Hulk(0) under Foundryman(1) (3 v 5, blocks)
+2 lanes            77 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 92 least 32
+     m13 n87 sums 0.00 figs 0.12 Loop Engine(0) under Recursive Sentinel(0) (9 v 5, attacking)
+     m13 n62 sums 0.00 figs 0.10 Containment Scribe(0) under Endurance Frame(3) (5 v 5, blocks)
+3 lanes            27 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 72 least 28
+     m13 n88 sums 0.00 figs 0.11 Bulwark Frame(3) under Endurance Frame(3) (9 v 5, attacking)
+     m10 n46 sums 0.00 figs 0.04 Tinkerling(0) under Magenta Buzzer(1) (10 v 11, attacking)
+4 lanes            12 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 70 least 31
+     m13 n89 sums 0.00 figs 0.15 Containment Scribe(0) under Loop Engine(0) (9 v 5, attacking)
+     m9 n76 sums 0.00 figs 0.14 Containment Scribe(0) under Endurance Frame(2) (5 v 11, attacking)
+5 lanes            14 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 60 least 24
+     m13 n90 sums 0.00 figs 0.13 Bulwark Frame(3) under Endurance Frame(3) (9 v 5, attacking)
+     m22 n42 sums 0.00 figs 0.09 Tinkerling(0) under Joyful Walker(0) (6 v 14, attacking)
+6+ lanes           69 boards  numbers on numbers 0%  a figure >30% hidden 4%  >50% 0%  height median 74 least 18
+     m13 n96 sums 0.00 figs 0.33 Loop Engine(0) under Bulwark Frame(3) (9 v 5, blocks)
+     m13 n97 sums 0.00 figs 0.33 Loop Engine(0) under Bulwark Frame(3) (9 v 5, blocks)
+none, 0 robots      1 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 0 least 0
+     m0 n9 sums 0.00 figs 0.00  (0 v 0, building)
+none, 1 robots     36 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 132 least 132
+     m0 n10 sums 0.00 figs 0.00  (0 v 1, building)
+     m0 n12 sums 0.00 figs 0.00  (1 v 1, building)
+none, 2 robots    116 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 132 least 132
+     m0 n14 sums 0.00 figs 0.00  (1 v 2, building)
+     m0 n16 sums 0.00 figs 0.00  (1 v 2, building)
+none, 3 robots     83 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 132 least 132
+     m0 n46 sums 0.00 figs 0.00  (2 v 3, building)
+     m0 n47 sums 0.00 figs 0.00  (2 v 3, building)
+none, 4 robots     56 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 115 least 115
+     m15 n47 sums 0.00 figs 0.10 Mortar Lieutenant(0) under Counterweight Walker(1) (4 v 3, building)
+     m15 n49 sums 0.00 figs 0.10 Mortar Lieutenant(0) under Counterweight Walker(1) (4 v 3, building)
+none, 5 robots     82 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 103 least 78
+     m3 n63 sums 0.00 figs 0.12 Ironclad Foreman(0) under Foundryman(1) (3 v 5, attacked)
+     m3 n64 sums 0.00 figs 0.12 Ironclad Foreman(0) under Foundryman(1) (3 v 5, question)
+none, 6+ robots   198 boards  numbers on numbers 0%  a figure >30% hidden 0%  >50% 0%  height median 75 least 29
+     m7 n68 sums 0.00 figs 0.21 Containment Sergeant(0) under Counterweight Walker(2) (6 v 1, building)
+     m7 n69 sums 0.00 figs 0.21 Containment Sergeant(0) under Counterweight Walker(2) (6 v 1, building)

@@ -1,0 +1,143 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Swamp, Doomsday Excruciator, Undercity Sewers, Watery Grave, Swamp, Stock Up, Doomsday Excruciator
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => Floodfarm Verge, Sunbillow Verge  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Swamp, Doomsday Excruciator, Undercity Sewers, Watery Grave, Swamp, Stock Up, Doomsday Excruciator
+   B: 20 life, 0 lands (0 up), [] [] hand: Mistrise Village, Lightning Helix, Consult the Star Charts, Thundering Falls, Hallowed Fountain
+  A MAIN      main     => Play Undercity Sewers  (0.03s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Swamp, Doomsday Excruciator, Watery Grave, Swamp, Stock Up, Doomsday Excruciator
+   B: 20 life, 0 lands (0 up), [] [] hand: Mistrise Village, Lightning Helix, Consult the Star Charts, Thundering Falls, Hallowed Fountain, Get Lost
+  B MAIN      main     => Play Hallowed Fountain  (0.03s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Swamp, Doomsday Excruciator, Watery Grave, Swamp, Stock Up, Doomsday Excruciator, Shoot the Sheriff
+   B: 20 life, 1 lands (0 up), [] [] hand: Mistrise Village, Lightning Helix, Consult the Star Charts, Thundering Falls, Get Lost
+  A MAIN      main     => Play Swamp  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Doomsday Excruciator, Watery Grave, Swamp, Stock Up, Doomsday Excruciator, Shoot the Sheriff
+   B: 20 life, 1 lands (1 up), [] [] hand: Mistrise Village, Lightning Helix, Consult the Star Charts, Thundering Falls, Get Lost, Consult the Star Charts
+  B MAIN      main     => Play Thundering Falls  (0.01s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Doomsday Excruciator, Watery Grave, Swamp, Stock Up, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph
+   B: 20 life, 2 lands (1 up), [] [] hand: Mistrise Village, Lightning Helix, Consult the Star Charts, Get Lost, Consult the Star Charts
+  A MAIN      main     => Play Swamp  (0.04s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Bitter Triumph, Stock Up  (0.03s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Doomsday Excruciator, Watery Grave, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Stock Up
+   B: 20 life, 2 lands (2 up), [] [] hand: Mistrise Village, Lightning Helix, Consult the Star Charts, Get Lost, Consult the Star Charts
+  B MAIN      main     => Play Mistrise Village  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.04s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Doomsday Excruciator, Watery Grave, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Stock Up
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Helix, Consult the Star Charts, Get Lost, Consult the Star Charts, Consult the Star Charts
+  A MAIN      main     => Play Watery Grave  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.04s)
+  A MAIN      main     => Pass  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  B END_STEP  respond  => Cast Consult the Star Charts  (0.03s)
+  B END_STEP  target   target: Consult the Star Charts: put 1 into your hand (the => Get Lost  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (3 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Stock Up, Bitter Triumph
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Helix, Get Lost, Consult the Star Charts, Consult the Star Charts, Get Lost
+  B MAIN      main     => Play Mistrise Village  (0.10s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.06s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Stock Up, Bitter Triumph
+   B: 20 life, 4 lands (4 up), [] [] hand: Lightning Helix, Get Lost, Consult the Star Charts, Consult the Star Charts, Get Lost
+  A MAIN      main     => Cast Stock Up  (0.03s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Insatiable Avarice, Harvester of Misery  (0.13s)
+  A MAIN      main     => Play Watery Grave  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+  B END_STEP  respond  => Cast Consult the Star Charts (kicker {1}{U})  (0.04s)
+  B END_STEP  target   target: Consult the Star Charts: put 2 into your hand (the => Day of Judgment, Jeskai Revelation  (0.02s)
+  A CLEANUP   choice   discard: discard a card => Insatiable Avarice  (0.02s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (1 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Harvester of Misery
+   B: 20 life, 4 lands (4 up), [] [] hand: Lightning Helix, Get Lost, Consult the Star Charts, Get Lost, Day of Judgment, Jeskai Revelation
+  B MAIN      main     => Play Steam Vents  (0.08s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.25s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.08s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Harvester of Misery
+   B: 20 life, 5 lands (4 up), [] [] hand: Lightning Helix, Get Lost, Consult the Star Charts, Get Lost, Day of Judgment, Jeskai Revelation
+  A MAIN      main     => Play Swamp  (0.04s)
+  A MAIN      main     => Cast Doomsday Excruciator  (0.00s)
+  B END_STEP  respond  => Cast Get Lost → Doomsday Excruciator  (0.07s)
+  B END_STEP  respond  => Cast Consult the Star Charts  (0.03s)
+  B END_STEP  target   target: Consult the Star Charts: put 1 into your hand (the => Spell Snare  (0.02s)
+--- turn 12 (B)
+   A: 20 life, 6 lands (0 up), [] ['Map', 'Map'] hand: Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Harvester of Misery
+   B: 20 life, 5 lands (5 up), [] [] hand: Lightning Helix, Get Lost, Day of Judgment, Jeskai Revelation, Spell Snare
+  B MAIN      main     => Pass  (0.10s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 13 (A)
+   A: 20 life, 6 lands (6 up), [] ['Map', 'Map'] hand: Doomsday Excruciator, Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Harvester of Misery
+   B: 20 life, 5 lands (5 up), [] [] hand: Lightning Helix, Get Lost, Day of Judgment, Jeskai Revelation, Spell Snare, Get Lost
+  A MAIN      main     => Cast Doomsday Excruciator  (0.05s)
+  B END_STEP  respond  => Cast Get Lost → Doomsday Excruciator  (0.02s)
+--- turn 14 (B)
+   A: 20 life, 6 lands (0 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Harvester of Misery, Stock Up
+   B: 20 life, 5 lands (5 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare, Get Lost
+  B MAIN      main     => Play Floodfarm Verge  (0.08s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.08s)
+--- turn 15 (A)
+   A: 20 life, 6 lands (6 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Harvester of Misery, Stock Up
+   B: 20 life, 6 lands (6 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare, Get Lost
+  A MAIN      main     => Play Multiversal Passage  (0.11s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.47s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.13s)
+  A MAIN      main     => Cast Harvester of Misery  (0.00s)
+  A MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Harvester of Misery  (0.00s)
+  A MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Harvester of Misery  (0.00s)
+  A MAIN      choice   explore: Harvester of Misery explores: Requiting Hex is on  => Leave Requiting Hex on top  (0.01s)
+  B END_STEP  respond  => Cast Get Lost → Harvester of Misery  (0.03s)
+--- turn 16 (B)
+   A: 18 life, 7 lands (0 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Stock Up, Restless Reef
+   B: 20 life, 6 lands (6 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare
+  B MAIN      main     => Play Riverpyre Verge  (0.12s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.09s)
+--- turn 17 (A)
+   A: 18 life, 7 lands (7 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Stock Up, Restless Reef
+   B: 20 life, 7 lands (7 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare
+  A MAIN      main     => Pass  (0.32s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 18 (B)
+   A: 18 life, 7 lands (7 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Stock Up, Restless Reef, Requiting Hex
+   B: 20 life, 7 lands (7 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare
+  B MAIN      main     => Play Floodfarm Verge  (0.16s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.13s)
+--- turn 19 (A)
+   A: 18 life, 7 lands (7 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Stock Up, Restless Reef, Requiting Hex
+   B: 20 life, 8 lands (8 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare
+  A MAIN      main     => Play Restless Reef  (0.52s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.22s)
+--- turn 20 (B)
+   A: 18 life, 8 lands (7 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Stock Up, Requiting Hex, Watery Grave
+   B: 20 life, 8 lands (8 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare
+  B MAIN      main     => Pass  (0.15s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 21 (A)
+   A: 18 life, 8 lands (8 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Shoot the Sheriff, Bitter Triumph, Bitter Triumph, Bitter Triumph, Stock Up, Requiting Hex, Watery Grave
+   B: 20 life, 8 lands (8 up), [] [] hand: Lightning Helix, Day of Judgment, Jeskai Revelation, Spell Snare, Sunbillow Verge
+  A MAIN      main     => Play Watery Grave  (0.54s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.60s)
+  A MAIN      main     => Cast Insatiable Avarice [modes 2] → P2  (0.00s)
+END 107504 sc64_2026_02_02_ jeskai_control_n hard hard winner A empty library turn 21 decisions 190
+A turn cpu median 0.05 max 0.75; one decision median 0.009 max 0.60
+B turn cpu median 0.15 max 0.29; one decision median 0.002 max 0.25

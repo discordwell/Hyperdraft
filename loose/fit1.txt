@@ -1,0 +1,17 @@
+2500 matches in 972 s
+  pass 1: loss 0.4589 over 64496 positions
+  pass 2: loss 0.4561 over 64496 positions
+  pass 3: loss 0.4546 over 64496 positions
+  pass 4: loss 0.4535 over 64496 positions
+  pass 5: loss 0.4535 over 64496 positions
+  pass 6: loss 0.4531 over 64496 positions
+  pass 7: loss 0.4530 over 64496 positions
+  pass 8: loss 0.4527 over 64496 positions
+wins in 100, left against above
+             Charizard Chien-Pao Dragapult  Festival Gardevoir  Miraidon
+Charizard         .        72        56        42        74        41   
+Chien-Pao        28         .        11        20        43         4   
+Dragapult        44        89         .        61        66        29   
+Festival         58        80        39         .        69        22   
+Gardevoir        26        57        34        31         .        12   
+Miraidon         59        96        71        78        88         .   

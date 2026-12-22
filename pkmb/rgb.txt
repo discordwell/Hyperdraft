@@ -1,0 +1,5 @@
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pkmb/in/vrg2.bin'
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pkmb/in/vrg2.bin'
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pkmb/in/vrg2.bin'
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pkmb/in/vrg2.bin'
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pkmb/in/rgb.bin.0'

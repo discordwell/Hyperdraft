@@ -1,0 +1,7 @@
+now                          36.1   burn 27 (1656) dragon 41 (1658) goat 48 (1654) monarch 27 (1658)
+2 hole for sak               36.3   burn 28 (1608) dragon 39 (1606) goat 49 (1606) monarch 29 (1606)
+1 hole                       37.3   burn 29 (1926) dragon 41 (1928) goat 49 (1926) monarch 30 (1928)
+torrential                   35.2   burn 27 (1716) dragon 41 (1714) goat 46 (1716) monarch 27 (1714)
+hole for lv2, shield         40.5   burn 27 (1856) dragon 47 (1858) goat 53 (1860) monarch 35 (1858)
+solemn                       34.0   burn 26 (1740) dragon 40 (1738) goat 44 (1736) monarch 26 (1738)
+guard2                       35.4   burn 27 (1596) dragon 40 (1598) goat 48 (1596) monarch 26 (1600)

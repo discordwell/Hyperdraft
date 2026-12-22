@@ -1,0 +1,100 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Mountain, Steam Vents, Monument to Endurance, Riverpyre Verge, Riverpyre Verge, Spirebluff Canal, Monument to Endurance
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Quantum Riddler  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Gran-Gran, Island, Steam Vents, Firebending Lesson, Quantum Riddler, Steam Vents
+   B: 20 life, 0 lands (0 up), [] [] hand: Overgrown Tomb, Demon Wall, Llanowar Elves, Badgermole Cub, The End, Qarsi Revenant, Overgrown Tomb
+  A MAIN      main     => Play Steam Vents  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 18 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Island, Firebending Lesson, Quantum Riddler, Steam Vents
+   B: 20 life, 0 lands (0 up), [] [] hand: Overgrown Tomb, Demon Wall, Llanowar Elves, Badgermole Cub, The End, Qarsi Revenant, Overgrown Tomb, Sentinel of the Nameless City
+  B MAIN      main     => Play Overgrown Tomb  (0.02s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 18 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Island, Firebending Lesson, Quantum Riddler, Steam Vents
+   B: 18 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Demon Wall, Badgermole Cub, The End, Qarsi Revenant, Overgrown Tomb, Sentinel of the Nameless City
+  A MAIN      main     => Play Island  (0.06s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Firebending Lesson  (0.03s)
+  B DECLARE_B block    => No blocks  (0.00s)
+--- turn 4 (B)
+   A: 18 life, 2 lands (0 up), [Gran-Gran 1/2t] [] hand: Steam Vents, Quantum Riddler, Island, Accumulate Wisdom
+   B: 17 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Demon Wall, Badgermole Cub, The End, Qarsi Revenant, Overgrown Tomb, Sentinel of the Nameless City, Blooming Marsh
+  B MAIN      main     => Play Blooming Marsh  (0.10s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+--- turn 5 (A)
+   A: 18 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Steam Vents, Quantum Riddler, Island, Accumulate Wisdom
+   B: 17 life, 2 lands (0 up), [Llanowar Elves 1/1t; Qarsi Revenant 3/3] [] hand: Demon Wall, Badgermole Cub, The End, Overgrown Tomb, Sentinel of the Nameless City
+  A MAIN      main     => Play Island  (0.09s)
+  A MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Accumulate Wisdom  (0.02s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2  (0.00s)
+  B DECLARE_B block    => No blocks  (0.00s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (0 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3t] [] hand: Steam Vents, Quantum Riddler, Riverpyre Verge
+   B: 14 life, 2 lands (2 up), [Llanowar Elves 1/1; Qarsi Revenant 3/3] [] hand: Demon Wall, Badgermole Cub, The End, Overgrown Tomb, Sentinel of the Nameless City, Shoot the Sheriff
+  B MAIN      main     => Play Overgrown Tomb  (0.10s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.30s)
+  B MAIN      main     => Cast Badgermole Cub  (0.22s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Overgrown Tomb  (0.22s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Qarsi Revenant  (0.07s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+--- turn 7 (A)
+   A: 15 life, 3 lands (3 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] [] hand: Steam Vents, Quantum Riddler, Riverpyre Verge, Combustion Technique
+   B: 15 life, 2 lands (0 up), [Llanowar Elves 1/1t; Qarsi Revenant 3/3t; Overgrown Tomb 1/1t; Badgermole Cub 2/2; Sentinel of the Nameless City 3/4] [] hand: Demon Wall, The End, Shoot the Sheriff, Multiversal Passage
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.14s)
+  A MAIN      main     => Play Riverpyre Verge  (0.13s)
+  A MAIN      main     => Cast Combustion Technique → Qarsi Revenant  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 8 (B)
+   A: 15 life, 4 lands (0 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] [] hand: Steam Vents, Artist's Talent
+   B: 15 life, 2 lands (2 up), [Llanowar Elves 1/1; Overgrown Tomb 1/1; Badgermole Cub 2/2; Sentinel of the Nameless City 3/4] [] hand: Demon Wall, The End, Shoot the Sheriff, Multiversal Passage
+  B MAIN      main     => Play Multiversal Passage  (0.38s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.40s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.43s)
+  B MAIN      main     => Cast Shoot the Sheriff → Tersa Lightshatter  (0.32s)
+  B MAIN      main     => Cast Shoot the Sheriff → Gran-Gran  (0.15s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Badgermole Cub → P1, Sentinel of the Nameless City → P1  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.04s)
+--- turn 9 (A)
+   A: 10 life, 4 lands (4 up), [] [] hand: Steam Vents, Artist's Talent, Accumulate Wisdom
+   B: 15 life, 3 lands (0 up), [Llanowar Elves 1/1t; Overgrown Tomb 1/1t; Badgermole Cub 2/2t; Sentinel of the Nameless City 3/4] [] hand: Demon Wall, The End, Wastewood Verge
+  A MAIN      main     => Play Steam Vents  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.06s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.04s)
+--- turn 10 (B)
+   A: 8 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Artist's Talent, Accumulate Wisdom
+   B: 15 life, 3 lands (3 up), [Llanowar Elves 1/1; Overgrown Tomb 1/1; Badgermole Cub 2/2; Sentinel of the Nameless City 3/4] [] hand: Demon Wall, The End, Wastewood Verge
+  B MAIN      main     => Play Wastewood Verge  (0.32s)
+  B MAIN      main     => Cast The End → Quantum Riddler  (0.25s)
+  B MAIN      target   target: The End: exile any number of the cards named Quant => Quantum Riddler (library)  (0.09s)
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.04s)
+  B MAIN      target   target: Look at opponent's hand. Choose a nonland card to  => Artist's Talent  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Badgermole Cub → P1, Sentinel of the Nameless City → P1  (0.00s)
+  B MAIN      main     => Cast Demon Wall  (0.07s)
+--- turn 11 (A)
+   A: 3 life, 5 lands (5 up), [] [] hand: Accumulate Wisdom
+   B: 15 life, 4 lands (0 up), [Llanowar Elves 1/1t; Overgrown Tomb 1/1t; Badgermole Cub 2/2t; Sentinel of the Nameless City 3/4; Deep-Cavern Bat 1/1; Demon Wall 3/3] ['Map Token'] hand: 
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.04s)
+--- turn 12 (B)
+   A: 3 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Accumulate Wisdom, Combustion Technique
+   B: 15 life, 4 lands (4 up), [Llanowar Elves 1/1; Overgrown Tomb 1/1; Badgermole Cub 2/2; Sentinel of the Nameless City 3/4; Deep-Cavern Bat 1/1; Demon Wall 3/3] ['Map Token'] hand: 
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Demon Wall  (0.09s)
+  B MAIN      main     => Play Blooming Marsh  (0.06s)
+  B MAIN      main     => Activate Demon Wall: {5}{B}: Put two +1/+1 counters on this creature.  (0.00s)
+  B DECLARE_A attack   => Badgermole Cub → P1, Sentinel of the Nameless City → P1, Deep-Cavern Bat → P1, Demon Wall → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Sentinel of the Nameless City  (0.00s)
+END 421 sc32_2026_02_03_ golgari_midrange hard hard winner B life turn 12 decisions 79
+A turn cpu median 0.07 max 0.27; one decision median 0.002 max 0.14
+B turn cpu median 0.27 max 0.89; one decision median 0.003 max 0.43

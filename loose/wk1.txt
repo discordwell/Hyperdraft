@@ -1,0 +1,48 @@
+== 1
+CLAUDE.md
+coordinator
+Desktop
+Documents
+Downloads
+Hyperdraft
+lab
+Music
+node
+pictures
+Pictures
+Public
+results
+Templates
+tools
+venv
+Videos
+watchdog
+wt
+1.1G	~/lab
+44M	$LEAD
+3.4M	/tmp/pane
+5.0M	/tmp/hs-design1.pkl
+6.7M	/tmp/node-compile-cache
+11M	/tmp/looks
+16M	/tmp/library-delwt
+17M	/tmp/finb2
+19M	/tmp/doorlook
+22M	/tmp/engbase
+24M	/tmp/clk2
+25M	/tmp/library-after
+36M	/tmp/hs-data1.pkl
+39M	/tmp/clk
+53M	/tmp/pytest-of-user
+61M	/tmp/engmain
+65M	/tmp/library
+68M	/tmp/finb2d
+88M	/tmp/mypyc-venv
+139M	/tmp/db
+162M	/tmp/hd-pictures
+226M	/tmp/hslive-desk
+238M	/tmp/hs
+299M	/tmp/finlook
+308M	/tmp/frame
+308M	/tmp/pokeplay
+847M	/tmp/pkmb
+cats cats-balance chair check-frame clankers door draft-balance engine finance-balance frame glass hearthstone hearthstone-balance library mtg-balance play-pokemon-1 pokemon-balance r17-later record scp-balance server-look slide strong 

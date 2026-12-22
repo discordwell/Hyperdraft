@@ -1,0 +1,50 @@
+== spec=spec9.txt per=20 its=2600 th=2 cards=1 (720 games 94s)
+ seat0 0.52 lead wins 0.64 | cats c/s/b 0.28 0.37 0.35 | sick/game 0.67 feeds/lead 0.07 | low leads 0.28 unseen 0.23 | as greedy 0.43 | half leader 0.66 changes 1.5 | pts 17.9 margin 11.0 | choices 1.6
+ leads c/s/b: 30/37/33 30/32/38 30/34/37 26/37/37 23/39/38 27/34/38 31/35/34 27/33/40 27/38/35 25/30/44
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.62    0.64    0.53    0.41    0.56    0.55
+ Naptime     0.38       -    0.62    0.74    0.72    0.49    0.59
+ Snack       0.36    0.38       -    0.40    0.35    0.65    0.43
+ Shadow      0.47    0.26    0.60       -    0.49    0.76    0.52
+ Greg        0.59    0.28    0.65    0.51       -    0.64    0.53
+ Denial      0.44    0.51    0.35    0.24    0.36       -    0.38
+  MayhemIV      4  +3.2 | Snack +6 Shadow +48 Greg +0 Denial +3 | n 508 led 0.78 fired 0.55
+  Stranger      9  +3.1 | Denial +3 | n 167 led 0.34 fired 0.00
+  Inkblot       6  +2.9 | Couch +3 Shadow +2 Greg +3 | n 489 led 0.64 fired 0.69
+  Brigadier     9  +2.6 | Couch +3 Greg +2 | n 339 led 0.52 fired 0.00
+  ReggieII      3  +1.8 | Naptime +4 Greg -1 | n 342 led 0.62 fired 0.00
+  GaryJr        2  +1.6 | Greg +2 | n 160 led 0.66 fired 0.00
+  Earl          5  +1.4 | Snack -2 Denial +5 | n 312 led 0.54 fired 0.27
+  Cinnamon      4  +1.4 | Naptime +1 Snack +1 Greg +2 | n 515 led 0.43 fired 0.00
+  TwoDinners    8  +0.8 | Snack +1 Shadow -2 Denial +3 | n 516 led 0.53 fired 0.00
+  Tabitha       5  +0.8 | Naptime +3 Snack -1 | n 322 led 0.70 fired 0.00
+  Doctor        4  +0.8 | Naptime +3 Snack -1 | n 330 led 0.32 fired 0.77
+  Crumpet       4  +0.7 | Couch +1 Greg +0 | n 325 led 0.26 fired 0.86
+  Hairball      9  +0.7 | Snack +57 Shadow +3 Greg +1 Denial -2 | n 518 led 0.54 fired 0.00
+  Pomf          8  +0.6 | Couch +4 Snack -2 | n 338 led 0.48 fired 0.46
+  Bartholomew   8  +0.6 | Couch +1 Naptime +0 | n 356 led 0.71 fired 0.74
+  Snuggles      6  +0.5 | Snack +0 | n 174 led 0.26 fired 0.00
+  Unobserved    9  +0.3 | Shadow +0 | n 172 led 0.45 fired 0.00
+  Carnage      10  +0.1 | Snack +0 | n 181 led 0.31 fired 0.30
+  Toby          1  -0.0 | Couch +1 Naptime -1 | n 343 led 0.42 fired 0.00
+  Duchess       6  -0.1 | Couch -3 Naptime +3 | n 336 led 0.48 fired 0.48
+  Tufts         3  -0.2 | Naptime +0 Snack +57 Shadow -52 Greg -1 | n 328 led 0.31 fired 0.69
+  Pancake       5  -0.3 | Snack -3 Shadow +2 | n 326 led 0.41 fired 0.25
+  LoudKevin     7  -0.3 | Snack +32 Shadow +5 Denial -6 | n 318 led 0.45 fired 0.97
+  ShadowLoaf    1  -0.4 | Shadow -0 Denial -0 | n 338 led 0.27 fired 0.00
+  Ottoman       7  -0.4 | Couch -0 | n 184 led 0.35 fired 0.00
+  Biscuit       7  -0.5 | Couch +2 Naptime -2 Greg -2 | n 522 led 0.37 fired 0.94
+  Eduardo       5  -0.7 | Snack +0 Shadow -2 Greg +0 | n 491 led 0.51 fired 0.00
+  Pillow        6  -0.8 | Naptime -2 Greg +1 | n 351 led 0.42 fired 0.00
+  Landlord      8  -1.0 | Couch +1 Naptime -2 Snack -1 Denial -2 | n 662 led 0.70 fired 0.00
+  Whiskers      7  -1.3 | Couch -4 Snack +2 | n 337 led 0.36 fired 0.61
+  PrimaDonna    7  -1.4 | Couch -2 Naptime -3 Shadow +48 Denial +0 | n 520 led 0.68 fired 0.70
+  Mittens       6  -1.4 | Couch -1 | n 187 led 0.90 fired 0.00
+  Phantom       2  -1.4 | Shadow +1 Greg -6 Denial +1 | n 536 led 0.56 fired 0.58
+  Whispertoes   3  -1.7 | Shadow -3 Denial -1 | n 312 led 0.60 fired 0.00
+  Eclipse       8  -1.7 | Snack -2 Shadow -1 Denial -1 | n 518 led 0.33 fired 0.00
+  Jealous       7  -2.0 | Naptime -1 Denial -4 | n 330 led 0.55 fired 0.00
+  Knives        6  -2.1 | Shadow -3 Greg -1 | n 330 led 0.36 fired 0.62
+  Marshmallow   3  -2.6 | Naptime -3 | n 169 led 0.35 fired 0.00
+  Burglar       3  -3.7 | Couch -4 Shadow -3 Denial -4 | n 508 led 0.46 fired 0.29
+  Twin          6  -4.0 | Shadow -4 | n 157 led 0.46 fired 0.00

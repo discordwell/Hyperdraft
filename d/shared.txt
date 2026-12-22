@@ -1,0 +1,55 @@
+Mogg Fanatic: Sacrifice: 1 damage → your Mogg Fanatic {"from":{"x":863.9921875,"y":472.6796875,"l":751.1875,"w":225.609375,"h":168.359375,"t":388.5},"to":[null,{"x":863.9921875,"y":472.6796875,"l":751.1875,"w":225.609375,"h":168.359375,"t":388.5}],"last":null} null
+Go to combat without attacking yet {"from":null,"to":[],"last":{"x":273,"y":460}} dr-pane < dc-bay < mx-horizon < mx-near < mx
+No attack {"from":null,"to":[],"last":{"x":273,"y":460}} dr-pane < dc-bay < mx-horizon < mx-near < mx
+Go to combat without attacking yet {"from":null,"to":[],"last":{"x":273,"y":460}} dr-pane < dc-bay < mx-horizon < mx-near < mx
+Goblin Bombardment: Sacrifice a creature: 1 damage → them {"from":{"x":982.796875,"y":472.6875,"l":919.625,"w":126.34375,"h":150.40625,"t":397.484375},"to":[null,{"x":175,"y":96.3203125,"l":0,"w":350,"h":112.640625,"t":40}],"last":{"x":518.4,"y":504.88}} t-place mx-row < mx < t-board < t-play < t-table
+Attack: Changeling Outcast {"from":null,"to":[],"last":{"x":273,"y":460}} t-place mx-row < mx < t-board < t-play < t-table
+Goblin Bombardment: Sacrifice a creature: 1 damage → their Luminarch Aspirant {"from":{"x":1050.484375,"y":472.6875,"l":987.3125,"w":126.34375,"h":150.40625,"t":397.484375},"to":[null,{"x":626.3828125,"y":243.8203125,"l":513.578125,"w":225.609375,"h":168.359375,"t":159.640625}],"last":{"x":518.4,"y":504.88}} t-place mx-row < mx < t-board < t-play < t-table
+Goblin Bombardment: Sacrifice a creature: 1 damage → their Luminarch Aspirant {"from":{"x":1016.640625,"y":472.6875,"l":953.46875,"w":126.34375,"h":150.40625,"t":397.484375},"to":[null,{"x":626.3828125,"y":243.8203125,"l":513.578125,"w":225.609375,"h":168.359375,"t":159.640625}],"last":{"x":518.4,"y":504.88}} t-place mx-row < mx < t-board < t-play < t-table
+Block: Throat Slitter {"from":null,"to":[],"last":{"x":194.9921875,"y":253.0078125,"l":124.59375,"w":140.796875,"h":127.984375,"t":189.015625}} t-painting  < mx-unit-in < t-thing mx-unit < mx-end < mx-lane
+Goblin Bombardment: Sacrifice a creature: 1 damage → them {"from":{"x":982.796875,"y":472.6875,"l":919.625,"w":126.34375,"h":150.40625,"t":397.484375},"to":[null,{"x":175,"y":96.3203125,"l":0,"w":350,"h":112.640625,"t":40}],"last":{"x":518.4,"y":504.88}} t-place mx-row < mx < t-board < t-play < t-table
+{
+ "game": "draft",
+ "size": "desk",
+ "moves": 17,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 9,
+  "broke": false
+ },
+ "pressed": 6,
+ "previews": 9,
+ "preview_ms": {
+  "median": 127,
+  "worst": 239
+ },
+ "wrong": {
+  "a press alone played Mountain": 1,
+  "a press alone played Mogg Fanatic": 1,
+  "could not be made on the board: act (Mogg Fanatic: Sacrifice: 1 damage → your Mogg Fanatic), its place or target is not on the board": 1,
+  "could not be made on the board: act (Goblin Bombardment: Sacrifice a creature: 1 damage → them), its place or target is not on the board": 2,
+  "could not be made on the board: act (Goblin Bombardment: Sacrifice a creature: 1 damage → their Luminarch Aspirant), its place or target is not on the board": 2
+ }
+}
+Go to combat without attacking yet {"from":null,"to":[],"last":{"x":273,"y":460}} dr-pane < dc-bay < mx-horizon < mx-near < mx
+No attack {"from":null,"to":[],"last":{"x":273,"y":460}} dr-pane < dc-bay < mx-horizon < mx-near < mx
+No blocks {"from":null,"to":[],"last":{"x":269.3984375,"y":253.0078125,"l":199,"w":140.796875,"h":127.984375,"t":189.015625}} t-painting  < mx-unit-in < t-thing mx-unit < mx-end < mx-lane
+Go to combat without attacking yet {"from":null,"to":[],"last":{"x":68.34375,"y":199.1875,"l":7.515625,"w":121.65625,"h":110.59375,"t":143.890625}} t-painting  < mx-unit-in < t-thing mx-unit < mx-row < mx
+No attack {"from":null,"to":[],"last":{"x":68.34375,"y":199.1875,"l":7.515625,"w":121.65625,"h":110.59375,"t":143.890625}} t-painting  < mx-unit-in < t-thing mx-unit < mx-row < mx
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Failed to fetch
+    at eval (eval at evaluate (:377:30), <anonymous>:1:39)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at now (~/tools/play.mjs:20:24)
+    at mine (~/tools/play.mjs:21:76)
+    at ~/tools/play.mjs:58:13 {
+  log: []
+}
+
+Node.js v24.24.0
+done

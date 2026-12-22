@@ -1,0 +1,241 @@
+
+=== guards (hard corridor) to move, decision 0
+Round 1 of 30, your turn.
+You are the guards: 0 of 6 points, 5 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  your hand: The Midnight Budget [k25], The Recursive Hallway [k10], The Reality Anchors [k12], Rain Inside the Elevator [k4], Containment Door Zero [k26], The Recursive Hallway [k17]
+  leader: Warden Vela Cross [k60]
+They are the thieves: 0 of 9 points, 5 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 25 in the deck
+  leader: Felicity Graves [k61]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Put a door before the office   (214 ms, of 44)
+  -> Put a door before cell 1   (255 ms, of 35)
+  -> The Midnight Budget   (210 ms, of 26)
+  -> Lay a card in cell 1   (195 ms, of 21)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 5
+Round 1 of 30, your turn.
+You are the thieves: 0 of 9 points, 5 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  your hand: The Broken Auction [k42], Chief Sato [k39], Marshal Rane Cross [k57], The Press Conference [k50], Chief Sato [k41], The Defector in Blue [k59]
+  leader: Felicity Graves [k61]
+They are the guards: 0 of 6 points, 3 money, 0 of 4 actions left, 2 cards in hand (keeps 6), 24 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25]
+Office: an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; doors from the outside in: an open door you cannot read
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Break into cell 1   (324 ms, of 11)
+
+=== guards (hard corridor) to move, decision 6
+Round 1 of 30, their turn.
+BREAK-IN into cell 1: they stand before Containment Door Zero [k26], wall, strength 5, open, 0 to close; a lie would burn 1
+You are the guards: 0 of 6 points, 3 money, 0 of 4 actions left, 2 cards in hand (keeps 6), 24 in the deck
+  your hand: The Reality Anchors [k12], The Recursive Hallway [k17]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25]
+They are the thieves: 0 of 9 points, 5 money, 2 of 3 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  leader: Felicity Graves [k61]
+Office: The Recursive Hallway [k10], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: Rain Inside the Elevator [k4], heat 0, a monster worth 2, needs 3 heat, 0 of the guards' turns old; doors from the outside in: Containment Door Zero [k26], wall, strength 5, open, 0 to close
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Close Containment Door Zero   (199 ms, of 2)
+
+=== thieves (hard graves) to move, decision 7
+Round 1 of 30, your turn.
+BREAK-IN into cell 1: they stand before Containment Door Zero [k26], wall, strength 5, CLOSED, nobody in the crew breaks it; a lie would burn 1
+You are the thieves: 0 of 9 points, 5 money, 2 of 3 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  your hand: The Broken Auction [k42], Chief Sato [k39], Marshal Rane Cross [k57], The Press Conference [k50], Chief Sato [k41], The Defector in Blue [k59]
+  leader: Felicity Graves [k61]
+They are the guards: 0 of 6 points, 3 money, 0 of 4 actions left, 2 cards in hand (keeps 6), 24 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25]
+Office: an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; doors from the outside in: Containment Door Zero [k26], wall, strength 5, CLOSED, nobody in the crew breaks it
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Turn back   (0 ms, of 1)
+  -> Chief Sato   (269 ms, of 11)
+  -> Chief Sato   (221 ms, of 10)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard corridor) to move, decision 11
+Round 2 of 30, your turn.
+You are the guards: 0 of 6 points, 4 money, 4 of 4 actions left, 3 cards in hand (keeps 6), 23 in the deck
+  your hand: The Reality Anchors [k12], The Recursive Hallway [k17], The Camera Choir [k15]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25]
+They are the thieves: 0 of 9 points, 1 money, 0 of 3 actions left, 4 cards in hand (keeps 6), 24 in the deck
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41]
+Office: The Recursive Hallway [k10], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: Rain Inside the Elevator [k4], heat 0, a monster worth 2, needs 3 heat, 1 of the guards' turns old; doors from the outside in: Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Put a door before cell 1   (273 ms, of 24)
+  -> Heat cell 1   (306 ms, of 16)
+  -> The Reality Anchors   (220 ms, of 16)
+  -> Put a door before cell 1   (263 ms, of 12)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 16
+Round 2 of 30, your turn.
+You are the thieves: 0 of 9 points, 1 money, 3 of 3 actions left, 5 cards in hand (keeps 6), 23 in the deck
+  your hand: The Broken Auction [k42], Marshal Rane Cross [k57], The Press Conference [k50], The Defector in Blue [k59], The Borrowed Lock [k49]
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41]
+They are the guards: 0 of 6 points, 1 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 23 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+Office: an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 1, 1 of the guards' turns old, burns 2 if it is a lie; doors from the outside in: an open door you cannot read; an open door you cannot read; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Draw a card   (250 ms, of 7)
+  -> The Volunteer Bell   (248 ms, of 8)
+  -> Gain 2 money   (232 ms, of 6)
+  -> End turn   (0 ms, of 1)
+  -> Throw away Marshal Rane Cross   (149 ms, of 8)
+  -> Throw away The Broken Curfew   (190 ms, of 7)
+
+=== guards (hard corridor) to move, decision 22
+Round 3 of 30, your turn.
+You are the guards: 0 of 6 points, 2 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 22 in the deck
+  your hand: The Concrete Saint [k20]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+They are the thieves: 0 of 9 points, 2 money, 0 of 3 actions left, 6 cards in hand (keeps 6), 19 in the deck
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41]
+  thrown away: The Volunteer Bell [k40], Marshal Rane Cross [k57], The Broken Curfew [k32]
+Office: The Recursive Hallway [k10], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: Rain Inside the Elevator [k4], heat 1, a monster worth 2, needs 3 heat, 2 of the guards' turns old; doors from the outside in: The Camera Choir [k15], alarm, strength 5, open, 0 to close; The Recursive Hallway [k17], wall, strength 4, open, 0 to close; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Heat cell 1   (200 ms, of 7)
+  -> Heat cell 1   (149 ms, of 7)
+  -> Lock up Rain Inside the Elevator in cell 1   (241 ms, of 8)
+  -> Lay a card in cell 1   (155 ms, of 7)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 27
+Round 3 of 30, your turn.
+You are the thieves: 0 of 9 points, 2 money, 3 of 3 actions left, 7 cards in hand (keeps 6), 18 in the deck
+  your hand: The Broken Auction [k42], The Press Conference [k50], The Defector in Blue [k59], The Borrowed Lock [k49], The Crowded Safehouse [k48], The Getaway Tunnel [k58], Chief Sato [k54]
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41]
+  thrown away: The Volunteer Bell [k40], Marshal Rane Cross [k57], The Broken Curfew [k32]
+They are the guards: 2 of 6 points, 2 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 22 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+  monsters won: Rain Inside the Elevator [k4]
+Office: an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; doors from the outside in: an open door you cannot read; an open door you cannot read; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Chief Sato   (248 ms, of 11)
+  -> The Press Conference: cell 1   (421 ms, of 6)
+  -> Gain 2 money   (242 ms, of 5)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard corridor) to move, decision 31
+Round 4 of 30, your turn.
+You are the guards: 2 of 6 points, 3 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 21 in the deck
+  your hand: The Concrete Saint [k9]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+  monsters won: Rain Inside the Elevator [k4]
+They are the thieves: 0 of 9 points, 2 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 18 in the deck
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41], Chief Sato [k54]
+  thrown away: The Volunteer Bell [k40], Marshal Rane Cross [k57], The Broken Curfew [k32], The Press Conference [k50]
+Office: The Recursive Hallway [k10], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Concrete Saint [k20], heat 0, a monster worth 2, needs 3 heat, 1 of the guards' turns old, the thieves know it; doors from the outside in: The Camera Choir [k15], alarm, strength 5, open, 0 to close; The Recursive Hallway [k17], wall, strength 4, open, 0 to close; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Heat cell 1   (288 ms, of 7)
+  -> Gain 2 money   (196 ms, of 7)
+  -> Heat cell 1   (210 ms, of 7)
+  -> Gain 2 money   (209 ms, of 7)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 36
+Round 4 of 30, your turn.
+You are the thieves: 0 of 9 points, 2 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 17 in the deck
+  your hand: The Broken Auction [k42], The Defector in Blue [k59], The Borrowed Lock [k49], The Crowded Safehouse [k48], The Getaway Tunnel [k58], The Volunteer Bell [k45]
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41], Chief Sato [k54]
+  thrown away: The Volunteer Bell [k40], Marshal Rane Cross [k57], The Broken Curfew [k32], The Press Conference [k50]
+They are the guards: 2 of 6 points, 7 money, 0 of 4 actions left, 1 cards in hand (keeps 6), 21 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+  monsters won: Rain Inside the Elevator [k4]
+Office: an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Concrete Saint [k20], heat 2, a monster worth 2, needs 3 heat, 1 of the guards' turns old; doors from the outside in: an open door you cannot read; an open door you cannot read; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> The Getaway Tunnel   (324 ms, of 10)
+  -> Draw a card   (218 ms, of 5)
+  -> Gain 2 money   (285 ms, of 6)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard corridor) to move, decision 40
+Round 5 of 30, your turn.
+You are the guards: 2 of 6 points, 8 money, 4 of 4 actions left, 2 cards in hand (keeps 6), 20 in the deck
+  your hand: The Concrete Saint [k9], The Doorbreaker Team [k1]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+  monsters won: Rain Inside the Elevator [k4]
+They are the thieves: 0 of 9 points, 2 money, 0 of 3 actions left, 6 cards in hand (keeps 6), 16 in the deck
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41], Chief Sato [k54], The Getaway Tunnel [k58]
+  thrown away: The Volunteer Bell [k40], Marshal Rane Cross [k57], The Broken Curfew [k32], The Press Conference [k50]
+Office: The Recursive Hallway [k10], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Concrete Saint [k20], heat 2, a monster worth 2, needs 3 heat, 2 of the guards' turns old, the thieves know it; doors from the outside in: The Camera Choir [k15], alarm, strength 5, open, 0 to close; The Recursive Hallway [k17], wall, strength 4, open, 0 to close; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Put a door before the office   (326 ms, of 14)
+  -> Heat cell 1   (184 ms, of 7)
+  -> Lock up The Concrete Saint in cell 1   (239 ms, of 8)
+  -> Lay a card in cell 1   (173 ms, of 7)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard graves) to move, decision 45
+Round 5 of 30, your turn.
+You are the thieves: 0 of 9 points, 2 money, 3 of 3 actions left, 7 cards in hand (keeps 6), 15 in the deck
+  your hand: The Broken Auction [k42], The Defector in Blue [k59], The Borrowed Lock [k49], The Crowded Safehouse [k48], The Volunteer Bell [k45], The Counterfeit Oracle [k31], The Halo Key [k34]
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41], Chief Sato [k54], The Getaway Tunnel [k58]
+  thrown away: The Volunteer Bell [k40], Marshal Rane Cross [k57], The Broken Curfew [k32], The Press Conference [k50]
+They are the guards: 4 of 6 points, 8 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 20 in the deck
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+  monsters won: Rain Inside the Elevator [k4], The Concrete Saint [k20]
+Office: an open door you cannot read; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; doors from the outside in: an open door you cannot read; an open door you cannot read; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> The Borrowed Lock   (379 ms, of 11)
+  -> Gain 2 money   (420 ms, of 7)
+  -> Gain 2 money   (267 ms, of 11)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard corridor) to move, decision 49
+Round 6 of 30, your turn.
+You are the guards: 4 of 6 points, 9 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 19 in the deck
+  your hand: The Cover Story [k21]
+  leader: Warden Vela Cross [k60]; on the table: The Midnight Budget [k25], The Reality Anchors [k12]
+  monsters won: Rain Inside the Elevator [k4], The Concrete Saint [k20]
+They are the thieves: 0 of 9 points, 5 money, 0 of 3 actions left, 6 cards in hand (keeps 6), 15 in the deck
+  leader: Felicity Graves [k61]; on the table: Chief Sato [k39], Chief Sato [k41], Chief Sato [k54], The Getaway Tunnel [k58], The Borrowed Lock [k49]
+  thrown away: The Volunteer Bell [k40], Marshal Rane Cross [k57], The Broken Curfew [k32], The Press Conference [k50]
+Office: The Doorbreaker Team [k1], shot, strength 5, open, 0 to close; The Recursive Hallway [k10], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Concrete Saint [k9], heat 0, a monster worth 2, needs 3 heat, 1 of the guards' turns old; doors from the outside in: The Camera Choir [k15], alarm, strength 5, open, 0 to close; The Recursive Hallway [k17], wall, strength 4, open, 0 to close; Containment Door Zero [k26], wall, strength 5, CLOSED, 2 to break
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Heat cell 1   (256 ms, of 8)
+  -> Heat cell 1   (261 ms, of 8)
+  -> Heat cell 1   (253 ms, of 8)
+  -> Lock up The Concrete Saint in cell 1   (234 ms, of 9)
+
+END Outcome(winner='guards', cause='locked up', turns=6) 53
+guards 25 plans, median 0.22 p95 0.29 max 0.33 s
+thieves 17 plans, median 0.25 p95 0.42 max 0.42 s

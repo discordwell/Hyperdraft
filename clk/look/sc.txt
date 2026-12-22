@@ -1,0 +1,15 @@
+sc-phone-lanes seed 3 turn 9
+sc-desk-lanes seed 3 turn 9
+sc-desk-tall seed 2 turn 13
+sc-phone-swarm seed 1 turn 12
+  no weld
+sc-phone-tall seed 2 turn 13
+  no weld
+sc-phone-yard seed 6 turn 11
+sc-desk-swarm seed 1 turn 12
+sc-desk-rich seed 6 turn 15
+  no set up
+sc-desk-tired seed 11 turn 13
+sc-desk-kill seed 2 turn 11
+sc-desk-swing seed 2 turn 5
+done

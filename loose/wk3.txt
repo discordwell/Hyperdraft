@@ -1,0 +1,49 @@
+== 3
+CLAUDE.md
+coordinator
+Desktop
+Documents
+Downloads
+Hyperdraft
+lab
+Music
+node
+pictures
+Pictures
+Public
+results
+shelf-lab
+Templates
+tools
+venv
+Videos
+watchdog
+wt
+1.5G	~/lab
+44M	$LEAD
+1.3M	/tmp/mtgb
+3.0M	/tmp/dd
+3.8M	/tmp/dc
+3.9M	/tmp/doorlook
+3.9M	/tmp/kin2
+5.8M	/tmp/hd-table-8287
+6.7M	/tmp/node-compile-cache
+18M	/tmp/hd-pictures-mtg
+24M	/tmp/library-basewt
+27M	/tmp/library
+28M	/tmp/kinb_out
+32M	/tmp/kin
+41M	/tmp/m
+68M	/tmp/kinb
+76M	/tmp/db
+81M	/tmp/pytest-of-user
+88M	/tmp/dcv
+168M	/tmp/mtg
+206M	/tmp/pkmp
+247M	/tmp/mtgb-snap
+257M	/tmp/hd-pictures
+297M	/tmp/finlook
+375M	/tmp/d
+645M	/tmp/hsb
+1.1G	/tmp/pkmb
+cats chair check-chair check-shelf door draft draft-balance engine frame hearthstone kin kin-balance library mtg mtg-balance play-clankers-1 play-finance-1 pokemon pokemon-balance r17-later record scp-balance server-look-3 shelf slide strong 

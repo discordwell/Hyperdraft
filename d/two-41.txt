@@ -1,0 +1,39 @@
+{
+ "game": "draft",
+ "size": "phone",
+ "moves": 17,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 9,
+  "broke": false
+ },
+ "previews": 14,
+ "preview_ms": {
+  "median": 121,
+  "worst": 748
+ },
+ "wrong": {
+  "could not be made on the board: act (Mogg Fanatic: Sacrifice: 1 damage → your Mogg Fanatic), its place or target is not on the board": 1
+ }
+}
+{
+ "game": "draft",
+ "size": "desk",
+ "moves": 17,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 9,
+  "broke": false
+ },
+ "previews": 12,
+ "preview_ms": {
+  "median": 112,
+  "worst": 156
+ },
+ "wrong": {
+  "could not be made on the board: act (Mogg Fanatic: Sacrifice: 1 damage → your Mogg Fanatic), its place or target is not on the board": 1
+ }
+}
+done

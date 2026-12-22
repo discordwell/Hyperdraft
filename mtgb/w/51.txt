@@ -1,0 +1,116 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Steam Vents, Accumulate Wisdom, Artist's Talent, Stormchaser's Talent, Stormchaser's Talent, Combustion Technique, Sear
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Combustion Technique, It'll Quench Ya!  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Firebending Lesson, Riverpyre Verge, Sear, Artist's Talent
+   B: 20 life, 0 lands (0 up), [] [] hand: Restless Reef, Gloomlake Verge, Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up
+  A MAIN      main     => Play Riverpyre Verge  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Stormchaser's Talent, Firebending Lesson, Sear, Artist's Talent
+   B: 20 life, 0 lands (0 up), [] [] hand: Restless Reef, Gloomlake Verge, Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Undercity Sewers
+  B MAIN      main     => Play Restless Reef  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Stormchaser's Talent, Firebending Lesson, Sear, Artist's Talent, Multiversal Passage
+   B: 20 life, 1 lands (0 up), [] [] hand: Gloomlake Verge, Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Undercity Sewers
+  A MAIN      main     => Play Multiversal Passage  (0.05s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.10s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.05s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Firebending Lesson, Sear, Artist's Talent
+   B: 20 life, 1 lands (1 up), [] [] hand: Gloomlake Verge, Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Undercity Sewers, Watery Grave
+  B MAIN      main     => Play Gloomlake Verge  (0.09s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Firebending Lesson, Sear, Artist's Talent
+   B: 20 life, 2 lands (2 up), [] [] hand: Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Undercity Sewers, Watery Grave
+  A MAIN      main     => Pass  (0.04s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  A MAIN      main     => Cast Gran-Gran  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 2 lands (1 up), [Otter 1/1t; Gran-Gran 1/2] ["Stormchaser's Talent"] hand: Firebending Lesson, Sear, Artist's Talent
+   B: 19 life, 2 lands (2 up), [] [] hand: Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Undercity Sewers, Watery Grave
+  B MAIN      main     => Play Undercity Sewers  (0.25s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Swamp  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.06s)
+--- turn 7 (A)
+   A: 20 life, 2 lands (2 up), [Otter 1/1; Gran-Gran 1/2] ["Stormchaser's Talent"] hand: Firebending Lesson, Sear, Artist's Talent
+   B: 19 life, 3 lands (2 up), [] [] hand: Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp
+  A MAIN      main     => Pass  (0.08s)
+  A DECLARE_A attack   => Otter → P2, Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Boomerang Basics  (0.03s)
+  A MAIN      main     => Cast Artist's Talent  (0.06s)
+--- turn 8 (B)
+   A: 20 life, 2 lands (0 up), [Otter 1/1t; Gran-Gran 1/2t] ["Stormchaser's Talent", "Artist's Talent"] hand: Firebending Lesson, Sear, Combustion Technique
+   B: 17 life, 3 lands (3 up), [] [] hand: Gloomlake Verge, Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.47s)
+  B MAIN      main     => Play Gloomlake Verge  (0.36s)
+  B MAIN      main     => Cast Shoot the Sheriff → Gran-Gran  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 2 lands (2 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent"] hand: Firebending Lesson, Sear, Combustion Technique
+   B: 17 life, 4 lands (0 up), [] [] hand: Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp
+  A MAIN      main     => Pass  (0.09s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  A MAIN      main     => Cast Artist's Talent  (0.09s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Firebending Lesson  (0.02s)
+--- turn 10 (B)
+   A: 20 life, 2 lands (0 up), [Otter 1/1t] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Sear, Combustion Technique, Accumulate Wisdom
+   B: 16 life, 4 lands (4 up), [] [] hand: Swamp, Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp
+  B MAIN      main     => Play Swamp  (0.31s)
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+--- turn 11 (A)
+   A: 20 life, 2 lands (2 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Sear, Combustion Technique, Accumulate Wisdom
+   B: 16 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp, Watery Grave
+  A MAIN      main     => Cast Combustion Technique → Quantum Riddler  (0.19s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Accumulate Wisdom  (0.09s)
+  A MAIN      target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Accumulate Wisdom  (0.06s)
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+--- turn 12 (B)
+   A: 20 life, 3 lands (1 up), [Otter 1/1t] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Sear, Island
+   B: 15 life, 5 lands (5 up), [] [] hand: Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp, Watery Grave
+  B MAIN      main     => Play Swamp  (0.35s)
+  B MAIN      main     => Cast Doomsday Excruciator  (0.00s)
+--- turn 13 (A)
+   A: 20 life, 3 lands (3 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Sear, Island
+   B: 15 life, 6 lands (0 up), [Doomsday Excruciator 6/6] [] hand: Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Watery Grave
+  A MAIN      main     => Play Island  (0.22s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Combustion Technique  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 14 (B)
+   A: 20 life, 4 lands (0 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Sear, Artist's Talent, Combustion Technique
+   B: 15 life, 6 lands (6 up), [Doomsday Excruciator 6/6] [] hand: Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Watery Grave
+  B MAIN      main     => Play Watery Grave  (0.60s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.60s)
+  B MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.01s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Reef → P1, Doomsday Excruciator → P1  (0.00s)
+  B DECLARE_A target   target: Choose a player to mill four cards => P1  (0.01s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 15 (A)
+   A: 10 life, 4 lands (4 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Sear, Artist's Talent, Combustion Technique
+   B: 15 life, 7 lands (1 up), [Doomsday Excruciator 6/6t] [] hand: Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp, Doomsday Excruciator
+  A MAIN      main     => Cast Combustion Technique → Doomsday Excruciator  (0.30s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.09s)
+  A MAIN      target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.07s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 16 (B)
+   A: 10 life, 4 lands (2 up), [Otter 1/1t] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Sear, Artist's Talent, It'll Quench Ya!
+   B: 14 life, 7 lands (7 up), [] [] hand: Insatiable Avarice, Bitter Triumph, Deadly Cover-Up, Watery Grave, Swamp, Doomsday Excruciator
+  B MAIN      main     => Play Watery Grave  (0.28s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.37s)
+  B MAIN      main     => Cast Insatiable Avarice [modes 2] → P1  (0.24s)
+END 51 sc32_2026_02_03_ sc64_2026_02_02_ hard hard winner B empty library turn 16 decisions 162
+A turn cpu median 0.16 max 0.35; one decision median 0.002 max 0.30
+B turn cpu median 0.33 max 0.83; one decision median 0.002 max 0.60

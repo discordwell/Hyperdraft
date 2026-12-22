@@ -1,0 +1,26 @@
+hearthstone: hard against regular. 73 matches in 132 s on 2 cores
+
+  hard beats regular 62 in 100, give or take 9  (36 deals, each played from both seats)
+
+  hard wins with
+    Hunter                           100 in 100, give or take 20  (9)
+    Warlock                          88 in 100, give or take 24  (8)
+    Paladin                          88 in 100, give or take 24  (8)
+    Priest                           75 in 100, give or take 27  (8)
+    Mage                             62 in 100, give or take 28  (8)
+    Druid                            50 in 100, give or take 28  (8)
+    Shaman                           38 in 100, give or take 28  (8)
+    Warrior                          38 in 100, give or take 28  (8)
+    Rogue                            25 in 100, give or take 27  (8)
+
+  who begins wins 58 in 100, give or take 11
+  turns: 17 / 27 / 29 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: the hero fell 57, the deck ran out 16
+
+  cards never played
+    Paladin (16 matches): Lantern Goblin
+    Hunter (17 matches): Ambush, Jaws, Powder Keg, Snare
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 95 / 196    a whole turn 77 / 168 / 305
+    regular                          a move 0 / 4 / 8    a whole turn 3 / 8 / 19

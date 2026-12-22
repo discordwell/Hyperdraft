@@ -1,0 +1,119 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Meticulous Archive, Three Steps Ahead, Meticulous Archive, Island, Plains, Hallowed Fountain, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Meticulous Archive, Three Steps Ahead, Meticulous Archive, Island, Plains, Hallowed Fountain, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Llanowar Elves, Badgermole Cub, Sentinel of the Nameless City, Llanowar Elves, Blooming Marsh, Wastewood Verge
+  A MAIN      main     => Play Meticulous Archive  (0.03s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Three Steps Ahead, Meticulous Archive, Island, Plains, Hallowed Fountain, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Llanowar Elves, Badgermole Cub, Sentinel of the Nameless City, Llanowar Elves, Blooming Marsh, Wastewood Verge, Overgrown Tomb
+  B MAIN      main     => Play Blooming Marsh  (0.04s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Three Steps Ahead, Meticulous Archive, Island, Plains, Hallowed Fountain, Quantum Riddler, Get Lost
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Badgermole Cub, Sentinel of the Nameless City, Llanowar Elves, Blooming Marsh, Wastewood Verge, Overgrown Tomb
+  A MAIN      main     => Play Island  (0.06s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Three Steps Ahead, Meticulous Archive, Plains, Hallowed Fountain, Get Lost, Quantum Riddler
+   B: 20 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Badgermole Cub, Sentinel of the Nameless City, Llanowar Elves, Blooming Marsh, Wastewood Verge, Overgrown Tomb, Overgrown Tomb
+  B MAIN      main     => Play Blooming Marsh  (0.12s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Blooming Marsh  (0.03s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Three Steps Ahead, Meticulous Archive, Plains, Hallowed Fountain, Get Lost, Quantum Riddler
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1t; Blooming Marsh 1/1t; Badgermole Cub 2/2; Llanowar Elves 1/1] [] hand: Sentinel of the Nameless City, Wastewood Verge, Overgrown Tomb, Overgrown Tomb
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.13s)
+  A MAIN      main     => Play Meticulous Archive  (0.02s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Three Steps Ahead, Plains, Hallowed Fountain, Get Lost, Floodfarm Verge, No More Lies
+   B: 20 life, 1 lands (1 up), [Llanowar Elves 1/1; Blooming Marsh 1/1; Badgermole Cub 2/2; Llanowar Elves 1/1] [] hand: Sentinel of the Nameless City, Wastewood Verge, Overgrown Tomb, Overgrown Tomb, Deep-Cavern Bat
+  B MAIN      main     => Play Overgrown Tomb  (0.20s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.32s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.00s)
+  B MAIN      target   target: Look at opponent's hand. Choose a nonland card to  => Three Steps Ahead  (0.09s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub  (0.06s)
+  B DECLARE_A attack   => Badgermole Cub → P1  (0.00s)
+--- turn 7 (A)
+   A: 18 life, 3 lands (3 up), [] [] hand: Plains, Hallowed Fountain, Get Lost, Floodfarm Verge, No More Lies
+   B: 20 life, 2 lands (1 up), [Llanowar Elves 1/1t; Blooming Marsh 1/1t; Badgermole Cub 2/2t; Llanowar Elves 1/1t; Sentinel of the Nameless City 3/4; Deep-Cavern Bat 1/1] [] hand: Wastewood Verge, Overgrown Tomb, Restless Cottage
+  A MAIN      main     => Play Floodfarm Verge  (0.13s)
+  A MAIN      main     => Cast Get Lost → Sentinel of the Nameless City  (0.00s)
+--- turn 8 (B)
+   A: 18 life, 4 lands (2 up), [] [] hand: Plains, Hallowed Fountain, No More Lies, Marang River Regent
+   B: 20 life, 2 lands (2 up), [Llanowar Elves 1/1; Blooming Marsh 1/1; Badgermole Cub 2/2; Llanowar Elves 1/1; Deep-Cavern Bat 1/1] ['Map', 'Map'] hand: Wastewood Verge, Overgrown Tomb, Restless Cottage, Badgermole Cub
+  B MAIN      main     => Play Wastewood Verge  (0.39s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Blooming Marsh  (0.53s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Deep-Cavern Bat  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub  (0.03s)
+  B DECLARE_A attack   => Blooming Marsh → P1, Llanowar Elves → P1, Badgermole Cub → P1, Llanowar Elves → P1, Deep-Cavern Bat → P1  (0.00s)
+--- turn 9 (A)
+   A: 12 life, 4 lands (4 up), [] [] hand: Plains, Hallowed Fountain, No More Lies, Marang River Regent, Quantum Riddler
+   B: 21 life, 2 lands (0 up), [Blooming Marsh 1/1t; Llanowar Elves 1/1t; Blooming Marsh 1/1t; Badgermole Cub 2/2t; Llanowar Elves 1/1t; Deep-Cavern Bat 1/1t; Badgermole Cub 2/2] [] hand: Overgrown Tomb, Restless Cottage, Multiversal Passage, Soulstone Sanctuary
+  A MAIN      main     => Play Plains  (0.09s)
+  A MAIN      main     => Cast Quantum Riddler  (0.00s)
+--- turn 10 (B)
+   A: 12 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Hallowed Fountain, No More Lies, Marang River Regent, Stock Up
+   B: 21 life, 2 lands (2 up), [Blooming Marsh 1/1; Llanowar Elves 1/1; Blooming Marsh 1/1; Badgermole Cub 2/2; Llanowar Elves 1/1; Deep-Cavern Bat 1/1; Badgermole Cub 2/2] [] hand: Overgrown Tomb, Restless Cottage, Multiversal Passage, Soulstone Sanctuary, Wastewood Verge
+  B MAIN      main     => Pass  (0.07s)
+  B DECLARE_A attack   => Blooming Marsh → P1, Llanowar Elves → P1, Blooming Marsh → P1, Badgermole Cub → P1, Llanowar Elves → P1, Deep-Cavern Bat → P1, Badgermole Cub → P1  (0.01s)
+  A DECLARE_B block    => Quantum Riddler blocks Badgermole Cub  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 11 (A)
+   A: 5 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Hallowed Fountain, No More Lies, Marang River Regent, Stock Up, Island
+   B: 22 life, 2 lands (2 up), [Blooming Marsh 1/1t; Llanowar Elves 1/1t; Blooming Marsh 1/1t; Badgermole Cub 2/2t; Llanowar Elves 1/1t; Deep-Cavern Bat 1/1t] [] hand: Overgrown Tomb, Restless Cottage, Multiversal Passage, Soulstone Sanctuary, Wastewood Verge
+  A MAIN      main     => Play Island  (0.10s)
+  A MAIN      main     => Cast Marang River Regent  (0.00s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Badgermole Cub, Deep-Cavern Bat  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 12 (B)
+   A: 5 life, 6 lands (0 up), [Quantum Riddler 4/6; Marang River Regent 6/7] [] hand: Hallowed Fountain, No More Lies, Stock Up, Three Steps Ahead
+   B: 22 life, 2 lands (2 up), [Blooming Marsh 1/1; Llanowar Elves 1/1; Blooming Marsh 1/1; Llanowar Elves 1/1] [] hand: Overgrown Tomb, Restless Cottage, Multiversal Passage, Soulstone Sanctuary, Wastewood Verge, Badgermole Cub, Deep-Cavern Bat, Demon Wall
+  B MAIN      main     => Play Overgrown Tomb  (0.33s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.28s)
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.00s)
+  B MAIN      target   target: Look at opponent's hand. Choose a nonland card to  => Three Steps Ahead  (0.21s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Overgrown Tomb  (0.03s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 13 (A)
+   A: 5 life, 6 lands (6 up), [Quantum Riddler 4/6; Marang River Regent 6/7] [] hand: Hallowed Fountain, No More Lies, Stock Up, No More Lies
+   B: 22 life, 2 lands (0 up), [Blooming Marsh 1/1t; Llanowar Elves 1/1; Blooming Marsh 1/1t; Llanowar Elves 1/1; Overgrown Tomb 1/1t; Deep-Cavern Bat 1/1; Badgermole Cub 2/2] [] hand: Restless Cottage, Multiversal Passage, Soulstone Sanctuary, Wastewood Verge, Demon Wall
+  A MAIN      main     => Play Hallowed Fountain  (0.07s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.11s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A DECLARE_A attack   => No attack  (0.01s)
+--- turn 14 (B)
+   A: 5 life, 7 lands (1 up), [Quantum Riddler 4/6; Marang River Regent 6/7; Quantum Riddler 4/6] [] hand: No More Lies, Stock Up, No More Lies
+   B: 22 life, 2 lands (2 up), [Blooming Marsh 1/1; Llanowar Elves 1/1; Blooming Marsh 1/1; Llanowar Elves 1/1; Overgrown Tomb 1/1; Deep-Cavern Bat 1/1; Badgermole Cub 2/2] [] hand: Restless Cottage, Multiversal Passage, Soulstone Sanctuary, Wastewood Verge, Demon Wall, Llanowar Elves
+  B MAIN      main     => Play Restless Cottage  (0.30s)
+  B MAIN      main     => Cast Demon Wall  (0.00s)
+  B MAIN      main     => Activate Demon Wall: {5}{B}: Put two +1/+1 counters on this creature.  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 15 (A)
+   A: 5 life, 7 lands (7 up), [Quantum Riddler 4/6; Marang River Regent 6/7; Quantum Riddler 4/6] [] hand: No More Lies, Stock Up, No More Lies, Hallowed Fountain
+   B: 22 life, 3 lands (0 up), [Blooming Marsh 1/1; Llanowar Elves 1/1t; Blooming Marsh 1/1t; Llanowar Elves 1/1t; Overgrown Tomb 1/1t; Deep-Cavern Bat 1/1; Badgermole Cub 2/2; Demon Wall 5/5; Llanowar Elves 1/1] [] hand: Multiversal Passage, Soulstone Sanctuary, Wastewood Verge
+  A MAIN      main     => Play Hallowed Fountain  (0.08s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.12s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A DECLARE_A attack   => No attack  (0.01s)
+--- turn 16 (B)
+   A: 5 life, 8 lands (2 up), [Quantum Riddler 4/6; Marang River Regent 6/7; Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: No More Lies, Stock Up, No More Lies
+   B: 22 life, 3 lands (3 up), [Blooming Marsh 1/1; Llanowar Elves 1/1; Blooming Marsh 1/1; Llanowar Elves 1/1; Overgrown Tomb 1/1; Deep-Cavern Bat 1/1; Badgermole Cub 2/2; Demon Wall 5/5; Llanowar Elves 1/1] [] hand: Multiversal Passage, Soulstone Sanctuary, Wastewood Verge
+  B MAIN      main     => Play Wastewood Verge  (0.56s)
+  B MAIN      main     => Activate Demon Wall: {5}{B}: Put two +1/+1 counters on this creature.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Blooming Marsh → P1, Blooming Marsh → P1, Llanowar Elves → P1, Overgrown Tomb → P1, Deep-Cavern Bat → P1, Badgermole Cub → P1, Demon Wall → P1, Llanow  (0.02s)
+  A DECLARE_B block    => Quantum Riddler blocks Demon Wall, Quantum Riddler blocks Demon Wall, Marang River Regent blocks Badgermole Cub, Quantum Riddler blocks Llanowar Elves  (0.00s)
+END 611 azorius_simulacr golgari_midrange hard hard winner B life turn 16 decisions 80
+A turn cpu median 0.08 max 0.15; one decision median 0.002 max 0.13
+B turn cpu median 0.28 max 0.56; one decision median 0.004 max 0.56

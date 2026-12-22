@@ -1,0 +1,2 @@
+const {chromium}=require('~/tools/node_modules/playwright');
+(async()=>{const b=await chromium.launch({headless:true, executablePath:'~/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome', args:['--no-sandbox','--disable-crash-reporter','--disable-breakpad']}); const p=await b.newPage({viewport:{width:1728,height:934},deviceScaleFactor:1}); await p.goto('file://$LEAD/looks/kin/astra/index.html'); await p.screenshot({path:'$LEAD/looks/kin/astra/desk-test.png'}); await b.close();})().catch(e=>{console.error(e);process.exit(1)});

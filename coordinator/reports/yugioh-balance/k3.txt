@@ -1,0 +1,2 @@
+exploder                     32.7   monarch 33 (98)
+no rules                     33.5   monarch 34 (88)

@@ -1,0 +1,19 @@
+MEMORY ALERT. At 08:36Z this Boat machine ran out of memory and the kernel killed 1 processes: 1 x python in ~/wt/server-look-2. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+MEMORY ALERT. This Boat machine is short of memory: 1.2 of 16 GB free at 08:23Z. Most is held by: 10.3 GB: 3 x python in ~/wt/server-look-2, `python -m uvicorn src.server.main:socket_app --host 127.0.0.1 --port 8`; 0.9 GB: 30 x chrome-headless-shell in ~/wt/yugioh, `chrome-headless-shell --type=zygote --no-zygote-sandbox --no-sandbox -`; 0.5 GB: 1 x node in ~/wt/depths/frontend, `node vite build`; 0.4 GB: 1 x python3 in ~/wt/strong, `python3 uvicorn src.server.main:socket_app --host 127.0.0.1 --port 826`; 0.4 GB: 5 x node in ~/wt/yugioh, `node play.mjs yugioh phone 8251 150 7`. If one of these is yours, run fewer at once or stop what you can do without, and start nothing big until this has passed. If none is yours, carry on. This notice stops when it has passed; you need not check.
+mine still there:
+469861 python -m uvicorn src.server.main:socket_app --host 127.0.0.1 --port 8207
+5000 422 90398
+250 200 82
+21 s [(64, False), (64, False), (64, False), (65, False)] VmRSS:	  562384 kB
+41 s [(91, False), (91, False), (91, False), (92, False)] VmRSS:	  895124 kB
+83 s [(101, True), (101, True), (101, True), (101, True)] VmRSS:	 1189672 kB
+list 4 old match 404 its replay 200 VmRSS:	 1314584 kB
+---log
+auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
+spectator supervisor starting (cooldown=30.0s)
+StreamableHTTP session manager started
+Hyperdraft API Server starting...
+replay archived match=7f38c462 frames=1516 bytes=3494936 path=storage/replays/match-7f38c462.json.gz
+replay archived match=f500240a frames=1516 bytes=3510435 path=storage/replays/match-f500240a.json.gz
+replay archived match=0b66af08 frames=1516 bytes=3508754 path=storage/replays/match-0b66af08.json.gz
+replay archived match=d53d4fc7 frames=1516 bytes=3505408 path=storage/replays/match-d53d4fc7.json.gz

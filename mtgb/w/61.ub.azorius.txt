@@ -1,0 +1,141 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Restless Reef, Gloomlake Verge, Watery Grave, Quantum Riddler, Swamp, Bitter Triumph
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Restless Reef, Gloomlake Verge, Watery Grave, Quantum Riddler, Swamp, Bitter Triumph
+   B: 20 life, 0 lands (0 up), [] [] hand: Get Lost, Seam Rip, Island, Island, No More Lies, Get Lost, Restless Anchorage
+  A MAIN      main     => Play Restless Reef  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Quantum Riddler, Gloomlake Verge, Watery Grave, Quantum Riddler, Swamp, Bitter Triumph
+   B: 20 life, 0 lands (0 up), [] [] hand: Get Lost, Seam Rip, Island, Island, No More Lies, Get Lost, Restless Anchorage, Plains
+  B MAIN      main     => Play Restless Anchorage  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Quantum Riddler, Gloomlake Verge, Watery Grave, Quantum Riddler, Swamp, Bitter Triumph, Swamp
+   B: 20 life, 1 lands (0 up), [] [] hand: Get Lost, Seam Rip, Island, Island, No More Lies, Get Lost, Plains
+  A MAIN      main     => Play Gloomlake Verge  (0.03s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Watery Grave, Quantum Riddler, Swamp, Bitter Triumph, Swamp, Gloomlake Verge
+   B: 20 life, 1 lands (1 up), [] [] hand: Get Lost, Seam Rip, Island, Island, No More Lies, Get Lost, Plains, Hallowed Fountain
+  B MAIN      main     => Play Plains  (0.08s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Watery Grave, Quantum Riddler, Swamp, Bitter Triumph, Swamp, Gloomlake Verge, Swamp
+   B: 20 life, 2 lands (2 up), [] [] hand: Get Lost, Seam Rip, Island, Island, No More Lies, Get Lost, Hallowed Fountain
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.04s)
+  B MAIN      respond  <Quantum Riddler> => Cast No More Lies → Quantum Riddler  (0.01s)
+  A MAIN      main     => Play Watery Grave  (0.01s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Swamp, Bitter Triumph, Swamp, Gloomlake Verge, Swamp
+   B: 20 life, 2 lands (2 up), [] [] hand: Get Lost, Seam Rip, Island, Island, Get Lost, Hallowed Fountain, Day of Judgment
+  B MAIN      main     => Play Island  (0.05s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Swamp, Bitter Triumph, Swamp, Gloomlake Verge, Swamp
+   B: 20 life, 3 lands (3 up), [] [] hand: Get Lost, Seam Rip, Island, Get Lost, Hallowed Fountain, Day of Judgment
+  A MAIN      main     => Play Gloomlake Verge  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (4 up), [] [] hand: Swamp, Bitter Triumph, Swamp, Swamp, Gloomlake Verge
+   B: 20 life, 3 lands (3 up), [] [] hand: Get Lost, Seam Rip, Island, Get Lost, Hallowed Fountain, Day of Judgment
+  B MAIN      main     => Play Island  (0.09s)
+  B MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Anchorage → P1  (0.00s)
+--- turn 9 (A)
+   A: 18 life, 4 lands (4 up), [] [] hand: Swamp, Bitter Triumph, Swamp, Swamp, Gloomlake Verge
+   B: 20 life, 4 lands (0 up), [] ['Map Token'] hand: Get Lost, Seam Rip, Get Lost, Hallowed Fountain, Day of Judgment, Seam Rip
+  A MAIN      main     => Play Gloomlake Verge  (0.03s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+--- turn 10 (B)
+   A: 18 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Swamp, Bitter Triumph, Swamp, Swamp, Deadly Cover-Up
+   B: 20 life, 4 lands (4 up), [] ['Map Token'] hand: Get Lost, Seam Rip, Get Lost, Hallowed Fountain, Day of Judgment, Seam Rip
+  B MAIN      main     => Play Hallowed Fountain  (0.14s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.19s)
+  B MAIN      main     => Cast Get Lost → Quantum Riddler  (0.06s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 11 (A)
+   A: 18 life, 5 lands (5 up), [] ['Map', 'Map'] hand: Swamp, Bitter Triumph, Swamp, Swamp, Deadly Cover-Up
+   B: 20 life, 5 lands (2 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Seam Rip, Get Lost
+  A MAIN      main     => Cast Insatiable Avarice [modes 2] → P1  (0.06s)
+  A MAIN      main     => Play Watery Grave  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+--- turn 12 (B)
+   A: 15 life, 6 lands (2 up), [] ['Map', 'Map'] hand: Swamp, Bitter Triumph, Swamp, Swamp, Deadly Cover-Up, Shoot the Sheriff, Swamp
+   B: 20 life, 5 lands (5 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Seam Rip, Get Lost
+  B MAIN      main     => Play Demolition Field  (0.31s)
+  B MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.00s)
+  B MAIN      choice   explore: Restless Anchorage explores: Seam Rip is on top of => Leave Seam Rip on top  (0.07s)
+  B MAIN      main     => Pass  (0.04s)
+  B DECLARE_A attack   => Restless Anchorage → P1  (0.00s)
+  B MAIN      main     => Pass  (0.04s)
+--- turn 13 (A)
+   A: 12 life, 6 lands (6 up), [] ['Map', 'Map'] hand: Swamp, Bitter Triumph, Swamp, Swamp, Deadly Cover-Up, Shoot the Sheriff, Swamp
+   B: 20 life, 6 lands (1 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Seam Rip, Get Lost
+  A MAIN      main     => Play Swamp  (0.05s)
+  A MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Reef → P2  (0.00s)
+  A DECLARE_A target   target: Choose a player to mill four cards => P2  (0.02s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 14 (B)
+   A: 12 life, 7 lands (2 up), [] ['Map', 'Map'] hand: Bitter Triumph, Swamp, Swamp, Deadly Cover-Up, Shoot the Sheriff, Swamp, Stock Up
+   B: 16 life, 6 lands (6 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Seam Rip, Get Lost
+  B MAIN      main     => Play Demolition Field  (0.44s)
+  B MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.00s)
+  B MAIN      choice   explore: Restless Anchorage explores: Aang's Iceberg is on  => Leave Aang's Iceberg on top  (0.40s)
+  B MAIN      main     => Pass  (0.18s)
+  B DECLARE_A attack   => Restless Anchorage → P1  (0.00s)
+  B MAIN      main     => Pass  (0.19s)
+--- turn 15 (A)
+   A: 8 life, 7 lands (7 up), [] ['Map', 'Map'] hand: Bitter Triumph, Swamp, Swamp, Deadly Cover-Up, Shoot the Sheriff, Swamp, Stock Up
+   B: 16 life, 7 lands (2 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Seam Rip, Get Lost
+  A MAIN      main     => Play Swamp  (0.07s)
+  A MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Reef → P2  (0.00s)
+  A DECLARE_A target   target: Choose a player to mill four cards => P2  (0.02s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 16 (B)
+   A: 8 life, 8 lands (3 up), [] ['Map', 'Map'] hand: Bitter Triumph, Swamp, Deadly Cover-Up, Shoot the Sheriff, Swamp, Stock Up, Bitter Triumph
+   B: 12 life, 7 lands (7 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Seam Rip, Get Lost
+  B MAIN      main     => Play Hallowed Fountain  (0.47s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.42s)
+  B MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Anchorage → P1  (0.00s)
+  B MAIN      main     => Pass  (0.20s)
+--- turn 17 (A)
+   A: 4 life, 8 lands (8 up), [] ['Map', 'Map'] hand: Bitter Triumph, Swamp, Deadly Cover-Up, Shoot the Sheriff, Swamp, Stock Up, Bitter Triumph
+   B: 12 life, 8 lands (2 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Seam Rip, Get Lost, Restless Anchorage
+  A MAIN      main     => Play Swamp  (0.09s)
+  A MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Reef → P2  (0.00s)
+  A DECLARE_A target   target: Choose a player to mill four cards => P2  (0.02s)
+  A MAIN      main     => Cast Stock Up  (0.08s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Doomsday Excruciator, Doomsday Excruciator  (0.10s)
+  A MAIN      main     => Cast Duress → P2  (0.04s)
+  A MAIN      target   target: Duress: their hand is revealed. Choose a noncreatu => Get Lost  (0.03s)
+--- turn 18 (B)
+   A: 4 life, 9 lands (0 up), [] ['Map', 'Map'] hand: Bitter Triumph, Deadly Cover-Up, Shoot the Sheriff, Swamp, Bitter Triumph, Doomsday Excruciator, Doomsday Excruciator
+   B: 8 life, 8 lands (8 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Seam Rip, Get Lost, Restless Anchorage
+  B MAIN      main     => Play Restless Anchorage  (0.53s)
+  B MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.00s)
+  B MAIN      choice   explore: Restless Anchorage explores: Aang's Iceberg is on  => Leave Aang's Iceberg on top  (0.61s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Anchorage → P1  (0.00s)
+END 61 sc64_2026_02_02_ azorius_simulacr regular hard winner B life turn 18 decisions 237
+A turn cpu median 0.05 max 0.21; one decision median 0.002 max 0.10
+B turn cpu median 0.23 max 0.82; one decision median 0.002 max 0.61

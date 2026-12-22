@@ -1,0 +1,25 @@
+mtg: hard against regular. 8 matches in 205 s on 5 cores; 1 not finished in time and left out
+
+  hard beats regular 50 in 100, give or take 28  (3 deals, each played from both seats)
+
+  hard wins with
+    golgari_midrange_netdeck         100 in 100, give or take 43  (1)
+    sc64_2026_02_02_7th_ub_netdeck   100 in 100, give or take 43  (1)
+    sc32_2026_02_03_4th_izzet_lessons_netdeck 67 in 100, give or take 37  (3)
+    jeskai_control_netdeck           0 in 100, give or take 38  (2)
+    azorius_simulacrum_netdeck       0 in 100, give or take 43  (1)
+
+  who begins wins 71 in 100, give or take 28
+  turns: 22 / 29 / 29 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: life 6, empty library 2
+
+  cards never played
+    azorius_simulacrum_netdeck (3 matches): Day of Judgment, Get Lost
+    jeskai_control_netdeck (3 matches): Elegant Parlor, Mountain, Spell Snare
+    sc32_2026_02_03_4th_izzet_lessons_netdeck (6 matches): Multiversal Passage
+    golgari_midrange_netdeck (2 matches): Bitter Triumph, Blooming Marsh, Deep-Cavern Bat, Demon Wall, Forest, Maelstrom Pulse, Soulstone Sanctuary, The End
+    sc64_2026_02_02_7th_ub_netdeck (2 matches): Bitter Triumph, Deadly Cover-Up, Duress, Requiting Hex, Undercity Sewers
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 4 / 713 / 2060    a whole turn 212 / 1831 / 5581
+    regular                          a move 3 / 194 / 991    a whole turn 131 / 736 / 2303

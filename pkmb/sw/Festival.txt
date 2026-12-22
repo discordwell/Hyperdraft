@@ -1,0 +1,22 @@
+Festival                           Charizard Chien-Pao  Miraidon Gardevoir Dragapult       all      n
+as it is                                  69        56        50        46        45      53.3   2117
+-Grookey                                  67        50        46        45        39      49.3   2117
+-Goldeen                                  67        45        45        42        40      47.8   2117
+-Manaphy                                  69        39        50        41        43      48.6   2117
+-Boss's Orders                            70        48        50        44        45      51.5   2116
+-Iono                                     68        46        46        46        46      50.4   2116
+-Bug Catching Set                         69        52        46        47        42      51.0   2116
+-Night Stretcher                          70        51        50        51        44      53.1   2116
+-Hyper Aroma                              67        49        48        49        40      50.5   2115
+-Vitality Band                            70        49        48        50        44      52.4   2115
+-Grass Energy                             67        53        49        48        43      51.7   2115
+-Dipplin                                  69        45        46        43        38      48.2   2117
+-Thwackey                                 67        48        47        48        38      49.5   2117
+-Seaking                                  71        49        50        45        43      51.6   2117
+-Black Belt's Training                    71        48        50        47        43      51.7   2117
+-Arven                                    69        47        46        48        45      51.1   2117
+-Professor's Research                     68        48        47        45        43      50.3   2116
+-Nest Ball                                72        49        48        48        44      52.4   2116
+-Super Rod                                69        52        49        51        45      53.2   2115
+-Defiance Band                            72        49        48        49        44      52.3   2115
+-Festival Grounds                         68        50        47        48        42      51.0   2115

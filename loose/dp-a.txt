@@ -1,0 +1,18 @@
+{
+ "game": "depths",
+ "size": "desk",
+ "moves": 13,
+ "over": {
+  "won": false,
+  "cause": "The Flagship was sunk by Flagship Umbra",
+  "turns": 5,
+  "broke": false
+ },
+ "pressed": 59,
+ "previews": 30,
+ "preview_ms": {
+  "median": 149,
+  "worst": 386
+ },
+ "wrong": {}
+}

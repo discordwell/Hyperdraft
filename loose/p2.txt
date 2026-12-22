@@ -1,0 +1,18 @@
+{
+ "game": "cats",
+ "size": "phone",
+ "moves": 12,
+ "over": {
+  "won": false,
+  "cause": "24 points to 8",
+  "turns": 10,
+  "broke": false
+ },
+ "pressed": 34,
+ "previews": 15,
+ "preview_ms": {
+  "median": 144,
+  "worst": 199
+ },
+ "wrong": {}
+}

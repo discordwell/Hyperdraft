@@ -1,0 +1,113 @@
+
+--- 0 day horrors(p1) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone | hand: The Man from the Fog, Whispering Wraith, Shadow Crawler, Fog Roll, Drag to the Dark
+   Mine the forest yourself: 2 wood
+   Play Whispering Wraith in the cave
+   Craft a Torch in the cave for 1 wood
+   End turn
+
+--- 1 day raider(p2) hp 20 v 20 oil 0 v 0 | 2 wood, 2 stone | hand: Monster Spawner, TNT Blast, Pillager Patrol, Wither, Ravager, Blaze
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play TNT Blast on their Whispering Wraith (Whispering Wraith 3 → 0)
+   Craft a Torch in the forest for 1 wood
+   End turn
+
+--- 2 day horrors(p1) hp 20 v 20 oil 0 v 0 | 1 wood | hand: The Man from the Fog, Shadow Crawler, Fog Roll, Drag to the Dark, Skinwalker
+   Mine the cave yourself: 1 iron, 1 redstone
+   End turn
+
+--- 3 day raider(p2) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone, 1 iron | hand: Monster Spawner, Pillager Patrol, Wither, Ravager, Blaze, Blood Moon
+   Mine the cave yourself: 1 iron, 2 redstone
+   Play Blood Moon
+   Play Pillager Patrol on the front forest square of their base
+   Play Ravager on the middle hills square of their base
+   Ravager strikes their Bed (Bed 6 → 2)
+   Pillager Patrol strikes the other player (their health 20 → 18)
+   End turn
+
+--- 4 NIGHT horrors(p1) hp 18 v 20 oil 0 v 0 | 1 wood, 1 iron, 1 redstone | hand: The Man from the Fog, Shadow Crawler, Fog Roll, Drag to the Dark, Skinwalker, Fog Roll
+   Play Drag to the Dark on their Ravager (Ravager 4 → 0)
+   Mine the cave yourself: 1 iron, 2 redstone
+   Play The Man from the Fog in the hills
+   End turn
+
+--- 5 NIGHT raider(p2) hp 20 v 18 oil 0 v 0 | nothing | hand: Monster Spawner, Wither, Blaze, TNT Blast, Creeper Ambush
+   Mine the cave yourself: 1 iron, 1 redstone, 1 diamond
+   Pillager Patrol strikes the other player (their health 18 → 16)
+   End turn
+
+--- 6 day horrors(p1) hp 16 v 20 oil 0 v 0 | 1 redstone | hand: Shadow Crawler, Fog Roll, Skinwalker, Fog Roll, The Old Watcher
+   The Man from the Fog strikes their base down the hills (Bed 6 → 2)
+   Mine the forest yourself: 3 wood
+   End turn
+
+--- 7 day raider(p2) hp 20 v 16 oil 0 v 0 | 1 iron, 1 redstone, 1 diamond | hand: Monster Spawner, Wither, Blaze, TNT Blast, Creeper Ambush, Pillager Patrol, Enderman
+   Mine the hills yourself: 2 stone
+   Play TNT Blast on their The Man from the Fog (The Man from the Fog 3 → 0)
+   Pillager Patrol strikes the other player (their health 16 → 14)
+   End turn
+
+--- 8 day horrors(p1) hp 14 v 20 oil 0 v 0 | 3 wood, 1 redstone | hand: Shadow Crawler, Fog Roll, Skinwalker, Fog Roll, The Old Watcher, Skinwalker
+   Mine the cave yourself: 1 iron, 1 redstone, 1 diamond
+   Play Fog Roll
+   ?? ('play', 'a00', 'foe0')
+
+--- 8 day horrors(p1) hp 14 v 20 oil 0 v 0 | 3 wood, 1 iron, 1 redstone, 1 diamond | hand: Shadow Crawler, Skinwalker, Fog Roll, The Old Watcher, Skinwalker, Sleep-Steale
+   Play Sleep-Stealer on the front forest square of their base
+   Play Skinwalker on the front hills square of their base
+   Skinwalker: choose their Pillager Patrol
+   End turn
+
+--- 9 day raider(p2) hp 20 v 14 oil 0 v 0 | 1 stone, 1 iron, 1 diamond | hand: Monster Spawner, Wither, Blaze, Creeper Ambush, Pillager Patrol, Enderman, Monster Spawner,
+   Mine the cave yourself: 1 iron, 1 redstone, 1 diamond
+   Play Enderman in the forest
+   Pillager Patrol strikes the other player (their health 14 → 12)
+   End turn
+
+--- 10 NIGHT horrors(p1) hp 12 v 20 oil 0 v 0 | 1 wood, 1 diamond | hand: Shadow Crawler, Fog Roll, The Old Watcher, Skinwalker, Ratman, Herobrine
+   Mine the cave yourself: 1 iron, 1 redstone, 1 diamond
+   Play Skinwalker on the front cave square of their base
+   Skinwalker: choose their Enderman
+   Sleep-Stealer strikes the other player (their health 20 → 18)
+   Pillager Patrol strikes the other player (their health 18 → 16)
+   End turn
+
+--- 11 NIGHT raider(p2) hp 16 v 12 oil 0 v 0 | 1 stone, 1 iron, 2 diamond | hand: Monster Spawner, Wither, Blaze, Creeper Ambush, Pillager Patrol, Monster Spawner, Skelet
+   Enderman strikes their Sleep-Stealer (Sleep-Stealer 3 → 0, your Enderman 3 → 1)
+   Mine the forest yourself: 2 wood
+   Play Pillager Patrol in the hills
+   Front forest Pillager Patrol strikes the other player (their health 12 → 10)
+   End turn
+
+--- 12 NIGHT horrors(p1) hp 10 v 16 oil 0 v 0 | 1 wood, 2 diamond | hand: Shadow Crawler, Fog Roll, The Old Watcher, Ratman, Herobrine, Goatman's Hex, Cave Dweller
+   Mine the cave yourself: 1 iron, 1 redstone, 1 diamond
+   Play Cave Dweller in the hills
+   Cave Dweller strikes their hills Pillager Patrol (hills Pillager Patrol 3 → 0, Bed 2 → 0, your Cave Dweller 2 → 0)
+   Enderman strikes the other player (their health 16 → 12)
+   Pillager Patrol strikes the other player (their health 12 → 10)
+   End turn
+
+--- 13 NIGHT raider(p2) hp 10 v 10 oil 0 v 0 | 1 wood, 1 iron, 2 diamond | hand: Monster Spawner, Wither, Blaze, Creeper Ambush, Monster Spawner, Skeleton Archer, Phantom
+   Mine the cave yourself: 1 iron, 1 redstone, 1 diamond
+   Play Enderman on the front hills square of their base
+   Play Hollowed Villager on the front cave square of their base
+   Forest Enderman strikes their base down the forest (their health 10 → 6)
+   End turn
+
+--- 14 day horrors(p1) hp 6 v 10 oil 0 v 0 | 3 diamond | hand: Shadow Crawler, Fog Roll, The Old Watcher, Ratman, Herobrine, Goatman's Hex, Cave Dweller, Hollowed Village
+   Enderman strikes the other player (their health 10 → 6)
+   Pillager Patrol strikes the other player (their health 6 → 4)
+   Mine the forest yourself: 4 wood
+   Play Hollowed Villager in the forest
+   Play Hollowed Villager in the forest
+   End turn
+
+--- 15 day raider(p2) hp 4 v 6 oil 0 v 0 | 1 iron, 3 diamond | hand: Monster Spawner, Wither, Blaze, Creeper Ambush, Monster Spawner, Skeleton Archer, Phantom, Creeper, B
+   Mine the cave yourself: 1 iron, 1 redstone, 1 diamond
+   Front hills Enderman strikes the other player (their health 6 → 2)
+   Hollowed Villager strikes the other player (their health 2 → 1)
+   Forest Enderman steps from the forest to the hills
+   End turn
+
+--- 16 day horrors(p1) hp 1 v 4 oil 0 v 0 | 2 wood, 3 diamond | hand: Shadow Crawler, Fog Roll, The Old Watcher, Ratman, Herobrine, Goatman's Hex, Cave Dweller, The Man f
+   Enderman strikes the other player (their health 4 → 0, you win)
+winner horrors killed

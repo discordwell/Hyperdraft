@@ -1,0 +1,12 @@
+{} {'games': 100, 'procs': 1}
+quick beats quick:never: 0.640 of 200; first 0.57; turns median 16 p10 11 p90 23
+  a turn: borrowed 0.57 repaid 0.22, Debt at end 1.24, in debt 30%, most 41; cash wasted 0.78; hand 4.4; swings 0.53; ruined 0.02
+  capital lost to: {'attack': '62%', 'rate': '21%', 'due': '9%', 'hyena': '3%', 'grizzly': '2%', 'default': '1%', 'weasel': '1%', 'dry': '1%', 'shark': '0%'} springs/game 1.27
+  decks: {'Vulture Fund': '0.72 (64)', 'Old Money': '0.66 (64)', 'The Deep End': '0.55 (64)', 'Quick Money': '0.39 (64)', 'Bear Raid': '0.38 (72)', 'Bull Run': '0.35 (72)'}
+  61s
+{} {'games': 60, 'procs': 1}
+quick beats quick:max: 0.792 of 120; first 0.46; turns median 13 p10 9 p90 18
+  a turn: borrowed 1.62 repaid 0.42, Debt at end 2.46, in debt 64%, most 34; cash wasted 0.85; hand 4.3; swings 0.59; ruined 0.22
+  capital lost to: {'attack': '42%', 'rate': '37%', 'due': '15%', 'hyena': '3%', 'default': '2%', 'grizzly': '1%', 'weasel': '1%', 'shark': '0%', 'dry': '0%'} springs/game 1.27
+  decks: {'Vulture Fund': '0.78 (40)', 'Bear Raid': '0.55 (40)', 'Quick Money': '0.45 (40)', 'The Deep End': '0.45 (40)', 'Bull Run': '0.40 (40)', 'Old Money': '0.38 (40)'}
+  16s

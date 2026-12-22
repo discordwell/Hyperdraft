@@ -1,0 +1,10 @@
+== a: decks:decks3.txt 
+                   graves    redrite   wreckers    serpent
+corridor              60%        40%        64%        75%       60%
+blackfiles            76%        43%        82%        67%       67%
+nightshift            56%        36%        64%        68%       56%
+secondchance          48%        41%        64%        68%       55%
+                      60%        40%        69%        70%       59%  of 102400
+G burned out 20%  G locked up 40%  T stolen 40%  T time 0%  
+G draw 2.96, G drop 0.11, G gain 0.24, T draw 2.62, T drop 0.81, T gain 1.54, arrest 0.30, back 1.21, break 2.03, break paid 3.87, burn 9.89, close 2.95, door cell 4.22, door office 0.00, half 13.40, heat 6.00, laid lie 3.96, laid true 5.89, leave 0.00, lie burn 4.42, lie heat 1.41, lock 2.15, met 6.24, moves 74.06, open lie 2.79, open office 0.04, open true 3.89, press paid 0.32, press shown 0.07, rescue 0.16, runs 7.94, runs office 0.07, slips 0.21, stays 0.18, steal cell 3.50, steal office 0.01, swap 0.04, take 2.40, way 0.65, wreck 0.49, 
+2.1 s, 0.02 ms a match

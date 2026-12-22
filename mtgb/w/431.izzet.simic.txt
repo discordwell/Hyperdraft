@@ -1,0 +1,151 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Monument to Endurance, Monument to Endurance, Multiversal Passage, Combustion Technique, Agna Qel'a, Combustion Technique, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Monument to Endurance, Monument to Endurance, Multiversal Passage, Combustion Technique, Agna Qel'a, Combustion Technique, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Willowrush Verge, Llanowar Elves, Keen-Eyed Curator, Spider Manifestation, Ouroboroid, Gene Pollinator
+  A MAIN      main     => Play Multiversal Passage  (0.03s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Mountain  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Agna Qel'a, Combustion Technique, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Willowrush Verge, Llanowar Elves, Keen-Eyed Curator, Spider Manifestation, Ouroboroid, Gene Pollinator, Badgermole Cub
+  B MAIN      main     => Play Willowrush Verge  (0.03s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Agna Qel'a, Combustion Technique, Firebending Lesson, Stormchaser's Talent
+   B: 20 life, 1 lands (1 up), [] [] hand: Multiversal Passage, Llanowar Elves, Keen-Eyed Curator, Spider Manifestation, Ouroboroid, Gene Pollinator, Badgermole Cub
+  A MAIN      main     => Play Agna Qel'a  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [] [] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Combustion Technique, Firebending Lesson, Stormchaser's Talent
+   B: 20 life, 1 lands (1 up), [] [] hand: Multiversal Passage, Llanowar Elves, Keen-Eyed Curator, Spider Manifestation, Ouroboroid, Gene Pollinator, Badgermole Cub, Quantum Riddler
+  B MAIN      main     => Play Multiversal Passage  (0.08s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Forest  (0.15s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.09s)
+  B MAIN      main     => Cast Spider Manifestation  (0.00s)
+  A END_STEP  respond  => Cast Firebending Lesson → Spider Manifestation  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Combustion Technique, Stormchaser's Talent, Combustion Technique
+   B: 18 life, 2 lands (0 up), [] [] hand: Llanowar Elves, Keen-Eyed Curator, Ouroboroid, Gene Pollinator, Badgermole Cub, Quantum Riddler
+  A MAIN      main     => Cast Stormchaser's Talent  (0.02s)
+--- turn 6 (B)
+   A: 20 life, 2 lands (1 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Combustion Technique, Combustion Technique
+   B: 18 life, 2 lands (2 up), [] [] hand: Llanowar Elves, Keen-Eyed Curator, Ouroboroid, Gene Pollinator, Badgermole Cub, Quantum Riddler, Nature's Rhythm
+  B MAIN      main     => Cast Gene Pollinator  (0.06s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 2 lands (2 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Combustion Technique, Combustion Technique
+   B: 18 life, 2 lands (0 up), [Gene Pollinator 1/2; Llanowar Elves 1/1] [] hand: Keen-Eyed Curator, Ouroboroid, Badgermole Cub, Quantum Riddler, Nature's Rhythm
+  A MAIN      main     => Cast Combustion Technique → Gene Pollinator  (0.03s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  B DECLARE_B block    => Llanowar Elves blocks Otter  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 2 lands (0 up), [] ["Stormchaser's Talent"] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Combustion Technique, Artist's Talent
+   B: 18 life, 2 lands (2 up), [] [] hand: Keen-Eyed Curator, Ouroboroid, Badgermole Cub, Quantum Riddler, Nature's Rhythm, Nature's Rhythm
+  B MAIN      main     => Cast Badgermole Cub  (0.04s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Willowrush Verge  (0.02s)
+--- turn 9 (A)
+   A: 20 life, 2 lands (2 up), [] ["Stormchaser's Talent"] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Combustion Technique, Artist's Talent
+   B: 18 life, 1 lands (0 up), [Willowrush Verge 1/1t; Badgermole Cub 2/2] [] hand: Keen-Eyed Curator, Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm
+  A MAIN      main     => Play Island  (0.07s)
+  A MAIN      main     => Cast Combustion Technique → Willowrush Verge  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 3 lands (1 up), [] ["Stormchaser's Talent"] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Artist's Talent
+   B: 18 life, 1 lands (1 up), [Badgermole Cub 2/2] [] hand: Keen-Eyed Curator, Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  B DECLARE_A attack   => Badgermole Cub → P1  (0.00s)
+--- turn 11 (A)
+   A: 18 life, 3 lands (3 up), [] ["Stormchaser's Talent"] hand: Monument to Endurance, Monument to Endurance, Combustion Technique, Artist's Talent
+   B: 18 life, 1 lands (1 up), [Badgermole Cub 2/2t] [] hand: Keen-Eyed Curator, Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  A MAIN      main     => Play Riverpyre Verge  (0.08s)
+  A MAIN      main     => Cast Combustion Technique → Badgermole Cub  (0.00s)
+  A MAIN      main     => Cast Artist's Talent  (0.00s)
+--- turn 12 (B)
+   A: 18 life, 4 lands (0 up), [] ["Stormchaser's Talent", "Artist's Talent"] hand: Monument to Endurance, Monument to Endurance
+   B: 18 life, 1 lands (1 up), [] [] hand: Keen-Eyed Curator, Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm, Forest
+  B MAIN      main     => Play Forest  (0.02s)
+  B MAIN      main     => Cast Keen-Eyed Curator  (0.00s)
+--- turn 13 (A)
+   A: 18 life, 4 lands (4 up), [] ["Stormchaser's Talent", "Artist's Talent"] hand: Monument to Endurance, Monument to Endurance
+   B: 18 life, 2 lands (0 up), [Keen-Eyed Curator 3/3] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.12s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Combustion Technique  (0.02s)
+--- turn 14 (B)
+   A: 18 life, 4 lands (0 up), [] ["Stormchaser's Talent", "Artist's Talent"] hand: Monument to Endurance, Monument to Endurance, Gran-Gran, Combustion Technique
+   B: 18 life, 2 lands (2 up), [Keen-Eyed Curator 3/3] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  B MAIN      main     => Pass  (0.08s)
+  B DECLARE_A attack   => Keen-Eyed Curator → P1  (0.00s)
+  B MAIN      main     => Pass  (0.07s)
+--- turn 15 (A)
+   A: 15 life, 4 lands (4 up), [] ["Stormchaser's Talent", "Artist's Talent"] hand: Monument to Endurance, Monument to Endurance, Gran-Gran, Combustion Technique
+   B: 18 life, 2 lands (2 up), [Keen-Eyed Curator 3/3t] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  A MAIN      main     => Cast Gran-Gran  (0.22s)
+  A MAIN      main     => Cast Combustion Technique → Keen-Eyed Curator  (0.00s)
+  A MAIN      target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.11s)
+  A MAIN      main     => Cast Monument to Endurance  (0.00s)
+  A MAIN      target   <Monument to Endurance> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.02s)
+--- turn 16 (B)
+   A: 15 life, 4 lands (0 up), [Gran-Gran 1/2] ["Stormchaser's Talent", "Artist's Talent", 'Monument to Endurance'] hand: Monument to Endurance, Tersa Lightshatter
+   B: 18 life, 2 lands (2 up), [] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm, Multiversal Passage
+  B MAIN      main     => Play Multiversal Passage  (0.03s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.05s)
+  B MAIN      main     => Cast Nature's Rhythm (X=1)  (0.04s)
+  B MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Gene Pollinator  (0.02s)
+--- turn 17 (A)
+   A: 15 life, 4 lands (4 up), [Gran-Gran 1/2] ["Stormchaser's Talent", "Artist's Talent", 'Monument to Endurance'] hand: Monument to Endurance, Tersa Lightshatter
+   B: 16 life, 3 lands (0 up), [Gene Pollinator 1/2] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  A MAIN      main     => Cast Tersa Lightshatter  (0.13s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Monument to Endurance, Stormchaser's Talent  (0.06s)
+  A MAIN      choice   <Monument to Endurance> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.06s)
+  A MAIN      choice   modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.03s)
+  A MAIN      main     => Play Island  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2, Tersa Lightshatter → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Accumulate Wisdom  (0.01s)
+  A DECLARE_A choice   modal: Monument to Endurance: choose one that hasn't been => Create a Treasure token.  (0.00s)
+  B DECLARE_B block    => Gene Pollinator blocks Gran-Gran  (0.00s)
+  A MAIN      main     => Cast Monument to Endurance  (0.02s)
+  A MAIN      target   <Monument to Endurance> target: Artist's Talent: discard a card to draw a card? => Accumulate Wisdom  (0.01s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 18 (B)
+   A: 15 life, 5 lands (0 up), [Gran-Gran 1/2t; Tersa Lightshatter 3/3t] ["Stormchaser's Talent", "Artist's Talent", 'Monument to Endurance', 'Treasure', 'Monument to Endurance'] hand: Riverpyre Verge
+   B: 10 life, 3 lands (3 up), [Gene Pollinator 1/2] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  B MAIN      main     => Cast Spider Manifestation  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 19 (A)
+   A: 15 life, 5 lands (5 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] ["Stormchaser's Talent", "Artist's Talent", 'Monument to Endurance', 'Treasure', 'Monument to Endurance'] hand: Riverpyre Verge
+   B: 10 life, 3 lands (1 up), [Gene Pollinator 1/2; Spider Manifestation 2/2] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  A MAIN      main     => Activate Agna Qel'a: {2}{U}, {T}: Draw a card, then discard a card.  (0.10s)
+  A MAIN      choice   discard: Agna Qel'a: discard a card => Riverpyre Verge  (0.12s)
+  A MAIN      choice   <Monument to Endurance> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.09s)
+  A MAIN      choice   modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.08s)
+  A MAIN      main     => Play Spirebluff Canal  (0.02s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2, Tersa Lightshatter → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Firebending Lesson  (0.00s)
+  A DECLARE_A choice   <Monument to Endurance> modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.03s)
+  A DECLARE_A choice   modal: Monument to Endurance: choose one that hasn't been => Draw a card.  (0.01s)
+  B DECLARE_B block    => Spider Manifestation blocks Gran-Gran, Gene Pollinator blocks Tersa Lightshatter [block:e6943d52>32343868,859039fb>c33378cf]  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 20 (B)
+   A: 15 life, 6 lands (0 up), [Tersa Lightshatter 3/3t; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", 'Monument to Endurance', 'Treasure', 'Monument to Endurance', "Stormchaser's Talent"] hand: Accumulate Wisdom, Riverpyre Verge
+   B: 4 life, 3 lands (3 up), [Spider Manifestation 2/2] [] hand: Ouroboroid, Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  B MAIN      main     => Play Forest  (0.09s)
+  B MAIN      main     => Cast Ouroboroid  (0.01s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 21 (A)
+   A: 15 life, 6 lands (6 up), [Tersa Lightshatter 3/3; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", 'Monument to Endurance', 'Treasure', 'Monument to Endurance', "Stormchaser's Talent"] hand: Accumulate Wisdom, Riverpyre Verge
+   B: 4 life, 4 lands (0 up), [Spider Manifestation 3/3; Ouroboroid 2/4] [] hand: Quantum Riddler, Nature's Rhythm, Nature's Rhythm, Nature's Rhythm
+  A MAIN      main     => Cast Sear → Otter  (0.22s)
+  A MAIN      target   <Sear> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.13s)
+  A MAIN      main     => Activate Agna Qel'a: {2}{U}, {T}: Draw a card, then discard a card.  (0.07s)
+  A MAIN      choice   discard: Agna Qel'a: discard a card => Riverpyre Verge  (0.10s)
+  A MAIN      choice   <Monument to Endurance> modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.07s)
+  A MAIN      choice   modal: Monument to Endurance: choose one that hasn't been => Each opponent loses 3 life.  (0.02s)
+END 431 sc32_2026_02_03_ simic_ouroboroid hard hard winner A life turn 21 decisions 169
+A turn cpu median 0.09 max 0.29; one decision median 0.001 max 0.22
+B turn cpu median 0.07 max 0.14; one decision median 0.002 max 0.15

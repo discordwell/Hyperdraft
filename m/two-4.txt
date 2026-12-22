@@ -1,0 +1,35 @@
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 26,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 10,
+  "broke": false
+ },
+ "previews": 15,
+ "preview_ms": {
+  "median": 203,
+  "worst": 1018
+ },
+ "wrong": {}
+}
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 26,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 10,
+  "broke": false
+ },
+ "previews": 16,
+ "preview_ms": {
+  "median": 240,
+  "worst": 605
+ },
+ "wrong": {}
+}
+done

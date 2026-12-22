@@ -1,0 +1,7 @@
+now                          58.3   burn 36 (1826) dragon 71 (1824) goat 55 (1828) warrior 71 (1824)
+M1                           51.9   burn 28 (1820) dragon 64 (1822) goat 53 (1822) warrior 63 (1820)
+M2                           55.8   burn 32 (1786) dragon 66 (1784) goat 53 (1786) warrior 72 (1782)
+M3                           53.1   burn 29 (1748) dragon 65 (1748) goat 52 (1750) warrior 66 (1748)
+M4                           51.2   burn 28 (1538) dragon 62 (1538) goat 50 (1542) warrior 65 (1540)
+M5                           57.9   burn 34 (1794) dragon 71 (1790) goat 55 (1794) warrior 72 (1790)
+M6                           52.4   burn 30 (1554) dragon 64 (1556) goat 52 (1554) warrior 64 (1556)

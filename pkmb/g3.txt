@@ -1,0 +1,1 @@
+52 matches, 4918 choices; won by seat {0: 27, 1: 24, None: 1}

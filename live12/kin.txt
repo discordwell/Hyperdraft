@@ -1,0 +1,17 @@
+{
+ "game": "kindling",
+ "size": "phone",
+ "moves": 10,
+ "over": null,
+ "pressed": 22,
+ "previews": 10,
+ "preview_ms": {
+  "median": 127,
+  "worst": 135
+ },
+ "wrong": {
+  "a press alone played b33": 1,
+  "a press alone played b4": 1,
+  "off the side: ": 1
+ }
+}

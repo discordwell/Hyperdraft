@@ -1,0 +1,16 @@
+Weld Coolant Cradle on Bastion Frame for 2 {"from":{"x":1111.3108520507812,"y":949.9375,"l":1079.86474609375,"w":62.8922119140625,"h":46.875,"t":926.5},"to":[{"x":1429.6640625,"y":594.8359375,"l":1322.140625,"w":215.046875,"h":156.140625,"t":516.765625}],"last":{"x":1429.6640625,"y":594.8359375,"l":1322.140625,"w":215.046875,"h":156.140625,"t":516.765625}} clk-cut  < clk-part < clk-cut clk-body < clk-half < clk
+{
+ "game": "clankers",
+ "size": "desk",
+ "moves": 90,
+ "over": null,
+ "pressed": 160,
+ "previews": 81,
+ "preview_ms": {
+  "median": 98,
+  "worst": 344
+ },
+ "wrong": {
+  "could not be made on the board: weld (Weld Coolant Cradle on Bastion Frame for 2)": 1
+ }
+}

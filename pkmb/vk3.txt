@@ -1,0 +1,1 @@
+7670 matches, 0 choices; won by seat {0: 3897, 1: 3767, None: 6}

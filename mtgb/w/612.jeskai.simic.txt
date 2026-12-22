@@ -1,0 +1,172 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Lightning Helix, Get Lost, Hallowed Fountain, Steam Vents, Hallowed Fountain, No More Lies, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => Quantum Riddler  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Lightning Helix, Get Lost, Hallowed Fountain, Steam Vents, Hallowed Fountain, No More Lies, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: Botanical Sanctum, Keen-Eyed Curator, Nature's Rhythm, Breeding Pool, Gene Pollinator, Spider Manifestation
+  A MAIN      main     => Play Hallowed Fountain  (0.01s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Lightning Helix, Get Lost, Steam Vents, Hallowed Fountain, No More Lies, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: Botanical Sanctum, Keen-Eyed Curator, Nature's Rhythm, Breeding Pool, Gene Pollinator, Spider Manifestation, Multiversal Passage
+  B MAIN      main     => Play Botanical Sanctum  (0.03s)
+  B MAIN      main     => Cast Gene Pollinator  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Lightning Helix, Get Lost, Steam Vents, Hallowed Fountain, No More Lies, Plains, No More Lies
+   B: 20 life, 1 lands (0 up), [Gene Pollinator 1/2] [] hand: Keen-Eyed Curator, Nature's Rhythm, Breeding Pool, Spider Manifestation, Multiversal Passage
+  A MAIN      main     => Play Steam Vents  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.02s)
+  A MAIN      main     => Cast Lightning Helix → Gene Pollinator  (0.00s)
+--- turn 4 (B)
+   A: 21 life, 2 lands (0 up), [] [] hand: Get Lost, Hallowed Fountain, No More Lies, Plains, No More Lies
+   B: 20 life, 1 lands (1 up), [] [] hand: Keen-Eyed Curator, Nature's Rhythm, Breeding Pool, Spider Manifestation, Multiversal Passage, Forest
+  B MAIN      main     => Play Forest  (0.04s)
+  B MAIN      main     => Cast Spider Manifestation  (0.00s)
+--- turn 5 (A)
+   A: 21 life, 2 lands (2 up), [] [] hand: Get Lost, Hallowed Fountain, No More Lies, Plains, No More Lies
+   B: 20 life, 2 lands (0 up), [Spider Manifestation 2/2] [] hand: Keen-Eyed Curator, Nature's Rhythm, Breeding Pool, Multiversal Passage
+  A MAIN      main     => Play Hallowed Fountain  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+  A MAIN      main     => Cast Lightning Helix → Spider Manifestation  (0.00s)
+--- turn 6 (B)
+   A: 24 life, 3 lands (0 up), [] [] hand: Get Lost, No More Lies, Plains, No More Lies
+   B: 20 life, 2 lands (2 up), [] [] hand: Keen-Eyed Curator, Nature's Rhythm, Breeding Pool, Multiversal Passage, Willowrush Verge
+  B MAIN      main     => Play Breeding Pool  (0.05s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.04s)
+  B MAIN      main     => Cast Keen-Eyed Curator  (0.00s)
+--- turn 7 (A)
+   A: 24 life, 3 lands (3 up), [] [] hand: Get Lost, No More Lies, Plains, No More Lies
+   B: 20 life, 3 lands (0 up), [Keen-Eyed Curator 3/3] [] hand: Nature's Rhythm, Multiversal Passage, Willowrush Verge
+  A MAIN      main     => Play Plains  (0.02s)
+  A MAIN      main     => Cast Get Lost → Keen-Eyed Curator  (0.00s)
+--- turn 8 (B)
+   A: 24 life, 4 lands (2 up), [] [] hand: No More Lies, No More Lies, Hallowed Fountain
+   B: 20 life, 3 lands (3 up), [] ['Map', 'Map'] hand: Nature's Rhythm, Multiversal Passage, Willowrush Verge, Gene Pollinator
+  B MAIN      main     => Play Multiversal Passage  (0.10s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.18s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.10s)
+  B MAIN      main     => Cast Gene Pollinator  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Gene Pollinator  (0.00s)
+  B MAIN      choice   explore: Gene Pollinator explores: Negate is on top of your => Leave Negate on top  (0.02s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Gene Pollinator  (0.00s)
+  B MAIN      choice   explore: Gene Pollinator explores: Negate is on top of your => Leave Negate on top  (0.01s)
+--- turn 9 (A)
+   A: 24 life, 4 lands (4 up), [] [] hand: No More Lies, No More Lies, Hallowed Fountain, Day of Judgment
+   B: 20 life, 4 lands (0 up), [Gene Pollinator 3/4] [] hand: Nature's Rhythm, Willowrush Verge
+  A MAIN      main     => Play Hallowed Fountain  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+--- turn 10 (B)
+   A: 24 life, 5 lands (0 up), [] [] hand: No More Lies, No More Lies
+   B: 20 life, 4 lands (4 up), [] [] hand: Nature's Rhythm, Willowrush Verge, Negate
+  B MAIN      main     => Play Willowrush Verge  (0.03s)
+  B MAIN      main     => Cast Nature's Rhythm (X=3)  (0.00s)
+  B MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Badgermole Cub  (0.03s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Botanical Sanctum  (0.02s)
+--- turn 11 (A)
+   A: 24 life, 5 lands (5 up), [] [] hand: No More Lies, No More Lies, Sunbillow Verge
+   B: 20 life, 4 lands (0 up), [Botanical Sanctum 1/1t; Badgermole Cub 2/2] [] hand: Negate
+  A MAIN      main     => Play Sunbillow Verge  (0.01s)
+--- turn 12 (B)
+   A: 24 life, 6 lands (6 up), [] [] hand: No More Lies, No More Lies
+   B: 20 life, 4 lands (4 up), [Botanical Sanctum 1/1; Badgermole Cub 2/2] [] hand: Negate, Forest
+  B MAIN      main     => Play Forest  (0.04s)
+  B MAIN      main     => Cast Nature's Rhythm (harmonize) (X=3)  (0.00s)
+  B MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Badgermole Cub  (0.03s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Breeding Pool  (0.02s)
+  B DECLARE_A attack   => Badgermole Cub → P1  (0.00s)
+--- turn 13 (A)
+   A: 22 life, 6 lands (6 up), [] [] hand: No More Lies, No More Lies, Lightning Helix
+   B: 20 life, 4 lands (0 up), [Botanical Sanctum 1/1t; Breeding Pool 1/1t; Badgermole Cub 2/2t; Badgermole Cub 2/2] [] hand: Negate
+  A MAIN      main     => Cast Lightning Helix → Badgermole Cub  (0.03s)
+--- turn 14 (B)
+   A: 25 life, 6 lands (4 up), [] [] hand: No More Lies, No More Lies
+   B: 20 life, 4 lands (4 up), [Botanical Sanctum 1/1; Breeding Pool 1/1; Badgermole Cub 2/2] [] hand: Negate, Multiversal Passage
+  B MAIN      main     => Play Multiversal Passage  (0.03s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.02s)
+  B DECLARE_A attack   => Botanical Sanctum → P1, Breeding Pool → P1, Badgermole Cub → P1  (0.00s)
+--- turn 15 (A)
+   A: 21 life, 6 lands (6 up), [] [] hand: No More Lies, No More Lies, Consult the Star Charts
+   B: 20 life, 5 lands (4 up), [Botanical Sanctum 1/1t; Breeding Pool 1/1t; Badgermole Cub 2/2t] [] hand: Negate
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 16 (B)
+   A: 21 life, 6 lands (6 up), [] [] hand: No More Lies, No More Lies, Consult the Star Charts
+   B: 20 life, 5 lands (5 up), [Botanical Sanctum 1/1; Breeding Pool 1/1; Badgermole Cub 2/2] [] hand: Negate
+  B MAIN      main     => Pass  (0.02s)
+  B DECLARE_A attack   => Botanical Sanctum → P1, Breeding Pool → P1, Badgermole Cub → P1  (0.00s)
+  B MAIN      main     => Cast Spider Manifestation  (0.02s)
+  A END_STEP  respond  => Cast Consult the Star Charts (kicker {1}{U})  (0.05s)
+  A END_STEP  target   target: Consult the Star Charts: put 2 into your hand (the => Marang River Regent, Quantum Riddler  (0.05s)
+--- turn 17 (A)
+   A: 17 life, 6 lands (6 up), [] [] hand: No More Lies, No More Lies, Marang River Regent, Quantum Riddler
+   B: 20 life, 5 lands (3 up), [Botanical Sanctum 1/1t; Breeding Pool 1/1t; Badgermole Cub 2/2t; Spider Manifestation 2/2] [] hand: Negate
+  A MAIN      main     => Cast Marang River Regent  (0.11s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Badgermole Cub, Spider Manifestation  (0.02s)
+--- turn 18 (B)
+   A: 17 life, 6 lands (0 up), [Marang River Regent 6/7] [] hand: No More Lies, No More Lies, Quantum Riddler, Quantum Riddler
+   B: 20 life, 5 lands (5 up), [Botanical Sanctum 1/1; Breeding Pool 1/1] [] hand: Negate, Badgermole Cub, Spider Manifestation, Llanowar Elves
+  B MAIN      main     => Cast Badgermole Cub  (0.11s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Willowrush Verge  (0.25s)
+  B MAIN      main     => Cast Spider Manifestation  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 19 (A)
+   A: 17 life, 6 lands (6 up), [Marang River Regent 6/7] [] hand: No More Lies, No More Lies, Quantum Riddler, Quantum Riddler
+   B: 20 life, 4 lands (2 up), [Botanical Sanctum 1/1t; Breeding Pool 1/1t; Willowrush Verge 1/1; Badgermole Cub 2/2; Spider Manifestation 2/2; Llanowar Elves 1/1] [] hand: Negate
+  A MAIN      main     => Cast Quantum Riddler  (0.08s)
+  A MAIN      main     => Play Floodfarm Verge  (0.03s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A DECLARE_A attack   => Marang River Regent → P2  (0.01s)
+  B DECLARE_B block    => No blocks  (0.00s)
+--- turn 20 (B)
+   A: 17 life, 7 lands (0 up), [Marang River Regent 6/7t; Quantum Riddler 4/6] [] hand: No More Lies, No More Lies, Jeskai Revelation, Consult the Star Charts
+   B: 14 life, 4 lands (4 up), [Botanical Sanctum 1/1; Breeding Pool 1/1; Willowrush Verge 1/1; Badgermole Cub 2/2; Spider Manifestation 2/2; Llanowar Elves 1/1] [] hand: Negate, Llanowar Elves
+  B MAIN      main     => Cast Llanowar Elves  (0.06s)
+  B DECLARE_A attack   => No attack  (0.02s)
+--- turn 21 (A)
+   A: 17 life, 7 lands (7 up), [Marang River Regent 6/7; Quantum Riddler 4/6] [] hand: No More Lies, No More Lies, Jeskai Revelation, Consult the Star Charts
+   B: 14 life, 4 lands (3 up), [Botanical Sanctum 1/1; Breeding Pool 1/1; Willowrush Verge 1/1; Badgermole Cub 2/2; Spider Manifestation 2/2; Llanowar Elves 1/1; Llanowar Elves 1/1] [] hand: Negate
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.16s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Marang River Regent → P2, Quantum Riddler → P2  (0.01s)
+  B DECLARE_B block    => Spider Manifestation blocks Marang River Regent  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 22 (B)
+   A: 17 life, 7 lands (2 up), [Marang River Regent 6/7t; Quantum Riddler 4/6t; Quantum Riddler 4/6] [] hand: No More Lies, No More Lies, Jeskai Revelation, Consult the Star Charts, Stock Up
+   B: 10 life, 4 lands (4 up), [Botanical Sanctum 1/1; Breeding Pool 1/1; Willowrush Verge 1/1; Badgermole Cub 2/2; Llanowar Elves 1/1; Llanowar Elves 1/1] [] hand: Negate
+  B MAIN      main     => Cast Spider Manifestation  (0.08s)
+  B DECLARE_A attack   => No attack  (0.02s)
+  A END_STEP  respond  => Cast Consult the Star Charts  (0.03s)
+  A END_STEP  target   target: Consult the Star Charts: put 1 into your hand (the => The Unagi of Kyoshi Island  (0.04s)
+--- turn 23 (A)
+   A: 17 life, 7 lands (7 up), [Marang River Regent 6/7; Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: No More Lies, No More Lies, Jeskai Revelation, Stock Up, The Unagi of Kyoshi Island
+   B: 10 life, 4 lands (3 up), [Botanical Sanctum 1/1t; Breeding Pool 1/1; Willowrush Verge 1/1; Badgermole Cub 2/2; Llanowar Elves 1/1; Llanowar Elves 1/1; Spider Manifestation 2/2] [] hand: Negate
+  A MAIN      main     => Cast Stock Up  (0.20s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Day of Judgment, No More Lies  (0.61s)
+  A MAIN      main     => Pass  (0.07s)
+  A DECLARE_A attack   => Marang River Regent → P2, Quantum Riddler → P2, Quantum Riddler → P2  (0.01s)
+  B DECLARE_B block    => Spider Manifestation blocks Marang River Regent  (0.00s)
+  A MAIN      main     => Pass  (0.09s)
+--- turn 24 (B)
+   A: 17 life, 7 lands (4 up), [Marang River Regent 6/7t; Quantum Riddler 4/6t; Quantum Riddler 4/6t] [] hand: No More Lies, No More Lies, Jeskai Revelation, The Unagi of Kyoshi Island, Stock Up, Day of Judgment, No More Lies
+   B: 2 life, 4 lands (4 up), [Botanical Sanctum 1/1; Breeding Pool 1/1; Willowrush Verge 1/1; Badgermole Cub 2/2; Llanowar Elves 1/1; Llanowar Elves 1/1] [] hand: Negate
+  B MAIN      main     => Pass  (0.03s)
+  B DECLARE_A attack   => Botanical Sanctum → P1, Breeding Pool → P1, Willowrush Verge → P1, Badgermole Cub → P1, Llanowar Elves → P1, Llanowar Elves → P1  (0.02s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 25 (A)
+   A: 10 life, 7 lands (7 up), [Marang River Regent 6/7; Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: No More Lies, No More Lies, Jeskai Revelation, The Unagi of Kyoshi Island, Stock Up, Day of Judgment, No More Lies
+   B: 2 life, 4 lands (4 up), [Botanical Sanctum 1/1t; Breeding Pool 1/1t; Willowrush Verge 1/1t; Badgermole Cub 2/2t; Llanowar Elves 1/1t; Llanowar Elves 1/1t] [] hand: Negate, Forest
+  A MAIN      main     => Play Hallowed Fountain  (0.20s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.39s)
+  A MAIN      main     => Pass  (0.03s)
+  A DECLARE_A attack   => Marang River Regent → P2, Quantum Riddler → P2, Quantum Riddler → P2  (0.01s)
+  A DECLARE_B respond  => Cast The Unagi of Kyoshi Island  (0.13s)
+END 612 jeskai_control_n simic_ouroboroid hard hard winner A life turn 25 decisions 162
+A turn cpu median 0.04 max 0.36; one decision median 0.002 max 0.61
+B turn cpu median 0.05 max 0.11; one decision median 0.020 max 0.25

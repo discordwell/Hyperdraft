@@ -1,0 +1,170 @@
+# 09:12 ~/lab/ygo/d1 w2
+quick 10802 matches; turns 15.6, who begins wins 45% of 10802 (+-1), ends {'life': 10742, 'deck': 60}
+            warrior      goat   monarch      burn    dragon      all
+  warrior         -  48 (928) 31 (1234)  32 (928) 57 (1234)     42% of 4324 (+-1)
+     goat  52 (928)         -  45 (928) 15 (1234)  68 (926)     43% of 4016 (+-2)
+  monarch 69 (1234)  55 (928)         - 36 (1232)  82 (926)     60% of 4320 (+-1)
+     burn  68 (928) 85 (1234) 64 (1232)         - 86 (1232)     76% of 4626 (+-1)
+   dragon 43 (1234)  32 (926)  18 (926) 14 (1232)         -     27% of 4318 (+-1)
+  warrior laid 2.10 bluff 0.27 asked 1.42 answered 1.12 could_guess 2.38 guess 0.00 right 0.00 bluff_seen 0.00 attack 7.17 decisions 28.50 ms/dec 0 slowest 0.02s
+  monarch laid 3.12 bluff 0.00 asked 3.98 answered 1.81 could_guess 1.97 guess 0.00 right 0.00 bluff_seen 0.00 attack 6.32 decisions 34.22 ms/dec 0 slowest 0.01s
+  dragon laid 2.40 bluff 0.70 asked 1.55 answered 0.98 could_guess 2.30 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.64 decisions 26.17 ms/dec 0 slowest 0.01s
+  burn laid 4.77 bluff 0.00 asked 6.86 answered 2.80 could_guess 1.88 guess 0.00 right 0.00 bluff_seen 0.00 attack 0.93 decisions 25.73 ms/dec 0 slowest 0.01s
+  goat laid 5.20 bluff 0.24 asked 6.35 answered 2.88 could_guess 2.28 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.69 decisions 42.05 ms/dec 0 slowest 0.01s
+266 steps of 500 matches
+quick 12360 matches; turns 15.3, who begins wins 45% of 12360 (+-1), ends {'life': 12308, 'deck': 52}
+            warrior      goat   monarch      burn    dragon      all
+  warrior         - 47 (1044) 28 (1430) 29 (1044) 55 (1428)     40% of 4946 (+-1)
+     goat 53 (1044)         - 45 (1044) 15 (1430) 71 (1044)     44% of 4562 (+-1)
+  monarch 72 (1430) 55 (1044)         - 33 (1428) 82 (1042)     59% of 4944 (+-1)
+     burn 71 (1044) 85 (1430) 67 (1428)         - 86 (1426)     77% of 5328 (+-1)
+   dragon 45 (1428) 29 (1044) 18 (1042) 14 (1426)         -     27% of 4940 (+-1)
+  warrior laid 1.97 bluff 0.21 asked 1.35 answered 1.05 could_guess 2.17 guess 0.00 right 0.00 bluff_seen 0.00 attack 6.96 decisions 27.52 ms/dec 0 slowest 0.02s
+  goat laid 4.93 bluff 0.23 asked 6.08 answered 2.68 could_guess 2.15 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.52 decisions 41.12 ms/dec 0 slowest 0.03s
+  monarch laid 3.16 bluff 0.00 asked 4.05 answered 1.79 could_guess 1.84 guess 0.00 right 0.00 bluff_seen 0.00 attack 6.24 decisions 33.86 ms/dec 0 slowest 0.02s
+  burn laid 4.84 bluff 0.00 asked 7.21 answered 2.80 could_guess 1.76 guess 0.00 right 0.00 bluff_seen 0.00 attack 0.87 decisions 26.07 ms/dec 0 slowest 0.02s
+  dragon laid 2.15 bluff 0.46 asked 1.50 answered 0.92 could_guess 2.21 guess 0.00 right 0.00 bluff_seen 0.00 attack 5.49 decisions 26.19 ms/dec 0 slowest 0.02s
+warrior (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                   1444  100%   0.2    +5
+   Ring of Destruction                            1510   97%   0.2    +5
+   Mirror Force                                   1484   97%   0.2    +5
+   Snatch Steal                                   1497   86%   1.8    +4
+   Heavy Storm                                    1485   74%   1.8    +3
+   Nobleman of Crossout                           1532   77%   2.6    +2
+   Smashing Ground                                2995   80%   2.5    +2
+   Sakuretsu Armor                                2989   97%   0.2    +2
+   Breaker the Magical Warrior                    1526   94%   1.0    +1
+   Command Knight                                 3017   76%   2.4    -1
+   Call of the Haunted                            1513   98%   0.2    -1
+   Mystical Space Typhoon                         1503   97%   0.3    -1
+   Marauding Captain                              4477   97%   0.5    -1
+   Exiled Force                                   1513   86%   2.2    -1
+   D.D. Warrior Lady                              3172   62%   2.5    -2
+   The A. Forces                                  2951   98%   0.3    -2
+   Reinforcement of the Army                      4447   98%   0.2    -2
+   Goblin Attack Force                            6105   92%   1.5    -2
+   Mataza the Zapper                              1523   72%   1.6    -2
+   Elemental HERO Wildheart                       1623   93%   0.8    -2
+   Don Zaloog                                     2959   75%   2.5    -2
+   Premature Burial                               1504   90%   0.8    -2
+   Amazoness Swords Woman                         1592   89%   0.9    -3
+   Warrior Lady of the Wasteland                  2938   60%   3.1    -3
+   Mystic Swordsman LV2                           1512   58%   3.9    -3
+   The Warrior Returning Alive                    1443   94%   0.7    -3
+   Obnoxious Celtic Guard                         1513   54%   3.3    -5
+   My Body as a Shield                            1437   66%   2.8    -5
+goat (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                   1883   99%   0.2   +13
+   Graceful Charity                               1793   99%   0.2   +11
+   Black Luster Soldier - Envoy of the Beginning  2124   60%   5.8    +9
+   Tribe-Infecting Virus                          2064   91%   0.8    +9
+   Breaker the Magical Warrior                    2072   88%   1.0    +9
+   Sangan                                         1979   66%   1.8    +8
+   Heavy Storm                                    2014   58%   2.5    +8
+   Mirror Force                                   1932   96%   0.2    +8
+   Dekoichi the Battlechanted Locomotive          3880   78%   1.4    +7
+   Airknight Parshath                             2071   71%   3.4    +7
+   Metamorphosis                                  5911   64%   3.0    +7
+   Snatch Steal                                   1954   74%   2.4    +7
+   Torrential Tribute                             1982   95%   0.2    +7
+   Magician of Faith                              4693   89%   1.1    +7
+   Man-Eater Bug                                  2019   68%   1.1    +6
+   Chaos Sorcerer                                 2047   53%   5.3    +6
+   Nobleman of Crossout                           3910   57%   3.2    +6
+   Sinister Serpent                               1954   76%   2.3    +6
+   Bottomless Trap Hole                           1945   87%   0.2    +6
+   D.D. Warrior Lady                              2051   80%   1.4    +6
+   Scapegoat                                      5899   63%   2.3    +5
+   Ring of Destruction                            2037   97%   0.2    +5
+   Mystical Space Typhoon                         3947   86%   0.3    +4
+   Sakuretsu Armor                                3999   88%   0.2    +4
+   Premature Burial                               2003   87%   0.7    +4
+   Dust Tornado                                   2001   82%   0.5    +4
+   Spirit Reaper                                  3996   50%   2.3    +4
+   Book of Moon                                   2001   81%   0.5    +4
+   Call of the Haunted                            2036   87%   0.2    +4
+   Solemn Judgment                                2058   84%   0.3    +2
+monarch (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                   1750  100%   0.2    +4
+   Raiza the Storm Monarch                        5530   88%   2.4    +4
+   Graceful Charity                               1676  100%   0.2    +4
+   Caius the Shadow Monarch                       1862   87%   2.6    +4
+   Heavy Storm                                    1871   76%   2.0    +3
+   Mobius the Frost Monarch                       3636   85%   2.0    +2
+   Cyber Dragon                                   3577   77%   2.1    +1
+   Treeborn Frog                                  3591   89%   1.3    +1
+   Mirror Force                                   1747   96%   0.2    -0
+   Monster Reborn                                 1836   95%   1.0    -0
+   Dark Hole                                      1815   54%   3.4    -0
+   Gravekeeper's Spy                              4875   88%   1.0    -1
+   Thestalos the Firestorm Monarch                3632   78%   3.0    -1
+   Soul Exchange                                  3608   72%   2.9    -1
+   Gravekeeper's Guard                            3500   70%   2.6    -1
+   Ring of Destruction                            1933   97%   0.2    -2
+   Sangan                                         1768   76%   2.2    -2
+   Mystic Tomato                                  6101   81%   2.6    -2
+   Spirit Reaper                                  1744   63%   2.8    -2
+   Mystical Space Typhoon                         1769   92%   0.2    -2
+   Compulsory Evacuation Device                   3580   89%   0.4    -3
+   Torrential Tribute                             1768   96%   0.2    -3
+   Call of the Haunted                            1823   93%   0.2    -3
+   Book of Moon                                   1806   90%   0.4    -4
+   Kuriboh                                        1765   62%   2.8    -4
+   Enemy Controller                               3554   92%   0.2    -5
+burn (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Pot of Greed                                   1490  100%   0.3    +8
+   Level Limit - Area B                           1492   98%   0.2    +8
+   Ring of Destruction                            1524   98%   0.3    +7
+   Magic Cylinder                                 1564   98%   0.2    +6
+   Marshmallon                                    3060   94%   1.3    +5
+   Swords of Revealing Light                      1501   98%   0.3    +5
+   Messenger of Peace                             1506   98%   0.2    +4
+   Gravity Bind                                   1516   98%   0.2    +4
+   Dimension Wall                                 3062   97%   0.4    +4
+   Stealth Bird                                   4519   96%   0.8    +4
+   Mirror Force                                   1424   98%   0.3    +3
+   Des Koala                                      4546   97%   0.6    +3
+   Nightmare Wheel                                1605   98%   0.3    +3
+   Lava Golem                                     3133   88%   2.9    +3
+   Wave-Motion Cannon                             1534   98%   0.2    +3
+   Just Desserts                                  1557   98%   0.3    +3
+   Compulsory Evacuation Device                   1504   95%   0.5    +2
+   Ojama Trio                                     1563   98%   0.2    +2
+   Giant Germ                                     4243   88%   2.3    +2
+   Ceasefire                                      1584   97%   0.3    +1
+   Spirit Reaper                                  1520   83%   2.6    +1
+   Poison of the Old Man                          3068   99%   0.3    +1
+   Secret Barrel                                  1575   97%   0.3    +0
+   Cannon Soldier                                 1454   83%   2.5    -0
+   Chain Strike                                   3049   98%   0.3    -1
+   Torrential Tribute                             1492   98%   0.2    -1
+   Solar Flare Dragon                             3094   81%   2.1    -1
+   Mystical Space Typhoon                         1560   98%   0.3    -3
+dragon (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Graceful Charity                               1629  100%   0.2    +9
+   Pot of Greed                                   1629  100%   0.2    +7
+   Heavy Storm                                    1750   84%   1.4    +6
+   Monster Reborn                                 1682   96%   1.0    +6
+   Torrential Tribute                             1696   97%   0.2    +5
+   Ring of Destruction                            1715   98%   0.2    +4
+   Blizzard Dragon                                3376   98%   0.4    +4
+   Dragon's Mirror                                1711   70%   4.1    +3
+   Spear Dragon                                   3465   89%   1.8    +3
+   Call of the Haunted                            3439   95%   0.2    +3
+   Stamping Destruction                           1669   77%   1.8    +2
+   Masked Dragon                                  5056   93%   1.2    +2
+   Mirror Force                                   1737   98%   0.2    +2
+   Twin-Headed Behemoth                           3370   95%   0.8    +2
+   Snatch Steal                                   1611   88%   1.9    +2
+   Luster Dragon                                  1700   96%   0.9    +2
+   Lightning Vortex                               1686   68%   2.7    +2
+   Premature Burial                               1766   92%   0.6    +2
+   Blue-Eyes White Dragon                         6943    5%   5.7    +2
+   Trade-In                                       3305   88%   0.5    +1
+   The White Stone of Legend                      3357   69%   2.2    +1
+   Kaibaman                                       3493   67%   3.5    +1
+   Black Dragon's Chick                           3413   63%   3.9    +0
+   Exploder Dragon                                3224   77%   2.3    +0
+   Red-Eyes Black Dragon                          3341    3%   5.8    -0
+   A Wingbeat of Giant Dragon                     1743   17%   5.9    -3
+# done 09:16

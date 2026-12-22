@@ -1,0 +1,71 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Badgermole Cub, Craterhoof Behemoth, Breeding Pool, Multiversal Passage, Badgermole Cub, Disdainful Stroke
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Multiversal Passage, Badgermole Cub, Craterhoof Behemoth, Breeding Pool, Multiversal Passage, Badgermole Cub, Disdainful Stroke
+   B: 20 life, 0 lands (0 up), [] [] hand: Hallowed Fountain, Marang River Regent, Floodfarm Verge, Island, Aang's Iceberg, Aang's Iceberg, Stock Up
+  A MAIN      main     => Play Breeding Pool  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Multiversal Passage, Badgermole Cub, Craterhoof Behemoth, Multiversal Passage, Badgermole Cub, Disdainful Stroke
+   B: 20 life, 0 lands (0 up), [] [] hand: Hallowed Fountain, Marang River Regent, Floodfarm Verge, Island, Aang's Iceberg, Aang's Iceberg, Stock Up, Demolition Field
+  B MAIN      main     => Play Hallowed Fountain  (0.01s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Multiversal Passage, Badgermole Cub, Craterhoof Behemoth, Multiversal Passage, Badgermole Cub, Disdainful Stroke, Ouroboroid
+   B: 20 life, 1 lands (0 up), [] [] hand: Marang River Regent, Floodfarm Verge, Island, Aang's Iceberg, Aang's Iceberg, Stock Up, Demolition Field
+  A MAIN      main     => Play Multiversal Passage  (0.03s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Forest  (0.07s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.02s)
+  A MAIN      main     => Cast Badgermole Cub  (0.00s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Breeding Pool  (0.01s)
+--- turn 4 (B)
+   A: 18 life, 1 lands (0 up), [Breeding Pool 1/1t; Badgermole Cub 2/2] [] hand: Craterhoof Behemoth, Multiversal Passage, Badgermole Cub, Disdainful Stroke, Ouroboroid
+   B: 20 life, 1 lands (1 up), [] [] hand: Marang River Regent, Floodfarm Verge, Island, Aang's Iceberg, Aang's Iceberg, Stock Up, Demolition Field, Get Lost
+  B MAIN      main     => Play Floodfarm Verge  (0.08s)
+  B MAIN      main     => Cast Get Lost → Badgermole Cub  (0.00s)
+--- turn 5 (A)
+   A: 18 life, 1 lands (1 up), [Breeding Pool 1/1] ['Map', 'Map'] hand: Craterhoof Behemoth, Multiversal Passage, Badgermole Cub, Disdainful Stroke, Ouroboroid, Breeding Pool
+   B: 20 life, 2 lands (0 up), [] [] hand: Marang River Regent, Island, Aang's Iceberg, Aang's Iceberg, Stock Up, Demolition Field
+  A MAIN      main     => Play Multiversal Passage  (0.08s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.16s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.13s)
+  A MAIN      main     => Cast Badgermole Cub  (0.11s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Breeding Pool  (0.22s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Breeding Pool → P2  (0.00s)
+--- turn 6 (B)
+   A: 16 life, 2 lands (0 up), [Breeding Pool 2/2t; Badgermole Cub 2/2] ['Map', 'Map'] hand: Craterhoof Behemoth, Disdainful Stroke, Ouroboroid, Breeding Pool
+   B: 18 life, 2 lands (2 up), [] [] hand: Marang River Regent, Island, Aang's Iceberg, Aang's Iceberg, Stock Up, Demolition Field, Plains
+  B MAIN      main     => Play Island  (0.15s)
+  B MAIN      main     => Cast Stock Up  (0.00s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Get Lost, Ugin, Eye of the Storms  (0.03s)
+--- turn 7 (A)
+   A: 16 life, 2 lands (2 up), [Breeding Pool 2/2; Badgermole Cub 2/2] ['Map', 'Map'] hand: Craterhoof Behemoth, Disdainful Stroke, Ouroboroid, Breeding Pool, Badgermole Cub
+   B: 18 life, 3 lands (0 up), [] [] hand: Marang River Regent, Aang's Iceberg, Aang's Iceberg, Demolition Field, Plains, Get Lost, Ugin, Eye of the Storms
+  A MAIN      main     => Play Breeding Pool  (0.21s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.30s)
+  A MAIN      main     => Cast Badgermole Cub  (0.00s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Multiversal Passage  (0.33s)
+  A MAIN      main     => Cast Ouroboroid  (0.00s)
+  A DECLARE_A attack   => Badgermole Cub → P2  (0.00s)
+--- turn 8 (B)
+   A: 16 life, 2 lands (0 up), [Breeding Pool 3/3t; Multiversal Passage 2/2t; Badgermole Cub 3/3t; Badgermole Cub 3/3; Ouroboroid 2/4] ['Map', 'Map'] hand: Craterhoof Behemoth, Disdainful Stroke
+   B: 15 life, 3 lands (3 up), [] [] hand: Marang River Regent, Aang's Iceberg, Aang's Iceberg, Demolition Field, Plains, Get Lost, Ugin, Eye of the Storms
+  B MAIN      main     => Play Meticulous Archive  (0.16s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Demolition Field  (0.00s)
+  B MAIN      main     => Cast Aang's Iceberg  (0.00s)
+  B MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Ouroboroid  (0.03s)
+--- turn 9 (A)
+   A: 16 life, 2 lands (2 up), [Breeding Pool 3/3; Multiversal Passage 2/2; Badgermole Cub 3/3; Badgermole Cub 3/3] ['Map', 'Map'] hand: Craterhoof Behemoth, Disdainful Stroke, Willowrush Verge
+   B: 15 life, 4 lands (0 up), [] ["Aang's Iceberg"] hand: Marang River Regent, Aang's Iceberg, Demolition Field, Plains, Get Lost, Ugin, Eye of the Storms
+  A MAIN      main     => Play Willowrush Verge  (0.26s)
+  A MAIN      main     => Cast Craterhoof Behemoth  (0.00s)
+  A MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Craterhoof Behemoth  (0.00s)
+  A MAIN      choice   explore: Craterhoof Behemoth explores: Spider Manifestation => Leave Spider Manifestation on top  (0.01s)
+  A DECLARE_A attack   => Badgermole Cub → P2, Badgermole Cub → P2, Craterhoof Behemoth → P2  (0.00s)
+END 654 simic_ouroboroid azorius_simulacr hard hard winner A life turn 9 decisions 41
+A turn cpu median 0.19 max 0.26; one decision median 0.017 max 0.33
+B turn cpu median 0.12 max 0.16; one decision median 0.001 max 0.16

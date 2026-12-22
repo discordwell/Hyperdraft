@@ -1,0 +1,16 @@
+duress 84d5bacf8019400c 28 target t5
+stock f3811408b3514e29 51 target t8
+surveil 9bc39991010e4cf5 197 choice t18
+explores none
+search b18ccf6db4b94022 75 choice t10
+spree none
+iroh 8592126f45e246c2 59 choice t8
+exp 3d54cefd940f4bee 38 main t8
+walker none
+counter 08155543adff4dea 195 respond t23
+block none
+block2 none
+crowd none
+main none
+burn none
+talent none

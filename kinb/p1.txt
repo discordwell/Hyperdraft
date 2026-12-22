@@ -1,0 +1,125 @@
+n 600 half turns 8 13 24 begins 0.50 first to lose a candle loses 0.57 ends by empty deck 0.10 candles the loser lost to it 0.22 winner 0.07 winner left 2.7 s/turn 0.42 max 4.8
+a match: {'play': 17.1, 'feed': 14.9, 'lay': 12.3, 'attack': 11.6, 'grow': 7.7, 'promote': 5.3, 'step': 5.2, 'end': 3.2, 'own ghost': 2.9, 'open': 2.0, 'take': 1.9, 'power': 1.3, 'their ghost': 1.0}
+         storm orcha   fen thiev  tent  dawn    all   empty-deck ends
+storm        -    78    65    80    72    52     70       2
+orchard     22     -    35    50    42    50     40      24
+fen         35    65     -    58    50    78     57       6
+thieves     20    50    42     -    38    35     37      14
+tent        28    58    50    62     -    42     48       2
+dawn        48    50    22    65    58     -     48      11
+matches a pairing 40
+
+storm 70%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: stormchaser 1.35/72% cogbubble 1.06/63% furnace 0.45/83% monsoon 0.42/74% clockwright 0.36/54% skyfork 0.22/61% glasswater 0.07/80%
+    sparkwright*2        84    6   74   70
+    firecracker*2        76   13   74   70
+    sizzle*4             72   11   71   71
+    bellows*3            70   24   71   69
+    deepbreath*4         69   15   71   69
+    prism*2              63   26   71   70
+    pack*2               63   28   76   70
+    slipaway*2           61   21   70   70
+    workshop*2           60   22   71   70
+    temper*2             54   26   69   68
+    undertow*2           50   28   73   68
+    indexowl*2           49   24   66   69
+    bookdrop*3           48   22   69   70
+    windup*3             47   26   67   69
+    pourover*1           46   34   76   69
+    stormglass*4          0   90    0   70
+
+thieves 37%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: maskling 1.05/41% coinfang 0.93/40% moonwing 0.65/47% nobody 0.65/45% hush 0.65/61% dreamthief 0.24/39%
+    flitter*4            79    3   38   37
+    fingers*4            77    8   39   38
+    homesick*2           75   11   40   38
+    undertow*2           66   11   41   38
+    prismweasel*2        65    4   37   39
+    slipaway*2           64    9   38   39
+    lure*2               63   17   40   38
+    candle_eater*1       57   15   38   41
+    pourover*1           56   15   41   40
+    prism*1              54    7   34   41
+    capelet*3            52    5   36   37
+    snitch*4             51    9   36   37
+    lullaby*2            50   21   36   38
+    indexowl*2           48    8   38   38
+    moonhouse*2          46   29   41   38
+    deepbreath*2         45   10   34   37
+    nightstone*4          0   82    0   37
+
+fen 57%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: webmother 1.56/56% fenwarden 0.95/62% mirewyrm 0.61/71% carrion 0.58/66% rustguard 0.45/66% fenking 0.25/77% drainsting 0.23/60%
+    mossling*4           83    1   56   57
+    spring*2             83    5   58   59
+    munch*3              80    4   58   57
+    homesick*1           77   17   59   61
+    secondhelping*3      75   11   58   58
+    eightlet*3           73    7   56   56
+    greenwolf*2          73    3   56   57
+    alleyreaper*2        71   12   59   59
+    snuff*1              70   10   55   56
+    lure*2               68   13   60   60
+    lullaby*1            49   16   59   60
+    tangle*3             44   17   58   56
+    wake*3               38   18   58   56
+    bargain*2            26   36   68   60
+    harvest*2            23   17   47   58
+    callback*2           18   26   52   58
+    rotstone*4            0   81    0   57
+
+dawn 48%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: helmbeak 2.09/49% twinblade 0.73/56% sunplume 0.35/46% highsun 0.29/37%
+    reliefguard*4        81    9   51   49
+    halberds*2           80    3   48   47
+    archive*3            74   15   49   47
+    firecracker*3        74   11   52   49
+    doorstone*1          74    6   45   47
+    gryphon*3            73    4   49   49
+    downy*4              70    4   48   48
+    temper*2             68   14   52   49
+    holdfast*2           67   11   44   47
+    relight*2            63   13   45   49
+    emberchick*4         60   16   46   48
+    mending*2            53    9   50   47
+    musketeer*2          51   15   52   48
+    sunfort*2            42   35   46   47
+    dawnglass*4           0   83    0   48
+
+tent 48%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: jack 1.41/51% ringmistress 0.49/49% chainhound 0.48/48% finale 0.34/68% oldruin 0.22/39% crimson 0.17/48% redeye 0.14/54%
+    cackle*4             92    2   49   48
+    rattle*4             88    3   48   48
+    firecracker*3        79    6   52   50
+    pack*3               77   17   51   49
+    lure*2               71   12   54   53
+    homesick*1           69   14   51   48
+    alleyreaper*2        67    6   48   49
+    sip*4                67    5   49   48
+    snuff*1              64   14   45   50
+    temper*3             62   10   51   49
+    wake*2               61    6   45   49
+    redtent*2            47   25   52   48
+    bargain*2            45   18   64   51
+    callback*3           25   11   44   49
+    showstone*4           0   81    0   48
+
+orchard 40%  (card*copies: played of drawn / fed of drawn / won when played / won when drawn)
+  forms: twinbough 2.02/41% gatepaw 1.09/37% threesister 1.06/46% grandroot 0.45/45% judge 0.41/41% nightreader 0.30/36% leaffall 0.21/49% drainsting 0.07/43% twinblade 0.06/33% dreamthief 0.06/55% fenking 0.05/56% finale 0.05/56% carrion 0.04/22% cogbubble 0.04/22%
+    twiglet*4            82    1   40   40
+    spring*3             79   12   40   40
+    secondhelping*3      71   14   39   40
+    lamplighter*2        71    9   39   40
+    acornguard*2         69    7   41   41
+    quillkit*4           59   13   39   40
+    archive*2            59   26   38   41
+    reliefguard*2        58   25   42   38
+    relight*2            57   18   38   41
+    holdfast*2           55   17   32   41
+    dew*3                53   15   41   40
+    mending*2            48   20   36   39
+    stairtree*2          47   29   35   41
+    petal*2              46   15   37   40
+    harvest*1            30   19   16   43
+    blossomstone*4        0   81    0   40
+957 s

@@ -1,0 +1,21 @@
+{
+ "game": "clankers",
+ "size": "phone",
+ "moves": 29,
+ "over": {
+  "won": false,
+  "cause": "Joybuzzer",
+  "turns": 12,
+  "broke": false
+ },
+ "pressed": 66,
+ "previews": 37,
+ "preview_ms": {
+  "median": 95,
+  "worst": 255
+ },
+ "wrong": {
+  "off the side: t-thing clk-robot Embankment 244 392": 2,
+  "off the side: t-thing clk-robot Mortar Lieutenant 1 241 395": 4
+ }
+}

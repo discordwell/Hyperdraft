@@ -1,0 +1,3 @@
+await press('All attack'); await wait(500); await press('Attack with'); await wait(2500); await shot('s1a');
+const nin = await at('Fallen Shinobi'); const p = await at(['Looter',0]); await page.mouse.move(nin.x, nin.y); await page.mouse.down(); await page.mouse.move(nin.x + 10, nin.y - 40, { steps: 4 }); await wait(500); await shot('s1b'); await page.mouse.move(p.x, p.y, { steps: 10 }); await wait(900); await shot('s1c'); await page.mouse.up(); for (const n of 'defg') { await wait(1500); await shot('s1' + n) }
+await press('Damage'); for (const n of 'hijkl') { await shot('s1' + n); await wait(1100) } return state()

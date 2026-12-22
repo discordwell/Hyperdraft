@@ -1,0 +1,18 @@
+{
+ "game": "cats",
+ "size": "desk",
+ "moves": 12,
+ "over": {
+  "won": false,
+  "cause": "24 points to 8",
+  "turns": 10,
+  "broke": false
+ },
+ "pressed": 34,
+ "previews": 16,
+ "preview_ms": {
+  "median": 125,
+  "worst": 244
+ },
+ "wrong": {}
+}

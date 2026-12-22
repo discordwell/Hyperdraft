@@ -1,0 +1,18 @@
+{
+ "game": "depths",
+ "size": "phone",
+ "moves": 52,
+ "over": {
+  "won": false,
+  "cause": "The Flagship was sunk by Recon Drone",
+  "turns": 18,
+  "broke": false
+ },
+ "pressed": 96,
+ "previews": 71,
+ "preview_ms": {
+  "median": 101,
+  "worst": 321
+ },
+ "wrong": {}
+}

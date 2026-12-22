@@ -1,0 +1,6 @@
+{} {'games': 6, 'procs': 1}
+quick beats quick: 0.500 of 6; first 0.33; turns median 16 p10 11 p90 18
+  a turn: borrowed 0.67 repaid 0.32, Debt at end 1.01, in debt 33%, most 7; cash wasted 0.94; hand 6.0; swings 0.33; ruined 0.00
+  capital lost to: {'attack': '59%', 'rate': '22%', 'due': '16%', 'grizzly': '2%', 'weasel': '1%'} springs/game 0.5
+  decks: {'Bear Raid': '1.00 (2)', 'Vulture Fund': '1.00 (1)', 'The Deep End': '1.00 (1)', 'Bull Run': '0.33 (6)', 'Old Money': '0.00 (1)', 'Quick Money': '0.00 (1)'}
+  1s

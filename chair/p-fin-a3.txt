@@ -1,0 +1,21 @@
+finance: /tmp/chair/v2.py:fin_a3 against hard. 4 matches in 1083 s on 2 cores; 1 not finished in time and left out
+
+  /tmp/chair/v2.py:fin_a3 beats hard 50 in 100, give or take 40  (2 deals, each played from both seats)
+
+  /tmp/chair/v2.py:fin_a3 wins with
+    Bear Raid                        100 in 100, give or take 43  (1)
+    Bull Run                         50 in 100, give or take 40  (2)
+    The Deep End                     0 in 100, give or take 43  (1)
+
+  who begins wins 50 in 100, give or take 35
+  turns: 12 / 14 / 14 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 4
+
+  cards never played
+    Bear Raid (2 matches): Bloodhound, Downgrade, Hedgehog, Margin Call, Short Sale
+    Bull Run (4 matches): Unicorn
+    The Deep End (2 matches): Audit, Crocodile, Pike, Short Sale, Tripwire, Undertow
+
+  time to think here, ms: median / 95 in 100 / worst
+    /tmp/chair/v2.py:fin_a3          a move 1 / 938 / 1492    a whole turn 748 / 2562 / 2991
+    hard                             a move 1 / 288 / 738    a whole turn 307 / 653 / 1531

@@ -1,0 +1,84 @@
+refused Cast Llanowar Elves This card broke. The move was taken back.
+refused Cast Llanowar Elves This card broke. The move was taken back.
+refused Cast Llanowar Elves This card broke. The move was taken back.
+8 ['azorius_simulacrum_netdeck', 'golgari_midrange_netdeck', 'jeskai_control_netdeck', 'mono_red_netdeck', 'sc32_2026_02_03_1st_mono_green_landfall_netdeck', 'sc32_2026_02_03_4th_izzet_lessons_netdeck', 'sc64_2026_02_02_7th_ub_netdeck', 'simic_ouroboroid_netdeck']
+('ok', '084cac696c9745d0', 23)
+refused Cast Llanowar Elves This card broke. The move was taken back.
+('ok', 'b658ef66fef74218', 42)
+('ok', 'c34abdd154b1462d', 60)
+('ok', 'b1d25f00574a4bfb', 21)
+('ok', '1ee80256e2c14c0b', 82)
+('ok', '9af83fa805ee4909', 27)
+('ok', 'd5fc392a1bf24cc6', 57)
+('ok', '523ee7e443964e26', 19)
+('ok', '6d685b371a0a4442', 53)
+('ok', '5557f011ed3b4027', 98)
+('ok', '755ac6b40d244537', 49)
+('ok', 'edc994b84aa64e3b', 47)
+('ok', '237e8201d016453c', 64)
+('ok', '111d846afdd64c66', 110)
+('ok', '86f5905c79904602', 41)
+('ok', '05a369209b3a4490', 26)
+["Aang's Iceberg: exile up to one other target nonland permanent", ["084cac696c9745d0", 77, "target", ["their Badgermole Cub", "their Fecund Greenshell", "their Icetill Explorer", "your Seam Rip"]]]
+["Abandon Attachments: discard a card to draw two?", ["9af83fa805ee4909", 33, "target", ["Don't discard", "your Accumulate Wisdom in hand", "your Monument to Endurance in hand", "your Abandon Attachments in hand"]]]
+["Additional cost: discard N card(s) to cast Bitter Triumph", ["5557f011ed3b4027", 27, "choice", ["your Deep-Cavern Bat in hand", "your Demon Wall in hand", "your Blooming Marsh in hand"]]]
+["Agna Qel'a: discard a card", ["111d846afdd64c66", 339, "choice", ["your Riverpyre Verge in hand", "your Gran-Gran in hand", "your Accumulate Wisdom in hand"]]]
+["Analyze the Pollen: collect evidence N (exile graveyard cards with total mana value N or more)", ["5557f011ed3b4027", 177, "choice", ["your Badgermole Cub in the graveyard", "your Llanowar Elves in the graveyard", "your Deep-Cavern Bat in the graveyard", "your Food Token (1 of 3) in the graveyard"]]]
+["Artist's Talent: discard a card to draw a card?", ["111d846afdd64c66", 106, "target", ["Don't discard", "your Artist's Talent (1 of 2) in hand", "your Artist's Talent (2 of 2) in hand", "your Firebending Lesson (1 of 2) in hand"]]]
+["Bristly Bill: put a +N/+N counter on target creature", ["237e8201d016453c", 46, "target", ["your Bristly Bill, Spine Sower", "your Forest (2 of 4)", "their Overgrown Tomb (2 of 2)", "their Qarsi Revenant"]]]
+["Choose an additional cost to cast Bitter Triumph", ["5557f011ed3b4027", 26, "choice", ["discard a card", "pay 3 life"]]]
+["Consult the Star Charts: put N into your hand (the rest go to the bottom)", ["c34abdd154b1462d", 17, "target", ["Elegant Parlor", "Mistrise Village"]]]
+["Deal N damage to target creature you don't control", ["b1d25f00574a4bfb", 64, "target", ["their Badgermole Cub", "their Breeding Pool", "their Formidable Speaker", "their Ouroboroid"]]]
+["Demolition Field: you may put a basic land onto the battlefield", ["1ee80256e2c14c0b", 149, "choice", ["Forest"]]]
+["Duress: their hand is revealed. Choose a noncreature, nonland card for them to discard", ["86f5905c79904602", 28, "target", ["Lightning Strike", "Burst Lightning", "Sear"]]]
+["Earthbend N: choose a land you control", ["b658ef66fef74218", 25, "target", ["your Overgrown Tomb", "your Swamp"]]]
+["Earthbender Ascension: a +N/+N counter and trample for a creature you control", ["1ee80256e2c14c0b", 157, "target", ["your Forest (5 of 7)", "your Forest (4 of 7)", "your Forest (3 of 7)", "your Llanowar Elves (2 of 2)"]]]
+["Fecund Greenshell: put Forest onto the battlefield tapped? (No: into your hand)", ["1ee80256e2c14c0b", 187, "choice", ["Yes", "No"]]]
+["Fecund Greenshell: put Promising Vein onto the battlefield tapped? (No: into your hand)", ["237e8201d016453c", 107, "choice", ["Yes", "No"]]]
+["Formidable Speaker: discard a card to search for a creature card?", ["05a369209b3a4490", 99, "target", ["Don't discard", "your Marang River Regent in hand", "your Craterhoof Behemoth in hand", "your Negate in hand"]]]
+["Formidable Speaker: search for a creature card", ["05a369209b3a4490", 100, "choice", ["Spider Manifestation", "Llanowar Elves", "Ouroboroid", "Quantum Riddler"]]]
+["Gran-Gran: discard a card", ["9af83fa805ee4909", 38, "choice", ["your Accumulate Wisdom (1 of 2) in hand", "your Abandon Attachments in hand", "your Accumulate Wisdom (2 of 2) in hand", "your Island (1 of 2) in hand"]]]
+["Iroh's Demonstration \u2014 choose one:", ["9af83fa805ee4909", 59, "choice", ["Deal 1 damage to each creature your opponents control", "Deal 4 damage to target creature"]]]
+["Look at opponent's hand. Choose a nonland card to exile (or none):", ["5557f011ed3b4027", 50, "target", ["Bitter Triumph", "Shoot the Sheriff", "Deadly Cover-Up", "Requiting Hex"]]]
+["Monument to Endurance: choose one that hasn't been chosen this turn", ["111d846afdd64c66", 80, "choice", ["Draw a card.", "Create a Treasure token.", "Each opponent loses 3 life."]]]
+["Multiversal Passage: choose a basic land type", ["523ee7e443964e26", 52, "choice", ["Plains", "Island", "Swamp", "Mountain"]]]
+["Nature's Rhythm: search for a creature card with mana value N or less", ["523ee7e443964e26", 56, "choice", ["Llanowar Elves", "Gene Pollinator"]]]
+["Pay N life to keep Multiversal Passage untapped?", ["523ee7e443964e26", 53, "choice", ["Yes", "No"]]]
+["Pay N life to keep this land untapped?", ["b658ef66fef74218", 6, "choice", ["Yes", "No"]]]
+["Pay N life, or Requiting Hex is countered?", ["86f5905c79904602", 122, "choice", ["Pay 2 life", "Don't pay"]]]
+["Restless Anchorage explores: Day of Judgment is on top of your library", ["6d685b371a0a4442", 127, "choice", ["Leave Day of Judgment on top", "Put Day of Judgment into your graveyard"]]]
+["Restless Anchorage explores: Soul-Guide Lantern is on top of your library", ["6d685b371a0a4442", 218, "choice", ["Leave Soul-Guide Lantern on top", "Put Soul-Guide Lantern into your graveyard"]]]
+["Restless Cottage: exile up to one card from a graveyard", ["5557f011ed3b4027", 33, "target", ["their Requiting Hex in the graveyard", "your Badgermole Cub in the graveyard", "your Demon Wall in the graveyard", "your Llanowar Elves in the graveyard"]]]
+["STACK Abandon Attachments | You may discard a card. If you do, draw two cards.", ["111d846afdd64c66", 235]]
+["STACK Accumulate Wisdom | Look at the top three cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order. Put each of those cards into your hand instead if there are three or more Lesson cards in your graveyard.", ["111d846afdd64c66", 217]]
+["STACK Agna Qel'a | {2}{U}, {T}: Draw a card, then discard a card.", ["6d685b371a0a4442", 310]]
+["STACK Artist's Talent | (Gain the next level as a sorcery to add its ability.)\nWhenever you cast a noncreature spell, you may discard a card. If you do, draw a card.\n{2}{R}: Level 2\nNoncreature spells you cast cost {1} less to cast.\n{2}{R}: Level 3\nIf a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.", ["111d846afdd64c66", 148]]
+["STACK Artist's Talent | Whenever you cast a noncreature spell, you may discard a card. If you do, draw a card.", ["111d846afdd64c66", 154]]
+["STACK Bitter Triumph | As an additional cost to cast this spell, discard a card or pay 3 life.\nDestroy target creature or planeswalker.", ["d5fc392a1bf24cc6", 274]]
+["STACK Boomerang Basics | Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.", ["111d846afdd64c66", 128]]
+["STACK Bristly Bill, Spine Sower | Landfall \u2014 Whenever a land you control enters, put a +1/+1 counter on target creature.\n{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.", ["1ee80256e2c14c0b", 61]]
+["STACK Doomsday Excruciator | Flying\nWhen this creature enters, if it was cast, each player exiles all but the bottom six cards of their library face down.\nAt the beginning of your upkeep, draw a card.", ["c34abdd154b1462d", 113]]
+["STACK Duress | Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.", ["c34abdd154b1462d", 143]]
+["STACK Earthbender Ascension | When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", ["1ee80256e2c14c0b", 167]]
+["STACK Map | {1}, {T}, Sacrifice this token: Target creature you control explores.", ["d5fc392a1bf24cc6", 247]]
+["STACK Monument to Endurance | Whenever you discard a card, choose one that hasn't been chosen this turn \u2014", ["111d846afdd64c66", 335]]
+["STACK Monument to Endurance | Whenever you discard a card, choose one that hasn't been chosen this turn \u2014\n\u2022 Draw a card.\n\u2022 Create a Treasure token.\n\u2022 Each opponent loses 3 life.", ["111d846afdd64c66", 106]]
+["STACK Quantum Riddler | Flying\nWhen this creature enters, draw a card.\nAs long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.\nWarp {1}{U}", ["755ac6b40d244537", 42]]
+["STACK Requiting Hex | As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)\nDestroy target creature with mana value 2 or less. If this spell's additional cost was paid, you gain 2 life.", ["5557f011ed3b4027", 260]]
+["STACK Restless Cottage | {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.", ["237e8201d016453c", 145]]
+["STACK Spell Snare | Counter target spell with mana value 2.", ["d5fc392a1bf24cc6", 274]]
+["STACK Stock Up | Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.", ["c34abdd154b1462d", 74]]
+["STACK Stormchaser's Talent | (Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create a 1/1 blue and red Otter creature token with prowess.\n{3}{U}: Level 2\nWhen this Class becomes level 2, return target instant or sorcery card from your graveyard to your hand.\n{5}{U}: Level 3\nWhenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess.", ["111d846afdd64c66", 199]]
+["STACK The Unagi of Kyoshi Island | Ward\u2014Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)", ["111d846afdd64c66", 335]]
+["STACK Three Steps Ahead | Spree (Choose one or more additional costs.)\n+ {1}{U} \u2014 Counter target spell.\n+ {3} \u2014 Create a token that's a copy of target artifact or creature you control.\n+ {2} \u2014 Draw two cards, then discard a card.", ["1ee80256e2c14c0b", 61]]
+["Seam Rip: exile target nonland permanent an opponent controls with mana value N or less", ["084cac696c9745d0", 25, "target", ["their Badgermole Cub", "their Llanowar Elves"]]]
+["Search your library for a basic land card.", ["1ee80256e2c14c0b", 63, "choice", ["Forest"]]]
+["Stock Up: put two of these into your hand (the rest go to the bottom)", ["c34abdd154b1462d", 36, "target", ["Steam Vents", "Consult the Star Charts", "Floodfarm Verge", "Riverpyre Verge"]]]
+["Surveil N: Choose cards to put into your graveyard", ["c34abdd154b1462d", 8, "choice", ["Lightning Helix"]]]
+["Swamp explores: Shoot the Sheriff is on top of your library", ["b658ef66fef74218", 75, "choice", ["Leave Shoot the Sheriff on top", "Put Shoot the Sheriff into your graveyard"]]]
+["The End: exile any number of the cards named Harvester of Misery found", ["5557f011ed3b4027", 158, "target", ["Harvester of Misery (library)"]]]
+["Three Steps Ahead: discard a card", ["6d685b371a0a4442", 69, "choice", ["your No More Lies in hand", "your Get Lost (1 of 2) in hand", "your Get Lost (2 of 2) in hand", "your Marang River Regent in hand"]]]
+["You may search your library for a card, then put it into your hand.", ["b658ef66fef74218", 46, "choice", ["Overgrown Tomb", "Swamp", "Forest"]]]
+["You may search your library for a card, then put it on top of your library.", ["d5fc392a1bf24cc6", 67, "choice", ["Requiting Hex", "Swamp", "Doomsday Excruciator", "Bitter Triumph"]]]
+["You may search your library for a card, then put it onto the battlefield tapped.", ["237e8201d016453c", 84, "choice", ["Promising Vein", "Forest"]]]
+["discard a card", ["c34abdd154b1462d", 40, "choice", ["your Day of Judgment in hand", "your Lightning Helix in hand", "your No More Lies (1 of 2) in hand", "your Spell Snare in hand"]]]

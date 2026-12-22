@@ -1,0 +1,103 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Scavenging Ooze, Jarad, Golgari Lich Lord, Swamp, Vicious Offering, Swamp, Deadbridge Goliath, Forest
+   B 20 lands 0 |  | hand Reflector Mage, Island, Plains, Island, Charming Prince, Plains, Kor Skyfisher
+      A Play Swamp
+--- 2 B
+   A 20 lands 1 |  | hand Scavenging Ooze, Jarad, Golgari Lich Lord, Vicious Offering, Swamp, Deadbridge Goliath, Forest
+   B 20 lands 0 |  | hand Reflector Mage, Island, Plains, Island, Charming Prince, Plains, Kor Skyfisher, Journey to Nowhere
+      B Play Island
+--- 3 A
+   A 20 lands 1 |  | hand Scavenging Ooze, Jarad, Golgari Lich Lord, Vicious Offering, Swamp, Deadbridge Goliath, Forest, Grave Titan
+   B 20 lands 1 |  | hand Reflector Mage, Plains, Island, Charming Prince, Plains, Kor Skyfisher, Journey to Nowhere
+      A Play Forest
+      A Cast Scavenging Ooze
+--- 4 B
+   A 20 lands 2 | Scavenging Ooze 2/2 | hand Jarad, Golgari Lich Lord, Vicious Offering, Swamp, Deadbridge Goliath, Grave Titan
+   B 20 lands 1 |  | hand Reflector Mage, Plains, Island, Charming Prince, Plains, Kor Skyfisher, Journey to Nowhere, Plains
+      B Play Plains
+      B Cast Kor Skyfisher
+      B Return a permanent you control: your Island
+--- 5 A
+   A 20 lands 2 | Scavenging Ooze 2/2 | hand Jarad, Golgari Lich Lord, Vicious Offering, Swamp, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk
+   B 20 lands 1 | Kor Skyfisher 2/3 | hand Reflector Mage, Island, Charming Prince, Plains, Journey to Nowhere, Plains, Island
+      A Play Swamp
+      A Cast Vicious Offering, sacrificing a creature → their Kor Skyfisher
+--- 6 B
+   A 20 lands 3 |  | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk
+   B 20 lands 1 |  | hand Reflector Mage, Island, Charming Prince, Plains, Journey to Nowhere, Plains, Island, Plains
+      B Play Island
+      B Cast Charming Prince
+      B Charming Prince: Gain 3 life
+--- 7 A
+   A 20 lands 3 |  | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk, Cemetery Reaper
+   B 23 lands 2 | Charming Prince 2/2 | hand Reflector Mage, Plains, Journey to Nowhere, Plains, Island, Plains
+      A Cast Cemetery Reaper
+--- 8 B
+   A 20 lands 3 | Cemetery Reaper 2/2 | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk
+   B 23 lands 2 | Charming Prince 2/2 | hand Reflector Mage, Plains, Journey to Nowhere, Plains, Island, Plains, Plains
+      B Play Plains
+      B Cast Reflector Mage
+      B Attack with Charming Prince
+--- 9 A
+   A 18 lands 3 |  | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk, Cemetery Reaper, Swamp
+   B 23 lands 3 | Charming Prince 2/2*, Reflector Mage 2/3 | hand Journey to Nowhere, Plains, Island, Plains, Plains
+      A Play Swamp
+--- 10 B
+   A 18 lands 4 |  | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk, Cemetery Reaper
+   B 23 lands 3 | Charming Prince 2/2, Reflector Mage 2/3 | hand Journey to Nowhere, Plains, Island, Plains, Plains, Blade Splicer
+      B Play Island
+      B Cast Blade Splicer
+      B Attack with Charming Prince and Reflector Mage
+--- 11 A
+   A 14 lands 4 |  | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk, Cemetery Reaper, Swamp
+   B 23 lands 4 | Charming Prince 2/2*, Reflector Mage 2/3*, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Journey to Nowhere, Plains, Plains, Plains
+      A Play Swamp
+      A Cast Cemetery Reaper
+--- 12 B
+   A 14 lands 5 | Cemetery Reaper 2/2 | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk
+   B 23 lands 4 | Charming Prince 2/2, Reflector Mage 2/3, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Journey to Nowhere, Plains, Plains, Plains, Man-o'-War
+      B Play Plains
+      B Cast Journey to Nowhere
+      B Journey to Nowhere → their Cemetery Reaper
+      B Attack with Charming Prince, Reflector Mage, Blade Splicer and Phyrexian Golem
+      B Cast Man-o'-War
+      B Man-o'-War → your Blade Splicer
+--- 13 A
+   A 6 lands 5 |  | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Grave Titan, Verdurous Gearhulk, Swamp
+   B 23 lands 5 | Charming Prince 2/2*, Reflector Mage 2/3*, Phyrexian Golem 3/3*, Journey to Nowhere, Man-o'-War 2/2 | hand Plains, Plains, Blade Splicer
+      A Play Swamp
+      A Cast Grave Titan
+--- 14 B
+   A 6 lands 6 | Grave Titan 6/6, Zombie 2/2, Zombie 2/2 | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Verdurous Gearhulk
+   B 23 lands 5 | Charming Prince 2/2, Reflector Mage 2/3, Phyrexian Golem 3/3, Journey to Nowhere, Man-o'-War 2/2 | hand Plains, Plains, Blade Splicer, Island
+      B Play Island
+      B Cast Blade Splicer
+      B No attack
+--- 15 A
+   A 6 lands 6 | Grave Titan 6/6, Zombie 2/2, Zombie 2/2 | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Verdurous Gearhulk, Ophiomancer
+   B 23 lands 6 | Charming Prince 2/2, Reflector Mage 2/3, Phyrexian Golem 3/3, Journey to Nowhere, Man-o'-War 2/2, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Plains, Plains
+      A Cast Ophiomancer
+      A No attack
+--- 16 B
+   A 6 lands 6 | Grave Titan 6/6, Zombie 2/2, Zombie 2/2, Ophiomancer 2/2, Snake 1/1 | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Verdurous Gearhulk
+   B 23 lands 6 | Charming Prince 2/2, Reflector Mage 2/3, Phyrexian Golem 3/3, Journey to Nowhere, Man-o'-War 2/2, Blade Splicer 1/1, Phyrexian Golem 3/3 | hand Plains, Plains, Banisher Priest
+      B Play Plains
+      B Cast Banisher Priest
+      B Banisher Priest → their Grave Titan
+      B Attack with Charming Prince, Reflector Mage, Phyrexian Golem, Man-o'-War, Blade Splicer and 2nd Phyrexian Golem
+      A 2nd Zombie blocks Charming Prince; Snake blocks Phyrexian Golem; Ophiomancer blocks Man-o'-War; Zombie blocks Blade Splicer
+--- 17 A
+   A 1 lands 6 | Zombie 2/2 | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Verdurous Gearhulk, Swamp
+   B 23 lands 7 | Reflector Mage 2/3*, Phyrexian Golem 3/3*, Journey to Nowhere, Phyrexian Golem 3/3*, Banisher Priest 2/2 | hand Plains
+      A Play Swamp
+      A Attack with Zombie
+      B No blocks
+--- 18 B
+   A 1 lands 7 | Zombie 2/2* | hand Jarad, Golgari Lich Lord, Deadbridge Goliath, Verdurous Gearhulk
+   B 21 lands 7 | Reflector Mage 2/3, Phyrexian Golem 3/3, Journey to Nowhere, Phyrexian Golem 3/3, Banisher Priest 2/2 | hand Plains, Restoration Angel
+      B Play Plains
+      B Attack with Reflector Mage, Phyrexian Golem, 2nd Phyrexian Golem and Banisher Priest
+      B On to the damage
+won B life [-9, 21]

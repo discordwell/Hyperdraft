@@ -1,0 +1,48 @@
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 53,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 18,
+  "broke": false
+ },
+ "previews": 26,
+ "preview_ms": {
+  "median": 194,
+  "worst": 2237
+ },
+ "wrong": {
+  "only in the frame's panel: choose": 2,
+  "could not be made on the board: choose (Choose your Abandon Attachments in the graveyard), its place or target is not on the board": 1,
+  "could not be made on the board: choose (Choose nothing)": 1
+ }
+}
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 80,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 26,
+  "broke": false
+ },
+ "previews": 49,
+ "preview_ms": {
+  "median": 171,
+  "worst": 436
+ },
+ "wrong": {
+  "could not be made on the board: act (Agna Qel'a: {2}{U}, {T}: Draw a card, then discard a card.)": 8,
+  "could not be made on the board: cast (Cast Boomerang Basics on your Artist's Talent)": 1,
+  "only in the frame's panel: choose": 4,
+  "could not be made on the board: choose (Choose nothing)": 3,
+  "404 http://127.0.0.1:8262/api/pic/mtg/token-art/Marang%20River%20Regent?w=320": 2,
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)": 2,
+  "404 http://127.0.0.1:8262/api/pic/mtg/token-art/Marang%20River%20Regent?w=640": 4,
+  "could not be made on the board: choose (Choose your Combustion Technique (1 of 2) in the graveyard), its place or target is not on the board": 1
+ }
+}
+done

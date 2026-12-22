@@ -1,0 +1,44 @@
+80 of 80 matches in 53s; turns 13.4; first wins 34% +-10; {'the hero fell': 80}
+seconds: a match 1.34, a turn 0.100, slowest move 0.39
+           all  Warlo Pries
+Warlock     76     .     76
+Priest      24     24    . 
+beyond 60: ['Warlock>Priest 76']
+RAW [["Priest", "Warlock", 1, true, 13], ["Priest", "Warlock", 1, true, 13], ["Warlock", "Priest", 0, false, 12], ["Warlock", "Priest", 0, false, 14], ["Warlock", "Priest", 0, false, 12], ["Warlock", "Priest", 0, false, 12], ["Priest", "Warlock", 0, false, 14], ["Priest", "Warlock", 1, false, 14], ["Priest", "Warlock", 0, false, 14], ["Priest", "Warlock", 1, true, 17], ["Warlock", "Priest", 0, true, 9], ["Warlock", "Priest", 0, false, 14], ["Priest", "Warlock", 1, false, 14], ["Warlock", "Priest", 1, false, 18], ["Warlock", "Priest", 0, true, 15], ["Priest", "Warlock", 1, false, 12], ["Warlock", "Priest", 0, true, 11], ["Priest", "Warlock", 1, false, 12], ["Warlock", "Priest", 0, true, 13], ["Priest", "Warlock", 1, false, 12], ["Priest", "Warlock", 1, false, 12], ["Warlock", "Priest", 0, false, 12], ["Priest", "Warlock", 0, false, 14], ["Warlock", "Priest", 0, false, 12], ["Warlock", "Priest", 0, true, 15], ["Priest", "Warlock", 1, true, 15], ["Priest", "Warlock", 0, false, 12], ["Warlock", "Priest", 0, false, 14], ["Priest", "Warlock", 0, false, 14], ["Warlock", "Priest", 0, false, 10], ["Priest", "Warlock", 1, true, 11], ["Warlock", "Priest", 0, false, 12], ["Warlock", "Priest", 1, false, 14], ["Priest", "Warlock", 1, false, 12], ["Priest", "Warlock", 1, false, 10], ["Warlock", "Priest", 0, true, 11], ["Priest", "Warlock", 1, false, 16], ["Warlock", "Priest", 1, false, 20], ["Priest", "Warlock", 0, true, 13], ["Warlock", "Priest", 0, true, 9], ["Priest", "Warlock", 1, false, 12], ["Priest", "Warlock", 0, false, 18], ["Warlock", "Priest", 0, false, 14], ["Priest", "Warlock", 1, true, 9], ["Warlock", "Priest", 0, false, 12], ["Warlock", "Priest", 1, false, 18], ["Priest", "Warlock", 1, true, 13], ["Priest", "Warlock", 1, true, 13], ["Priest", "Warlock", 1, true, 11], ["Warlock", "Priest", 0, false, 14], ["Warlock", "Priest", 0, false, 10], ["Warlock", "Priest", 0, false, 10], ["Priest", "Warlock", 1, false, 10], ["Warlock", "Priest", 1, false, 14], ["Warlock", "Priest", 1, false, 18], ["Priest", "Warlock", 0, true, 15], ["Priest", "Warlock", 1, false, 12], ["Priest", "Warlock", 1, false, 18], ["Warlock", "Priest", 0, true, 11], ["Priest", "Warlock", 1, false, 12], ["Warlock", "Priest", 1, false, 22], ["Priest", "Warlock", 0, false, 14], ["Warlock", "Priest", 0, true, 17], ["Priest", "Warlock", 1, true, 11], ["Warlock", "Priest", 0, false, 12], ["Warlock", "Priest", 0, false, 14], ["Warlock", "Priest", 0, false, 14], ["Warlock", "Priest", 0, false, 14], ["Priest", "Warlock", 1, true, 13], ["Priest", "Warlock", 0, false, 20], ["Priest", "Warlock", 0, false, 18], ["Warlock", "Priest", 0, false, 12], ["Priest", "Warlock", 0, true, 15], ["Warlock", "Priest", 0, true, 13], ["Priest", "Warlock", 1, false, 12], ["Priest", "Warlock", 1, false, 12], ["Warlock", "Priest", 0, true, 13], ["Warlock", "Priest", 0, true, 13], ["Priest", "Warlock", 1, false, 12], ["Warlock", "Priest", 0, true, 15]]
+Priest: 24% +-9 of 80  at end of turn: hand 4.7 (9+ 0%) mana left 0.53 stones 3.8 no burn/take 2% power 0.09; lost to full hand 0.00 a match, deck empty 1%
+  morning_star: played 0.10 burned 0.14 taken 0.01 stuck 0.44 lost 0.00 held 2.5  win when played +39, burned -2
+  red_sky_dragon: played 0.11 burned 0.54 taken 0.07 stuck 0.20 lost 0.00 held 2.2  win when played +21, burned +8
+  mercy_turned: played 0.12 burned 0.38 taken 0.00 stuck 0.16 lost 0.00 held 1.1  win when played -2, burned +3
+  whisper: played 0.16 burned 0.09 taken 0.04 stuck 0.24 lost 0.00 held 2.6  win when played +30, burned -7
+  open_heart: played 0.21 burned 0.12 taken 0.03 stuck 0.27 lost 0.00 held 3.2  win when played +23, burned +1
+  stone_breaker: played 0.21 burned 0.01 taken 0.00 stuck 0.36 lost 0.00 held 2.4  win when played +6, burned -24
+  temple_guardian: played 0.23 burned 0.53 taken 0.12 stuck 0.04 lost 0.00 held 0.3  win when played -14, burned +2
+  call_back: played 0.24 burned 0.13 taken 0.05 stuck 0.28 lost 0.00 held 1.9  win when played -0, burned +10
+  ash_speaker: played 0.27 burned 0.34 taken 0.14 stuck 0.14 lost 0.00 held 1.0  win when played +12, burned -7
+  paper_ward: played 0.35 burned 0.18 taken 0.00 stuck 0.09 lost 0.00 held 1.0  win when played +5, burned +5
+  wandering_healer: played 0.38 burned 0.23 taken 0.03 stuck 0.07 lost 0.00 held 1.2  win when played +1, burned +2
+  bell_ringer: played 0.42 burned 0.14 taken 0.00 stuck 0.11 lost 0.00 held 0.7  win when played +0, burned +3
+  last_rites: played 0.42 burned 0.30 taken 0.08 stuck 0.07 lost 0.00 held 1.2  win when played +7, burned +6
+  ash_reader: played 0.44 burned 0.10 taken 0.00 stuck 0.14 lost 0.00 held 0.8  win when played +5, burned -8
+  ash_gleaner: played 0.45 burned 0.00 taken 0.00 stuck 0.07 lost 0.00 held 1.9  win when played +10, burned -24
+  burning_prayer: played 0.46 burned 0.03 taken 0.00 stuck 0.17 lost 0.00 held 2.0  win when played +4, burned -24
+  cellar_scorpion: played 0.51 burned 0.00 taken 0.00 stuck 0.16 lost 0.00 held 1.0  win when played +1, burned -24
+  soul_theft: played 0.53 burned 0.01 taken 0.00 stuck 0.12 lost 0.00 held 1.7  win when played +4, burned -24
+Warlock: 76% +-9 of 80  at end of turn: hand 4.6 (9+ 0%) mana left 0.92 stones 4.9 no burn/take 7% power 0.21; lost to full hand 0.01 a match, deck empty 6%
+  lantern_goblin: played 0.01 burned 0.76 taken 0.02 stuck 0.09 lost 0.00 held 0.5  win when played +24, burned +4
+  fire_imp: played 0.05 burned 0.66 taken 0.00 stuck 0.11 lost 0.00 held 0.2  win when played +24, burned -5
+  all_burns: played 0.09 burned 0.59 taken 0.03 stuck 0.14 lost 0.00 held 1.6  win when played -45, burned -1
+  coal_thrower: played 0.10 burned 0.53 taken 0.00 stuck 0.17 lost 0.00 held 0.6  win when played -1, burned -4
+  demon_gate: played 0.10 burned 0.29 taken 0.05 stuck 0.47 lost 0.00 held 1.8  win when played -1, burned -1
+  red_sky_dragon: played 0.16 burned 0.64 taken 0.20 stuck 0.22 lost 0.00 held 0.6  win when played -43, burned -4
+  pit_lord: played 0.31 burned 0.50 taken 0.06 stuck 0.03 lost 0.00 held 0.5  win when played -9, burned -12
+  pyre_tender: played 0.46 burned 0.31 taken 0.01 stuck 0.05 lost 0.01 held 1.0  win when played -3, burned +1
+  feed_the_fire: played 0.47 burned 0.07 taken 0.04 stuck 0.30 lost 0.00 held 1.2  win when played -4, burned -76
+  hearth_keeper: played 0.47 burned 0.26 taken 0.07 stuck 0.14 lost 0.00 held 1.4  win when played -3, burned +10
+  burning_mare: played 0.48 burned 0.11 taken 0.09 stuck 0.28 lost 0.00 held 1.9  win when played -1, burned +24
+  last_fire: played 0.51 burned 0.06 taken 0.05 stuck 0.31 lost 0.00 held 3.1  win when played +24, burned +24
+  ash_fiend: played 0.52 burned 0.29 taken 0.04 stuck 0.10 lost 0.00 held 1.2  win when played -4, burned +2
+  blood_rite: played 0.53 burned 0.06 taken 0.01 stuck 0.24 lost 0.00 held 0.8  win when played -5, burned -76
+  heart_drinker: played 0.56 burned 0.19 taken 0.09 stuck 0.12 lost 0.00 held 2.5  win when played -2, burned +7
+  ember_mountain: played 0.57 burned 0.14 taken 0.04 stuck 0.10 lost 0.00 held 2.0  win when played -4, burned -5
+  smoke_drinker: played 0.69 burned 0.06 taken 0.03 stuck 0.05 lost 0.00 held 0.7  win when played +4, burned -76

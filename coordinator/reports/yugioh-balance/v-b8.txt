@@ -1,0 +1,8 @@
+now                          74.8   dragon 73 (1832) goat 83 (1830) monarch 70 (1830) warrior 73 (1830)
+B1                           72.5   dragon 71 (2394) goat 82 (2396) monarch 68 (2394) warrior 69 (2394)
+B3                           70.1   dragon 68 (2940) goat 81 (2940) monarch 65 (2940) warrior 67 (2942)
+B7                           67.5   dragon 65 (3332) goat 79 (3334) monarch 63 (3332) warrior 63 (3330)
+B8                           69.6   dragon 66 (2856) goat 80 (2854) monarch 67 (2856) warrior 64 (2854)
+B9                           68.7   dragon 67 (3900) goat 81 (3902) monarch 62 (3902) warrior 65 (3900)
+B10                          70.4   dragon 70 (3254) goat 80 (3256) monarch 64 (3254) warrior 68 (3254)
+B11                          70.8   dragon 68 (2878) goat 82 (2878) monarch 65 (2878) warrior 68 (2876)

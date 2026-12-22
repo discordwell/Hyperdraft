@@ -1,0 +1,19 @@
+finance: hard:finals=5,matches=60 against hard. 2 matches in 232 s on 3 cores; 3 not finished in time and left out
+
+  hard:finals=5,matches=60 beats hard 50 in 100, give or take 39  (1 deals, each played from both seats)
+
+  hard:finals=5,matches=60 wins with
+    Bull Run                         100 in 100, give or take 43  (1)
+    Bear Raid                        0 in 100, give or take 43  (1)
+
+  who begins wins 0 in 100, give or take 38
+  turns: 13 / 14 / 14 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 2
+
+  cards never played
+    Bear Raid (2 matches): Bloodhound, Compound Interest, Downgrade, Margin Call, Short Sale
+    Bull Run (2 matches): Merger, Umbrella, Unicorn
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard:finals=5,matches=60         a move 0 / 5825 / 9619    a whole turn 9619 / 16140 / 16153
+    hard                             a move 0 / 172 / 251    a whole turn 226 / 356 / 428

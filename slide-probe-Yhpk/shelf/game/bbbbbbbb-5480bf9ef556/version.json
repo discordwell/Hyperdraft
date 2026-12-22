@@ -1,0 +1,54 @@
+{
+ "row": {
+  "id": "game",
+  "game": "game",
+  "title": "Game",
+  "hook": null,
+  "formerly": [],
+  "cover": null,
+  "difficulties": [
+   "regular",
+   "hard"
+  ],
+  "screen": null,
+  "contentHash": "h-game",
+  "saveKey": "yard.game.save",
+  "storage": "yard.game.",
+  "runlogFormat": 1,
+  "wiki": true,
+  "art": null,
+  "commit": "bbbbbbbb",
+  "note": "<img src=x onerror=alert(1)></script><script>alert(1)</script>",
+  "news": {
+   "said": "<img src=x onerror=alert(1)></script><script>alert(1)</script>",
+   "at": "2026-12-22T00:00:00Z"
+  },
+  "date": "2026-12-21T00:00:00+00:00",
+  "version": "bbbbbbbb-5480bf9ef556"
+ },
+ "files": {
+  "art/B/status.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "art/B/x.webp": "62e4cda2390046f4f57d4edd8fc96a999e2aa9f5732b00abfc0ff7e2c06e41c0",
+  "assets/index.js": "63f971a11d2ab4f55ecf0cf053919c30bb7d5bb2c126043e0884e9986baf3108",
+  "assets/index.js.br": "aa64cb5c972ab8a147167f7f9e5c5d85f6b29060fcea6014d3c62eeb194585d9",
+  "assets/only-two.js": "63f971a11d2ab4f55ecf0cf053919c30bb7d5bb2c126043e0884e9986baf3108",
+  "assets/only-two.js.br": "aa64cb5c972ab8a147167f7f9e5c5d85f6b29060fcea6014d3c62eeb194585d9",
+  "assets/small.js": "f90dddb084f7918c985e506577163805a6a5d6412817a703ae53ef667e222d8b",
+  "audio/a.webm": "b37e661fc9bd6d9f3cbc54e3732c828e32e39323f78e2f154bd105e05c638bd5",
+  "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "entry.json": "56cc9fa432c50460c3bb21cf596d2c9b7b0c009ab008ac53ec61e9b993442efc",
+  "index.html": "43bf410411ac753dfff990b95d812f998116ff16b3bee7b337035389a342e76f",
+  "m.wasm": "eab74ff4cfe827ab226900a57e92fed28aa24f9256fd98dafc92a00d2ede09dd",
+  "m.wasm.br": "270d4b6140421c6890c18321fa6bf3145c9ef1fc261c87dc38c8c92fde0a5b8f",
+  "odd.xyz": "d27fcc5259c0a4e01682799f30b4666816eb165b1c1d01702279e1379622cf20",
+  "only-two.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "pic.svg": "30ba2937fbd00a59ef539adf4ea7c58e80b0a65de16bf92e01a71c1ecf8671d4",
+  "pic.svg.br": "33f2cda172e253f6267312f8cf1f959627436e3eee780204f107a2c5bc502893",
+  "save-format.json": "f194ef2fe5ffd436065639c36e9463c42371d9f881ff91586a4929b6a4fcfdbe",
+  "wiki/ask.json": "1906588a41cc3e603f6593b21c319e4b81cac122e1c96cc3e17b9f5210fd1775",
+  "wiki/ask.json.br": "8d6223d8633c66564db1dbc80a44ed56b149b5d1729db68a0736930c024d6fca",
+  "wiki/index.html": "6418e732ea99066a3325546fd2b8a3149e58da22d5e63148638795eb52fee24f",
+  "wiki.css": "87bca783b9a7fc082bd8333372ce4677974835a0365b73ad08e268aafe3f0b2c",
+  "wiki.css.br": "7baf2e55ff3bb38f8a3f4f962267f20db32950b82d6d099730a126a027cd81ca"
+ }
+}

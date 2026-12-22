@@ -1,0 +1,22 @@
+finance: hard:capital=0.55,low=10,health=0.35,borrowed=0.1,text=1.0,card=0.65,held=0.14,hidden=1.3 against hard. 286 matches in 232 s on 3 cores
+
+  hard:capital=0.55,low=10,health=0.35,borrowed=0.1,text=1.0,card=0.65,held=0.14,hidden=1.3 beats hard 53 in 100, give or take 5  (143 deals, each played from both seats)
+
+  hard:capital=0.55,low=10,health=0.35,borrowed=0.1,text=1.0,card=0.65,held=0.14,hidden=1.3 wins with
+    Vulture Fund                     65 in 100, give or take 13  (48)
+    The Deep End                     62 in 100, give or take 13  (47)
+    Bear Raid                        57 in 100, give or take 14  (47)
+    Quick Money                      46 in 100, give or take 14  (48)
+    Old Money                        44 in 100, give or take 13  (48)
+    Bull Run                         44 in 100, give or take 13  (48)
+
+  who begins wins 52 in 100, give or take 6
+  turns: 16 / 32 / 56 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 286
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard:capital=0.55,low=10,health=0.35,borrowed=0.1,text=1.0,card=0.65,held=0.14,hidden=1.3 a move 0 / 71 / 322    a whole turn 40 / 239 / 815
+    hard                             a move 0 / 69 / 303    a whole turn 43 / 247 / 819

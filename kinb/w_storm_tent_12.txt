@@ -1,0 +1,90 @@
+   A Begin with Index Owl (copy 2) in front
+   B Begin with Rattle in front
+-- turn 1 (A storm)
+    A candles 6 hand 5 deck 34 | Index Owl 4/4 [] | 
+    B candles 6 hand 4 deck 35 | Rattle 4/4 [] | 
+    hand: Index Owl, Bellows, Bellows, Deep Breath, Bookdrop
+   A Feed Bellows to Index Owl (ember)
+   A Lay Bookdrop
+   A Bookdrop: put under the deck Bellows
+   A Bookdrop comes forward, Index Owl steps back
+   A Lay Index Owl
+   A Take Firecracker
+   A End the turn
+-- turn 2 (B tent)
+    A candles 6 hand 3 deck 33 | Bookdrop 4/4 [] | Index Owl 4/4 [E]; Index Owl 4/4 []
+    B candles 6 hand 6 deck 33 | Rattle 4/4 [] | 
+    hand: The Red Tent, Call the Pack, Cackle, Rattle, Homesick, Alley Reaper
+   B Feed The Red Tent to Rattle (ember)
+   B Lay Rattle
+   B Lay Cackle
+   B Cackle comes forward, Rattle in front steps back
+   B Lay Alley Reaper
+   B Play Call the Pack
+   B Take Cackle
+   B Lay Cackle
+   B Cackle in front: Shriek, 2 damage (4 → 2) to Bookdrop
+-- turn 3 (A storm)
+    A candles 6 hand 5 deck 31 | Bookdrop 2/4 [] | Index Owl 4/4 [E]; Index Owl 4/4 []
+    B candles 6 hand 1 deck 32 | Cackle 3/3 [] | Rattle 4/4 []; Rattle 4/4 [E]; Alley Reaper 4/4 []; Cackle 3/3 []
+    hand: Deep Breath, Storm Glass, Firecracker, Windup, Prism
+   A Feed Storm Glass to Bookdrop (ember and rain)
+   A Index Owl on the bench (1) comes forward, Bookdrop steps back
+   A Bookdrop grows into Cogbubble
+   A Lay Windup
+   A Play Deep Breath
+   A Play Pour Over on Index Owl in front for Cogbubble
+   A Index Owl in front: Peck, 1 damage (3 → 2) to Cackle in front
+-- turn 4 (B tent)
+    A candles 6 hand 3 deck 29 | Index Owl 4/4 [] | Cogbubble 5/7 [E R E]; Index Owl 4/4 []; Windup 4/4 []
+    B candles 6 hand 3 deck 30 | Cackle 2/3 [] | Rattle 4/4 []; Rattle 4/4 [E]; Alley Reaper 4/4 []; Cackle 3/3 []
+    hand: Homesick, Call Them Back, Bad Bargain
+   B Feed Bad Bargain to Rattle on the bench (2) (moon)
+   B Rattle on the bench (2) grows into Jack of Knives
+   B Play Homesick on their Cogbubble
+   B Cackle in front: Shriek, 2 damage (4 → 2) to Index Owl in front
+-- turn 5 (A storm)
+    A candles 6 hand 5 deck 27 | Index Owl 2/4 [] | Bookdrop 2/4 [E R]; Index Owl 4/4 []; Windup 4/4 []
+    B candles 6 hand 1 deck 30 | Cackle 2/3 [] | Rattle 4/4 []; Jack of Knives 7/7 [E M]; Alley Reaper 4/4 []; Cackle 3/3 []
+    hand: Firecracker, Prism, Undertow, Call the Pack, Temper
+   A Bookdrop grows into Cogbubble
+   A Index Owl on the bench (2) comes forward, Index Owl in front steps back
+   A Play Firecracker on their Cackle in front
+          B candles 6 -> 5
+   B Jack of Knives comes to the front
+   A Feed their ghost of Cackle to Cogbubble (ember)
+   A Play Temper
+   A Play Call the Pack
+   A Take Sizzle
+   A Cogbubble: pass the newest light from Cogbubble to Windup
+   A Play Undertow on their Rattle
+   A Index Owl in front: Peck, 4 damage (4 → 0, falls) to Rattle
+          B candles 5 -> 4
+   B Alley Reaper comes to the front
+-- turn 6 (B tent)
+    A candles 6 hand 2 deck 26 | Index Owl 2/4 [] | Cogbubble 5/7 [E R] spite; Index Owl 2/4 []; Windup 4/4 [E]
+    B candles 4 hand 5 deck 26 | Alley Reaper 4/4 [] | Jack of Knives 7/7 [E M]; Cackle 3/3 [] | ghosts Rattle
+    hand: Call Them Back, Bad Bargain, Cackle, Show Stone, Rattle
+   B Cackle comes forward, Alley Reaper steps back
+   B Lay Cackle
+   B Play Bad Bargain on Cackle in front
+          A candles 6 -> 5
+          B candles 4 -> 3
+   A Index Owl comes to the front
+   B Alley Reaper comes to the front
+   B Feed Show Stone to Jack of Knives (ember and moon)
+   B Play Follow the Lantern on their Windup
+   B Jack of Knives grows into Grand Finale
+          A candles 5 -> 3
+          B candles 3 -> 2
+   A Cogbubble comes to the front
+   B Lay Sip
+   B Lay Rattle
+   B Play Firecracker on their Cogbubble
+          A candles 3 -> 1
+          B candles 2 -> 1
+   B Grand Finale comes to the front
+   B Feed Show Stone to Rattle (ember and moon)
+   B Grand Finale: Curtain. Nobody stands in front: a candle goes out
+          A candles 1 -> 0
+winner B nobody stood in front

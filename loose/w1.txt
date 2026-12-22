@@ -1,0 +1,159 @@
+
+-- turn 1 GUARDS  score 0-0 money 5/5  hand G6 T5
+   hand: labyrinth heaven team deepwell rain team
+   table: salt | kane
+   [0] - heat 0 nights 1 doors: front*
+   [1] - heat 0 nights 1 doors:
+   [2] - heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 1 doors:
+  G door labyrinth 1
+  G door team 0
+  G lay rain 1
+  G door team 0
+  G end
+
+-- turn 1 THIEVES  score 0-0 money 5/5  hand G2 T6
+   hand: briefcase motorcade oracle fire photograph coldtrail
+   table: salt | kane
+   [0] - heat 0 nights 1 doors: team team front*
+   [1] rain heat 0 nights 0 doors: labyrinth
+   [2] - heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 1 doors:
+  T draw
+  T play motorcade
+  T run 0
+  G close team
+  T back
+  T end
+
+-- turn 2 GUARDS  score 0-0 money 3/7  hand G3 T6
+   hand: heaven deepwell patient
+   table: salt | kane motorcade
+   [0] - heat 0 nights 2 doors: team* team front*
+   [1] rain heat 0 nights 1 doors: labyrinth
+   [2] - heat 0 nights 2 doors:
+   [3] - heat 0 nights 2 doors:
+   [4] - heat 0 nights 2 doors:
+  G lay deepwell 2
+  G draw
+  G play auditor
+  G lay heaven 3
+  G end
+
+-- turn 2 THIEVES  score 0-0 money 2/7  hand G1 T7
+   hand: briefcase oracle fire photograph coldtrail van press
+   table: salt auditor | kane motorcade
+   [0] - heat 0 nights 2 doors: team* team front*
+   [1] rain heat 0 nights 1 doors: labyrinth
+   [2] deepwell heat 0 nights 0 doors:
+   [3] heaven heat 0 nights 0 doors:
+   [4] - heat 0 nights 2 doors:
+  T run 2  {deepwell}
+  T run 3  {heaven}
+  T pick 30 oracle
+  T play press 1
+  G pick 0 rewrite
+  T end
+
+-- turn 3 GUARDS  score 0-2 money 6/7  hand G3 T6
+   hand: patient patient coverstory
+   table: salt auditor | kane motorcade
+   [0] - heat 0 nights 3 doors: team* team front*
+   [1] rain heat 0 nights 2 doors: labyrinth
+   [2] - heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 3 doors:
+  G heat 1
+  G heat 1
+  G heat 1
+  G lock 1
+  G end
+
+-- turn 3 THIEVES  score 2-2 money 6/7  hand G3 T7
+   hand: briefcase fire photograph coldtrail van oracle defector
+   table: salt auditor | kane motorcade
+   [0] - heat 0 nights 3 doors: team* team front*
+   [1] - heat 0 nights 2 doors: labyrinth
+   [2] - heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 3 doors:
+  T run 0
+  T back
+  T play van
+  T play fire 0 23
+  T end
+
+-- turn 4 GUARDS  score 2-2 money 7/7  hand G4 T5
+   hand: patient patient coverstory rewrite
+   table: salt auditor | kane motorcade van
+   [0] - heat 0 nights 4 doors: team front*
+   [1] - heat 0 nights 3 doors: labyrinth
+   [2] - heat 0 nights 2 doors:
+   [3] - heat 0 nights 2 doors:
+   [4] - heat 0 nights 4 doors:
+  G lay coverstory 2
+  G play rewrite 20 3
+  G heat 2
+  G lay patient 1
+  G end
+
+-- turn 4 THIEVES  score 2-0 money 5/7  hand G1 T6
+   hand: briefcase photograph coldtrail oracle defector sprint
+   table: salt auditor | kane motorcade van
+   [0] - heat 0 nights 4 doors: team front*
+   [1] patient heat 0 nights 0 doors: labyrinth
+   [2] coverstory heat 1 nights 0 doors:
+   [3] heaven heat 2 nights 0 doors:
+   [4] - heat 0 nights 4 doors:
+  T play oracle 2
+  T play briefcase
+  T run 3  {heaven}
+  T pick 30 oracle
+  T pick 51 fire
+  T use briefcase 41
+  T end
+
+-- turn 5 GUARDS  score 2-2 money 9/9  hand G3 T5
+   hand: patient hallway drill
+   table: salt auditor | kane motorcade van briefcase
+   [0] - heat 0 nights 5 doors: team front*
+   [1] patient heat 0 nights 1 doors: labyrinth
+   [2] - heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 5 doors:
+  G lay patient 2
+  G door hallway 2
+  G play drill 1
+  G lock 1
+  G end
+
+-- turn 5 THIEVES  score 4-2 money 7/9  hand G0 T6
+   hand: photograph coldtrail sprint oracle fire photograph
+   table: salt auditor | kane motorcade van briefcase
+   [0] - heat 0 nights 5 doors: team front*
+   [1] - heat 0 nights 1 doors: labyrinth
+   [2] patient heat 0 nights 0 doors: hallway
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 5 doors:
+  T use briefcase 58
+  T play sprint
+  T pick 50 safehouse
+  T pick 45 bell
+  T end
+
+-- turn 6 GUARDS  score 4-2 money 7/12  hand G1 T6
+   hand: heaven
+   table: salt auditor | kane motorcade van briefcase
+   [0] - heat 0 nights 6 doors: team front*
+   [1] - heat 0 nights 2 doors: labyrinth
+   [2] patient heat 0 nights 1 doors: hallway
+   [3] - heat 0 nights 2 doors:
+   [4] - heat 0 nights 6 doors:
+  G heat 2
+  G heat 2
+  G heat 2
+  G lock 2
+
+END GUARDS locked up 6-2 turn 6

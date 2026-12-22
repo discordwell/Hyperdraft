@@ -1,0 +1,24 @@
+pokemon: hard against regular. 22 matches in 173 s on 2 cores
+
+  hard beats regular 77 in 100, give or take 18  (11 deals, each played from both seats)
+
+  hard wins with
+    Miraidon                         100 in 100, give or take 30  (4)
+    Festival                         80 in 100, give or take 31  (5)
+    Chien-Pao                        75 in 100, give or take 34  (4)
+    Charizard                        75 in 100, give or take 34  (4)
+    Dragapult                        67 in 100, give or take 37  (3)
+    Gardevoir                        50 in 100, give or take 40  (2)
+
+  who begins wins 22 in 100, give or take 19
+  turns: 13 / 19 / 21 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: prizes 19, no_pokemon 2, deck_out 1
+
+  cards never played
+    Gardevoir (4 matches): Counter Catcher, Rare Candy, Scream Tail
+    Dragapult (6 matches): Counter Catcher, Rare Candy
+    Miraidon (8 matches): Super Rod
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 345 / 726    a whole turn 398 / 2082 / 3794
+    regular                          a move 4 / 31 / 134    a whole turn 36 / 171 / 428

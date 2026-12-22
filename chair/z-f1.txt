@@ -1,0 +1,22 @@
+finance: hard against regular:width=2,nodes=30. 109 matches in 203 s on 2 cores
+
+  hard beats regular:width=2,nodes=30 84 in 100, give or take 7  (54 deals, each played from both seats)
+
+  hard wins with
+    Old Money                        100 in 100, give or take 13  (17)
+    Bull Run                         94 in 100, give or take 16  (16)
+    Bear Raid                        80 in 100, give or take 17  (20)
+    Vulture Fund                     80 in 100, give or take 17  (20)
+    The Deep End                     75 in 100, give or take 20  (16)
+    Quick Money                      75 in 100, give or take 18  (20)
+
+  who begins wins 53 in 100, give or take 10
+  turns: 15 / 29 / 35 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 109
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 1 / 201 / 1225    a whole turn 124 / 713 / 3257
+    regular:width=2,nodes=30         a move 0 / 7 / 61    a whole turn 5 / 25 / 72

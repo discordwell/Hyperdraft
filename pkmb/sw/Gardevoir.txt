@@ -1,0 +1,7 @@
+Gardevoir                          Charizard Chien-Pao  Miraidon Dragapult  Festival       all      n
+as it is                                  46        36        56        39        54      46.0   5230
+Manaphy for Flutter                       45        61        51        35        46      47.5   5229
+Manaphy for Flutter, 2 Drifloon for Scream        48        57        50        37        48      47.9   5229
+Manaphy for Scream                        46        62        52        39        52      50.3   5318
+Manaphy for Scream, Munk for Flutter        48        55        55        41        50      49.8   5317
+Manaphy for Flutter, Clefairy for Scream        41        59        54        59        48      52.5   5317

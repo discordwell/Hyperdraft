@@ -1,0 +1,33 @@
+Vampire Nighthawk blocks their 4th Thopter {"from":{"x":21.4609375,"y":340.5078125,"l":11,"w":20.921875,"h":19.015625,"t":331},"to":[{"x":194.9921875,"y":307.4921875,"l":184.53125,"w":20.921875,"h":19.015625,"t":297.984375}],"last":{"x":194.9921875,"y":307.4921875,"l":184.53125,"w":20.921875,"h":19.015625,"t":297.984375}} t-painting  <  < mx-blank < mx-face < t-inspect-face
+Vampire Nighthawk blocks their Thopter {"from":{"x":194.9921875,"y":340.5078125,"l":184.53125,"w":20.921875,"h":19.015625,"t":331},"to":[{"x":21.4609375,"y":307.4921875,"l":11,"w":20.921875,"h":19.015625,"t":297.984375}],"last":{"x":21.4609375,"y":307.4921875,"l":11,"w":20.921875,"h":19.015625,"t":297.984375}} t-now < t-stat  <  < mx-pt < mx-name
+Vampire Nighthawk blocks their 4th Thopter {"from":{"x":21.4609375,"y":340.5078125,"l":11,"w":20.921875,"h":19.015625,"t":331},"to":[{"x":194.9921875,"y":307.4921875,"l":184.53125,"w":20.921875,"h":19.015625,"t":297.984375}],"last":{"x":194.9921875,"y":307.4921875,"l":184.53125,"w":20.921875,"h":19.015625,"t":297.984375}} t-painting  <  < mx-blank < mx-face < t-inspect-face
+Vampire Nighthawk blocks their Soldier {"from":{"x":194.9921875,"y":340.5078125,"l":184.53125,"w":20.921875,"h":19.015625,"t":331},"to":[{"x":252.8359375,"y":307.4921875,"l":242.375,"w":20.921875,"h":19.015625,"t":297.984375}],"last":{"x":252.8359375,"y":307.4921875,"l":242.375,"w":20.921875,"h":19.015625,"t":297.984375}} t-painting  <  < mx-blank < mx-face < t-inspect-face
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+Browser logs:
+
+<launching> ~/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,SuppressFullscreenFromUnfocusedView,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-gpu --mute-audio --user-data-dir=/tmp/playwright_chromiumdev_profile-lUVtWV --remote-debugging-pipe --no-startup-window
+<launched> pid=329088
+[pid=329088][err] [1222/074030.233300:WARNING:components/dbus/xdg/portal.cc:166] Failed to register with org.freedesktop.host.portal.Registry
+[pid=329088][err] [1222/074030.268151:WARNING:media/gpu/vaapi/vaapi_wrapper.cc:1752] drmGetDevices2() has not found any devices
+[pid=329088][err] [1222/074030.275711:WARNING:sandbox/policy/linux/sandbox_linux.cc:406] InitializeSandbox() called with multiple threads in process gpu-process.
+[pid=329088][err] Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+[pid=329088][err] Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+[pid=329088][err] Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 72 to 16 to fit dynamic offset allocation limit.
+[pid=329088][err] Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 64 to 16 to fit dynamic offset allocation limit.
+[pid=329088][err] [1222/074317.881735:WARNING:services/audio/sync_reader.cc:166] ASR: No room in socket buffer.: Broken pipe (32)
+[pid=329088][err] [1222/074327.499007:WARNING:services/audio/sync_reader.cc:166] ASR: No room in socket buffer.: Broken pipe (32)
+[pid=329088] <gracefully close start>
+[pid=329088] <forcefully close>
+[pid=329088] <kill>
+[pid=329088] <will force kill>
+    at now (/tmp/d/off.mjs:21:24)
+    at press (/tmp/d/off.mjs:52:16)
+    at async file:///tmp/d/off.mjs:63:314 {
+  log: []
+}
+
+Node.js v24.24.0

@@ -1,0 +1,108 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Monument to Endurance, Artist's Talent, Spirebluff Canal, Quantum Riddler, Steam Vents, Tersa Lightshatter
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Monument to Endurance, Artist's Talent, Spirebluff Canal, Quantum Riddler, Steam Vents, Tersa Lightshatter
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Tersa Lightshatter, Mountain, Soulstone Sanctuary, Shock, Sear, Shock
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Quantum Riddler, Steam Vents, Tersa Lightshatter
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Tersa Lightshatter, Mountain, Soulstone Sanctuary, Shock, Sear, Shock, Mountain
+  B MAIN      main     => Play Mountain  (0.02s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Quantum Riddler, Steam Vents, Tersa Lightshatter
+   B: 20 life, 1 lands (1 up), [] [] hand: Tersa Lightshatter, Mountain, Soulstone Sanctuary, Shock, Sear, Shock, Mountain
+  A MAIN      main     => Play Island  (0.03s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [Otter 1/1t] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Steam Vents, Tersa Lightshatter, Quantum Riddler
+   B: 19 life, 1 lands (1 up), [] [] hand: Tersa Lightshatter, Mountain, Soulstone Sanctuary, Shock, Sear, Shock, Mountain
+  B MAIN      main     => Play Mountain  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Steam Vents, Tersa Lightshatter, Quantum Riddler
+   B: 19 life, 2 lands (2 up), [] [] hand: Tersa Lightshatter, Soulstone Sanctuary, Shock, Sear, Shock, Mountain, Nova Hellkite
+  A MAIN      main     => Play Steam Vents  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.04s)
+  A MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => None  (0.01s)
+  A DECLARE_A attack   => Otter → P2, Tersa Lightshatter → P2  (0.00s)
+  B DECLARE_A respond  => Cast Sear → Tersa Lightshatter  (0.01s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (0 up), [Otter 1/1t] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Quantum Riddler, Steam Vents
+   B: 18 life, 2 lands (2 up), [] [] hand: Tersa Lightshatter, Soulstone Sanctuary, Shock, Shock, Mountain, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.03s)
+  B MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  B MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Shock, Shock  (0.01s)
+  B DECLARE_A attack   => Tersa Lightshatter → P1  (0.00s)
+--- turn 7 (A)
+   A: 15 life, 3 lands (3 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Quantum Riddler, Steam Vents, Multiversal Passage
+   B: 18 life, 3 lands (0 up), [Tersa Lightshatter 3/3t] [] hand: Soulstone Sanctuary, Nova Hellkite, Burst Lightning, Mountain, Mountain
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.05s)
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+--- turn 8 (B)
+   A: 15 life, 4 lands (1 up), [Otter 1/1t] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Steam Vents, Multiversal Passage
+   B: 17 life, 3 lands (3 up), [Tersa Lightshatter 3/3] [] hand: Soulstone Sanctuary, Nova Hellkite, Burst Lightning, Mountain, Mountain
+  B MAIN      main     => Play Mountain  (0.03s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Otter  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Tersa Lightshatter → P1, Nova Hellkite → P1  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 9 (A)
+   A: 8 life, 4 lands (4 up), [] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Steam Vents, Multiversal Passage
+   B: 17 life, 4 lands (1 up), [Tersa Lightshatter 3/3t] [] hand: Soulstone Sanctuary, Burst Lightning, Mountain, Nova Hellkite
+  A MAIN      main     => Play Island  (0.06s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+--- turn 10 (B)
+   A: 8 life, 5 lands (0 up), [Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Steam Vents, Multiversal Passage
+   B: 17 life, 4 lands (4 up), [Tersa Lightshatter 3/3] [] hand: Soulstone Sanctuary, Burst Lightning, Mountain, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.04s)
+  B MAIN      main     => Cast Nova Hellkite  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Quantum Riddler  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 11 (A)
+   A: 8 life, 5 lands (5 up), [Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Steam Vents, Multiversal Passage, Combustion Technique
+   B: 17 life, 5 lands (0 up), [Tersa Lightshatter 3/3; Nova Hellkite 4/5] [] hand: Soulstone Sanctuary, Burst Lightning, Lightning Strike
+  A MAIN      main     => Play Steam Vents  (0.10s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.17s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 12 (B)
+   A: 8 life, 6 lands (0 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Multiversal Passage, Combustion Technique
+   B: 17 life, 5 lands (5 up), [Tersa Lightshatter 3/3; Nova Hellkite 4/5] [] hand: Soulstone Sanctuary, Burst Lightning, Lightning Strike
+  B MAIN      main     => Play Soulstone Sanctuary  (0.05s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 13 (A)
+   A: 4 life, 6 lands (6 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Monument to Endurance, Artist's Talent, Multiversal Passage, Combustion Technique
+   B: 16 life, 6 lands (2 up), [Tersa Lightshatter 3/3; Nova Hellkite 4/5; Sunspine Lynx 5/4] [] hand: Burst Lightning, Lightning Strike
+  A MAIN      main     => Play Multiversal Passage  (0.24s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.32s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.31s)
+  A MAIN      main     => Cast Artist's Talent  (0.00s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.00s)
+  A MAIN      main     => Cast Artist's Talent  (0.00s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 14 (B)
+   A: 4 life, 7 lands (0 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Monument to Endurance, Combustion Technique
+   B: 16 life, 6 lands (6 up), [Tersa Lightshatter 3/3; Nova Hellkite 4/5; Sunspine Lynx 5/4] [] hand: Burst Lightning, Lightning Strike
+  B MAIN      main     => Play Mountain  (0.06s)
+  B MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  B MAIN      main     => Cast Lightning Strike → Quantum Riddler  (0.00s)
+  B DECLARE_A attack   => Tersa Lightshatter → P1, Nova Hellkite → P1, Sunspine Lynx → P1, Nova Hellkite → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Tersa Lightshatter, Quantum Riddler blocks Sunspine Lynx [block:be2e119b>acf533dc,527f0784>8439be31]  (0.00s)
+END 402 sc32_2026_02_03_ mono_red_netdeck hard regular winner B life turn 14 decisions 137
+A turn cpu median 0.07 max 0.25; one decision median 0.001 max 0.32
+B turn cpu median 0.05 max 0.07; one decision median 0.001 max 0.06

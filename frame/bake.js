@@ -1,0 +1,3 @@
+const p = D.page; const out = [];
+for (const u of ['/draft/hearthstone']) { const t0 = Date.now(); await p.goto(B + u); await p.waitForSelector('.t-start'); const first = Date.now() - t0; let n = -1, at = 0; for (let i = 0; i < 100; i++) { const k = await p.evaluate(() => [...document.querySelectorAll('.t-seat-deck canvas')].filter((c) => { try { const x = c.getContext('2d'); const d = x.getImageData(c.width / 2 | 0, c.height / 2 | 0, 1, 1).data; return d[3] > 0 } catch { return false } }).length); if (k !== n) { n = k; at = Date.now() - t0; out.push([k, at]) } await wait(200) } out.push(['door usable', first]) }
+return out;

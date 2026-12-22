@@ -1,0 +1,35 @@
+cats: hard against regular. 77 matches in 114 s on 3 cores
+
+  hard beats regular 82 in 100, give or take 9  (35 deals, each played from both seats)
+
+  hard wins with
+    Naptime Denial                   100 in 100, give or take 21  (8)
+    Naptime Tyrants                  96 in 100, give or take 16  (13)
+    Couch Empire                     85 in 100, give or take 20  (13)
+    Shadow Cats                      80 in 100, give or take 20  (15)
+    Snack Rush                       77 in 100, give or take 22  (13)
+    Greg's Diary                     67 in 100, give or take 22  (15)
+
+  who begins wins 47 in 100, give or take 12
+  turns: 10 / 10 / 10 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: 20 points to 5 2, 18 points to 12 2, 14 points to -5 2, 28 points to 16 2, 39 points to 12 1, 23 points to 19 1, 23 points to 12 1, 17 points to 14 1
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 234 / 515 / 891    a whole turn 243 / 511 / 891
+    regular                          a move 1 / 10 / 38    a whole turn 3 / 14 / 38
+
+  6 matches broke. The first, ('Naptime Denial', 'Couch Empire') deal 0:
+Traceback (most recent call last):
+  File "~/wt/chair/scripts/yardstick.py", line 154, in play_one
+    played = registry.play(match, registry.CAPS, watch)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/chair/src/ai/cats/registry.py", line 52, in play
+    return bench.play_port(match.game, PORT, match.bots, caps, meter, turn=lambda h: h.round)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/chair/src/ai/core/bench.py", line 136, in play_port
+    raise RefusedAction(f"{decision.seat} chose {action.id} ({action.label}); refused: {result.reason}")
+src.ai.core.bench.RefusedAction: p1 chose choose:p1c01 (Send them to their bowl); refused: That is not a move now
+

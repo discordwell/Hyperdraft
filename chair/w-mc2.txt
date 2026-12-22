@@ -1,0 +1,467 @@
+
+=== p1 (hard horrors) to move, decision 0
+Turn 1, day: night in 4 turns
+The forest: lit
+ yours: no mobs. The ground gives 2 wood
+ theirs: no mobs. The ground gives 2 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: no mobs. The ground gives 1 iron, 1 redstone
+You: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 wood, 1 stone. Deck 25.
+ base: [t1] Bed 4 health (back hills square)
+ hand: [a13] Wither Skeleton (monster 3/4, costs 1 stone, 1 iron); [a26] Goatman's Hex (event, costs 1 redstone); [a17] The Man from the Fog (monster 4/3, costs 2 iron, 1 redstone); [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone)
+They: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 2 wood, 1 stone. Deck 25.
+ base: [t2] Bed 4 health (back hills square)
+ hand: 5 cards
+  -> Mine the cave yourself: 1 iron, 1 redstone   (2867 ms, of 25)
+  -> Play Wither Skeleton in the cave   (5 ms, of 20)
+  -> Craft a Torch on the front forest square of your base for 1 wood   (9 ms, of 20)
+  -> End turn   (1 ms, of 10)
+
+=== p2 (hard miner) to move, decision 4
+Turn 2, day: night in 3 turns
+The forest: lit
+ yours: no mobs. The ground gives 2 wood
+ theirs: no mobs. The ground gives 2 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: [a13] Wither Skeleton 3/4 (came this turn). The ground gives 1 iron, 2 redstone (mined this turn)
+You: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 2 wood, 1 stone. Deck 24.
+ base: [t2] Bed 4 health (back hills square)
+ hand: [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b11] Warden (monster 6/7, costs 2 iron, 1 redstone, 1 diamond); [b05] Allay Courier (folk 1/1, costs 1 redstone); [b02] Alex's Scout (folk 2/1, costs 1 wood, 1 stone); [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b16] Strip Mine (event, costs 1 stone)
+They: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the cave. Materials: 1 redstone. Deck 25.
+ base: [t3] Torch 1 health (front forest square); [t1] Bed 4 health (back hills square)
+ hand: 4 cards
+  -> Mine the cave yourself: 1 iron, 1 redstone   (2132 ms, of 28)
+  -> Play Allay Courier in the forest   (15 ms, of 24)
+  -> Play Strip Mine   (486 ms, of 24)
+  -> Play Alex's Scout in the forest   (10 ms, of 30)
+  -> Play Iron Pickaxe   (14 ms, of 22)
+  -> Alex's Scout strikes their base down the forest (Torch 1 → 0, their health 20 → 19)   (15 ms, of 21)
+  -> Craft a Torch on the middle cave square of your base for 1 wood   (1 ms, of 19)
+  -> End turn   (19 ms, of 18)
+
+=== p1 (hard horrors) to move, decision 12
+Turn 3, day: night in 2 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 2 wood
+ theirs: [b05] Allay Courier 1/1 (came this turn); [b02] Alex's Scout 2/1 (tired). The ground gives 2 wood, 1 iron (mined this turn)
+The hills: lit
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone, 1 iron (mined this turn)
+The cave: dark
+ yours: [a13] Wither Skeleton 3/4. The ground gives 1 iron, 2 redstone
+ theirs: no mobs. The ground gives 2 iron, 2 redstone (mined this turn)
+You: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 redstone. Deck 24.
+ base: [t1] Bed 4 health (back hills square)
+ hand: [a26] Goatman's Hex (event, costs 1 redstone); [a17] The Man from the Fog (monster 4/3, costs 2 iron, 1 redstone); [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone)
+They: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0, [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands in the cave. Materials: 1 wood, 1 stone. Deck 23.
+ base: [t4] Torch 1 health (middle cave square); [t2] Bed 4 health (back hills square)
+ hand: 3 cards
+ gone: Strip Mine
+  -> Play Goatman's Hex (Allay Courier 1 → 0, Alex's Scout 1 → 0)   (933 ms, of 19)
+  -> Mine the cave yourself: 1 iron, 2 redstone   (2 ms, of 19)
+  -> Wither Skeleton strikes their base down the cave (Torch 1 → 0, their health 20 → 18)   (0 ms, of 12)
+  -> End turn   (0 ms, of 10)
+
+=== p2 (hard miner) to move, decision 16
+Turn 4, day: night in 1 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 2 wood, 1 iron
+ theirs: no mobs. The ground gives 2 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone
+The cave: dark
+ yours: no mobs. The ground gives 2 iron, 2 redstone
+ theirs: [a13] Wither Skeleton 3/4 (tired). The ground gives 1 iron, 1 redstone, 1 diamond (mined this turn)
+You: 18 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0, [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 wood, 1 stone. Deck 22.
+ base: [t2] Bed 4 health (back hills square)
+ hand: [b11] Warden (monster 6/7, costs 2 iron, 1 redstone, 1 diamond); [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b15] Explore Map (event, costs 1 wood)
+ gone: Strip Mine, Allay Courier, Alex's Scout
+They: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the cave. Materials: 1 iron, 2 redstone. Deck 24.
+ base: [t1] Bed 4 health (back hills square)
+ hand: 4 cards
+ gone: Goatman's Hex
+  -> Play Explore Map in the cave   (128 ms, of 28)
+  -> Mine the cave yourself: 2 iron, 1 redstone, 1 diamond   (312 ms, of 17)
+  -> Play Warden in the cave (Wither Skeleton 4 → 2)   (1 ms, of 11)
+  -> End turn   (9 ms, of 9)
+
+=== p1 (hard horrors) to move, decision 20
+Turn 5, night: day in 4 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 2 wood
+ theirs: no mobs. The ground gives 2 wood, 1 iron
+The hills: dark
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone, 1 iron
+The cave: dark
+ yours: [a13] Wither Skeleton 3/2. The ground gives 1 iron, 1 redstone, 1 diamond
+ theirs: [b11] Warden 6/7 (came this turn). The ground gives 2 iron, 1 redstone, 1 diamond (mined this turn)
+You: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 iron, 2 redstone. Deck 23.
+ base: [t1] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: [a17] The Man from the Fog (monster 4/3, costs 2 iron, 1 redstone); [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a25] Drag to the Dark (event, costs 1 wood, 1 redstone)
+ gone: Goatman's Hex
+They: 18 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0, [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands in the cave. Materials: 1 stone. Deck 21.
+ base: [t2] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: 3 cards
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map
+  -> Mine the forest yourself: 2 wood   (253 ms, of 18)
+  -> Play Drag to the Dark on their Warden (Warden 7 → 0)   (1 ms, of 21)
+  -> Wither Skeleton strikes their base down the cave (their health 18 → 15)   (1 ms, of 21)
+  -> Craft a Torch on the middle forest square of your base for 1 wood   (1 ms, of 19)
+  -> End turn   (0 ms, of 10)
+
+=== p2 (hard miner) to move, decision 25
+Turn 6, night: day in 3 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 2 wood, 1 iron
+ theirs: no mobs. The ground gives 3 wood (mined this turn)
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone
+The cave: dark
+ yours: no mobs. The ground gives 2 iron, 1 redstone, 1 diamond
+ theirs: [a13] Wither Skeleton 3/2 (tired). The ground gives 1 iron, 1 redstone, 1 diamond
+You: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0, [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 stone. Deck 20.
+ base: [t2] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b08] Shulker Sentry (folk 2/4, costs 1 redstone, 1 diamond); [b09] Shulker Sentry (folk 2/4, costs 1 redstone, 1 diamond)
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+They: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the forest. Materials: 1 iron, 1 redstone. Deck 23.
+ base: [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ dark empty squares: front hills, front cave, middle cave, back cave
+ hand: 4 cards
+ gone: Goatman's Hex, Drag to the Dark
+  -> Mine the cave yourself: 2 iron, 1 redstone, 1 diamond   (293 ms, of 17)
+  -> Play Shulker Sentry in the cave   (5 ms, of 13)
+  -> End turn   (0 ms, of 9)
+
+=== p1 (hard horrors) to move, decision 28
+Turn 7, night: day in 2 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 3 wood
+ theirs: no mobs. The ground gives 2 wood, 1 iron
+The hills: dark
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone, 1 iron
+The cave: dark
+ yours: [a13] Wither Skeleton 3/2. The ground gives 1 iron, 1 redstone, 1 diamond
+ theirs: [b08] Shulker Sentry 2/4 (came this turn). The ground gives 2 iron, 1 redstone, 1 diamond (mined this turn)
+You: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 iron, 1 redstone. Deck 22.
+ base: [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ dark empty squares: front hills, front cave, middle cave, back cave
+ hand: [a17] The Man from the Fog (monster 4/3, costs 2 iron, 1 redstone); [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a12] Wither Skeleton (monster 3/4, costs 1 stone, 1 iron)
+ gone: Goatman's Hex, Drag to the Dark
+They: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0, [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands in the cave. Materials: 1 stone, 2 iron. Deck 20.
+ base: [t2] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: 3 cards
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+  -> Mine the cave yourself: 1 iron, 1 redstone, 1 diamond   (150 ms, of 18)
+  -> Play The Man from the Fog on the front forest square of their base   (1 ms, of 21)
+  -> End turn   (0 ms, of 12)
+
+=== p2 (hard miner) to move, decision 31
+Turn 8, night: day in 1 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 2 wood, 1 iron
+ theirs: no mobs. The ground gives 3 wood
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone
+The cave: dark
+ yours: [b08] Shulker Sentry 2/4. The ground gives 2 iron, 1 redstone, 1 diamond
+ theirs: [a13] Wither Skeleton 3/2. The ground gives 1 iron, 1 redstone, 1 diamond (mined this turn)
+You: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0, [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 stone, 2 iron. Deck 19.
+ base: [a17] The Man from the Fog 4/3 (front forest square, came this turn, cannot be aimed at); [t2] Bed 4 health (back hills square)
+ dark empty squares: front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b09] Shulker Sentry (folk 2/4, costs 1 redstone, 1 diamond); [b03] Alex's Scout (folk 2/1, costs 1 wood, 1 stone)
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+They: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the cave. Materials: 1 redstone, 1 diamond. Deck 22.
+ base: [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ dark empty squares: front hills, front cave, middle cave, back cave
+ hand: 4 cards
+ gone: Goatman's Hex, Drag to the Dark
+  -> Mine the forest yourself: 2 wood, 1 iron   (167 ms, of 17)
+  -> Craft an Iron Sword for 1 wood, 2 iron: your strike deals 3   (10 ms, of 21)
+  -> Play Alex's Scout in the cave   (5 ms, of 21)
+  -> Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone, 1 diamond   (1 ms, of 13)
+  -> Shulker Sentry strikes their Wither Skeleton (Wither Skeleton 2 → 0, your Shulker Sentry 4 → 1)   (2 ms, of 13)
+  -> Play Shulker Sentry in the cave   (0 ms, of 12)
+  -> End turn   (0 ms, of 10)
+
+=== p1 (hard horrors) to move, decision 38
+Turn 9, day: night in 4 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 3 wood
+ theirs: no mobs. The ground gives 3 wood, 1 iron (mined this turn)
+The hills: lit
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone, 1 iron
+The cave: lit, a torch in it
+ yours: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+ theirs: [b08] Shulker Sentry 2/1 (tired); [b03] Alex's Scout 2/1 (tired); [b09] Shulker Sentry 2/4 (came this turn). The ground gives 2 iron, 1 redstone, 1 diamond (mined this turn)
+You: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 redstone, 1 diamond. Deck 21.
+ base: [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ hand: [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a12] Wither Skeleton (monster 3/4, costs 1 stone, 1 iron); [a10] Ratman (monster 2/2, costs 1 wood, 1 redstone)
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton
+They: 15 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 0, [t6] Iron Sword (gear, costs nothing); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands in the forest. Materials: 1 stone, 2 iron. Deck 19.
+ base: [a17] The Man from the Fog 4/3 (front forest square); [t2] Bed 4 health (back hills square)
+ hand: 2 cards
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+  -> Mine the hills yourself: 2 stone   (277 ms, of 18)
+  -> Craft a Wall on the front cave square of your base for 2 stone   (2 ms, of 23)
+  -> The Man from the Fog strikes the other player (their health 15 → 11)   (0 ms, of 11)
+  -> End turn   (0 ms, of 11)
+
+=== p2 (hard miner) to move, decision 42
+Turn 10, day: night in 3 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 3 wood, 1 iron
+ theirs: no mobs. The ground gives 3 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 1 iron (mined this turn)
+The cave: lit, a torch in it
+ yours: [b08] Shulker Sentry 2/1; [b03] Alex's Scout 2/1; [b09] Shulker Sentry 2/4. The ground gives 2 iron, 1 redstone, 1 diamond
+ theirs: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+You: 11 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 0, [t6] Iron Sword (gear, costs nothing); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 stone, 2 iron. Deck 18.
+ base: [a17] The Man from the Fog 4/3 (front forest square, tired); [t2] Bed 4 health (back hills square)
+ hand: [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b07] Elder Guardian (folk 3/6, costs 2 stone, 2 iron)
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+They: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 1 redstone, 1 diamond. Deck 21.
+ base: [t7] Wall 4 health (front cave square); [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ hand: 5 cards
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton
+  -> You strike their The Man from the Fog (The Man from the Fog 3 → 0, your health 11 → 7)   (178 ms, of 27)
+  -> Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone, 1 diamond   (1 ms, of 18)
+  -> Play Elder Guardian in the forest   (2 ms, of 24)
+  -> Cave Shulker Sentry 1 strikes their base down the cave (Wall 4 → 2)   (1 ms, of 15)
+  -> Cave Shulker Sentry 2 strikes their base down the cave (Wall 2 → 0)   (2 ms, of 13)
+  -> End turn   (0 ms, of 11)
+
+=== p1 (hard horrors) to move, decision 48
+Turn 11, day: night in 2 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 3 wood
+ theirs: [b07] Elder Guardian 3/6 (came this turn). The ground gives 3 wood, 1 iron
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 1 iron
+The cave: lit, a torch in it
+ yours: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+ theirs: [b08] Shulker Sentry 2/1 (tired); [b03] Alex's Scout 2/1 (tired); [b09] Shulker Sentry 2/4 (tired). The ground gives 2 iron, 1 redstone, 1 diamond (mined this turn)
+You: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 redstone, 1 diamond. Deck 20.
+ base: [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ hand: [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a12] Wither Skeleton (monster 3/4, costs 1 stone, 1 iron); [a10] Ratman (monster 2/2, costs 1 wood, 1 redstone); [a16] The Man from the Fog (monster 4/3, costs 2 iron, 1 redstone)
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog
+They: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 0, [t6] Iron Sword (gear, costs nothing); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands at home. Materials: 1 iron, 1 redstone, 1 diamond. Deck 18.
+ base: [t2] Bed 4 health (back hills square)
+ hand: 2 cards
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+  -> Mine the hills yourself: 2 stone, 1 iron   (182 ms, of 20)
+  -> Craft a Wall on the front forest square of your base for 2 stone   (1 ms, of 23)
+  -> End turn   (0 ms, of 11)
+
+=== p2 (hard miner) to move, decision 51
+Turn 12, day: night in 1 turns
+The forest: lit, a torch in it
+ yours: [b07] Elder Guardian 3/6. The ground gives 3 wood, 1 iron
+ theirs: no mobs. The ground gives 3 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 2 iron (mined this turn)
+The cave: lit, a torch in it
+ yours: [b08] Shulker Sentry 2/1; [b03] Alex's Scout 2/1; [b09] Shulker Sentry 2/4. The ground gives 2 iron, 1 redstone, 1 diamond
+ theirs: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+You: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 0, [t6] Iron Sword (gear, costs nothing); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 iron, 1 redstone, 1 diamond. Deck 17.
+ base: [t2] Bed 4 health (back hills square)
+ hand: [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b01] Steve's Helper (folk 1/3, costs 1 wood)
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+They: 19 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 1 iron, 1 redstone, 1 diamond. Deck 20.
+ base: [t8] Wall 4 health (front forest square); [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ hand: 6 cards
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog
+  -> Mine the forest yourself: 3 wood, 1 iron   (200 ms, of 29)
+  -> Play Steve's Helper in the hills   (30 ms, of 31)
+  -> Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone, 1 diamond   (5 ms, of 29)
+  -> Play Diamond Armor   (13 ms, of 26)
+  -> Elder Guardian steps from the forest to the hills   (41 ms, of 25)
+  -> Cave Shulker Sentry 1 strikes their base down the cave (their health 19 → 17)   (12 ms, of 23)
+  -> Cave Shulker Sentry 2 strikes their base down the cave (their health 17 → 15)   (5 ms, of 21)
+  -> Craft a Torch on the front hills square of your base for 1 wood   (1 ms, of 19)
+  -> End turn   (1 ms, of 18)
+
+=== p1 (hard horrors) to move, decision 60
+Turn 13, night: day in 4 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 3 wood
+ theirs: no mobs. The ground gives 4 wood, 1 iron (mined this turn)
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 2 iron
+ theirs: [b07] Elder Guardian 3/6; [b01] Steve's Helper 1/3 (came this turn). The ground gives 2 stone, 1 iron
+The cave: lit, a torch in it
+ yours: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+ theirs: [b08] Shulker Sentry 2/1 (tired); [b03] Alex's Scout 2/1 (tired); [b09] Shulker Sentry 2/4 (tired). The ground gives 2 iron, 1 redstone, 1 diamond (mined this turn)
+You: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 iron, 1 redstone, 1 diamond. Deck 19.
+ base: [t8] Wall 4 health (front forest square); [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ dark empty squares: front hills, front cave, middle cave, back cave
+ hand: [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a12] Wither Skeleton (monster 3/4, costs 1 stone, 1 iron); [a10] Ratman (monster 2/2, costs 1 wood, 1 redstone); [a16] The Man from the Fog (monster 4/3, costs 2 iron, 1 redstone); [a04] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone)
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog
+They: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 3, [t6] Iron Sword (gear, costs nothing); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands in the forest. Materials: 1 wood, 1 stone, 2 iron, 2 redstone. Deck 17.
+ base: [t9] Torch 1 health (front hills square); [t2] Bed 4 health (back hills square)
+ dark empty squares: middle forest, middle cave, back forest, back cave
+ hand: 1 cards
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+  -> Mine the forest yourself: 3 wood   (1531 ms, of 24)
+  -> Play Ratman on the middle forest square of their base   (2 ms, of 22)
+  -> Craft a Torch on the front cave square of your base for 1 wood   (1 ms, of 18)
+  -> End turn   (1 ms, of 17)
+
+=== p2 (hard miner) to move, decision 64
+Turn 14, night: day in 3 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 4 wood, 1 iron
+ theirs: no mobs. The ground gives 4 wood (mined this turn)
+The hills: dark
+ yours: [b07] Elder Guardian 3/6; [b01] Steve's Helper 1/3. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 2 iron
+The cave: lit, a torch in it
+ yours: [b08] Shulker Sentry 2/1; [b03] Alex's Scout 2/1; [b09] Shulker Sentry 2/4. The ground gives 2 iron, 1 redstone, 1 diamond
+ theirs: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+You: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 3, [t6] Iron Sword (gear, costs nothing); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 wood, 1 stone, 2 iron. Deck 16.
+ base: [t9] Torch 1 health (front hills square); [a10] Ratman 2/2 (middle forest square, came this turn); [t2] Bed 4 health (back hills square)
+ dark empty squares: middle cave, back forest, back cave
+ hand: [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b04] Allay Courier (folk 1/1, costs 1 redstone)
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+They: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the forest. Materials: 1 wood, 1 iron, 2 redstone, 1 diamond. Deck 19.
+ base: [t8] Wall 4 health (front forest square); [t10] Torch 1 health (front cave square); [t5] Torch 1 health (middle forest square); [t1] Bed 4 health (back hills square)
+ dark empty squares: back cave
+ hand: 6 cards
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog
+  -> You strike their base down the hills (Bed 4 → 1)   (1598 ms, of 38)
+  -> Elder Guardian strikes their base down the hills (Bed 1 → 0, their health 15 → 13)   (16 ms, of 29)
+  -> Cave Shulker Sentry 1 strikes their base down the cave (front cave Torch 1 → 0, their health 13 → 12)   (28 ms, of 27)
+  -> Cave Shulker Sentry 2 strikes their base down the cave (their health 12 → 10)   (26 ms, of 25)
+  -> Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone, 1 diamond   (7 ms, of 23)
+  -> Play Allay Courier in the cave   (9 ms, of 26)
+  -> Steve's Helper strikes their base down the hills (their health 10 → 9)   (3912 ms, of 25)
+  -> Craft a Wall on the front cave square of your base for 2 stone   (43 ms, of 24)
+  -> End turn   (19 ms, of 18)
+
+=== p1 (hard horrors) to move, decision 73
+Turn 15, night: day in 2 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 4 wood
+ theirs: no mobs. The ground gives 4 wood, 1 iron
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 2 iron
+ theirs: [b07] Elder Guardian 3/6 (tired); [b01] Steve's Helper 1/3 (tired). The ground gives 2 stone, 1 iron
+The cave: lit, a torch in it
+ yours: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+ theirs: [b08] Shulker Sentry 2/1 (tired); [b03] Alex's Scout 2/1 (tired); [b09] Shulker Sentry 2/4 (tired); [b04] Allay Courier 1/1 (came this turn). The ground gives 2 iron, 1 redstone, 1 diamond (mined this turn)
+You: 9 health, no Bed, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 wood, 1 iron, 2 redstone, 1 diamond. Deck 18.
+ base: [t8] Wall 4 health (front forest square); [t5] Torch 1 health (middle forest square)
+ dark empty squares: front hills, front cave, middle cave, back hills, back cave
+ hand: [a15] The Old Watcher (monster 2/6, costs 1 wood, 1 stone, 1 iron, 1 redstone); [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a12] Wither Skeleton (monster 3/4, costs 1 stone, 1 iron); [a16] The Man from the Fog (monster 4/3, costs 2 iron, 1 redstone); [a04] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a09] Sleep-Stealer (monster 2/3, costs 2 wood)
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog
+They: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 3, [t6] Iron Sword (gear, costs nothing); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands in the hills. Materials: 1 wood, 3 iron, 1 diamond. Deck 15.
+ base: [t9] Torch 1 health (front hills square); [t11] Wall 4 health (front cave square); [a10] Ratman 2/2 (middle forest square); [t2] Bed 4 health (back hills square)
+ dark empty squares: middle cave, back forest, back cave
+ hand: 2 cards
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+  -> Mine the hills yourself: 2 stone, 2 iron   (3184 ms, of 29)
+  -> Play The Old Watcher in the hills   (76 ms, of 47)
+  -> Play The Man from the Fog on the middle cave square of their base   (12 ms, of 19)
+  -> End turn   (22 ms, of 13)
+
+=== p2 (hard miner) to move, decision 77
+Turn 16, night: day in 1 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 4 wood, 1 iron
+ theirs: no mobs. The ground gives 4 wood
+The hills: dark
+ yours: [b07] Elder Guardian 3/6; [b01] Steve's Helper 1/3. The ground gives 2 stone, 1 iron
+ theirs: [a15] The Old Watcher 4/6 (came this turn). The ground gives 2 stone, 2 iron (mined this turn)
+The cave: lit, a torch in it
+ yours: [b08] Shulker Sentry 2/1; [b03] Alex's Scout 2/1; [b09] Shulker Sentry 2/4; [b04] Allay Courier 1/1. The ground gives 2 iron, 1 redstone, 1 diamond
+ theirs: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+You: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 3, [t6] Iron Sword (gear, costs nothing); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 wood, 3 iron, 1 diamond. Deck 14.
+ base: [t9] Torch 1 health (front hills square); [t11] Wall 4 health (front cave square); [a10] Ratman 2/2 (middle forest square); [a16] The Man from the Fog 4/3 (middle cave square, came this turn, cannot be aimed at); [t2] Bed 4 health (back hills square)
+ dark empty squares: back forest, back cave
+ hand: [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b22] Diamond Sword (gear, costs 1 wood, 2 diamond); [b12] Ender Dragon (monster 7/7, costs 1 redstone, 3 diamond)
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+They: 9 health, no Bed, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 1 stone, 1 diamond. Deck 18.
+ base: [t8] Wall 4 health (front forest square); [t5] Torch 1 health (middle forest square)
+ dark empty squares: front hills, front cave, middle cave, back hills, back cave
+ hand: 5 cards
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog
+  -> Cave Shulker Sentry 1 strikes their base down the cave (their health 9 → 7)   (3753 ms, of 38)
+  -> You strike their Ratman (Ratman 2 → 0)   (49 ms, of 36)
+  -> Alex's Scout strikes their base down the cave (their health 7 → 5)   (95 ms, of 29)
+  -> Cave Shulker Sentry 2 strikes their base down the cave (their health 5 → 3)   (65 ms, of 26)
+  -> Allay Courier mines the cave: 1 iron, 2 redstone, 1 diamond   (19 ms, of 24)
+  -> Craft a Torch in the hills for 1 wood   (2 ms, of 21)
+  -> Steve's Helper mines the hills: 1 wood, 2 stone   (23 ms, of 17)
+  -> Elder Guardian strikes their The Old Watcher (The Old Watcher 5 → 2, your Elder Guardian 6 → 4)   (17 ms, of 23)
+  -> Craft a Wall on the front forest square of your base for 2 stone   (30 ms, of 22)
+  -> End turn   (20 ms, of 17)
+
+=== p1 (hard horrors) to move, decision 87
+Turn 17, day: night in 4 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 4 wood
+ theirs: no mobs. The ground gives 4 wood, 1 iron
+The hills: lit, a torch in it
+ yours: [a15] The Old Watcher 2/2. The ground gives 2 stone, 2 iron
+ theirs: [b07] Elder Guardian 3/4 (tired); [b01] Steve's Helper 1/3 (tired). The ground gives 2 stone, 1 iron (mined this turn)
+The cave: lit, a torch in it
+ yours: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+ theirs: [b08] Shulker Sentry 2/1 (tired); [b03] Alex's Scout 2/1 (tired); [b09] Shulker Sentry 2/4 (tired); [b04] Allay Courier 1/1 (tired). The ground gives 2 iron, 1 redstone, 1 diamond (mined this turn)
+You: 3 health, no Bed, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 stone, 1 diamond. Deck 17.
+ base: [t8] Wall 4 health (front forest square); [t5] Torch 1 health (middle forest square)
+ hand: [a28] Sculk Catalyst (building 3 health, costs 2 stone); [a05] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a12] Wither Skeleton (monster 3/4, costs 1 stone, 1 iron); [a04] Whispering Wraith (monster 2/3, costs 1 wood, 1 stone); [a09] Sleep-Stealer (monster 2/3, costs 2 wood); [a19] Cave Dweller (monster 5/2, costs 1 wood, 1 iron, 1 redstone)
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog, Ratman
+They: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 3, [t6] Iron Sword (gear, costs nothing); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). Has acted, stands at home. Materials: 1 wood, 4 iron, 2 redstone, 2 diamond. Deck 14.
+ base: [t12] Wall 4 health (front forest square); [t9] Torch 1 health (front hills square); [t11] Wall 4 health (front cave square); [a16] The Man from the Fog 4/3 (middle cave square); [t2] Bed 4 health (back hills square)
+ hand: 3 cards
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+  -> You strike out the torch in the cave   (917 ms, of 33)
+  -> The Old Watcher strikes their base down the hills (Bed 4 → 1, Torch 1 → 0)   (4 ms, of 19)
+  -> The Man from the Fog strikes their front cave Wall (front cave Wall 4 → 0)   (0 ms, of 14)
+  -> End turn   (0 ms, of 13)
+
+=== p2 (hard miner) to move, decision 91
+Turn 18, day: night in 3 turns
+The forest: lit, a torch in it
+ yours: no mobs. The ground gives 4 wood, 1 iron
+ theirs: no mobs. The ground gives 4 wood
+The hills: lit, a torch in it
+ yours: [b07] Elder Guardian 3/4; [b01] Steve's Helper 1/3. The ground gives 2 stone, 1 iron
+ theirs: [a15] The Old Watcher 4/2 (tired). The ground gives 2 stone, 2 iron
+The cave: dark
+ yours: [b08] Shulker Sentry 2/1; [b03] Alex's Scout 2/1; [b09] Shulker Sentry 2/4; [b04] Allay Courier 1/1. The ground gives 2 iron, 1 redstone, 1 diamond
+ theirs: no mobs. The ground gives 1 iron, 1 redstone, 1 diamond
+You: 7 health, a Bed to wake in, oil 0 of 8, own strike 3, armor 3, [t6] Iron Sword (gear, costs nothing); [b25] Diamond Armor (gear, costs 1 iron, 2 diamond); [b20] Iron Pickaxe (gear, costs 1 wood, 1 iron). May act, stands at home. Materials: 1 wood, 4 iron, 2 redstone, 2 diamond. Deck 13.
+ base: [t12] Wall 4 health (front forest square); [a16] The Man from the Fog 4/3 (middle cave square, tired); [t2] Bed 1 health (back hills square)
+ hand: [b21] Iron Pickaxe (gear, costs 1 wood, 1 iron); [b22] Diamond Sword (gear, costs 1 wood, 2 diamond); [b12] Ender Dragon (monster 7/7, costs 1 redstone, 3 diamond); [b28] Furnace (building 4 health, costs 2 stone)
+ gone: Strip Mine, Allay Courier, Alex's Scout, Explore Map, Warden
+They: 3 health, no Bed, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the cave. Materials: 1 stone, 1 diamond. Deck 17.
+ base: [t8] Wall 4 health (front forest square); [t5] Torch 1 health (middle forest square)
+ hand: 6 cards
+ gone: Goatman's Hex, Drag to the Dark, Wither Skeleton, The Man from the Fog, Ratman
+  -> You strike their base down the hills (their health 3 → 0, you win)   (5 ms, of 51)
+
+END Outcome(winner='p2', cause='no health left and no Bed to wake in', turns=18) 92
+p1 13 plans, median 0.25 p95 2.87 max 3.18 s
+p2 41 plans, median 0.02 p95 2.13 max 3.91 s

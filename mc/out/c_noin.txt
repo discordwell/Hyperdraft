@@ -1,0 +1,14 @@
+== light+noinside hard v hard (433s) n=9 first 1.00 turns 10/14/28 causes {'killed': 9} s/turn 0.080
+   left: mats 9.0 hand 4.1 lib 14.4
+   bed_dug_out 0.9  burned 0.1  craft_sword 1.3  craft_torch 3.8  craft_wall 6.6  damage 38.9  died_block 5.0  died_building 2.1  died_folk 6.0  died_monster 4.4  dig 8.6  hit 2.6  mine 14.9  out_damage 3.6  play_block 0.1  play_building 3.2  play_event 3.6  play_folk 8.4  play_gear 0.8  play_monster 7.1  step 5.4  strike 20.9  struck_out 1.3  woke 0.6  work 7.6
+   decks builder 0.67  miner 0.80  raider 0.33  compleated 0.00  horrors 0.00
+   builder      .    0.50  0.50  1.00  1.00
+   miner       0.50   .    1.00  1.00  1.00
+   raider      0.50  0.00   .    0.00  0.00
+   compleated  0.00  0.00  0.00   .    0.00
+   horrors     0.00  0.00  0.00  0.00   .  
+  builder 0.67: Steve's Helper 1.50/0.80  Iron Golem 1.50/0.67  Wolf Pack 1.33/0.67  Snow Golem 1.33/0.67  Crafting Table 1.33/0.67  Villager Mason 1.17/0.67  Beacon 1.00/0.80  Alex's Scout 0.67/0.33  Panda Forager 0.50/0.33  Village Reinforcements 0.50/0.00  Farm Plot 0.50/0.33  Furnace 0.33/0.00  Chest 0.33/0.00  Iron Door 0.17/1.00  Village Watchtower 0.00/0.00
+  miner 0.80: Explore Map 1.80/0.80  Steve's Helper 1.60/1.00  Shulker Sentry 1.40/0.80  Warden 1.20/0.80  Alex's Scout 1.00/0.80  Allay Courier 1.00/0.67  Elder Guardian 0.60/0.67  Find Diamonds 0.60/0.67  Iron Pickaxe 0.60/0.67  Diamond Armor 0.60/1.00  Furnace 0.60/0.67  Ender Dragon 0.40/1.00  Strip Mine 0.40/1.00  Diamond Sword 0.20/1.00  Enchanting Table 0.00/0.00
+  raider 0.33: Ravager 1.33/0.33  Zombie 1.00/0.33  Creeper 1.00/0.33  Spider 1.00/0.33  Hollowed Villager 0.67/1.00  Phantom 0.33/1.00  Wither 0.33/0.00  Creeper Ambush 0.33/0.00  TNT Blast 0.33/1.00  Monster Spawner 0.33/1.00  Blood Moon 0.33/0.00  Skeleton Archer 0.00/0.00  Pillager Patrol 0.00/0.00  Enderman 0.00/0.00  Blaze 0.00/0.00
+  compleated 0.00: Phyrexian Walker 1.50/0.00  Carnophage 1.50/0.00  Phyrexian Arena 1.50/0.00  Glistening Oil 1.50/0.00  Compleated Villager 1.00/0.00  Compleated Steve 1.00/0.00  Sangromancer 1.00/0.00  Disfigure 1.00/0.00  Putrefy 1.00/0.00  Vorinclex, Voice of Hunger 1.00/0.00  Atraxa, Grand Unifier 1.00/0.00  Phyrexian Crusader 0.50/0.00  Glissa, the Traitor 0.50/0.00  Sheoldred, the Whispering One 0.50/0.00  Mycosynth Garden 0.00/0.00
+  horrors 0.00: Sleep-Stealer 1.50/0.00  Herobrine 1.50/0.00  Goatman's Hex 1.50/0.00  Lost Soul 1.00/0.00  Ratman 1.00/0.00  Wither Skeleton 1.00/0.00  The Man from the Fog 1.00/0.00  Cave Dweller 1.00/0.00  Fog Roll 1.00/0.00  Hollowed Villager 0.50/0.00  Whispering Wraith 0.50/0.00  Shadow Crawler 0.50/0.00  The Old Watcher 0.50/0.00  Sculk Catalyst 0.50/0.00  Drag to the Dark 0.00/0.00

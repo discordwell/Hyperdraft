@@ -1,0 +1,18 @@
+{
+ "game": "cats",
+ "size": "phone",
+ "moves": 13,
+ "over": {
+  "won": false,
+  "cause": "41 points to 15",
+  "turns": 10,
+  "broke": false
+ },
+ "previews": 13,
+ "preview_ms": {
+  "median": 78,
+  "worst": 120
+ },
+ "wrong": {}
+}
+HEARD [["play","foe",1307,""],["play","you",4077,""],["hit","you",4080,""],["play","you",6320,""],["play","foe",6573,""],["hit","foe",7822,""],["play","foe",8121,""],["play","you",10364,""],["hit","you",10370,""],["play","foe",10563,""],["play","you",12976,""],["hit","you",12979,""],["play","you",16632,""],["play","foe",16866,""],["hit","foe",18234,""],["draw","foe",18240,""],["play","foe",18548,""],["play","you",21139,""],["hit","you",21149,""],["play","you",25660,""],["play","foe",25886,""],["hit","foe",27140,""],["play","foe",27455,""],["play","you",28915,""],["hit","you",28916,""],["play","you",31028,""],["play","foe",31329,""],["hit","foe",31875,""],["play","foe",33467,""],["play","you",35981,""],["hit","you",35982,""],["loss","you",36024,""]]

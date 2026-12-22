@@ -1,0 +1,569 @@
+
+=== guards (hard blackfiles) to move, decision 0
+Round 1 of 30, your turn.
+You are the guards: 0 of 6 points, 5 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  your hand: Witness Relocation [k12], The Mirror That Interviews You [k18], Red Room Static [k10], The Observation Theatre [k15], The Concrete Saint [k14], The Night-Shift Archivist [k28]
+  leader: Director Ana Vale [k60]
+They are the thieves: 0 of 9 points, 5 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 25 in the deck
+  leader: Serpent-Speaker Ilya [k61]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Lay a card in cell 1   (250 ms, of 29)
+  -> Lay a card in cell 2   (304 ms, of 22)
+  -> Lay a card in cell 3   (319 ms, of 17)
+  -> Heat cell 2   (243 ms, of 14)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 5
+Round 1 of 30, your turn.
+You are the thieves: 0 of 9 points, 5 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 24 in the deck
+  your hand: The Borrowed Lock [k35], The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Broken Auction [k53], The Anomalous Embassy [k49], The Cold Trail [k38]
+  leader: Serpent-Speaker Ilya [k61]
+They are the guards: 0 of 6 points, 5 money, 0 of 4 actions left, 3 cards in hand (keeps 6), 24 in the deck
+  leader: Director Ana Vale [k60]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; no doors
+Cell 2: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 3: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; no doors
+Cell 4: empty; no doors
+  -> Draw a card   (425 ms, of 16)
+  -> Serpent-Speaker Ilya: cell 3   (408 ms, of 17)
+  -> Break into cell 1   (362 ms, of 14)
+  -> Break into cell 3   (272 ms, of 13)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 10
+Round 2 of 30, your turn.
+You are the guards: 0 of 6 points, 5 money, 4 of 4 actions left, 5 cards in hand (keeps 6), 23 in the deck
+  your hand: Witness Relocation [k12], The Observation Theatre [k15], The Night-Shift Archivist [k28], The Mirror That Interviews You [k18], Witness Relocation [k29]
+  leader: Director Ana Vale [k60]
+They are the thieves: 2 of 9 points, 4 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 23 in the deck
+  leader: Serpent-Speaker Ilya [k61]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; no doors
+Cell 2: Red Room Static [k10], heat 1, a monster worth 2, needs 3 heat, 1 of the guards' turns old; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Heat cell 2   (247 ms, of 23)
+  -> Heat cell 2   (276 ms, of 23)
+  -> The Observation Theatre   (193 ms, of 24)
+  -> Lock up Red Room Static in cell 2   (230 ms, of 20)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 15
+Round 2 of 30, your turn.
+You are the thieves: 2 of 9 points, 4 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 22 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Broken Auction [k53], The Anomalous Embassy [k49], Archive Sprint [k40], The Red-String Office [k33]
+  leader: Serpent-Speaker Ilya [k61]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35]
+They are the guards: 2 of 6 points, 4 money, 0 of 4 actions left, 4 cards in hand (keeps 6), 23 in the deck
+  known in their hand: The Mirror That Interviews You [k18]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15]
+  monsters won: Red Room Static [k10]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Archive Sprint   (252 ms, of 10)
+  -> Take a card   (385 ms, of 5)
+  -> Take a card   (235 ms, of 4)
+  -> Agent No-Name   (246 ms, of 10)
+  -> The Red-String Office   (348 ms, of 9)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 21
+Round 3 of 30, your turn.
+You are the guards: 2 of 6 points, 4 money, 4 of 4 actions left, 5 cards in hand (keeps 6), 22 in the deck
+  your hand: Witness Relocation [k12], The Night-Shift Archivist [k28], The Mirror That Interviews You [k18], Witness Relocation [k29], The Low Alarm [k23]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15]
+  monsters won: Red Room Static [k10]
+They are the thieves: 2 of 9 points, 2 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 20 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40]
+Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Put a door before the office   (366 ms, of 29)
+  -> Gain 2 money   (274 ms, of 20)
+  -> Draw a card   (220 ms, of 20)
+  -> Draw a card   (227 ms, of 24)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 26
+Round 3 of 30, your turn.
+You are the thieves: 2 of 9 points, 2 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 19 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Broken Auction [k53], The Anomalous Embassy [k49], The Cold Trail [k42], Archive Sprint [k48]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40]
+They are the guards: 2 of 6 points, 6 money, 0 of 4 actions left, 6 cards in hand (keeps 6), 20 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15]
+  monsters won: Red Room Static [k10]
+Office: an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+Cell 1: empty; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Archive Sprint   (356 ms, of 11)
+  -> Take a card   (489 ms, of 5)
+  -> Take a card   (294 ms, of 4)
+  -> The Anomalous Embassy   (472 ms, of 10)
+  -> Hire Chief Sato for 2   (352 ms, of 5)
+  -> Gain 2 money   (533 ms, of 4)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 33
+Round 4 of 30, your turn.
+You are the guards: 2 of 6 points, 6 money, 4 of 4 actions left, 7 cards in hand (keeps 6), 19 in the deck
+  your hand: Witness Relocation [k12], The Night-Shift Archivist [k28], The Mirror That Interviews You [k18], Witness Relocation [k29], Lure It Into a Box [k4], The Night Desk [k22], The Carbon-Copy Ghost [k26]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15]
+  monsters won: Red Room Static [k10]
+They are the thieves: 2 of 9 points, 2 money, 0 of 3 actions left, 6 cards in hand (keeps 6), 16 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49]
+Office: The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Lay a card in cell 1   (289 ms, of 37)
+  -> Put a door before the office   (269 ms, of 30)
+  -> The Night-Shift Archivist   (246 ms, of 22)
+  -> Heat cell 1   (236 ms, of 22)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 38
+Round 4 of 30, your turn.
+You are the thieves: 2 of 9 points, 2 money, 3 of 3 actions left, 7 cards in hand (keeps 6), 15 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Broken Auction [k53], The Cold Trail [k42], The Press Conference [k44], The Defector in Blue [k56], The Counterfeit Oracle [k31]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49]
+They are the guards: 2 of 6 points, 5 money, 0 of 4 actions left, 4 cards in hand (keeps 6), 19 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28]
+  monsters won: Red Room Static [k10]
+Office: an open door you cannot read; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Serpent-Speaker Ilya: cell 1   (427 ms, of 16)
+  -> Gain 2 money   (394 ms, of 13)
+  -> The Broken Auction   (361 ms, of 15)
+  -> The Broken Auction: sell The Defector in Blue   (335 ms, of 19)
+  -> Break into the office   (314 ms, of 13)
+
+=== guards (hard blackfiles) to move, decision 43
+Round 4 of 30, their turn.
+BREAK-IN into the office: they stand before The Night Desk [k22], shot, strength 3, open, 0 to close; a lie would burn 0
+You are the guards: 2 of 6 points, 5 money, 0 of 4 actions left, 4 cards in hand (keeps 6), 19 in the deck
+  your hand: Witness Relocation [k12], The Mirror That Interviews You [k18], Witness Relocation [k29], Lure It Into a Box [k4]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28]
+  monsters won: Red Room Static [k10]
+They are the thieves: 2 of 9 points, 4 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 15 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56]
+Office: The Night Desk [k22], shot, strength 3, open, 0 to close; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break; already broken into this turn
+Cell 1: The Carbon-Copy Ghost [k26], heat 1, a lie, 0 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Close The Night Desk   (310 ms, of 2)
+
+=== thieves (hard serpent) to move, decision 44
+Round 4 of 30, your turn.
+BREAK-IN into the office: they stand before The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; a lie would burn 0
+You are the thieves: 2 of 9 points, 4 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 15 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Cold Trail [k42], The Press Conference [k44], The Counterfeit Oracle [k31]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56]
+They are the guards: 2 of 6 points, 5 money, 0 of 4 actions left, 4 cards in hand (keeps 6), 19 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28]
+  monsters won: Red Room Static [k10]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break; already broken into this turn
+Cell 1: The Carbon-Copy Ghost [k26], heat 1, a lie, 0 of the guards' turns old, burns 2; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Turn back   (275 ms, of 2)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 46
+Round 5 of 30, your turn.
+You are the guards: 2 of 6 points, 5 money, 4 of 4 actions left, 5 cards in hand (keeps 6), 18 in the deck
+  your hand: Witness Relocation [k12], The Mirror That Interviews You [k18], Witness Relocation [k29], Lure It Into a Box [k4], The Answer Box [k21]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28]
+  monsters won: Red Room Static [k10]
+They are the thieves: 2 of 9 points, 4 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 15 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Carbon-Copy Ghost [k26], heat 1, a lie, 1 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 2: empty; no doors
+Cell 3: empty; no doors
+Cell 4: empty; no doors
+  -> Lay a card in cell 2   (393 ms, of 26)
+  -> Lay a card in cell 3   (376 ms, of 25)
+  -> Heat cell 2   (288 ms, of 24)
+  -> Heat cell 3   (293 ms, of 24)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 51
+Round 5 of 30, your turn.
+You are the thieves: 2 of 9 points, 4 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 14 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Cold Trail [k42], The Press Conference [k44], The Counterfeit Oracle [k31], The Leaked Photograph [k47]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56]
+They are the guards: 2 of 6 points, 5 money, 0 of 4 actions left, 3 cards in hand (keeps 6), 18 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28]
+  monsters won: Red Room Static [k10]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Carbon-Copy Ghost [k26], heat 1, a lie, 1 of the guards' turns old, burns 2; no doors
+Cell 2: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 3: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 4: empty; no doors
+  -> Serpent-Speaker Ilya: cell 3   (542 ms, of 31)
+  -> Draw a card   (598 ms, of 27)
+  -> The Broken Auction: sell The Counterfeit Oracle   (529 ms, of 29)
+  -> The Leaked Photograph: cell 2   (499 ms, of 19)
+  -> Gain 2 money   (513 ms, of 16)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 57
+Round 6 of 30, your turn.
+You are the guards: 2 of 6 points, 5 money, 4 of 4 actions left, 4 cards in hand (keeps 6), 17 in the deck
+  your hand: Witness Relocation [k12], The Mirror That Interviews You [k18], Witness Relocation [k29], The Night-Shift Archivist [k1]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28]
+  monsters won: Red Room Static [k10]
+They are the thieves: 2 of 9 points, 8 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 13 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Carbon-Copy Ghost [k26], heat 1, a lie, 2 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 2: Lure It Into a Box [k4], heat 1, a lie, 1 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 3: The Answer Box [k21], heat 1, a lie, 1 of the guards' turns old, the thieves know it, burns 4; no doors
+Cell 4: empty; no doors
+  -> The Night-Shift Archivist   (411 ms, of 29)
+  -> Gain 2 money   (387 ms, of 33)
+  -> Gain 2 money   (427 ms, of 33)
+  -> Heat cell 2   (368 ms, of 33)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 62
+Round 6 of 30, your turn.
+You are the thieves: 2 of 9 points, 8 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 12 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Cold Trail [k42], The Press Conference [k44], The Press Conference [k36], The Anomalous Embassy [k30]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47]
+They are the guards: 2 of 6 points, 8 money, 0 of 4 actions left, 3 cards in hand (keeps 6), 17 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Carbon-Copy Ghost [k26], heat 1, a lie, 2 of the guards' turns old, burns 2; no doors
+Cell 2: Lure It Into a Box [k4], heat 2, a lie, 1 of the guards' turns old, burns 3; no doors
+Cell 3: The Answer Box [k21], heat 1, a lie, 1 of the guards' turns old, burns 4; no doors
+Cell 4: empty; no doors
+  -> Gain 2 money   (595 ms, of 23)
+  -> The Broken Auction: sell The Cold Trail   (431 ms, of 23)
+  -> Draw a card   (446 ms, of 14)
+  -> The Anomalous Embassy   (431 ms, of 14)
+  -> Hire Agent Lucid Marr for 2   (719 ms, of 5)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 68
+Round 7 of 30, your turn.
+You are the guards: 2 of 6 points, 8 money, 4 of 4 actions left, 4 cards in hand (keeps 6), 16 in the deck
+  your hand: Witness Relocation [k12], The Mirror That Interviews You [k18], Witness Relocation [k29], Commander Slate Rook [k25]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+They are the thieves: 2 of 9 points, 11 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 10 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Carbon-Copy Ghost [k26], heat 1, a lie, 3 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 2: Lure It Into a Box [k4], heat 2, a lie, 2 of the guards' turns old, the thieves know it, burns 3; no doors
+Cell 3: The Answer Box [k21], heat 1, a lie, 2 of the guards' turns old, the thieves know it, burns 4; no doors
+Cell 4: empty; no doors
+  -> Witness Relocation: cell 2   (455 ms, of 44)
+  -> The Night-Shift Archivist: another card into cell 1   (597 ms, of 35)
+  -> Lay a card in cell 2   (532 ms, of 27)
+  -> Heat cell 2   (512 ms, of 25)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 73
+Round 7 of 30, your turn.
+You are the thieves: 2 of 9 points, 11 money, 3 of 3 actions left, 6 cards in hand (keeps 6), 9 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Press Conference [k44], The Press Conference [k36], The Leaked Photograph [k45], The Counterfeit Oracle [k37]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30]
+They are the guards: 2 of 6 points, 14 money, 0 of 4 actions left, 3 cards in hand (keeps 6), 16 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+  thrown away: Witness Relocation [k12]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 2: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 3: The Answer Box [k21], heat 1, a lie, 2 of the guards' turns old, burns 4; no doors
+Cell 4: empty; no doors
+  -> Serpent-Speaker Ilya: cell 2   (743 ms, of 30)
+  -> The Counterfeit Oracle: cell 1   (511 ms, of 25)
+
+=== guards (hard blackfiles) to move, decision 75
+Round 7 of 30, their turn.
+Lure It Into a Box [k4] asks you
+You are the guards: 2 of 6 points, 16 money, 0 of 4 actions left, 5 cards in hand (keeps 6), 14 in the deck
+  your hand: The Mirror That Interviews You [k18], Witness Relocation [k29], Commander Slate Rook [k25], The Helpful Knife [k24], The Leaked Siren [k2]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4]
+They are the thieves: 2 of 9 points, 11 money, 2 of 3 actions left, 7 cards in hand (keeps 6), 7 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: The Carbon-Copy Ghost [k26], heat 1, a lie, 0 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 3: The Answer Box [k21], heat 1, a lie, 2 of the guards' turns old, the thieves know it, burns 4; no doors
+Cell 4: empty; no doors
+  -> 1 heat on cell 2   (456 ms, of 2)
+
+=== thieves (hard serpent) to move, decision 76
+Round 7 of 30, your turn.
+You are the thieves: 2 of 9 points, 11 money, 2 of 3 actions left, 7 cards in hand (keeps 6), 7 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Press Conference [k44], The Press Conference [k36], The Leaked Photograph [k45], The Door That Opens Sideways [k59], The Counterfeit Oracle [k55]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37]
+They are the guards: 2 of 6 points, 16 money, 0 of 4 actions left, 5 cards in hand (keeps 6), 14 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: The Carbon-Copy Ghost [k26], heat 2, a lie, 0 of the guards' turns old, burns 3; no doors
+Cell 3: The Answer Box [k21], heat 1, a lie, 2 of the guards' turns old, burns 4; no doors
+Cell 4: empty; no doors
+  -> The Broken Auction: sell The Counterfeit Oracle   (457 ms, of 24)
+  -> Draw a card   (351 ms, of 15)
+  -> Chief Sato   (467 ms, of 16)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 80
+Round 8 of 30, your turn.
+You are the guards: 2 of 6 points, 16 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 13 in the deck
+  your hand: The Mirror That Interviews You [k18], Witness Relocation [k29], Commander Slate Rook [k25], The Helpful Knife [k24], The Leaked Siren [k2], The Blindfold Theater [k3]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4]
+They are the thieves: 2 of 9 points, 12 money, 0 of 3 actions left, 6 cards in hand (keeps 6), 6 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37], The Counterfeit Oracle [k55]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: The Carbon-Copy Ghost [k26], heat 2, a lie, 1 of the guards' turns old, the thieves know it, burns 3; no doors
+Cell 3: The Answer Box [k21], heat 1, a lie, 3 of the guards' turns old, the thieves know it, burns 4; no doors
+Cell 4: empty; no doors
+  -> The Night-Shift Archivist: another card into cell 2   (353 ms, of 55)
+  -> The Night-Shift Archivist: another card into cell 3   (366 ms, of 43)
+  -> Lay a card in cell 1   (330 ms, of 27)
+  -> Heat cell 2   (427 ms, of 22)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 85
+Round 8 of 30, your turn.
+You are the thieves: 2 of 9 points, 12 money, 3 of 3 actions left, 7 cards in hand (keeps 6), 5 in the deck
+  your hand: The Door That Opens Sideways [k52], The Door That Opens Sideways [k46], The Press Conference [k44], The Press Conference [k36], The Leaked Photograph [k45], The Door That Opens Sideways [k59], The Defector in Blue [k43]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32]
+  monsters won: The Concrete Saint [k14]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37], The Counterfeit Oracle [k55]
+They are the guards: 2 of 6 points, 16 money, 0 of 4 actions left, 5 cards in hand (keeps 6), 13 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, nobody in the crew breaks it, walking on burns 1; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 0, 0 of the guards' turns old, burns 1 if it is a lie; no doors
+Cell 2: a hidden card, heat 3, 0 of the guards' turns old, burns 4 if it is a lie; no doors
+Cell 3: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 4: empty; no doors
+  -> Serpent-Speaker Ilya: cell 1   (597 ms, of 36)
+  -> The Leaked Photograph: cell 3   (514 ms, of 30)
+  -> The Broken Auction: sell The Press Conference   (534 ms, of 25)
+  -> Break into cell 1   (455 ms, of 18)
+  -> The Defector in Blue   (411 ms, of 17)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 91
+Round 9 of 30, your turn.
+You are the guards: 2 of 6 points, 16 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 12 in the deck
+  your hand: Witness Relocation [k29], Commander Slate Rook [k25], The Blindfold Theater [k3], The Carbon-Copy Ghost [k26], The Answer Box [k21], The Breach Drill [k5]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4]
+They are the thieves: 4 of 9 points, 11 money, 0 of 3 actions left, 4 cards in hand (keeps 6), 5 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32], The Defector in Blue [k43]
+  monsters won: The Concrete Saint [k14], The Mirror That Interviews You [k18]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37], The Counterfeit Oracle [k55], The Leaked Photograph [k45], The Press Conference [k44]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, 2 to break, walking on burns 1; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: The Helpful Knife [k24], heat 3, a monster worth 1, needs 2 heat, can be locked up now, 1 of the guards' turns old; no doors
+Cell 3: The Leaked Siren [k2], heat 1, a lie, 1 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 4: empty; no doors
+  -> Lay a card in cell 1   (271 ms, of 54)
+  -> Heat cell 1   (163 ms, of 56)
+  -> Put a door before cell 2   (78 ms, of 56)
+  -> Lock up The Helpful Knife in cell 2   (314 ms, of 45)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 96
+Round 9 of 30, your turn.
+You are the thieves: 4 of 9 points, 11 money, 3 of 3 actions left, 3 cards in hand (keeps 6), 4 in the deck
+  your hand: The Door That Opens Sideways [k46], The Door That Opens Sideways [k59], The Burning Elevator [k51]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32], The Defector in Blue [k43]
+  monsters won: The Concrete Saint [k14], The Mirror That Interviews You [k18]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37], The Counterfeit Oracle [k55], The Leaked Photograph [k45], The Press Conference [k44], The Door That Opens Sideways [k52], The Press Conference [k36]
+They are the guards: 3 of 6 points, 16 money, 0 of 4 actions left, 4 cards in hand (keeps 6), 12 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10], The Helpful Knife [k24]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4]
+Office: The Night Desk [k22], shot, strength 3, CLOSED, 2 to break, walking on burns 1; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 2: empty; doors from the outside in: an open door you cannot read
+Cell 3: The Leaked Siren [k2], heat 1, a lie, 1 of the guards' turns old, burns 2; no doors
+Cell 4: empty; no doors
+  -> Serpent-Speaker Ilya: cell 1   (532 ms, of 19)
+  -> The Burning Elevator: door 1 before the office, The Night Desk   (524 ms, of 18)
+  -> Draw a card   (315 ms, of 12)
+  -> Draw a card   (396 ms, of 14)
+  -> End turn   (263 ms, of 5)
+
+=== guards (hard blackfiles) to move, decision 101
+Round 10 of 30, your turn.
+You are the guards: 3 of 6 points, 16 money, 4 of 4 actions left, 5 cards in hand (keeps 6), 11 in the deck
+  your hand: Witness Relocation [k29], The Blindfold Theater [k3], The Carbon-Copy Ghost [k26], The Breach Drill [k5], The Recursive Hallway [k8]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10], The Helpful Knife [k24]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4], The Night Desk [k22]
+They are the thieves: 4 of 9 points, 9 money, 0 of 3 actions left, 4 cards in hand (keeps 6), 2 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32], The Defector in Blue [k43]
+  monsters won: The Concrete Saint [k14], The Mirror That Interviews You [k18]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37], The Counterfeit Oracle [k55], The Leaked Photograph [k45], The Press Conference [k44], The Door That Opens Sideways [k52], The Press Conference [k36], The Burning Elevator [k51]
+Office: The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: The Answer Box [k21], heat 1, a lie, 1 of the guards' turns old, the thieves know it, burns 4; no doors
+Cell 2: empty; doors from the outside in: Commander Slate Rook [k25], shot, strength 4, open, 1 to close
+Cell 3: The Leaked Siren [k2], heat 1, a lie, 2 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 4: empty; no doors
+  -> Lay a card in cell 2   (378 ms, of 49)
+  -> The Night-Shift Archivist: another card into cell 1   (396 ms, of 45)
+  -> Put a door before the office   (307 ms, of 33)
+  -> The Breach Drill: cell 2   (379 ms, of 24)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 106
+Round 10 of 30, your turn.
+You are the thieves: 4 of 9 points, 9 money, 3 of 3 actions left, 5 cards in hand (keeps 6), 1 in the deck
+  your hand: The Door That Opens Sideways [k46], The Door That Opens Sideways [k59], Rook Team Helix [k57], Archive Sprint [k50], Marshal Rane Cross [k58]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32], The Defector in Blue [k43]
+  monsters won: The Concrete Saint [k14], The Mirror That Interviews You [k18]
+  thrown away: The Cold Trail [k38], The Borrowed Lock [k35], Archive Sprint [k40], Archive Sprint [k48], The Anomalous Embassy [k49], The Defector in Blue [k56], The Counterfeit Oracle [k31], The Leaked Photograph [k47], The Cold Trail [k42], The Anomalous Embassy [k30], The Counterfeit Oracle [k37], The Counterfeit Oracle [k55], The Leaked Photograph [k45], The Press Conference [k44], The Door That Opens Sideways [k52], The Press Conference [k36], The Burning Elevator [k51]
+They are the guards: 3 of 6 points, 14 money, 0 of 4 actions left, 2 cards in hand (keeps 6), 11 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10], The Helpful Knife [k24]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4], The Night Desk [k22], The Breach Drill [k5]
+Office: an open door you cannot read; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 2: a hidden card, heat 3, 0 of the guards' turns old, burns 4 if it is a lie; doors from the outside in: an open door you cannot read
+Cell 3: The Leaked Siren [k2], heat 1, a lie, 2 of the guards' turns old, burns 2; no doors
+Cell 4: empty; no doors
+  -> Serpent-Speaker Ilya: cell 2   (471 ms, of 24)
+  -> Marshal Rane Cross   (405 ms, of 22)
+  -> Draw a card   (570 ms, of 20)
+  -> The Broken Auction: sell The Red-String Office   (402 ms, of 22)
+  -> Break into cell 1   (404 ms, of 16)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard blackfiles) to move, decision 112
+Round 11 of 30, your turn.
+You are the guards: 3 of 6 points, 16 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 8 in the deck
+  your hand: Witness Relocation [k29], The Answer Box [k21], The Carbon-Copy Ghost [k26], The Low Alarm [k0], The Blindfold Theater [k6], The Quiet Recital [k11]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10], The Helpful Knife [k24]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4], The Night Desk [k22], The Breach Drill [k5]
+They are the thieves: 4 of 9 points, 9 money, 0 of 3 actions left, 4 cards in hand (keeps 6), 18 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32], The Defector in Blue [k43], Marshal Rane Cross [k58]
+  monsters won: The Concrete Saint [k14], The Mirror That Interviews You [k18]
+Office: The Recursive Hallway [k8], wall, strength 4, open, 1 to close; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: The Blindfold Theater [k3], heat 3, a lie, 1 of the guards' turns old, the thieves know it, burns 4; doors from the outside in: Commander Slate Rook [k25], shot, strength 4, open, 1 to close
+Cell 3: The Leaked Siren [k2], heat 1, a lie, 3 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 4: empty; no doors
+  -> The Night-Shift Archivist: another card into cell 3   (276 ms, of 51)
+  -> The Night-Shift Archivist: another card into cell 2   (312 ms, of 41)
+  -> Put a door before cell 2   (276 ms, of 33)
+  -> Put a door before cell 2   (291 ms, of 27)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard serpent) to move, decision 117
+Round 11 of 30, your turn.
+You are the thieves: 4 of 9 points, 9 money, 3 of 3 actions left, 5 cards in hand (keeps 6), 17 in the deck
+  your hand: The Door That Opens Sideways [k46], Rook Team Helix [k57], The Anomalous Embassy [k49], The Press Conference [k36], The Red-String Office [k41]
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32], The Defector in Blue [k43], Marshal Rane Cross [k58]
+  monsters won: The Concrete Saint [k14], The Mirror That Interviews You [k18]
+They are the guards: 3 of 6 points, 16 money, 0 of 4 actions left, 4 cards in hand (keeps 6), 8 in the deck
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10], The Helpful Knife [k24]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4], The Night Desk [k22], The Breach Drill [k5]
+Office: an open door you cannot read; an open door you cannot read; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: a hidden card, heat 3, 0 of the guards' turns old, burns 4 if it is a lie; doors from the outside in: an open door you cannot read; an open door you cannot read; an open door you cannot read
+Cell 3: a hidden card, heat 1, 0 of the guards' turns old, burns 2 if it is a lie; no doors
+Cell 4: empty; no doors
+  -> Serpent-Speaker Ilya: cell 3   (526 ms, of 24)
+  -> The Red-String Office   (555 ms, of 21)
+  -> The Broken Auction: sell The Press Conference   (533 ms, of 19)
+  -> Draw a card   (526 ms, of 14)
+  -> Break into cell 2   (488 ms, of 20)
+
+=== guards (hard blackfiles) to move, decision 122
+Round 11 of 30, their turn.
+BREAK-IN into cell 2: they stand before The Leaked Siren [k2], alarm, strength 4, open, 1 to close; a lie would burn 4
+You are the guards: 3 of 6 points, 16 money, 0 of 4 actions left, 4 cards in hand (keeps 6), 8 in the deck
+  your hand: The Carbon-Copy Ghost [k26], The Low Alarm [k0], The Quiet Recital [k11], The Blindfold Theater [k3]
+  leader: Director Ana Vale [k60]; on the table: The Observation Theatre [k15], The Night-Shift Archivist [k28], The Night-Shift Archivist [k1]
+  monsters won: Red Room Static [k10], The Helpful Knife [k24]
+  thrown away: Witness Relocation [k12], Lure It Into a Box [k4], The Night Desk [k22], The Breach Drill [k5]
+They are the thieves: 4 of 9 points, 10 money, 0 of 3 actions left, 4 cards in hand (keeps 6), 16 in the deck
+  leader: Serpent-Speaker Ilya [k61]; on the table: Agent No-Name [k34], The Red-String Office [k33], Chief Sato [k54], The Broken Auction [k53], Agent Lucid Marr [k39], Chief Sato [k32], The Defector in Blue [k43], Marshal Rane Cross [k58], The Red-String Office [k41]
+  monsters won: The Concrete Saint [k14], The Mirror That Interviews You [k18]
+  thrown away: The Press Conference [k36]
+Office: The Recursive Hallway [k8], wall, strength 4, open, 1 to close; The Low Alarm [k23], alarm, strength 3, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+Cell 1: empty; no doors
+Cell 2: The Answer Box [k21], heat 3, a lie, 0 of the guards' turns old, burns 6; doors from the outside in: The Leaked Siren [k2], alarm, strength 4, open, 1 to close; The Blindfold Theater [k6], alarm, strength 4, open, 1 to close; Commander Slate Rook [k25], shot, strength 4, open, 1 to close
+Cell 3: Witness Relocation [k29], heat 1, a lie, 0 of the guards' turns old, the thieves know it, burns 2; no doors
+Cell 4: empty; no doors
+  -> Leave it open   (84 ms, of 2)
+  -> Leave it open   (106 ms, of 2)
+  -> Leave it open   (31 ms, of 2)
+
+END Outcome(winner='guards', cause='burned out', turns=11) 125
+guards 49 plans, median 0.30 p95 0.46 max 0.60 s
+thieves 56 plans, median 0.44 p95 0.60 max 0.74 s

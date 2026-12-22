@@ -1,0 +1,6 @@
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
+const { chromium } = createRequire('~/tools/')('playwright');
+const b=await chromium.launch({args:['--mute-audio','--disable-gpu']}); const c=await b.newContext({viewport:{width:1728,height:934}}); const p=await c.newPage(); let dead=false,t0=0; p.on('crash',()=>{dead=true;console.log('page died',((Date.now()-t0)/1000).toFixed(0),'s after opening How it plays')});
+await p.addInitScript(()=>localStorage.setItem('hyperdraft:table:intro','["mtg"]')); await p.goto(process.argv[2]); await p.waitForTimeout(12000);
+const cdp=await b.newBrowserCDPSession(); const mem=async()=>{const id=(await cdp.send('SystemInfo.getProcessInfo')).processInfo.filter(x=>x.type==='renderer').map(x=>x.id);return id.map(x=>Math.round(execSync(`ps -o rss= -p ${x}||echo 0`)/1024)).join('/')};
+console.log('before',await mem()); await p.getByRole('button',{name:'How it plays'}).first().click(); t0=Date.now(); await p.waitForTimeout(2500); await p.keyboard.press('Escape'); for(let i=0;i<14&&!dead;i++){await p.waitForTimeout(8000).catch(()=>{}); if(!dead)console.log(((Date.now()-t0)/1000).toFixed(0)+'s',await mem())} await b.close();

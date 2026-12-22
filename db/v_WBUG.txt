@@ -1,0 +1,118 @@
+      A Draw a new hand, one card smaller
+      A Keep this hand
+      A Put a card on the bottom: Selfless Spirit
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Swamp, Swords to Plowshares, Plains, Vraska's Contempt, Angel of Vitality, Swamp
+   B 20 lands 0 |  | hand Island, Island, Forest, Scavenging Ooze, Renegade Krasis, Phantasmal Dragon, Forest
+      A Play Swamp
+--- 2 B
+   A 20 lands 1 |  | hand Swords to Plowshares, Plains, Vraska's Contempt, Angel of Vitality, Swamp
+   B 20 lands 0 |  | hand Island, Island, Forest, Scavenging Ooze, Renegade Krasis, Phantasmal Dragon, Forest, Island
+      B Play Island
+--- 3 A
+   A 20 lands 1 |  | hand Swords to Plowshares, Plains, Vraska's Contempt, Angel of Vitality, Swamp, Doom Blade
+   B 20 lands 1 |  | hand Island, Forest, Scavenging Ooze, Renegade Krasis, Phantasmal Dragon, Forest, Island
+      A Play Plains
+--- 4 B
+   A 20 lands 2 |  | hand Swords to Plowshares, Vraska's Contempt, Angel of Vitality, Swamp, Doom Blade
+   B 20 lands 1 |  | hand Island, Forest, Scavenging Ooze, Renegade Krasis, Phantasmal Dragon, Forest, Island, Steel Leaf Champion
+      B Play Forest
+      B Cast Scavenging Ooze
+      A Cast Doom Blade → their Scavenging Ooze
+--- 5 A
+   A 20 lands 2 |  | hand Swords to Plowshares, Vraska's Contempt, Angel of Vitality, Swamp, Swamp
+   B 20 lands 2 |  | hand Island, Renegade Krasis, Phantasmal Dragon, Forest, Island, Steel Leaf Champion
+      A Play Swamp
+      A Cast Angel of Vitality
+--- 6 B
+   A 20 lands 3 | Angel of Vitality 2/2 | hand Swords to Plowshares, Vraska's Contempt, Swamp
+   B 20 lands 2 |  | hand Island, Renegade Krasis, Phantasmal Dragon, Forest, Island, Steel Leaf Champion, Call of the Herd
+      B Play Forest
+      B Cast Renegade Krasis
+--- 7 A
+   A 20 lands 3 | Angel of Vitality 2/2 | hand Swords to Plowshares, Vraska's Contempt, Swamp, Swamp
+   B 20 lands 3 | Renegade Krasis 3/2 | hand Island, Phantasmal Dragon, Island, Steel Leaf Champion, Call of the Herd
+      A Play Swamp
+      A Cast Vraska's Contempt → their Renegade Krasis
+      A Attack with Angel of Vitality
+--- 8 B
+   A 23 lands 4 | Angel of Vitality 2/2* | hand Swords to Plowshares, Swamp
+   B 18 lands 3 |  | hand Island, Phantasmal Dragon, Island, Steel Leaf Champion, Call of the Herd, Forest
+      B Play Island
+      B Cast Phantasmal Dragon
+--- 9 A
+   A 23 lands 4 | Angel of Vitality 2/2 | hand Swords to Plowshares, Swamp, Mortify
+   B 18 lands 4 | Phantasmal Dragon 5/5 | hand Island, Steel Leaf Champion, Call of the Herd, Forest
+      A Play Swamp
+      A Cast Mortify → their Phantasmal Dragon
+      A Attack with Angel of Vitality
+--- 10 B
+   A 23 lands 5 | Angel of Vitality 2/2* | hand Swords to Plowshares
+   B 16 lands 4 |  | hand Island, Steel Leaf Champion, Call of the Herd, Forest, Forest
+      B Play Forest
+      B Cast Steel Leaf Champion
+--- 11 A
+   A 23 lands 5 | Angel of Vitality 2/2 | hand Swords to Plowshares, Plains
+   B 16 lands 5 | Steel Leaf Champion 5/4 | hand Island, Call of the Herd, Forest
+      A Play Plains
+      A Cast Swords to Plowshares → their Steel Leaf Champion
+      A Attack with Angel of Vitality
+--- 12 B
+   A 23 lands 6 | Angel of Vitality 2/2* | hand 
+   B 19 lands 5 |  | hand Island, Call of the Herd, Forest, Forest
+      B Play Island
+      B Cast Call of the Herd
+--- 13 A
+   A 23 lands 6 | Angel of Vitality 2/2 | hand Cruel Celebrant
+   B 19 lands 6 | Elephant 3/3 | hand Forest, Forest
+      A Cast Cruel Celebrant
+      A Attack with Angel of Vitality
+--- 14 B
+   A 23 lands 6 | Angel of Vitality 2/2*, Cruel Celebrant 1/2 | hand 
+   B 17 lands 6 | Elephant 3/3 | hand Forest, Forest, Thragtusk
+      B Play Forest
+      B Cast Thragtusk
+      B Attack with Elephant
+      A No blocks
+--- 15 A
+   A 20 lands 6 | Angel of Vitality 2/2, Cruel Celebrant 1/2 | hand Healer's Hawk
+   B 22 lands 7 | Elephant 3/3*, Thragtusk 5/3 | hand Forest
+      A Cast Healer's Hawk
+      A No attack
+--- 16 B
+   A 20 lands 6 | Angel of Vitality 2/2, Cruel Celebrant 1/2, Healer's Hawk 1/1 | hand 
+   B 22 lands 7 | Elephant 3/3, Thragtusk 5/3 | hand Forest, Master Biomancer
+      B Play Forest
+      B Cast Master Biomancer
+      B Flash back Call of the Herd
+      B Attack with Thragtusk
+      A No blocks
+--- 17 A
+   A 15 lands 6 | Angel of Vitality 2/2, Cruel Celebrant 1/2, Healer's Hawk 1/1 | hand Plains
+   B 22 lands 8 | Elephant 3/3, Thragtusk 5/3*, Master Biomancer 2/4, Elephant 5/5 | hand 
+      A Play Plains
+      A Attack with Healer's Hawk
+--- 18 B
+   A 17 lands 7 | Angel of Vitality 2/2, Cruel Celebrant 1/2, Healer's Hawk 1/1* | hand 
+   B 21 lands 8 | Elephant 3/3, Thragtusk 5/3, Master Biomancer 2/4, Elephant 5/5 | hand Armorcraft Judge
+      B Attack with Elephant, Thragtusk, Master Biomancer and 2nd Elephant
+      A Cruel Celebrant blocks Thragtusk
+      B Cast Armorcraft Judge
+      B Play Forest
+--- 19 A
+   A 9 lands 7 | Angel of Vitality 2/2, Healer's Hawk 1/1 | hand Gorging Vulture
+   B 20 lands 9 | Elephant 3/3*, Thragtusk 5/3*, Master Biomancer 2/4*, Elephant 5/5*, Armorcraft Judge 5/5 | hand Zegana, Utopian Speaker
+      A Cast Gorging Vulture
+      A No attack
+--- 20 B
+   A 13 lands 7 | Angel of Vitality 2/2, Healer's Hawk 1/1, Gorging Vulture 2/2 | hand 
+   B 20 lands 9 | Elephant 3/3, Thragtusk 5/3, Master Biomancer 2/4, Elephant 5/5, Armorcraft Judge 5/5 | hand Zegana, Utopian Speaker, Rishkar, Peema Renegade
+      B Cast Zegana, Utopian Speaker
+      B Cast Rishkar, Peema Renegade
+      B Rishkar, Peema Renegade → your Elephant
+      B Rishkar, Peema Renegade → your Thragtusk
+      B Attack with Elephant, Thragtusk, Master Biomancer, 2nd Elephant and Armorcraft Judge
+      A Angel of Vitality blocks Thragtusk; Gorging Vulture blocks Thragtusk
+      B On to the damage
+won B life [-5, 20]

@@ -1,0 +1,3 @@
+ii_gr TREE=/tmp/mtg/snap/i python /tmp/mtgf/arena.py hard hard 14 100 golgari-mono_red
+ii_gd TREE=/tmp/mtg/snap/i python /tmp/mtgf/arena.py hard hard 12 120 mono_green-7th_ub
+ii_si TREE=/tmp/mtg/snap/i python /tmp/mtgf/arena.py hard hard 14 140 simic-golgari,simic-mono_green,simic-mono_red,simic-izzet,simic-azorius,simic-jeskai,simic-7th_ub

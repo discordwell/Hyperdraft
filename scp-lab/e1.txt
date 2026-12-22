@@ -1,0 +1,22 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+23 rounds
+{'money': 0.35, 'bank': 2.48, 'lie': 0.3, 'liecell': 5.64, 'moncell': 2.24, 'wide': 0.02, 'lieheat': 1.33, 'monheat': 0.65, 'heatrand': 0.19, 'doors': 2.14, 'stack': 0.43, 'office': 0.46, 'close': 0.82, 'bluffclose': 0.65, 'keep': 2.24, 'bare': 0.04}
+{'money': 0.83, 'card': 2.32, 'risk': 2.3, 'point': 1.54, 'deny': 2.89, 'bank': 3.33, 'hand': 6.24, 'office': 2.46, 'unknown': 0.44, 'b0': 0.46, 'bheat': -0.27, 'bnight': -0.17, 'bdoor': 0.51, 'bmoved': 0.59, 'bpool': 0.42, 'bias': 0.05}
+                   graves    redrite   wreckers    serpent
+corridor              20%         2%        10%        10%      11%
+blackfiles            50%         0%        52%        12%      29%
+nightshift            10%         2%         8%         0%       5%
+secondchance           5%         2%         0%         2%       2%
+{'T stolen': 86.9, 'G burned out': 6.9, 'G locked up': 4.5, 'T time': 1.4, 'G time': 0.3}
+{'back': 0.44, 'break': 5.24, 'burn': 11.89, 'close': 2.9, 'half': 19.94, 'laid lie': 6.75, 'laid true': 5.01, 'lie burn': 8.46, 'lock': 0.97, 'moves': 129.17, 'office opened': 1.05, 'office runs': 1.07, 'opened lie': 5.08, 'opened true': 5.21, 'runs': 11.22, 'stolen cell': 4.39, 'stolen office': 0.72, 'take': 1.0}

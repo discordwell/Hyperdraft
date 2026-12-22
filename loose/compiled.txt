@@ -1,0 +1,11 @@
+copying build/lib.linux-x86_64-cpython-312/3e0e49801b1180d1ac48__mypyc.cpython-312-x86_64-linux-gnu.so -> 
+copying build/lib.linux-x86_64-cpython-312/src/ai/hearthstone/bot.cpython-312-x86_64-linux-gnu.so -> src/ai/hearthstone
+copying build/lib.linux-x86_64-cpython-312/src/ai/hearthstone/judge.cpython-312-x86_64-linux-gnu.so -> src/ai/hearthstone
+copying build/lib.linux-x86_64-cpython-312/src/engine/hearthstone_core.cpython-312-x86_64-linux-gnu.so -> src/engine
+hearthstone compiled
+/tmp/hs-tree/src/engine/hearthstone_core.cpython-312-x86_64-linux-gnu.so
+bringing up nodes...
+bringing up nodes...
+
+.............................................                            [100%]
+45 passed in 7.55s

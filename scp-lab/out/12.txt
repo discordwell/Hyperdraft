@@ -1,0 +1,21 @@
+started
+12 rounds
+money 0.56, bank 5.47, lie 0.18, liecell 3.86, moncell 4.73, wide 0.71, lieheat 0.80, monheat 1.64, heatrand 0.87, doors 3.02, stack 0.47, office 0.54, close 1.00, bluffclose 0.61, keep 0.67, bare 0.66, 
+money 0.76, card 1.24, risk 1.60, point 2.75, deny 3.10, bank 4.85, hand 3.12, office 1.15, unknown 1.20, b0 0.66, bheat 0.12, bnight 0.13, bdoor 0.10, bmoved 1.34, bpool 0.47, bias 0.01, 
+                   graves    redrite   wreckers    serpent
+corridor              14%        14%        20%        56%       26%
+blackfiles            87%        52%        92%        73%       76%
+nightshift             3%         4%        10%         8%        6%
+secondchance           2%         6%         2%        23%        8%
+                      26%        19%        31%        40%       29%  of 1600
+G burned out 18%  G locked up 11%  T stolen 70%  T time 1%  
+G draw 2.63, G drop 0.32, G gain 0.64, T draw 2.19, T drop 3.61, T gain 4.81, arrest 0.22, back 0.55, break 4.95, break paid 5.49, burn 16.48, close 3.10, door cell 4.00, door office 0.02, half 13.75, heat 10.01, laid lie 1.94, laid true 5.97, leave 0.01, lie burn 4.36, lie heat 2.36, lock 1.26, met 7.82, moves 92.83, open lie 2.03, open office 0.20, open true 5.24, press paid 0.38, press shown 0.06, rescue 0.29, runs 7.30, runs office 0.21, stays 0.31, steal cell 4.20, steal office 0.06, swap 0.08, take 1.35, trade 0.72, way 1.11, wreck 0.84, 
+corridor: hallway 0.52  rain 0.50  clockwork 0.49  ocean 0.48  choir 0.47  vending 0.47  coverstory 0.46  vault 0.46  zero 0.46  lastdoor 0.45  saint 0.44  deepwell 0.44  drill 0.41  team 0.40  theater 0.39  budget 0.38  anchor 0.36  lockdown 0.36  
+blackfiles: mirror 1.62  ghost 0.72  coverstory 0.64  lowalarm 0.59  theater 0.55  siren 0.54  rook 0.54  saint 0.52  knife 0.51  moth 0.51  drill 0.45  curfew 0.44  box 0.42  folder 0.40  archivist 0.40  answerbox 0.39  theatre 0.38  broadcast 0.34  relocation 0.34  
+nightshift: lowalarm 0.56  labyrinth 0.54  moon 0.54  static_ 0.52  lattice 0.50  knife 0.50  mold 0.50  coverstory 0.50  vending 0.50  desk 0.50  colony 0.50  directive 0.46  intake 0.38  annex 0.35  rotation 0.34  drill 0.32  
+secondchance: clockwork 0.62  rain 0.62  guillotine 0.58  choir 0.56  heaven 0.56  vending 0.56  patient 0.55  hallway 0.54  labyrinth 0.53  team 0.52  deepwell 0.51  rewrite 0.45  budget 0.36  coverstory 0.35  bonfire 0.30  auditor 0.24  janitor 0.15  
+graves: briefcase 0.67  defector 0.58  sprint 0.55  borrowedlock 0.53  noname 0.42  van 0.39  halokey 0.38  cross 0.34  press 0.31  sato 0.28  sideways 0.26  blackout 0.23  stampede 0.20  embassy 0.19  coldtrail 0.13  
+redrite: god 1.43  oracle 1.19  defector 1.10  king 0.91  shepherd 0.80  borrowedlock 0.75  sprint 0.69  blackout 0.66  noname 0.63  safehouse 0.46  chapel 0.45  redstring 0.43  injury 0.38  bell 0.09  
+wreckers: briefcase 1.03  noname 0.81  picket 0.45  sprint 0.44  van 0.35  embassy 0.35  press 0.34  riot 0.33  motorcade 0.29  helix 0.28  cross 0.20  fire 0.14  venn 0.13  coldtrail 0.07  
+serpent: briefcase 1.03  borrowedlock 0.49  halokey 0.48  sprint 0.48  oracle 0.45  redstring 0.39  defector 0.35  sideways 0.34  sato 0.31  cross 0.30  press 0.27  photograph 0.19  embassy 0.16  lucid 0.14  coldtrail 0.12  
+done 62 s

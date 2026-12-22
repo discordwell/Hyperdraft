@@ -1,0 +1,23 @@
+==> /tmp/chair/fin/d-a.txt <==
+finance: hard:attack=0.4,health=0.2,borrowed=0,text=1.0,card=0.6,held=0.08,capital=0.5,danger=8 against hard. 19 matches in 294 s on 2 cores
+
+  hard:attack=0.4,health=0.2,borrowed=0,text=1.0,card=0.6,held=0.08,capital=0.5,danger=8 beats hard 44 in 100, give or take 17  (9 deals, each played from both seats)
+
+
+==> /tmp/chair/fin/d-b.txt <==
+finance: hard:attack=0.3,health=0.1,borrowed=-0.1,text=1.2,card=0.4,held=0.0,capital=0.45,low=6,danger=5 against hard. 17 matches in 289 s on 2 cores
+
+  hard:attack=0.3,health=0.1,borrowed=-0.1,text=1.2,card=0.4,held=0.0,capital=0.45,low=6,danger=5 beats hard 50 in 100, give or take 16  (8 deals, each played from both seats)
+
+
+==> /tmp/chair/fin/d-c.txt <==
+finance: hard:capital=0.6,danger=10,text=1.2 against hard. 18 matches in 288 s on 2 cores
+
+  hard:capital=0.6,danger=10,text=1.2 beats hard 56 in 100, give or take 17  (9 deals, each played from both seats)
+
+    hard:attack=0.4,health=0.2,borrowed=0,text=1.0,card=0.6,held=0.08,capital=0.5,danger=8 a move 1 / 360 / 949    a whole turn 300 / 1283 / 2390
+    hard                             a move 1 / 356 / 863    a whole turn 334 / 1052 / 2262
+    hard:attack=0.3,health=0.1,borrowed=-0.1,text=1.2,card=0.4,held=0.0,capital=0.45,low=6,danger=5 a move 2 / 412 / 1326    a whole turn 395 / 1272 / 3872
+    hard                             a move 1 / 415 / 1095    a whole turn 407 / 1198 / 2160
+    hard:capital=0.6,danger=10,text=1.2 a move 1 / 420 / 957    a whole turn 388 / 1368 / 2590
+    hard                             a move 1 / 402 / 1060    a whole turn 359 / 1621 / 2319

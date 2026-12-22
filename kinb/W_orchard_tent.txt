@@ -1,0 +1,141 @@
+   A Begin with Acornguard in front
+   B Begin with Cackle in front
+-- turn 1 (A orchard)
+    A candles 6 hand 5 deck 34 | Acornguard 6/6 [] | 
+    B candles 6 hand 4 deck 35 | Cackle 3/3 [] | 
+    hand: Changing of the Guard, Quillkit, Sudden Spring, Second Helping, Stairway Tree
+   A Lay Quillkit
+   A End the turn
+-- turn 2 (B tent)
+    A candles 6 hand 4 deck 34 | Acornguard 6/6 [] | Quillkit 5/5 []
+    B candles 6 hand 6 deck 33 | Cackle 3/3 [] | 
+    hand: Call Them Back, Firecracker, Rattle, Temper, Alley Reaper, Call Them Back
+   B Lay Rattle
+   B Feed Alley Reaper to Cackle (moon)
+   B Play Firecracker on their Acornguard
+   B Play Temper
+   B Cackle: Shriek, 5 damage (4 → 0, falls) to Acornguard
+          A candles 6 -> 5
+   A Quillkit comes to the front
+-- turn 3 (A orchard)
+    A candles 5 hand 7 deck 31 | Quillkit 5/5 [] |  | ghosts Acornguard
+    B candles 6 hand 2 deck 33 | Cackle 3/3 [M] | Rattle 4/4 []
+    hand: Changing of the Guard, Sudden Spring, Second Helping, Stairway Tree, Twiglet, The Archive, Twiglet
+   A Feed Changing of the Guard to Quillkit (sun)
+   A Lay Twiglet
+   A Play Sudden Spring on Twiglet: it becomes Twinbough
+   A Play Second Helping on Quillkit
+   A Play Stairway Tree
+   A Quillkit grows into Gatepaw
+   A Lay Twiglet
+   A Gatepaw: Pounce, 4 damage (3 → 0, falls) to Cackle
+          B candles 6 -> 5
+   B Rattle comes to the front
+-- turn 4 (B tent)
+    A candles 5 hand 3 deck 27 | Gatepaw 7/9 [S S S] | Twinbough 10/10 []; Twiglet 6/6 [L] | ghosts Acornguard
+    B candles 5 hand 5 deck 30 | Rattle 4/4 [] |  | ghosts Cackle
+    hand: Call Them Back, Call Them Back, Cackle, Cackle, Rattle
+   B Feed their ghost of Acornguard to Rattle (leaf)
+   B Lay Cackle
+   B Lay Rattle
+   B Lay Cackle
+   B Rattle on the bench (2) comes forward, Rattle in front steps back
+   B Rattle in front: Shake, 2 damage (7 → 5) to Gatepaw
+-- turn 5 (A orchard)
+    A candles 5 hand 5 deck 25 | Gatepaw 6/9 [S S S] | Twinbough 10/10 []; Twiglet 6/6 [L]
+    B candles 5 hand 2 deck 30 | Rattle 4/4 [L] | Cackle 3/3 [L]; Rattle 4/4 [L] glow; Cackle 3/3 [L] | ghosts Cackle
+    hand: The Archive, Mending, Harvest, Lamplighter, Second Helping
+   A Feed their ghost of Cackle to Gatepaw (ember)
+   A Gatepaw grows into The Quiet Judge
+   A The Quiet Judge: Verdict, 4 damage (4 → 0, falls) to Rattle in front
+          B candles 5 -> 4
+   B Rattle comes to the front
+-- turn 6 (B tent)
+    A candles 5 hand 5 deck 25 | The Quiet Judge 12/15 [S S S E] spite | Twinbough 10/10 []; Twiglet 6/6 [L]
+    B candles 4 hand 5 deck 27 | Rattle 4/4 [L] glow | Cackle 3/3 [L]; Cackle 3/3 [L] | ghosts Rattle
+    hand: Call Them Back, Call Them Back, The Red Tent, Show Stone, Sip
+   B Feed Show Stone to Rattle (ember and moon)
+   B Cackle on the bench (2) comes forward, Rattle steps back
+   B Rattle grows into Jack of Knives
+   B Play Call Them Back (copy 2) on the ghost of Rattle
+   B Play Call the Pack
+   B Take Sip
+   B Play The Red Tent
+   B Cackle in front: Shriek, 3 damage (12 → 9) to The Quiet Judge
+-- turn 7 (A orchard)
+    A candles 5 hand 7 deck 23 | The Quiet Judge 10/15 [S S S E] spite | Twinbough 10/10 []; Twiglet 6/6 [L]
+    B candles 4 hand 3 deck 25 | Cackle 3/3 [L] | Cackle 3/3 [L]; Jack of Knives 7/7 [L E M] glow; Rattle 4/4 [E]
+    hand: The Archive, Mending, Harvest, Lamplighter, Second Helping, Quillkit, Blossom Stone
+   A Feed Blossom Stone to Twiglet (leaf and sun)
+   A Twiglet grows into Twinbough
+   A The Quiet Judge: Verdict, 4 damage (3 → 0, falls) to Cackle in front
+          B candles 4 -> 3
+   B Jack of Knives comes to the front
+-- turn 8 (B tent)
+    A candles 5 hand 6 deck 23 | The Quiet Judge 8/15 [S S S E] spite | Twinbough 10/10 []; Twinbough 10/10 [L L S]
+    B candles 3 hand 6 deck 22 | Jack of Knives 7/7 [L E M] glow | Cackle 3/3 [L]; Rattle 4/4 [E] | ghosts Cackle
+    hand: Call Them Back, Sip, Sip, Cackle, Rattle, Show Stone
+   B Feed the ghost of Cackle to Jack of Knives (ember)
+   B Lay Rattle
+   B Cackle comes forward, Jack of Knives steps back and leaves 1 light
+   B Lay Cackle
+   B Cackle in front: Shriek, 3 damage (8 → 5) to The Quiet Judge
+-- turn 9 (A orchard)
+    A candles 5 hand 8 deck 21 | The Quiet Judge 7/15 [S S S E] spite | Twinbough 10/10 []; Twinbough 10/10 [L L S]
+    B candles 3 hand 4 deck 22 | Cackle 3/3 [L] | Jack of Knives 7/7 [L E M] glow+spite; Rattle 4/4 [E]; Rattle 4/4 []; Cackle 3/3 []
+    hand: The Archive, Mending, Harvest, Lamplighter, Second Helping, Quillkit, Lamplighter, Quillkit
+   A Feed Harvest to Twinbough on the bench (2) (leaf)
+   A Twinbough on the bench (2) grows into Grandroot
+   A Lay Quillkit
+   A Quillkit comes forward, The Quiet Judge steps back and leaves 2 lights
+   A Play The Archive
+   A Take Quillkit
+   A Quillkit: Scratch, 3 damage (3 → 0, falls) to Cackle in front
+          B candles 3 -> 2
+   B Rattle on the bench (3) comes to the front
+-- turn 10 (B tent)
+    A candles 5 hand 6 deck 20 | Quillkit 3/5 [] | Twinbough 10/10 []; Grandroot 18/18 [L L S L]; The Quiet Judge 7/15 [S S] spite
+    B candles 2 hand 7 deck 19 | Rattle 4/4 [] | Jack of Knives 7/7 [L E M] glow+spite; Rattle 4/4 [E]; Cackle 3/3 [] | ghosts Cackle
+    hand: Call Them Back, Sip, Sip, Show Stone, Follow the Lantern, The Red Tent, Homesick
+   B Feed Show Stone to Jack of Knives (ember and moon)
+   B Jack of Knives comes forward, Rattle in front steps back
+   B Play Follow the Lantern on their Grandroot
+   B Jack of Knives grows into Grand Finale
+          A candles 5 -> 4
+          B candles 2 -> 1
+   B Play The Wake on their ghost of Quillkit for Grand Finale
+   B Play Homesick on their Grandroot
+   B Grand Finale: Curtain, 8 damage (5 → 0, falls) to Twinbough in front
+          A candles 4 -> 2
+   A Twinbough comes to the front
+-- turn 11 (A orchard)
+    A candles 2 hand 10 deck 16 | Twinbough 8/10 [] | The Quiet Judge 5/15 [S S] spite | ghosts Twinbough
+    B candles 1 hand 5 deck 17 | Grand Finale 12/12 [L E M E M S] glow+spite+hide | Rattle 1/4 []; Rattle 1/4 [E] | ghosts Cackle, Cackle
+    hand: Mending, Lamplighter, Second Helping, Lamplighter, Quillkit, Quillkit, Petal, Twiglet, Morning Dew, Morning Dew
+   A Feed the ghost of Twinbough to Twinbough (leaf and sun)
+   A Lay Twiglet
+   A Lay Petal
+   A Lay Lamplighter (copy 2), for The Quiet Judge
+   A Play Mending on The Quiet Judge
+   A Play Second Helping on Twinbough
+   A Twinbough grows into Threesister
+   A Threesister: Three Songs, 9 damage (12 → 3) to Grand Finale
+-- turn 12 (B tent)
+    A candles 2 hand 5 deck 14 | Threesister 19/19 [L S L S] sap | The Quiet Judge 15/15 [S S S] spite; Twiglet 6/6 []; Petal 3/3 []; Lamplighter 4/4 []
+    B candles 1 hand 7 deck 15 | Grand Finale 3/12 [L E M E M S] glow+spite+hide | Rattle 1/4 []; Rattle 1/4 [E] | ghosts Cackle, Cackle
+    hand: Call Them Back, Sip, Sip, The Red Tent, Alley Reaper, Follow the Lantern, Firecracker
+   B Feed the ghost of Cackle to Rattle on the bench (2) (ember)
+   B Play Follow the Lantern on their The Quiet Judge
+   B Rattle on the bench (2) grows into Ringmistress
+   B Lay Sip (copy 2)
+   B Play Firecracker on their The Quiet Judge
+   B Sip comes forward, Grand Finale steps back and leaves 2 lights
+   B Sip: Sip, 6 damage (13 → 7) to The Quiet Judge
+-- turn 13 (A orchard)
+    A candles 2 hand 7 deck 12 | The Quiet Judge 7/15 [S S S] spite | Threesister 19/19 [L S L S] sap; Twiglet 6/6 [L]; Petal 3/3 []; Lamplighter 4/4 []
+    B candles 1 hand 4 deck 15 | Sip 4/4 [] | Rattle 1/4 []; Ringmistress 4/7 [E E] spite; Grand Finale 3/12 [L E M E] glow+spite+hide | ghosts Cackle
+    hand: Lamplighter, Quillkit, Quillkit, Morning Dew, Morning Dew, Blossom Stone, Hold Fast
+   A Feed their ghost of Cackle to The Quiet Judge (ember)
+   A The Quiet Judge: Verdict, 4 damage (4 → 0, falls) to Sip
+          B candles 1 -> 0
+winner A Sip fell

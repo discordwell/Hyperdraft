@@ -1,0 +1,166 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Meticulous Archive, Get Lost, Aang's Iceberg, Hallowed Fountain, Hallowed Fountain, Three Steps Ahead, Seam Rip
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Meticulous Archive, Get Lost, Aang's Iceberg, Hallowed Fountain, Hallowed Fountain, Three Steps Ahead, Seam Rip
+   B: 20 life, 0 lands (0 up), [] [] hand: Fecund Greenshell, Earthbender Ascension, Icetill Explorer, Forest, Forest, Sazh's Chocobo, Escape Tunnel
+  A MAIN      main     => Play Meticulous Archive  (0.05s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Get Lost, Aang's Iceberg, Hallowed Fountain, Hallowed Fountain, Three Steps Ahead, Seam Rip
+   B: 20 life, 0 lands (0 up), [] [] hand: Fecund Greenshell, Earthbender Ascension, Icetill Explorer, Forest, Forest, Sazh's Chocobo, Escape Tunnel, Promising Vein
+  B MAIN      main     => Play Forest  (0.10s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Get Lost, Aang's Iceberg, Hallowed Fountain, Hallowed Fountain, Three Steps Ahead, Seam Rip, Ugin, Eye of the Storms
+   B: 20 life, 1 lands (0 up), [Sazh's Chocobo 0/1] [] hand: Fecund Greenshell, Earthbender Ascension, Icetill Explorer, Forest, Escape Tunnel, Promising Vein
+  A MAIN      main     => Play Hallowed Fountain  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.05s)
+  A MAIN      main     => Cast Seam Rip  (0.02s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Sazh's Chocobo  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Hallowed Fountain, Three Steps Ahead, Ugin, Eye of the Storms
+   B: 20 life, 1 lands (1 up), [] [] hand: Fecund Greenshell, Earthbender Ascension, Icetill Explorer, Forest, Escape Tunnel, Promising Vein, Forest
+  B MAIN      main     => Play Forest  (0.07s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Hallowed Fountain, Three Steps Ahead, Ugin, Eye of the Storms
+   B: 20 life, 2 lands (2 up), [] [] hand: Fecund Greenshell, Earthbender Ascension, Icetill Explorer, Escape Tunnel, Promising Vein, Forest
+  A MAIN      main     => Play Hallowed Fountain  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.06s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (3 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Three Steps Ahead, Ugin, Eye of the Storms, Ugin, Eye of the Storms
+   B: 20 life, 2 lands (2 up), [] [] hand: Fecund Greenshell, Earthbender Ascension, Icetill Explorer, Escape Tunnel, Promising Vein, Forest
+  B MAIN      main     => Play Promising Vein  (0.12s)
+  B MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  A MAIN      respond  <Earthbender Ascension> => Cast Three Steps Ahead [modes 1] → Earthbender Ascension  (0.05s)
+--- turn 7 (A)
+   A: 18 life, 3 lands (3 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Ugin, Eye of the Storms, Ugin, Eye of the Storms
+   B: 20 life, 3 lands (0 up), [] [] hand: Fecund Greenshell, Icetill Explorer, Escape Tunnel, Forest, Earthbender Ascension
+  A MAIN      main     => Pass  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 8 (B)
+   A: 18 life, 3 lands (3 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Ugin, Eye of the Storms, Ugin, Eye of the Storms, No More Lies
+   B: 20 life, 3 lands (3 up), [] [] hand: Fecund Greenshell, Icetill Explorer, Escape Tunnel, Forest, Earthbender Ascension
+  B MAIN      main     => Cast Earthbender Ascension  (0.20s)
+  A MAIN      respond  <Earthbender Ascension> => Cast No More Lies → Earthbender Ascension  (0.02s)
+  B MAIN      main     => Play Escape Tunnel  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 9 (A)
+   A: 18 life, 3 lands (3 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Ugin, Eye of the Storms, Ugin, Eye of the Storms
+   B: 20 life, 4 lands (1 up), [] [] hand: Fecund Greenshell, Icetill Explorer, Forest, Mightform Harmonizer
+  A MAIN      main     => Cast Stock Up  (0.06s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Quantum Riddler, Plains  (0.13s)
+  A MAIN      main     => Play Plains  (0.01s)
+--- turn 10 (B)
+   A: 18 life, 4 lands (1 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler
+   B: 20 life, 4 lands (4 up), [] [] hand: Fecund Greenshell, Icetill Explorer, Forest, Mightform Harmonizer
+  B MAIN      main     => Play Forest  (0.28s)
+  B MAIN      main     => Cast Icetill Explorer  (0.00s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Promising Vein  (0.12s)
+  B MAIN      main     => Play Escape Tunnel (from graveyard)  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 11 (A)
+   A: 18 life, 4 lands (4 up), [] ['Seam Rip'] hand: Get Lost, Aang's Iceberg, Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler
+   B: 20 life, 6 lands (1 up), [Icetill Explorer 2/4] [] hand: Fecund Greenshell, Mightform Harmonizer, Forest
+  A MAIN      main     => Cast Aang's Iceberg  (0.06s)
+  A MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Icetill Explorer  (0.02s)
+--- turn 12 (B)
+   A: 18 life, 4 lands (1 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Get Lost, Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler, Day of Judgment
+   B: 20 life, 6 lands (6 up), [] [] hand: Fecund Greenshell, Mightform Harmonizer, Forest
+  B MAIN      main     => Cast Fecund Greenshell  (0.19s)
+  B MAIN      main     => Play Forest  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 13 (A)
+   A: 18 life, 4 lands (4 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Get Lost, Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler, Day of Judgment
+   B: 20 life, 7 lands (1 up), [Fecund Greenshell 4/6; Llanowar Elves 1/1] [] hand: Mightform Harmonizer, Sapling Nursery
+  A MAIN      main     => Cast Day of Judgment  (0.10s)
+--- turn 14 (B)
+   A: 18 life, 4 lands (0 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Get Lost, Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler, Quantum Riddler
+   B: 20 life, 7 lands (7 up), [] [] hand: Mightform Harmonizer, Sapling Nursery
+  B MAIN      main     => Cast Mightform Harmonizer  (0.35s)
+  B MAIN      main     => Play Ba Sing Se  (0.00s)
+  B MAIN      target   target: Mightform Harmonizer: double the power of target c => Mightform Harmonizer  (0.00s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Escape Tunnel  (0.24s)
+  B MAIN      main     => Pass  (0.02s)
+  B DECLARE_A attack   => Escape Tunnel → P1  (0.00s)
+--- turn 15 (A)
+   A: 16 life, 4 lands (4 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Get Lost, Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler, Quantum Riddler
+   B: 20 life, 7 lands (0 up), [Escape Tunnel 2/2t; Mightform Harmonizer 4/4] [] hand: Sapling Nursery
+  A MAIN      main     => Cast Get Lost → Mightform Harmonizer  (0.11s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 16 (B)
+   A: 16 life, 4 lands (0 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler, Seam Rip
+   B: 20 life, 7 lands (7 up), [Escape Tunnel 2/2] ['Map', 'Map'] hand: Sapling Nursery
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Escape Tunnel  (0.30s)
+  B MAIN      choice   explore: Escape Tunnel explores: Sazh's Chocobo is on top o => Leave Sazh's Chocobo on top  (0.30s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.31s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Escape Tunnel  (0.30s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Escape Tunnel  (0.00s)
+  B MAIN      choice   explore: Escape Tunnel explores: Sazh's Chocobo is on top o => Leave Sazh's Chocobo on top  (0.11s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Escape Tunnel → P1  (0.00s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 17 (A)
+   A: 10 life, 4 lands (4 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Ugin, Eye of the Storms, Ugin, Eye of the Storms, Quantum Riddler, Seam Rip
+   B: 20 life, 7 lands (1 up), [Escape Tunnel 6/6t] [] hand: Sapling Nursery, Forest
+  A MAIN      main     => Play Hallowed Fountain  (0.10s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.13s)
+  A MAIN      main     => Cast Quantum Riddler  (0.00s)
+--- turn 18 (B)
+   A: 8 life, 5 lands (0 up), [Quantum Riddler 4/6] ['Seam Rip', "Aang's Iceberg"] hand: Ugin, Eye of the Storms, Ugin, Eye of the Storms, Seam Rip, Floodfarm Verge
+   B: 20 life, 7 lands (7 up), [Escape Tunnel 6/6] [] hand: Sapling Nursery, Forest
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.26s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Escape Tunnel  (0.39s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+  B MAIN      main     => Play Forest  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Escape Tunnel → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Escape Tunnel  (0.00s)
+--- turn 19 (A)
+   A: 8 life, 5 lands (5 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Ugin, Eye of the Storms, Ugin, Eye of the Storms, Seam Rip, Floodfarm Verge
+   B: 20 life, 8 lands (3 up), [Escape Tunnel 8/8t; Sazh's Chocobo 1/2] [] hand: Sapling Nursery
+  A MAIN      main     => Play Floodfarm Verge  (0.10s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A MAIN      main     => Cast Seam Rip  (0.00s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Sazh's Chocobo  (0.00s)
+--- turn 20 (B)
+   A: 8 life, 6 lands (0 up), [Quantum Riddler 4/6] ['Seam Rip', "Aang's Iceberg", 'Seam Rip'] hand: Ugin, Eye of the Storms, Ugin, Eye of the Storms, Meticulous Archive
+   B: 20 life, 8 lands (8 up), [Escape Tunnel 8/8] [] hand: Sapling Nursery
+  B MAIN      main     => Cast Sapling Nursery  (0.34s)
+  B MAIN      main     => Play Forest  (0.00s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.01s)
+--- turn 21 (A)
+   A: 8 life, 6 lands (6 up), [Quantum Riddler 4/6] ['Seam Rip', "Aang's Iceberg", 'Seam Rip'] hand: Ugin, Eye of the Storms, Ugin, Eye of the Storms, Meticulous Archive
+   B: 20 life, 11 lands (1 up), [Treefolk Token 3/4; Treefolk Token 3/4; Treefolk Token 3/4; Treefolk Token 3/4; Treefolk Token 3/4] ['Sapling Nursery'] hand: 
+  A MAIN      main     => Play Floodfarm Verge  (0.12s)
+  A MAIN      main     => Cast Ugin, Eye of the Storms  (0.00s)
+  A MAIN      target   <Ugin, Eye of the Storms> target: Ugin: exile up to one permanent that's one or more => Treefolk Token  (0.43s)
+  A MAIN      main     => Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 22 (B)
+   A: 11 life, 7 lands (0 up), [Quantum Riddler 4/6] ['Seam Rip', "Aang's Iceberg", 'Seam Rip', 'Ugin, Eye of the Storms'] hand: Ugin, Eye of the Storms, Meticulous Archive, Quantum Riddler
+   B: 20 life, 11 lands (11 up), [Treefolk Token 3/4; Treefolk Token 3/4; Treefolk Token 3/4; Treefolk Token 3/4] ['Sapling Nursery'] hand: 
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.61s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.89s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.37s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.16s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Forest → P1, Treefolk Token → P1, Treefolk Token → P1, Treefolk Token → P1, Treefolk Token → P1  (0.01s)
+  A DECLARE_B block    => Quantum Riddler blocks Treefolk Token  (0.00s)
+  B DECLARE_B respond  => Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.  (0.01s)
+END 601 azorius_simulacr sc32_2026_02_03_ hard hard winner B life turn 22 decisions 202
+A turn cpu median 0.10 max 0.12; one decision median 0.002 max 0.43
+B turn cpu median 0.28 max 0.63; one decision median 0.001 max 0.89

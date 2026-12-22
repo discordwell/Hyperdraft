@@ -1,0 +1,217 @@
+== turn 0 seat 1 rate 1 tape [1, 1, 1, 3]
+   0: cap 40 cash 0 hand ['Merger', 'Charging Bull', 'Groundhog', 'Rocket Boots', 'Stag', 'Too Big to Fail', 'Charging Bull']
+      
+   1: cap 40 cash 0 hand ['Squirrel', 'Crash', 'Dividend', 'Piggy Bank', 'Hawk']
+      
+     1 keep
+     0 keep
+== turn 1 seat 1 rate 1 tape [1, 1, 1, 3]
+   0: cap 40 cash 0 hand ['Merger', 'Groundhog', 'Stag', 'Too Big to Fail', 'Umbrella', 'Bailout', 'Day Trader']
+      
+   1: cap 40 cash 1 hand ['Squirrel', 'Piggy Bank', 'Golden Goose', 'Landlord', 'Hot Tip', 'Cash Cow']
+      
+     1 play Squirrel ()
+     1 end
+== turn 2 seat 0 rate 1 tape [1, 1, 1, 3]
+   0: cap 40 cash 1 hand ['Merger', 'Groundhog', 'Stag', 'Too Big to Fail', 'Umbrella', 'Bailout', 'Day Trader', 'Rocket Boots']
+      
+   1: cap 40 cash 0 hand ['Piggy Bank', 'Golden Goose', 'Landlord', 'Hot Tip', 'Cash Cow']
+      [Squirrel 1/2 new]
+     0 play Day Trader ()
+     0 end
+== turn 3 seat 1 rate 1 tape [1, 1, 3, 1]
+   0: cap 40 cash 0 hand ['Merger', 'Groundhog', 'Stag', 'Too Big to Fail', 'Umbrella', 'Bailout', 'Rocket Boots']
+      [Day Trader 1/2 D0/1 new]
+   1: cap 40 cash 2 hand ['Piggy Bank', 'Golden Goose', 'Landlord', 'Hot Tip', 'Cash Cow', 'Elephant']
+      [Squirrel 2/3]
+     1 play Piggy Bank ()
+     1 send Squirrel
+     1 fight
+     0 done
+     1 end
+== turn 4 seat 0 rate 1 tape [1, 1, 3, 1]
+   0: cap 38 cash 2 hand ['Merger', 'Groundhog', 'Stag', 'Too Big to Fail', 'Umbrella', 'Bailout', 'Rocket Boots', 'Unicorn']
+      [Day Trader 1/2 D0/1]
+   1: cap 40 cash 0 hand ['Golden Goose', 'Landlord', 'Hot Tip', 'Cash Cow', 'Elephant']
+      [Squirrel 2/3 z] [Piggy Bank 0/0 new holds1]
+     0 borrow Day Trader 1
+     0 play Stag ()
+     0 borrow Stag 1
+     0 borrow Stag 1
+     0 play Dove ()
+     0 send Day Trader
+     0 fight
+     0 borrow Dove 1
+     0 play Umbrella ('Stag',)
+     0 end
+== turn 5 seat 1 rate 1 tape [1, 3, 1, 0]
+   0: cap 38 cash 0 hand ['Merger', 'Groundhog', 'Too Big to Fail', 'Bailout', 'Rocket Boots', 'Unicorn']
+      [Day Trader 2/2 D1/1 z] [Stag 5/4 D2/2 new+Umbrella] [Dove 3/3 D1/1 new]
+   1: cap 38 cash 3 hand ['Golden Goose', 'Landlord', 'Hot Tip', 'Cash Cow', 'Elephant', 'Fat Cat']
+      [Squirrel 3/4] [Piggy Bank 0/0 holds1]
+     1 play Cash Cow ()
+     1 use Piggy Bank ('Squirrel',)
+     1 end
+== turn 6 seat 0 rate 0 tape [1, 3, 1, 0]
+   0: cap 38 cash 3 hand ['Merger', 'Groundhog', 'Too Big to Fail', 'Bailout', 'Rocket Boots', 'Unicorn', 'To the Moon']
+      [Day Trader 2/2 D1/1] [Stag 5/4 D2/2+Umbrella] [Dove 3/3 D1/1]
+   1: cap 38 cash 0 hand ['Golden Goose', 'Landlord', 'Hot Tip', 'Elephant', 'Fat Cat']
+      [Squirrel 4/5] [Cash Cow 2/5 D0/1 new]
+     0 play Groundhog ()
+     0 play Merger ('Dove', 'Groundhog')
+     0 send Stag
+     0 send Dove
+     0 fight
+     1 done
+     0 end
+== turn 7 seat 1 rate 1 tape [1, 1, 0, 2]
+   0: cap 38 cash 0 hand ['Too Big to Fail', 'Bailout', 'Rocket Boots', 'Unicorn', 'To the Moon']
+      [Day Trader 2/2 D1/1] [Stag 5/4 D2/2 z+Umbrella] [Dove 5/5 D1/2 z]
+   1: cap 28 cash 5 hand ['Golden Goose', 'Landlord', 'Hot Tip', 'Elephant', 'Fat Cat', 'Monopoly']
+      [Squirrel 5/6] [Cash Cow 2/5 D0/1]
+     1 play Elephant ()
+     1 send Squirrel
+     1 send Cash Cow
+     1 fight
+     0 block Day Trader Squirrel
+     0 done
+     1 end
+== turn 8 seat 0 rate 0 tape [1, 1, 0, 2]
+   0: cap 35 cash 4 hand ['Too Big to Fail', 'Bailout', 'Rocket Boots', 'Unicorn', 'To the Moon', 'Golden Calf']
+      [Stag 5/4 D2/2+Umbrella] [Dove 5/5 D1/2]
+   1: cap 28 cash 0 hand ['Golden Goose', 'Landlord', 'Hot Tip', 'Fat Cat', 'Monopoly']
+      [Squirrel 5/6 z] [Cash Cow 2/5 D0/1 z] [Elephant 7/8 new]
+     0 borrow Dove 1
+     0 play Unicorn ()
+     0 borrow Unicorn 8
+     0 play Golden Calf ()
+     0 play Too Big to Fail ()
+     0 play To the Moon ('Dove',)
+     0 send Dove
+     0 fight
+     1 block Elephant Dove
+     1 done
+     0 play Bull Calf ()
+     0 borrow Bull Calf 2
+     0 play Rocket Boots ('Stag',)
+     0 borrow Stag 3
+     0 end
+== turn 9 seat 1 rate 1 tape [1, 0, 2, 0]
+   0: cap 35 cash 4 hand ['Bailout']
+      [Stag 9/6 D5/5+Umbrella+Rocket Boots] [Unicorn 11/8 D8/8 new] [Golden Calf 2/4 D0/1 new] [Bull Calf 4/7 D2/2 new] [Too Big to Fail 0/0 new]
+   1: cap 28 cash 6 hand ['Golden Goose', 'Landlord', 'Hot Tip', 'Fat Cat', 'Monopoly', 'Forced Sale']
+      [Squirrel 6/7] [Cash Cow 2/5 D0/1]
+     1 play Forced Sale ('Golden Calf',)
+     1 play Landlord ()
+     1 end
+== turn 10 seat 0 rate 0 tape [1, 0, 2, 0]
+   0: cap 35 cash 5 hand ['Bailout', 'Golden Calf']
+      [Stag 8/4 D5/5+Umbrella+Rocket Boots] [Unicorn 10/6 D8/8] [Bull Calf 3/5 D2/2] [Too Big to Fail 0/0]
+   1: cap 28 cash 0 hand ['Golden Goose', 'Hot Tip', 'Fat Cat', 'Monopoly']
+      [Squirrel 6/7] [Cash Cow 2/5 D0/1] [Landlord 2/5 D0/1 new]
+     0 play Golden Calf ()
+     0 send Stag
+     0 send Unicorn
+     0 send Bull Calf
+     0 fight
+     1 block Squirrel Bull Calf
+     1 block Landlord Unicorn
+     1 done
+     0 borrow Golden Calf 1
+     0 repay Unicorn 3
+     0 end
+== turn 11 seat 1 rate 0 tape [0, 2, 0, 0]
+   0: cap 35 cash 0 hand ['Bailout', 'Groundhog']
+      [Stag 9/6 D5/5 z+Umbrella+Rocket Boots] [Unicorn 8/8 D5/8 z] [Bull Calf 4/7 D2/2 z] [Golden Calf 3/4 D1/1 new] [Too Big to Fail 0/0]
+   1: cap 19 cash 6 hand ['Golden Goose', 'Hot Tip', 'Fat Cat', 'Monopoly', 'Forced Sale']
+      [Squirrel 7/8] [Cash Cow 2/5 D0/1]
+     1 play Forced Sale ('Unicorn',)
+     1 play Golden Goose ()
+     1 send Squirrel
+     1 fight
+     0 done
+     1 end
+== turn 12 seat 0 rate 0 tape [0, 2, 0, 0]
+   0: cap 28 cash 5 hand ['Bailout', 'Groundhog', 'Buyout']
+      [Stag 9/6 D5/5+Umbrella+Rocket Boots] [Bull Calf 4/7 D2/2] [Golden Calf 3/4 D1/1] [Too Big to Fail 0/0]
+   1: cap 19 cash 0 hand ['Hot Tip', 'Fat Cat', 'Monopoly', 'Short Sale']
+      [Squirrel 7/8 z] [Cash Cow 2/5 D0/1] [Golden Goose 1/5 D0/1 new]
+     0 play Buyout ('Squirrel',)
+     0 send Stag
+     0 fight
+     1 block Golden Goose Stag
+     1 done
+     0 repay Golden Calf 1
+     0 end
+== turn 13 seat 1 rate 2 tape [2, 0, 0, 1]
+   0: cap 28 cash 0 hand ['Bailout', 'Groundhog']
+      [Stag 9/6 D5/5 z+Umbrella+Rocket Boots] [Bull Calf 4/7 D2/2] [Golden Calf 2/4 D0/1] [Squirrel 9/10 D1/0 new] [Too Big to Fail 0/0]
+   1: cap 19 cash 6 hand ['Hot Tip', 'Fat Cat', 'Monopoly', 'Short Sale', 'Piggy Bank']
+      [Cash Cow 2/5 D0/1]
+     1 play Fat Cat ()
+     1 play Piggy Bank ()
+     1 end
+== turn 14 seat 0 rate 0 tape [2, 0, 0, 1]
+   0: cap 28 cash 5 hand ['Bailout', 'Groundhog', 'Bull Calf']
+      [Stag 9/6 D5/5+Umbrella+Rocket Boots] [Bull Calf 4/7 D2/2] [Golden Calf 2/4 D0/1] [Squirrel 9/10 D1/0] [Too Big to Fail 0/0]
+   1: cap 22 cash 0 hand ['Hot Tip', 'Monopoly', 'Short Sale']
+      [Cash Cow 2/5 D0/1] [Fat Cat 4/5 new] [Piggy Bank 0/0 new holds1]
+     0 send Stag
+     0 send Bull Calf
+     0 send Squirrel
+     0 fight
+     1 block Cash Cow Bull Calf
+     1 block Fat Cat Squirrel
+     1 done
+     0 play Bull Calf ()
+     0 borrow Bull Calf 2
+     0 play Unicorn ()
+     0 borrow Unicorn 8
+     0 play Groundhog ()
+     0 borrow Groundhog 1
+     0 borrow Golden Calf 1
+     0 end
+== turn 15 seat 1 rate 2 tape [2, 0, 1, 0]
+   0: cap 28 cash 8 hand ['Bailout']
+      [Stag 9/6 D5/5 z+Umbrella+Rocket Boots] [Bull Calf 4/7 D2/2 z] [Golden Calf 3/4 D1/1] [Squirrel 9/10 D1/0 z] [Bull Calf 4/7 D2/2 new] [Unicorn 11/8 D8/8 new] [Groundhog 4/4 D1/1 new] [Too Big to Fail 0/0]
+   1: cap 13 cash 6 hand ['Hot Tip', 'Monopoly', 'Short Sale', 'Hawk']
+      [Cash Cow 2/5 D0/1] [Piggy Bank 0/0 holds1]
+     1 play Short Sale ('Golden Calf',)
+     1 play Hawk ()
+     1 use Piggy Bank ('Hawk',)
+     1 end
+== turn 16 seat 0 rate 0 tape [2, 0, 1, 0]
+   0: cap 28 cash 5 hand ['Bailout', 'Golden Parachute']
+      [Stag 8/4 D5/5+Umbrella+Rocket Boots] [Bull Calf 3/5 D2/2] [Squirrel 8/8 D1/0] [Bull Calf 3/5 D2/2] [Unicorn 10/6 D8/8] [Groundhog 3/2 D1/1] [Too Big to Fail 0/0]
+   1: cap 13 cash 1 hand ['Hot Tip', 'Monopoly']
+      [Cash Cow 2/5 D0/1] [Hawk 5/4 D0/1 new]
+     0 send Unicorn
+     0 send Stag
+     0 send Squirrel
+     0 send Bull Calf
+     0 fight
+     1 block Cash Cow Unicorn
+     1 block Hawk Stag
+     1 done
+     0 play Golden Parachute ('Bull Calf',)
+     0 borrow Bull Calf 1
+     0 repay Groundhog 1
+     0 end
+== turn 17 seat 1 rate 0 tape [0, 1, 0, 2]
+   0: cap 28 cash 3 hand ['Bailout', 'Buyout']
+      [Stag 3/3 D0/5 z+Rocket Boots] [Bull Calf 5/7 D3/3+Golden Parachute] [Squirrel 8/8 D1/0 z] [Bull Calf 3/5 D2/2 z] [Unicorn 10/6 D8/8 z] [Groundhog 2/2 D0/1] [Too Big to Fail 0/0]
+   1: cap 2 cash 5 hand ['Hot Tip', 'Monopoly', 'Cash Cow']
+      
+     1 play Cash Cow ()
+     1 end
+== turn 18 seat 0 rate 0 tape [0, 1, 0, 2]
+   0: cap 28 cash 5 hand ['Bailout', 'Buyout', 'Day Trader']
+      [Stag 3/3 D0/5+Rocket Boots] [Bull Calf 5/7 D3/3+Golden Parachute] [Squirrel 8/8 D1/0] [Bull Calf 3/5 D2/2] [Unicorn 10/6 D8/8] [Groundhog 2/2 D0/1] [Too Big to Fail 0/0]
+   1: cap 2 cash 2 hand ['Hot Tip', 'Monopoly']
+      [Cash Cow 2/5 D0/1 new]
+     0 send Unicorn
+     0 send Squirrel
+     0 fight
+     1 block Cash Cow Squirrel
+     1 done
+WINNER 0 18 out of Capital

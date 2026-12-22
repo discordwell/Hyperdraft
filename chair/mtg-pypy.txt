@@ -1,0 +1,20 @@
+mtg: hard against regular. 2 matches in 164 s on 3 cores; 1 not finished in time and left out
+
+  hard beats regular none  (0 deals, each played from both seats)
+
+  hard wins with
+    jeskai_control_netdeck           0 in 100, give or take 43  (1)
+    azorius_simulacrum_netdeck       0 in 100, give or take 43  (1)
+
+  who begins wins 50 in 100, give or take 40
+  turns: 26 / 29 / 29 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: life 2
+
+  cards never played
+    azorius_simulacrum_netdeck (2 matches): Day of Judgment, Get Lost, No More Lies
+    jeskai_control_netdeck (1 matches): Day of Judgment, Elegant Parlor, Jeskai Revelation, Lightning Helix, Mountain, Plains, Rest in Peace, Riverpyre Verge, Spell Snare, Sunbillow Verge, The Unagi of Kyoshi Island, Thundering Falls, Ultima
+    sc32_2026_02_03_4th_izzet_lessons_netdeck (1 matches): Firebending Lesson, Iroh's Demonstration, It'll Quench Ya!, Mountain, Multiversal Passage, Sear, Three Steps Ahead
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 10 / 845 / 3205    a whole turn 932 / 3295 / 3395
+    regular                          a move 7 / 641 / 1446    a whole turn 686 / 2194 / 4266

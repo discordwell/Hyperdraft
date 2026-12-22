@@ -1,0 +1,5 @@
+await page.goto('http://localhost:8272/draft/draft/wiki'); await wait(6000); await shot('w1-' + size)
+await page.evaluate(() => document.getElementById('manual-fight')?.scrollIntoView()); await wait(1200); await shot('w2-' + size)
+await page.evaluate(() => document.getElementById('cards-two-colours')?.scrollIntoView()); await wait(3500); await shot('w3-' + size)
+await page.evaluate(() => document.getElementById('wiki-decks')?.scrollIntoView()); await wait(3500); await shot('w4-' + size)
+return await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])

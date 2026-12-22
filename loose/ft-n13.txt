@@ -1,0 +1,12 @@
+ERROR    src.engine.faults:faults.py:92 Unholy Annex broke on turn 0 (its ability):
+ERROR    src.engine.faults:faults.py:92 Deep-Cavern Bat broke on turn 0 (its ability):
+ERROR    src.table.match:match.py:547 match 0000000000000000 (Setup(game='mtg', decks=('golgari_midrange_netdeck', 'mono_red_netdeck'), you=1, level='regular', seed=1, options={}, guest=None)) after 2 moves, at land:c000008c:
+ERROR    src.table.match:match.py:547 match 0000000000000000 (Setup(game='mtg', decks=('golgari_midrange_netdeck', 'mono_red_netdeck'), you=1, level='regular', seed=1, options={}, guest=None)) after 3 moves, at land:c0000078:
+ERROR    src.table.match:match.py:249 looking at ['land:c00000df'] broke in match 0000000000000000
+ERROR    src.table.match:match.py:547 match 0000000000000000 (Setup(game='mtg', decks=('golgari_midrange_netdeck', 'mono_red_netdeck'), you=1, level='regular', seed=1, options={}, guest=None)) after 5 moves, at land:c00000df:
+FAILED tests/table/test_match.py::test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on[mtg]
+689 tests dealt:
+173 passed in 87.51s (0:01:27)
+172 passed in 57.25s
+1 failed, 170 passed, 1 skipped in 61.19s (0:01:01)
+172 passed in 80.91s (0:01:20)

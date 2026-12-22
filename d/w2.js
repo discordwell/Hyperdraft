@@ -1,0 +1,5 @@
+await page.goto('http://localhost:8272/play/e64f92ede87c4fa5'); await page.waitForSelector('.t-play'); await wait(2000)
+await page.locator('[aria-label="Menu"]').click(); await wait(300); await page.getByText('Give up').click(); await wait(200); await page.getByText('Yes, give up').click()
+await page.waitForSelector('.t-over'); await wait(600); await shot('w-end')
+await page.getByText('Back to the table').click(); await page.waitForSelector('.dr-build'); await wait(1800); await shot('w-back')
+return page.url()

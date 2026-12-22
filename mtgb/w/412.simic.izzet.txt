@@ -1,0 +1,105 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Llanowar Elves, Forest, Gene Pollinator, Willowrush Verge, Quantum Riddler, Forest, Nature's Rhythm
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Llanowar Elves, Forest, Gene Pollinator, Willowrush Verge, Quantum Riddler, Forest, Nature's Rhythm
+   B: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Combustion Technique, Monument to Endurance, Steam Vents, Gran-Gran, Spirebluff Canal, Accumulate Wisdom
+  A MAIN      main     => Play Forest  (0.04s)
+  A MAIN      main     => Cast Gene Pollinator  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gene Pollinator 1/2] [] hand: Llanowar Elves, Willowrush Verge, Quantum Riddler, Forest, Nature's Rhythm
+   B: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Combustion Technique, Monument to Endurance, Steam Vents, Gran-Gran, Spirebluff Canal, Accumulate Wisdom, Spirebluff Canal
+  B MAIN      main     => Play Spirebluff Canal  (0.04s)
+  B MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Gene Pollinator 1/2] [] hand: Llanowar Elves, Willowrush Verge, Quantum Riddler, Forest, Nature's Rhythm, Negate
+   B: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Stormchaser's Talent, Combustion Technique, Monument to Endurance, Steam Vents, Accumulate Wisdom, Spirebluff Canal
+  A MAIN      main     => Play Willowrush Verge  (0.08s)
+  A MAIN      main     => Cast Llanowar Elves  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [Gene Pollinator 1/2; Llanowar Elves 1/1] [] hand: Quantum Riddler, Forest, Nature's Rhythm, Negate
+   B: 20 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Stormchaser's Talent, Combustion Technique, Monument to Endurance, Steam Vents, Accumulate Wisdom, Spirebluff Canal, Gran-Gran
+  B MAIN      main     => Play Spirebluff Canal  (0.08s)
+  B MAIN      main     => Cast Combustion Technique → Gene Pollinator  (0.00s)
+  B DECLARE_A attack   => Gran-Gran → P1  (0.00s)
+  B DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.03s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 5 (A)
+   A: 19 life, 2 lands (2 up), [Llanowar Elves 1/1] [] hand: Quantum Riddler, Forest, Nature's Rhythm, Negate, Multiversal Passage
+   B: 20 life, 2 lands (0 up), [Gran-Gran 1/2t] [] hand: Stormchaser's Talent, Monument to Endurance, Steam Vents, Accumulate Wisdom, Riverpyre Verge
+  A MAIN      main     => Play Forest  (0.08s)
+  A MAIN      main     => Cast Nature's Rhythm (X=2)  (0.00s)
+  A MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Badgermole Cub  (0.03s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Willowrush Verge  (0.01s)
+--- turn 6 (B)
+   A: 19 life, 2 lands (0 up), [Willowrush Verge 1/1t; Llanowar Elves 1/1t; Badgermole Cub 2/2] [] hand: Quantum Riddler, Negate, Multiversal Passage
+   B: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Stormchaser's Talent, Monument to Endurance, Steam Vents, Accumulate Wisdom, Riverpyre Verge
+  B MAIN      main     => Play Riverpyre Verge  (0.07s)
+  B MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 7 (A)
+   A: 19 life, 2 lands (2 up), [Willowrush Verge 1/1; Llanowar Elves 1/1; Badgermole Cub 2/2] [] hand: Quantum Riddler, Negate, Multiversal Passage
+   B: 20 life, 3 lands (2 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Steam Vents, Accumulate Wisdom, Stormchaser's Talent
+  A MAIN      main     => Play Multiversal Passage  (0.11s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.18s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.09s)
+  A MAIN      main     => Cast Quantum Riddler  (0.00s)
+  A MAIN      main     => Cast Badgermole Cub  (0.02s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  B END_STEP  respond  => Cast Accumulate Wisdom  (0.03s)
+  B END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Firebending Lesson  (0.01s)
+--- turn 8 (B)
+   A: 17 life, 2 lands (0 up), [Forest 1/1t; Willowrush Verge 1/1t; Llanowar Elves 1/1t; Badgermole Cub 2/2; Quantum Riddler 4/6; Badgermole Cub 2/2] [] hand: Negate, Forest
+   B: 20 life, 3 lands (3 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: Monument to Endurance, Steam Vents, Stormchaser's Talent, Firebending Lesson
+  B MAIN      main     => Play Riverpyre Verge  (0.24s)
+  B MAIN      main     => Cast Firebending Lesson → Badgermole Cub  (0.00s)
+  B MAIN      main     => Cast Monument to Endurance  (0.00s)
+  B MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 9 (A)
+   A: 17 life, 2 lands (2 up), [Forest 1/1; Willowrush Verge 1/1; Llanowar Elves 1/1; Badgermole Cub 2/2; Quantum Riddler 4/6] [] hand: Negate, Forest, Gene Pollinator
+   B: 20 life, 4 lands (0 up), [Gran-Gran 1/2; Otter 1/1; Otter 1/1] ["Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent"] hand: Steam Vents
+  A MAIN      main     => Play Forest  (0.11s)
+  A MAIN      main     => Cast Nature's Rhythm (harmonize) (X=4)  (0.08s)
+  A MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Ouroboroid  (0.17s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+  A MAIN      main     => Cast Gene Pollinator  (0.01s)
+--- turn 10 (B)
+   A: 17 life, 3 lands (0 up), [Forest 2/2t; Willowrush Verge 2/2t; Llanowar Elves 2/2t; Badgermole Cub 3/3; Quantum Riddler 5/7t; Ouroboroid 2/4; Gene Pollinator 1/2] [] hand: Negate
+   B: 15 life, 4 lands (4 up), [Gran-Gran 1/2; Otter 1/1; Otter 1/1] ["Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent"] hand: Steam Vents, Stormchaser's Talent
+  B MAIN      main     => Play Steam Vents  (0.08s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.18s)
+  B MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 11 (A)
+   A: 17 life, 3 lands (3 up), [Forest 2/2; Willowrush Verge 2/2; Llanowar Elves 2/2; Badgermole Cub 3/3; Quantum Riddler 5/7; Ouroboroid 2/4; Gene Pollinator 1/2] [] hand: Negate, Nature's Rhythm
+   B: 15 life, 5 lands (3 up), [Gran-Gran 1/2; Otter 1/1; Otter 1/1; Otter 1/1] ["Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent", "Stormchaser's Talent"] hand: 
+  A MAIN      main     => Pass  (0.07s)
+  A DECLARE_A attack   => Forest → P2, Willowrush Verge → P2, Llanowar Elves → P2, Badgermole Cub → P2, Quantum Riddler → P2, Ouroboroid → P2, Gene Pollinator → P2  (0.02s)
+  B DECLARE_B block    => Gran-Gran blocks Badgermole Cub, Otter blocks Willowrush Verge, Otter blocks Llanowar Elves, Otter blocks Ouroboroid  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 12 (B)
+   A: 17 life, 3 lands (3 up), [Forest 4/4t; Willowrush Verge 4/4t; Llanowar Elves 4/4t; Badgermole Cub 5/5t; Quantum Riddler 7/9t; Ouroboroid 4/6t; Gene Pollinator 3/4t] [] hand: Negate, Nature's Rhythm
+   B: 1 life, 5 lands (5 up), [] ["Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent", "Stormchaser's Talent"] hand: Island
+  B MAIN      main     => Play Island  (0.07s)
+  B MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  B MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Combustion Technique  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.04s)
+--- turn 13 (A)
+   A: 17 life, 3 lands (3 up), [Forest 4/4; Willowrush Verge 4/4; Llanowar Elves 4/4; Badgermole Cub 5/5; Quantum Riddler 7/9; Ouroboroid 4/6; Gene Pollinator 3/4] [] hand: Negate, Nature's Rhythm
+   B: 1 life, 6 lands (2 up), [] ["Stormchaser's Talent", 'Monument to Endurance', "Stormchaser's Talent", "Stormchaser's Talent"] hand: Combustion Technique
+  A MAIN      main     => Pass  (0.06s)
+  A DECLARE_A attack   => Forest → P2, Willowrush Verge → P2, Llanowar Elves → P2  (0.01s)
+END 412 simic_ouroboroid sc32_2026_02_03_ hard hard winner A life turn 13 decisions 90
+A turn cpu median 0.10 max 0.20; one decision median 0.016 max 0.18
+B turn cpu median 0.09 max 0.24; one decision median 0.002 max 0.24

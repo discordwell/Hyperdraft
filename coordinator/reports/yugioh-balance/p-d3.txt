@@ -1,0 +1,266 @@
+# 09:24 ~/lab/ygo/d3 w2 pairs hard:tries=60 --only dragon-warrior,dragon-goat,dragon-monarch,dragon-burn --secs 150 --procs 5 --cards
+Traceback (most recent call last):
+  File "$LEAD/reports/yugioh-balance/lab.py", line 57, in work
+    try: _work(q, jobs, end)
+         ^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 66, in _work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 53, in p
+    return B.think(d, seat, r, m)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "src/ai/yugioh/bot.py", line 39, in think
+    return weigh(d, seat, rng, mind, out_of_time)[0]
+  File "src/ai/yugioh/bot.py", line 44, in weigh
+    listed = worth_trying(d, seat, Y.moves(d))
+  File "src/ai/yugioh/bot.py", line 103, in worth_trying
+    elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])):
+  File "src/ai/yugioh/bot.py", line 139, in idle
+    if verb == "use" and picks and d.name[picks[0]] == "Sheep Token":
+KeyError: 'Aqua'
+Traceback (most recent call last):
+  File "$LEAD/reports/yugioh-balance/lab.py", line 57, in work
+    try: _work(q, jobs, end)
+         ^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 66, in _work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 53, in p
+    return B.think(d, seat, r, m)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "src/ai/yugioh/bot.py", line 39, in think
+    return weigh(d, seat, rng, mind, out_of_time)[0]
+  File "src/ai/yugioh/bot.py", line 44, in weigh
+    listed = worth_trying(d, seat, Y.moves(d))
+  File "src/ai/yugioh/bot.py", line 103, in worth_trying
+    elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])):
+  File "src/ai/yugioh/bot.py", line 139, in idle
+    if verb == "use" and picks and d.name[picks[0]] == "Sheep Token":
+KeyError: 'Aqua'
+Traceback (most recent call last):
+  File "$LEAD/reports/yugioh-balance/lab.py", line 57, in work
+    try: _work(q, jobs, end)
+         ^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 66, in _work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 53, in p
+    return B.think(d, seat, r, m)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "src/ai/yugioh/bot.py", line 39, in think
+    return weigh(d, seat, rng, mind, out_of_time)[0]
+  File "src/ai/yugioh/bot.py", line 44, in weigh
+    listed = worth_trying(d, seat, Y.moves(d))
+  File "src/ai/yugioh/bot.py", line 103, in worth_trying
+    elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])):
+  File "src/ai/yugioh/bot.py", line 139, in idle
+    if verb == "use" and picks and d.name[picks[0]] == "Sheep Token":
+KeyError: 'Aqua'
+Traceback (most recent call last):
+  File "$LEAD/reports/yugioh-balance/lab.py", line 57, in work
+    try: _work(q, jobs, end)
+         ^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 66, in _work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 53, in p
+    return B.think(d, seat, r, m)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "src/ai/yugioh/bot.py", line 39, in think
+    return weigh(d, seat, rng, mind, out_of_time)[0]
+  File "src/ai/yugioh/bot.py", line 44, in weigh
+    listed = worth_trying(d, seat, Y.moves(d))
+  File "src/ai/yugioh/bot.py", line 103, in worth_trying
+    elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])):
+  File "src/ai/yugioh/bot.py", line 139, in idle
+    if verb == "use" and picks and d.name[picks[0]] == "Sheep Token":
+KeyError: 'Aqua'
+Traceback (most recent call last):
+  File "$LEAD/reports/yugioh-balance/lab.py", line 57, in work
+    try: _work(q, jobs, end)
+         ^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 66, in _work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 53, in p
+    return B.think(d, seat, r, m)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "src/ai/yugioh/bot.py", line 39, in think
+    return weigh(d, seat, rng, mind, out_of_time)[0]
+  File "src/ai/yugioh/bot.py", line 44, in weigh
+    listed = worth_trying(d, seat, Y.moves(d))
+  File "src/ai/yugioh/bot.py", line 103, in worth_trying
+    elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])):
+  File "src/ai/yugioh/bot.py", line 139, in idle
+    if verb == "use" and picks and d.name[picks[0]] == "Sheep Token":
+KeyError: 'Aqua'
+hard:tries=60 31 matches; turns 12.9, who begins wins 32% of 31 (+-16), ends {'life': 31}
+            warrior      goat   monarch      burn    dragon      all
+  warrior         -         -         -         -   50 (12)     50% of 12 (+-28)
+     goat         -         -         -         -    40 (5)     40% of 5 (+-43)
+  monarch         -         -         -         -    50 (6)     50% of 6 (+-40)
+     burn         -         -         -         -    88 (8)     88% of 8 (+-23)
+   dragon   50 (12)    60 (5)    50 (6)    12 (8)         -     42% of 31 (+-17)
+  dragon laid 2.42 bluff 0.81 asked 1.35 answered 0.97 could_guess 1.84 guess 1.26 right 0.90 bluff_seen 0.03 attack 5.65 decisions 26.65 ms/dec 13 slowest 0.06s
+     guesses 39 right 72% believed 66% {'attack': '33 right 76% believed 67%', 'summon': '1 right 100% believed 52%', 'neither': '5 right 40% believed 60%'} in battle 8%
+  warrior laid 1.92 bluff 0.08 asked 1.33 answered 0.75 could_guess 1.50 guess 0.83 right 0.50 bluff_seen 0.25 attack 6.42 decisions 26.25 ms/dec 12 slowest 0.05s
+     guesses 10 right 60% believed 63% {'attack': '7 right 43% believed 55%', 'neither': '3 right 100% believed 82%'} in battle 0%
+  burn laid 4.00 bluff 0.00 asked 3.50 answered 2.12 could_guess 1.25 guess 0.25 right 0.25 bluff_seen 0.12 attack 1.38 decisions 21.38 ms/dec 10 slowest 0.03s
+     guesses 2 right 100% believed 60% {'attack': '1 right 100% believed 54%', 'neither': '1 right 100% believed 65%'} in battle 50%
+  monarch laid 2.67 bluff 0.17 asked 4.50 answered 1.17 could_guess 1.00 guess 0.50 right 0.33 bluff_seen 0.33 attack 6.67 decisions 35.83 ms/dec 17 slowest 0.06s
+     guesses 3 right 67% believed 63% {'attack': '1 right 0% believed 53%', 'neither': '2 right 100% believed 68%'} in battle 67%
+  goat laid 5.00 bluff 0.40 asked 3.20 answered 1.80 could_guess 1.60 guess 0.40 right 0.20 bluff_seen 0.00 attack 4.00 decisions 29.00 ms/dec 15 slowest 0.05s
+     guesses 2 right 50% believed 74% {'summon': '1 right 100% believed 83%', 'neither': '1 right 0% believed 64%'} in battle 50%
+warrior (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Breaker the Magical Warrior                       3   67%   3.5   +50  still in hand at the end  33%
+   Warrior Lady of the Wasteland                     9  100%   1.1   +17  still in hand at the end   0%
+   Call of the Haunted                               6  100%   0.7   +17  still in hand at the end   0%
+   Goblin Attack Force                              12   92%   1.7   +17  still in hand at the end   8%
+   Reinforcement of the Army                         9  100%   0.1   +17  still in hand at the end   0%
+   Premature Burial                                  3   67%   0.0   +17  still in hand at the end  33%
+   Don Zaloog                                        9   78%   0.7   +17  still in hand at the end  22%
+   The Warrior Returning Alive                       3  100%   1.3   +17  still in hand at the end   0%
+   My Body as a Shield                               3   67%   2.0   +17  still in hand at the end  33%
+   Command Knight                                   11  100%   2.5   +14  still in hand at the end   0%
+   Mataza the Zapper                                 5   80%   2.2   +10  still in hand at the end  20%
+   Ring of Destruction                               5  100%   0.2   +10  still in hand at the end   0%
+   Obnoxious Celtic Guard                            5   60%   9.0   +10  still in hand at the end  40%
+   Smashing Ground                                   4  100%   2.0    +0  still in hand at the end   0%
+   Exiled Force                                      4  100%   3.5    +0  still in hand at the end   0%
+   Elemental HERO Wildheart                          4   75%   0.0    +0  still in hand at the end  25%
+   Mystic Swordsman LV2                              4   25%   0.0    +0  still in hand at the end  75%
+   Pot of Greed                                      2  100%   0.0    +0  still in hand at the end   0%
+   Mirror Force                                      5  100%   0.6   -10  still in hand at the end   0%
+   Sakuretsu Armor                                   5  100%   0.2   -10  still in hand at the end   0%
+   Marauding Captain                                 5   80%   5.0   -10  still in hand at the end  20%
+   Snatch Steal                                      3  100%   1.7   -17  still in hand at the end   0%
+   Nobleman of Crossout                              4  100%   5.5   -25  still in hand at the end   0%
+   D.D. Warrior Lady                                 9  100%   0.4   -28  still in hand at the end   0%
+   The A. Forces                                     7   86%   0.5   -36  still in hand at the end  14%
+   Heavy Storm                                       2  100%   0.5   -50  still in hand at the end   0%
+   Mystical Space Typhoon                            2  100%   0.0   -50  still in hand at the end   0%
+   Amazoness Swords Woman                            4  100%   0.2   -50  still in hand at the end   0%
+goat (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Breaker the Magical Warrior                       2  100%   1.5   +60  still in hand at the end   0%
+   Sinister Serpent                                  2    0%   0.0   +60  still in hand at the end 100%
+   Ring of Destruction                               1  100%   0.0   +60  still in hand at the end   0%
+   Airknight Parshath                                2  100%   2.0   +60  still in hand at the end   0%
+   Dust Tornado                                      1  100%   1.0   +60  still in hand at the end   0%
+   Sangan                                            1  100%   0.0   +60  still in hand at the end   0%
+   Call of the Haunted                               3  100%   0.7   +27  still in hand at the end   0%
+   Magician of Faith                                 3  100%   0.3   +27  still in hand at the end   0%
+   D.D. Warrior Lady                                 2  100%   1.5   +10  still in hand at the end   0%
+   Heavy Storm                                       2  100%   0.5   +10  still in hand at the end  50%
+   Graceful Charity                                  2  100%   0.0   +10  still in hand at the end   0%
+   Man-Eater Bug                                     2   50%   0.0   +10  still in hand at the end   0%
+   Nobleman of Crossout                              4   50%   2.0   +10  still in hand at the end  25%
+   Bottomless Trap Hole                              2  100%   0.5   +10  still in hand at the end   0%
+   Scapegoat                                         5   80%   1.5    +0  still in hand at the end  20%
+   Sakuretsu Armor                                   6  100%   0.5    -7  still in hand at the end   0%
+   Premature Burial                                  3  100%   3.7    -7  still in hand at the end   0%
+   Book of Moon                                      3   33%   0.0    -7  still in hand at the end  33%
+   Mystical Space Typhoon                            3   67%   1.0    -7  still in hand at the end   0%
+   Metamorphosis                                     3   67%   4.0    -7  still in hand at the end  33%
+   Dekoichi the Battlechanted Locomotive             4  100%   1.2   -15  still in hand at the end   0%
+   Spirit Reaper                                     4   75%   1.7   -15  still in hand at the end  25%
+   Black Luster Soldier - Envoy of the Beginning     3   33%   6.0   -40  still in hand at the end  67%
+   Torrential Tribute                                1  100%   1.0   -40  still in hand at the end   0%
+   Solemn Judgment                                   3  100%   0.7   -40  still in hand at the end   0%
+   Pot of Greed                                      1  100%   0.0   -40  still in hand at the end   0%
+   Chaos Sorcerer                                    1    0%   0.0   -40  still in hand at the end 100%
+   Snatch Steal                                      2  100%   4.0   -40  still in hand at the end   0%
+   Tribe-Infecting Virus                             1  100%   2.0   -40  still in hand at the end   0%
+monarch (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Ring of Destruction                               1  100%   1.0   +50  still in hand at the end   0%
+   Torrential Tribute                                2  100%   0.0   +50  still in hand at the end   0%
+   Call of the Haunted                               1  100%   0.0   +50  still in hand at the end   0%
+   Book of Moon                                      2  100%   2.5   +50  still in hand at the end   0%
+   Heavy Storm                                       1  100%   2.0   +50  still in hand at the end   0%
+   Gravekeeper's Spy                                 6   83%   0.4   +33  still in hand at the end  17%
+   Thestalos the Firestorm Monarch                   4   50%   1.5   +25  still in hand at the end  25%
+   Raiza the Storm Monarch                           4  100%   1.8   +25  still in hand at the end   0%
+   Cyber Dragon                                      3  100%   3.0   +17  still in hand at the end   0%
+   Spirit Reaper                                     5   60%   2.0   +10  still in hand at the end  20%
+   Sangan                                            2   50%   5.0    +0  still in hand at the end  50%
+   Treeborn Frog                                     2  100%   3.0    +0  still in hand at the end   0%
+   Kuriboh                                           2  100%   6.0    +0  still in hand at the end   0%
+   Mystical Space Typhoon                            2  100%   0.5    +0  still in hand at the end   0%
+   Gravekeeper's Guard                               7   71%   3.4    -7  still in hand at the end  29%
+   Soul Exchange                                     5   60%   4.3   -10  still in hand at the end  20%
+   Enemy Controller                                  5   80%   0.8   -10  still in hand at the end   0%
+   Graceful Charity                                  3  100%   0.0   -17  still in hand at the end   0%
+   Mobius the Frost Monarch                          3  100%   2.3   -17  still in hand at the end   0%
+   Mystic Tomato                                    13   85%   1.5   -19  still in hand at the end  15%
+   Monster Reborn                                    4   75%   2.3   -25  still in hand at the end   0%
+   Compulsory Evacuation Device                      3  100%   2.0   -50  still in hand at the end   0%
+   Mirror Force                                      2  100%   0.0   -50  still in hand at the end   0%
+   Pot of Greed                                      1  100%   0.0   -50  still in hand at the end   0%
+   Caius the Shadow Monarch                          1  100%   0.0   -50  still in hand at the end   0%
+burn (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Dimension Wall                                    2  100%   0.5   +12  still in hand at the end   0%
+   Stealth Bird                                      8   88%   3.7   +12  still in hand at the end  12%
+   Solar Flare Dragon                                4  100%   1.5   +12  still in hand at the end   0%
+   Marshmallon                                       3  100%   1.0   +12  still in hand at the end   0%
+   Des Koala                                         8   88%   1.0   +12  still in hand at the end  12%
+   Compulsory Evacuation Device                      1  100%   2.0   +12  still in hand at the end   0%
+   Ceasefire                                         1  100%   0.0   +12  still in hand at the end   0%
+   Nightmare Wheel                                   3  100%   0.7   +12  still in hand at the end   0%
+   Spirit Reaper                                     2  100%   4.5   +12  still in hand at the end   0%
+   Just Desserts                                     3  100%   0.0   +12  still in hand at the end   0%
+   Secret Barrel                                     2  100%   0.5   +12  still in hand at the end   0%
+   Gravity Bind                                      1  100%   0.0   +12  still in hand at the end   0%
+   Giant Germ                                        7   86%   1.0    -2  still in hand at the end  14%
+   Lava Golem                                        5  100%   4.0    -7  still in hand at the end   0%
+   Swords of Revealing Light                         4   75%   0.7   -12  still in hand at the end  25%
+   Chain Strike                                      4  100%   0.5   -12  still in hand at the end   0%
+   Ojama Trio                                        4  100%   0.8   -12  still in hand at the end   0%
+   Torrential Tribute                                3  100%   2.0   -21  still in hand at the end   0%
+   Ring of Destruction                               3  100%   0.0   -21  still in hand at the end   0%
+   Poison of the Old Man                             6  100%   0.2   -21  still in hand at the end   0%
+   Level Limit - Area B                              2  100%   1.0   -38  still in hand at the end   0%
+   Mystical Space Typhoon                            2  100%   0.0   -38  still in hand at the end   0%
+   Wave-Motion Cannon                                2  100%   0.0   -38  still in hand at the end   0%
+   Magic Cylinder                                    1  100%   2.0   -88  still in hand at the end   0%
+   Cannon Soldier                                    1  100%   2.0   -88  still in hand at the end   0%
+dragon (card: drawn, used %, turns waited before use, wins when drawn less the deck's share)
+   Lightning Vortex                                  7   86%   5.5   +44  still in hand at the end  14%
+   Luster Dragon                                     9   78%   0.3   +25  still in hand at the end  22%
+   The White Stone of Legend                        23   87%   2.8   +19  still in hand at the end   0%
+   Mirror Force                                     12   92%   0.5   +16  still in hand at the end   8%
+   Ring of Destruction                               9  100%   0.2   +14  still in hand at the end   0%
+   Graceful Charity                                 11  100%   0.2   +13  still in hand at the end   0%
+   Masked Dragon                                    32   91%   0.9   +11  still in hand at the end   6%
+   Ancient Rules                                    19   74%   1.5   +11  still in hand at the end  16%
+   Trade-In                                         22   82%   1.2    +8  still in hand at the end   9%
+   Torrential Tribute                                8  100%   0.4    +8  still in hand at the end   0%
+   Spear Dragon                                     25   92%   2.0    +6  still in hand at the end   4%
+   Blue-Eyes White Dragon                           40   52%   2.7    +6  still in hand at the end  30%
+   Blizzard Dragon                                  17   94%   0.2    +5  still in hand at the end  12%
+   Monster Reborn                                   13  100%   0.5    +4  still in hand at the end   0%
+   Kaibaman                                         24   50%   4.7    +4  still in hand at the end  38%
+   Call of the Haunted                              24   92%   0.3    +4  still in hand at the end   0%
+   Stamping Destruction                             20   75%   2.5    +3  still in hand at the end  15%
+   Premature Burial                                  9   78%   2.6    +3  still in hand at the end  22%
+   Snatch Steal                                      9   89%   1.2    +3  still in hand at the end  11%
+   Pot of Greed                                      9  100%   0.2    +3  still in hand at the end   0%
+   Heavy Storm                                       7  100%   1.3    +1  still in hand at the end   0%
+   Red-Eyes Black Dragon                            15   53%   3.4    -2  still in hand at the end  20%
+   Dragon's Mirror                                   8   75%   0.0    -4  still in hand at the end  12%
+   Exploder Dragon                                  23   83%   1.3   -12  still in hand at the end  17%
+   Black Dragon's Chick                              8   62%   2.6   -17  still in hand at the end  38%
+   Twin-Headed Behemoth                             20   90%   1.8   -17  still in hand at the end  10%

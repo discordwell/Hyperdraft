@@ -1,0 +1,35 @@
+{
+ "game": "hearthstone",
+ "size": "desk",
+ "moves": 19,
+ "over": {
+  "won": false,
+  "cause": "the hero fell",
+  "turns": 11
+ },
+ "previews": 15,
+ "preview_ms": {
+  "median": 93,
+  "worst": 118
+ },
+ "wrong": {}
+}
+{
+ "game": "hearthstone",
+ "size": "phone",
+ "moves": 25,
+ "over": {
+  "won": false,
+  "cause": "the hero fell",
+  "turns": 13
+ },
+ "previews": 29,
+ "preview_ms": {
+  "median": 103,
+  "worst": 201
+ },
+ "wrong": {
+  "could not be made on the board: play (Play Clear Sky)": 1,
+  "could not be made on the board: play (Play Coal Thrower)": 1
+ }
+}

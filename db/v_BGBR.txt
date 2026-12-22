@@ -1,0 +1,117 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Sakura-Tribe Elder, Splinterfright, Forest, Vicious Offering, Swamp, Cemetery Reaper, Lotleth Troll
+   B 20 lands 0 |  | hand Goblin Bombardment, Swamp, Zealous Conscripts, Shambling Ghast, Mountain, Terminate, Swamp
+      A Play Swamp
+--- 2 B
+   A 20 lands 1 |  | hand Sakura-Tribe Elder, Splinterfright, Forest, Vicious Offering, Cemetery Reaper, Lotleth Troll
+   B 20 lands 0 |  | hand Goblin Bombardment, Swamp, Zealous Conscripts, Shambling Ghast, Mountain, Terminate, Swamp, Swamp
+      B Play Swamp
+      B Cast Shambling Ghast
+--- 3 A
+   A 20 lands 1 |  | hand Sakura-Tribe Elder, Splinterfright, Forest, Vicious Offering, Cemetery Reaper, Lotleth Troll, Forest
+   B 20 lands 1 | Shambling Ghast 1/1 | hand Goblin Bombardment, Zealous Conscripts, Mountain, Terminate, Swamp, Swamp
+      A Play Forest
+      A Cast Sakura-Tribe Elder
+      A Sakura-Tribe Elder: Sacrifice: find a basic land
+      A Find a basic land: Forest
+--- 4 B
+   A 20 lands 3 |  | hand Splinterfright, Vicious Offering, Cemetery Reaper, Lotleth Troll, Forest
+   B 20 lands 1 | Shambling Ghast 1/1 | hand Goblin Bombardment, Zealous Conscripts, Mountain, Terminate, Swamp, Swamp, Mountain
+      B Play Mountain
+      B Cast Goblin Bombardment
+      B Attack with Shambling Ghast
+      B On to the damage
+--- 5 A
+   A 19 lands 3 |  | hand Splinterfright, Vicious Offering, Cemetery Reaper, Lotleth Troll, Forest, Ravenous Chupacabra
+   B 20 lands 2 | Shambling Ghast 1/1*, Goblin Bombardment | hand Zealous Conscripts, Terminate, Swamp, Swamp, Mountain
+      A Play Forest
+      A Cast Splinterfright
+      B Let Splinterfright happen
+--- 6 B
+   A 19 lands 4 | Splinterfright 1/1 | hand Vicious Offering, Cemetery Reaper, Lotleth Troll, Ravenous Chupacabra
+   B 20 lands 2 | Shambling Ghast 1/1, Goblin Bombardment | hand Zealous Conscripts, Terminate, Swamp, Swamp, Mountain, Young Pyromancer
+      B Play Swamp
+      B Goblin Bombardment: Sacrifice a creature: 1 damage → them
+      B Shambling Ghast → their Splinterfright
+      B Cast Young Pyromancer
+--- 7 A
+   A 18 lands 4 |  | hand Vicious Offering, Cemetery Reaper, Lotleth Troll, Ravenous Chupacabra, Swamp
+   B 20 lands 3 | Goblin Bombardment, Young Pyromancer 2/1 | hand Zealous Conscripts, Terminate, Swamp, Mountain
+      A Play Swamp
+      A Cast Ravenous Chupacabra
+      B Goblin Bombardment: Sacrifice a creature: 1 damage → them
+--- 8 B
+   A 17 lands 5 | Ravenous Chupacabra 2/2 | hand Vicious Offering, Cemetery Reaper, Lotleth Troll
+   B 20 lands 3 | Goblin Bombardment | hand Zealous Conscripts, Terminate, Swamp, Mountain, Swamp
+      B Play Mountain
+      B Cast Terminate → their Ravenous Chupacabra
+--- 9 A
+   A 17 lands 5 |  | hand Vicious Offering, Cemetery Reaper, Lotleth Troll, Forest
+   B 20 lands 4 | Goblin Bombardment | hand Zealous Conscripts, Swamp, Swamp
+      A Play Forest
+      A Cast Lotleth Troll
+--- 10 B
+   A 17 lands 6 | Lotleth Troll 2/1 | hand Vicious Offering, Cemetery Reaper
+   B 20 lands 4 | Goblin Bombardment | hand Zealous Conscripts, Swamp, Swamp, Swamp
+      B Play Swamp
+      B Cast Zealous Conscripts
+      A Let Zealous Conscripts happen
+      B Zealous Conscripts → their Lotleth Troll
+      A Cast Vicious Offering, sacrificing a creature → their Zealous Conscripts
+      B Goblin Bombardment: Sacrifice a creature: 1 damage → them
+--- 11 A
+   A 16 lands 6 |  | hand Cemetery Reaper, Reassembling Skeleton
+   B 20 lands 5 | Goblin Bombardment | hand Swamp, Swamp
+      A Cast Cemetery Reaper
+--- 12 B
+   A 16 lands 6 | Cemetery Reaper 2/2 | hand Reassembling Skeleton
+   B 20 lands 5 | Goblin Bombardment | hand Swamp, Swamp, Mountain
+      B Play Mountain
+--- 13 A
+   A 16 lands 6 | Cemetery Reaper 2/2 | hand Reassembling Skeleton, Forest
+   B 20 lands 6 | Goblin Bombardment | hand Swamp, Swamp
+      A Play Forest
+      A Cemetery Reaper: Exile a creature card: a Zombie → Sakura-Tribe Elder in your graveyard
+      A Cast Reassembling Skeleton
+--- 14 B
+   A 16 lands 7 | Cemetery Reaper 2/2*, Zombie 3/3, Reassembling Skeleton 1/1 | hand 
+   B 20 lands 6 | Goblin Bombardment | hand Swamp, Swamp, Mountain
+      B Play Swamp
+--- 15 A
+   A 16 lands 7 | Cemetery Reaper 2/2, Zombie 3/3, Reassembling Skeleton 1/1 | hand Scavenging Ooze
+   B 20 lands 7 | Goblin Bombardment | hand Swamp, Mountain
+      A Cemetery Reaper: Exile a creature card: a Zombie → Splinterfright in your graveyard
+      A Cast Scavenging Ooze
+      A Scavenging Ooze: Exile a card → Ravenous Chupacabra in your graveyard
+      A Scavenging Ooze: Exile a card → Lotleth Troll in your graveyard
+      A Attack with Zombie and Reassembling Skeleton
+--- 16 B
+   A 18 lands 7 | Cemetery Reaper 2/2*, Zombie 3/3*, Reassembling Skeleton 1/1*, Zombie 3/3, Scavenging Ooze 4/4 | hand 
+   B 16 lands 7 | Goblin Bombardment | hand Swamp, Mountain, Claim the Firstborn
+      B Play Mountain
+      B Cast Claim the Firstborn → their Scavenging Ooze
+      B Goblin Bombardment: Sacrifice a creature: 1 damage → their Reassembling Skeleton
+--- 17 A
+   A 18 lands 7 | Cemetery Reaper 2/2, Zombie 3/3, Zombie 3/3 | hand Forest
+   B 16 lands 8 | Goblin Bombardment | hand Swamp
+      A Play Forest
+      A Cemetery Reaper: Exile a creature card: a Zombie → Scavenging Ooze in your graveyard
+      A Reassembling Skeleton in your graveyard: Return it to the battlefield tapped
+      A Attack with Zombie and 2nd Zombie
+--- 18 B
+   A 18 lands 8 | Cemetery Reaper 2/2*, Zombie 3/3*, Zombie 3/3*, Zombie 3/3, Reassembling Skeleton 1/1* | hand 
+   B 10 lands 8 | Goblin Bombardment | hand Swamp, Beetleback Chief
+      B Play Swamp
+      B Cast Beetleback Chief
+      B Goblin Bombardment: Sacrifice a creature: 1 damage → them
+      B Sacrifice: your Beetleback Chief
+      B Goblin Bombardment: Sacrifice a creature: 1 damage → their Cemetery Reaper
+      B Goblin Bombardment: Sacrifice a creature: 1 damage → their Cemetery Reaper
+--- 19 A
+   A 17 lands 8 | Zombie 2/2, Zombie 2/2, Zombie 2/2, Reassembling Skeleton 1/1 | hand Unearth
+   B 10 lands 9 | Goblin Bombardment | hand 
+      A Cast Unearth → Cemetery Reaper in your graveyard
+      A Attack with Zombie, 2nd Zombie, 3rd Zombie and Reassembling Skeleton
+won A life [17, 0]

@@ -1,0 +1,40 @@
+{
+ "game": "draft",
+ "size": "desk",
+ "moves": 31,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 12,
+  "broke": false
+ },
+ "previews": 17,
+ "preview_ms": {
+  "median": 94,
+  "worst": 135
+ },
+ "wrong": {}
+}
+{
+ "game": "draft",
+ "size": "phone",
+ "moves": 26,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 16,
+  "broke": false
+ },
+ "previews": 15,
+ "preview_ms": {
+  "median": 94,
+  "worst": 129
+ },
+ "wrong": {
+  "could not be made on the board: cast (Cast Scavenging Ooze)": 1,
+  "could not be made on the board: cast (Cast Gorging Vulture)": 1,
+  "could not be made on the board: cast (Cast Walking Ballista with X = 1)": 1,
+  "could not be made on the board: cast (Cast Experiment One)": 1
+ }
+}
+done

@@ -1,0 +1,20 @@
+{
+ "game": "clankers",
+ "size": "phone",
+ "moves": 24,
+ "over": {
+  "won": false,
+  "cause": "Heuristic Sentry",
+  "turns": 10,
+  "broke": false
+ },
+ "pressed": 52,
+ "previews": 32,
+ "preview_ms": {
+  "median": 142,
+  "worst": 264
+ },
+ "wrong": {
+  "off the side: ": 2
+ }
+}

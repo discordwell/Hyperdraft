@@ -1,0 +1,36 @@
+round 0
+                   graves    redrite   wreckers    serpent
+corridor              53%        20%        63%        37%       43%
+blackfiles            93%        23%        97%        45%       65%
+nightshift            73%        32%        87%        55%       62%
+secondchance          43%        37%        58%        68%       52%
+                      66%        28%        76%        51%       55%  of 960
+G burned out 21%  G locked up 35%  T stolen 44%  T time 1%  
+
+w0 one 0.73, g_score 2.30, t_score -2.38, g_near 0.97, t_near -1.32, g_money -0.20, t_money -0.48, g_hand 1.49, g_monsters -1.13, t_hand -1.45, t_thin 0.09, t_bare 0.09, laid 1.12, ready 1.72, lies 1.42, hot_lies -0.11, doors 0.75, shut 0.56, office 0.03, wall -0.44, shot 0.33, alarm 0.01, crew -1.14, gear -0.91, posts 1.09, watched 0.00, 
+w1 one 0.93, g_score 2.05, t_score -2.51, g_near 0.86, t_near -1.12, g_money -0.14, t_money -0.42, g_hand 1.65, g_monsters -1.54, t_hand -1.60, t_thin -0.07, t_bare 0.00, laid -0.30, ready 1.84, lies 1.11, hot_lies 0.21, doors 1.70, shut -0.12, office 0.09, wall -0.43, shot 0.34, alarm 0.04, crew -1.21, gear -0.91, posts 1.17, watched 0.00, 
+guess b0 -0.21 heat -0.16 night -0.13 door 0.32 moved -0.24 pool 0.30; monsters 0.45 of 15189; by heat 0.54(7989) 0.35(4825) 0.26(1448) 0.47(603) 0.55(262) 0.40(30) 0.33(15) 0.29(17)
+round 1
+                   graves    redrite   wreckers    serpent
+corridor              52%        20%        58%        40%       42%
+blackfiles           100%        53%       100%        50%       76%
+nightshift            63%        32%        73%        40%       52%
+secondchance          53%        42%        57%        67%       55%
+                      67%        37%        72%        49%       56%  of 960
+G burned out 25%  G locked up 31%  T stolen 43%  T time 1%  
+
+w0 one 0.41, g_score 2.50, t_score -2.18, g_near 0.34, t_near -0.98, g_money -0.03, t_money -0.56, g_hand 1.94, g_monsters -1.16, t_hand -1.27, t_thin 0.28, t_bare -0.03, laid 1.30, ready 1.68, lies 1.61, hot_lies -0.08, doors 0.65, shut 0.27, office 0.76, wall -0.20, shot -0.08, alarm 0.15, crew -1.22, gear -1.12, posts 0.80, watched 0.00, 
+w1 one 0.52, g_score 2.25, t_score -2.27, g_near 0.37, t_near -0.86, g_money -0.06, t_money -0.51, g_hand 2.14, g_monsters -1.50, t_hand -1.49, t_thin -0.03, t_bare 0.00, laid -0.10, ready 1.84, lies 1.29, hot_lies 0.09, doors 1.54, shut -0.50, office 0.82, wall -0.17, shot -0.03, alarm 0.19, crew -1.26, gear -1.10, posts 0.90, watched 0.00, 
+guess b0 -0.19 heat -0.11 night -0.06 door 0.34 moved -0.35 pool 0.51; monsters 0.43 of 30429; by heat 0.50(16435) 0.34(9446) 0.30(2743) 0.52(1180) 0.53(506) 0.46(59) 0.38(24) 0.31(36)
+round 2
+                   graves    redrite   wreckers    serpent
+corridor              45%        20%        58%        30%       38%
+blackfiles           100%        42%        97%        48%       72%
+nightshift            68%        38%        72%        25%       51%
+secondchance          33%        28%        50%        68%       45%
+                      62%        32%        69%        43%       51%  of 960
+G burned out 23%  G locked up 28%  T stolen 47%  T time 1%  
+
+w0 one -0.02, g_score 2.59, t_score -2.16, g_near -0.17, t_near -0.53, g_money 0.02, t_money -0.35, g_hand 2.27, g_monsters -1.32, t_hand -0.79, t_thin 0.36, t_bare 0.03, laid 1.35, ready 1.49, lies 1.61, hot_lies -0.56, doors 0.31, shut 0.61, office 0.89, wall -0.13, shot -0.05, alarm 0.01, crew -1.20, gear -1.01, posts 0.60, watched 0.00, 
+w1 one 0.14, g_score 2.38, t_score -2.20, g_near -0.31, t_near -0.36, g_money -0.01, t_money -0.37, g_hand 2.58, g_monsters -1.56, t_hand -1.07, t_thin 0.09, t_bare 0.00, laid -0.21, ready 1.94, lies 1.33, hot_lies -0.29, doors 1.24, shut -0.30, office 0.78, wall -0.13, shot -0.03, alarm -0.00, crew -1.26, gear -1.08, posts 0.66, watched 0.00, 
+guess b0 -0.05 heat 0.01 night -0.22 door 0.41 moved -0.32 pool 0.33; monsters 0.41 of 31295; by heat 0.44(18221) 0.34(9098) 0.36(2388) 0.59(1054) 0.49(456) 0.55(40) 0.46(13) 0.36(25)

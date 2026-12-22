@@ -1,0 +1,7 @@
+D1                           41.3   burn 22 (912) goat 46 (914) monarch 31 (914) warrior 65 (912)
+D2                           41.4   burn 22 (996) goat 45 (996) monarch 31 (996) warrior 68 (996)
+D3                           40.0   burn 21 (1178) goat 45 (1180) monarch 29 (1180) warrior 65 (1178)
+D4                           39.7   burn 27 (1506) goat 41 (1510) monarch 28 (1506) warrior 64 (1506)
+D5                           38.8   burn 23 (1388) goat 43 (1386) monarch 24 (1388) warrior 66 (1384)
+D6                           41.5   burn 23 (1232) goat 45 (1238) monarch 30 (1232) warrior 69 (1234)
+D7                           39.8   burn 24 (1306) goat 39 (1304) monarch 28 (1304) warrior 68 (1306)

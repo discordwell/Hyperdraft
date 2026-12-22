@@ -1,0 +1,240 @@
+== turn 0 seat 1 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 0 hand ['Lone Wolf', 'Overdraft', 'Hummingbird', 'Grasshopper', 'Stock Split', 'Grasshopper', 'Overdraft']
+      
+   1: cap 40 cash 0 hand ['Foreclose', 'Weasel', 'Bear Market', 'Bear Cub', 'Bear Market']
+      
+     1 keep
+     0 keep
+== turn 1 seat 1 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 0 hand ['Lone Wolf', 'Hummingbird', 'Grasshopper', 'Grasshopper', 'Overdraft', 'Hare', 'Short Sale']
+      
+   1: cap 40 cash 1 hand ['Foreclose', 'Weasel', 'Bear Market', 'Bear Cub', 'Bear Market', 'Compound Interest']
+      
+     1 play Bear Cub ()
+     1 end
+== turn 2 seat 0 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 1 hand ['Lone Wolf', 'Hummingbird', 'Grasshopper', 'Grasshopper', 'Overdraft', 'Hare', 'Short Sale', 'After Hours']
+      
+   1: cap 40 cash 0 hand ['Foreclose', 'Weasel', 'Bear Market', 'Bear Market', 'Compound Interest']
+      [Bear Cub 1/3 new]
+     0 play Hare ()
+     0 play Overdraft ('Hare',)
+     0 send Hare
+     0 fight
+     1 done
+     0 play Lone Wolf ()
+     0 borrow Lone Wolf 1
+     0 play Grasshopper ()
+     0 borrow Lone Wolf 1
+     0 play Grasshopper ()
+     0 end
+== turn 3 seat 1 rate 1 tape [1, 2, 3, 0]
+   0: cap 35 cash 0 hand ['Hummingbird', 'Short Sale', 'After Hours']
+      [Hare 5/2 D3/0 z new] [Lone Wolf 6/4 D2/2 new] [Grasshopper 2/2 new] [Grasshopper 2/2 new]
+   1: cap 35 cash 2 hand ['Foreclose', 'Weasel', 'Bear Market', 'Bear Market', 'Compound Interest', 'Weasel']
+      [Bear Cub 3/3]
+     1 play Weasel ('Hare',)
+     1 end
+== turn 4 seat 0 rate 1 tape [1, 2, 3, 0]
+   0: cap 35 cash 2 hand ['Hummingbird', 'Short Sale', 'After Hours', 'Rocket Boots']
+      [Hare 5/2 D3/0] [Lone Wolf 6/4 D2/2] [Grasshopper 2/2] [Grasshopper 2/2]
+   1: cap 35 cash 0 hand ['Foreclose', 'Bear Market', 'Bear Market', 'Compound Interest', 'Weasel']
+      [Bear Cub 3/3] [Weasel 2/3 D0/1 new]
+     0 send Lone Wolf
+     0 fight
+     1 block Weasel Lone Wolf
+     1 done
+     0 play Hummingbird ()
+     0 borrow Hummingbird 1
+     0 play After Hours ('Lone Wolf',)
+     0 send Hare
+     0 send Grasshopper
+     0 send Grasshopper
+     0 fight
+     1 block Bear Cub Hare
+     1 done
+     0 end
+== turn 5 seat 1 rate 2 tape [2, 3, 0, 0]
+   0: cap 29 cash 0 hand ['Short Sale', 'Rocket Boots']
+      [Lone Wolf 6/4 D2/2] [Grasshopper 2/2 z] [Grasshopper 2/2 z] [Hummingbird 3/1 D1/1 new]
+   1: cap 31 cash 3 hand ['Foreclose', 'Bear Market', 'Bear Market', 'Compound Interest', 'Weasel', 'Foreclose']
+      
+     1 play Bear Market ()
+     1 end
+== turn 6 seat 0 rate 2 tape [2, 3, 0, 0]
+   0: cap 29 cash 3 hand ['Short Sale', 'Rocket Boots', 'Fox']
+      [Lone Wolf 5/4 D2/2] [Grasshopper 1/2] [Grasshopper 1/2] [Hummingbird 2/1 D1/1]
+   1: cap 31 cash 1 hand ['Foreclose', 'Bear Market', 'Compound Interest', 'Weasel', 'Foreclose']
+      [Bear Market 0/0 new]
+     0 send Lone Wolf
+     0 send Grasshopper
+     0 send Grasshopper
+     0 send Hummingbird
+     0 fight
+     0 repay Lone Wolf 2
+     0 repay Hummingbird 1
+     0 end
+== turn 7 seat 1 rate 3 tape [3, 0, 0, 1]
+   0: cap 29 cash 0 hand ['Short Sale', 'Rocket Boots', 'Fox']
+      [Lone Wolf 3/4 D0/2 z] [Grasshopper 1/2 z] [Grasshopper 1/2 z] [Hummingbird 1/1 D0/1 z]
+   1: cap 22 cash 4 hand ['Foreclose', 'Bear Market', 'Compound Interest', 'Weasel', 'Foreclose', 'Hedgehog']
+      [Bear Market 0/0]
+     1 play Bear Market ()
+     1 play Weasel ('Hummingbird',)
+     1 end
+== turn 8 seat 0 rate 3 tape [3, 0, 0, 1]
+   0: cap 29 cash 4 hand ['Short Sale', 'Rocket Boots', 'Fox', 'Ticker']
+      [Lone Wolf 2/4 D0/2] [Grasshopper 0/2] [Grasshopper 0/2] [Hummingbird 0/1 D0/1]
+   1: cap 22 cash 0 hand ['Foreclose', 'Compound Interest', 'Foreclose', 'Hedgehog']
+      [Weasel 2/3 D0/1 new] [Bear Market 0/0] [Bear Market 0/0 new]
+     0 send Lone Wolf
+     0 fight
+     1 block Weasel Lone Wolf
+     1 done
+     0 play Ticker ()
+     0 play Rocket Boots ('Hummingbird',)
+     0 end
+== turn 9 seat 1 rate 0 tape [0, 0, 1, 1]
+   0: cap 29 cash 1 hand ['Short Sale', 'Fox']
+      [Lone Wolf 2/4 D0/2 z] [Grasshopper 0/2] [Grasshopper 0/2] [Hummingbird 0/1 D0/4+Rocket Boots] [Ticker 0/0 new]
+   1: cap 22 cash 5 hand ['Foreclose', 'Compound Interest', 'Foreclose', 'Hedgehog', 'Toxic Loan']
+      [Bear Market 0/0] [Bear Market 0/0]
+     1 play Toxic Loan ('Lone Wolf',)
+     1 play Foreclose ('Lone Wolf',)
+     1 play Hedgehog ()
+     1 borrow Hedgehog 1
+     1 play Compound Interest ()
+     1 end
+== turn 10 seat 0 rate 0 tape [0, 0, 1, 1]
+   0: cap 26 cash 5 hand ['Short Sale', 'Fox', 'Short Sale']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Hummingbird 0/1 D0/4+Rocket Boots] [Ticker 0/0]
+   1: cap 22 cash 0 hand ['Foreclose', 'Forced Sale']
+      [Hedgehog 2/4 D1/1 new] [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0 new]
+     0 borrow Hummingbird 4
+     0 send Hummingbird
+     0 fight
+     0 play Short Sale ('Hedgehog',)
+     0 end
+== turn 11 seat 1 rate 0 tape [0, 1, 1, 1]
+   0: cap 26 cash 8 hand ['Fox', 'Short Sale']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Hummingbird 5/1 D5/4 z+Rocket Boots] [Ticker 0/0]
+   1: cap 17 cash 5 hand ['Foreclose', 'Forced Sale', 'Downgrade']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0]
+     1 play Foreclose ('Hummingbird',)
+     1 end
+== turn 12 seat 0 rate 0 tape [0, 1, 1, 1]
+   0: cap 21 cash 5 hand ['Fox', 'Short Sale', 'Pump and Dump']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Ticker 0/0]
+   1: cap 17 cash 4 hand ['Forced Sale', 'Downgrade']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0]
+     0 play Fox ()
+     0 borrow Fox 1
+     0 play Pump and Dump ('Fox',)
+     0 end
+== turn 13 seat 1 rate 1 tape [1, 1, 1, 0]
+   0: cap 20 cash 2 hand ['Short Sale']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Ticker 0/0]
+   1: cap 16 cash 5 hand ['Forced Sale', 'Downgrade', 'Compound Interest']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0]
+     1 play Compound Interest ()
+     1 end
+== turn 14 seat 0 rate 1 tape [1, 1, 1, 0]
+   0: cap 20 cash 5 hand ['Short Sale', 'Hare']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Ticker 0/0]
+   1: cap 16 cash 3 hand ['Forced Sale', 'Downgrade']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0 new]
+     0 end
+== turn 15 seat 1 rate 1 tape [1, 1, 0, 0]
+   0: cap 20 cash 5 hand ['Short Sale', 'Hare']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Ticker 0/0]
+   1: cap 16 cash 5 hand ['Forced Sale', 'Downgrade', 'Forced Sale']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     1 end
+== turn 16 seat 0 rate 1 tape [1, 1, 0, 0]
+   0: cap 20 cash 5 hand ['Short Sale', 'Hare', 'Hot Tip']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Ticker 0/0]
+   1: cap 16 cash 5 hand ['Forced Sale', 'Downgrade', 'Forced Sale']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     0 play Hot Tip ()
+     0 pick 2
+     0 play Hot Tip ()
+     0 pick 0
+     0 play Lone Wolf ()
+     0 borrow Lone Wolf 1
+     0 end
+== turn 17 seat 1 rate 1 tape [1, 0, 0, 3]
+   0: cap 19 cash 1 hand ['Short Sale', 'Hare', 'Ticker']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Lone Wolf 3/4 D1/2 new] [Ticker 0/0]
+   1: cap 16 cash 5 hand ['Forced Sale', 'Downgrade', 'Forced Sale', 'Bloodhound']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     1 play Bloodhound ('Grasshopper',)
+     1 borrow Bloodhound 1
+     1 play Forced Sale ('Lone Wolf',)
+     1 end
+== turn 18 seat 0 rate 1 tape [1, 0, 0, 3]
+   0: cap 18 cash 5 hand ['Short Sale', 'Hare', 'Ticker', 'Hummingbird']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Ticker 0/0]
+   1: cap 15 cash 0 hand ['Downgrade', 'Forced Sale']
+      [Bloodhound 4/3 D1/2 new] [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     0 play Short Sale ('Bloodhound',)
+     0 play Ticker ()
+     0 play Hummingbird ()
+     0 end
+== turn 19 seat 1 rate 0 tape [0, 0, 3, 1]
+   0: cap 18 cash 1 hand ['Hare']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Hummingbird 0/1 D0/1 new] [Ticker 0/0] [Ticker 0/0 new]
+   1: cap 14 cash 5 hand ['Downgrade', 'Forced Sale', 'Rate Hike']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     1 play Rate Hike ()
+     1 end
+== turn 20 seat 0 rate 2 tape [0, 0, 3, 1]
+   0: cap 18 cash 5 hand ['Hare', 'Pump and Dump']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Hummingbird 0/1 D0/1] [Ticker 0/0] [Ticker 0/0]
+   1: cap 14 cash 5 hand ['Downgrade', 'Forced Sale']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     0 end
+== turn 21 seat 1 rate 0 tape [0, 3, 1, 2]
+   0: cap 18 cash 5 hand ['Hare', 'Pump and Dump']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Hummingbird 0/1 D0/1] [Ticker 0/0] [Ticker 0/0]
+   1: cap 14 cash 5 hand ['Downgrade', 'Forced Sale', 'Bloodhound']
+      [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     1 play Bloodhound ('Hummingbird',)
+     1 end
+== turn 22 seat 0 rate 0 tape [0, 3, 1, 2]
+   0: cap 18 cash 5 hand ['Hare', 'Pump and Dump', 'Bluff']
+      [Grasshopper 0/2] [Grasshopper 0/2] [Ticker 0/0] [Ticker 0/0]
+   1: cap 14 cash 2 hand ['Downgrade', 'Forced Sale']
+      [Bloodhound 3/3 D0/2 new] [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     0 play Bluff ('Bloodhound',)
+     0 play Cheetah ()
+     0 borrow Cheetah 2
+     0 send Cheetah
+     0 fight
+     0 play Rocket Boots ('Grasshopper',)
+     0 borrow Grasshopper 1
+     0 borrow Cheetah 1
+     0 play Pump and Dump ('Cheetah',)
+     0 borrow Grasshopper 1
+     0 play Hare ()
+     0 end
+== turn 23 seat 1 rate 3 tape [3, 1, 2, 3]
+   0: cap 15 cash 0 hand ['After Hours', 'Stock Split']
+      [Grasshopper 2/2 D2/3+Rocket Boots] [Grasshopper 0/2] [Hare 0/2 new] [Ticker 0/0] [Ticker 0/0]
+   1: cap 5 cash 5 hand ['Downgrade', 'Forced Sale', 'Hedgehog']
+      [Bloodhound 3/3 D0/2] [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     1 play Hedgehog ()
+     1 end
+== turn 24 seat 0 rate 3 tape [3, 1, 2, 3]
+   0: cap 15 cash 5 hand ['After Hours', 'Stock Split', 'Overdraft']
+      [Grasshopper 2/2 D2/3+Rocket Boots] [Grasshopper 0/2] [Hare 0/2] [Ticker 0/0] [Ticker 0/0]
+   1: cap 5 cash 3 hand ['Downgrade', 'Forced Sale']
+      [Bloodhound 3/3 D0/2] [Hedgehog 1/4 D0/1 new] [Bear Market 0/0] [Bear Market 0/0] [Compound Interest 0/0] [Compound Interest 0/0]
+     0 repay Grasshopper 2
+     0 play Stock Split ('Grasshopper',)
+     0 borrow Grasshopper 3
+     0 send Grasshopper
+     0 fight
+     0 play After Hours ('Grasshopper',)
+     0 send Grasshopper
+     0 fight
+WINNER 0 24 out of Capital

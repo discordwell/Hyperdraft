@@ -1,0 +1,2 @@
+await page.goto('http://127.0.0.1:8262/play/f3811408b3514e29');await page.waitForSelector('.t-play');await wait(6000);await shot('stock-'+size);
+return await page.evaluate(()=>{const c=[...document.querySelectorAll('canvas')];const px=c.map(x=>[x.width*x.height*4/1e6,x.className||x.parentElement.className]);const by={};for(const [m,k] of px)by[k]=(by[k]||0)+m;return {n:c.length,mb:px.reduce((a,b)=>a+b[0],0),by,heap:performance.memory&&performance.memory.usedJSHeapSize/1e6,dpr:devicePixelRatio}})

@@ -1,0 +1,44 @@
+== per=8 th=2 its=2000 its2=600 (36 games 2s)
+ seat0 0.67 lead wins 0.62 | cats c/s/b 0.30 0.39 0.31 | sick/game 0.56 feeds/lead 0.07 | low leads 0.24 unseen 0.31 | as greedy 0.43 | half leader 0.71 changes 1.4 | pts 18.7 margin 13.1 | choices 1.4
+ leads c/s/b: 33/36/31 22/47/31 25/50/25 44/28/28 22/47/31 42/28/31 28/25/47 25/33/42 31/36/33 31/31/39
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.50    0.50    1.00    0.50    0.50    0.60
+ Naptime     0.50       -    1.00    1.00    1.00    0.50    0.80
+ Snack       0.50    0.00       -    1.00    1.00    0.50    0.60
+ Shadow      0.00    0.00    0.00       -    1.00    0.50    0.30
+ Greg        0.50    0.00    0.00    0.00       -    1.00    0.30
+ Denial      0.50    0.50    0.50    0.50    0.00       -    0.40
+ its 2000 (roll 0.0) v its 600 (roll 0.0): 0.510 (n 288)
+== per=4 th=2 its=10000 its2=2000 (36 games 11s)
+ seat0 0.56 lead wins 0.65 | cats c/s/b 0.31 0.35 0.34 | sick/game 0.50 feeds/lead 0.07 | low leads 0.26 unseen 0.30 | as greedy 0.42 | half leader 0.67 changes 1.4 | pts 18.0 margin 8.4 | choices 1.4
+ leads c/s/b: 33/39/28 36/25/39 50/17/33 22/44/33 33/31/36 22/31/47 36/22/42 28/33/39 39/36/25 8/25/67
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.25    0.50    1.00    0.50    0.00    0.45
+ Naptime     0.75       -    1.00    0.50    1.00    0.25    0.70
+ Snack       0.50    0.00       -    0.50    0.50    1.00    0.50
+ Shadow      0.00    0.50    0.50       -    0.00    0.50    0.30
+ Greg        0.50    0.00    0.50    1.00       -    0.00    0.40
+ Denial      1.00    0.75    0.00    0.50    1.00       -    0.65
+ its 10000 (roll 0.0) v its 2000 (roll 0.0): 0.608 (n 144)
+== per=8 th=2 its=1000 roll=0.7 its2=1000 (36 games 2s)
+ seat0 0.51 lead wins 0.62 | cats c/s/b 0.33 0.35 0.32 | sick/game 0.42 feeds/lead 0.08 | low leads 0.25 unseen 0.31 | as greedy 0.41 | half leader 0.69 changes 1.2 | pts 17.8 margin 10.1 | choices 1.5
+ leads c/s/b: 28/42/31 31/36/33 42/28/31 33/28/39 36/42/22 22/25/53 50/25/25 36/19/44 25/44/31 25/42/33
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.50    1.00    0.50    0.50    1.00    0.70
+ Naptime     0.50       -    0.50    1.00    0.25    0.50    0.55
+ Snack       0.00    0.50       -    0.50    0.50    0.50    0.40
+ Shadow      0.50    0.00    0.50       -    1.00    0.50    0.50
+ Greg        0.50    0.75    0.50    0.00       -    1.00    0.55
+ Denial      0.00    0.50    0.50    0.50    0.00       -    0.30
+ its 1000 (roll 0.7) v its 1000 (roll 0.0): 0.517 (n 288)
+== per=8 th=2 its=1000 c=0.35 its2=1000 (36 games 3s)
+ seat0 0.44 lead wins 0.65 | cats c/s/b 0.29 0.35 0.37 | sick/game 0.64 feeds/lead 0.08 | low leads 0.24 unseen 0.30 | as greedy 0.41 | half leader 0.63 changes 1.6 | pts 16.9 margin 12.6 | choices 1.4
+ leads c/s/b: 36/33/31 31/36/33 17/31/53 44/25/31 36/22/42 25/39/36 19/39/42 33/31/36 17/33/50 17/36/47
+ deck    Couch Naptime   Snack  Shadow    Greg  Denial    all
+ Couch          -    0.00    1.00    1.00    0.50    0.50    0.60
+ Naptime     1.00       -    0.50    1.00    1.00    1.00    0.90
+ Snack       0.00    0.50       -    0.00    1.00    0.00    0.30
+ Shadow      0.00    0.00    1.00       -    1.00    1.00    0.60
+ Greg        0.50    0.00    0.00    0.00       -    0.50    0.20
+ Denial      0.50    0.00    1.00    0.00    0.50       -    0.40
+ its 1000 (roll 0.0) v its 1000 (roll 0.0): 0.498 (n 288)

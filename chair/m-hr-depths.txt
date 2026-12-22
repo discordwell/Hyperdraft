@@ -1,0 +1,22 @@
+depths: hard against regular. 9 matches in 61 s on 2 cores
+
+  hard beats regular 75 in 100, give or take 29  (4 deals, each played from both seats)
+
+  hard wins with
+    deep                             100 in 100, give or take 33  (3)
+    wolfpack                         75 in 100, give or take 34  (4)
+    silent                           50 in 100, give or take 40  (2)
+
+  who begins wins 33 in 100, give or take 37
+  turns: 19 / 25 / 26 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The Flagship was sunk by Crush-Depth Doctrine 2, The Flagship was sunk by Flagship Leviathan 1, The Flagship was sunk by Wolf Cub 1, The Flagship was sunk by Echo Repeater 1, The Flagship was sunk by Shadow Vector 1, The Flagship was sunk by Flagship Umbra 1, The Flagship was sunk by Black Sea Doctrine 1, The Flagship was sunk by Flagship Fenris 1
+
+  cards never played
+    deep (6 matches): Implosion
+    wolfpack (7 matches): Wolf Admiral
+    silent (4 matches): Cold Layer, Magnetic Mine, Nightfall, Whisper Below
+    carrier (1 matches): Dawn Sortie, Ditching Run, Fleet Admiral, Hunter-Killer, Light Carrier, Periscope Sweep
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 6 / 75 / 348    a whole turn 67 / 415 / 730
+    regular                          a move 1 / 11 / 39    a whole turn 8 / 63 / 152

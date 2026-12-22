@@ -1,0 +1,5 @@
+await page.goto('http://127.0.0.1:8262/play/ID'); await page.waitForSelector('.t-play',{timeout:60000}); await wait(4000);
+const mv = async (re) => { const p = await (await fetch('http://127.0.0.1:8261/api/table/ID?since=999999')).json(); const m = p.moves.find((x)=>re.test(x.label)); if(!m) return p.moves.map(x=>x.label).slice(0,30); await fetch('http://127.0.0.1:8261/api/table/ID/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({move:m.id,at:p.last})}); await wait(600); return m.label };
+const out=[]; for (const r of MOVES) out.push(await mv(r));
+await page.reload(); await page.waitForSelector('.t-play'); await wait(4000); await shot('e1-'+size);
+const t = await page.evaluate(()=>document.querySelector('.t-over')?.innerText); const b = page.locator('.t-over button:has-text("Look back")'); if (await b.count()) await b.click(); else await page.locator('[aria-label="What happened"]').first().click(); await wait(1000); await shot('e2-'+size); return [out, t, await page.evaluate(()=>document.querySelector('.t-log')?.innerText)]

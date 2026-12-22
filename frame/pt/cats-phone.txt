@@ -1,0 +1,19 @@
+{
+ "game": "cats",
+ "size": "phone",
+ "moves": 14,
+ "over": {
+  "won": true,
+  "cause": "higher total",
+  "turns": 9
+ },
+ "previews": 14,
+ "preview_ms": {
+  "median": -1,
+  "worst": -1
+ },
+ "wrong": {
+  "door: off the side: Greg's Diary": 2,
+  "door: off the side: Naptime Denial": 2
+ }
+}

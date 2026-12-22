@@ -1,0 +1,19 @@
+Ouroboroid does not block {"from":{"x":1028.9905700683594,"y":553,"l":937.5668334960938,"w":182.84747314453125,"h":198,"t":454},"to":[{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}],"last":{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}} ty-on < ty-off < ty-lift < t-thing ty-fig < t-place ty-home
+Ouroboroid does not block {"from":{"x":698.9905700683594,"y":553,"l":607.5668334960938,"w":182.84747314453125,"h":198,"t":454},"to":[{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}],"last":{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}} ty-on < ty-off < ty-lift < t-thing ty-fig < t-place ty-home
+Ouroboroid does not block {"from":{"x":1028.9905700683594,"y":553,"l":937.5668334960938,"w":182.84747314453125,"h":198,"t":454},"to":[{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}],"last":{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}} ty-on < ty-off < ty-lift < t-thing ty-fig < t-place ty-home
+Ouroboroid does not block {"from":{"x":698.9905700683594,"y":553,"l":607.5668334960938,"w":182.84747314453125,"h":198,"t":454},"to":[{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}],"last":{"x":864,"y":727,"l":276.46875,"w":1175.0625,"h":414,"t":520}} ty-on < ty-off < ty-lift < t-thing ty-fig < t-place ty-home
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 24,
+ "over": null,
+ "pressed": 28,
+ "previews": 22,
+ "preview_ms": {
+  "median": 148,
+  "worst": 250
+ },
+ "wrong": {
+  "could not be made on the board: unguard (Ouroboroid does not block)": 4
+ }
+}

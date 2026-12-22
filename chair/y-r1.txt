@@ -1,0 +1,22 @@
+finance: hard against regular:width=1,nodes=16. 150 matches in 121 s on 3 cores
+
+  hard beats regular:width=1,nodes=16 87 in 100, give or take 6  (75 deals, each played from both seats)
+
+  hard wins with
+    Old Money                        96 in 100, give or take 10  (27)
+    The Deep End                     92 in 100, give or take 13  (24)
+    Quick Money                      88 in 100, give or take 14  (24)
+    Vulture Fund                     85 in 100, give or take 14  (26)
+    Bear Raid                        84 in 100, give or take 15  (25)
+    Bull Run                         79 in 100, give or take 16  (24)
+
+  who begins wins 50 in 100, give or take 9
+  turns: 16 / 34 / 52 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 148, Monopoly 2
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 0 / 113 / 422    a whole turn 76 / 352 / 1070
+    regular:width=1,nodes=16         a move 0 / 3 / 27    a whole turn 2 / 10 / 33

@@ -1,0 +1,62 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Hallowed Fountain, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Hallowed Fountain, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Mountain, Sunspine Lynx, Hired Claw, Soulstone Sanctuary, Nova Hellkite, Mountain
+  A MAIN      main     => Play Hallowed Fountain  (0.01s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Mountain, Sunspine Lynx, Hired Claw, Soulstone Sanctuary, Nova Hellkite, Mountain, Mountain
+  B MAIN      main     => Play Mountain  (0.02s)
+  B MAIN      main     => Cast Hired Claw  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment, Sunbillow Verge
+   B: 20 life, 1 lands (0 up), [Hired Claw 1/2] [] hand: Mountain, Sunspine Lynx, Soulstone Sanctuary, Nova Hellkite, Mountain, Mountain
+  A MAIN      main     => Play Sunbillow Verge  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment
+   B: 20 life, 1 lands (1 up), [Hired Claw 1/2] [] hand: Mountain, Sunspine Lynx, Soulstone Sanctuary, Nova Hellkite, Mountain, Mountain, Soulstone Sanctuary
+  B MAIN      main     => Play Mountain  (0.01s)
+  B DECLARE_A attack   => Hired Claw → P1  (0.00s)
+  B DECLARE_B respond  => Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.  (0.01s)
+--- turn 5 (A)
+   A: 17 life, 2 lands (2 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Stock Up, Day of Judgment, Steam Vents
+   B: 20 life, 2 lands (0 up), [Hired Claw 2/3t] [] hand: Sunspine Lynx, Soulstone Sanctuary, Nova Hellkite, Mountain, Mountain, Soulstone Sanctuary
+  A MAIN      main     => Play Steam Vents  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.03s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Hallowed Fountain, Sunbillow Verge  (0.03s)
+--- turn 6 (B)
+   A: 15 life, 3 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Day of Judgment, Hallowed Fountain, Sunbillow Verge
+   B: 20 life, 2 lands (2 up), [Hired Claw 2/3] [] hand: Sunspine Lynx, Soulstone Sanctuary, Nova Hellkite, Mountain, Mountain, Soulstone Sanctuary, Sunspine Lynx
+  B MAIN      main     => Play Mountain  (0.02s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  B DECLARE_A attack   => Hired Claw → P1, Nova Hellkite → P1  (0.00s)
+--- turn 7 (A)
+   A: 8 life, 3 lands (3 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Day of Judgment, Hallowed Fountain, Sunbillow Verge, Consult the Star Charts
+   B: 20 life, 3 lands (0 up), [Hired Claw 2/3t] [] hand: Sunspine Lynx, Soulstone Sanctuary, Mountain, Soulstone Sanctuary, Sunspine Lynx
+  A MAIN      main     => Play Sunbillow Verge  (0.03s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+--- turn 8 (B)
+   A: 8 life, 4 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Hallowed Fountain, Consult the Star Charts
+   B: 20 life, 3 lands (3 up), [] [] hand: Sunspine Lynx, Soulstone Sanctuary, Mountain, Soulstone Sanctuary, Sunspine Lynx, Sunspine Lynx
+  B MAIN      main     => Play Mountain  (0.04s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+--- turn 9 (A)
+   A: 4 life, 4 lands (4 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Day of Judgment, Hallowed Fountain, Consult the Star Charts
+   B: 20 life, 4 lands (0 up), [Sunspine Lynx 5/4] [] hand: Soulstone Sanctuary, Soulstone Sanctuary, Sunspine Lynx, Sunspine Lynx
+  A MAIN      main     => Play Hallowed Fountain  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+--- turn 10 (B)
+   A: 4 life, 5 lands (0 up), [] [] hand: Elegant Parlor, No More Lies, Marang River Regent, Consult the Star Charts, Consult the Star Charts
+   B: 20 life, 4 lands (4 up), [] [] hand: Soulstone Sanctuary, Soulstone Sanctuary, Sunspine Lynx, Sunspine Lynx, Nova Hellkite
+  B MAIN      main     => Play Soulstone Sanctuary  (0.04s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+END 602 jeskai_control_n mono_red_netdeck hard hard winner B life turn 10 decisions 30
+A turn cpu median 0.03 max 0.04; one decision median 0.010 max 0.04
+B turn cpu median 0.02 max 0.05; one decision median 0.001 max 0.04

@@ -1,0 +1,29 @@
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/hearthstone-balance/lab.py", line 91, in job
+    g, st, tm = play(a, b, seed, la, lb)
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/hearthstone-balance/lab.py", line 44, in play
+    bots = [bot((la, lb)[i], i, random.Random(seed * 7 + i)) for i in (0, 1)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$LEAD/reports/hearthstone-balance/lab.py", line 32, in bot
+    lv = level(x); return B.Bot(i, lv, rng) if lv else None
+         ^^^^^^^^
+  File "$LEAD/reports/hearthstone-balance/lab.py", line 36, in level
+    lv = B.LEVELS[name]
+         ~~~~~~~~^^^^^^
+KeyError: 'lab'
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "$LEAD/reports/hearthstone-balance/lab.py", line 170, in <module>
+    for r in p.imap_unordered(job, jobs, 1):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 873, in next
+    raise value
+KeyError: 'lab'

@@ -1,0 +1,14 @@
+== hard:plays=120,ahead=3
+100 of 100 matches in 135s; turns 18.5; first wins 62% +-10; {'the hero fell': 84, 'the deck ran out': 16}
+seconds: a match 4.16, a turn 0.225, slowest move 1.05
+hard:plays=120,ahead=3 v hard 56 of 100 56% +-10
+  Druid 31/13  Hunte 78/9  Mage 60/15  Palad 67/12  Pries 85/13  Rogue 27/15  Shama 33/9  Warlo 88/8  Warri 50/6
+== hard:plays=60
+82 of 100 matches in 244s; turns 17.9; first wins 67% +-10; {'the hero fell': 70, 'the deck ran out': 12}
+seconds: a match 8.94, a turn 0.501, slowest move 2.13
+hard:plays=60 v hard 46 of 82 56% +-11
+  Druid 50/12  Hunte 100/6  Mage 57/14  Palad 64/11  Pries 78/9  Rogue 36/11  Shama 12/8  Warlo 86/7  Warri 25/4
+
+real	6m22.457s
+user	0m0.438s
+sys	0m0.055s

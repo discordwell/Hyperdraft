@@ -1,0 +1,254 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+
+-- turn 1 (round 1, light Surface) A = deep
+   A T3 S2 hand[Salvage Diver, Pressure Hull Veteran, Shadow Vector, Bathyscaphe, Deep Lurker] Mid: Flagship Leviathan 2/25 dark
+   B T1 S1 hand[Crash Boat, Chart Plot, Fleet Carrier, Ditching Run, Escort Frigate] Mid: Flagship Aurora 2/25 dark
+  A: Launch Deep Lurker at Crush
+  A: Launch Bathyscaphe at Periscope
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = carrier
+   A T1 S1 hand[Salvage Diver, Pressure Hull Veteran, Shadow Vector] Peris: Bathyscaphe 0/5 dark; Mid: Flagship Leviathan 2/25 dark; Crush: Deep Lurker 5/3 dark
+   B T4 S3 hand[Crash Boat, Chart Plot, Fleet Carrier, Ditching Run, Escort Frigate, Drone Swarm] Mid: Flagship Aurora 2/25 dark
+  B: Play Drone Swarm
+  B: Launch Crash Boat at Periscope
+  B: Look at their Flagship at Mid (1 Sonar)
+  B: Your Drone 1 fires at their Flagship: 1 damage (25 → 24)
+  A: Your Bathyscaphe guards: it takes 1 damage (5 → 4) and fires back for 0 damage (1 → 1)
+  B: Your Flagship rises to Periscope
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = deep
+   A T4 S3 hand[Salvage Diver, Pressure Hull Veteran, Shadow Vector, Dive Order] Peris: Bathyscaphe 0/4; Mid: Flagship Leviathan 2/25; Crush: Deep Lurker 5/3 dark
+   B T0 S2 hand[Chart Plot, Fleet Carrier, Ditching Run, Escort Frigate] Surfa: Drone 1/1, Drone 1/1, Drone 1/1; Peris: Flagship Aurora 2/25 dark, Crash Boat 4/1 dark
+  A: Launch Shadow Vector at Mid
+  A: Look at their Flagship at Periscope (1 Sonar)
+  A: Your Deep Lurker fires at their Drone 1: 1 damage (1 → 0, sinks)
+  B: Your Drone 2 guards: it takes 1 damage (1 → 0, sinks) and fires back for 1 damage (3 → 2)
+  A: Your Flagship dives to Deep (1 Sonar)
+  A: Your Bathyscaphe dives to Mid (1 Sonar)
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = carrier
+   A T0 S0 hand[Salvage Diver, Pressure Hull Veteran, Dive Order] Mid: Bathyscaphe 0/4 dark, Shadow Vector 4/4 dark; Deep: Flagship Leviathan 2/25 dark; Crush: Deep Lurker 5/2
+   B T3 S4 hand[Chart Plot, Fleet Carrier, Ditching Run, Escort Frigate, Light Carrier] Surfa: Drone 1/1, Drone 1/1; Peris: Flagship Aurora 2/25, Crash Boat 4/1 dark
+  B: Play Ditching Run on your Drone 1 and their Deep Lurker
+  B: Launch Escort Frigate at the Surface
+  B: Look at their Flagship at Deep (2 Sonar)
+  B: Your Flagship rises to the Surface
+  B: Look at their Bathyscaphe at Mid (1 Sonar)
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = deep
+   A T3 S2 hand[Salvage Diver, Pressure Hull Veteran, Dive Order, Pressure Probe] Mid: Bathyscaphe 0/4, Shadow Vector 4/4 dark; Deep: Flagship Leviathan 2/25
+   B T0 S1 hand[Chart Plot, Fleet Carrier, Light Carrier] Surfa: Flagship Aurora 2/25, Drone 1/1, Escort Frigate 1/5; Peris: Crash Boat 4/1 dark
+  A: Launch Salvage Diver at Periscope
+  A: Launch Pressure Probe at Periscope
+  A: Your Flagship dives to Crush (1 Sonar)
+  A: Your Bathyscaphe dives to Deep (1 Sonar)
+  A: Your Shadow Vector rises to Periscope
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = carrier
+   A T0 S0 hand[Pressure Hull Veteran, Dive Order] Peris: Shadow Vector 4/4 dark, Salvage Diver 2/3 dark, Pressure Probe 1/2 dark; Deep: Bathyscaphe 0/4 dark; Crush: Flagship Leviathan 2/25 dark
+   B T3 S3 hand[Chart Plot, Fleet Carrier, Light Carrier, Air Cover] Surfa: Flagship Aurora 2/25, Drone 1/1, Escort Frigate 1/5; Peris: Crash Boat 4/1 dark
+  B: Play Chart Plot
+  B: Play Chart Plot
+  B: Play Dawn Sortie
+  B: Look at their Flagship at Crush (2 Sonar)
+  B: End the turn
+
+-- turn 7 (round 4, light Mid) A = deep
+   A T5 S2 hand[Pressure Hull Veteran, Dive Order, Pressure Probe] Peris: Shadow Vector 4/4, Salvage Diver 2/3, Pressure Probe 1/2; Deep: Bathyscaphe 0/4 dark; Crush: Flagship Leviathan 2/25
+   B T1 S0 hand[Fleet Carrier, Light Carrier, Air Cover, Escort Frigate, Dawn Sortie, Drone Swarm] Surfa: Flagship Aurora 2/25, Drone 1/1, Escort Frigate 1/5; Peris: Crash Boat 4/1
+  A: Launch Pressure Hull Veteran at Deep
+  A: Launch Pressure Probe at Deep
+  A: Your Salvage Diver fires at their Flagship: 1 damage (25 → 24)
+  B: Your Flagship guards: it takes 1 damage (25 → 24) and fires back for 1 damage (3 → 2)
+  A: Your Flagship rises to Deep
+  A: Play Dive Order
+  A: Your Shadow Vector fires at their Flagship: 2 damage (24 → 22)
+  B: Your Escort Frigate guards: it takes 2 damage (5 → 3) and fires back for 1 damage (4 → 3)
+  A: Your Pressure Probe 5 rises to Periscope
+  A: Your Pressure Probe 5 fires at their Crash Boat: 1 damage (1 → 0, sinks)
+  B: Your Crash Boat guards: it takes 1 damage (1 → 0, sinks) and fires back for 4 damage (2 → 0, sinks)
+  A: Your Shadow Vector rises to Periscope
+  A: Your Shadow Vector fires at their Flagship: 3 damage (24 → 21)
+  B: Your Drone guards: it takes 3 damage (1 → 0, sinks) and fires back for 1 damage (3 → 2)
+  A: Your Salvage Diver rises to Periscope
+  A: End the turn
+
+-- turn 8 (round 4, light Mid) B = carrier
+   A T3 S0 hand[Implosion] Peris: Shadow Vector 4/2, Salvage Diver 2/2; Crush: Flagship Leviathan 2/25 dark, Bathyscaphe 0/4 dark, Pressure Hull Veteran 2/5 dark, Pressure Probe 1/2 dark
+   B T6 S2 hand[Fleet Carrier, Light Carrier, Air Cover, Escort Frigate, Dawn Sortie, Drone Swarm, Recon Drone] Surfa: Flagship Aurora 2/24, Escort Frigate 1/3
+  B: Launch Fleet Carrier at the Surface
+  B: Your Drone 7 fires at their Shadow Vector: 2 damage (2 → 0, sinks)
+  B: Your Drone 8 fires at their Salvage Diver: 2 damage (2 → 0, sinks)
+  B: Launch Recon Drone at the Surface
+  B: Look at their Flagship at Crush (1 Sonar)
+  B: Your Escort Frigate fires at their Flagship: 1 damage (25 → 24)
+  A: Let it hit your Flagship: 1 damage (25 → 24)
+  B: Look at their Pressure Hull Veteran at Crush (1 Sonar)
+  B: End the turn
+
+-- turn 9 (round 5, light Mid) A = deep
+   A T8 S2 hand[Implosion, Resupply Run] Crush: Flagship Leviathan 2/24, Bathyscaphe 0/4 dark, Pressure Hull Veteran 2/5, Pressure Probe 1/2 dark
+   B T0 S0 hand[Light Carrier, Air Cover, Escort Frigate, Dawn Sortie, Drone Swarm] Surfa: Flagship Aurora 2/24, Escort Frigate 1/3, Fleet Carrier 2/7, Drone 2/1, Drone 2/1, Recon Drone 2/1
+  A: Play Resupply Run
+  A: Launch Triton at Deep
+  A: End the turn
+
+-- turn 10 (round 5, light Mid) B = carrier
+   A T4 S0 hand[Implosion] Deep: Triton 6/8; Crush: Flagship Leviathan 2/24, Bathyscaphe 0/4 dark, Pressure Hull Veteran 2/5, Pressure Probe 1/2 dark
+   B T5 S2 hand[Light Carrier, Air Cover, Escort Frigate, Dawn Sortie, Drone Swarm, Hunter-Killer] Surfa: Flagship Aurora 2/24, Escort Frigate 1/3, Fleet Carrier 2/7, Drone 2/1, Drone 2/1, Recon Drone 2/1
+  B: Your Drone 7 fires at their Flagship: 2 damage (24 → 22)
+  A: Your Triton guards: it takes 2 damage (8 → 6) and fires back for 3 damage (1 → 0, sinks)
+  B: Launch Hunter-Killer at the Surface
+  B: Look at their Pressure Probe at Crush (1 Sonar)
+  B: Your Escort Frigate fires at their Flagship: 1 damage (24 → 23)
+  A: Your Bathyscaphe guards: it takes 1 damage (4 → 3) and fires back for 0 damage (3 → 3)
+  B: Your Drone fires at their Flagship: 2 damage (24 → 22)
+  A: Your Bathyscaphe guards: it takes 2 damage (3 → 1) and fires back for 0 damage (1 → 1)
+  B: Your Recon Drone fires at their Triton: 2 damage (6 → 4)
+  B: Your Flagship dives to Periscope (1 Sonar)
+  B: End the turn
+
+-- turn 11 (round 6, light Mid) A = deep
+   A T9 S2 hand[Implosion, Charge Pattern] Deep: Triton 6/4; Crush: Flagship Leviathan 2/24, Bathyscaphe 0/1, Pressure Hull Veteran 2/5
+   B T1 S0 hand[Light Carrier, Air Cover, Escort Frigate, Dawn Sortie, Drone Swarm] Surfa: Escort Frigate 1/3, Fleet Carrier 2/7, Drone 2/1, Recon Drone 2/1, Hunter-Killer 4/5; Peris: Flagship Aurora 2/24
+  A: Play Charge Pattern at Surface
+  A: Your Triton rises to Mid
+  A: Your Triton fires at their Fleet Carrier: 4 damage (4 → 0, sinks)
+  B: Your Flagship guards: it takes 5 damage (24 → 19) and fires back for 1 damage (4 → 3)
+  A: Your Pressure Hull Veteran rises to Deep
+  A: End the turn
+
+-- turn 12 (round 6, light Mid) B = carrier
+   A T7 S1 hand[Implosion] Mid: Triton 6/3; Deep: Pressure Hull Veteran 2/5; Crush: Flagship Leviathan 2/24, Bathyscaphe 0/1
+   B T6 S2 hand[Light Carrier, Air Cover, Escort Frigate, Dawn Sortie, Drone Swarm, Star Shell] Surfa: Fleet Carrier 2/4; Peris: Flagship Aurora 2/19
+  B: Play Drone Swarm
+  B: Your Drone 11 fires at their Triton: 2 damage (3 → 1)
+  B: Your Flagship fires at their Triton: 1 damage (1 → 0, sinks)
+  B: Launch Light Carrier at the Surface
+  B: Your Drone 12 fires at their Flagship: 2 damage (24 → 22)
+  A: Your Bathyscaphe guards: it takes 2 damage (1 → 0, sinks) and fires back for 0 damage (1 → 1)
+  B: Your Drone 13 fires at their Flagship: 2 damage (24 → 22)
+  A: Your Pressure Hull Veteran guards: it takes 2 damage (5 → 3) and fires back for 0 damage (1 → 1)
+  B: Your Flagship rises to the Surface
+  B: End the turn
+
+-- turn 13 (round 7, light Deep) A = deep
+   A T10 S3 hand[Implosion, Emergency Blow] Deep: Pressure Hull Veteran 2/3; Crush: Flagship Leviathan 2/24
+   B T0 S2 hand[Air Cover, Escort Frigate, Dawn Sortie, Star Shell] Surfa: Flagship Aurora 2/19, Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5
+  A: Your Pressure Hull Veteran dives to Crush (1 Sonar)
+  A: Launch Pressure Probe at Crush
+  A: End the turn
+
+-- turn 14 (round 7, light Deep) B = carrier
+   A T9 S2 hand[Implosion, Emergency Blow] Crush: Flagship Leviathan 2/24, Pressure Hull Veteran 2/3 dark, Pressure Probe 1/2 dark
+   B T6 S4 hand[Air Cover, Escort Frigate, Dawn Sortie, Star Shell, Hunter-Killer] Surfa: Flagship Aurora 2/19, Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5
+  B: Your Flagship dives to Periscope (1 Sonar)
+  B: Launch Hunter-Killer at the Surface
+  B: Look at contact 9 at Crush (1 Sonar)
+  B: Look at their Pressure Hull Veteran at Crush (1 Sonar)
+  B: Your Drone 11 fires at their Pressure Hull Veteran: 2 damage (1 → 0, sinks)
+  A: Your Pressure Hull Veteran guards: it takes 2 damage (1 → 0, sinks) and fires back for 0 damage (1 → 1)
+  B: Your Drone 12 fires at their Flagship: 2 damage (24 → 22)
+  A: Let it hit your Flagship: 2 damage (24 → 22)
+  B: Your Drone 13 fires at their Flagship: 2 damage (22 → 20)
+  A: Let it hit your Flagship: 2 damage (22 → 20)
+  B: End the turn
+
+-- turn 15 (round 8, light Deep) A = deep
+   A T10 S4 hand[Implosion, Emergency Blow, Black Demon] Crush: Flagship Leviathan 2/20
+   B T2 S1 hand[Air Cover, Escort Frigate, Dawn Sortie, Star Shell] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Hunter-Killer 4/5; Peris: Flagship Aurora 2/19
+  A: Launch Black Demon at the Surface
+  A: End the turn
+
+-- turn 16 (round 8, light Deep) B = carrier
+   A T4 S4 hand[Implosion, Emergency Blow] Surfa: Black Demon 5/6; Crush: Flagship Leviathan 2/20
+   B T8 S3 hand[Air Cover, Escort Frigate, Dawn Sortie, Star Shell, Crash Boat] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Hunter-Killer 4/5; Peris: Flagship Aurora 2/19
+  B: Your Drone 11 fires at their Flagship: 2 damage (20 → 18)
+  A: Let it hit your Flagship: 2 damage (20 → 18)
+  B: Your Drone 12 fires at their Flagship: 2 damage (18 → 16)
+  A: Let it hit your Flagship: 2 damage (18 → 16)
+  B: Your Drone 13 fires at their Flagship: 2 damage (16 → 14)
+  A: Let it hit your Flagship: 2 damage (16 → 14)
+  B: Launch Crash Boat at Periscope
+  B: Your Flagship fires at their Black Demon: 1 damage (6 → 5)
+  A: Let it hit your Black Demon: 1 damage (6 → 5)
+  B: Your Light Carrier fires at their Black Demon: 1 damage (5 → 4)
+  A: Let it hit your Black Demon: 1 damage (5 → 4)
+  B: Your Hunter-Killer fires at their Flagship: 4 damage (14 → 10)
+  A: Your Black Demon guards: it takes 4 damage (4 → 0, sinks) and fires back for 5 damage (5 → 0, sinks)
+  B: Play Dawn Sortie
+  B: Launch Light Carrier at the Surface
+  B: Play Air Cover
+  B: End the turn
+
+-- turn 17 (round 9, light Crush) A = deep
+   A T10 S6 hand[Implosion, Emergency Blow, Twin Screws] Crush: Flagship Leviathan 2/14
+   B T1 S2 hand[Escort Frigate, Star Shell] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  A: Play Twin Screws
+  A: End the turn
+
+-- turn 18 (round 9, light Crush) B = carrier
+   A T8 S5 hand[Implosion, Emergency Blow] Crush: Flagship Leviathan 2/14
+   B T8 S4 hand[Escort Frigate, Star Shell, Periscope Sweep] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  B: Your Drone 11 fires at their Flagship: 2 damage (14 → 12)
+  B: Your Drone 12 fires at their Flagship: 2 damage (12 → 10)
+  B: Your Drone 13 fires at their Flagship: 2 damage (10 → 8)
+  B: End the turn
+
+-- turn 19 (round 10, light Crush) A = deep
+   A T10 S7 hand[Implosion, Emergency Blow, Black Demon] Crush: Flagship Leviathan 2/8
+   B T8 S4 hand[Escort Frigate, Star Shell, Periscope Sweep] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  A: Launch Black Demon at the Surface
+  A: End the turn
+
+-- turn 20 (round 10, light Crush) B = carrier
+   A T4 S7 hand[Implosion, Emergency Blow] Surfa: Black Demon 5/6; Crush: Flagship Leviathan 2/8
+   B T10 S6 hand[Escort Frigate, Star Shell, Periscope Sweep, Air Cover] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  B: Your Drone 11 fires at their Black Demon: 2 damage (6 → 4)
+  B: Your Drone 12 fires at their Black Demon: 2 damage (4 → 2)
+  B: Your Drone 13 fires at their Black Demon: 2 damage (2 → 0, sinks)
+  B: Play Air Cover
+  B: End the turn
+
+-- turn 21 (round 11, light Crush) A = deep
+   A T10 S9 hand[Implosion, Emergency Blow, Crush-Depth Doctrine] Crush: Flagship Leviathan 2/8
+   B T7 S6 hand[Escort Frigate, Star Shell, Periscope Sweep] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  A: Play Crush-Depth Doctrine
+  A: End the turn
+
+-- turn 22 (round 11, light Crush) B = carrier
+   A T7 S9 hand[Implosion, Emergency Blow] Crush: Flagship Leviathan 2/8
+   B T10 S8 hand[Escort Frigate, Star Shell, Periscope Sweep, Fleet Admiral] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  B: Your Drone 11 fires at their Flagship: 2 damage (8 → 6)
+  B: Your Drone 12 fires at their Flagship: 2 damage (6 → 4)
+  B: Your Drone 13 fires at their Flagship: 2 damage (4 → 2)
+  B: End the turn
+
+-- turn 23 (round 12, light Crush) A = deep
+   A T10 S10 hand[Implosion, Emergency Blow, Shadow Vector] Crush: Flagship Leviathan 2/2
+   B T10 S8 hand[Escort Frigate, Star Shell, Periscope Sweep, Fleet Admiral] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  A: Launch Shadow Vector at the Surface
+  A: End the turn
+
+-- turn 24 (round 12, light Crush) B = carrier
+   A T6 S10 hand[Implosion, Emergency Blow] Surfa: Shadow Vector 4/4; Crush: Flagship Leviathan 2/2
+   B T10 S10 hand[Escort Frigate, Star Shell, Periscope Sweep, Fleet Admiral, Ditching Run] Surfa: Fleet Carrier 2/4, Drone 2/1, Drone 2/1, Drone 2/1, Light Carrier 1/5, Light Carrier 1/5; Peris: Flagship Aurora 2/19, Crash Boat 4/1
+  B: Your Drone 11 fires at their Flagship: 2 damage (2 → 0, sinks)
+Outcome(winner='p2', cause='The Flagship was sunk by Drone', turns=24)
+{'p1': (6.23, 3.6), 'p2': (7.44, 6.27)}

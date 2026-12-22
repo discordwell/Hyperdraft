@@ -1,0 +1,23 @@
+started
+110 rounds
+money 1.12, bank 1.43, lie 0.61, liecell 3.88, moncell 6.53, wide 1.40, lieheat 0.42, monheat 0.53, heatrand 0.96, doors 4.88, stack -0.05, office 0.04, close 0.42, bluffclose 1.32, keep 0.57, bare 6.58, 
+money 0.37, card 1.19, risk 6.85, point 1.66, deny 2.21, bank 3.93, hand 5.40, office 1.28, unknown 0.71, b0 0.64, bheat -0.34, bnight -0.97, bdoor 1.43, bmoved 3.42, bpool 1.78, bias 0.03, 
+                   graves    redrite   wreckers    serpent
+corridor              70%        33%        62%        90%       64%
+blackfiles            43%        26%        37%        27%       33%
+nightshift            23%        16%        27%        31%       24%
+secondchance          23%        23%        45%        71%       41%
+                      40%        24%        43%        55%       40%  of 2400
+G burned out 7%  G locked up 33%  T stolen 59%  T time 1%  
+G draw 4.40, G drop 0.68, G gain 0.97, T draw 3.73, T drop 1.75, T gain 2.73, arrest 0.33, back 0.87, break 3.26, break paid 5.56, burn 9.42, close 3.49, door cell 5.09, door office 0.00, half 17.59, heat 11.46, laid lie 3.26, laid true 5.41, leave 0.13, lie b
+corridor 68%: [boss +4.2] ocean +11.9  vault +5.8  zero +5.4  drill +4.6  team +4.4  hallway +4.0  saint +2.9  lockdown +2.5  deepwell +2.1  theater +2.1  lastdoor +2.1  vending +1.9  coverstory +0.0  clockwork -0.4  budget -0.8  rain -1.0  anchor -2.1  choir -2.5  
+blackfiles 33%: [boss +6.7] broadcast +4.8  knife +4.6  saint +4.4  curfew +4.2  folder +4.2  rook +4.2  theater +4.0  lowalarm +2.3  mirror +2.1  answerbox +1.5  siren +0.8  relocation +0.8  archivist +0.2  coverstory +0.0  drill +0.0  box -0.8  ghost -1.7  theatre -2.9  moth -4.6  
+nightshift 24%: [boss -0.8] labyrinth +9.2  lattice +5.4  intake +3.5  desk +2.1  mold +1.9  drill +1.5  knife +1.5  lowalarm +1.2  rotation +0.8  directive +0.2  coverstory +0.0  colony +0.0  static_ -0.4  vending -0.6  annex -0.8  moon -2.5  
+secondchance 41%: [boss +11.3] labyrinth +10.8  hallway +7.9  guillotine +7.5  team +5.4  vending +1.9  rewrite +1.8  heaven +1.7  deepwell +1.5  rain +0.8  patient +0.8  budget +0.4  coverstory +0.0  clockwork -1.0  bonfire -1.2  auditor -1.2  choir -1.7  janitor -2.1  
+graves 62%: [boss +15.0] blackout +4.4  coldtrail +3.5  sato +3.3  van +3.3  press +3.2  cross +3.1  noname +2.5  borrowedlock +2.1  halokey +2.1  sideways +1.9  briefcase +0.8  embassy +0.2  sprint +0.0  stampede -0.8  defector -1.7  
+redrite 76%: [boss +28.8] god +3.3  bell +1.6  chapel +1.5  sprint +0.0  injury -0.1  shepherd -0.4  press -0.4  safehouse -0.8  defector -1.2  blackout -1.7  oracle -1.7  king -1.9  redstring -2.3  borrowedlock -4.2  noname -4.6  
+wreckers 53%: [boss +9.6] press +3.3  helix +2.1  fire +1.8  noname +0.8  coldtrail +0.6  motorcade +0.6  riot +0.6  embassy +0.4  van +0.4  sprint +0.0  picket -0.1  venn -0.6  cross -0.8  briefcase -1.2  
+serpent 42%: [boss -1.7] sato +4.6  borrowedlock +2.1  sideways +1.9  coldtrail +1.7  briefcase +1.2  cross +1.2  press +1.0  redstring +0.4  photograph +0.3  sprint +0.0  oracle -0.6  defector -0.7  lucid -1.0  embassy -1.5  halokey -2.1  
+nightshift now 24%: ocean 37  vault 36  lattice 35  labyrinth 35  hallway 33  lastdoor 33  zero 32  answerbox 32  broadcast 32  team 32  guillotine 31  relocation 30  mirror 30  clockwork 30  drill 28  saint 28  mold 28  knife 28  choir 27  moon 27  box 26  curfew 26  folder 26  anchor 26  lowalarm 26  rook 26  desk 25  static_ 25  coverstory 25  ghost 25  rewrite 25  intake 25  bonfire 24  heaven 24  rain 24  patient 24  directive 24  rotation 24  siren 24  colony 24  lockdown 23  archivist 23  theater 23  vending 23  deepwell 23  janitor 23  moth 23  budget 22  annex 22  auditor 21  theatre 21  
+serpent now 42%: sideways 47  fire 45  god 42  coldtrail 42  briefcase 42  press 41  borrowedlock 40  injury 40  motorcade 40  halokey 40  defector 40  venn 40  picket 39  van 39  safehouse 39  stampede 39  blackout 39  helix 39  cross 39  embassy 38  sprint 38  chapel 38  redstring 38  noname 38  king 38  bell 38  lucid 38  riot 37  sato 37  oracle 37  photograph 36  shepherd 35  
+done 100 s

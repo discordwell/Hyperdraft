@@ -1,0 +1,8 @@
+started
+side 0: 65795 rows, loss 0.565 against 0.691
+one 0.75, g_score 1.70, t_score -2.94, g_near -0.07, t_near -0.61, g_money -0.24, t_money -0.11, g_hand 1.92, g_monsters -1.09, t_hand -0.87, t_thin 0.20, t_bare 0.55, laid 1.86, ready 1.70, lies 0.87, hot_lies -0.76, doors 0.35, shut 0.78, office -0.71, wall -0.10, shot 0.01, alarm -0.59, crew 0.30, gear 0.04, posts -0.49, watched 0.37, 
+side 1: 69521 rows, loss 0.587 against 0.693
+one 1.08, g_score 1.35, t_score -3.11, g_near -0.37, t_near -0.23, g_money -0.19, t_money -0.08, g_hand 2.33, g_monsters -1.52, t_hand -1.25, t_thin 0.28, t_bare 0.00, laid 0.29, ready -0.05, lies 0.69, hot_lies -0.71, doors 0.47, shut -1.01, office -0.29, wall -0.05, shot 0.10, alarm -0.51, crew 0.39, gear 0.02, posts -0.62, watched 0.43, 
+DUEL 150,2+q2.w beats 150,60 71% +- 18 (12 pairs, guards 38%, 4169 ms a match)
+DUEL 150,5+q2.w beats 150,60 71% +- 19 (7 pairs, guards 36%, 5766 ms a match)
+done 223 s

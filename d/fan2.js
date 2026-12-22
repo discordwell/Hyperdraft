@@ -1,0 +1,4 @@
+const S = async () => page.evaluate(async (i) => { const p = await (await fetch('/api/table/' + i + '?since=999999')).json(); return p.last + ' ' + p.moves.filter((m) => !m.why_not && /Fanatic|Pia/.test(m.label)).map((m) => m.label + '@' + m.placement).join(' | ') }, page.url().split('/').pop())
+const T = size === 'phone' ? (p) => page.touchscreen.tap(p.x, p.y) : (p) => page.mouse.click(p.x, p.y)
+const out = []; await press('To combat'); await wait(600); await press('No attack'); await wait(1200); out.push(await S())
+const p = await loc('Mogg Fanatic'); await T(p); await wait(900); await shot('fb1' + size); await T(p); await wait(900); out.push((await S()).slice(0, 3)); await shot('fb2' + size); await T(p); await wait(900); await T(p); await wait(700); out.push((await S()).slice(0, 3)); return out

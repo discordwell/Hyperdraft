@@ -1,0 +1,33 @@
+clankers: hard against regular. 103 matches in 121 s on 3 cores
+
+  hard beats regular 70 in 100, give or take 8  (51 deals, each played from both seats)
+
+  hard wins with
+    ethos                            75 in 100, give or take 16  (28)
+    forge                            75 in 100, give or take 17  (24)
+    mirth                            73 in 100, give or take 16  (26)
+    bulwark                          56 in 100, give or take 18  (25)
+
+  who begins wins 51 in 100, give or take 11
+  turns: 12 / 19 / 26 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: Subroutine Core 11, Containment Sergeant 10, Smelter Frame 9, Joyful Walker 9, Tinkerling 8, Carbon-Steel Drudge 6, Loop Engine 5, Bulwark Frame 4
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 1 / 191 / 3811    a whole turn 77 / 1044 / 4854
+    regular                          a move 0 / 11 / 150    a whole turn 6 / 47 / 178
+
+  22 matches broke. The first, ('ethos', 'mirth') deal 0:
+Traceback (most recent call last):
+  File "~/wt/chair/scripts/yardstick.py", line 154, in play_one
+    played = registry.play(match, registry.CAPS, watch)
+  File "~/wt/chair/src/ai/clankers/registry.py", line 49, in play
+    return bench.play_port(match.game, PORT, match.bots, caps, meter, turn=lambda g: g.state.turn)
+  File "~/wt/chair/src/ai/core/bench.py", line 133, in play_port
+    action = bots[decision.seat].decide(game, decision, port)
+  File "~/wt/chair/src/ai/clankers/bot.py", line 319, in decide
+    raise RuntimeError(f"the bot chose {want}, which is not a move")
+RuntimeError: the bot chose back under c14, which is not a move
+

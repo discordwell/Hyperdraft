@@ -1,0 +1,12 @@
+   ✓ a match in the page > who goes on pressing where "Next" stood does not end the turn that comes; after a pause the button does what it says 2526ms
+   ✓ a match in the page > a button that a preview takes away does not forget the one that is tapped 463ms
+   ✓ a match in the page > offers a move the board has nothing for, so that nobody is stuck 548ms
+   ✓ a match in the page > does not ask for moves whose cards only come up a moment later 820ms
+   ✓ a match in the page > tells how it ended and deals the same match again 1339ms
+   ✓ a match in the page > a match given up is a loss in your record, and it is there at the end of the match 1407ms
+
+ Test Files  3 passed (3)
+      Tests  54 passed (54)
+   Start at  09:32:21
+   Duration  25.14s (transform 4.46s, setup 749ms, collect 8.01s, tests 16.98s, environment 3.56s, prepare 2.21s)
+

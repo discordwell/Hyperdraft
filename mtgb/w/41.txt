@@ -1,0 +1,200 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Plains, Island, Hallowed Fountain, Demolition Field, Demolition Field, Aang's Iceberg, Meticulous Archive
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Meticulous Archive  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Seam Rip, Restless Anchorage, Island, Three Steps Ahead, Get Lost, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: Insatiable Avarice, Requiting Hex, Swamp, Swamp, Stock Up, Gloomlake Verge, Doomsday Excruciator
+  A MAIN      main     => Play Restless Anchorage  (0.07s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Seam Rip, Island, Three Steps Ahead, Get Lost, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: Insatiable Avarice, Requiting Hex, Swamp, Swamp, Stock Up, Gloomlake Verge, Doomsday Excruciator, Quantum Riddler
+  B MAIN      main     => Play Gloomlake Verge  (0.04s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Seam Rip, Island, Three Steps Ahead, Get Lost, Plains, Day of Judgment
+   B: 20 life, 1 lands (1 up), [] [] hand: Insatiable Avarice, Requiting Hex, Swamp, Swamp, Stock Up, Doomsday Excruciator, Quantum Riddler
+  A MAIN      main     => Play Plains  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Seam Rip, Island, Three Steps Ahead, Get Lost, Day of Judgment
+   B: 20 life, 1 lands (1 up), [] [] hand: Insatiable Avarice, Requiting Hex, Swamp, Swamp, Stock Up, Doomsday Excruciator, Quantum Riddler, Swamp
+  B MAIN      main     => Play Swamp  (0.05s)
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Seam Rip, Island, Three Steps Ahead, Get Lost, Day of Judgment, Get Lost
+   B: 20 life, 2 lands (0 up), [] [] hand: Insatiable Avarice, Requiting Hex, Swamp, Stock Up, Doomsday Excruciator, Swamp, Duress
+  A MAIN      main     => Play Island  (0.06s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (3 up), [] [] hand: Seam Rip, Three Steps Ahead, Get Lost, Day of Judgment, Get Lost
+   B: 20 life, 2 lands (2 up), [] [] hand: Insatiable Avarice, Requiting Hex, Swamp, Stock Up, Doomsday Excruciator, Swamp, Duress
+  B MAIN      main     => Play Swamp  (0.14s)
+  B MAIN      main     => Cast Stock Up  (0.00s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Quantum Riddler, Harvester of Misery  (0.07s)
+  B CLEANUP   choice   discard: discard a card => Duress  (0.08s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Seam Rip, Three Steps Ahead, Get Lost, Day of Judgment, Get Lost
+   B: 20 life, 3 lands (0 up), [] [] hand: Insatiable Avarice, Requiting Hex, Doomsday Excruciator, Swamp, Insatiable Avarice, Quantum Riddler, Harvester of Misery
+  A MAIN      main     => Pass  (0.07s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 3 lands (3 up), [] [] hand: Seam Rip, Three Steps Ahead, Get Lost, Day of Judgment, Get Lost, Day of Judgment
+   B: 20 life, 3 lands (3 up), [] [] hand: Insatiable Avarice, Requiting Hex, Doomsday Excruciator, Swamp, Insatiable Avarice, Quantum Riddler, Harvester of Misery
+  B MAIN      main     => Play Restless Reef  (0.35s)
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+  A MAIN      respond  <Quantum Riddler> => Cast Three Steps Ahead [modes 1] → Quantum Riddler  (0.06s)
+--- turn 9 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Seam Rip, Get Lost, Day of Judgment, Get Lost, Day of Judgment
+   B: 20 life, 4 lands (1 up), [] [] hand: Insatiable Avarice, Requiting Hex, Doomsday Excruciator, Swamp, Insatiable Avarice, Harvester of Misery
+  A MAIN      main     => Play Demolition Field  (0.21s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  B DECLARE_A respond  => Cast Requiting Hex → Restless Anchorage  (0.02s)
+--- turn 10 (B)
+   A: 20 life, 3 lands (0 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Get Lost, Day of Judgment
+   B: 20 life, 4 lands (4 up), [] [] hand: Insatiable Avarice, Doomsday Excruciator, Swamp, Insatiable Avarice, Harvester of Misery
+  B MAIN      main     => Play Swamp  (0.26s)
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.01s)
+--- turn 11 (A)
+   A: 20 life, 3 lands (3 up), [] ['Map Token'] hand: Seam Rip, Get Lost, Day of Judgment, Get Lost, Day of Judgment
+   B: 20 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Harvester of Misery, Deadly Cover-Up
+  A MAIN      main     => Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a basic land from you  (0.23s)
+  B MAIN      choice   library_search: Demolition Field: you may put a basic land onto th => Swamp  (0.02s)
+  A MAIN      choice   library_search: Demolition Field: you may put a basic land onto th => Plains  (0.52s)
+  A MAIN      main     => Cast Get Lost → Quantum Riddler  (0.00s)
+--- turn 12 (B)
+   A: 20 life, 3 lands (0 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Get Lost, Day of Judgment, Seam Rip
+   B: 20 life, 5 lands (5 up), [] ['Map', 'Map'] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Harvester of Misery, Deadly Cover-Up
+  B MAIN      main     => Cast Harvester of Misery  (0.25s)
+--- turn 13 (A)
+   A: 20 life, 3 lands (3 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Get Lost, Day of Judgment, Seam Rip
+   B: 20 life, 5 lands (0 up), [Harvester of Misery 5/4] ['Map', 'Map'] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff
+  A MAIN      main     => Cast Get Lost → Harvester of Misery  (0.11s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 14 (B)
+   A: 20 life, 3 lands (1 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms
+   B: 20 life, 5 lands (5 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff
+  B MAIN      main     => Pass  (0.25s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 15 (A)
+   A: 20 life, 3 lands (3 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms
+   B: 20 life, 5 lands (5 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff
+  A MAIN      main     => Pass  (0.07s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 16 (B)
+   A: 20 life, 3 lands (3 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, No More Lies
+   B: 20 life, 5 lands (5 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff
+  B MAIN      main     => Pass  (0.31s)
+  B MAIN      main     => Pass  (0.01s)
+--- turn 17 (A)
+   A: 20 life, 3 lands (3 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, No More Lies
+   B: 20 life, 5 lands (5 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Winternight Stories
+  A MAIN      main     => Play Hallowed Fountain  (0.17s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.24s)
+  A MAIN      main     => Pass  (0.11s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 18 (B)
+   A: 20 life, 4 lands (3 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, No More Lies
+   B: 20 life, 5 lands (5 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Doomsday Excruciator, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Winternight Stories
+  B MAIN      main     => Play Watery Grave  (0.79s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.77s)
+  B MAIN      main     => Cast Doomsday Excruciator  (0.01s)
+  A MAIN      respond  <Doomsday Excruciator> => Cast No More Lies → Doomsday Excruciator  (0.03s)
+--- turn 19 (A)
+   A: 20 life, 4 lands (4 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, Aang's Iceberg
+   B: 18 life, 6 lands (0 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Winternight Stories
+  A MAIN      main     => Pass  (0.13s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 20 (B)
+   A: 20 life, 4 lands (4 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, Aang's Iceberg
+   B: 18 life, 6 lands (6 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Winternight Stories
+  B MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.43s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Reef → P1  (0.00s)
+  B DECLARE_A target   target: Choose a player to mill four cards => P1  (0.02s)
+  B MAIN      main     => Pass  (0.04s)
+--- turn 21 (A)
+   A: 16 life, 4 lands (4 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, Aang's Iceberg
+   B: 18 life, 6 lands (1 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Winternight Stories, Stock Up
+  A MAIN      main     => Pass  (0.31s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 22 (B)
+   A: 16 life, 4 lands (4 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, Aang's Iceberg, Aang's Iceberg
+   B: 18 life, 6 lands (6 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Winternight Stories, Stock Up
+  B MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.48s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Reef → P1  (0.00s)
+  B DECLARE_A target   target: Choose a player to mill four cards => P1  (0.02s)
+  B MAIN      main     => Pass  (0.11s)
+  B CLEANUP   choice   discard: discard a card => Winternight Stories  (0.38s)
+--- turn 23 (A)
+   A: 12 life, 4 lands (4 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, Aang's Iceberg, Aang's Iceberg
+   B: 18 life, 6 lands (1 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Stock Up, Requiting Hex
+  A MAIN      main     => Play Demolition Field  (0.60s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.88s)
+--- turn 24 (B)
+   A: 12 life, 5 lands (5 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Ugin, Eye of the Storms, Aang's Iceberg, Aang's Iceberg
+   B: 18 life, 6 lands (6 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Stock Up, Requiting Hex
+  B MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.96s)
+  B MAIN      main     => Cast Duress → P1  (0.00s)
+  B MAIN      target   target: Duress: their hand is revealed. Choose a noncreatu => Ugin, Eye of the Storms  (0.47s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Reef → P1  (0.00s)
+  B DECLARE_A target   target: Choose a player to mill four cards => P1  (0.05s)
+  A DECLARE_A respond  => Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a basic land from you  (0.17s)
+  B DECLARE_A choice   library_search: Demolition Field: you may put a basic land onto th => Swamp  (0.02s)
+  A DECLARE_A choice   library_search: Demolition Field: you may put a basic land onto th => Island  (0.03s)
+--- turn 25 (A)
+   A: 12 life, 5 lands (5 up), [] ['Map Token'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Aang's Iceberg, Aang's Iceberg
+   B: 18 life, 6 lands (1 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Stock Up, Requiting Hex
+  A MAIN      main     => Cast Soul-Guide Lantern  (1.07s)
+  A MAIN      target   target: Soul-Guide Lantern: exile a card from a graveyard => Winternight Stories  (1.11s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.37s)
+--- turn 26 (B)
+   A: 12 life, 5 lands (4 up), [] ['Map Token', 'Soul-Guide Lantern'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Aang's Iceberg, Aang's Iceberg
+   B: 18 life, 6 lands (6 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Stock Up, Requiting Hex
+  B MAIN      main     => Cast Stock Up  (0.64s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Quantum Riddler, Doomsday Excruciator  (1.04s)
+  B MAIN      main     => Play Undercity Sewers  (0.08s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.05s)
+  B CLEANUP   choice   discard: discard a card => Requiting Hex  (0.03s)
+--- turn 27 (A)
+   A: 12 life, 5 lands (5 up), [] ['Map Token', 'Soul-Guide Lantern'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Aang's Iceberg, Aang's Iceberg
+   B: 18 life, 7 lands (3 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Quantum Riddler, Doomsday Excruciator
+  A MAIN      main     => Play Island  (0.55s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.43s)
+--- turn 28 (B)
+   A: 12 life, 6 lands (6 up), [] ['Map Token', 'Soul-Guide Lantern'] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Aang's Iceberg, Aang's Iceberg
+   B: 18 life, 7 lands (7 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Quantum Riddler, Doomsday Excruciator
+  B MAIN      main     => Cast Doomsday Excruciator  (0.97s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Doomsday Excruciator  (0.00s)
+  B MAIN      main     => Play Watery Grave  (0.02s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.04s)
+  A END_STEP  respond  => Cast Aang's Iceberg  (0.05s)
+  A END_STEP  target   target: Aang's Iceberg: exile up to one other target nonla => Doomsday Excruciator  (0.02s)
+--- turn 29 (A)
+   A: 12 life, 6 lands (6 up), [] ['Map Token', 'Soul-Guide Lantern', "Aang's Iceberg"] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Aang's Iceberg
+   B: 18 life, 8 lands (0 up), [] ['Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Quantum Riddler, Shoot the Sheriff
+  A MAIN      main     => Pass  (0.81s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 30 (B)
+   A: 12 life, 6 lands (6 up), [] ['Map Token', 'Soul-Guide Lantern', "Aang's Iceberg"] hand: Seam Rip, Day of Judgment, Day of Judgment, Seam Rip, Aang's Iceberg, Seam Rip
+   B: 18 life, 8 lands (8 up), [] ['Map', 'Map', 'Map'] hand: Insatiable Avarice, Insatiable Avarice, Deadly Cover-Up, Shoot the Sheriff, Shoot the Sheriff, Quantum Riddler, Shoot the Sheriff
+  B MAIN      main     => Play Swamp  (0.84s)
+  B MAIN      main     => Cast Insatiable Avarice [modes 2] → P1  (0.01s)
+  B MAIN      main     => Cast Insatiable Avarice [modes 2] → P1  (0.01s)
+END 41 azorius_simulacr sc64_2026_02_02_ hard hard winner B empty library turn 30 decisions 276
+A turn cpu median 0.22 max 1.49; one decision median 0.002 max 1.11
+B turn cpu median 0.35 max 1.00; one decision median 0.003 max 1.04

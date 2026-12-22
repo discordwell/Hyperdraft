@@ -1,0 +1,5 @@
+await page.goto('http://localhost:8272/draft/draft'); await wait(3500); await shot('door-' + size)
+const id = await page.evaluate(async () => (await (await fetch('/api/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seed: 3 }) })).json()).id)
+await page.goto('http://localhost:8272/draft/draft/run/' + id); await wait(1500)
+await page.locator('[aria-label="How it plays"]').click(); await wait(2600); await shot('in1-' + size)
+await page.locator('.t-intro .t-main').click(); await wait(1200); await shot('in2-' + size)

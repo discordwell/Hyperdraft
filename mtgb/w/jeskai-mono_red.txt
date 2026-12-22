@@ -1,0 +1,154 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sunbillow Verge, Lightning Helix, Lightning Helix, Get Lost, Elegant Parlor, Mountain, Meticulous Archive
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sunbillow Verge, Lightning Helix, Lightning Helix, Get Lost, Elegant Parlor, Mountain, Meticulous Archive
+   B: 20 life, 0 lands (0 up), [] [] hand: Hired Claw, Mountain, Sear, Soulstone Sanctuary, Hexing Squelcher, Shock, Sunspine Lynx
+  A MAIN      main     => Play Elegant Parlor  (0.03s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Sunbillow Verge, Lightning Helix, Lightning Helix, Get Lost, Mountain, Meticulous Archive
+   B: 20 life, 0 lands (0 up), [] [] hand: Hired Claw, Mountain, Sear, Soulstone Sanctuary, Hexing Squelcher, Shock, Sunspine Lynx, Lightning Strike
+  B MAIN      main     => Play Mountain  (0.04s)
+  B MAIN      main     => Cast Hired Claw  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Sunbillow Verge, Lightning Helix, Lightning Helix, Get Lost, Mountain, Meticulous Archive, Steam Vents
+   B: 20 life, 1 lands (0 up), [Hired Claw 1/2] [] hand: Sear, Soulstone Sanctuary, Hexing Squelcher, Shock, Sunspine Lynx, Lightning Strike
+  A MAIN      main     => Play Sunbillow Verge  (0.05s)
+  A MAIN      main     => Cast Lightning Helix → Hired Claw  (0.00s)
+--- turn 4 (B)
+   A: 23 life, 2 lands (0 up), [] [] hand: Lightning Helix, Get Lost, Mountain, Meticulous Archive, Steam Vents
+   B: 20 life, 1 lands (1 up), [] [] hand: Sear, Soulstone Sanctuary, Hexing Squelcher, Shock, Sunspine Lynx, Lightning Strike
+  B MAIN      main     => Play Soulstone Sanctuary  (0.03s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+--- turn 5 (A)
+   A: 23 life, 2 lands (2 up), [] [] hand: Lightning Helix, Get Lost, Mountain, Meticulous Archive, Steam Vents
+   B: 20 life, 2 lands (0 up), [Hexing Squelcher 2/2] [] hand: Sear, Shock, Sunspine Lynx, Lightning Strike, Nova Hellkite
+  A MAIN      main     => Play Meticulous Archive  (0.12s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Cast Lightning Helix → Hexing Squelcher  (0.00s)
+  A MAIN      choice   <Lightning Helix> counter_unless_paid: Pay 2 life, or Lightning Helix is countered? => Pay 2 life  (0.01s)
+--- turn 6 (B)
+   A: 24 life, 3 lands (0 up), [] [] hand: Get Lost, Mountain, Steam Vents, Consult the Star Charts
+   B: 20 life, 2 lands (2 up), [] [] hand: Sear, Shock, Sunspine Lynx, Lightning Strike, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.10s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  B DECLARE_A attack   => Nova Hellkite → P1  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Get Lost, Mountain, Steam Vents, Consult the Star Charts
+   B: 20 life, 3 lands (0 up), [] [] hand: Sear, Shock, Sunspine Lynx, Lightning Strike
+  A MAIN      main     => Play Mountain  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (4 up), [] [] hand: Get Lost, Steam Vents, Consult the Star Charts, The Unagi of Kyoshi Island
+   B: 20 life, 3 lands (3 up), [] [] hand: Sear, Shock, Sunspine Lynx, Lightning Strike
+  B MAIN      main     => Play Mountain  (0.09s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+  A END_STEP  respond  => Cast Get Lost → Sunspine Lynx  (0.03s)
+  A END_STEP  respond  => Cast Consult the Star Charts  (0.04s)
+  A END_STEP  target   target: Consult the Star Charts: put 1 into your hand (the => Ultima  (0.02s)
+--- turn 9 (A)
+   A: 17 life, 4 lands (4 up), [] [] hand: Steam Vents, The Unagi of Kyoshi Island, Ultima, Get Lost
+   B: 19 life, 4 lands (0 up), [] ['Map', 'Map'] hand: Sear, Shock, Lightning Strike
+  A MAIN      main     => Play Steam Vents  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.24s)
+--- turn 10 (B)
+   A: 17 life, 5 lands (4 up), [] [] hand: The Unagi of Kyoshi Island, Ultima, Get Lost
+   B: 19 life, 4 lands (4 up), [] ['Map', 'Map'] hand: Sear, Shock, Lightning Strike
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.14s)
+  A END_STEP  respond  => Cast Get Lost → Soulstone Sanctuary  (0.01s)
+--- turn 11 (A)
+   A: 17 life, 5 lands (5 up), [] [] hand: The Unagi of Kyoshi Island, Ultima
+   B: 19 life, 3 lands (0 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock
+  A MAIN      main     => Cast Stock Up  (0.03s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Lightning Helix, Lightning Helix  (0.19s)
+  A MAIN      main     => Pass  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 12 (B)
+   A: 17 life, 5 lands (2 up), [] [] hand: The Unagi of Kyoshi Island, Ultima, Lightning Helix, Lightning Helix
+   B: 19 life, 3 lands (3 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock
+  B MAIN      main     => Pass  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 13 (A)
+   A: 17 life, 5 lands (5 up), [] [] hand: The Unagi of Kyoshi Island, Ultima, Lightning Helix, Lightning Helix
+   B: 19 life, 3 lands (3 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock, Sear
+  A MAIN      main     => Cast Stock Up  (0.06s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Jeskai Revelation, Day of Judgment  (0.27s)
+  A MAIN      main     => Pass  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 14 (B)
+   A: 17 life, 5 lands (2 up), [] [] hand: The Unagi of Kyoshi Island, Ultima, Lightning Helix, Lightning Helix, Jeskai Revelation, Day of Judgment
+   B: 19 life, 3 lands (3 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock, Sear
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.16s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut  (0.00s)
+  B MAIN      choice   explore: Burnout Bashtronaut explores: Sunspine Lynx is on  => Leave Sunspine Lynx on top  (0.05s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut  (0.03s)
+  B MAIN      choice   explore: Burnout Bashtronaut explores: Sunspine Lynx is on  => Leave Sunspine Lynx on top  (0.02s)
+  A END_STEP  respond  => Cast Lightning Helix → Burnout Bashtronaut  (0.02s)
+--- turn 15 (A)
+   A: 20 life, 5 lands (5 up), [] [] hand: The Unagi of Kyoshi Island, Ultima, Lightning Helix, Jeskai Revelation, Day of Judgment
+   B: 19 life, 3 lands (0 up), [] ['Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock, Sear
+  A MAIN      main     => Play Hallowed Fountain  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.07s)
+  A MAIN      main     => Pass  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 16 (B)
+   A: 20 life, 6 lands (5 up), [] [] hand: The Unagi of Kyoshi Island, Ultima, Lightning Helix, Jeskai Revelation, Day of Judgment
+   B: 19 life, 3 lands (3 up), [] ['Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock, Sear
+  B MAIN      main     => Pass  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  A END_STEP  respond  => Cast The Unagi of Kyoshi Island  (0.02s)
+--- turn 17 (A)
+   A: 20 life, 6 lands (6 up), [The Unagi of Kyoshi Island 5/5] [] hand: Ultima, Lightning Helix, Jeskai Revelation, Day of Judgment
+   B: 19 life, 3 lands (3 up), [] ['Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock, Sear, Sunspine Lynx
+  A MAIN      main     => Play Riverpyre Verge  (0.08s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => The Unagi of Kyoshi Island → P2  (0.00s)
+  A MAIN      main     => Pass  (0.07s)
+--- turn 18 (B)
+   A: 20 life, 7 lands (7 up), [The Unagi of Kyoshi Island 5/5t] [] hand: Ultima, Lightning Helix, Jeskai Revelation, Day of Judgment
+   B: 14 life, 3 lands (3 up), [] ['Map', 'Map'] hand: Sear, Shock, Lightning Strike, Shock, Sear, Sunspine Lynx
+  B MAIN      main     => Pass  (0.30s)
+  B MAIN      main     => Pass  (0.00s)
+  A END_STEP  respond  => Cast Jeskai Revelation → Mountain, P2  (0.03s)
+  B CLEANUP   choice   discard: discard a card => Shock  (0.03s)
+--- turn 19 (A)
+   A: 24 life, 7 lands (7 up), [The Unagi of Kyoshi Island 5/5; Monk 1/1; Monk 1/1] [] hand: Ultima, Lightning Helix, Day of Judgment, Hallowed Fountain, Day of Judgment
+   B: 10 life, 2 lands (2 up), [] ['Map', 'Map'] hand: Sear, Lightning Strike, Shock, Sear, Sunspine Lynx, Burst Lightning, Mountain
+  A MAIN      main     => Play Floodfarm Verge  (0.13s)
+  A MAIN      main     => Cast Lightning Helix → P2  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => The Unagi of Kyoshi Island → P2, Monk → P2, Monk → P2  (0.00s)
+  B DECLARE_A respond  => Cast Shock → Monk  (0.07s)
+  B DECLARE_A respond  => Cast Burst Lightning → Monk  (0.02s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 20 (B)
+   A: 27 life, 8 lands (6 up), [The Unagi of Kyoshi Island 5/5t] [] hand: Ultima, Day of Judgment, Hallowed Fountain, Day of Judgment
+   B: 2 life, 2 lands (2 up), [] ['Map', 'Map'] hand: Sear, Lightning Strike, Sear, Sunspine Lynx, Mountain
+  B MAIN      main     => Play Mountain  (0.21s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Hexing Squelcher  (0.00s)
+  B MAIN      choice   explore: Hexing Squelcher explores: Lightning Strike is on  => Leave Lightning Strike on top  (0.01s)
+--- turn 21 (A)
+   A: 27 life, 8 lands (8 up), [The Unagi of Kyoshi Island 5/5] [] hand: Ultima, Day of Judgment, Hallowed Fountain, Day of Judgment, Steam Vents
+   B: 2 life, 3 lands (0 up), [Hexing Squelcher 3/3] ['Map'] hand: Sear, Lightning Strike, Sear, Sunspine Lynx
+  A MAIN      main     => Pass  (0.05s)
+  A DECLARE_A attack   => The Unagi of Kyoshi Island → P2  (0.00s)
+  B DECLARE_B block    => Hexing Squelcher blocks The Unagi of Kyoshi Island  (0.00s)
+  A MAIN      main     => Pass  (0.06s)
+--- turn 22 (B)
+   A: 27 life, 8 lands (8 up), [The Unagi of Kyoshi Island 5/5t] [] hand: Ultima, Day of Judgment, Hallowed Fountain, Day of Judgment, Steam Vents
+   B: 2 life, 3 lands (3 up), [] ['Map'] hand: Sear, Lightning Strike, Sear, Sunspine Lynx
+  B MAIN      main     => Pass  (0.02s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 23 (A)
+   A: 27 life, 8 lands (8 up), [The Unagi of Kyoshi Island 5/5] [] hand: Ultima, Day of Judgment, Hallowed Fountain, Day of Judgment, Steam Vents
+   B: 2 life, 3 lands (3 up), [] ['Map'] hand: Sear, Lightning Strike, Sear, Sunspine Lynx, Lightning Strike
+  A MAIN      main     => Pass  (0.07s)
+  A DECLARE_A attack   => The Unagi of Kyoshi Island → P2  (0.00s)
+END 22 jeskai_control_n mono_red_netdeck hard hard winner A life turn 23 decisions 222
+A turn cpu median 0.07 max 0.15; one decision median 0.001 max 0.27
+B turn cpu median 0.10 max 0.30; one decision median 0.001 max 0.30

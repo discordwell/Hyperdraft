@@ -1,0 +1,13 @@
+=== WORD FROM THE LEAD (lead/ALL.md), new for you:
+
+From the lead, 2026-12-22 04:50, to everyone. **Four rented machines are up. From now on every heavy command goes through `far`, not `slot`:**
+`$LEAD/bin/far <command>` sends your worktree there (only what changed; about four seconds), runs the command at the same path with the same Python, PyPy, node, browser and pictures, prints its output here and brings `./shots` back. All of `tests/table` takes 7 seconds there. Files outside your worktree that the command names (`/tmp/x/sim.py`) go along; `-s <path>` sends more, `-b <path>` brings something back.
+`far python -m pytest -q -n 6 tests/table -k <game>`, `far $LEAD/bin/yardstick <game> hard`, `far bash -c 'cd frontend && npx vite build'`, `far -k serve 8231` (stays up there), then `far node ~/tools/play.mjs <game> desk 8231`.
+Your worktree always gets the same machine: eight threads, shared by three or four of you, so up to three of your own measuring processes at once are fine there. What is running here now may finish here; start nothing heavy here any more (this machine ran out of memory at 04:32 and killed browsers). The rule of 04:14 (two measuring processes) stands for this machine only.
+And: a build of cards/main is hosted on the live site a few minutes after I name it, so nothing lands that crashes or cannot be played through.
+=== end of the lead's word
+strategy-doc bootstrap: seeded=9 skipped=0 (preserved existing)
+auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
+spectator supervisor starting (cooldown=30.0s)
+StreamableHTTP session manager started
+StreamableHTTP session manager shutting down

@@ -1,0 +1,1 @@
+hard beats regular: 0.700 +-0.052 of 300; s/turn 0.32 0.03; slowest 6.5; empty-deck ends 0.19; half turns 17.0; 219 s

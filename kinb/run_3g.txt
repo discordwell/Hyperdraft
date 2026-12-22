@@ -1,0 +1,10 @@
+== G_thieves_3g
+n 500 half turns 10 15 27 begins 0.50 first to lose a candle loses 0.58 ends by empty deck 0.11 candles the loser lost to it 0.26 winner 0.03 winner left 2.6 s/turn 0.34 max 7.7
+a match: {'play': 16.7, 'feed': 15.4, 'attack': 13.4, 'lay': 12.2, 'grow': 9.0, 'promote': 5.7, 'step': 5.2, 'end': 3.2, 'own ghost': 2.8, 'open': 2.0, 'power': 1.9, 'take': 1.1, 'their ghost': 0.6}
+         storm orcha   fen thiev  tent  dawn    all   empty-deck ends
+storm        -     0     0    69     0     0     69       0
+orchard      0     -     0    38     0     0     38      45
+fen          0     0     -    39     0     0     39       1
+thieves     31    62    61     -    33    39     45      11
+tent         0     0     0    67     -     0     67       0
+dawn         0     0     0    61     0     -     61       8

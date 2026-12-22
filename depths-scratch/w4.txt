@@ -1,0 +1,199 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+
+-- turn 1 (round 1, light Surface) A = silent
+   A T3 S2 hand[Whisper Below, Diesel Whisper, Operational Brief, Rubber Decoy, Magnetic Mine] Mid: Flagship Umbra 2/25 dark
+   B T1 S1 hand[Pack Runner, Saturation Strike, Saturation Strike, Wolf Cub, Sea Scout] Mid: Flagship Fenris 2/25 dark
+  A: Launch Diesel Whisper at Mid
+  A: Launch Rubber Decoy at Periscope
+  A: Look at their Flagship at Mid (2 Sonar)
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = wolfpack
+   A T0 S0 hand[Whisper Below, Operational Brief, Magnetic Mine] Peris: Rubber Decoy 0/1 dark; Mid: Flagship Umbra 2/25 dark, Diesel Whisper 2/3 dark
+   B T4 S3 hand[Pack Runner, Saturation Strike, Saturation Strike, Wolf Cub, Sea Scout, Long Hunter] Mid: Flagship Fenris 2/25
+  B: Launch Pack Runner at Mid
+  B: Launch Sea Scout at Mid and find contact 1
+  B: Launch Wolf Cub at Mid
+  B: Your Flagship fires at their Diesel Whisper: 2 damage (3 → 1)
+  A: Your Diesel Whisper guards: it takes 2 damage (3 → 1) and fires back for 2 damage (25 → 23)
+  B: Look at contact 2 at Periscope (1 Sonar)
+  B: Your Flagship rises to Periscope
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = silent
+   A T3 S2 hand[Whisper Below, Operational Brief, Magnetic Mine, Black Sea Doctrine, Nightfall, Cold Layer] Mid: Flagship Umbra 2/25 dark, Diesel Whisper 2/1
+   B T0 S0 hand[Saturation Strike, Saturation Strike, Long Hunter] Peris: Flagship Fenris 2/23; Mid: Pack Runner 2/2 dark, Sea Scout 1/1 dark, Wolf Cub 1/2 dark
+  A: Your Diesel Whisper rises to Periscope
+  A: Your Diesel Whisper fires at their Flagship: 2 damage (23 → 21)
+  A: Your Flagship rises to Periscope
+  A: Your Flagship fires at their Flagship: 2 damage (21 → 19), and stays dark (1 Sonar)
+  A: Play Cold Layer at Periscope
+  A: Launch Magnetic Mine at Periscope
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = wolfpack
+   A T1 S0 hand[Whisper Below, Operational Brief, Black Sea Doctrine, Nightfall] Peris: Flagship Umbra 2/25 dark, Diesel Whisper 2/1, Magnetic Mine 0/1 dark
+   B T3 S2 hand[Saturation Strike, Saturation Strike, Long Hunter, Chart Plot] Peris: Flagship Fenris 2/19; Mid: Pack Runner 2/2 dark, Sea Scout 1/1 dark, Wolf Cub 1/2 dark
+  B: Your Flagship fires at their Diesel Whisper: 2 damage (1 → 0, sinks)
+  B: Play Chart Plot
+  B: Your Flagship dives to Mid (1 Sonar)
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = silent
+   A T4 S2 hand[Whisper Below, Operational Brief, Black Sea Doctrine, Nightfall, Phantom] Peris: Flagship Umbra 2/25 dark, Magnetic Mine 0/1 dark
+   B T2 S1 hand[Saturation Strike, Saturation Strike, Long Hunter, Pack Leader, Wolfpack Doctrine] Mid: Flagship Fenris 2/19 dark, Pack Runner 2/2 dark, Sea Scout 1/1 dark, Wolf Cub 1/2 dark
+  A: Launch Phantom at Periscope
+  A: Look at their Flagship at Mid (2 Sonar)
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = wolfpack
+   A T0 S0 hand[Whisper Below, Operational Brief, Black Sea Doctrine, Nightfall] Peris: Flagship Umbra 2/25 dark, Magnetic Mine 0/1 dark, Phantom 4/4 dark
+   B T5 S3 hand[Saturation Strike, Saturation Strike, Long Hunter, Pack Leader, Wolfpack Doctrine, Wolf Admiral] Mid: Flagship Fenris 2/19, Pack Runner 2/2 dark, Sea Scout 1/1 dark, Wolf Cub 1/2 dark
+  B: Launch Pack Leader at Mid
+  B: Look at contact 3 at Periscope (3 Sonar)
+  B: Your Sea Scout fires at their Magnetic Mine: 1 damage (1 → 0, sinks)
+  A: Let it hit your Magnetic Mine: 1 damage (1 → 0, sinks)
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = silent
+   A T4 S2 hand[Whisper Below, Operational Brief, Black Sea Doctrine, Nightfall, Listening Post] Peris: Flagship Umbra 2/25 dark, Phantom 4/4 dark
+   B T2 S0 hand[Saturation Strike, Saturation Strike, Long Hunter, Wolfpack Doctrine, Wolf Admiral] Mid: Flagship Fenris 3/19, Pack Runner 3/2 dark, Sea Scout 2/1, Wolf Cub 2/2 dark, Pack Leader 2/4 dark
+  A: Your Flagship fires at their Sea Scout: 1 damage (1 → 0, sinks), and stays dark (1 Sonar)
+  A: Launch Listening Post at Periscope
+  A: Play Operational Brief
+  A: Launch Snorkel Boat at Periscope
+  A: End the turn
+
+-- turn 8 (round 4, light Periscope) B = wolfpack
+   A T0 S0 hand[Whisper Below, Black Sea Doctrine, Nightfall, Night Hunter, Listening Post] Peris: Flagship Umbra 2/25 dark, Phantom 5/4 dark, Listening Post 0/3 dark, Snorkel Boat 4/3 dark
+   B T6 S2 hand[Saturation Strike, Saturation Strike, Long Hunter, Wolfpack Doctrine, Wolf Admiral, Wolf Cub] Mid: Flagship Fenris 3/19, Pack Runner 3/2 dark, Wolf Cub 2/2 dark, Pack Leader 2/4 dark
+  B: Launch Long Hunter at Mid
+  B: Launch Wolf Cub at Mid
+  B: Your Flagship dives to Deep (1 Sonar)
+  B: End the turn
+
+-- turn 9 (round 5, light Periscope) A = silent
+   A T4 S2 hand[Whisper Below, Black Sea Doctrine, Nightfall, Night Hunter, Listening Post, Snorkel Boat] Peris: Flagship Umbra 2/25 dark, Phantom 5/4 dark, Listening Post 0/3 dark, Snorkel Boat 4/3 dark
+   B T0 S1 hand[Saturation Strike, Saturation Strike, Wolfpack Doctrine, Wolf Admiral] Mid: Pack Runner 3/2 dark, Wolf Cub 2/2 dark, Pack Leader 2/4 dark, Long Hunter 6/5 dark, Wolf Cub 2/2 dark; Deep: Flagship Fenris 2/19 dark
+  A: Launch Snorkel Boat at Mid
+  A: Launch Listening Post at Periscope
+  A: Look at contact 1 at Mid (1 Sonar)
+  A: End the turn
+
+-- turn 10 (round 5, light Periscope) B = wolfpack
+   A T2 S0 hand[Whisper Below, Black Sea Doctrine, Nightfall, Night Hunter] Peris: Flagship Umbra 2/25 dark, Phantom 6/4 dark, Listening Post 0/3 dark, Snorkel Boat 4/3 dark, Listening Post 0/3 dark; Mid: Snorkel Boat 4/3 dark
+   B T4 S3 hand[Saturation Strike, Saturation Strike, Wolfpack Doctrine, Wolf Admiral, Quick Reload] Mid: Pack Runner 3/2, Wolf Cub 2/2 dark, Pack Leader 2/4 dark, Long Hunter 6/5 dark, Wolf Cub 2/2 dark; Deep: Flagship Fenris 2/19 dark
+  B: Look at contact 7 at Mid (1 Sonar)
+  B: Your Pack Leader fires at their Snorkel Boat: 2 damage (3 → 1)
+  A: Let it hit your Snorkel Boat 7: 2 damage (3 → 1)
+  B: Play Wolfpack Doctrine
+  B: Your Long Hunter fires at their Snorkel Boat: 7 damage (1 → 0, sinks)
+  A: Your Snorkel Boat 7 guards: it takes 7 damage (1 → 0, sinks) and fires back for 2 damage (5 → 3)
+  B: End the turn
+
+-- turn 11 (round 6, light Periscope) A = silent
+   A T6 S2 hand[Whisper Below, Black Sea Doctrine, Nightfall, Night Hunter, Stalker] Peris: Flagship Umbra 2/25 dark, Phantom 6/4 dark, Listening Post 0/3 dark, Snorkel Boat 4/3 dark, Listening Post 0/3 dark
+   B T0 S2 hand[Saturation Strike, Saturation Strike, Wolf Admiral, Quick Reload] Mid: Pack Runner 3/2, Wolf Cub 2/2 dark, Pack Leader 2/4, Long Hunter 6/3, Wolf Cub 2/2 dark; Deep: Flagship Fenris 2/19 dark
+  A: Your Phantom fires at their Pack Leader: 5 damage (4 → 0, sinks), and stays dark (1 Sonar)
+  A: Launch Night Hunter at Mid
+  A: Launch Stalker at Deep
+  A: Look at contact 6 at Mid (1 Sonar)
+  A: End the turn
+
+-- turn 12 (round 6, light Periscope) B = wolfpack
+   A T1 S0 hand[Whisper Below, Black Sea Doctrine, Nightfall] Peris: Flagship Umbra 2/25 dark, Phantom 7/4 dark, Listening Post 0/3 dark, Snorkel Boat 4/3 dark, Listening Post 0/3 dark; Mid: Night Hunter 4/3 dark; Deep: Stalker 3/2 dark
+   B T4 S4 hand[Saturation Strike, Saturation Strike, Wolf Admiral, Quick Reload, Pack Runner] Mid: Pack Runner 2/2, Wolf Cub 1/2 dark, Long Hunter 5/3, Wolf Cub 1/2; Deep: Flagship Fenris 2/19 dark
+  B: Look at contact 6 at Periscope (3 Sonar)
+  B: Your Pack Runner fires at their Snorkel Boat: 1 damage (3 → 2)
+  A: Your Night Hunter guards: it takes 2 damage (3 → 1) and fires back for 4 damage (2 → 0, sinks)
+  B: Your Wolf Cub 6 fires at their Night Hunter: 2 damage (1 → 0, sinks)
+  B: Your Long Hunter fires at their Snorkel Boat: 6 damage (3 → 0, sinks)
+  A: Your Snorkel Boat guards: it takes 6 damage (3 → 0, sinks) and fires back for 1 damage (3 → 2)
+  B: Launch Pack Runner at Mid
+  B: Your Long Hunter dives to Deep (1 Sonar)
+  B: End the turn
+
+-- turn 13 (round 7, light Mid) A = silent
+   A T6 S2 hand[Whisper Below, Black Sea Doctrine, Nightfall, Black Sea Doctrine] Peris: Flagship Umbra 2/25 dark, Phantom 7/4 dark, Listening Post 0/3 dark, Listening Post 0/3 dark; Deep: Stalker 3/2 dark
+   B T2 S0 hand[Saturation Strike, Saturation Strike, Wolf Admiral, Quick Reload] Mid: Wolf Cub 1/2, Wolf Cub 1/2, Pack Runner 2/2; Deep: Flagship Fenris 2/19 dark, Long Hunter 5/2 dark
+  A: Your Stalker fires at their Pack Runner: 2 damage (2 → 0, sinks), and stays dark (1 Sonar)
+  A: Your Phantom fires at their Wolf Cub 3: 6 damage (2 → 0, sinks), and stays dark (1 Sonar)
+  A: Play Black Sea Doctrine
+  A: End the turn
+
+-- turn 14 (round 7, light Mid) B = wolfpack
+   A T2 S0 hand[Whisper Below, Nightfall, Black Sea Doctrine] Peris: Flagship Umbra 2/25 dark, Phantom 8/4 dark, Listening Post 0/3 dark, Listening Post 0/3 dark; Deep: Stalker 3/2 dark
+   B T7 S2 hand[Saturation Strike, Saturation Strike, Wolf Admiral, Quick Reload, Hammerhead] Mid: Wolf Cub 1/2; Deep: Flagship Fenris 2/14 dark, Long Hunter 5/2 dark
+  B: Look at contact 10 at Deep (1 Sonar)
+  B: Your Long Hunter fires at their Stalker: 5 damage (2 → 0, sinks)
+  B: Launch Hammerhead at Mid
+  B: Your Long Hunter rises to Mid
+  B: End the turn
+
+-- turn 15 (round 8, light Mid) A = silent
+   A T7 S2 hand[Whisper Below, Nightfall, Black Sea Doctrine, Whisper Below] Peris: Flagship Umbra 2/25 dark, Phantom 8/4 dark, Listening Post 0/3 dark, Listening Post 0/3 dark
+   B T3 S1 hand[Saturation Strike, Saturation Strike, Wolf Admiral, Quick Reload] Mid: Long Hunter 5/2, Wolf Cub 1/2, Hammerhead 4/5; Deep: Flagship Fenris 2/14 dark
+  A: Your Phantom fires at their Long Hunter: 7 damage (2 → 0, sinks), and stays dark (1 Sonar)
+  A: Play Black Sea Doctrine
+  A: Look at their Flagship at Deep (1 Sonar)
+  A: Your Flagship rises to the Surface
+  A: End the turn
+
+-- turn 16 (round 8, light Mid) B = wolfpack
+   A T3 S0 hand[Whisper Below, Nightfall, Whisper Below] Surfa: Flagship Umbra 2/25; Peris: Phantom 9/4 dark, Listening Post 0/3 dark, Listening Post 0/3 dark
+   B T8 S3 hand[Saturation Strike, Saturation Strike, Wolf Admiral, Quick Reload, Chart Plot] Mid: Wolf Cub 1/2, Hammerhead 4/5; Deep: Flagship Fenris 2/8
+  B: Your Hammerhead fires at their Flagship: 2 damage (25 → 23)
+  A: Let it hit your Flagship: 2 damage (25 → 23)
+  B: Launch Wolf Admiral at Periscope
+  B: Play Chart Plot
+  B: Look at contact 4 at Periscope (3 Sonar)
+  B: Your Flagship fires at their Phantom: 1 damage (4 → 3)
+  A: Your Listening Post 5 guards: it takes 1 damage (3 → 2) and fires back for 0 damage (8 → 8)
+  B: Your Wolf Cub fires at their Listening Post 5: 2 damage (2 → 0, sinks)
+  A: Let it hit your Listening Post 5: 2 damage (2 → 0, sinks)
+  B: Your Hammerhead fires at their Phantom: 6 damage (4 → 0, sinks)
+  A: Your Listening Post guards: it takes 6 damage (3 → 0, sinks) and fires back for 0 damage (5 → 5)
+  B: Play Quick Reload on your Hammerhead
+  B: Your Hammerhead rises to Periscope
+  B: Your Hammerhead fires at their Phantom: 8 damage (4 → 0, sinks)
+  B: Your Flagship rises to Mid
+  B: Your Wolf Cub rises to Periscope
+  B: End the turn
+
+-- turn 17 (round 9, light Mid) A = silent
+   A T8 S2 hand[Whisper Below, Nightfall, Whisper Below, Night Hunter] Surfa: Flagship Umbra 2/16
+   B T1 S0 hand[Saturation Strike, Saturation Strike, Pack Leader, Wolfpack Doctrine, Long Hunter] Peris: Wolf Cub 1/2, Hammerhead 4/5, Wolf Admiral 4/5; Mid: Flagship Fenris 2/8
+  A: Launch Night Hunter at Periscope
+  A: Play Nightfall
+  A: Launch Snorkel Boat at Periscope
+  A: Your Flagship dives to Periscope (1 Sonar)
+  A: End the turn
+
+-- turn 18 (round 9, light Periscope) B = wolfpack
+   A T3 S0 hand[Whisper Below, Whisper Below] Peris: Flagship Umbra 2/16 dark, Night Hunter 4/3 dark, Snorkel Boat 4/3 dark
+   B T5 S2 hand[Saturation Strike, Saturation Strike, Pack Leader, Wolfpack Doctrine, Long Hunter, The Ace] Peris: Wolf Cub 1/2, Hammerhead 4/5, Wolf Admiral 4/5; Mid: Flagship Fenris 2/2
+  B: Launch Long Hunter at Mid
+  B: Your Flagship dives to Deep (1 Sonar)
+  B: Your Hammerhead dives to Mid (1 Sonar)
+  B: Your Wolf Cub rises to the Surface
+  B: Your Wolf Admiral rises to the Surface
+  B: End the turn
+
+-- turn 19 (round 10, light Mid) A = silent
+   A T8 S2 hand[Whisper Below, Whisper Below, Heavy Torpedo] Peris: Flagship Umbra 2/16 dark, Night Hunter 4/3 dark, Snorkel Boat 4/3 dark
+   B T0 S0 hand[Saturation Strike, Saturation Strike, Pack Leader, Wolfpack Doctrine, The Ace] Surfa: Wolf Cub 1/2, Wolf Admiral 4/5; Mid: Hammerhead 4/5, Long Hunter 5/5; Deep: Flagship Fenris 2/2 dark
+  A: Look at their Flagship at Deep (1 Sonar)
+  A: Play Heavy Torpedo on their Flagship
+Outcome(winner='p1', cause='The Flagship was sunk by Heavy Torpedo', turns=19)
+{'p1': (5.56, 3.19), 'p2': (4.52, 3.47)}

@@ -1,0 +1,193 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Steam Vents, Floodfarm Verge, Riverpyre Verge, Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Steam Vents, Floodfarm Verge, Riverpyre Verge, Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace
+   B: 20 life, 0 lands (0 up), [] [] hand: Swamp, Deep-Cavern Bat, Restless Cottage, Llanowar Elves, Swamp, The End, Shoot the Sheriff
+  A MAIN      main     => Play Floodfarm Verge  (0.07s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Steam Vents, Riverpyre Verge, Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace
+   B: 20 life, 0 lands (0 up), [] [] hand: Swamp, Deep-Cavern Bat, Restless Cottage, Llanowar Elves, Swamp, The End, Shoot the Sheriff, Multiversal Passage
+  B MAIN      main     => Play Restless Cottage  (0.07s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Steam Vents, Riverpyre Verge, Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace, No More Lies
+   B: 20 life, 1 lands (0 up), [] [] hand: Swamp, Deep-Cavern Bat, Llanowar Elves, Swamp, The End, Shoot the Sheriff, Multiversal Passage
+  A MAIN      main     => Play Steam Vents  (0.09s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 4 (B)
+   A: 18 life, 2 lands (2 up), [] [] hand: Riverpyre Verge, Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace, No More Lies
+   B: 20 life, 1 lands (1 up), [] [] hand: Swamp, Deep-Cavern Bat, Llanowar Elves, Swamp, The End, Shoot the Sheriff, Multiversal Passage
+  B MAIN      main     => Play Swamp  (0.10s)
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.00s)
+  A MAIN      respond  <Deep-Cavern Bat> => Cast No More Lies → Deep-Cavern Bat  (0.02s)
+--- turn 5 (A)
+   A: 18 life, 2 lands (2 up), [] [] hand: Riverpyre Verge, Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace
+   B: 20 life, 2 lands (0 up), [] [] hand: Llanowar Elves, Swamp, The End, Shoot the Sheriff, Multiversal Passage, Sentinel of the Nameless City
+  A MAIN      main     => Play Riverpyre Verge  (0.08s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Hallowed Fountain, Stock Up  (0.05s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (0 up), [] [] hand: Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace, Hallowed Fountain, Stock Up
+   B: 20 life, 2 lands (2 up), [] [] hand: Llanowar Elves, Swamp, The End, Shoot the Sheriff, Multiversal Passage, Sentinel of the Nameless City, Sentinel of the Nameless City
+  B MAIN      main     => Play Swamp  (0.11s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+--- turn 7 (A)
+   A: 18 life, 3 lands (3 up), [] [] hand: Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace, Hallowed Fountain, Stock Up
+   B: 20 life, 3 lands (0 up), [Sentinel of the Nameless City 3/4] ['Map Token'] hand: Llanowar Elves, The End, Shoot the Sheriff, Multiversal Passage, Sentinel of the Nameless City
+  A MAIN      main     => Cast Stock Up  (0.20s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Get Lost, Lightning Helix  (0.66s)
+  A MAIN      main     => Play Hallowed Fountain  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.06s)
+--- turn 8 (B)
+   A: 18 life, 4 lands (0 up), [] [] hand: Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace, Mistrise Village, Get Lost, Lightning Helix
+   B: 20 life, 3 lands (3 up), [Sentinel of the Nameless City 3/4] ['Map Token'] hand: Llanowar Elves, The End, Shoot the Sheriff, Multiversal Passage, Sentinel of the Nameless City
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.21s)
+  B MAIN      choice   explore: Sentinel of the Nameless City explores: Unholy Ann => Leave Unholy Annex on top  (0.20s)
+  B MAIN      main     => Play Multiversal Passage  (0.09s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Forest  (0.35s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.40s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B DECLARE_A attack   => Sentinel of the Nameless City → P1  (0.00s)
+--- turn 9 (A)
+   A: 14 life, 4 lands (4 up), [] [] hand: Day of Judgment, Lightning Helix, Jeskai Revelation, Rest in Peace, Mistrise Village, Get Lost, Lightning Helix
+   B: 18 life, 4 lands (0 up), [Sentinel of the Nameless City 4/5; Sentinel of the Nameless City 3/4] ['Map Token', 'Map Token'] hand: Llanowar Elves, The End, Shoot the Sheriff, Ouroboroid
+  A MAIN      main     => Play Floodfarm Verge  (0.42s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+--- turn 10 (B)
+   A: 14 life, 5 lands (1 up), [] [] hand: Lightning Helix, Jeskai Revelation, Rest in Peace, Mistrise Village, Get Lost, Lightning Helix
+   B: 18 life, 4 lands (4 up), [] ['Map Token', 'Map Token'] hand: Llanowar Elves, The End, Shoot the Sheriff, Ouroboroid
+  B MAIN      main     => Cast Ouroboroid  (0.24s)
+--- turn 11 (A)
+   A: 14 life, 5 lands (5 up), [] [] hand: Lightning Helix, Jeskai Revelation, Rest in Peace, Mistrise Village, Get Lost, Lightning Helix
+   B: 18 life, 4 lands (0 up), [Ouroboroid 2/4] ['Map Token', 'Map Token'] hand: Llanowar Elves, The End, Shoot the Sheriff, Unholy Annex
+  A MAIN      main     => Play Mistrise Village  (0.33s)
+  A MAIN      main     => Cast Get Lost → Ouroboroid  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.13s)
+--- turn 12 (B)
+   A: 14 life, 6 lands (4 up), [] [] hand: Lightning Helix, Jeskai Revelation, Rest in Peace, Lightning Helix, Get Lost
+   B: 18 life, 4 lands (4 up), [] ['Map Token', 'Map Token', 'Map', 'Map'] hand: Llanowar Elves, The End, Shoot the Sheriff, Unholy Annex
+  B MAIN      main     => Play Overgrown Tomb  (0.76s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.67s)
+  B MAIN      main     => Cast Llanowar Elves  (0.27s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves  (0.00s)
+  B MAIN      choice   explore: Llanowar Elves explores: Llanowar Elves is on top  => Leave Llanowar Elves on top  (0.56s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves  (0.11s)
+  B MAIN      choice   explore: Llanowar Elves explores: Llanowar Elves is on top  => Leave Llanowar Elves on top  (0.08s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves  (0.03s)
+  B MAIN      choice   explore: Llanowar Elves explores: Llanowar Elves is on top  => Leave Llanowar Elves on top  (0.04s)
+  A END_STEP  respond  => Cast Get Lost → Llanowar Elves  (0.04s)
+--- turn 13 (A)
+   A: 14 life, 6 lands (6 up), [] [] hand: Lightning Helix, Jeskai Revelation, Rest in Peace, Lightning Helix
+   B: 18 life, 5 lands (0 up), [] ['Map', 'Map', 'Map'] hand: The End, Shoot the Sheriff, Unholy Annex
+  A MAIN      main     => Pass  (0.25s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 14 (B)
+   A: 14 life, 6 lands (6 up), [] [] hand: Lightning Helix, Jeskai Revelation, Rest in Peace, Lightning Helix, Ultima
+   B: 18 life, 5 lands (5 up), [] ['Map', 'Map', 'Map'] hand: The End, Shoot the Sheriff, Unholy Annex
+  B MAIN      main     => Cast Unholy Annex  (0.30s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves  (0.00s)
+  B MAIN      main     => Play Wastewood Verge  (0.09s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves  (0.00s)
+  B MAIN      choice   explore: Llanowar Elves explores: Demon Wall is on top of y => Leave Demon Wall on top  (0.03s)
+  A END_STEP  respond  => Cast Lightning Helix → Llanowar Elves  (0.38s)
+--- turn 15 (A)
+   A: 17 life, 6 lands (6 up), [] [] hand: Jeskai Revelation, Rest in Peace, Lightning Helix, Ultima
+   B: 16 life, 6 lands (0 up), [] ['Map', 'Unholy Annex'] hand: The End, Shoot the Sheriff, Demon Wall
+  A MAIN      main     => Play Floodfarm Verge  (0.22s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.23s)
+--- turn 16 (B)
+   A: 17 life, 7 lands (7 up), [] [] hand: Jeskai Revelation, Rest in Peace, Lightning Helix, Ultima
+   B: 16 life, 6 lands (6 up), [] ['Map', 'Unholy Annex'] hand: The End, Shoot the Sheriff, Demon Wall
+  B MAIN      main     => Play Wastewood Verge  (0.29s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Cast Demon Wall  (0.00s)
+  A END_STEP  respond  => Cast Jeskai Revelation → Demon, Demon Wall  (0.10s)
+--- turn 17 (A)
+   A: 19 life, 7 lands (7 up), [Monk 1/1; Monk 1/1] [] hand: Rest in Peace, Lightning Helix, Ultima, Ultima, Lightning Helix
+   B: 18 life, 7 lands (0 up), [] ['Map', 'Unholy Annex'] hand: The End, Shoot the Sheriff, Unholy Annex, Demon
+  A MAIN      main     => Pass  (0.97s)
+  A DECLARE_A attack   => Monk → P2, Monk → P2  (0.00s)
+  A MAIN      main     => Pass  (0.69s)
+--- turn 18 (B)
+   A: 19 life, 7 lands (7 up), [Monk 1/1t; Monk 1/1t] [] hand: Rest in Peace, Lightning Helix, Ultima, Ultima, Lightning Helix, Get Lost
+   B: 16 life, 7 lands (7 up), [] ['Map', 'Unholy Annex'] hand: The End, Shoot the Sheriff, Unholy Annex, Demon
+  B MAIN      main     => Play Overgrown Tomb  (0.24s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.68s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Demon  (0.06s)
+  B MAIN      choice   explore: Demon explores: Analyze the Pollen is on top of yo => Leave Analyze the Pollen on top  (0.03s)
+--- turn 19 (A)
+   A: 17 life, 7 lands (7 up), [Monk 1/1; Monk 1/1] [] hand: Rest in Peace, Lightning Helix, Ultima, Ultima, Lightning Helix, Get Lost
+   B: 18 life, 8 lands (1 up), [Demon 7/7] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Unholy Annex, Demon, Analyze the Pollen
+  A MAIN      main     => Cast Get Lost → Unholy Annex  (0.89s)
+  A MAIN      main     => Cast Ultima  (0.00s)
+--- turn 20 (B)
+   A: 17 life, 7 lands (0 up), [] [] hand: Rest in Peace, Lightning Helix, Ultima, Lightning Helix, Jeskai Revelation
+   B: 18 life, 8 lands (8 up), [] [] hand: The End, Shoot the Sheriff, Unholy Annex, Demon, Analyze the Pollen
+  B MAIN      main     => Play Overgrown Tomb  (0.56s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (1.38s)
+  B MAIN      main     => Cast Unholy Annex  (0.00s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Cast Analyze the Pollen (collect evidence 8)  (0.00s)
+  B MAIN      choice   collect_evidence: Analyze the Pollen: collect evidence 8 (exile grav =>  [choose:["4d8c4966","890902f7","126c1dcc","4e61047d","ceb00f4]  (0.16s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Qarsi Revenant  (0.18s)
+--- turn 21 (A)
+   A: 15 life, 7 lands (7 up), [] [] hand: Rest in Peace, Lightning Helix, Ultima, Lightning Helix, Jeskai Revelation
+   B: 18 life, 9 lands (0 up), [Demon 6/6] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Qarsi Revenant, Blooming Marsh
+  A MAIN      main     => Cast Ultima  (0.37s)
+--- turn 22 (B)
+   A: 15 life, 7 lands (2 up), [] [] hand: Rest in Peace, Lightning Helix, Lightning Helix, Jeskai Revelation, No More Lies
+   B: 18 life, 9 lands (9 up), [] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Qarsi Revenant, Blooming Marsh
+  B MAIN      main     => Play Blooming Marsh  (0.32s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 23 (A)
+   A: 13 life, 7 lands (7 up), [] [] hand: Rest in Peace, Lightning Helix, Lightning Helix, Jeskai Revelation, No More Lies
+   B: 20 life, 10 lands (0 up), [Demon 6/6; Qarsi Revenant 3/3; Llanowar Elves 1/1] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Deep-Cavern Bat
+  A MAIN      main     => Cast Day of Judgment  (0.26s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 24 (B)
+   A: 13 life, 7 lands (3 up), [] [] hand: Rest in Peace, Lightning Helix, Lightning Helix, Jeskai Revelation, No More Lies
+   B: 20 life, 10 lands (10 up), [] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Deep-Cavern Bat
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.42s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+--- turn 25 (A)
+   A: 11 life, 7 lands (7 up), [] [] hand: Rest in Peace, Lightning Helix, Lightning Helix, Jeskai Revelation, No More Lies
+   B: 22 life, 10 lands (0 up), [Demon 6/6; Demon 6/6] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Deep-Cavern Bat, Demon Wall, Wastewood Verge
+  A MAIN      main     => Cast Lightning Helix → Demon  (0.31s)
+  A MAIN      main     => Cast Lightning Helix → Demon  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.04s)
+--- turn 26 (B)
+   A: 17 life, 7 lands (3 up), [] [] hand: Rest in Peace, Jeskai Revelation, No More Lies, Spell Snare
+   B: 22 life, 10 lands (10 up), [Demon 6/6] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Deep-Cavern Bat, Demon Wall, Wastewood Verge
+  B MAIN      main     => Play Wastewood Verge  (1.12s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B DECLARE_A attack   => Demon → P1  (0.00s)
+--- turn 27 (A)
+   A: 9 life, 7 lands (7 up), [] [] hand: Rest in Peace, Jeskai Revelation, No More Lies, Spell Snare
+   B: 24 life, 11 lands (1 up), [Demon 6/6t; Demon 6/6; Demon 6/6] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Deep-Cavern Bat, Demon Wall, Unholy Annex, Restless Cottage
+  A MAIN      main     => Cast Rest in Peace  (0.08s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 28 (B)
+   A: 9 life, 7 lands (5 up), [] ['Rest in Peace'] hand: Jeskai Revelation, No More Lies, Spell Snare, The Unagi of Kyoshi Island
+   B: 24 life, 11 lands (11 up), [Demon 6/6; Demon 6/6; Demon 6/6] ['Unholy Annex'] hand: The End, Shoot the Sheriff, Demon, Deep-Cavern Bat, Demon Wall, Unholy Annex, Restless Cottage
+  B MAIN      main     => Play Restless Cottage  (1.15s)
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.01s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.01s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Cottage → P1, Demon → P1, Demon → P1, Demon → P1  (0.00s)
+END 12 jeskai_control_n golgari_midrange hard hard winner B life turn 28 decisions 284
+A turn cpu median 0.33 max 1.67; one decision median 0.003 max 0.97
+B turn cpu median 0.32 max 1.17; one decision median 0.003 max 1.38

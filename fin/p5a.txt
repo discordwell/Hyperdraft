@@ -1,0 +1,19 @@
+{} {'games': 300, 'procs': 1}
+quick beats quick: 0.537 of 300; first 0.58; turns median 14 p10 9 p90 20
+  a turn: borrowed 1.17 repaid 0.30, Debt at end 1.99, in debt 52%, most 35; cash wasted 0.76; hand 4.1; swings 0.61; ruined 0.04
+  capital lost to: {'attack': '51%', 'rate': '28%', 'due': '13%', 'hyena': '3%', 'default': '2%', 'grizzly': '2%', 'weasel': '1%', 'shark': '0%', 'dry': '0%'} springs/game 1.37
+  decks: {'Vulture Fund': '0.76 (100)', 'The Deep End': '0.67 (100)', 'Old Money': '0.42 (100)', 'Bear Raid': '0.39 (100)', 'Bull Run': '0.38 (100)', 'Quick Money': '0.38 (100)'}
+               Bear Raid  Bull Run Old Money Quick Mon The Deep  Vulture F
+  Bear Raid            -      0.60      0.15      0.70      0.30      0.20
+  Bull Run          0.40         -      0.65      0.60      0.10      0.15
+  Old Money         0.85      0.35         -      0.55      0.20      0.15
+  Quick Money       0.30      0.40      0.45         -      0.50      0.25
+  The Deep End      0.70      0.90      0.80      0.50         -      0.45
+  Vulture Fund      0.80      0.85      0.85      0.75      0.55         -
+  73s
+   Bull Run {'Day Trader': 0.77, 'Bull Calf': 0.34, 'Dove': 0.35, 'Stag': 0.31, 'Golden Calf': 0.29, 'Charging Bull': 0.22, 'Unicorn': 0.15, 'Groundhog': 0.82, 'To the Moon': 0.13, 'Rocket Boots': 0.15, 'Treadmill': 0.06, 'Golden Parachute': 0.18, 'Merger': 0.1, 'Bailout': 0.07, 'Buyout': 0.17, 'Umbrella': 0.42}
+   Bear Raid {'Bear Cub': 0.39, 'Weasel': 0.38, 'Hedgehog': 0.39, 'Bloodhound': 0.36, 'Grizzly': 0.21, 'Black Swan': 0.06, 'Toxic Loan': 0.24, 'Margin Call': 0.16, 'Downgrade': 0.21, 'Rate Hike': 0.15, 'Compound Interest': 0.3, 'Bear Market': 0.19, 'Foreclose': 0.32, 'Short Sale': 1.36, 'Forced Sale': 0.75}
+   Old Money {'Squirrel': 0.43, 'Groundhog': 0.82, 'Cash Cow': 0.22, 'Golden Goose': 0.28, 'Fat Cat': 0.31, 'Hawk': 0.29, 'Landlord': 0.14, 'Elephant': 0.14, 'Piggy Bank': 0.38, 'Trust Fund': 0.31, 'Monopoly': 0.03, 'Dividend': 0.17, 'Hot Tip': 0.4, 'Short Sale': 1.36, 'Forced Sale': 0.75, 'Crash': 0.27}
+   Vulture Fund {'Cockroach': 0.43, 'Lemmings': 0.36, 'Vulture': 0.29, 'Hyena': 0.4, 'Magpie': 0.43, 'Zombie Company': 0.21, 'Phoenix': 0.23, 'Night Owl': 0.4, 'Dead Cat Bounce': 0.18, 'Default': 0.32, 'Chapter Eleven': 0.28, 'Estate Sale': 0.36, 'Crash': 0.27, 'Short Sale': 1.36, 'Forced Sale': 0.75}
+   Quick Money {'Hare': 0.37, 'Hummingbird': 0.41, 'Fox': 0.37, 'Day Trader': 0.77, 'Lone Wolf': 0.36, 'Cheetah': 0.26, 'Overdraft': 0.21, 'After Hours': 0.25, 'Bluff': 0.24, 'Hot Tip': 0.4, 'Stock Split': 0.23, 'Ticker': 0.34, 'Short Sale': 1.36, 'Umbrella': 0.42, 'Rocket Boots': 0.15}
+   The Deep End {'Pilot Fish': 0.37, 'Anglerfish': 0.4, 'Jellyfish': 0.39, 'Loan Shark': 0.37, 'Pike': 0.36, 'Crocodile': 0.27, 'Whale': 0.17, 'Dark Pool': 0.31, 'Piranhas': 0.37, 'Riptide': 0.35, 'Tripwire': 0.36, 'Undertow': 0.26, 'Poison Pill': 0.37, 'Foreclose': 0.32, 'Audit': 0.13, 'Short Sale': 1.36}

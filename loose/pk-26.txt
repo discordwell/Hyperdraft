@@ -1,0 +1,14 @@
+Play Iono {"from":{"x":797.82275390625,"y":819.42041015625,"l":722.0023193359375,"w":151.640869140625,"h":210.687255859375,"t":714.0767822265625},"to":[],"last":{"x":864,"y":504.88}} pk-field < pk-place < [object SVGAnimatedString] < [object SVGAnimatedString] < [object SVGAnimatedString]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at spotOf (~/tools/play.mjs:27:28)
+    at thing (~/tools/play.mjs:26:94)
+    at press (~/tools/play.mjs:50:21)
+    at ~/tools/play.mjs:63:320 {
+  log: []
+}
+
+Node.js v24.24.0

@@ -1,0 +1,101 @@
+{
+ "sfx": {
+  "card.draw": 3,
+  "card.play": 3,
+  "card.discard": 3,
+  "card.gather": 3,
+  "card.exhaust": 3,
+  "card.pin": 3,
+  "card.pair": 3,
+  "card.tap": 3,
+  "card.flick": 3,
+  "card.shuffle": 3,
+  "card.slap": 3,
+  "card.slide": 3,
+  "card.rip": 3,
+  "hit.attack": 3,
+  "hit.other": 3,
+  "hit.blocked": 3,
+  "block.gain": 3,
+  "status.grit": 3,
+  "status.exposed": 3,
+  "status.shaken": 3,
+  "status.bleed": 3,
+  "heal": 3,
+  "energy.gain": 3,
+  "drink.pour": 3,
+  "ui.drawer": 3,
+  "ui.lock": 3,
+  "ui.thud": 3,
+  "ui.stamp": 3,
+  "step.foot": 3,
+  "step.scurry": 3,
+  "step.away": 3,
+  "body.fall": 3,
+  "relic.tick": 3,
+  "relic.set": 1,
+  "paper.flick": 3,
+  "paper.tear": 3,
+  "paper.crumple": 3,
+  "case.open": 1,
+  "case.place": 3,
+  "case.hunch": 1,
+  "case.floor": 1,
+  "case.lost": 3,
+  "case.stamp": 3,
+  "case.typewriter": 2,
+  "case.sting": 1,
+  "case.closed": 1,
+  "pen.scratch": 3,
+  "pencil.scratch": 3,
+  "coins": 3,
+  "run.lost": 1,
+  "run.won": 1
+ },
+ "beds": {
+  "once-in-a-while": [
+   "webm",
+   "m4a"
+  ],
+  "stay-around": [
+   "webm",
+   "m4a"
+  ],
+  "drunken-saloon": [
+   "webm",
+   "m4a"
+  ],
+  "moil": [
+   "webm",
+   "m4a"
+  ],
+  "spy-loop": [
+   "webm",
+   "m4a"
+  ],
+  "passenger": [
+   "webm",
+   "m4a"
+  ],
+  "ambient-horror": [
+   "webm",
+   "m4a"
+  ],
+  "shadows-gather": [
+   "webm",
+   "m4a"
+  ],
+  "rain": [
+   "webm",
+   "m4a"
+  ],
+  "bar": [
+   "webm",
+   "m4a"
+  ],
+  "room-tone": [
+   "webm",
+   "m4a"
+  ]
+ }
+}

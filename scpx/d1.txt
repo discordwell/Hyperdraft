@@ -1,0 +1,66 @@
+0 None deal | The cards are dealt | None () None
+1 foe play | The Intake Wing | k0 () None
+       {"what": "play", "side": "foe", "card": "k0"}
+2 foe gain | Gain 2 money | None () None
+       {"what": "money", "side": "foe", "n": 2}
+3 foe lay | Lay a card in cell 2 | None () cell/2
+       {"what": "lay", "place": "cell/2", "card": null}
+4 foe lay | Lay a card in cell 1 | None () cell/1
+       {"what": "lay", "place": "cell/1", "card": null}
+5 foe lay | Lay a card in cell 3 | None () cell/3
+       {"what": "lay", "place": "cell/3", "card": null}
+6 foe end_turn | End turn | None () None
+       {"what": "end", "side": "foe"}
+       {"what": "turn", "side": "you", "turn": 2}
+       {"what": "draw", "side": "you", "card": "k51"}
+7 you play | Marshal Rane Cross | k42 () None
+       {"what": "play", "side": "you", "card": "k42"}
+8 you play | The Getaway Tunnel | k49 () None
+       {"what": "play", "side": "you", "card": "k49"}
+9 you play | Archive Sprint | k31 () None
+       {"what": "play", "side": "you", "card": "k31"}
+10 you pick | Take Agent No-Name | None ('k47',) None
+       {"what": "fetch", "side": "you", "card": "k47"}
+11 you pick | Take The Crowded Safehouse | None ('k57',) None
+       {"what": "fetch", "side": "you", "card": "k57"}
+12 you end_turn | End turn | None () None
+       {"what": "end", "side": "you"}
+       {"what": "turn", "side": "foe", "turn": 3}
+       {"what": "draw", "side": "foe", "card": null}
+13 foe door | Put a door before cell 1 | None () door/1
+       {"what": "door", "place": "cell/1", "card": null}
+14 foe play | The Breach Drill: cell 1 | k16 () cell/1
+       {"what": "play", "side": "foe", "card": "k16"}
+       {"what": "heat", "place": "cell/1", "n": 3}
+15 foe heat | Heat cell 2 | None () cell/2
+       {"what": "heat", "place": "cell/2", "n": 1}
+16 foe play | The Intake Wing | k26 () None
+       {"what": "play", "side": "foe", "card": "k26"}
+17 foe end_turn | End turn | None () None
+       {"what": "end", "side": "foe"}
+       {"what": "turn", "side": "you", "turn": 4}
+       {"what": "draw", "side": "you", "card": "k32"}
+18 you play | Agent No-Name | k47 () None
+       {"what": "play", "side": "you", "card": "k47"}
+19 you gain | Gain 2 money | None () None
+       {"what": "money", "side": "you", "n": 2}
+20 you play | The Crowded Safehouse | k57 () None
+       {"what": "play", "side": "you", "card": "k57"}
+21 you end_turn | End turn | None () None
+       {"what": "end", "side": "you"}
+       {"what": "turn", "side": "foe", "turn": 5}
+       {"what": "draw", "side": "foe", "card": null}
+22 foe heat | Heat cell 3 | None () cell/3
+       {"what": "heat", "place": "cell/3", "n": 1}
+23 foe lock | Lock up The Borrowed Moon in cell 1 | None () lock/1
+       {"what": "lock", "place": "cell/1", "card": "k21", "worth": 4}
+24 foe lock | Lock up The Oracle Mold in cell 2 | None () lock/2
+       {"what": "lock", "place": "cell/2", "card": "k18", "worth": 1}
+       {"what": "draw", "side": "foe", "card": null}
+       {"what": "draw", "side": "foe", "card": null}
+       {"what": "draw", "side": "foe", "card": null}
+25 foe lock | Lock up The Oracle Mold in cell 3 | None () lock/3
+       {"what": "lock", "place": "cell/3", "card": "k14", "worth": 1}
+       {"what": "over", "winner": "foe", "cause": "locked up"}
+26 None over | locked up | None () None
+[]

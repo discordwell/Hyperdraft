@@ -1,0 +1,85 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Get Lost, Lightning Helix, Spell Snare, Mistrise Village, Jeskai Revelation, Plains, No More Lies
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Get Lost, Lightning Helix, Spell Snare, Mistrise Village, Jeskai Revelation, Plains, No More Lies
+   B: 20 life, 0 lands (0 up), [] [] hand: Sunspine Lynx, Nova Hellkite, Mountain, Burnout Bashtronaut, Mountain, Hexing Squelcher, Lightning Strike
+  A MAIN      main     => Play Plains  (0.04s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Get Lost, Lightning Helix, Spell Snare, Mistrise Village, Jeskai Revelation, No More Lies
+   B: 20 life, 0 lands (0 up), [] [] hand: Sunspine Lynx, Nova Hellkite, Mountain, Burnout Bashtronaut, Mountain, Hexing Squelcher, Lightning Strike, Mountain
+  B MAIN      main     => Play Mountain  (0.05s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Get Lost, Lightning Helix, Spell Snare, Mistrise Village, Jeskai Revelation, No More Lies, Get Lost
+   B: 20 life, 1 lands (0 up), [Burnout Bashtronaut 1/1] [] hand: Sunspine Lynx, Nova Hellkite, Mountain, Hexing Squelcher, Lightning Strike, Mountain
+  A MAIN      main     => Play Mistrise Village  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [] [] hand: Get Lost, Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Get Lost
+   B: 20 life, 1 lands (1 up), [Burnout Bashtronaut 1/1] [] hand: Sunspine Lynx, Nova Hellkite, Mountain, Hexing Squelcher, Lightning Strike, Mountain, Soulstone Sanctuary
+  B MAIN      main     => Play Mountain  (0.09s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1  (0.00s)
+--- turn 5 (A)
+   A: 19 life, 2 lands (2 up), [] [] hand: Get Lost, Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Get Lost
+   B: 20 life, 2 lands (0 up), [Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2] [] hand: Sunspine Lynx, Nova Hellkite, Lightning Strike, Mountain, Soulstone Sanctuary
+  A MAIN      main     => Pass  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 6 (B)
+   A: 19 life, 2 lands (2 up), [] [] hand: Get Lost, Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Get Lost, Consult the Star Charts
+   B: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1; Hexing Squelcher 2/2] [] hand: Sunspine Lynx, Nova Hellkite, Lightning Strike, Mountain, Soulstone Sanctuary
+  B MAIN      main     => Play Mountain  (0.08s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Hexing Squelcher → P1, Nova Hellkite → P1  (0.00s)
+  A DECLARE_A respond  => Cast Get Lost → Nova Hellkite  (0.07s)
+  A DECLARE_A choice   <Get Lost> counter_unless_paid: Pay 2 life, or Get Lost is countered? => Pay 2 life  (0.01s)
+--- turn 7 (A)
+   A: 14 life, 2 lands (2 up), [] [] hand: Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Get Lost, Consult the Star Charts
+   B: 20 life, 3 lands (0 up), [Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2t] ['Map', 'Map'] hand: Sunspine Lynx, Lightning Strike, Soulstone Sanctuary, Sear
+  A MAIN      main     => Play Hallowed Fountain  (0.08s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.19s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.21s)
+--- turn 8 (B)
+   A: 14 life, 3 lands (2 up), [] [] hand: Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Get Lost, Consult the Star Charts
+   B: 20 life, 3 lands (3 up), [Burnout Bashtronaut 1/1; Hexing Squelcher 2/2] ['Map', 'Map'] hand: Sunspine Lynx, Lightning Strike, Soulstone Sanctuary, Sear
+  B MAIN      main     => Play Soulstone Sanctuary  (0.27s)
+  B MAIN      main     => Cast Lightning Strike → P1  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut  (0.00s)
+  B MAIN      choice   explore: Burnout Bashtronaut explores: Hired Claw is on top => Leave Hired Claw on top  (0.10s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut  (0.00s)
+  B MAIN      choice   explore: Burnout Bashtronaut explores: Hired Claw is on top => Leave Hired Claw on top  (0.02s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Hexing Squelcher → P1  (0.00s)
+  A DECLARE_A respond  => Cast Get Lost → Burnout Bashtronaut  (0.08s)
+  A DECLARE_A choice   <Get Lost> counter_unless_paid: Pay 2 life, or Get Lost is countered? => Pay 2 life  (0.03s)
+--- turn 9 (A)
+   A: 7 life, 3 lands (3 up), [] [] hand: Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Consult the Star Charts
+   B: 20 life, 4 lands (0 up), [Hexing Squelcher 2/2t] ['Map', 'Map'] hand: Sunspine Lynx, Sear, Hexing Squelcher
+  A MAIN      main     => Pass  (0.10s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 10 (B)
+   A: 7 life, 3 lands (3 up), [] [] hand: Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Consult the Star Charts, Rest in Peace
+   B: 20 life, 4 lands (4 up), [Hexing Squelcher 2/2] ['Map', 'Map'] hand: Sunspine Lynx, Sear, Hexing Squelcher
+  B MAIN      main     => Cast Sunspine Lynx  (0.52s)
+  B DECLARE_A attack   => Hexing Squelcher → P1  (0.00s)
+  A END_STEP  respond  => Cast Consult the Star Charts  (0.04s)
+  A END_STEP  target   target: Consult the Star Charts: put 1 into your hand (the => Jeskai Revelation  (0.03s)
+--- turn 11 (A)
+   A: 3 life, 3 lands (3 up), [] [] hand: Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Rest in Peace, Jeskai Revelation
+   B: 19 life, 4 lands (0 up), [Hexing Squelcher 2/2t; Sunspine Lynx 5/4] ['Map', 'Map'] hand: Sear, Hexing Squelcher, Hired Claw
+  A MAIN      main     => Play Floodfarm Verge  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 12 (B)
+   A: 3 life, 4 lands (4 up), [] [] hand: Lightning Helix, Spell Snare, Jeskai Revelation, No More Lies, Rest in Peace, Jeskai Revelation
+   B: 19 life, 4 lands (4 up), [Hexing Squelcher 2/2; Sunspine Lynx 5/4] ['Map', 'Map'] hand: Sear, Hexing Squelcher, Hired Claw
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.32s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sunspine Lynx  (0.00s)
+  B MAIN      main     => Play Mountain  (0.04s)
+  B MAIN      main     => Cast Hired Claw  (0.00s)
+  B DECLARE_A attack   => Hexing Squelcher → P1, Sunspine Lynx → P1, Nova Hellkite → P1  (0.00s)
+END 107503 jeskai_control_n mono_red_netdeck hard hard winner B life turn 12 decisions 107
+A turn cpu median 0.08 max 0.29; one decision median 0.002 max 0.21
+B turn cpu median 0.19 max 0.52; one decision median 0.001 max 0.52

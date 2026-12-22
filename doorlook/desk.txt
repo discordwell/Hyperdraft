@@ -1,0 +1,11 @@
+1 1549 {"glass":20,"ready":0,"img":20,"imgs":20}
+2 2727 {"glass":20,"ready":20,"img":0,"imgs":0}
+4 4787 {"glass":20,"ready":20,"img":0,"imgs":0}
+8 8621 {"glass":20,"ready":20,"img":0,"imgs":0}
+15 15762 {"glass":20,"ready":20,"img":0,"imgs":0}
+725,200,api/pic/card/beyond/kamigawa/the_wandering_emperor.png?w=320
+726,200,139/api/pic/card/beyond/kamigawa/cloud_cuckoo_land.png?w=320
+732,200,8139/api/pic/card/beyond/kamigawa/honor_worn_shaku.png?w=320
+734,200,1:8139/api/pic/card/beyond/kamigawa/awakening_hour.png?w=320
+734,200,/pic/card/beyond/kamigawa/kami_of_hopeful_strength.png?w=320
+735,200,.1:8139/api/pic/card/beyond/kamigawa/kitsune_tsuki.png?w=320 18 1860,200,/pic/card/beyond/kamigawa/boseiju_who_shelters_all.png?w=640

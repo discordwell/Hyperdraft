@@ -1,0 +1,25 @@
+minecraft: /tmp/chair/v2.py:mc_a3 against hard. 9 matches in 1082 s on 2 cores; 1 not finished in time and left out
+
+  /tmp/chair/v2.py:mc_a3 beats hard 50 in 100, give or take 24  (4 deals, each played from both seats)
+
+  /tmp/chair/v2.py:mc_a3 wins with
+    builder                          100 in 100, give or take 38  (2)
+    raider                           50 in 100, give or take 40  (2)
+    compleated                       50 in 100, give or take 40  (2)
+    horrors                          50 in 100, give or take 40  (2)
+    miner                            0 in 100, give or take 43  (1)
+
+  who begins wins 29 in 100, give or take 28
+  turns: 12 / 19 / 20 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: no health left and no Bed to wake in 8, 8 oil: compleated 1
+
+  cards never played
+    raider (4 matches): Phantom, Ravager
+    compleated (4 matches): Phyrexian Crusader, Sangromancer, Vorinclex, Voice of Hunger
+    horrors (4 matches): The Old Watcher, Wither Skeleton
+    miner (3 matches): Diamond Armor, Diamond Sword, Enchanting Table, Ender Dragon, Find Diamonds, Strip Mine, Warden
+    builder (3 matches): Beacon, Crafting Table, Iron Door, Snow Golem
+
+  time to think here, ms: median / 95 in 100 / worst
+    /tmp/chair/v2.py:mc_a3           a move 2 / 565 / 1300    a whole turn 451 / 875 / 1331
+    hard                             a move 2 / 150 / 508    a whole turn 128 / 301 / 525

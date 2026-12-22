@@ -1,0 +1,168 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: No More Lies, Island, Plains, Floodfarm Verge, Soul-Guide Lantern, Demolition Field, Floodfarm Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: No More Lies, Island, Plains, Floodfarm Verge, Soul-Guide Lantern, Demolition Field, Floodfarm Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Mountain, Mountain, Mountain
+  A MAIN      main     => Play Floodfarm Verge  (0.17s)
+  A MAIN      main     => Cast Soul-Guide Lantern  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] ['Soul-Guide Lantern'] hand: No More Lies, Island, Plains, Demolition Field, Floodfarm Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Mountain, Mountain, Mountain
+  B MAIN      main     => Play Mountain  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] ['Soul-Guide Lantern'] hand: No More Lies, Island, Plains, Demolition Field, Floodfarm Verge
+   B: 20 life, 1 lands (1 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Mountain, Mountain, Shock
+  A MAIN      main     => Play Plains  (0.08s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] ['Soul-Guide Lantern'] hand: No More Lies, Island, Demolition Field, Floodfarm Verge, Demolition Field
+   B: 20 life, 1 lands (1 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Mountain, Mountain, Shock
+  B MAIN      main     => Play Mountain  (0.09s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.10s)
+  A END_STEP  respond  => Activate Soul-Guide Lantern: {1}, {T}, Sacrifice this artifact: Draw a card.  (0.09s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: No More Lies, Island, Demolition Field, Floodfarm Verge, Demolition Field, Meticulous Archive
+   B: 20 life, 2 lands (2 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Mountain, Shock, Mountain
+  A MAIN      main     => Play Meticulous Archive  (0.03s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Restless Anchorage  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (2 up), [] [] hand: No More Lies, Island, Demolition Field, Floodfarm Verge, Demolition Field, Demolition Field
+   B: 20 life, 2 lands (2 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Mountain, Shock, Mountain
+  B MAIN      main     => Play Mountain  (0.43s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.19s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: No More Lies, Island, Demolition Field, Floodfarm Verge, Demolition Field, Demolition Field
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Shock, Mountain, Shock
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.08s)
+  A MAIN      main     => Play Floodfarm Verge  (0.05s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (2 up), [] [] hand: No More Lies, Island, Demolition Field, Demolition Field, Demolition Field, Floodfarm Verge
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Mountain, Shock, Mountain, Shock
+  B MAIN      main     => Play Mountain  (0.22s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.05s)
+  A MAIN      respond  <Nova Hellkite> => Cast No More Lies → Nova Hellkite  (0.02s)
+  B MAIN      main     => Pass  (0.05s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Island, Demolition Field, Demolition Field, Demolition Field, Floodfarm Verge
+   B: 20 life, 4 lands (1 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Shock, Mountain, Shock
+  A MAIN      main     => Play Floodfarm Verge  (0.10s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Island, Demolition Field, Demolition Field, Demolition Field, No More Lies
+   B: 20 life, 4 lands (4 up), [] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Shock, Mountain, Shock
+  B MAIN      main     => Play Mountain  (0.69s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.02s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.06s)
+--- turn 11 (A)
+   A: 16 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Island, Demolition Field, Demolition Field, Demolition Field, No More Lies
+   B: 20 life, 5 lands (1 up), [Sunspine Lynx 5/4] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Shock, Shock
+  A MAIN      main     => Play Hallowed Fountain  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 12 (B)
+   A: 16 life, 6 lands (5 up), [Quantum Riddler 4/6] [] hand: Island, Demolition Field, Demolition Field, Demolition Field, No More Lies
+   B: 20 life, 5 lands (5 up), [Sunspine Lynx 5/4] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Shock, Shock
+  B MAIN      main     => Cast Lightning Strike → Quantum Riddler  (0.94s)
+  B MAIN      main     => Cast Lightning Strike → Quantum Riddler  (0.00s)
+  A MAIN      respond  <Lightning Strike> => Cast No More Lies → Lightning Strike  (0.02s)
+  B MAIN      main     => Pass  (0.07s)
+  B DECLARE_A attack   => Sunspine Lynx → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Sunspine Lynx  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 13 (A)
+   A: 16 life, 6 lands (6 up), [] [] hand: Island, Demolition Field, Demolition Field, Demolition Field
+   B: 20 life, 5 lands (1 up), [] [] hand: Burst Lightning, Shock, Shock, Shock
+  A MAIN      main     => Play Restless Anchorage  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 14 (B)
+   A: 16 life, 7 lands (6 up), [] [] hand: Island, Demolition Field, Demolition Field, Demolition Field
+   B: 20 life, 5 lands (5 up), [] [] hand: Burst Lightning, Shock, Shock, Shock
+  B MAIN      main     => Play Mountain  (0.24s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.74s)
+--- turn 15 (A)
+   A: 16 life, 7 lands (7 up), [] [] hand: Island, Demolition Field, Demolition Field, Demolition Field
+   B: 20 life, 6 lands (6 up), [] [] hand: Burst Lightning, Shock, Shock, Shock
+  A MAIN      main     => Play Floodfarm Verge  (0.09s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.03s)
+--- turn 16 (B)
+   A: 16 life, 8 lands (3 up), [] [] hand: Island, Demolition Field, Demolition Field, Demolition Field, Meticulous Archive
+   B: 18 life, 6 lands (6 up), [] [] hand: Burst Lightning, Shock, Shock, Shock
+  B MAIN      main     => Play Soulstone Sanctuary  (0.94s)
+  B MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.48s)
+--- turn 17 (A)
+   A: 16 life, 8 lands (8 up), [] [] hand: Island, Demolition Field, Demolition Field, Demolition Field, Meticulous Archive
+   B: 18 life, 6 lands (3 up), [Soulstone Sanctuary 3/3t] [] hand: Burst Lightning, Shock, Shock, Shock
+  A MAIN      main     => Cast Quantum Riddler  (0.47s)
+  A MAIN      main     => Play Demolition Field  (0.22s)
+  A MAIN      main     => Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a basic land from you  (0.00s)
+  B MAIN      choice   library_search: Demolition Field: you may put a basic land onto th => Mountain  (0.02s)
+  A MAIN      choice   library_search: Demolition Field: you may put a basic land onto th => Plains  (0.02s)
+--- turn 18 (B)
+   A: 16 life, 9 lands (2 up), [Quantum Riddler 4/6] [] hand: Island, Demolition Field, Demolition Field, Meticulous Archive, Aang's Iceberg
+   B: 18 life, 7 lands (7 up), [] [] hand: Burst Lightning, Shock, Shock, Shock
+  B MAIN      main     => Play Mountain  (1.08s)
+  B MAIN      main     => Cast Burst Lightning (kicker {4}) → P1  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.23s)
+--- turn 19 (A)
+   A: 12 life, 9 lands (9 up), [Quantum Riddler 4/6] [] hand: Island, Demolition Field, Demolition Field, Meticulous Archive, Aang's Iceberg
+   B: 18 life, 8 lands (3 up), [] [] hand: Shock, Shock, Shock
+  A MAIN      main     => Play Meticulous Archive  (1.02s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2, Quantum Riddler → P2  (0.00s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Quantum Riddler  (0.19s)
+  A MAIN      choice   explore: Quantum Riddler explores: Seam Rip is on top of yo => Leave Seam Rip on top  (0.10s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 20 (B)
+   A: 12 life, 10 lands (4 up), [Quantum Riddler 5/7t] [] hand: Island, Demolition Field, Demolition Field, Aang's Iceberg, Plains
+   B: 12 life, 8 lands (8 up), [] [] hand: Shock, Shock, Shock
+  B MAIN      main     => Pass  (0.20s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 21 (A)
+   A: 12 life, 10 lands (10 up), [Quantum Riddler 5/7] [] hand: Island, Demolition Field, Demolition Field, Aang's Iceberg, Plains
+   B: 12 life, 8 lands (8 up), [] [] hand: Shock, Shock, Shock, Mountain
+  A MAIN      main     => Play Plains  (0.87s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2, Quantum Riddler → P2  (0.00s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Quantum Riddler  (0.33s)
+  A MAIN      choice   explore: Quantum Riddler explores: Three Steps Ahead is on  => Leave Three Steps Ahead on top  (0.59s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 22 (B)
+   A: 12 life, 11 lands (6 up), [Quantum Riddler 6/8t] [] hand: Island, Demolition Field, Demolition Field, Aang's Iceberg, Seam Rip
+   B: 5 life, 8 lands (8 up), [] [] hand: Shock, Shock, Shock, Mountain
+  B MAIN      main     => Play Mountain  (0.33s)
+  B MAIN      main     => Cast Shock → P1  (0.00s)
+  B MAIN      main     => Cast Shock → P1  (0.00s)
+  B MAIN      main     => Cast Shock → P1  (0.00s)
+  B MAIN      main     => Cast Shock → P1  (0.00s)
+--- turn 23 (A)
+   A: 4 life, 11 lands (11 up), [Quantum Riddler 6/8] [] hand: Island, Demolition Field, Demolition Field, Aang's Iceberg, Seam Rip
+   B: 5 life, 9 lands (5 up), [] [] hand: 
+  A MAIN      main     => Play Island  (1.04s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.01s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Restless Anchorage → P2, Quantum Riddler → P2  (0.00s)
+END 11 azorius_simulacr mono_red_netdeck hard hard winner A life turn 23 decisions 354
+A turn cpu median 0.13 max 1.22; one decision median 0.002 max 1.04
+B turn cpu median 0.62 max 1.42; one decision median 0.002 max 1.08

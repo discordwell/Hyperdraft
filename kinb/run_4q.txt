@@ -1,0 +1,20 @@
+== T3_thieves_4q
+n 180 half turns 9 13 21 begins 0.52 first to lose a candle loses 0.58 ends by empty deck 0.02 candles the loser lost to it 0.04 winner 0.01 winner left 2.5 s/turn 0.22 max 1.5
+a match: {'play': 14.6, 'feed': 13.9, 'lay': 12.1, 'attack': 11.4, 'grow': 7.3, 'promote': 6.1, 'step': 5.0, 'own ghost': 2.9, 'end': 2.4, 'open': 2.0, 'power': 1.6, 'take': 1.5, 'their ghost': 0.8}
+         storm thiev  tent  dawn    all   empty-deck ends
+storm        -    53     0     0     53       0
+thieves     47     -    30    42     39       2
+tent         0    70     -     0     70       0
+dawn         0    58     0     -     58       7
+matches a pairing 0
+
+== T4_thieves_4q
+n 180 half turns 9 13 20 begins 0.46 first to lose a candle loses 0.62 ends by empty deck 0.01 candles the loser lost to it 0.02 winner 0.00 winner left 2.6 s/turn 0.18 max 1.4
+a match: {'play': 14.7, 'feed': 14.3, 'lay': 12.2, 'attack': 11.3, 'grow': 7.3, 'promote': 6.0, 'step': 5.0, 'own ghost': 2.9, 'end': 2.4, 'open': 2.0, 'power': 1.8, 'take': 1.5, 'their ghost': 0.8}
+         storm thiev  tent  dawn    all   empty-deck ends
+storm        -    60     0     0     60       0
+thieves     40     -    22    43     35       1
+tent         0    78     -     0     78       2
+dawn         0    57     0     -     57       2
+matches a pairing 0
+

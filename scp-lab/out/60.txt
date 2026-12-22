@@ -1,0 +1,21 @@
+started
+46 rounds
+money 1.18, bank 4.27, lie 1.73, liecell 4.89, moncell 8.32, wide 0.41, lieheat 0.36, monheat 1.09, heatrand 2.25, doors 3.73, stack 0.45, office 0.37, close 0.71, bluffclose 0.19, keep 2.40, bare 1.03, 
+money 0.90, card 2.63, risk 1.81, point 3.95, deny 3.79, bank 5.42, hand 5.27, office 1.28, unknown 0.91, b0 0.51, bheat 0.11, bnight -0.26, bdoor 0.20, bmoved 0.55, bpool 0.65, bias 0.10, 
+                   graves    redrite   wreckers    serpent
+corridor              53%        19%        66%        67%       51%
+blackfiles            55%        22%        47%        11%       34%
+nightshift            25%        14%        33%        31%       26%
+secondchance          23%        13%        28%        35%       25%
+                      39%        17%        44%        36%       34%  of 2400
+G burned out 12%  G locked up 22%  T stolen 66%  
+G draw 3.00, G drop 0.13, G gain 0.35, T draw 3.21, T drop 2.20, T gain 2.32, arrest 0.20, back 0.63, break 2.61, break paid 2.73, burn 11.80, close 2.39, door cell 3.04, door office 0.00, half 16.39, heat 10.73, laid lie 6.80, laid true 5.93, leave 0.35, lie 
+corridor 55%: [boss +0.8] ocean +14.0  drill +3.8  theater +2.1  budget +1.9  hallway +1.9  lockdown +1.7  team +1.7  vending +1.7  vault +1.2  coverstory +0.0  anchor +0.0  choir +0.0  saint -0.1  lastdoor -0.2  deepwell -0.4  zero -1.2  rain -2.5  clockwork -2.9  
+blackfiles 35%: [boss -3.3] saint +6.9  mirror +6.3  broadcast +5.0  knife +3.5  answerbox +3.3  curfew +2.9  folder +0.8  archivist +0.8  theater +0.2  coverstory +0.0  siren +0.0  relocation -0.2  box -0.4  theatre -0.8  rook -0.8  ghost -1.7  lowalarm -1.7  drill -2.9  moth -4.8  
+nightshift 30%: [boss +15.8] static_ +3.3  lattice +2.5  directive +2.1  mold +2.1  labyrinth +2.1  moon +1.7  annex +1.2  knife +0.8  intake +0.6  coverstory +0.0  drill -0.2  lowalarm -0.2  vending -0.2  desk -0.6  colony -0.8  rotation -1.0  
+secondchance 21%: [boss +9.6] guillotine +1.7  janitor +1.7  labyrinth +1.5  hallway +1.5  patient +1.2  team +1.0  rewrite +1.0  deepwell +0.0  coverstory +0.0  bonfire +0.0  auditor +0.0  rain +0.0  heaven -0.2  budget -0.8  vending -1.7  choir -1.7  clockwork -2.3  
+graves 62%: [boss +7.1] briefcase +4.2  halokey +2.1  noname +1.0  coldtrail +0.4  borrowedlock +0.4  sideways +0.2  sprint +0.0  sato -0.4  stampede -0.4  cross -0.4  press -0.6  van -1.3  embassy -1.7  blackout -1.9  defector -4.6  
+redrite 80%: [boss +6.2] god +3.3  redstring +2.7  safehouse +2.5  bell +2.1  king +1.5  shepherd +1.2  borrowedlock +1.2  chapel +1.0  injury +0.8  oracle +0.4  blackout +0.0  press +0.0  sprint +0.0  defector -1.2  noname -3.8  
+wreckers 56%: [boss +2.5] press +2.5  helix +2.5  noname +2.1  venn +1.5  briefcase +1.2  coldtrail +1.0  embassy +1.0  cross +0.8  riot +0.7  van +0.6  fire +0.4  sprint +0.0  motorcade -0.4  picket -0.6  
+serpent 61%: [boss +3.8] press +1.9  cross +1.2  borrowedlock +0.8  sideways +0.4  photograph +0.0  sprint +0.0  embassy -0.2  defector -0.6  coldtrail -0.8  redstring -1.0  oracle -1.2  halokey -1.2  lucid -1.7  sato -1.7  briefcase -2.9  
+done 101 s

@@ -1,0 +1,20 @@
+Chien-Pao                          Charizard  Miraidon Gardevoir Dragapult  Festival       all      n
+as it is                                  57        45        61        59        49      54.1   3239
+-Arctibax                                 55        44        61        59        55      54.8   3239
+-Radiant Greninja                         44        38        45        47        33      41.4   3239
+-Mew ex                                   51        40        61        53        49      51.0   3237
+-Iono                                     57        42        63        57        49      53.4   3237
+-Professor's Research                     54        40        58        54        47      50.7   3237
+-Superior Energy Retrieval                46        35        50        48        45      44.7   3237
+-Earthen Vessel                           54        42        58        59        49      52.4   3237
+-Prime Catcher                            55        43        58        58        46      51.7   3237
+-Water Energy                             50        41        61        54        48      50.9   3237
+-Chien-Pao ex                             51        33        59        55        50      49.5   3239
+-Baxcalibur                               56        41        58        57        53      52.9   3239
+-Iron Bundle                              56        44        65        60        52      55.5   3239
+-Irida                                    51        34        60        54        46      49.1   3239
+-Boss's Orders                            56        43        61        60        47      53.2   3238
+-Rare Candy                               52        45        60        59        48      52.8   3238
+-Super Rod                                56        43        56        55        47      51.5   3238
+-Counter Catcher                          55        46        63        58        48      54.1   3238
+-Artazon                                  54        43        61        58        50      53.3   3238

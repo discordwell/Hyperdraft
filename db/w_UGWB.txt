@@ -1,0 +1,131 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Island, Mulldrifter, Jadelight Ranger, Sower of Temptation, Island, Forest, Call of the Herd
+   B 20 lands 0 |  | hand Swamp, Mortify, Swamp, Cruel Celebrant, Vicious Offering, Doom Blade, Gray Merchant of Asphodel
+      A Play Island
+--- 2 B
+   A 20 lands 1 |  | hand Mulldrifter, Jadelight Ranger, Sower of Temptation, Island, Forest, Call of the Herd
+   B 20 lands 0 |  | hand Swamp, Mortify, Swamp, Cruel Celebrant, Vicious Offering, Doom Blade, Gray Merchant of Asphodel, Swamp
+      B Play Swamp
+--- 3 A
+   A 20 lands 1 |  | hand Mulldrifter, Jadelight Ranger, Sower of Temptation, Island, Forest, Call of the Herd, Cloudfin Raptor
+   B 20 lands 1 |  | hand Mortify, Swamp, Cruel Celebrant, Vicious Offering, Doom Blade, Gray Merchant of Asphodel, Swamp
+      A Play Forest
+      A Cast Cloudfin Raptor
+--- 4 B
+   A 20 lands 2 | Cloudfin Raptor 0/1 | hand Mulldrifter, Jadelight Ranger, Sower of Temptation, Island, Call of the Herd
+   B 20 lands 1 |  | hand Mortify, Swamp, Cruel Celebrant, Vicious Offering, Doom Blade, Gray Merchant of Asphodel, Swamp, Swamp
+      B Play Swamp
+      B Cast Vicious Offering → their Cloudfin Raptor
+--- 5 A
+   A 20 lands 2 |  | hand Mulldrifter, Jadelight Ranger, Sower of Temptation, Island, Call of the Herd, Forest
+   B 20 lands 2 |  | hand Mortify, Cruel Celebrant, Doom Blade, Gray Merchant of Asphodel, Swamp, Swamp
+      A Play Island
+      A Cast Call of the Herd
+--- 6 B
+   A 20 lands 3 | Elephant 3/3 | hand Mulldrifter, Jadelight Ranger, Sower of Temptation, Forest
+   B 20 lands 2 |  | hand Mortify, Cruel Celebrant, Doom Blade, Gray Merchant of Asphodel, Swamp, Swamp, Swamp
+      B Play Swamp
+      B Cast Doom Blade → their Elephant
+--- 7 A
+   A 20 lands 3 |  | hand Mulldrifter, Jadelight Ranger, Sower of Temptation, Forest, Forest
+   B 20 lands 3 |  | hand Mortify, Cruel Celebrant, Gray Merchant of Asphodel, Swamp, Swamp
+      A Play Forest
+      A Cast Jadelight Ranger
+      A Put Shambleshark into the graveyard
+--- 8 B
+   A 20 lands 4 | Jadelight Ranger 3/2 | hand Mulldrifter, Sower of Temptation, Forest, Island
+   B 20 lands 3 |  | hand Mortify, Cruel Celebrant, Gray Merchant of Asphodel, Swamp, Swamp, Plains
+      B Play Plains
+      B Cast Mortify → their Jadelight Ranger
+--- 9 A
+   A 20 lands 4 |  | hand Mulldrifter, Sower of Temptation, Forest, Island, Forest
+   B 20 lands 4 |  | hand Cruel Celebrant, Gray Merchant of Asphodel, Swamp, Swamp
+      A Play Forest
+      A Cast Mulldrifter
+--- 10 B
+   A 20 lands 5 | Mulldrifter 2/2 | hand Sower of Temptation, Island, Forest, Forest, Island
+   B 20 lands 4 |  | hand Cruel Celebrant, Gray Merchant of Asphodel, Swamp, Swamp, Gorging Vulture
+      B Play Swamp
+      B Cast Cruel Celebrant
+      B Cast Gorging Vulture
+--- 11 A
+   A 20 lands 5 | Mulldrifter 2/2 | hand Sower of Temptation, Island, Forest, Forest, Island, Llanowar Elves
+   B 22 lands 5 | Cruel Celebrant 1/2, Gorging Vulture 2/2 | hand Gray Merchant of Asphodel, Swamp
+      A Play Island
+      A Cast Llanowar Elves
+      A Cast Sower of Temptation
+      A Sower of Temptation → their Gorging Vulture
+      A Attack with Mulldrifter
+--- 12 B
+   A 20 lands 6 | Mulldrifter 2/2*, Gorging Vulture 2/2, Llanowar Elves 1/1, Sower of Temptation 2/2 | hand Forest, Forest, Island
+   B 20 lands 5 | Cruel Celebrant 1/2 | hand Gray Merchant of Asphodel, Swamp, Angel of Vitality
+      B Play Swamp
+      B Cast Gray Merchant of Asphodel
+      B No attack
+--- 13 A
+   A 17 lands 6 | Mulldrifter 2/2, Gorging Vulture 2/2, Llanowar Elves 1/1, Sower of Temptation 2/2 | hand Forest, Forest, Island, Renegade Krasis
+   B 23 lands 6 | Cruel Celebrant 1/2, Gray Merchant of Asphodel 2/4 | hand Angel of Vitality
+      A Play Forest
+      A Cast Renegade Krasis
+      A Flash back Call of the Herd
+      A Attack with Mulldrifter, Gorging Vulture and Sower of Temptation
+--- 14 B
+   A 17 lands 7 | Mulldrifter 2/2*, Gorging Vulture 2/2*, Llanowar Elves 1/1, Sower of Temptation 2/2*, Renegade Krasis 4/3, Elephant 3/3 | hand Forest, Island
+   B 17 lands 6 | Cruel Celebrant 1/2, Gray Merchant of Asphodel 2/4 | hand Angel of Vitality, Plains
+      B Play Plains
+      B Cast Angel of Vitality
+      B No attack
+--- 15 A
+   A 17 lands 7 | Mulldrifter 2/2, Gorging Vulture 2/2, Llanowar Elves 1/1, Sower of Temptation 2/2, Renegade Krasis 4/3, Elephant 3/3 | hand Forest, Island, Steel Leaf Champion
+   B 17 lands 7 | Cruel Celebrant 1/2, Gray Merchant of Asphodel 2/4, Angel of Vitality 2/2 | hand 
+      A Play Island
+      A Cast Steel Leaf Champion
+      A Attack with Gorging Vulture, Llanowar Elves, Sower of Temptation, Renegade Krasis and Elephant
+      B Angel of Vitality blocks Gorging Vulture; Gray Merchant of Asphodel blocks Llanowar Elves; Cruel Celebrant blocks Renegade Krasis
+--- 16 B
+   A 15 lands 8 | Mulldrifter 2/2, Sower of Temptation 2/2*, Renegade Krasis 5/4*, Elephant 3/3*, Steel Leaf Champion 5/4 | hand Forest
+   B 14 lands 7 | Gray Merchant of Asphodel 2/4 | hand Archangel of Thune
+      B Cast Archangel of Thune
+      B No attack
+--- 17 A
+   A 15 lands 8 | Mulldrifter 2/2, Sower of Temptation 2/2, Renegade Krasis 5/4, Elephant 3/3, Steel Leaf Champion 5/4 | hand Forest, Island
+   B 14 lands 7 | Gray Merchant of Asphodel 2/4, Archangel of Thune 3/4 | hand 
+      A Play Forest
+      A Attack with Steel Leaf Champion
+      B No blocks
+--- 18 B
+   A 15 lands 9 | Mulldrifter 2/2, Sower of Temptation 2/2, Renegade Krasis 5/4, Elephant 3/3, Steel Leaf Champion 5/4* | hand Island
+   B 9 lands 7 | Gray Merchant of Asphodel 2/4, Archangel of Thune 3/4 | hand Healer's Hawk
+      B Cast Healer's Hawk
+      B No attack
+--- 19 A
+   A 15 lands 9 | Mulldrifter 2/2, Sower of Temptation 2/2, Renegade Krasis 5/4, Elephant 3/3, Steel Leaf Champion 5/4 | hand Island, Experiment One
+   B 9 lands 7 | Gray Merchant of Asphodel 2/4, Archangel of Thune 3/4, Healer's Hawk 1/1 | hand 
+      A Play Island
+      A Cast Experiment One
+      A Attack with Steel Leaf Champion
+      B No blocks
+--- 20 B
+   A 15 lands 10 | Mulldrifter 2/2, Sower of Temptation 2/2, Renegade Krasis 5/4, Elephant 3/3, Steel Leaf Champion 5/4*, Experiment One 1/1 | hand 
+   B 4 lands 7 | Gray Merchant of Asphodel 2/4, Archangel of Thune 3/4, Healer's Hawk 1/1 | hand Swamp
+      B Play Swamp
+      B No attack
+--- 21 A
+   A 15 lands 10 | Mulldrifter 2/2, Sower of Temptation 2/2, Renegade Krasis 5/4, Elephant 3/3, Steel Leaf Champion 5/4, Experiment One 1/1 | hand Crocanura
+   B 4 lands 8 | Gray Merchant of Asphodel 2/4, Archangel of Thune 3/4, Healer's Hawk 1/1 | hand 
+      A Attack with Mulldrifter, Sower of Temptation, Renegade Krasis, Elephant, Steel Leaf Champion and Experiment One
+      B Healer's Hawk blocks Renegade Krasis; Gray Merchant of Asphodel blocks Elephant; Archangel of Thune blocks Steel Leaf Champion
+      A Cast Crocanura
+--- 22 B
+   A 15 lands 10 | Mulldrifter 2/2*, Sower of Temptation 2/2*, Renegade Krasis 5/4*, Elephant 3/3*, Steel Leaf Champion 5/4*, Experiment One 2/2*, Crocanura 1/3 | hand 
+   B 3 lands 8 | Gray Merchant of Asphodel 4/6 | hand Plains
+      B Play Plains
+      B No attack
+--- 23 A
+   A 15 lands 10 | Mulldrifter 2/2, Sower of Temptation 2/2, Renegade Krasis 5/4, Elephant 3/3, Steel Leaf Champion 5/4, Experiment One 2/2, Crocanura 1/3 | hand Eternal Witness
+   B 3 lands 9 | Gray Merchant of Asphodel 4/6 | hand 
+      A Attack with Mulldrifter, Sower of Temptation, Renegade Krasis, Elephant, Steel Leaf Champion, Experiment One and Crocanura
+      B Gray Merchant of Asphodel blocks Renegade Krasis
+won A life [15, -12]

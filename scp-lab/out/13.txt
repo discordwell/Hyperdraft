@@ -1,0 +1,4 @@
+started
+DUEL 60,60 beats quick 64% +- 14 (11 pairs, guards 77%, 3270 ms a match)
+DUEL 150,60,0,20 beats 150,60 50% +- 18 (8 pairs, guards 62%, 6050 ms a match)
+done 170 s

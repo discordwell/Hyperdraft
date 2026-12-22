@@ -1,0 +1,10 @@
+started
+corridor 52%: ocean +9.6  vault +7.5  zero +2.8  hallway +2.4  anchor +2.2  team +2.2  lastdoor +2.2  theater +2.0  deepwell +1.8  rain +1.1  lockdown +0.8  drill +0.5  budget +0.4  choir +0.2  coverstory +0.0  saint -0.5  clockwork -2.9  vending -4.2  
+blackfiles 78%: mirror +11.6  answerbox +3.0  broadcast +2.9  curfew +2.5  lowalarm +1.6  archivist +1.4  folder +1.0  ghost +0.5  box +0.5  coverstory +0.0  siren +0.0  rook +0.0  theatre -0.5  drill -0.8  theater -0.8  relocation -1.2  saint -3.0  moth -4.6  knife -4.9  
+nightshift 16%: moon +4.0  lattice +3.9  labyrinth +3.0  intake +2.9  drill +2.2  rotation +1.1  directive +0.8  lowalarm +0.4  coverstory +0.0  annex +0.0  knife +0.0  desk -0.2  colony -0.6  static_ -1.2  mold -1.9  vending -2.0  
+secondchance 23%: labyrinth +5.4  guillotine +5.0  hallway +4.8  team +3.4  rain +3.2  rewrite +2.3  clockwork +1.0  deepwell +0.5  choir +0.5  janitor +0.4  coverstory +0.0  budget +0.0  patient -0.2  bonfire -0.5  vending -0.5  heaven -0.6  auditor -0.8  
+graves 58%: sato +4.2  defector +3.8  cross +2.4  van +2.1  sideways +1.8  briefcase +1.8  press +1.2  stampede +1.1  halokey +1.0  blackout +0.8  embassy +0.6  coldtrail +0.5  noname +0.2  sprint +0.0  borrowedlock +0.0  
+redrite 78%: god +4.2  oracle +2.5  redstring +2.0  safehouse +1.8  bell +1.6  defector +1.0  shepherd +0.9  blackout +0.1  chapel +0.1  injury +0.0  sprint +0.0  borrowedlock -0.8  king -1.4  noname -2.0  
+wreckers 54%: helix +4.1  briefcase +2.5  venn +1.4  van +1.0  riot +0.8  fire +0.8  embassy +0.8  press +0.8  coldtrail +0.6  picket +0.6  motorcade +0.5  cross +0.2  sprint +0.0  noname -3.5  
+serpent 40%: sato +4.5  sideways +2.0  cross +1.8  coldtrail +1.5  press +0.5  photograph +0.2  borrowedlock +0.2  embassy +0.1  redstring +0.1  sprint +0.0  oracle -0.2  defector -0.4  briefcase -0.5  lucid -0.6  halokey -1.8  
+done 12 s

@@ -1,0 +1,153 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Hallowed Fountain, No More Lies, Day of Judgment, Seam Rip, Quantum Riddler, Plains, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Hallowed Fountain, No More Lies, Day of Judgment, Seam Rip, Quantum Riddler, Plains, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: Forest, Forest, Vivien Reid, Earthbender Ascension, Ba Sing Se, Llanowar Elves, Earthbender Ascension
+  A MAIN      main     => Play Hallowed Fountain  (0.15s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: No More Lies, Day of Judgment, Seam Rip, Quantum Riddler, Plains, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: Forest, Forest, Vivien Reid, Earthbender Ascension, Ba Sing Se, Llanowar Elves, Earthbender Ascension, Fabled Passage
+  B MAIN      main     => Play Forest  (0.09s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: No More Lies, Day of Judgment, Seam Rip, Quantum Riddler, Plains, Day of Judgment, Aang's Iceberg
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Forest, Vivien Reid, Earthbender Ascension, Ba Sing Se, Earthbender Ascension, Fabled Passage
+  A MAIN      main     => Play Plains  (0.05s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: No More Lies, Day of Judgment, Seam Rip, Day of Judgment, Aang's Iceberg, Island
+   B: 20 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Forest, Vivien Reid, Earthbender Ascension, Ba Sing Se, Earthbender Ascension, Fabled Passage, Icetill Explorer
+  B MAIN      main     => Play Ba Sing Se  (0.20s)
+  B MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.06s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.03s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: No More Lies, Day of Judgment, Seam Rip, Day of Judgment, Aang's Iceberg, Island, Plains
+   B: 20 life, 2 lands (0 up), [Llanowar Elves 1/1t; Ba Sing Se 2/2t] ['Earthbender Ascension'] hand: Forest, Vivien Reid, Earthbender Ascension, Fabled Passage, Icetill Explorer
+  A MAIN      main     => Play Island  (0.22s)
+  A MAIN      main     => Cast Seam Rip  (0.00s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Llanowar Elves  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (2 up), [] ['Seam Rip'] hand: No More Lies, Day of Judgment, Day of Judgment, Aang's Iceberg, Plains
+   B: 20 life, 2 lands (2 up), [Ba Sing Se 2/2] ['Earthbender Ascension'] hand: Forest, Vivien Reid, Earthbender Ascension, Fabled Passage, Icetill Explorer, Sapling Nursery
+  B MAIN      main     => Cast Earthbender Ascension  (0.37s)
+  A MAIN      respond  <Earthbender Ascension> => Cast No More Lies → Earthbender Ascension  (0.03s)
+  B MAIN      main     => Play Fabled Passage  (0.38s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.03s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] ['Seam Rip'] hand: Day of Judgment, Day of Judgment, Aang's Iceberg, Plains
+   B: 20 life, 3 lands (1 up), [Ba Sing Se 2/2t] ['Earthbender Ascension'] hand: Forest, Vivien Reid, Icetill Explorer, Sapling Nursery
+  A MAIN      main     => Play Plains  (0.11s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.12s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (4 up), [] ['Seam Rip'] hand: Day of Judgment, Day of Judgment, Aang's Iceberg, Seam Rip
+   B: 20 life, 3 lands (3 up), [Ba Sing Se 2/2] ['Earthbender Ascension'] hand: Forest, Vivien Reid, Icetill Explorer, Sapling Nursery
+  B MAIN      main     => Cast Icetill Explorer  (0.75s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (1.36s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (1.04s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (1.23s)
+  B MAIN      main     => Play Escape Tunnel (from graveyard)  (0.57s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Ba Sing Se  (0.26s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.15s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Ba Sing Se  (0.12s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+  A END_STEP  respond  => Cast Aang's Iceberg  (0.05s)
+  A END_STEP  target   target: Aang's Iceberg: exile up to one other target nonla => Icetill Explorer  (0.09s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Day of Judgment, Day of Judgment, Seam Rip
+   B: 20 life, 5 lands (0 up), [Ba Sing Se 4/4t; Sazh's Chocobo 0/1] ['Earthbender Ascension'] hand: Forest, Vivien Reid, Sapling Nursery
+  A MAIN      main     => Play Hallowed Fountain  (0.46s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.13s)
+  A MAIN      main     => Cast Day of Judgment  (0.07s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Day of Judgment, Seam Rip
+   B: 20 life, 6 lands (6 up), [] ['Earthbender Ascension'] hand: Forest, Vivien Reid, Sapling Nursery, Sazh's Chocobo
+  B MAIN      main     => Cast Vivien Reid  (0.73s)
+  B MAIN      main     => Activate Vivien Reid: -3: Destroy target artifact, enchantment, or creature with flying. → Aang's Iceberg  (0.00s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.00s)
+  B MAIN      main     => Play Forest  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.00s)
+  B MAIN      main     => Cast Sapling Nursery  (0.00s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.09s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.05s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.09s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [] ['Seam Rip'] hand: Day of Judgment, Seam Rip, Island
+   B: 20 life, 8 lands (0 up), [Icetill Explorer 4/6; Treefolk Token 4/5; Sazh's Chocobo 0/1] ['Earthbender Ascension', 'Vivien Reid', 'Sapling Nursery'] hand: 
+  A MAIN      main     => Play Island  (0.49s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 12 (B)
+   A: 20 life, 6 lands (2 up), [] ['Seam Rip'] hand: Seam Rip
+   B: 20 life, 8 lands (8 up), [] ['Earthbender Ascension', 'Vivien Reid', 'Sapling Nursery'] hand: 
+  B MAIN      main     => Activate Vivien Reid: +1: Look at the top four cards; you may put a creature or land card into your hand.  (0.41s)
+  B MAIN      target   target: Vivien Reid: you may put a creature or land card i => Llanowar Elves  (1.13s)
+  B MAIN      main     => Play Promising Vein  (0.23s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.00s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.25s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (0.27s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.69s)
+  B MAIN      main     => Pass  (0.08s)
+  B DECLARE_A attack   => Forest → P1  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.03s)
+--- turn 13 (A)
+   A: 18 life, 6 lands (6 up), [] ['Seam Rip'] hand: Seam Rip, Floodfarm Verge
+   B: 20 life, 8 lands (1 up), [Forest 2/2t; Treefolk Token 4/5; Treefolk Token 4/5; Llanowar Elves 1/1] ['Earthbender Ascension', 'Vivien Reid', 'Sapling Nursery'] hand: 
+  A MAIN      main     => Play Floodfarm Verge  (0.15s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  A MAIN      main     => Cast Seam Rip  (0.00s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Treefolk Token  (0.04s)
+--- turn 14 (B)
+   A: 18 life, 7 lands (1 up), [Quantum Riddler 4/6] ['Seam Rip', 'Seam Rip'] hand: 
+   B: 20 life, 8 lands (8 up), [Forest 2/2; Treefolk Token 4/5; Llanowar Elves 1/1] ['Earthbender Ascension', 'Vivien Reid', 'Sapling Nursery'] hand: 
+  B MAIN      main     => Activate Vivien Reid: +1: Look at the top four cards; you may put a creature or land card into your hand.  (0.35s)
+  B MAIN      target   target: Vivien Reid: you may put a creature or land card i => Fecund Greenshell  (1.27s)
+  B MAIN      main     => Cast Fecund Greenshell  (0.49s)
+  B MAIN      choice   shockland: Fecund Greenshell: put Escape Tunnel onto the batt => Yes  (0.27s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (0.88s)
+  B MAIN      main     => Play Forest  (0.13s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (0.43s)
+  B MAIN      main     => Pass  (0.06s)
+  B DECLARE_A attack   => Forest → P1, Treefolk Token → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B DECLARE_B respond  => Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.  (0.02s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.07s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.42s)
+--- turn 15 (A)
+   A: 6 life, 7 lands (7 up), [Quantum Riddler 4/6] ['Seam Rip', 'Seam Rip'] hand: Marang River Regent
+   B: 20 life, 9 lands (0 up), [Forest 2/2t; Forest 6/6t; Treefolk Token 6/7t; Llanowar Elves 3/3t; Fecund Greenshell 6/8; Treefolk Token 5/6; Treefolk Token 5/6] ['Earthbender Ascension', 'Vivien Reid'] hand: 
+  A MAIN      main     => Cast Marang River Regent  (0.07s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Fecund Greenshell, Treefolk Token  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 16 (B)
+   A: 6 life, 7 lands (1 up), [Quantum Riddler 4/6; Marang River Regent 6/7] ['Seam Rip', 'Seam Rip'] hand: 
+   B: 20 life, 9 lands (9 up), [Forest 2/2; Forest 4/4; Llanowar Elves 1/1; Treefolk Token 3/4; Treefolk Token 3/4] ['Earthbender Ascension', 'Vivien Reid'] hand: Fecund Greenshell
+  B MAIN      main     => Cast Fecund Greenshell  (1.06s)
+  B MAIN      choice   shockland: Fecund Greenshell: put Ba Sing Se onto the battlef => Yes  (1.39s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (1.59s)
+  B MAIN      main     => Activate Vivien Reid: +1: Look at the top four cards; you may put a creature or land card into your hand.  (1.48s)
+  B MAIN      target   target: Vivien Reid: you may put a creature or land card i => Sazh's Chocobo  (1.60s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (1.26s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Promising Vein  (1.79s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk Token  (1.82s)
+  B MAIN      main     => Pass  (1.60s)
+  B DECLARE_A attack   => Forest → P1, Llanowar Elves → P1, Treefolk Token → P1, Treefolk Token → P1  (0.01s)
+  A DECLARE_B block    => Marang River Regent blocks Treefolk Token, Quantum Riddler blocks Treefolk Token [block:85d30ccd>8f8f49de,70f9c728>292674eb]  (0.07s)
+END 42 azorius_simulacr sc32_2026_02_03_ hard hard winner B life turn 16 decisions 174
+A turn cpu median 0.19 max 0.54; one decision median 0.001 max 0.49
+B turn cpu median 0.79 max 5.41; one decision median 0.001 max 1.82

@@ -1,0 +1,1185 @@
+http://127.0.0.1:8415/draft/finance/wiki
+Finance
+Play
+All card games
+Rules
+Words
+Cards
+Decks
+Rules
+5
+5
+6
+5
++1
+8
+5
++3
+Borrow on your Traders
+0
+1
+−3
+2
+−6
+3
+−9
+The bill comes with the weather
+Borrowing
+
+Every Trader has Credit: the dashed slips under it. Fill one, and the Trader has a Debt. You get 1 Cash at once, and the Trader has 1 more Attack for as long as the Debt hangs there.
+
+You can borrow as often as you like in your turn, on every Trader of yours that has Credit left.
+
+Can I borrow on a Trader I have just played?
+Yes, at once. So it can pay for the next card.
+Can I borrow on a Trader that has attacked?
+Yes. You get the Cash.
+What happens to borrowed Cash I do not spend?
+It is gone when your turn ends, like all Cash. The Debt stays.
+How do I get rid of a Debt?
+Pay it back: 1 Cash takes one Debt off, from the turn after you took it. The Attack goes with it.
+Whose Debt is it when a Trader changes sides?
+Its new owner's. They pay for it from then on.
+The Rate and the bill
+
+The Rate is what one Debt costs you when you end your turn: 0 in the sun, 3 in a storm. Your bill is your Debts times today's Rate, and it is paid in Capital.
+
+The flags over the street show today's Rate and the next three days'. The red slips under them are what each side would pay on that day for the Debts it has now.
+
+Who pays when?
+Each side at the end of its own turn. A day is one turn of each side, and both pay that day's Rate.
+Can a bill beat me?
+Yes. At 0 Capital you are out, whoever's turn it is.
+How are the Rates chosen?
+The first two days are 1. After that every 6 days have 0, 0, 1, 1, 2, 3, in any order.
+Can a Rate change?
+Some cards change it, for both sides or for one. The flags and the slips change with it.
+When a Trader dies
+
+A Trader with no Health left dies. Every Debt on it falls due at once: 1 Capital each, whatever the Rate.
+
+So a Trader that is blown up to the brim hits hard, and is worth bursting.
+
+What if a Trader goes back to a hand, or is destroyed?
+The same: its Debt falls due.
+Does damage stay?
+No. What a Trader survives is gone when the turn ends.
+What happens to the gear it wears?
+It goes to the discard with it.
+Attacking and blocking
+
+You attack once a turn. Line up as many of your Traders as you like, then attack with all of them together. A Trader can attack from the turn after it came.
+
+The other side chooses the blocks: one Trader for each attacker, or none. An attacker and its blocker hit each other at the same time. An attacker nobody blocks takes its Attack off their Capital.
+
+Whoever has attacked is spent until its own side's next turn, and cannot block until then.
+
+Can I look first?
+Yes. Line them up, and both banners show where the attack would end and who would burst, if nobody blocks. Call them back as often as you like.
+Can a Trader block in the turn after it came?
+Yes. Only a spent Trader cannot, or one a card forbids it.
+Can one Trader block two attackers?
+No, and two cannot block the same one.
+Can I play cards after the attack?
+Yes, in any order you like.
+A turn
+
+Your Cash fills up: 1 on your first turn and 1 more every turn, up to 5. You draw a card. Then play cards, borrow, pay back and attack, in any order.
+
+Cash you have not spent is gone when the turn ends.
+
+What if my hand is full?
+It holds nine cards. One drawn beyond that goes to the discard.
+What if I have no card left to draw?
+Each draw costs you Capital instead: 1 the first time, 2 the second, 3 the third, and so on.
+Can I have more than 5 Cash?
+Yes, borrowed or from a card. Only what comes by itself each turn stops there.
+The kinds of cards
+
+A Trader stays on the street, attacks, blocks and borrows. There is room for eight on a side. An order happens and is gone. A fixture stays and works all the time, up to four of them. Gear is put on one of your Traders, and its numbers and Credit become the Trader's.
+
+A face-down order costs its Cash when you lay it. Then it waits, and springs by itself in the other side's turn when what it waits for happens. You can have three of them waiting.
+
+Can they see my face-down order?
+They see that one lies there, and not which.
+Can I hold a face-down order back?
+No. It springs at the first thing it waits for.
+Can I lay the same one twice?
+Not while the first still lies there.
+Why does a preview say it is not sure?
+Because something is still open: an order of theirs lies face down and may spring, or a card will be drawn.
+The start and the end
+
+Both sides have 40 Capital and a deck of 30 cards. Whoever begins draws five, the other side two more. Before the first turn you may swap any of your cards, once.
+
+Whoever has no Capital left is out.
+
+What if both reach 0 at once?
+The side with more left wins. If they are even, the one whose turn it is not.
+Is there another way to win?
+One card has one: Monopoly.
+Words
+Capital
+What you live on. At 0 you are out.
+Cash
+What you spend on cards. It fills up every turn, 1 more each time, up to 5.
+Debt
+Borrowed on a Trader: 1 Cash at once, and 1 more Attack while it hangs there. It costs the Rate every turn, and 1 Capital if the Trader dies.
+Credit
+How much Debt a Trader can carry.
+Rate
+What each Debt costs you when you end your turn. The next three days are known.
+Attack
+What it hits for. Every Debt on it is 1 more.
+Health
+What it can take in one turn before it dies.
+Spent
+It has attacked, and cannot block until its side's next turn.
+Fast
+Can attack the turn it comes.
+Slips past
+Cannot be blocked.
+Tramples
+What its blocker cannot take goes on to their Capital.
+Insured
+The first time it would die it stays, and its Debt is wiped out.
+Cards
+Anyone's
+Audit
+1
+
+Order
+
+Destroy a fixture or a face-down order. Draw a card.
+
+In The Deep End
+
+Day Trader
+1
+
+Trader
+Attack 1
+Health 2
+Credit 1
+
+In Bull Run
+
+Foreclose
+1
+
+Order
+
+Destroy a Trader with 3 or more Debt.
+
+In Bear Raid, The Deep End
+
+Short Sale
+1
+
+Order
+
+2 damage to a Trader; 4 if it has Debt.
+
+In Bear Raid, Old Money, Vulture Fund, Quick Money, The Deep End
+
+Umbrella
+1
+
+Gear
+Attack +0
+Health +1
+Credit +0
+Insured
+
+In Bull Run
+
+Groundhog
+2
+
+Trader
+Attack 2
+Health 2
+Credit 1
+
+When it comes, tomorrow's Rate becomes the same as today's.
+
+In Bull Run
+
+Hedgehog
+2
+
+Trader
+Attack 1
+Health 4
+Credit 1
+
+Whoever fights it takes 2 more damage.
+
+In Bear Raid, Old Money
+
+Forced Sale
+3
+
+Order
+
+Destroy a Trader.
+
+In Bear Raid, Old Money, Vulture Fund
+
+Night Owl
+3
+
+Trader
+Attack 2
+Health 3
+Credit 2
+
+When it comes, draw a card.
+
+In Vulture Fund
+
+Crash
+4
+
+Order
+
+3 damage to every Trader.
+
+In Old Money, Vulture Fund
+
+Bull Run
+Merger
+1
+
+Order
+
+Two Traders of yours become one: the first, with the numbers and Debt of both.
+
+Bailout
+2
+
+Order
+
+Wipe out all your Debt.
+
+Bull Calf
+2
+
+Trader
+Attack 1
+Health 3
+Credit 2
+Tramples
+
+Each Debt on it is +1 Health too.
+
+Dove
+2
+
+Trader
+Attack 2
+Health 3
+Credit 1
+
+Your Rate is 1 lower.
+
+Golden Parachute
+2
+
+Gear
+Attack +1
+Health +1
+Credit +1
+
+When its wearer dies, you do not pay its Debt and you draw 2 cards.
+
+Rocket Boots
+2
+
+Gear
+Attack +0
+Health +0
+Credit +3
+Fast
+
+In Quick Money
+
+To the Moon
+2
+
+Order
+
+Double the Debt on a Trader of yours. You get the Cash.
+
+Too Big to Fail
+2
+
+Fixture
+
+While you have 8 Debt or more, your Rate is 0.
+
+Golden Calf
+3
+
+Trader
+Attack 2
+Health 4
+Credit 1
+
+Your other Traders with Debt have +1/+2.
+
+Stag
+3
+
+Trader
+Attack 3
+Health 3
+Credit 2
+
+The first time you borrow each turn, draw a card.
+
+Buyout
+4
+
+Order
+
+Take one of their Traders. It gets Debt equal to its cost.
+
+Charging Bull
+4
+
+Trader
+Attack 5
+Health 5
+Credit 3
+
+When it attacks, the Traders with Debt beside it get +2 Attack this turn.
+
+Unicorn
+5
+
+Trader
+Attack 2
+Health 6
+Credit 8
+
+Bear Raid
+Rate Hike
+0
+
+Order
+
+Until your next turn the Rate is 2 higher.
+
+Bear Cub
+1
+
+Trader
+Attack 1
+Health 3
+Credit 0
+
++2 Attack while one of theirs has Debt.
+
+Downgrade
+1
+
+Order
+
+A Trader has 3 less Attack and no more Credit, for good.
+
+Margin Call
+1
+
+Order
+
+Each of their Traders takes 1 damage for each Debt on it.
+
+Toxic Loan
+1
+
+Order
+
+Put 3 Debt on one of their Traders. They get no Cash. Draw a card.
+
+Bear Market
+2
+
+Fixture
+
+Their Traders have 1 less Attack.
+
+Compound Interest
+2
+
+Fixture
+
+When your turn starts, each of their spent Traders gets 1 Debt and no Cash.
+
+Weasel
+2
+
+Trader
+Attack 2
+Health 3
+Credit 1
+
+When it comes, bet against one of theirs: when that one dies, they lose 4 Capital.
+
+Bloodhound
+3
+
+Trader
+Attack 3
+Health 3
+Credit 2
+
+When it comes, 1 damage to one of theirs, and 1 more for each Debt on it.
+
+Black Swan
+5
+
+Trader
+Attack 4
+Health 4
+Credit 0
+
+When it comes, every Trader with Debt dies.
+
+Grizzly
+5
+
+Trader
+Attack 5
+Health 5
+Credit 3
+
+Whenever one of their Traders dies, they lose 3 Capital.
+
+Old Money
+Piggy Bank
+1
+
+Fixture
+
+Cash you do not spend goes in, up to 6. Break it: a Trader of yours gets +1/+1 for each, for good.
+
+Squirrel
+1
+
+Trader
+Attack 1
+Health 2
+Credit 0
+
+When your turn starts and you have no Debt, it gets +1/+1.
+
+Dividend
+2
+
+Order
+
+Draw a card for each Trader of yours without Debt, 3 at most.
+
+Trust Fund
+2
+
+Fixture
+
+Your Traders without Debt have +1/+1.
+
+Cash Cow
+3
+
+Trader
+Attack 2
+Health 5
+Credit 1
+
+When your turn starts, you get 1 more Cash.
+
+Golden Goose
+3
+
+Trader
+Attack 1
+Health 5
+Credit 1
+
+When your turn ends and you have no Debt, draw a card.
+
+Landlord
+3
+
+Trader
+Attack 2
+Health 5
+Credit 1
+
+What they pay on their Debt, you gain.
+
+Monopoly
+3
+
+Fixture
+
+When your turn starts and you have 50 Capital or more, you win.
+
+Fat Cat
+4
+
+Trader
+Attack 4
+Health 5
+Credit 0
+
+When your turn ends and you have no Debt, gain 3 Capital.
+
+Hawk
+4
+
+Trader
+Attack 4
+Health 3
+Credit 1
+Slips past
+
+The Rate is 1 higher.
+
+Elephant
+7
+
+Trader
+Attack 7
+Health 8
+Credit 0
+Tramples
+
+Costs 1 less for each Trader of yours without Debt.
+
+Vulture Fund
+Cockroach
+1
+
+Trader
+Attack 1
+Health 1
+Credit 0
+
+When it dies, a Baby Roach 1/1 takes its place.
+
+Default
+1
+
+Order
+
+A Trader of yours dies. They pay its Debt, and 2 more.
+
+Chapter Eleven
+2
+
+Order
+
+A Trader of yours starts over, as if it just came. Its Debt is gone. Draw a card.
+
+Dead Cat Bounce
+2
+
+Order
+
+A dead Trader of yours comes back, Fast. It dies when your turn ends.
+
+Estate Sale
+2
+
+Fixture
+
+The first time each turn that a Trader of yours dies, draw a card.
+
+Lemmings
+2
+
+Order
+
+Three Lemmings 1/1 come to your floor.
+
+Magpie
+2
+
+Trader
+Attack 2
+Health 2
+Credit 1
+
+Once a turn: another Trader of yours dies and you draw a card.
+
+Hyena
+3
+
+Trader
+Attack 3
+Health 3
+Credit 2
+
+Whenever another Trader of yours dies, they lose 2 Capital.
+
+Vulture
+3
+
+Trader
+Attack 2
+Health 3
+Credit 2
+
+Whenever another Trader dies, it gets +1/+1.
+
+Zombie Company
+4
+
+Trader
+Attack 3
+Health 4
+Credit 6
+
+When it dies you do not pay its Debt.
+
+Phoenix
+5
+
+Trader
+Attack 4
+Health 3
+Credit 3
+Fast
+
+When it dies it goes back to your hand.
+
+Quick Money
+Overdraft
+0
+
+Order
+
+Put 3 Debt on a Trader of yours, over its Credit too. You get the Cash.
+
+After Hours
+1
+
+Order
+
+A Trader of yours is ready again, and you can attack once more.
+
+Bluff
+1
+
+Order
+
+One of their Traders cannot block this turn. Draw a card.
+
+Grasshopper
+1
+
+Trader
+Attack 2
+Health 2
+Credit 0
+
+Slips past in a turn in which you have played an order.
+
+Hare
+1
+
+Trader
+Attack 2
+Health 2
+Credit 0
+Fast
+
+Hot Tip
+1
+
+Order
+
+Look at your next 3 cards. Take one; the others go to the bottom.
+
+In Old Money
+
+Ticker
+1
+
+Fixture
+
+When you play your second order in a turn, draw a card.
+
+Fox
+2
+
+Trader
+Attack 2
+Health 3
+Credit 1
+
+Whenever you play an order, it gets +2 Attack this turn.
+
+Hummingbird
+2
+
+Trader
+Attack 2
+Health 1
+Credit 1
+Slips past
+
+Pump and Dump
+2
+
+Order
+
+A Trader of yours dies. They lose Capital equal to its Attack.
+
+Stock Split
+2
+
+Order
+
+A Trader of yours becomes two of the same. They share its Debt.
+
+Lone Wolf
+3
+
+Trader
+Attack 4
+Health 4
+Credit 2
+
+When it attacks alone, it gets +3 Attack this turn.
+
+Cheetah
+4
+
+Trader
+Attack 4
+Health 3
+Credit 3
+Fast
+
+When it takes Capital, draw a card.
+
+The Deep End
+Pilot Fish
+1
+
+Trader
+Attack 1
+Health 2
+Credit 0
+
+When your turn starts and you have more Traders than they do, you get 1 more Cash.
+
+Poison Pill
+1
+
+Face-down order
+
+When they attack: each attacker gets 3 Debt and no Cash.
+
+Tripwire
+1
+
+Face-down order
+
+When they borrow: the Trader they borrow on dies.
+
+Anglerfish
+2
+
+Trader
+Attack 1
+Health 3
+Credit 1
+
+When it comes, draw the next face-down order in your library.
+
+Dark Pool
+2
+
+Fixture
+
+The first order you lay face down each turn draws you a card.
+
+Jellyfish
+2
+
+Trader
+Attack 0
+Health 5
+Credit 1
+
+Whoever fights it gets 2 Debt and no Cash.
+
+Piranhas
+2
+
+Face-down order
+
+When they attack: 5 damage to their strongest attacker.
+
+Riptide
+2
+
+Face-down order
+
+When they attack: their strongest attacker goes back to their hand.
+
+Loan Shark
+3
+
+Trader
+Attack 3
+Health 3
+Credit 2
+
+Whenever they borrow, they lose 1 Capital for each Debt.
+
+Pike
+3
+
+Trader
+Attack 3
+Health 2
+Credit 2
+
+Slips past while you have an order face down.
+
+Undertow
+3
+
+Face-down order
+
+When they play a Trader: it comes to you instead.
+
+Crocodile
+5
+
+Trader
+Attack 5
+Health 5
+Credit 2
+
+Costs 1 less for each order you have face down.
+
+Whale
+6
+
+Trader
+Attack 5
+Health 7
+Credit 4
+
+When it comes, their Traders that cost 3 or less go back to their hand.
+
+Decks
+Bull Run
+
+Borrow everything today and win before the bill comes.
+
+2 ×
+Day Trader
+1
+2 ×
+Merger
+1
+1 ×
+Umbrella
+1
+2 ×
+Bull Calf
+2
+2 ×
+Dove
+2
+2 ×
+Groundhog
+2
+2 ×
+To the Moon
+2
+2 ×
+Rocket Boots
+2
+1 ×
+Golden Parachute
+2
+2 ×
+Bailout
+2
+2 ×
+Too Big to Fail
+2
+2 ×
+Stag
+3
+2 ×
+Golden Calf
+3
+2 ×
+Charging Bull
+4
+2 ×
+Buyout
+4
+2 ×
+Unicorn
+5
+Bear Raid
+
+Lend them money, then call it in.
+
+2 ×
+Rate Hike
+0
+2 ×
+Bear Cub
+1
+2 ×
+Toxic Loan
+1
+2 ×
+Margin Call
+1
+2 ×
+Downgrade
+1
+2 ×
+Foreclose
+1
+2 ×
+Short Sale
+1
+2 ×
+Weasel
+2
+2 ×
+Hedgehog
+2
+2 ×
+Compound Interest
+2
+2 ×
+Bear Market
+2
+2 ×
+Bloodhound
+3
+2 ×
+Forced Sale
+3
+2 ×
+Grizzly
+5
+2 ×
+Black Swan
+5
+Old Money
+
+Owe nothing, draw more, and own the place in the end.
+
+2 ×
+Squirrel
+1
+2 ×
+Piggy Bank
+1
+2 ×
+Hot Tip
+1
+2 ×
+Short Sale
+1
+1 ×
+Hedgehog
+2
+2 ×
+Trust Fund
+2
+2 ×
+Dividend
+2
+2 ×
+Cash Cow
+3
+2 ×
+Golden Goose
+3
+2 ×
+Landlord
+3
+1 ×
+Monopoly
+3
+2 ×
+Forced Sale
+3
+2 ×
+Fat Cat
+4
+2 ×
+Hawk
+4
+2 ×
+Crash
+4
+2 ×
+Elephant
+7
+Vulture Fund
+
+Your dead pay, and somebody else covers their Debt.
+
+2 ×
+Cockroach
+1
+2 ×
+Default
+1
+2 ×
+Short Sale
+1
+2 ×
+Lemmings
+2
+2 ×
+Magpie
+2
+2 ×
+Dead Cat Bounce
+2
+2 ×
+Chapter Eleven
+2
+2 ×
+Estate Sale
+2
+2 ×
+Vulture
+3
+2 ×
+Hyena
+3
+2 ×
+Night Owl
+3
+2 ×
+Forced Sale
+3
+2 ×
+Zombie Company
+4
+2 ×
+Crash
+4
+2 ×
+Phoenix
+5
+Quick Money
+
+One fast attacker and a handful of tricks.
+
+2 ×
+Overdraft
+0
+2 ×
+Hare
+1
+2 ×
+Grasshopper
+1
+2 ×
+After Hours
+1
+2 ×
+Bluff
+1
+2 ×
+Hot Tip
+1
+2 ×
+Ticker
+1
+2 ×
+Short Sale
+1
+2 ×
+Hummingbird
+2
+2 ×
+Fox
+2
+2 ×
+Stock Split
+2
+2 ×
+Pump and Dump
+2
+2 ×
+Rocket Boots
+2
+2 ×
+Lone Wolf
+3
+2 ×
+Cheetah
+4
+The Deep End
+
+Orders lie face down in the water until they come too close.
+
+2 ×
+Pilot Fish
+1
+2 ×
+Tripwire
+1
+2 ×
+Poison Pill
+1
+2 ×
+Foreclose
+1
+1 ×
+Audit
+1
+1 ×
+Short Sale
+1
+2 ×
+Anglerfish
+2
+2 ×
+Jellyfish
+2
+2 ×
+Dark Pool
+2
+2 ×
+Piranhas
+2
+2 ×
+Riptide
+2
+2 ×
+Loan Shark
+3
+2 ×
+Pike
+3
+2 ×
+Undertow
+3
+2 ×
+Crocodile
+5
+2 ×
+Whale
+6
+rules e3318b25f107

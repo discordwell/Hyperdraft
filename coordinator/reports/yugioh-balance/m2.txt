@@ -1,0 +1,78 @@
+# 07:59 ~/lab/ygo/j1 w3
+hard:tries=300,ahead=3 against hard:tries=300 mirror: 57% of 40 (+-15) ; turns 18.2
+  monarch 62% of 8 (+-34); warrior 62% of 8 (+-34); burn 38% of 8 (+-34); dragon 50% of 6 (+-40); goat 70% of 10 (+-28)
+  hard:tries=300,ahead=3 laid 3.92 bluff 0.38 asked 2.95 answered 1.60 could_guess 2.85 guess 0.75 right 0.65 bluff_seen 0.05 attack 5.22 decisions 35.52 ms/dec 144 slowest 1.25s
+     guesses 30 right 87% believed 61% {'attack': '26 right 88% believed 59%', 'neither': '4 right 75% believed 74%'} in battle 13%
+  hard:tries=300 laid 4.10 bluff 0.47 asked 2.48 answered 1.70 could_guess 2.92 guess 0.72 right 0.57 bluff_seen 0.05 attack 3.05 decisions 30.62 ms/dec 98 slowest 0.61s
+     guesses 29 right 79% believed 64% {'attack': '25 right 84% believed 64%', 'neither': '4 right 50% believed 66%'} in battle 7%
+hard:tries=300,first=3 against hard:tries=300 mirror: 60% of 40 (+-15) ; turns 20.4
+  monarch 62% of 8 (+-34); burn 50% of 6 (+-40); warrior 75% of 8 (+-30); dragon 62% of 8 (+-34); goat 50% of 10 (+-31)
+  hard:tries=300,first=3 laid 4.47 bluff 0.82 asked 3.25 answered 1.73 could_guess 2.23 guess 0.70 right 0.55 bluff_seen 0.05 attack 4.15 decisions 35.62 ms/dec 114 slowest 0.68s
+     guesses 28 right 79% believed 61% {'attack': '23 right 78% believed 59%', 'summon': '2 right 50% believed 68%', 'neither': '3 right 100% believed 71%'} in battle 11%
+  hard:tries=300 laid 4.35 bluff 0.57 asked 3.02 answered 1.73 could_guess 2.25 guess 0.75 right 0.60 bluff_seen 0.07 attack 4.00 decisions 35.23 ms/dec 112 slowest 0.53s
+     guesses 30 right 80% believed 59% {'attack': '25 right 84% believed 59%', 'neither': '5 right 60% believed 63%'} in battle 3%
+Process Process-2:
+Process Process-3:
+Traceback (most recent call last):
+Traceback (most recent call last):
+Process Process-4:
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "$LEAD/reports/yugioh-balance/lab.py", line 58, in work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 28, in p
+    B.ODD.clear(); B.ODD.update({k: 1 for k in odd if k in ('noguess', 'nobluff')})
+    ^^^^^
+AttributeError: module 'src.ai.yugioh.bot' has no attribute 'ODD'
+  File "$LEAD/reports/yugioh-balance/lab.py", line 58, in work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 28, in p
+    B.ODD.clear(); B.ODD.update({k: 1 for k in odd if k in ('noguess', 'nobluff')})
+    ^^^^^
+AttributeError: module 'src.ai.yugioh.bot' has no attribute 'ODD'
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "$LEAD/reports/yugioh-balance/lab.py", line 58, in work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 28, in p
+    B.ODD.clear(); B.ODD.update({k: 1 for k in odd if k in ('noguess', 'nobluff')})
+    ^^^^^
+AttributeError: module 'src.ai.yugioh.bot' has no attribute 'ODD'
+Process Process-1:
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "$LEAD/reports/yugioh-balance/lab.py", line 58, in work
+    for one in j: q.put(game(*one))
+                        ^^^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/lab.py", line 27, in game
+    ln = len(Y.moves(d)); t = time.perf_counter(); mv = ps[s](d); t = time.perf_counter() - t
+                                                        ^^^^^^^^
+  File "$LEAD/reports/yugioh-balance/labmind.py", line 28, in p
+    B.ODD.clear(); B.ODD.update({k: 1 for k in odd if k in ('noguess', 'nobluff')})
+    ^^^^^
+AttributeError: module 'src.ai.yugioh.bot' has no attribute 'ODD'
+# done 08:14

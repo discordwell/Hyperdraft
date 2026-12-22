@@ -1,0 +1,4 @@
+== duel hard:finals=6,plays=100,far=60 hard:finals=6,plays=220,far=6 mode=- n=42
+  first seat 64%  turns 10/15/23  {'killed': 40, 'compleated': 2}
+  A wins 52.4% of 42 (+-15.1)  s/turn 1.116 v 1.200  worst 2.6
+  miner 50%/10  builder 75%/8  compleated 60%/10  raider 12%/8  horrors 67%/6

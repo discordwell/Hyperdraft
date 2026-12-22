@@ -1,0 +1,20 @@
+depths: /tmp/chair/dp/new.py:make05 against hard. 24 matches in 154 s on 2 cores
+
+  /tmp/chair/dp/new.py:make05 beats hard 46 in 100, give or take 18  (12 deals, each played from both seats)
+
+  /tmp/chair/dp/new.py:make05 wins with
+    silent                           86 in 100, give or take 26  (7)
+    carrier                          75 in 100, give or take 34  (4)
+    deep                             17 in 100, give or take 28  (6)
+    wolfpack                         14 in 100, give or take 26  (7)
+
+  who begins wins 72 in 100, give or take 19
+  turns: 16 / 25 / 28 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The Flagship was sunk by Heavy Torpedo 3, The Flagship was sunk by Flagship Fenris 2, The Flagship was sunk by Phantom 2, The Flagship was sunk by Snorkel Boat 2, The Flagship was sunk by Drone 2, The Flagship was sunk by Pressure Hull Veteran 1, The Flagship was sunk by Crush-Depth Doctrine 1, The Flagship was sunk by Echo Repeater 1
+
+  cards never played
+    carrier (8 matches): Dawn Sortie, Fleet Carrier, Hunter-Killer
+
+  time to think here, ms: median / 95 in 100 / worst
+    /tmp/chair/dp/new.py:make05      a move 6 / 124 / 849    a whole turn 116 / 542 / 2286
+    hard                             a move 5 / 114 / 311    a whole turn 107 / 521 / 804

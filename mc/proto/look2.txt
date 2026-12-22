@@ -1,0 +1,575 @@
+0 day 0 ('dig', 7)
+0 day 0 ('play', 'zombie', 7)
+0 day 0 ('play', 'miner', 0)
+0 day 0 ('dig', 8)
+0 day 0 ('pick',)
+0 day 0 ('dig', 14)
+0 day 0 ('play', 'zombie', 14)
+0 day 0 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][.         ]
+[>0:zomb3/3][          ][#iron     ][#rich     ][#iron     ][#ston     ][#ston     ]
+[>0:zomb3/3][#iron     ][#reds     ][          ][#reds     ][#iron     ][#ston     ]
+[#ston     ][#reds     ][#diam     ][#moth     ][#diam     ][#reds     ][#ston     ]
+[(20, [0, 1, 0, 0, 0], 3, 'pick', 2), (20, [1, 1, 0, 0, 0], 7, 'pick', 1)] dark 4
+1 day 1 ('play', 'guard', 6)
+1 day 1 ('dig', 5)
+1 day 1 ('dig', 27)
+1 day 1 ('torch', 27)
+1 day 1 ('play', 'miner', 27)
+1 day 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][.         ][<1:guar2/5]
+[>0:zomb3/3][          ][#iron     ][#rich     ][#iron     ][#ston     ][#ston     ]
+[>0:zomb3/3][#iron     ][#reds     ][          ][#reds     ][#iron     ][#ston     ]
+[#ston     ][#reds     ][#diam     ][#moth     ][#diam     ][#reds     ][<1:mine1/2]
+[(20, [0, 1, 0, 0, 0], 4, 'pick', 2), (20, [0, 1, 0, 0, 0], 5, 'pick', 1)] dark 4
+2 day 0 ('strike', 'm2', 'b1')
+2 day 0 ('dig', 3)
+2 day 0 ('dig', 9)
+2 day 0 ('dig', 9)
+2 day 0 ('dig', 21)
+2 day 0 ('play', 'zombie', 21)
+2 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][<1:guar2/5]
+[>0:zomb3/3][          ][          ][#rich     ][#iron     ][#ston     ][#ston     ]
+[>0:zomb3/3][#iron     ][#reds     ][          ][#reds     ][#iron     ][#ston     ]
+[>0:zomb3/3][#reds     ][#diam     ][#moth     ][#diam     ][#reds     ][<1:mine1/2]
+[(20, [4, 2, 2, 0, 0], 3, 'pick', 2), (20, [0, 1, 0, 0, 0], 6, 'pick', 1)] dark 6
+3 day 1 ('dig', 20)
+3 day 1 ('strike', 'm5', 'b19')
+3 day 1 ('dig', 13)
+3 day 1 ('pick',)
+3 day 1 ('strike', 'm4', 'b12')
+3 day 1 ('wall', 6)
+3 day 1 ('dig', 11)
+3 day 1 ('dig', 11)
+3 day 1 ('play', 'golem', 27)
+3 day 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][#wall     ]
+[>0:zomb3/3][          ][          ][#rich     ][          ][          ][<1:guar2/5]
+[>0:zomb3/3][#iron     ][#reds     ][          ][#reds     ][          ][<1:mine1/2]
+[>0:zomb3/3][#reds     ][#diam     ][#moth     ][#diam     ][#reds     ][<1:gole6/7]
+[(20, [4, 2, 2, 0, 0], 4, 'pick', 2), (20, [0, 0, 1, 0, 0], 5, 'pick', 2)] dark 17
+4 NIGHT 0 ('play', 'enderman', 4)
+4 NIGHT 0 ('dig', 6)
+4 NIGHT 0 ('play', 'enderman', 3)
+4 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][>0:ende5/4][>0:ende5/4][          ][          ]
+[>0:zomb3/3][          ][          ][#rich     ][          ][          ][<1:guar2/5]
+[>0:zomb3/3][#iron     ][#reds     ][          ][#reds     ][          ][<1:mine1/2]
+[>0:zomb3/3][#reds     ][#diam     ][#moth     ][#diam     ][#reds     ][<1:gole6/7]
+[(20, [4, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 1, 0, 0], 6, 'pick', 2)] dark 18
+5 NIGHT 1 ('walk', 'm7', 6)
+5 NIGHT 1 ('strike', 'm5', 'b26')
+5 NIGHT 1 ('dig', 10)
+5 NIGHT 1 ('dig', 10)
+5 NIGHT 1 ('dig', 10)
+5 NIGHT 1 ('pick',)
+5 NIGHT 1 ('dig', 18)
+5 NIGHT 1 ('dig', 18)
+5 NIGHT 1 ('end',)
+[>0:mine1/2][          ][          ][>0:ende5/4][>0:ende5/4][          ][<1:gole6/7]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:guar2/5]
+[>0:zomb3/3][#iron     ][#reds     ][          ][          ][          ][          ]
+[>0:zomb3/3][#reds     ][#diam     ][#moth     ][#diam     ][.         ][<1:mine1/2]
+[(20, [4, 3, 2, 0, 0], 3, 'pick', 2), (20, [0, 0, 1, 4, 0], 6, 'pick', 3)] dark 20
+6 NIGHT 0 ('play', 'creeper', 19)
+6 NIGHT 0 ('strike', 'm8', 'm7')
+6 NIGHT 0 ('play', 'zombie', 20)
+6 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][>0:ende5/4][          ][          ][<1:gole6/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:guar2/5]
+[>0:zomb3/3][#iron     ][#reds     ][          ][          ][>0:cree5/1][>0:zomb3/3]
+[>0:zomb3/3][#reds     ][#diam     ][#moth     ][#diam     ][.         ][<1:mine1/2]
+[(20, [4, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 1, 4, 0], 7, 'pick', 3)] dark 20
+7 NIGHT 1 ('punch', 'm11')
+7 NIGHT 1 ('punch', 'm11')
+7 NIGHT 1 ('punch', 'm11')
+7 NIGHT 1 ('walk', 'm5', 20)
+7 NIGHT 1 ('dig', 25)
+7 NIGHT 1 ('dig', 25)
+7 NIGHT 1 ('strike', 'm5', 'm10')
+7 NIGHT 1 ('strike', 'm4', 'b25')
+7 NIGHT 1 ('play', 'knight', 27)
+7 NIGHT 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][>0:ende5/4][.         ][#tree     ][<1:gole6/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][          ]
+[>0:zomb3/3][#iron     ][#reds     ][          ][          ][          ][          ]
+[>0:zomb3/3][#reds     ][#diam     ][#moth     ][          ][<1:guar2/5][<1:knig5/5]
+[(20, [4, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 0, 4, 1], 6, 'pick', 3)] dark 14
+8 day 0 ('play', 'spider', 10)
+8 day 0 ('strike', 'm9', 'b1')
+8 day 0 ('walk', 'm2', 8)
+8 day 0 ('dig', 5)
+8 day 0 ('end',)
+[.         ][.         ][>0:ende5/4][.         ][.         ][.         ][<1:gole6/2]
+[>0:zomb3/3][>0:mine1/2][          ][>0:spid3/2][          ][          ][          ]
+[>0:zomb3/3][#iron     ][#reds     ][          ][          ][          ][          ]
+[>0:zomb3/3][#reds     ][#diam     ][#moth     ][          ][<1:guar2/5][<1:knig5/5]
+[(20, [8, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 0, 4, 1], 7, 'pick', 3)] dark 14
+9 day 1 ('walk', 'm12', 13)
+9 day 1 ('walk', 'm4', 20)
+9 day 1 ('dig', 16)
+9 day 1 ('dig', 24)
+9 day 1 ('dig', 24)
+9 day 1 ('dig', 24)
+9 day 1 ('pick',)
+9 day 1 ('dig', 16)
+9 day 1 ('walk', 'm7', 27)
+9 day 1 ('end',)
+[.         ][.         ][>0:ende5/4][.         ][.         ][.         ][.         ]
+[>0:zomb3/3][>0:mine1/2][          ][>0:spid3/2][          ][          ][<1:knig5/5]
+[>0:zomb3/3][#iron     ][          ][          ][          ][          ][<1:guar2/5]
+[>0:zomb3/3][#reds     ][#diam     ][          ][          ][.         ][<1:gole6/2]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 0, 6, 1], 7, 'pick', 4)] dark 16
+10 day 0 ('walk', 'm9', 3)
+10 day 0 ('walk', 'm2', 0)
+10 day 0 ('walk', 'm13', 9)
+10 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][>0:ende5/4][.         ][.         ][.         ]
+[>0:zomb3/3][          ][>0:spid3/2][          ][          ][          ][<1:knig5/5]
+[>0:zomb3/3][#iron     ][          ][          ][          ][          ][<1:guar2/5]
+[>0:zomb3/3][#reds     ][#diam     ][          ][          ][.         ][<1:gole6/2]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 0, 6, 1], 8, 'pick', 4)] dark 16
+11 day 1 ('walk', 'm4', 6)
+11 day 1 ('walk', 'm7', 20)
+11 day 1 ('dig', 15)
+11 day 1 ('dig', 15)
+11 day 1 ('dig', 23)
+11 day 1 ('dig', 23)
+11 day 1 ('dig', 23)
+11 day 1 ('end',)
+[>0:mine1/2][          ][          ][>0:ende5/4][          ][          ][<1:guar2/5]
+[>0:zomb3/3][          ][>0:spid3/2][          ][          ][          ][<1:knig5/5]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:gole6/2]
+[>0:zomb3/3][#reds     ][          ][          ][          ][.         ][*         ]
+[(20, [8, 3, 2, 0, 0], 3, 'pick', 2), (20, [0, 0, 2, 6, 3], 8, 'pick', 4)] dark 25
+12 NIGHT 0 ('strike', 'm9', 'm4')
+12 NIGHT 0 ('play', 'enderman', 6)
+12 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][>0:ende5/2][>0:ende5/4]
+[>0:zomb3/3][          ][>0:spid3/2][          ][          ][          ][<1:knig5/5]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:gole6/2]
+[>0:zomb3/3][#reds     ][          ][          ][          ][.         ][*         ]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 2, 6, 3], 9, 'pick', 4)] dark 25
+13 NIGHT 1 ('punch', 'm14')
+13 NIGHT 1 ('punch', 'm14')
+13 NIGHT 1 ('punch', 'm14')
+13 NIGHT 1 ('punch', 'm14')
+13 NIGHT 1 ('strike', 'm7', 'm9')
+13 NIGHT 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][          ]
+[>0:zomb3/3][          ][>0:spid3/2][          ][          ][          ][<1:knig5/5]
+[>0:zomb3/3][          ][          ][          ][          ][          ][          ]
+[>0:zomb3/3][#reds     ][          ][          ][          ][.         ][*         ]
+[(20, [8, 3, 2, 0, 0], 3, 'pick', 2), (20, [0, 0, 2, 6, 3], 9, 'pick', 4)] dark 25
+14 NIGHT 0 ('play', 'creeper', 25)
+14 NIGHT 0 ('play', 'phantom', 17)
+14 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][          ]
+[>0:zomb3/3][          ][>0:spid3/2][          ][          ][          ][<1:knig5/5]
+[>0:zomb3/3][          ][          ][>0:phan3/2][          ][          ][          ]
+[>0:zomb3/3][#reds     ][          ][          ][>0:cree5/1][.         ][*         ]
+[(20, [8, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 2, 6, 3], 10, 'pick', 4)] dark 25
+15 NIGHT 1 ('walk', 'm12', 20)
+15 NIGHT 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][.         ]
+[>0:zomb3/3][          ][>0:spid3/2][          ][          ][          ][          ]
+[>0:zomb3/3][          ][          ][>0:phan3/2][          ][          ][<1:knig5/5]
+[>0:zomb3/3][#reds     ][          ][          ][>0:cree5/1][.         ][*         ]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 2, 6, 3], 10, 'pick', 4)] dark 18
+16 day 0 ('walk', 'm15', 27)
+16 day 0 ('play', 'skeleton', 25)
+16 day 0 ('walk', 'm13', 11)
+16 day 0 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][.         ]
+[>0:zomb3/3][          ][          ][          ][>0:spid3/2][          ][          ]
+[>0:zomb3/3][          ][          ][>0:phan3/2][          ][          ][<1:knig5/5]
+[>0:zomb3/3][#reds     ][          ][          ][>0:skel2/2][          ][>0:cree5/1]
+[(20, [8, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 2, 6, 3], 10, 'pick', 4)] dark 20
+17 day 1 ('punch', 'm15')
+17 day 1 ('dig', 5)
+17 day 1 ('play', 'wolf', 6)
+17 day 1 ('strike', 'm18', 'm13')
+17 day 1 ('dig', 3)
+17 day 1 ('play', 'archer', 6)
+17 day 1 ('strike', 'm12', 'm16')
+17 day 1 ('dig', 1)
+17 day 1 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][<1:arch2/3]
+[>0:zomb3/3][          ][          ][          ][          ][          ][          ]
+[>0:zomb3/3][          ][          ][          ][<1:knig5/2][          ][          ]
+[>0:zomb3/3][#reds     ][          ][          ][>0:skel2/2][          ][          ]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [3, 0, 1, 6, 3], 8, 'pick', 4)] dark 20
+18 day 0 ('play', 'creeper', 27)
+18 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][<1:arch2/3]
+[>0:zomb3/3][          ][          ][          ][          ][          ][          ]
+[>0:zomb3/3][          ][          ][          ][<1:knig5/2][          ][          ]
+[>0:zomb3/3][#reds     ][          ][          ][>0:skel2/2][          ][>0:cree5/1]
+[(20, [8, 3, 2, 0, 0], 1, 'pick', 2), (20, [3, 0, 1, 6, 3], 9, 'pick', 4)] dark 20
+19 day 1 ('punch', 'm20')
+19 day 1 ('strike', 'm19', 'm17')
+19 day 1 ('play', 'archer', 6)
+19 day 1 ('walk', 'm12', 20)
+19 day 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:arch2/3]
+[>0:zomb3/3][          ][          ][          ][          ][          ][          ]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][#reds     ][          ][          ][          ][          ][<1:arch2/1]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [2, 0, 0, 6, 3], 8, 'pick', 4)] dark 27
+20 NIGHT 0 ('play', 'spider', 13)
+20 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:arch2/3]
+[>0:zomb3/3][          ][          ][          ][          ][          ][>0:spid3/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][#reds     ][          ][          ][          ][          ][<1:arch2/1]
+[(20, [8, 3, 2, 0, 0], 1, 'pick', 2), (20, [2, 0, 0, 6, 3], 9, 'pick', 4)] dark 27
+21 NIGHT 1 ('punch', 'm22')
+21 NIGHT 1 ('punch', 'm22')
+21 NIGHT 1 ('torch', 12)
+21 NIGHT 1 ('play', 'miner', 13)
+21 NIGHT 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:arch2/3]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][#reds     ][          ][          ][          ][          ][<1:arch2/1]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 0, 6, 3], 8, 'pick', 4)] dark 24
+22 NIGHT 0 ('play', 'creeper', 26)
+22 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:arch2/3]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][#reds     ][          ][          ][          ][>0:cree5/1][<1:arch2/1]
+[(20, [8, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 0, 6, 3], 9, 'pick', 4)] dark 24
+23 NIGHT 1 ('strike', 'm19', 'm24')
+23 NIGHT 1 ('dig', 22)
+23 NIGHT 1 ('walk', 'm23', 27)
+23 NIGHT 1 ('dig', 22)
+23 NIGHT 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][<1:arch2/3]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:mine1/2]
+[(20, [8, 3, 2, 0, 0], 2, 'pick', 2), (20, [0, 0, 0, 8, 3], 9, 'pick', 4)] dark 18
+24 day 0 ('play', 'ghast', 10)
+24 day 0 ('walk', 'm2', 8)
+24 day 0 ('play', 'miner', 0)
+24 day 0 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][<1:arch2/3]
+[>0:zomb3/3][>0:mine1/2][          ][>0:ghas4/5][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 0, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+25 day 1 ('walk', 'm21', 12)
+25 day 1 ('dig', 5)
+25 day 1 ('play', 'miner', 6)
+25 day 1 ('dig', 3)
+25 day 1 ('play', 'wolf', 13)
+25 day 1 ('dig', 1)
+25 day 1 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][<1:mine1/2]
+[>0:zomb3/3][>0:mine1/2][          ][>0:ghas4/5][.         ][<1:arch2/3][<1:wolf2/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 1, 'pick', 2), (20, [3, 0, 0, 8, 3], 8, 'pick', 4)] dark 18
+26 day 0 ('strike', 'm25', 'm21')
+26 day 0 ('play', 'zombie', 23)
+26 day 0 ('walk', 'm2', 9)
+26 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][<1:mine1/2]
+[>0:zomb3/3][          ][>0:mine1/2][>0:ghas4/3][.         ][*         ][<1:wolf2/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 0, 'pick', 2), (20, [3, 0, 0, 8, 3], 9, 'pick', 4)] dark 18
+27 day 1 ('walk', 'm28', 11)
+27 day 1 ('play', 'wolf', 13)
+27 day 1 ('walk', 'm30', 12)
+27 day 1 ('play', 'trader', 13)
+27 day 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:mine1/2]
+[>0:zomb3/3][          ][>0:mine1/2][>0:ghas4/3][<1:wolf2/2][<1:wolf2/2][<1:trad1/1]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 0, 8, 3], 8, 'pick', 4)] dark 25
+28 NIGHT 0 ('play', 'warden', 15)
+28 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:mine1/2]
+[>0:zomb3/3][          ][>0:mine1/2][>0:ghas4/3][<1:wolf2/2][<1:wolf2/2][<1:trad1/1]
+[>0:zomb3/3][>0:ward8/9][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 0, 'pick', 2), (20, [0, 0, 0, 8, 3], 9, 'pick', 4)] dark 25
+29 NIGHT 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:mine1/2]
+[>0:zomb3/3][          ][>0:mine1/2][>0:ghas4/3][<1:wolf2/2][<1:wolf2/2][<1:trad1/1]
+[>0:zomb3/3][>0:ward8/9][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 0, 8, 3], 9, 'pick', 4)] dark 25
+30 NIGHT 0 ('strike', 'm25', 'm28')
+30 NIGHT 0 ('walk', 'm2', 11)
+30 NIGHT 0 ('walk', 'm32', 16)
+30 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][>0:ghas4/1][>0:mine1/2][<1:wolf2/2][<1:trad1/1]
+[>0:zomb3/3][          ][>0:ward8/9][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 1, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 25
+31 NIGHT 1 ('strike', 'm30', 'm2')
+31 NIGHT 1 ('walk', 'm31', 11)
+31 NIGHT 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][<1:wolf2/1][.         ]
+[>0:zomb3/3][          ][>0:ward8/9][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [7, 3, 2, 0, 0], 3, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+32 day 0 ('dig', 1)
+32 day 0 ('strike', 'm26', 'b3')
+32 day 0 ('dig', 5)
+32 day 0 ('end',)
+[.         ][.         ][>0:mine1/2][.         ][.         ][.         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][<1:wolf2/1][.         ]
+[>0:zomb3/3][          ][>0:ward8/9][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [13, 3, 2, 0, 0], 3, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+33 day 1 ('end',)
+[.         ][.         ][>0:mine1/2][.         ][.         ][.         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][<1:wolf2/1][.         ]
+[>0:zomb3/3][          ][>0:ward8/9][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [13, 3, 2, 0, 0], 4, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+34 day 0 ('walk', 'm26', 0)
+34 day 0 ('walk', 'm29', 22)
+34 day 0 ('walk', 'm32', 15)
+34 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][<1:wolf2/1][.         ]
+[>0:zomb3/3][>0:ward8/9][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][>0:zomb3/3][          ][          ][          ][          ][<1:mine1/2]
+[(20, [13, 3, 2, 0, 0], 4, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+35 day 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][<1:wolf2/1][.         ]
+[>0:zomb3/3][>0:ward8/9][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][>0:zomb3/3][          ][          ][          ][          ][<1:mine1/2]
+[(20, [13, 3, 2, 0, 0], 5, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 25
+36 NIGHT 0 ('play', 'enderman', 16)
+36 NIGHT 0 ('play', 'skeleton', 2)
+36 NIGHT 0 ('end',)
+[>0:mine1/2][          ][>0:skel2/2][          ][          ][          ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][<1:wolf2/1][.         ]
+[>0:zomb3/3][>0:ward8/9][>0:ende5/4][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][>0:zomb3/3][          ][          ][          ][          ][<1:mine1/2]
+[(20, [13, 3, 2, 0, 0], 3, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 25
+37 NIGHT 1 ('walk', 'm30', 19)
+37 NIGHT 1 ('end',)
+[>0:mine1/2][          ][>0:skel2/2][          ][          ][          ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][*         ][.         ]
+[>0:zomb3/3][>0:ward8/9][>0:ende5/4][          ][          ][<1:wolf2/1][<1:knig5/2]
+[>0:zomb3/3][>0:zomb3/3][          ][          ][          ][          ][<1:mine1/2]
+[(20, [13, 3, 2, 0, 0], 4, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 25
+38 NIGHT 0 ('strike', 'm34', 'm27')
+38 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][>0:skel2/2][          ][          ][          ]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][*         ][.         ]
+[>0:zomb3/3][>0:ward8/9][>0:ende5/4][          ][          ][<1:wolf2/1][<1:knig5/2]
+[>0:zomb3/3][>0:zomb3/3][          ][          ][          ][          ][<1:mine1/2]
+[(20, [13, 3, 2, 0, 0], 4, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 25
+39 NIGHT 1 ('walk', 'm23', 6)
+39 NIGHT 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][.         ][.         ][#tree     ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][*         ][.         ]
+[>0:zomb3/3][>0:ward8/9][          ][          ][          ][<1:wolf2/1][<1:knig5/2]
+[>0:zomb3/3][>0:zomb3/3][          ][          ][          ][          ][          ]
+[(20, [13, 3, 2, 0, 0], 6, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+40 day 0 ('walk', 'm29', 23)
+40 day 0 ('walk', 'm26', 22)
+40 day 0 ('dig', 1)
+40 day 0 ('end',)
+[.         ][.         ][.         ][.         ][.         ][#tree     ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][<1:trad1/1][*         ][.         ]
+[>0:zomb3/3][>0:ward8/9][          ][          ][          ][<1:wolf2/1][<1:knig5/2]
+[>0:zomb3/3][>0:mine1/2][>0:zomb3/3][          ][          ][          ][          ]
+[(20, [15, 3, 2, 0, 0], 6, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+41 day 1 ('walk', 'm23', 27)
+41 day 1 ('strike', 'm12', 'b5')
+41 day 1 ('torch', 19)
+41 day 1 ('torch', 9)
+41 day 1 ('walk', 'm31', 10)
+41 day 1 ('walk', 'm30', 18)
+41 day 1 ('end',)
+[.         ][.         ][.         ][.         ][.         ][.         ][<1:knig5/2]
+[>0:zomb3/3][.         ][*         ][<1:trad1/1][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][<1:wolf2/1][*         ][.         ]
+[>0:zomb3/3][>0:mine1/2][>0:zomb3/3][          ][          ][          ][<1:mine1/2]
+[(20, [15, 3, 2, 0, 0], 8, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 12
+42 day 0 ('play', 'phantom', 24)
+42 day 0 ('walk', 'm26', 0)
+42 day 0 ('wall', 9)
+42 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][<1:knig5/2]
+[>0:zomb3/3][          ][#wall     ][<1:trad1/1][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][<1:wolf2/1][*         ][.         ]
+[>0:zomb3/3][          ][>0:zomb3/3][>0:phan3/2][          ][          ][<1:mine1/2]
+[(20, [15, 2, 2, 0, 0], 7, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 14
+43 day 1 ('dig', 9)
+43 day 1 ('play', 'snowman', 13)
+43 day 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][<1:trad1/1][.         ][*         ][<1:snow1/3]
+[>0:zomb3/3][          ][          ][          ][<1:wolf2/1][*         ][.         ]
+[>0:zomb3/3][          ][>0:zomb3/3][>0:phan3/2][          ][          ][<1:mine1/2]
+[(20, [15, 2, 2, 0, 0], 8, 'pick', 2), (20, [0, 0, 0, 8, 3], 9, 'pick', 4)] dark 22
+44 NIGHT 0 ('play', 'warden', 22)
+44 NIGHT 0 ('strike', 'm35', 'm23')
+44 NIGHT 0 ('walk', 'm29', 24)
+44 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][<1:trad1/1][.         ][*         ][<1:snow1/3]
+[>0:zomb3/3][          ][          ][          ][<1:wolf2/1][*         ][.         ]
+[>0:zomb3/3][>0:ward8/9][          ][>0:zomb3/3][          ][>0:phan3/1][          ]
+[(20, [15, 2, 2, 0, 0], 7, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 22
+45 NIGHT 1 ('walk', 'm36', 27)
+45 NIGHT 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][<1:trad1/1][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][<1:wolf2/1][*         ][.         ]
+[>0:zomb3/3][>0:ward8/9][          ][>0:zomb3/3][          ][>0:phan3/1][<1:snow1/3]
+[(20, [15, 2, 2, 0, 0], 8, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 22
+46 NIGHT 0 ('strike', 'm35', 'm36')
+46 NIGHT 0 ('play', 'enderman', 27)
+46 NIGHT 0 ('walk', 'm29', 25)
+46 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][<1:trad1/1][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][<1:wolf2/1][*         ][.         ]
+[>0:zomb3/3][>0:ward8/9][          ][          ][>0:zomb3/3][          ][>0:ende5/4]
+[(20, [15, 2, 2, 0, 0], 7, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 22
+47 NIGHT 1 ('punch', 'm38')
+47 NIGHT 1 ('punch', 'm38')
+47 NIGHT 1 ('punch', 'm38')
+47 NIGHT 1 ('punch', 'm38')
+47 NIGHT 1 ('walk', 'm30', 27)
+47 NIGHT 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][<1:trad1/1][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][>0:zomb3/3][          ][<1:wolf2/1]
+[(20, [15, 2, 2, 0, 0], 9, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 15
+48 day 0 ('strike', 'm29', 'm30')
+48 day 0 ('play', 'ghast', 27)
+48 day 0 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][<1:trad1/1][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][.         ]
+[>0:zomb3/3][          ][          ][          ][          ][>0:zomb3/1][>0:ghas4/5]
+[(20, [15, 2, 2, 0, 0], 8, 'pick', 2), (20, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 15
+49 day 1 ('dig', 5)
+49 day 1 ('play', 'miner', 20)
+49 day 1 ('torch', 16)
+49 day 1 ('strike', 'm12', 'b3')
+49 day 1 ('torch', 8)
+49 day 1 ('play', 'trader', 6)
+49 day 1 ('dig', 1)
+49 day 1 ('play', 'wolf', 13)
+49 day 1 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][<1:knig5/2][.         ][<1:trad1/1]
+[>0:zomb3/3][*         ][.         ][<1:trad1/1][.         ][*         ][<1:wolf2/2]
+[>0:zomb3/3][.         ][*         ][.         ][.         ][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][          ][>0:zomb3/1][          ]
+[(20, [15, 2, 2, 0, 0], 9, 'pick', 2), (20, [0, 0, 0, 8, 3], 8, 'pick', 4)] dark 9
+50 day 0 ('walk', 'm1', 8)
+50 day 0 ('play', 'phantom', 24)
+50 day 0 ('strike', 'm29', 'house')
+50 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][<1:knig5/2][.         ][<1:trad1/1]
+[          ][>0:zomb3/3][          ][<1:trad1/1][.         ][*         ][<1:wolf2/2]
+[>0:zomb3/3][.         ][*         ][.         ][.         ][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][>0:phan3/2][          ][          ][>0:zomb3/1]
+[(20, [15, 2, 2, 0, 0], 8, 'pick', 2), (17, [0, 0, 0, 8, 3], 9, 'pick', 4)] dark 12
+51 day 1 ('punch', 'm29')
+51 day 1 ('strike', 'm42', 'm43')
+51 day 1 ('walk', 'm41', 27)
+51 day 1 ('walk', 'm12', 6)
+51 day 1 ('walk', 'm31', 12)
+51 day 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[          ][>0:zomb3/3][          ][          ][.         ][<1:trad1/1][.         ]
+[>0:zomb3/3][.         ][*         ][.         ][.         ][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:trad1/1]
+[(20, [15, 2, 2, 0, 0], 8, 'pick', 2), (17, [0, 0, 0, 8, 3], 9, 'pick', 4)] dark 19
+52 NIGHT 0 ('play', 'warden', 7)
+52 NIGHT 0 ('play', 'skeleton', 26)
+52 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:ward8/9][>0:zomb3/3][          ][          ][.         ][<1:trad1/1][.         ]
+[>0:zomb3/3][.         ][*         ][.         ][.         ][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][          ][>0:skel2/2][<1:trad1/1]
+[(20, [15, 2, 2, 0, 0], 6, 'pick', 2), (17, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 19
+53 NIGHT 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:ward8/9][>0:zomb3/3][          ][          ][.         ][<1:trad1/1][.         ]
+[>0:zomb3/3][.         ][*         ][.         ][.         ][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][          ][>0:skel2/2][<1:trad1/1]
+[(20, [15, 2, 2, 0, 0], 6, 'pick', 2), (17, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 19
+54 NIGHT 0 ('strike', 'm45', 'm41')
+54 NIGHT 0 ('wall', 19)
+54 NIGHT 0 ('play', 'spider', 27)
+54 NIGHT 0 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:knig5/2]
+[>0:ward8/9][>0:zomb3/3][          ][          ][.         ][<1:trad1/1][.         ]
+[>0:zomb3/3][.         ][*         ][.         ][          ][#wall     ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][          ][>0:skel2/1][>0:spid3/2]
+[(20, [15, 1, 2, 0, 0], 5, 'pick', 2), (17, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 21
+55 NIGHT 1 ('punch', 'm46')
+55 NIGHT 1 ('punch', 'm46')
+55 NIGHT 1 ('walk', 'm31', 27)
+55 NIGHT 1 ('walk', 'm40', 12)
+55 NIGHT 1 ('walk', 'm12', 20)
+55 NIGHT 1 ('dig', 19)
+55 NIGHT 1 ('play', 'snowman', 13)
+55 NIGHT 1 ('end',)
+[>0:mine1/2][#tree     ][.         ][#tree     ][.         ][#tree     ][.         ]
+[>0:ward8/9][>0:zomb3/3][          ][          ][.         ][<1:mine1/2][<1:snow1/3]
+[>0:zomb3/3][.         ][*         ][.         ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][          ][          ][          ][<1:trad1/1]
+[(20, [15, 1, 2, 0, 0], 6, 'pick', 2), (17, [0, 0, 0, 8, 3], 9, 'pick', 4)] dark 15
+56 day 0 ('wall', 16)
+56 day 0 ('strike', 'm26', 'b16')
+56 day 0 ('play', 'skeleton', 23)
+56 day 0 ('end',)
+[.         ][#tree     ][.         ][#tree     ][.         ][#tree     ][.         ]
+[>0:ward8/9][>0:zomb3/3][          ][          ][.         ][<1:mine1/2][<1:snow1/3]
+[>0:zomb3/3][>0:mine1/2][          ][          ][          ][          ][<1:knig5/2]
+[>0:zomb3/3][          ][>0:skel2/2][          ][          ][          ][<1:trad1/1]
+[(20, [15, 1, 2, 0, 0], 5, 'pick', 2), (17, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 18
+57 day 1 ('dig', 5)
+57 day 1 ('torch', 26)
+57 day 1 ('torch', 9)
+57 day 1 ('dig', 3)
+57 day 1 ('torch', 19)
+57 day 1 ('end',)
+[.         ][#tree     ][.         ][.         ][.         ][.         ][.         ]
+[          ][>0:zomb3/3][*         ][.         ][.         ][<1:mine1/2][<1:snow1/3]
+[>0:zomb3/3][>0:mine1/2][          ][          ][.         ][*         ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][<1:trad1/1]
+[(20, [15, 1, 2, 0, 0], 7, 'pick', 2), (17, [1, 0, 0, 8, 3], 10, 'pick', 4)] dark 9
+58 day 0 ('play', 'spider', 7)
+58 day 0 ('strike', 'm26', 'b1')
+58 day 0 ('walk', 'm1', 9)
+58 day 0 ('end',)
+[>0:mine1/2][.         ][.         ][.         ][.         ][.         ][.         ]
+[>0:spid3/2][          ][>0:zomb3/3][          ][.         ][<1:mine1/2][<1:snow1/3]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][<1:knig5/2]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][<1:trad1/1]
+[(20, [17, 1, 2, 0, 0], 6, 'pick', 2), (17, [1, 0, 0, 8, 3], 10, 'pick', 4)] dark 12
+59 day 1 ('walk', 'm31', 6)
+59 day 1 ('play', 'trader', 27)
+59 day 1 ('walk', 'm12', 18)
+59 day 1 ('walk', 'm40', 20)
+59 day 1 ('walk', 'm47', 12)
+59 day 1 ('end',)
+[>0:mine1/2][          ][          ][          ][          ][          ][<1:trad1/1]
+[>0:spid3/2][          ][>0:zomb3/3][          ][.         ][<1:snow1/3][.         ]
+[>0:zomb3/3][          ][          ][          ][<1:knig5/2][*         ][<1:mine1/2]
+[>0:zomb3/3][          ][          ][          ][.         ][*         ][<1:trad1/1]
+[(20, [17, 1, 2, 0, 0], 6, 'pick', 2), (17, [0, 0, 0, 8, 3], 10, 'pick', 4)] dark 19
+None 60 {'dig': 49, 'broke_stone': 8, 'play_dark': 30, 'play_dark_day': 13, 'played_near': 37, 'monster_in_tunnel': 26, 'play_light': 20, 'play_light_day': 17, 'pick2': 2, 'broke_tree': 22, 'torch': 9, 'bash': 11, 'broke_iron': 4, 'wall': 4, 'play_dark_night': 17, 'played_far': 13, 'broke_wall': 4, 'walk': 51, 'broke_redstone': 4, 'broke_rich': 1, 'pick3': 1, 'fights': 17, 'deaths': 32, 'punch': 18, 'broke_diamond': 2, 'play_light_night': 3, 'dawns': 7, 'broke_mother': 1, 'pick4': 1, 'torch_out': 3, 'fade': 8, 'burned': 1, 'dmg_tunnel': 3, 'dmg_by_dark': 3, 'dmg_day': 3}

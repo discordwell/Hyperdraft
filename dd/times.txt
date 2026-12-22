@@ -1,0 +1,25 @@
+m1 1300 turn at 3: 1.6 s  f:turn 0.65 | f:land 1.00 | y:turn 0.00
+m1 1300 turn at 10: 5.5 s  f:turn 0.65 | f:land 1.00 | f:cast 3.08 | f:resolve 0.72 | y:turn 0.00
+m1 1300 turn at 24: 8.1 s  f:turn 0.65 | f:cast 3.08 | f:trigger 1.32 | f:resolve 0.72 | f:resolve 1.32 | f:land 1.00 | -:still 0.00 | -:still 0.00 | y:turn 0.00
+m1 1300 turn at 45: 5.5 s  f:turn 0.65 | f:land 1.00 | f:cast 3.08 | f:resolve 0.72 | -:still 0.00 | -:still 0.00 | y:turn 0.00
+m1 1300 turn at 62: 16.4 s  f:turn 0.65 | f:land 1.00 | f:cast 3.08 | f:resolve*1 1.32 | -:still 0.00 | f:attack 0.65 | f:act 3.08 | f:resolve 0.72 | f:damage*1 1.88 | f:choose 1.32 | f:trigger 1.32 | f:resolve*1 1.32 | y:turn 0.00
+m1 1300 turn at 91: 12.2 s  f:turn 0.65 | -:still 0.00 | -:still 0.00 | f:cast 2.75 | f:resolve 0.72 | f:choose 1.32 | f:trigger 1.32 | f:resolve*1 1.32 | y:choose 0.00 | y:trigger 0.00 | y:resolve*1 0.60 | f:cast 2.75 | f:resolve 0.72 | y:turn 0.00
+m1 1300 turn at 114: 12.5 s  f:turn 0.65 | f:cast 3.08 | f:resolve 0.72 | f:trigger 0.72 | f:resolve 0.72 | f:cast 3.08 | f:resolve*1 1.32 | -:still 0.00 | f:attack 0.65 | y:block 0.00 | f:damage*1 1.55 | y:turn 0.00
+m1 1300 turn at 137: 9.3 s  f:turn 0.65 | f:cast 3.08 | f:resolve 0.72 | f:trigger 0.72 | f:choose 0.65 | f:choose 1.32 | -:still 0.00 | f:attack 0.65 | y:block 0.00 | f:damage*1 1.55 | y:turn 0.00
+m1 1300 turn at 160: 6.0 s  f:turn 0.65 | f:land 1.00 | -:still 0.00 | f:attack 0.65 | f:damage*8 3.73 | -:over 0.00
+own 22 damage Combat damage: they take 1 1.15
+own 43 damage Combat damage: they take 1 1.7
+own 60 damage Combat damage: they take 6 0.55
+own 84 damage Combat damage 1.15
+own 88 resolve Blood Artist's ability happens 0.6
+own 101 resolve Blood Artist's ability happens 0.6
+own 135 damage Combat damage: they take 3 1.15
+own 158 damage Combat damage: they take 8 2.8
+m2 1300 turn at 5: 5.5 s  f:turn 0.65 | f:land 1.00 | f:cast 3.08 | f:resolve 0.72 | y:turn 0.00
+m2 1300 turn at 14: 8.0 s  f:turn 0.65 | f:land 1.00 | f:cast 3.08 | f:resolve 0.72 | -:still 0.00 | f:attack 0.65 | f:damage*1 1.88 | y:turn 0.00
+m2 1300 turn at 26: 11.8 s  f:turn 0.65 | f:land 1.00 | f:cast 3.08 | f:trigger 1.32 | f:resolve 0.72 | f:resolve*1 1.93 | -:still 0.00 | f:attack 0.65 | f:damage*2 2.42 | y:turn 0.00
+m2 1300 turn at 40: 15.8 s  f:turn 0.65 | f:land 1.00 | f:cast 3.08 | f:resolve 0.72 | f:trigger 0.72 | f:resolve 0.72 | f:cast 3.08 | f:resolve 0.72 | f:trigger 0.72 | f:choose 1.32 | f:choose 0.00 | f:choose 0.00 | -:still 0.00 | f:attack 0.65 | f:damage*2 2.42 | y:turn 0.00
+m2 1300 turn at 64: 5.3 s  f:turn 0.65 | f:land 1.00 | -:still 0.00 | f:attack 0.65 | f:damage*3 2.98 | y:turn 0.00
+m2 1300 turn at 87: 4.3 s  f:turn 0.65 | -:still 0.00 | f:attack 0.65 | f:damage*3 2.98 | y:turn 0.00
+own 62 damage Combat damage: they take 3 0.55
+own 85 damage Combat damage: they take 5 1.7

@@ -1,0 +1,147 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Steam Vents, Quantum Riddler, Stock Up, Steam Vents, Jeskai Revelation, Jeskai Revelation, Riverpyre Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Steam Vents, Quantum Riddler, Stock Up, Steam Vents, Jeskai Revelation, Jeskai Revelation, Riverpyre Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Swamp, Swamp, Gloomlake Verge, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Restless Reef
+  A MAIN      main     => Play Steam Vents  (0.01s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Quantum Riddler, Stock Up, Steam Vents, Jeskai Revelation, Jeskai Revelation, Riverpyre Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Swamp, Swamp, Gloomlake Verge, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Restless Reef, Winternight Stories
+  B MAIN      main     => Play Restless Reef  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Quantum Riddler, Stock Up, Steam Vents, Jeskai Revelation, Jeskai Revelation, Riverpyre Verge, Floodfarm Verge
+   B: 20 life, 1 lands (0 up), [] [] hand: Swamp, Swamp, Gloomlake Verge, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Winternight Stories
+  A MAIN      main     => Play Floodfarm Verge  (0.02s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Stock Up, Steam Vents, Jeskai Revelation, Jeskai Revelation, Riverpyre Verge, The Unagi of Kyoshi Island
+   B: 20 life, 1 lands (1 up), [] [] hand: Swamp, Swamp, Gloomlake Verge, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator
+  B MAIN      main     => Play Gloomlake Verge  (0.01s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Stock Up, Steam Vents, Jeskai Revelation, Jeskai Revelation, Riverpyre Verge, The Unagi of Kyoshi Island, Hallowed Fountain
+   B: 20 life, 2 lands (2 up), [] [] hand: Swamp, Swamp, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator
+  A MAIN      main     => Play Riverpyre Verge  (0.04s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Mistrise Village, Meticulous Archive  (0.02s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Steam Vents, Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Hallowed Fountain, Mistrise Village, Meticulous Archive
+   B: 20 life, 2 lands (2 up), [] [] hand: Swamp, Swamp, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Gloomlake Verge
+  B MAIN      main     => Play Gloomlake Verge  (0.05s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Steam Vents, Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Hallowed Fountain, Mistrise Village, Meticulous Archive, Stock Up
+   B: 20 life, 3 lands (3 up), [] [] hand: Swamp, Swamp, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator
+  A MAIN      main     => Cast Stock Up  (0.05s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Stock Up, Quantum Riddler  (0.13s)
+  A MAIN      main     => Play Hallowed Fountain  (0.01s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+  A CLEANUP   choice   discard: discard a card => Steam Vents  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Mistrise Village, Meticulous Archive, Stock Up, Quantum Riddler
+   B: 20 life, 3 lands (3 up), [] [] hand: Swamp, Swamp, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Deadly Cover-Up
+  B MAIN      main     => Play Swamp  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Mistrise Village, Meticulous Archive, Stock Up, Quantum Riddler
+   B: 20 life, 4 lands (4 up), [] [] hand: Swamp, Insatiable Avarice, Shoot the Sheriff, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Deadly Cover-Up
+  A MAIN      main     => Play Mistrise Village  (0.08s)
+  A MAIN      main     => Cast Quantum Riddler  (0.00s)
+  B END_STEP  respond  => Cast Shoot the Sheriff → Quantum Riddler  (0.01s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Meticulous Archive, Stock Up, Hallowed Fountain, No More Lies
+   B: 20 life, 4 lands (4 up), [] [] hand: Swamp, Insatiable Avarice, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Deadly Cover-Up
+  B MAIN      main     => Play Swamp  (0.09s)
+  B MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.00s)
+  B DECLARE_A attack   => Restless Reef → P1  (0.00s)
+  B DECLARE_A target   target: Choose a player to mill four cards => P1  (0.01s)
+--- turn 11 (A)
+   A: 16 life, 5 lands (5 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Meticulous Archive, Stock Up, Hallowed Fountain, No More Lies
+   B: 20 life, 5 lands (0 up), [] [] hand: Insatiable Avarice, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Deadly Cover-Up, Restless Reef
+  A MAIN      main     => Play Meticulous Archive  (0.06s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Thundering Falls  (0.00s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+--- turn 12 (B)
+   A: 16 life, 6 lands (0 up), [Quantum Riddler 4/6] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Stock Up, Hallowed Fountain, No More Lies, Spell Snare
+   B: 20 life, 5 lands (5 up), [] [] hand: Insatiable Avarice, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Deadly Cover-Up, Restless Reef
+  B MAIN      main     => Play Restless Reef  (0.14s)
+  B MAIN      main     => Cast Deadly Cover-Up  (0.00s)
+--- turn 13 (A)
+   A: 16 life, 6 lands (6 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Stock Up, Hallowed Fountain, No More Lies, Spell Snare
+   B: 20 life, 6 lands (0 up), [] [] hand: Insatiable Avarice, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Gloomlake Verge
+  A MAIN      main     => Cast Stock Up  (0.05s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Day of Judgment, No More Lies  (0.17s)
+  A MAIN      main     => Play Hallowed Fountain  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.01s)
+  A CLEANUP   choice   discard: discard a card => Hallowed Fountain  (0.02s)
+--- turn 14 (B)
+   A: 16 life, 7 lands (3 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, No More Lies, Spell Snare, Day of Judgment, No More Lies
+   B: 20 life, 6 lands (6 up), [] [] hand: Insatiable Avarice, Doomsday Excruciator, Winternight Stories, Doomsday Excruciator, Gloomlake Verge
+  B MAIN      main     => Play Restless Reef  (0.18s)
+  B MAIN      main     => Cast Doomsday Excruciator  (0.00s)
+  A MAIN      respond  <Doomsday Excruciator> => Cast No More Lies → Doomsday Excruciator  (0.01s)
+--- turn 15 (A)
+   A: 16 life, 7 lands (7 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Spell Snare, Day of Judgment, No More Lies
+   B: 20 life, 7 lands (0 up), [] [] hand: Insatiable Avarice, Winternight Stories, Doomsday Excruciator, Gloomlake Verge
+  A MAIN      main     => Pass  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 16 (B)
+   A: 16 life, 7 lands (7 up), [] [] hand: Jeskai Revelation, Jeskai Revelation, The Unagi of Kyoshi Island, Spell Snare, Day of Judgment, No More Lies, Jeskai Revelation
+   B: 20 life, 7 lands (7 up), [] [] hand: Insatiable Avarice, Winternight Stories, Doomsday Excruciator, Gloomlake Verge
+  B MAIN      main     => Play Gloomlake Verge  (0.18s)
+  B MAIN      main     => Cast Doomsday Excruciator  (0.00s)
+  A MAIN      respond  <Doomsday Excruciator> => Cast No More Lies → Doomsday Excruciator  (0.02s)
+  A END_STEP  respond  => Cast The Unagi of Kyoshi Island  (0.01s)
+--- turn 17 (A)
+   A: 16 life, 7 lands (7 up), [The Unagi of Kyoshi Island 5/5] [] hand: Jeskai Revelation, Jeskai Revelation, Spell Snare, Day of Judgment, Jeskai Revelation
+   B: 20 life, 8 lands (2 up), [] [] hand: Insatiable Avarice, Winternight Stories, Undercity Sewers
+  A MAIN      main     => Pass  (0.04s)
+  A DECLARE_A attack   => The Unagi of Kyoshi Island → P2  (0.00s)
+  A DECLARE_B respond  => Cast Jeskai Revelation → Gloomlake Verge, P2  (0.03s)
+--- turn 18 (B)
+   A: 20 life, 7 lands (0 up), [The Unagi of Kyoshi Island 5/5t; Monk 1/1; Monk 1/1] [] hand: Jeskai Revelation, Spell Snare, Day of Judgment, Jeskai Revelation, Consult the Star Charts, Jeskai Revelation, Day of Judgment
+   B: 11 life, 7 lands (7 up), [] [] hand: Insatiable Avarice, Winternight Stories, Undercity Sewers, Gloomlake Verge
+  B MAIN      main     => Cast Quantum Riddler  (0.29s)
+  B MAIN      main     => Play Gloomlake Verge  (0.09s)
+  B MAIN      main     => Cast Winternight Stories  (0.00s)
+  B MAIN      choice   discard: Winternight Stories: discard two cards, or one cre => Undercity Sewers, Watery Grave  (0.00s)
+--- turn 19 (A)
+   A: 20 life, 7 lands (7 up), [The Unagi of Kyoshi Island 5/5; Monk 1/1; Monk 1/1] [] hand: Jeskai Revelation, Spell Snare, Day of Judgment, Jeskai Revelation, Consult the Star Charts, Jeskai Revelation, Day of Judgment, Get Lost, Ultima
+   B: 11 life, 8 lands (0 up), [Quantum Riddler 4/6] [] hand: Insatiable Avarice, Swamp, Watery Grave, Swamp
+  A MAIN      main     => Play Steam Vents  (0.44s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.57s)
+  A MAIN      main     => Cast Get Lost → Quantum Riddler  (0.31s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => The Unagi of Kyoshi Island → P2, Monk → P2, Monk → P2  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+  A CLEANUP   choice   discard: discard a card => Consult the Star Charts  (0.03s)
+--- turn 20 (B)
+   A: 20 life, 8 lands (5 up), [The Unagi of Kyoshi Island 5/5t; Monk 1/1t; Monk 1/1t] [] hand: Jeskai Revelation, Spell Snare, Day of Judgment, Jeskai Revelation, Jeskai Revelation, Day of Judgment, Ultima
+   B: 4 life, 8 lands (8 up), [] ['Map', 'Map'] hand: Insatiable Avarice, Swamp, Watery Grave, Swamp
+  B MAIN      main     => Cast Winternight Stories (harmonize)  (0.30s)
+  B MAIN      choice   <The Unagi of Kyoshi Island> discard: Winternight Stories: discard two cards, or one cre => Swamp, Watery Grave  (0.00s)
+  B MAIN      main     => Play Swamp  (0.33s)
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → The Unagi of Kyoshi Island  (0.00s)
+  B MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.04s)
+  B MAIN      choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Watery Grave  (0.06s)
+  B MAIN      choice   <Bitter Triumph> counter_unless_paid: Pay {4}, or Bitter Triumph is countered? => Pay {4}  (0.02s)
+  B MAIN      choice   <Bitter Triumph> tap: The Unagi of Kyoshi Island: tap artifacts and crea => Map, Map  (0.00s)
+  A MAIN      respond  <Bitter Triumph> => Cast Spell Snare → Bitter Triumph  (0.02s)
+--- turn 21 (A)
+   A: 20 life, 8 lands (8 up), [The Unagi of Kyoshi Island 5/5; Monk 1/1; Monk 1/1] [] hand: Jeskai Revelation, Day of Judgment, Jeskai Revelation, Jeskai Revelation, Day of Judgment, Ultima, Consult the Star Charts, Get Lost
+   B: 4 life, 9 lands (0 up), [] ['Map', 'Map'] hand: Insatiable Avarice, Quantum Riddler, Multiversal Passage
+  A MAIN      main     => Cast Get Lost → Monk  (0.36s)
+  A MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → The Unagi of Kyoshi Island  (0.16s)
+  A MAIN      main     => Play Mistrise Village  (0.14s)
+  A MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → The Unagi of Kyoshi Island  (0.00s)
+  A MAIN      choice   explore: The Unagi of Kyoshi Island explores: Lightning Hel => Leave Lightning Helix on top  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => The Unagi of Kyoshi Island → P2, Monk → P2  (0.00s)
+END 633 jeskai_control_n sc64_2026_02_02_ hard hard winner A life turn 21 decisions 149
+A turn cpu median 0.06 max 0.78; one decision median 0.004 max 0.57
+B turn cpu median 0.12 max 0.64; one decision median 0.002 max 0.33

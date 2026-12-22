@@ -1,0 +1,3 @@
+S.turn = async (steps,tag)=>{const notes=[]; for (const [a,b,opt] of steps){ await S.drag(typeof a=='string'&&!a.startsWith('[')?`[data-thing=${a}]`:a, typeof b=='string'&&!b.startsWith('[')?`[data-thing=${b}]`:b, {hold:900,shot:opt?tag+'_'+opt:undefined}); await page.waitForTimeout(2300); notes.push(`${a}>${b}: `+(await S.hp()).replace(/~?null ?;? ?/g,'')); } return notes; };
+S.go = async (tag)=>{const l=await S.watch(tag); const r=await S.read('[data-hand] [data-thing]'); await page.mouse.move(860,300); return [l.map(x=>x.replace(/~?null ?;? ?/g,'')),(await S.brief()).filter(x=>!/deck|\|Undo/.test(x)),r.map(x=>x[1][0]?x[1][0].split('\n').slice(1).join(' '):x[0])]};
+return 'ok'

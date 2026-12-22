@@ -1,0 +1,3 @@
+const seer = await drag('Faerie Seer', [500, 560]); await wait(3000); await shot('s7b'); await press('on top'); await press('on top'); await wait(1500);
+const gap = await loc('Looter'); await drag('Control Magic', [gap.x - gap.w / 2 - 25, gap.y + 20], false); await shot('s7c'); await page.mouse.up(); await wait(900); const a = await state(); await page.keyboard.press('Escape'); await wait(400);
+await drag('Journey to Nowhere', 'Serendib', false); await shot('s7d'); await page.mouse.up(); const f = []; for (const n of 'efgh') { await wait(900); await shot('s7' + n) } return [a.things, a.buttons, await state()]

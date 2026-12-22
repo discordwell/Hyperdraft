@@ -1,0 +1,4 @@
+45s attack -> 0.837 (0.540)
+214s held -> 0.133 (0.540)
+235s hidden -> 0.945 (0.545)
+BEST attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35

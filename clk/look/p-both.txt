@@ -1,0 +1,78 @@
+pressed c67 [{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875},{"x":152.2578125,"y":846,"l":47.4375,"w":209.640625,"h":156.25,"t":767.875}] [["back under","Put Joybuzzer back under the deck"]] ["Put Joybuzzer back under the deck"] t-hand clk-hand < clk-bench < clk-bench-top < clk
+pressed c78 [{"x":249.9077911376953,"y":810.0625,"l":124.1234130859375,"w":251.56875610351562,"h":187.5,"t":716.3125},{"x":249.90782165527344,"y":824.2515563964844,"l":132.40060424804688,"w":235.01443481445312,"h":175.16168212890625,"t":736.6707153320312}] [["back under","Put Swarm Surge back under the deck"]] ["Put Swarm Surge back under the deck"] t-hand clk-hand < clk-bench < clk-bench-top < clk
+pressed c44 [{"x":445.20782470703125,"y":846,"l":340.38751220703125,"w":209.640625,"h":156.25,"t":767.875},{"x":445.20782470703125,"y":846,"l":340.38751220703125,"w":209.640625,"h":156.25,"t":767.875}] [["back under","Put Whirring Initiate back under the deck"]] ["Put Whirring Initiate back under the deck"] t-hand clk-hand < clk-bench < clk-bench-top < clk
+pressed c52 [{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875},{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Magenta Buzzer for 2"]] ["Build Magenta Buzzer for 2"] clk-item < t-thing t-hand-card < clk-item < t-thing t-hand-card
+pressed c63 [{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875},{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Quickforge Drudge for 3"]] ["Build Quickforge Drudge for 3"] t-hand clk-hand < clk-bench < clk-bench-top < clk-cut clk-body
+pressed c52 [{"x":1453.390625,"y":479.453125,"l":1341.203125,"w":224.375,"h":199,"t":379.953125},{"x":1453.390625,"y":479.453125,"l":1341.203125,"w":224.375,"h":199,"t":379.953125}] [["send","Send Magenta Buzzer to attack"]] ["Send Magenta Buzzer to attack"] clk-cut clk-body < clk-half < clk < t-board
+pressed c45 [{"x":1200.9765625,"y":579.6875,"l":1120.078125,"w":161.796875,"h":186.4375,"t":486.46875},{"x":1200.9765625,"y":579.6875,"l":1120.078125,"w":161.796875,"h":186.4375,"t":486.46875}] [["send","Send Whirring Initiate to attack"]] ["Send Whirring Initiate to attack"] clk-cut clk-body < clk-half < clk < t-board
+pressed c63 [{"x":1299.625,"y":536.8203125,"l":1149.4375,"w":300.375,"h":272.140625,"t":400.75},{"x":1299.625,"y":536.8203125,"l":1149.4375,"w":300.375,"h":272.140625,"t":400.75}] [["send","Send Quickforge Drudge to attack"]] ["Send Quickforge Drudge to attack"] clk-cut clk-body < clk-half < clk < t-board
+pressed c49 [{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875},{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Linked Crawler for 2"]] ["Build Linked Crawler for 2"] clk-item < t-thing t-hand-card < clk-item < t-thing t-hand-card
+pressed c63 [{"x":1299.609375,"y":596.5546875,"l":1215.34375,"w":168.53125,"h":152.703125,"t":520.203125},{"x":1299.609375,"y":596.5546875,"l":1215.34375,"w":168.53125,"h":152.703125,"t":520.203125}] [["send","Send Quickforge Drudge to attack"]] ["Send Quickforge Drudge to attack"] clk-cut clk-body < clk-cut clk-body < clk-half < clk
+pressed c80 [{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875},{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875}] [["set up","Set up Mass-Production Line for 2"]] ["Set up Mass-Production Line for 2"] clk-item < t-thing t-hand-card < clk-item < t-thing t-hand-card
+pressed c54 [{"x":1267.9609375,"y":654.2421875,"l":1191.8125,"w":152.296875,"h":140.171875,"t":584.15625},{"x":1267.9609375,"y":654.2421875,"l":1191.8125,"w":152.296875,"h":140.171875,"t":584.15625}] [["send","Send Affection-Bot 1 to attack"]] ["Send Affection-Bot 1 to attack"] clk-cut clk-body < clk-half < clk < t-board
+pressed c24 [{"x":854.09375,"y":544.8359375,"l":785.859375,"w":136.46875,"h":97.921875,"t":495.875},{"x":854.09375,"y":544.8359375,"l":785.859375,"w":136.46875,"h":97.921875,"t":495.875}] [["pick","Mass-Production Line: the new Tinkerling gets Cipher Rotor from the yard"]] ["Mass-Production Line: the new Tinkerling gets Cipher Rotor from the yard"] clk-half < clk < t-board < t-play
+pressed c55 [{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875},{"x":347.55780029296875,"y":846,"l":242.73748779296875,"w":209.640625,"h":156.25,"t":767.875}] [["build","Build Skitterswarm for 3"]] ["Build Skitterswarm for 3"] t-hand clk-hand < clk-bench < clk-bench-top < clk-cut clk-body
+pressed c43 [{"x":1640.8046875,"y":519.09375,"l":1578.65625,"w":124.296875,"h":109.84375,"t":464.171875},{"x":1640.8046875,"y":519.09375,"l":1578.65625,"w":124.296875,"h":109.84375,"t":464.171875}] [["send","Send Sparkbot to attack"]] ["Send Sparkbot to attack"] clk-half < clk < t-board < t-play
+{
+ "game": "clankers",
+ "size": "desk",
+ "moves": 50,
+ "over": {
+  "won": false,
+  "cause": "Containment Scribe",
+  "turns": 15,
+  "broke": false
+ },
+ "pressed": 40,
+ "previews": 34,
+ "preview_ms": {
+  "median": 92,
+  "worst": 132
+ },
+ "wrong": {
+  "a press alone played c67": 1,
+  "a press alone played c78": 1,
+  "a press alone played c44": 1,
+  "a press alone played Magenta Buzzer": 2,
+  "a press alone played Quickforge Drudge": 3,
+  "a press alone played Whirring Initiate": 1,
+  "a press alone played Linked Crawler": 1,
+  "a press alone played Mass-Production Line": 1,
+  "a press alone played Affection-Bot 1": 1,
+  "a press alone played c24": 1,
+  "a press alone played Skitterswarm 2": 1,
+  "a press alone played Sparkbot": 1
+ }
+}
+pressed c27 [{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656},{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656}] [["back under","Put Forge-Cannon back under the deck"]] ["Put Forge-Cannon back under the deck"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c35 [{"x":128.0400047302246,"y":704,"l":69.04000091552734,"w":118.00000762939453,"h":96,"t":656},{"x":128.0400047302246,"y":704,"l":69.04000091552734,"w":118.00000762939453,"h":96,"t":656}] [["back under","Put Lugnut Cradle back under the deck"]] ["Put Lugnut Cradle back under the deck"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c2 [{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656},{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656}] [["build","Build Carbon-Steel Drudge for 2"]] ["Build Carbon-Steel Drudge for 2"]  < clk-photo  < clk-print < clk-lies clk-print-box
+pressed c8 [{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656},{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656}] [["build","Build Smelter Frame for 3"]] ["Build Smelter Frame for 3"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c4 [{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656},{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656}] [["build","Build Salvager-7 for 2"]] ["Build Salvager-7 for 2"] clk-item < t-thing t-hand-card <  < clk-photo 
+pressed c1 [{"x":309.984375,"y":220,"l":242.484375,"w":135,"h":132,"t":154},{"x":309.984375,"y":220,"l":242.484375,"w":135,"h":132,"t":154}] [["send","Send Carbon-Steel Drudge to attack"]] ["Send Carbon-Steel Drudge to attack"] clk-front-box < clk-box < t-thing clk-core < clk-half
+pressed c1 [{"x":204.03515625,"y":435,"l":185.625,"w":122.734375,"h":120,"t":387},{"x":204.03515625,"y":435,"l":185.625,"w":122.734375,"h":120,"t":387}] [["back","Call Carbon-Steel Drudge back"]] ["Call Carbon-Steel Drudge back"] clk-half < clk < t-board < t-play
+{
+ "game": "clankers",
+ "size": "phone",
+ "moves": 37,
+ "over": {
+  "won": false,
+  "cause": "Hum-Swarm Alpha",
+  "turns": 12,
+  "broke": false
+ },
+ "pressed": 30,
+ "previews": 28,
+ "preview_ms": {
+  "median": 88,
+  "worst": 143
+ },
+ "wrong": {
+  "a press alone played c27": 1,
+  "a press alone played c35": 1,
+  "a press alone played Carbon-Steel Drudge": 3,
+  "a press alone played Smelter Frame": 1,
+  "a press alone played Salvager-7": 1
+ }
+}
+done

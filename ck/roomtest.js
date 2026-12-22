@@ -1,0 +1,5 @@
+layout();const t0=performance.now();paintRoom();console.log('room ms',performance.now()-t0)
+const cv=$('#c');cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;const g=cv.getContext('2d');g.setTransform(DPR*S,0,0,DPR*S,0,STRIP()*DPR);g.drawImage(room,0,0,W,H)
+L.me.concat(L.op).forEach(([x,l],i)=>{const y=L.lanes[l].y,r=L.token[l];blade(g,x-r*1.4,y+4,r,i+4);nut(g,x+r*1.4,y+4,r,12-i)})
+sign('blade',g,700,700,31,8,{was:4});sign('nut',g,900,700,31,1,{was:6,side:1});nut(g,1000,700,31,0,{gone:1});dial(g,L.gauge.x,L.gauge.y,L.gauge.r,8);cog(g,L.scrap.x,L.scrap.y,L.scrap.r,2);dial(g,300,760,22,3)
+'0123456789'.split('').forEach((c,i)=>num(g,c,400+i*60,820,70,'#22292b'))

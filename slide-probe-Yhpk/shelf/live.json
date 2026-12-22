@@ -1,0 +1,113 @@
+{
+ "games": [
+  {
+   "id": "game",
+   "game": "game",
+   "title": "Game",
+   "hook": null,
+   "formerly": [],
+   "cover": null,
+   "difficulties": [
+    "regular",
+    "hard"
+   ],
+   "screen": null,
+   "contentHash": "h-game",
+   "saveKey": "yard.game.save",
+   "storage": "yard.game.",
+   "runlogFormat": 1,
+   "wiki": true,
+   "art": null,
+   "commit": "bbbbbbbb",
+   "note": "<img src=x onerror=alert(1)></script><script>alert(1)</script>",
+   "news": {
+    "said": "<img src=x onerror=alert(1)></script><script>alert(1)</script>",
+    "at": "2026-12-22T00:00:00Z"
+   },
+   "date": "2026-12-21T00:00:00+00:00",
+   "version": "bbbbbbbb-5480bf9ef556",
+   "published": "2026-12-22T10:17:24+00:00",
+   "was": [
+    {
+     "id": "game",
+     "game": "game",
+     "title": "Game",
+     "hook": null,
+     "formerly": [],
+     "cover": null,
+     "difficulties": [
+      "regular",
+      "hard"
+     ],
+     "screen": null,
+     "contentHash": "h-game",
+     "saveKey": "yard.game.save",
+     "storage": "yard.game.",
+     "runlogFormat": 1,
+     "wiki": true,
+     "art": null,
+     "commit": "aaaaaaaa",
+     "note": null,
+     "news": null,
+     "date": "2026-12-21T00:00:00+00:00",
+     "version": "aaaaaaaa-da9efc93fe11",
+     "published": "2026-12-22T10:17:24+00:00",
+     "until": "2026-12-22T10:17:24+00:00"
+    }
+   ]
+  },
+  {
+   "id": "wik",
+   "game": "wik",
+   "title": "Wik",
+   "hook": null,
+   "formerly": [],
+   "cover": null,
+   "difficulties": [
+    "regular",
+    "hard"
+   ],
+   "screen": null,
+   "contentHash": "h-wik",
+   "saveKey": "yard.wik.save",
+   "storage": "yard.wik.",
+   "runlogFormat": 1,
+   "wiki": true,
+   "art": null,
+   "commit": "bbbbbbbb",
+   "note": null,
+   "news": null,
+   "date": "2026-12-21T00:00:00+00:00",
+   "version": "bbbbbbbb-59652c16edd3",
+   "published": "2026-12-22T10:18:52+00:00",
+   "was": [
+    {
+     "id": "wik",
+     "game": "wik",
+     "title": "Wik",
+     "hook": null,
+     "formerly": [],
+     "cover": null,
+     "difficulties": [
+      "regular",
+      "hard"
+     ],
+     "screen": null,
+     "contentHash": "h-wik",
+     "saveKey": "yard.wik.save",
+     "storage": "yard.wik.",
+     "runlogFormat": 1,
+     "wiki": true,
+     "art": null,
+     "commit": "aaaaaaaa",
+     "note": null,
+     "news": null,
+     "date": "2026-12-21T00:00:00+00:00",
+     "version": "aaaaaaaa-2739a2f5216c",
+     "published": "2026-12-22T10:18:49+00:00",
+     "until": "2026-12-22T10:18:52+00:00"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+feed only the front              0.46 of 240
+never the front                  0.45 of 240
+always the first form            0.39 of 240
+no ghosts eaten                  0.36 of 240
+no enemy ghosts eaten            0.44 of 240
+a ghost whenever there is one    0.47 of 240
+never vast                       0.21 of 240
+never step back                  0.41 of 240
+no charms                        0.10 of 240

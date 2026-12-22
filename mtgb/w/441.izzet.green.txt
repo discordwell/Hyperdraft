@@ -1,0 +1,134 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Accumulate Wisdom, Tersa Lightshatter, Gran-Gran, Nova Hellkite, Artist's Talent, Nova Hellkite, Spirebluff Canal
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Riverpyre Verge  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Steam Vents, Accumulate Wisdom, Agna Qel'a, Mountain, Nova Hellkite, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Fabled Passage, Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Earthbender Ascension, Vivien Reid
+  A MAIN      main     => Play Steam Vents  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.03s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Accumulate Wisdom, Agna Qel'a, Mountain, Nova Hellkite, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Fabled Passage, Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Earthbender Ascension, Vivien Reid, Icetill Explorer
+  B MAIN      main     => Play Fabled Passage  (0.09s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Accumulate Wisdom, Agna Qel'a, Mountain, Nova Hellkite, Firebending Lesson, Island
+   B: 20 life, 1 lands (0 up), [] [] hand: Badgermole Cub, Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Earthbender Ascension, Vivien Reid, Icetill Explorer
+  A MAIN      main     => Play Mountain  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Accumulate Wisdom, Agna Qel'a, Nova Hellkite, Firebending Lesson, Island
+   B: 20 life, 1 lands (1 up), [] [] hand: Badgermole Cub, Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Earthbender Ascension, Vivien Reid, Icetill Explorer
+  B MAIN      main     => Play Forest  (0.13s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.02s)
+  A END_STEP  respond  => Cast Firebending Lesson → Badgermole Cub  (0.04s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Accumulate Wisdom, Agna Qel'a, Nova Hellkite, Island
+   B: 20 life, 1 lands (0 up), [Forest 1/1t] [] hand: Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Earthbender Ascension, Vivien Reid, Icetill Explorer
+  A MAIN      main     => Play Agna Qel'a  (0.06s)
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Forest  (0.00s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Accumulate Wisdom, Island, Accumulate Wisdom
+   B: 16 life, 2 lands (2 up), [] [] hand: Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Earthbender Ascension, Vivien Reid, Icetill Explorer, Forest
+  B MAIN      main     => Play Forest  (0.13s)
+  B MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.06s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.02s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Accumulate Wisdom, Island, Accumulate Wisdom
+   B: 16 life, 3 lands (0 up), [Forest 2/2t] ['Earthbender Ascension'] hand: Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Vivien Reid, Icetill Explorer
+  A MAIN      main     => Play Island  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (4 up), [] [] hand: Accumulate Wisdom, Accumulate Wisdom, Island
+   B: 16 life, 3 lands (3 up), [Forest 2/2] ['Earthbender Ascension'] hand: Mightform Harmonizer, Escape Tunnel, Llanowar Elves, Vivien Reid, Icetill Explorer
+  B MAIN      main     => Cast Icetill Explorer  (0.40s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.00s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.26s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.12s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.05s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (0.04s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.05s)
+  A END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Quantum Riddler  (0.02s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.03s)
+  A END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Tersa Lightshatter  (0.02s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Island, Quantum Riddler, Tersa Lightshatter
+   B: 16 life, 5 lands (1 up), [Forest 3/3t; Icetill Explorer 3/5; Llanowar Elves 1/1] ['Earthbender Ascension'] hand: Mightform Harmonizer, Escape Tunnel, Vivien Reid, Icetill Explorer
+  A MAIN      main     => Play Island  (0.16s)
+  A MAIN      main     => Cast Quantum Riddler  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Tersa Lightshatter, Spirebluff Canal, Steam Vents
+   B: 16 life, 5 lands (5 up), [Forest 3/3; Icetill Explorer 3/5; Llanowar Elves 1/1] ['Earthbender Ascension'] hand: Mightform Harmonizer, Escape Tunnel, Vivien Reid, Icetill Explorer, Sazh's Chocobo
+  B MAIN      main     => Cast Mightform Harmonizer  (0.42s)
+  B MAIN      main     => Play Forest (from graveyard)  (0.00s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.45s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.56s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Icetill Explorer → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Cast Icetill Explorer  (0.50s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.00s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.48s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Mightform Harmonizer  (0.61s)
+  B MAIN      main     => Play Escape Tunnel  (0.00s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.70s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (0.55s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.28s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.23s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.62s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.64s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land, put it onto the battlefield tapped  (0.13s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Forest  (0.15s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.19s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.10s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.02s)
+--- turn 11 (A)
+   A: 13 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Tersa Lightshatter, Spirebluff Canal, Steam Vents
+   B: 16 life, 8 lands (0 up), [Forest 4/4t; Icetill Explorer 4/6t; Llanowar Elves 2/2t; Mightform Harmonizer 5/5; Icetill Explorer 3/5; Sazh's Chocobo 0/1] ['Earthbender Ascension'] hand: Vivien Reid
+  A MAIN      main     => Play Spirebluff Canal  (0.16s)
+  A MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 12 (B)
+   A: 13 life, 6 lands (0 up), [Quantum Riddler 4/6; Nova Hellkite 4/5] [] hand: Tersa Lightshatter, Steam Vents, Gran-Gran
+   B: 16 life, 8 lands (8 up), [Forest 4/4; Icetill Explorer 4/6; Llanowar Elves 2/2; Mightform Harmonizer 5/5; Icetill Explorer 3/5; Sazh's Chocobo 0/1] ['Earthbender Ascension'] hand: Vivien Reid, Sapling Nursery
+  B MAIN      main     => Play Promising Vein (from graveyard)  (0.61s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.80s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.71s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.64s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.99s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (1.03s)
+  B MAIN      main     => Play Forest (from graveyard)  (0.73s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.79s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Mightform Harmonizer  (0.81s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.59s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.51s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Mightform Harmonizer  (0.66s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.79s)
+  B MAIN      main     => Cast Vivien Reid  (0.00s)
+  B MAIN      main     => Activate Vivien Reid: -3: Destroy target artifact, enchantment, or creature with flying. → Quantum Riddler  (0.00s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.10s)
+  B MAIN      target   <Icetill Explorer> target: Mightform Harmonizer: double the power of target c => Icetill Explorer  (0.28s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.15s)
+  B MAIN      main     => Cast Sapling Nursery  (0.03s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Icetill Explorer → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+END 441 sc32_2026_02_03_ sc32_2026_02_03_ hard hard winner B life turn 12 decisions 185
+A turn cpu median 0.07 max 0.17; one decision median 0.001 max 0.16
+B turn cpu median 0.27 max 2.60; one decision median 0.002 max 1.03

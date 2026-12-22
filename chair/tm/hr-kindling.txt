@@ -1,0 +1,22 @@
+kindling: hard against regular. 60 matches in 171 s on 2 cores
+
+  hard beats regular 82 in 100, give or take 11  (30 deals, each played from both seats)
+
+  hard wins with
+    tent                             100 in 100, give or take 20  (9)
+    fen                              90 in 100, give or take 21  (10)
+    dawn                             89 in 100, give or take 23  (9)
+    storm                            78 in 100, give or take 25  (9)
+    thieves                          73 in 100, give or take 24  (11)
+    orchard                          67 in 100, give or take 24  (12)
+
+  who begins wins 54 in 100, give or take 14
+  turns: 17 / 27 / 31 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: The last candle went out: the deck was empty 14, The last candle went out: Twinblade fell 5, The last candle went out: Nobody fell 4, The last candle went out: Nightreader fell 4, The last candle went out: Chainhound fell 2, The last candle went out: Lady Glasswater fell 2, The last candle went out: Jack of Knives fell 2, The last candle went out: Count Hush fell 2
+
+  cards never played
+    none
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 1 / 205 / 666    a whole turn 165 / 418 / 886
+    regular                          a move 1 / 17 / 59    a whole turn 15 / 37 / 82

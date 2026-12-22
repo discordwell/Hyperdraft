@@ -1,0 +1,180 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Spirebluff Canal, Gran-Gran, Combustion Technique, Abandon Attachments, Riverpyre Verge, Accumulate Wisdom
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Spirebluff Canal, Gran-Gran, Combustion Technique, Abandon Attachments, Riverpyre Verge, Accumulate Wisdom
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Restless Cottage, The End, Demon Wall, Wastewood Verge, Requiting Hex, Blooming Marsh
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Stormchaser's Talent, Combustion Technique, Abandon Attachments, Riverpyre Verge, Accumulate Wisdom
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Restless Cottage, The End, Demon Wall, Wastewood Verge, Requiting Hex, Blooming Marsh, Overgrown Tomb
+  B MAIN      main     => Play Blooming Marsh  (0.03s)
+  B MAIN      main     => Cast Requiting Hex → Gran-Gran  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Stormchaser's Talent, Combustion Technique, Abandon Attachments, Riverpyre Verge, Accumulate Wisdom, Spirebluff Canal
+   B: 20 life, 1 lands (0 up), [] [] hand: Restless Cottage, The End, Demon Wall, Wastewood Verge, Blooming Marsh, Overgrown Tomb
+  A MAIN      main     => Play Spirebluff Canal  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Stormchaser's Talent, Combustion Technique, Abandon Attachments, Riverpyre Verge, Accumulate Wisdom
+   B: 20 life, 1 lands (1 up), [] [] hand: Restless Cottage, The End, Demon Wall, Wastewood Verge, Blooming Marsh, Overgrown Tomb
+  B MAIN      main     => Play Restless Cottage  (0.05s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.04s)
+  A END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Artist's Talent  (0.01s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Stormchaser's Talent, Combustion Technique, Abandon Attachments, Riverpyre Verge, Artist's Talent
+   B: 20 life, 2 lands (0 up), [Llanowar Elves 1/1] [] hand: The End, Demon Wall, Wastewood Verge, Blooming Marsh, Overgrown Tomb
+  A MAIN      main     => Play Riverpyre Verge  (0.06s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      main     => Cast Artist's Talent  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent"] hand: Combustion Technique, Abandon Attachments, Artist's Talent
+   B: 20 life, 2 lands (2 up), [Llanowar Elves 1/1] [] hand: The End, Demon Wall, Wastewood Verge, Blooming Marsh, Overgrown Tomb, Wastewood Verge
+  B MAIN      main     => Play Blooming Marsh  (0.12s)
+  B MAIN      main     => Cast Demon Wall  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent"] hand: Combustion Technique, Abandon Attachments, Artist's Talent
+   B: 20 life, 3 lands (1 up), [Llanowar Elves 1/1; Demon Wall 3/3] [] hand: The End, Wastewood Verge, Overgrown Tomb, Wastewood Verge
+  A MAIN      main     => Play Mountain  (0.17s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Accumulate Wisdom  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent"] hand: Combustion Technique, Abandon Attachments, Artist's Talent, Accumulate Wisdom
+   B: 20 life, 3 lands (3 up), [Llanowar Elves 1/1; Demon Wall 3/3] [] hand: The End, Wastewood Verge, Overgrown Tomb, Wastewood Verge
+  B MAIN      main     => Play Overgrown Tomb  (0.16s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.10s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.05s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [Otter 1/1] ["Stormchaser's Talent", "Artist's Talent"] hand: Combustion Technique, Abandon Attachments, Artist's Talent, Accumulate Wisdom
+   B: 20 life, 4 lands (3 up), [Llanowar Elves 1/1; Demon Wall 3/3] [] hand: The End, Wastewood Verge, Wastewood Verge, Forest
+  A MAIN      main     => Cast Combustion Technique → Demon Wall  (0.30s)
+  A MAIN      target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Abandon Attachments  (0.27s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Otter → P2  (0.00s)
+  B DECLARE_B block    => Llanowar Elves blocks Otter  (0.00s)
+  A MAIN      main     => Cast Artist's Talent  (0.04s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Multiversal Passage  (0.06s)
+--- turn 10 (B)
+   A: 20 life, 4 lands (0 up), [] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Accumulate Wisdom, Artist's Talent, Combustion Technique
+   B: 20 life, 4 lands (4 up), [] [] hand: The End, Wastewood Verge, Wastewood Verge, Forest
+  B MAIN      main     => Play Wastewood Verge  (0.04s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+--- turn 11 (A)
+   A: 20 life, 4 lands (4 up), [] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Accumulate Wisdom, Artist's Talent, Combustion Technique
+   B: 20 life, 5 lands (2 up), [Qarsi Revenant 3/3] [] hand: The End, Wastewood Verge, Forest
+  A MAIN      main     => Cast Combustion Technique → Qarsi Revenant  (0.19s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.24s)
+  A MAIN      target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.26s)
+  A MAIN      main     => Cast Accumulate Wisdom  (0.09s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.05s)
+  A MAIN      target   <Accumulate Wisdom> target: Artist's Talent: discard a card to draw a card? => Abandon Attachments  (0.02s)
+  A MAIN      main     => Play Island  (0.02s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 12 (B)
+   A: 20 life, 5 lands (0 up), [Gran-Gran 1/2] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Artist's Talent, Mountain, Accumulate Wisdom
+   B: 20 life, 5 lands (5 up), [] [] hand: The End, Wastewood Verge, Forest
+  B MAIN      main     => Play Wastewood Verge  (0.15s)
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.00s)
+  B MAIN      target   target: Look at opponent's hand. Choose a nonland card to  => Artist's Talent  (0.15s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.04s)
+--- turn 13 (A)
+   A: 20 life, 5 lands (5 up), [Gran-Gran 1/2] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent"] hand: Mountain, Accumulate Wisdom
+   B: 20 life, 6 lands (4 up), [Deep-Cavern Bat 1/1] [] hand: The End, Forest
+  A MAIN      main     => Play Mountain  (0.27s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.26s)
+  A MAIN      target   <Stormchaser's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.19s)
+  A MAIN      main     => Activate Stormchaser's Talent: {3}{U}: Level 2  (0.00s)
+  A MAIN      target   target: Stormchaser's Talent: return an instant or sorcery => Combustion Technique  (0.17s)
+  A MAIN      main     => Cast Combustion Technique → Deep-Cavern Bat  (0.00s)
+  A MAIN      target   <Artist's Talent> target: Artist's Talent: discard a card to draw a card? => Don't discard  (0.04s)
+  A MAIN      target   <Combustion Technique> target: Artist's Talent: discard a card to draw a card? => Accumulate Wisdom  (0.02s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Steam Vents  (0.01s)
+--- turn 14 (B)
+   A: 20 life, 6 lands (0 up), [Gran-Gran 1/2t; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent"] hand: Combustion Technique
+   B: 19 life, 6 lands (6 up), [] [] hand: The End, Forest
+  B MAIN      main     => Play Forest  (0.18s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.47s)
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.06s)
+  B DECLARE_A attack   => Restless Cottage → P1  (0.00s)
+  B DECLARE_A target   target: Restless Cottage: exile up to one card from a grav => Combustion Technique  (0.05s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 15 (A)
+   A: 16 life, 6 lands (6 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent"] hand: Combustion Technique
+   B: 19 life, 6 lands (0 up), [Forest 1/1t; Badgermole Cub 2/2] ['Food Token'] hand: The End
+  A MAIN      main     => Play Steam Vents  (0.10s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.33s)
+  A MAIN      main     => Cast Combustion Technique → Badgermole Cub  (0.18s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.00s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 3  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Combustion Technique  (0.00s)
+--- turn 16 (B)
+   A: 14 life, 7 lands (0 up), [Gran-Gran 1/2t; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent"] hand: 
+   B: 18 life, 6 lands (6 up), [Forest 1/1] ['Food Token'] hand: The End
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.29s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Cottage → P1  (0.00s)
+  B DECLARE_A target   target: Restless Cottage: exile up to one card from a grav => Combustion Technique  (0.07s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B DECLARE_B respond  => Activate Food Token: {2}, {T}, Sacrifice this token: You gain 3 life.  (0.02s)
+--- turn 17 (A)
+   A: 10 life, 7 lands (7 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent"] hand: Monument to Endurance
+   B: 21 life, 6 lands (0 up), [Forest 1/1t] ['Food Token'] hand: The End, Llanowar Elves
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 2  (0.10s)
+  A MAIN      main     => Activate Artist's Talent: {2}{R}: Level 3  (0.04s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Artist's Talent  (0.01s)
+  A MAIN      main     => Cast Monument to Endurance  (0.02s)
+--- turn 18 (B)
+   A: 10 life, 7 lands (1 up), [Gran-Gran 1/2t; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent", 'Monument to Endurance'] hand: 
+   B: 20 life, 6 lands (6 up), [Forest 1/1] ['Food Token'] hand: The End, Llanowar Elves
+  B MAIN      main     => Cast Ouroboroid  (0.22s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B MAIN      main     => Activate Food Token: {2}, {T}, Sacrifice this token: You gain 3 life.  (0.00s)
+--- turn 19 (A)
+   A: 10 life, 7 lands (7 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent", 'Monument to Endurance'] hand: Monument to Endurance
+   B: 23 life, 6 lands (0 up), [Forest 2/2t; Ouroboroid 2/4; Llanowar Elves 2/2] [] hand: The End
+  A MAIN      main     => Activate Stormchaser's Talent: {5}{U}: Level 3  (0.04s)
+  A MAIN      main     => Cast Monument to Endurance  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 20 (B)
+   A: 10 life, 7 lands (1 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent", 'Monument to Endurance', 'Monument to Endurance'] hand: 
+   B: 23 life, 6 lands (6 up), [Forest 2/2; Ouroboroid 2/4; Llanowar Elves 2/2] [] hand: The End
+  B MAIN      main     => Play Overgrown Tomb  (0.16s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.29s)
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Ouroboroid → P1, Llanowar Elves → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 21 (A)
+   A: 2 life, 7 lands (7 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent", 'Monument to Endurance', 'Monument to Endurance'] hand: Tersa Lightshatter
+   B: 23 life, 7 lands (3 up), [Forest 4/4t; Ouroboroid 4/6t; Llanowar Elves 4/4t] [] hand: The End
+  A MAIN      main     => Cast Tersa Lightshatter  (0.03s)
+  A DECLARE_A attack   => No attack  (0.01s)
+--- turn 22 (B)
+   A: 2 life, 7 lands (4 up), [Gran-Gran 1/2; Otter 1/1; Tersa Lightshatter 3/3] ["Stormchaser's Talent", "Artist's Talent", "Artist's Talent", "Stormchaser's Talent", 'Monument to Endurance', 'Monument to Endurance'] hand: 
+   B: 23 life, 7 lands (7 up), [Forest 4/4; Ouroboroid 4/6; Llanowar Elves 4/4] [] hand: The End
+  B MAIN      main     => Play Swamp  (0.15s)
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.00s)
+  B MAIN      main     => Cast The End → Tersa Lightshatter  (0.00s)
+  B MAIN      target   target: The End: exile any number of the cards named Tersa => Tersa Lightshatter (library), Tersa Lightshatter (library)  (0.02s)
+  B DECLARE_A attack   => Restless Cottage → P1, Ouroboroid → P1, Llanowar Elves → P1  (0.00s)
+  B DECLARE_A target   target: Restless Cottage: exile up to one card from a grav => Combustion Technique  (0.06s)
+  A DECLARE_B block    => Gran-Gran blocks Restless Cottage, Otter blocks Llanowar Elves  (0.00s)
+END 301 sc32_2026_02_03_ golgari_midrange hard hard winner B life turn 22 decisions 212
+A turn cpu median 0.16 max 0.34; one decision median 0.002 max 0.33
+B turn cpu median 0.17 max 0.29; one decision median 0.002 max 0.47

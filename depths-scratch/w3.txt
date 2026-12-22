@@ -1,0 +1,180 @@
+Loaded 296 Avatar: The Last Airbender cards
+Loaded 215 Marvel's Spider-Man cards
+Loaded 282 Temporal Horizons cards
+Loaded 412 Fae but Mid Custom cards
+Loaded 304 Star Wars: Galactic Conflict cards
+Loaded 266 Demon Slayer cards
+Loaded 312 One Piece: Grand Line cards
+Loaded 249 Pokemon Horizons cards
+Loaded 223 Legend of Zelda: Hyrule Chronicles cards
+Loaded 267 My Hero Academia: Heroes Rising cards
+Loaded 260 Attack on Titan cards
+Loaded 232 Dragon Ball Z cards
+
+-- turn 1 (round 1, light Surface) A = silent
+   A T2 S2 hand[Whisper Below, Snorkel Boat, Cold Layer, Snorkel Boat, Diesel Whisper] Mid: Flagship Umbra 2/25 dark
+   B T1 S1 hand[Star Shell, Ditching Run, Drone Swarm, Light Carrier, Escort Frigate] Mid: Flagship Aurora 2/25 dark
+  A: Launch Snorkel Boat at Mid
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = carrier
+   A T0 S2 hand[Whisper Below, Cold Layer, Snorkel Boat, Diesel Whisper] Mid: Flagship Umbra 2/25 dark, Snorkel Boat 4/3 dark
+   B T3 S3 hand[Star Shell, Ditching Run, Drone Swarm, Light Carrier, Escort Frigate, Recon Drone] Mid: Flagship Aurora 2/25 dark
+  B: Play Drone Swarm
+  B: Play Star Shell at Mid
+  B: Your Flagship rises to Periscope
+  B: Your Drone 1 fires at their Snorkel Boat: 1 damage (3 → 2)
+  A: Let it hit your Snorkel Boat: 1 damage (3 → 2)
+  B: Your Drone 2 fires at their Snorkel Boat: 1 damage (2 → 1)
+  A: Your Flagship guards: it takes 1 damage (25 → 24) and fires back for 0 damage (1 → 1)
+  B: Your Drone 3 fires at their Snorkel Boat: 1 damage (2 → 1)
+  A: Let it hit your Snorkel Boat: 1 damage (2 → 1)
+  B: Your Flagship fires at their Snorkel Boat: 1 damage (1 → 0, sinks)
+  A: Your Snorkel Boat guards: it takes 1 damage (1 → 0, sinks) and fires back for 1 damage (25 → 24)
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = silent
+   A T2 S4 hand[Whisper Below, Cold Layer, Snorkel Boat, Diesel Whisper, Night Hunter] Mid: Flagship Umbra 2/24
+   B T0 S2 hand[Ditching Run, Light Carrier, Escort Frigate, Recon Drone, Hunter-Killer, Light Carrier] Surfa: Drone 1/1, Drone 1/1, Drone 1/1; Peris: Flagship Aurora 2/24
+  A: Launch Snorkel Boat at Periscope
+  A: Your Flagship rises to Periscope
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = carrier
+   A T0 S4 hand[Whisper Below, Cold Layer, Diesel Whisper, Night Hunter] Peris: Flagship Umbra 2/24, Snorkel Boat 4/3 dark
+   B T2 S4 hand[Ditching Run, Light Carrier, Escort Frigate, Recon Drone, Hunter-Killer, Light Carrier, Patrol Bomber] Surfa: Drone 1/1, Drone 1/1, Drone 1/1; Peris: Flagship Aurora 2/24
+  B: Launch Escort Frigate at the Surface
+  B: Your Flagship fires at their Flagship: 2 damage (24 → 22)
+  A: Your Snorkel Boat guards: it takes 2 damage (3 → 1) and fires back for 4 damage (24 → 20)
+  B: Your Drone 1 fires at their Flagship: 1 damage (24 → 23)
+  A: Let it hit your Flagship: 1 damage (24 → 23)
+  B: Your Drone 2 fires at their Flagship: 1 damage (23 → 22)
+  A: Let it hit your Flagship: 1 damage (23 → 22)
+  B: Your Flagship dives to Mid (1 Sonar)
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = silent
+   A T2 S6 hand[Whisper Below, Cold Layer, Diesel Whisper, Night Hunter, Nightfall] Peris: Flagship Umbra 2/22, Snorkel Boat 2/1
+   B T0 S3 hand[Ditching Run, Light Carrier, Recon Drone, Hunter-Killer, Light Carrier, Patrol Bomber] Surfa: Drone 1/1, Drone 1/1, Drone 1/1, Escort Frigate 1/5; Mid: Flagship Aurora 2/20 dark
+  A: Launch Diesel Whisper at Periscope
+  A: Your Snorkel Boat dives to Mid (1 Sonar)
+  A: Look at their Flagship at Mid (2 Sonar)
+  A: Your Flagship fires at their Flagship: 1 damage (20 → 19)
+  B: Your Escort Frigate guards: it takes 1 damage (5 → 4) and fires back for 1 damage (22 → 21)
+  A: Your Snorkel Boat fires at their Flagship: 4 damage (20 → 16)
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = carrier
+   A T0 S3 hand[Whisper Below, Cold Layer, Night Hunter, Nightfall] Peris: Flagship Umbra 2/21, Diesel Whisper 2/3 dark; Mid: Snorkel Boat 2/1
+   B T2 S5 hand[Ditching Run, Light Carrier, Recon Drone, Hunter-Killer, Light Carrier, Patrol Bomber, Escort Frigate] Surfa: Drone 1/1, Drone 1/1, Drone 1/1, Escort Frigate 1/4; Mid: Flagship Aurora 2/16
+  B: Your Escort Frigate fires at their Flagship: 1 damage (21 → 20)
+  A: Let it hit your Flagship: 1 damage (21 → 20)
+  B: Your Flagship fires at their Snorkel Boat: 2 damage (1 → 0, sinks)
+  B: Look at contact 3 at Periscope (0 Sonar)
+  B: Launch Escort Frigate at the Surface
+  B: Your Flagship dives to Deep (1 Sonar)
+  B: Your Drone 1 fires at their Flagship: 1 damage (20 → 19)
+  A: Your Diesel Whisper guards: it takes 1 damage (3 → 2) and fires back for 1 damage (1 → 0, sinks)
+  B: Your Drone 2 fires at their Diesel Whisper: 1 damage (2 → 1)
+  B: Your Drone 3 fires at their Diesel Whisper: 1 damage (1 → 0, sinks)
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = silent
+   A T3 S5 hand[Whisper Below, Cold Layer, Night Hunter, Nightfall, Phantom, Phantom, Heavy Torpedo] Peris: Flagship Umbra 2/20
+   B T0 S4 hand[Ditching Run, Light Carrier, Recon Drone, Hunter-Killer, Light Carrier, Patrol Bomber] Surfa: Drone 1/1, Drone 1/1, Escort Frigate 1/4, Escort Frigate 1/5; Deep: Flagship Aurora 2/16 dark
+  A: Launch Night Hunter at Periscope
+  A: Your Flagship dives to Mid (1 Sonar)
+  A: Look at their Flagship at Deep (2 Sonar)
+  A: Play Nightfall
+  A: End the turn
+
+-- turn 8 (round 4, light Surface) B = carrier
+   A T0 S1 hand[Whisper Below, Cold Layer, Phantom, Phantom, Heavy Torpedo, Whisper Below] Peris: Night Hunter 4/3 dark; Mid: Flagship Umbra 2/20 dark
+   B T2 S6 hand[Ditching Run, Light Carrier, Recon Drone, Hunter-Killer, Light Carrier, Patrol Bomber, Hunter-Killer] Surfa: Drone 1/1, Drone 1/1, Escort Frigate 1/4, Escort Frigate 1/5; Deep: Flagship Aurora 2/16
+  B: Look at their Night Hunter at Periscope (0 Sonar)
+  B: Play Ditching Run on your Drone 2 and their Night Hunter
+  B: Launch Recon Drone at the Surface
+  B: Look at their Flagship at Mid (1 Sonar)
+  B: Your Drone fires at their Flagship: 1 damage (20 → 19)
+  A: Let it hit your Flagship: 1 damage (20 → 19)
+  B: Your Escort Frigate 4 fires at their Flagship: 1 damage (19 → 18)
+  A: Let it hit your Flagship: 1 damage (19 → 18)
+  B: Your Escort Frigate 5 fires at their Flagship: 1 damage (18 → 17)
+  A: Let it hit your Flagship: 1 damage (18 → 17)
+  B: End the turn
+
+-- turn 9 (round 5, light Surface) A = silent
+   A T2 S3 hand[Whisper Below, Cold Layer, Phantom, Phantom, Heavy Torpedo, Whisper Below, Black Sea Doctrine] Mid: Flagship Umbra 2/17
+   B T0 S5 hand[Light Carrier, Hunter-Killer, Light Carrier, Patrol Bomber, Hunter-Killer] Surfa: Drone 1/1, Escort Frigate 1/4, Escort Frigate 1/5, Recon Drone 1/1; Deep: Flagship Aurora 2/16
+  A: Your Flagship rises to Periscope
+  A: Your Flagship fires at their Recon Drone: 1 damage (1 → 0, sinks)
+  B: Your Recon Drone guards: it takes 1 damage (1 → 0, sinks) and fires back for 1 damage (17 → 16)
+  A: Play Heavy Torpedo on their Escort Frigate 4
+  A: End the turn
+
+-- turn 10 (round 5, light Surface) B = carrier
+   A T0 S3 hand[Whisper Below, Cold Layer, Phantom, Phantom, Whisper Below, Black Sea Doctrine] Peris: Flagship Umbra 2/16
+   B T2 S7 hand[Light Carrier, Hunter-Killer, Light Carrier, Patrol Bomber, Hunter-Killer, Air Cover] Surfa: Drone 1/1, Escort Frigate 1/5; Deep: Flagship Aurora 2/16
+  B: Launch Patrol Bomber at the Surface
+  B: Your Drone fires at their Flagship: 1 damage (16 → 15)
+  B: Your Flagship rises to Mid
+  B: Your Flagship fires at their Flagship: 1 damage (15 → 14)
+  B: End the turn
+
+-- turn 11 (round 6, light Surface) A = silent
+   A T2 S5 hand[Whisper Below, Cold Layer, Phantom, Phantom, Whisper Below, Black Sea Doctrine, Rubber Decoy] Peris: Flagship Umbra 2/14
+   B T0 S7 hand[Light Carrier, Hunter-Killer, Light Carrier, Hunter-Killer, Air Cover] Surfa: Drone 1/1, Escort Frigate 1/5, Patrol Bomber 3/1; Mid: Flagship Aurora 2/16
+  A: Launch Rubber Decoy at Periscope
+  A: Your Flagship dives to Mid (1 Sonar)
+  A: Play Cold Layer at Periscope
+  A: End the turn
+
+-- turn 12 (round 6, light Surface) B = carrier
+   A T0 S3 hand[Whisper Below, Phantom, Phantom, Whisper Below, Black Sea Doctrine] Peris: Rubber Decoy 0/1 dark; Mid: Flagship Umbra 2/14 dark
+   B T2 S9 hand[Light Carrier, Hunter-Killer, Light Carrier, Hunter-Killer, Air Cover, Ditching Run] Surfa: Drone 1/1, Escort Frigate 1/5, Patrol Bomber 3/1; Mid: Flagship Aurora 2/16
+  B: Look at their Flagship at Mid (1 Sonar)
+  B: Your Patrol Bomber fires at their Flagship: 3 damage (14 → 11)
+  A: Your Rubber Decoy guards: it takes 3 damage (1 → 0, sinks) and fires back for 0 damage (1 → 1)
+  B: Your Flagship dives to Deep (1 Sonar)
+  B: Your Drone fires at their Flagship: 1 damage (14 → 13)
+  A: Let it hit your Flagship: 1 damage (14 → 13)
+  B: Your Escort Frigate fires at their Flagship: 1 damage (13 → 12)
+  A: Let it hit your Flagship: 1 damage (13 → 12)
+  B: Play Ditching Run on your Drone and their Flagship
+  B: End the turn
+
+-- turn 13 (round 7, light Periscope) A = silent
+   A T3 S5 hand[Whisper Below, Phantom, Phantom, Whisper Below, Black Sea Doctrine, Heavy Torpedo] Mid: Flagship Umbra 2/8
+   B T1 S7 hand[Light Carrier, Hunter-Killer, Light Carrier, Hunter-Killer, Air Cover] Surfa: Escort Frigate 1/5, Patrol Bomber 3/1; Deep: Flagship Aurora 2/16 dark
+  A: Your Flagship rises to Periscope
+  A: Your Flagship fires at their Patrol Bomber: 1 damage (1 → 0, sinks)
+  A: Look at their Flagship at Deep (2 Sonar)
+  A: Play Heavy Torpedo on their Flagship
+  A: End the turn
+
+-- turn 14 (round 7, light Periscope) B = carrier
+   A T1 S3 hand[Whisper Below, Phantom, Phantom, Whisper Below, Black Sea Doctrine] Peris: Flagship Umbra 2/8
+   B T4 S9 hand[Light Carrier, Hunter-Killer, Light Carrier, Hunter-Killer, Air Cover, Air Cover] Surfa: Escort Frigate 1/5; Deep: Flagship Aurora 2/12
+  B: Launch Hunter-Killer at the Surface
+  B: Your Escort Frigate fires at their Flagship: 1 damage (8 → 7)
+  B: Your Flagship rises to Mid
+  B: Your Flagship fires at their Flagship: 1 damage (7 → 6)
+  B: End the turn
+
+-- turn 15 (round 8, light Periscope) A = silent
+   A T4 S5 hand[Whisper Below, Phantom, Phantom, Whisper Below, Black Sea Doctrine, Operational Brief] Peris: Flagship Umbra 2/6
+   B T0 S9 hand[Light Carrier, Light Carrier, Hunter-Killer, Air Cover, Air Cover] Surfa: Escort Frigate 1/5, Hunter-Killer 4/5; Mid: Flagship Aurora 2/12
+  A: Play Black Sea Doctrine
+  A: Your Flagship rises to the Surface
+  A: End the turn
+
+-- turn 16 (round 8, light Periscope) B = carrier
+   A T0 S5 hand[Whisper Below, Phantom, Phantom, Whisper Below, Operational Brief] Surfa: Flagship Umbra 2/6
+   B T3 S10 hand[Light Carrier, Light Carrier, Hunter-Killer, Air Cover, Air Cover, Light Carrier] Surfa: Escort Frigate 1/5, Hunter-Killer 4/5; Mid: Flagship Aurora 2/12
+  B: Your Hunter-Killer fires at their Flagship: 4 damage (6 → 2)
+  A: Your Flagship guards: it takes 4 damage (6 → 2) and fires back for 2 damage (5 → 3)
+  B: Your Flagship rises to Periscope
+  B: Your Flagship fires at their Flagship: 1 damage (2 → 1)
+  B: Your Escort Frigate fires at their Flagship: 1 damage (1 → 0, sinks)
+Outcome(winner='p2', cause='The Flagship was sunk by Escort Frigate', turns=16)
+{'p1': (1.97, 0.92), 'p2': (0.37, 0.35)}

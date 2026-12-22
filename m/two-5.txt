@@ -1,0 +1,42 @@
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 21,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 11,
+  "broke": false
+ },
+ "previews": 9,
+ "preview_ms": {
+  "median": 194,
+  "worst": 421
+ },
+ "wrong": {
+  "only in the frame's panel: choose": 1,
+  "could not be made on the board: choose (Choose nothing)": 1,
+  "could not be made on the board: act (Mistrise Village: {U}, {T}: The next spell you cast this turn can't be countered.)": 3
+ }
+}
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 21,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 11,
+  "broke": false
+ },
+ "previews": 10,
+ "preview_ms": {
+  "median": 154,
+  "worst": 3590
+ },
+ "wrong": {
+  "only in the frame's panel: choose": 1,
+  "could not be made on the board: choose (Choose nothing)": 1
+ }
+}
+done

@@ -1,0 +1,8 @@
+12777 matches; turns 13.1; 0.0 s a match, slowest move 0.0 s; who begins wins 52; {'prizes': 11500, 'no_pokemon': 993, 'deck_out': 267, 'draw': 17}
+             Charizard Chien-Pao Dragapult  Festival Gardevoir  Miraidon       all  first second
+Charizard            .    45/851    45/853    36/851    55/853    53/853        47     48     45
+Chien-Pao       55/851         .    57/852    64/851    70/852    49/851        59     63     55
+Dragapult       55/853    43/852         .    67/852    35/853    60/851        52     52     51
+Festival        64/851    36/851    33/852         .    44/852    44/851        44     49     40
+Gardevoir       45/853    30/852    65/853    56/852         .    62/851        51     55     48
+Miraidon        47/853    51/851    40/851    56/851    38/851         .        47     48     45

@@ -1,0 +1,155 @@
+
+== turn 0 p1 Festival
+   P0 D60 H0 | - || 
+  vs P0 D60 H0 | - || 
+   hand: 
+   Go first   0ms
+         got ['Grookey', 'Dipplin', 'Dipplin', 'Nest Ball', "Professor's Research", 'Grookey', 'Grookey']
+         got ['Lightning Energy', 'Energy Switch', 'Switch', 'Lightning Energy', 'Beach Court', 'Lightning Energy', 'Latias ex']
+   Start with Grookey   0ms
+   Put Grookey on the Bench   0ms
+   Put Grookey on the Bench   0ms
+   Ready   0ms
+   <<Start with Latias ex   0ms
+   <<Ready   0ms
+         got ['Thwackey']
+
+== turn 1 p1 Festival
+   P6 D46 H5 | Grookey[]70/70 || Grookey[]70/70, Grookey[]70/70
+  vs P6 D47 H6 | Latias ex[]210/210 || 
+   hand: Dipplin, Dipplin, Nest Ball, Professor's Research, Thwackey
+   Play Nest Ball   1497ms
+   Put Applin on the Bench   1456ms
+   End your turn   0ms
+         got ['Maximum Belt']
+
+== turn 2 p2 Miraidon
+   P6 D46 H7 | Latias ex[]210/210 || 
+  vs P6 D45 H4 | Grookey[]70/70 || Grookey[]70/70, Grookey[]70/70, Applin[]40/40
+   hand: Lightning Energy, Energy Switch, Switch, Lightning Energy, Beach Court, Lightning Energy, Maximum Belt
+   Attach Lightning Energy to Latias ex (Active)   1172ms
+   Give Maximum Belt to Latias ex (Active)   0ms
+   End your turn   0ms
+         got ['Bug Catching Set']
+
+== turn 3 p1 Festival
+   P6 D44 H5 | Grookey[]70/70 || Grookey[]70/70, Grookey[]70/70, Applin[]40/40
+  vs P6 D46 H5 | Latias ex[L]210/210+Maximum Belt || 
+   hand: Dipplin, Dipplin, Professor's Research, Thwackey, Bug Catching Set
+   Evolve Grookey (Bench 1) into Thwackey   12853ms
+   Play Professor's Research   0ms
+         got ['Festival Grounds', 'Buddy-Buddy Poffin', 'Bug Catching Set', 'Rillaboom', 'Night Stretcher', 'Grass Energy', 'Thwackey']
+   Play Buddy-Buddy Poffin   15785ms
+   Put Applin on the Bench   15163ms
+   Put Applin on the Bench   0ms
+   Attach Grass Energy to Applin (Bench 3)   0ms
+   Play Bug Catching Set   0ms
+   Take Dipplin   1939ms
+   Evolve Applin (Bench 3) into Dipplin   0ms
+   Evolve Grookey (Bench 2) into Thwackey   0ms
+   End your turn   0ms
+         got ['Raikou']
+
+== turn 4 p2 Miraidon
+   P6 D45 H6 | Latias ex[L]210/210+Maximum Belt || 
+  vs P6 D34 H3 | Grookey[]70/70 || Thwackey[]100/100, Thwackey[]100/100, Dipplin[G]80/80, Applin[]40/40, Applin[]40/40
+   hand: Energy Switch, Switch, Lightning Energy, Beach Court, Lightning Energy, Raikou
+   Put Raikou on your Bench   6284ms
+   Attach Lightning Energy to Raikou (Bench 1)   0ms
+   Play Energy Switch   0ms
+   Move Lightning Energy from Latias ex (Active)   0ms
+   Retreat Latias ex (Active), send in Raikou (Bench 1) for free   0ms
+   Electro Fall: 30 damage to Grookey (70 → 40)   0ms
+         got ['Seaking']
+
+== turn 5 p1 Festival
+   P6 D33 H4 | Grookey[]40/70 || Thwackey[]100/100, Thwackey[]100/100, Dipplin[G]80/80, Applin[]40/40, Applin[]40/40
+  vs P6 D45 H3 | Raikou[LL]120/120 || Latias ex[]210/210+Maximum Belt
+   hand: Festival Grounds, Rillaboom, Night Stretcher, Seaking
+   Play Night Stretcher   5744ms
+   Evolve Applin (Bench 4) into Dipplin   0ms
+   End your turn   0ms
+         got ['Miraidon ex']
+
+== turn 6 p2 Miraidon
+   P6 D44 H4 | Raikou[LL]120/120 || Latias ex[]210/210+Maximum Belt
+  vs P6 D33 H3 | Grookey[]40/70 || Thwackey[]100/100, Thwackey[]100/100, Dipplin[G]80/80, Dipplin[]80/80, Applin[]40/40
+   hand: Switch, Beach Court, Lightning Energy, Miraidon ex
+   Put Miraidon ex on your Bench   20321ms
+   Use Tandem Unit, Miraidon ex (Bench 2)   0ms
+   Put Iron Hands ex on the Bench   2779ms
+   Put Miraidon ex on the Bench   0ms
+   Use Tandem Unit, Miraidon ex (Bench 4)   0ms
+   Put Raikou on the Bench   26249ms
+   Attach Lightning Energy to Raikou (Bench 5)   0ms
+   Electro Fall: 30 damage to Grookey (40 → 10)   0ms
+         got ['Grass Energy']
+
+== turn 7 p1 Festival
+   P6 D32 H4 | Grookey[]10/70 || Thwackey[]100/100, Thwackey[]100/100, Dipplin[G]80/80, Dipplin[]80/80, Applin[]40/40
+  vs P6 D41 H2 | Raikou[LL]120/120 || Latias ex[]210/210+Maximum Belt, Miraidon ex[]220/220, Iron Hands ex[]230/230, Miraidon ex[]220/220, Raikou[L]120/120
+   hand: Festival Grounds, Rillaboom, Seaking, Grass Energy
+   Play Festival Grounds   21407ms
+   Attach Grass Energy to Grookey (Active)   18994ms
+   Retreat Grookey (Active), send in Dipplin (Bench 3) for Grass Energy   0ms
+   Use Boom Boom Groove, Thwackey (Bench 1)   0ms
+   Take Applin   2118ms
+         got ['Applin']
+   Use Boom Boom Groove, Thwackey (Bench 2)   7732ms
+   Take Arven   1792ms
+         got ['Arven']
+   Play Arven   1551ms
+   Take Buddy-Buddy Poffin   2685ms
+   Take Defiance Band   12193ms
+   Give Defiance Band to Thwackey (Bench 1)   0ms
+   Do the Wave: 100 damage to Raikou (120 → 20)   0ms
+   Do the Wave: 100 damage to Raikou (20 → 0)   0ms
+         {'do': 'ko', 'seat': 1, 'on': 'b26', 'cards': ['b26'], 'prizes': 1}
+         {'do': 'prize', 'seat': 0, 'n': 1}
+   <<Send in Raikou (Bench 5)   26734ms
+         got ['Lightning Energy']
+
+== turn 8 p2 Miraidon
+   P6 D40 H3 | Raikou[L]120/120 || Latias ex[]210/210+Maximum Belt, Miraidon ex[]220/220, Iron Hands ex[]230/230, Miraidon ex[]220/220
+  vs P5 D28 H5 | Dipplin[G]80/80 || Thwackey[]100/100+Defiance Band, Thwackey[]100/100, Grookey[]10/70, Dipplin[]80/80, Applin[]40/40
+   hand: Switch, Beach Court, Lightning Energy
+   Play Beach Court   25402ms
+   Attach Lightning Energy to Raikou (Active)   17871ms
+   Use Tandem Unit, Miraidon ex (Bench 2)   23720ms
+   Put Miraidon ex on the Bench   7070ms
+   Electro Fall: 30 damage to Dipplin (80 → 50)   0ms
+         got ['Ultra Ball']
+
+== turn 9 p1 Festival
+   P5 D27 H6 | Dipplin[G]50/80 || Thwackey[]100/100+Defiance Band, Thwackey[]100/100, Grookey[]10/70, Dipplin[]80/80, Applin[]40/40
+  vs P6 D39 H1 | Raikou[LL]120/120 || Latias ex[]210/210+Maximum Belt, Miraidon ex[]220/220, Iron Hands ex[]230/230, Miraidon ex[]220/220, Miraidon ex[]220/220
+   hand: Rillaboom, Seaking, Applin, Buddy-Buddy Poffin, Arven, Ultra Ball
+   Play Arven   1090ms
+   Take Buddy-Buddy Poffin   26883ms
+   Take Rescue Board   0ms
+   Play Ultra Ball   25266ms
+   Discard Seaking   8651ms
+   Discard Applin   13529ms
+   Take Dipplin   5841ms
+   Use Boom Boom Groove, Thwackey (Bench 1)   0ms
+   Take Boss's Orders   38647ms
+         got ["Boss's Orders"]
+   Give Rescue Board to Dipplin (Active)   619ms
+   Use Boom Boom Groove, Thwackey (Bench 2)   8675ms
+   Take Boss's Orders   19412ms
+         got ["Boss's Orders"]
+   Do the Wave: 100 damage to Raikou (120 → 20)   3744ms
+         got ['Lightning Energy']
+
+== turn 10 p2 Miraidon
+   P6 D38 H2 | Raikou[LL]20/120 || Latias ex[]210/210+Maximum Belt, Miraidon ex[]220/220, Iron Hands ex[]230/230, Miraidon ex[]220/220, Miraidon ex[]220/220
+  vs P5 D22 H6 | Dipplin[G]50/80+Rescue Board || Thwackey[]100/100+Defiance Band, Thwackey[]100/100, Grookey[]10/70, Dipplin[]80/80, Applin[]40/40
+   hand: Switch, Lightning Energy
+   Retreat Raikou (Active), send in Iron Hands ex (Bench 3) for free   73069ms
+   End your turn   0ms
+         got ['Switch']
+
+== turn 11 p1 Festival
+   P5 D21 H7 | Dipplin[G]50/80+Rescue Board || Thwackey[]100/100+Defiance Band, Thwackey[]100/100, Grookey[]10/70, Dipplin[]80/80, Applin[]40/40
+  vs P6 D38 H2 | Iron Hands ex[]230/230 || Latias ex[]210/210+Maximum Belt, Miraidon ex[]220/220, Raikou[LL]20/120, Miraidon ex[]220/220, Miraidon ex[]220/220
+   hand: Rillaboom, Buddy-Buddy Poffin, Buddy-Buddy Poffin, Dipplin, Boss's Orders, Boss's Orders, Switch

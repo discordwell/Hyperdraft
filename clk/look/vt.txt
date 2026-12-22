@@ -1,0 +1,40 @@
+ ✓ src/table/games/hearthstone/Pane.test.tsx (2 tests) 1468ms
+   ✓ shows the painting while the glass is being cut 899ms
+   ✓ shows the painting where the browser cannot make glass 566ms
+ ✓ src/table/kit/face.test.ts (1 test) 11ms
+ ✓ src/draft/index.test.ts (1 test) 38ms
+ ✓ src/table/games/finance/Hand.test.tsx (1 test) 99ms
+ ✓ src/test/corpus/depths.test.tsx (4 tests) 29255ms
+   ✓ the Depths corpus > seed 20: every main decision fits the text budget 22036ms
+   ✓ the Depths corpus > seed 35: every main decision fits the text budget 6488ms
+   ✓ the Depths corpus > seed 40: every main decision fits the text budget 688ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/lab/RulesSheet.test.tsx > RulesSheet by game > holds a sheet for every game but the ones whose wiki replaced it
+AssertionError: expected [ 'pokemon', 'cats', 'clankers' ] to deeply equal [ 'pokemon', 'cats' ]
+
+- Expected
++ Received
+
+  Array [
+    "pokemon",
+    "cats",
++   "clankers",
+  ]
+
+ ❯ src/components/lab/RulesSheet.test.tsx:119:73
+    117| 
+    118|   it('holds a sheet for every game but the ones whose wiki replaced it…
+    119|     expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))…
+       |                                                                         ^
+    120|   });
+    121| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 84 passed (85)
+      Tests  1 failed | 947 passed (948)
+   Start at  07:01:43
+   Duration  154.84s (transform 37.22s, setup 44.07s, collect 155.67s, tests 435.51s, environment 207.00s, prepare 58.80s)
+

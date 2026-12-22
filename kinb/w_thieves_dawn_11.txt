@@ -1,0 +1,234 @@
+   A Begin with Prism Weasel in front
+   B Begin with Three Halberds in front
+-- turn 1 (A thieves)
+    A candles 6 hand 5 deck 34 | Prism Weasel 4/4 [] | 
+    B candles 6 hand 4 deck 35 | Three Halberds 5/5 [] | 
+    hand: Night Stone, Prism Weasel, Moonless House, Prism, Index Owl
+   A Lay Prism Weasel
+   A End the turn
+-- turn 2 (B dawn)
+    A candles 6 hand 4 deck 34 | Prism Weasel 4/4 [] | Prism Weasel 4/4 []
+    B candles 6 hand 6 deck 33 | Three Halberds 5/5 [] | 
+    hand: Firecracker, Changing of the Guard, Firecracker, Downy, Emberchick, Temper
+   B Feed Changing of the Guard to Three Halberds (sun)
+   B Lay Emberchick
+   B Lay Downy
+   B Downy comes forward, Three Halberds steps back
+   B Play Firecracker (copy 2) on their Prism Weasel in front
+   B Play Firecracker on their Prism Weasel in front
+          A candles 6 -> 5
+   A Prism Weasel comes to the front
+   B Play Temper
+   B Downy: Peck, 5 damage (4 → 0, falls) to Prism Weasel
+          A candles 5 -> 4
+-- turn 3 (A thieves)
+    A candles 4 hand 8 deck 30 | -- |  | ghosts Prism Weasel, Prism Weasel
+    B candles 6 hand 0 deck 33 | Downy 4/4 [] | Emberchick 3/3 []; Three Halberds 5/5 [S]
+    hand: Night Stone, Moonless House, Prism, Index Owl, Index Owl, Moonless House, Slip Away, Lullaby
+   A Lay Index Owl (copy 2)
+   A Take Homesick
+   A Feed the ghost of Prism Weasel to Index Owl (rain)
+   A Lay Index Owl
+   A Take Flitter
+   A Lay Flitter
+   A Play Slip Away on Flitter
+   A End the turn
+-- turn 4 (B dawn)
+    A candles 4 hand 7 deck 27 | Flitter 4/4 [] | Index Owl 4/4 []; Index Owl 4/4 [R] glow | ghosts Prism Weasel
+    B candles 6 hand 2 deck 31 | Downy 4/4 [] | Emberchick 3/3 []; Three Halberds 5/5 [S]
+    hand: Changing of the Guard, The Archive
+   B Feed their ghost of Prism Weasel to Three Halberds (rain)
+   B Three Halberds comes forward, Downy steps back
+   B Play The Archive
+   B Take Firecracker
+   B Play Firecracker on their Flitter
+   B Three Halberds: Together, 2 damage (2 → 0, falls) to Flitter
+          A candles 4 -> 3
+   A Index Owl on the bench (1) comes to the front
+-- turn 5 (A thieves)
+    A candles 3 hand 10 deck 24 | Index Owl 4/4 [] | Index Owl 4/4 [R] glow | ghosts Flitter
+    B candles 6 hand 1 deck 30 | Three Halberds 5/5 [S R] glow | Emberchick 3/3 []; Downy 4/4 []
+    hand: Night Stone, Moonless House, Prism, Moonless House, Lullaby, Homesick, Snitch, Flitter, Follow the Lantern, Slip Away
+   A Feed the ghost of Flitter to Index Owl in front (moon)
+   A Lay Flitter
+   A Lay Snitch
+   A Play Slip Away on Snitch
+   A Play Lullaby
+   A Snitch: Pickpocket, 2 damage (5 → 3) to Three Halberds
+-- turn 6 (B dawn)
+    A candles 3 hand 7 deck 23 | Snitch 4/4 [R] | Index Owl 4/4 [R] glow; Flitter 4/4 []; Index Owl 4/4 [M] fang
+    B candles 6 hand 3 deck 28 | Three Halberds 3/5 [S] glow zz | Emberchick 3/3 []; Downy 4/4 []
+    hand: Changing of the Guard, Mending, Gryphon Rider
+   B Lay Gryphon Rider
+   B Play Changing of the Guard on Gryphon Rider
+   B Emberchick comes forward, Gryphon Rider steps back
+   B Emberchick: Flare, 2 damage (2 → 0, falls) to Snitch
+          A candles 3 -> 2
+   A Flitter comes to the front
+-- turn 7 (A thieves)
+    A candles 2 hand 10 deck 20 | Flitter 4/4 [] | Index Owl 4/4 [R] glow; Index Owl 4/4 [M] fang | ghosts Snitch
+    B candles 6 hand 1 deck 28 | Emberchick 3/3 [] | Gryphon Rider 4/4 []; Downy 4/4 []; Three Halberds 5/5 [S] glow
+    hand: Night Stone, Moonless House, Prism, Moonless House, Homesick, Follow the Lantern, Flitter, Night Stone, Night Stone, Deep Breath
+   A Feed Night Stone to Flitter (rain and moon)
+   A Lay Flitter
+   A Play Prism on Index Owl on the bench (2): its newest light turns to rain
+   A Flitter in front grows into Coinfang
+   A Lay Flitter
+   A Coinfang: Collect, 4 damage (3 → 0, falls) to Emberchick
+          B candles 6 -> 5
+   B Gryphon Rider comes to the front
+-- turn 8 (B dawn)
+    A candles 2 hand 8 deck 18 | Coinfang 7/9 [R M] | Index Owl 4/4 [R] glow; Index Owl 4/4 [R] fang; Flitter 4/4 []; Flitter 4/4 [] | ghosts Snitch
+    B candles 5 hand 5 deck 25 | Gryphon Rider 4/4 [] | Downy 4/4 []; Three Halberds 5/5 [S] glow
+    hand: Mending, Emberchick, Gryphon Rider, Emberchick, Changing of the Guard
+   B Feed their ghost of Snitch to Gryphon Rider (moon)
+   B Three Halberds comes forward, Gryphon Rider steps back
+   B Lay Gryphon Rider
+   B Three Halberds: Together, 3 damage (7 → 4) to Coinfang
+-- turn 9 (A thieves)
+    A candles 2 hand 10 deck 16 | Coinfang 4/9 [R M] | Index Owl 4/4 [R] glow; Index Owl 4/4 [R] fang; Flitter 4/4 []; Flitter 4/4 []
+    B candles 5 hand 4 deck 25 | Three Halberds 5/5 [S] glow | Downy 4/4 []; Gryphon Rider 4/4 [M] knack; Gryphon Rider 4/4 []
+    hand: Moonless House, Moonless House, Homesick, Follow the Lantern, Night Stone, Night Stone, Deep Breath, Candle Eater, Capelet, Night Stone
+   A Feed Night Stone to Flitter on the bench (3) (rain and moon)
+   A Flitter on the bench (3) grows into Coinfang
+   A Play Follow the Lantern on their Downy
+   A Coinfang on the bench (3) comes forward, Coinfang in front steps back and leaves 1 light
+   A Coinfang in front: Collect, 4 damage (4 → 0, falls) to Downy
+          B candles 5 -> 4
+   B Gryphon Rider on the bench (3) comes to the front
+-- turn 10 (B dawn)
+    A candles 2 hand 9 deck 15 | Coinfang 7/9 [R M] | Index Owl 4/4 [R] glow; Index Owl 4/4 [R] fang; Coinfang 4/9 [R]; Flitter 4/4 []
+    B candles 4 hand 7 deck 22 | Gryphon Rider 4/4 [] | Three Halberds 5/5 [S] glow; Gryphon Rider 4/4 [M] knack | ghosts Downy
+    hand: Mending, Emberchick, Emberchick, Changing of the Guard, Gryphon Rider, Dawn Glass, Relight
+   B Feed the ghost of Downy to Gryphon Rider in front (sun)
+   B Lay Gryphon Rider
+   B Play Changing of the Guard on Three Halberds
+   B Gryphon Rider on the bench (1) comes forward, Three Halberds steps back
+   B Gryphon Rider in front: Dive, 3 damage (5 → 2) to Coinfang in front
+-- turn 11 (A thieves)
+    A candles 2 hand 11 deck 13 | Coinfang 2/9 [R M] | Index Owl 4/4 [R] glow; Index Owl 4/4 [R] fang; Coinfang 4/9 [R]; Flitter 4/4 []
+    B candles 4 hand 5 deck 22 | Gryphon Rider 4/4 [S] swoop | Three Halberds 5/5 [S] glow; Gryphon Rider 4/4 [M] knack; Gryphon Rider 4/4 []
+    hand: Moonless House, Moonless House, Homesick, Night Stone, Deep Breath, Candle Eater, Capelet, Night Stone, Undertow, Pour Over, Deep Breath
+   A Feed Night Stone to Flitter (rain and moon)
+   A Play Pour Over on Index Owl on the bench (1) for Flitter
+   A Flitter comes forward, Coinfang in front steps back and leaves 1 light
+   A Flitter grows into Coinfang
+   A Coinfang in front: Collect, 4 damage (4 → 0, falls) to Gryphon Rider in front
+          B candles 4 -> 3
+   B Gryphon Rider on the bench (2) comes to the front
+-- turn 12 (B dawn)
+    A candles 2 hand 10 deck 12 | Coinfang 7/9 [R M R] | Index Owl 4/4 [] glow; Index Owl 4/4 [R] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R]
+    B candles 3 hand 8 deck 19 | Gryphon Rider 4/4 [M] knack | Three Halberds 5/5 [S] glow; Gryphon Rider 4/4 [] | ghosts Gryphon Rider
+    hand: Mending, Emberchick, Emberchick, Dawn Glass, Relight, Dawn Glass, Downy, Musketeer
+   B Lay Emberchick (copy 2)
+   B Three Halberds comes forward, Gryphon Rider in front steps back
+   B Three Halberds: Together, 3 damage (7 → 4) to Coinfang in front
+-- turn 13 (A thieves)
+    A candles 2 hand 12 deck 10 | Coinfang 4/9 [R M R] | Index Owl 4/4 [] glow; Index Owl 4/4 [R] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R]
+    B candles 3 hand 7 deck 19 | Three Halberds 5/5 [S] glow | Gryphon Rider 4/4 [M] knack; Gryphon Rider 4/4 []; Emberchick 3/3 [] | ghosts Gryphon Rider
+    hand: Moonless House, Moonless House, Homesick, Deep Breath, Candle Eater, Capelet, Night Stone, Undertow, Deep Breath, Light Fingers, Capelet, Snitch
+   A Play Light Fingers on their Gryphon Rider on the bench (1) for Coinfang in front
+   A Feed Moonless House to Coinfang in front (moon)
+   A Coinfang in front grows into Count Hush
+   A Play Moonless House
+   A Count Hush: Hush, 6 damage (5 → 0, falls) to Three Halberds
+          B candles 3 -> 2
+   B Gryphon Rider on the bench (1) comes to the front
+-- turn 14 (B dawn)
+    A candles 2 hand 9 deck 10 | Count Hush 11/13 [R M R M M] | Index Owl 4/4 [] glow; Index Owl 4/4 [R] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R]
+    B candles 2 hand 10 deck 16 | Gryphon Rider 4/4 [] knack | Gryphon Rider 4/4 []; Emberchick 3/3 [] | ghosts Gryphon Rider, Three Halberds
+    hand: Mending, Emberchick, Dawn Glass, Relight, Dawn Glass, Downy, Musketeer, Temper, Three Halberds, Emberchick
+   B Feed the ghost of Gryphon Rider to Emberchick (sun)
+   B Lay Emberchick
+   B Lay Three Halberds
+   B Play Relight on the ghost of Three Halberds
+          B candles 2 -> 3
+   B Gryphon Rider in front: Dive, 1 damage (11 → 10) to Count Hush
+-- turn 15 (A thieves)
+    A candles 2 hand 11 deck 8 | Count Hush 10/13 [R M R M M] | Index Owl 4/4 [] glow; Index Owl 4/4 [R] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R]
+    B candles 3 hand 7 deck 16 | Gryphon Rider 4/4 [] knack | Gryphon Rider 4/4 []; Emberchick 3/3 [S] glow; Emberchick 3/3 []; Three Halberds 5/5 []
+    hand: Homesick, Deep Breath, Candle Eater, Capelet, Night Stone, Undertow, Deep Breath, Capelet, Snitch, Lullaby, Light Fingers
+   A Feed Night Stone to Coinfang on the bench (4) (rain and moon)
+   A Play Light Fingers on their Emberchick on the bench (2) for Index Owl on the bench (2)
+   A Count Hush: Hush, 6 damage (4 → 0, falls) to Gryphon Rider in front
+          B candles 3 -> 2
+   B Gryphon Rider comes to the front
+-- turn 16 (B dawn)
+    A candles 2 hand 9 deck 8 | Count Hush 11/13 [R M R M M] | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R R M]
+    B candles 2 hand 10 deck 13 | Gryphon Rider 4/4 [] | Emberchick 3/3 [] glow; Emberchick 3/3 []; Three Halberds 5/5 [] | ghosts Gryphon Rider
+    hand: Mending, Dawn Glass, Dawn Glass, Downy, Musketeer, Temper, Emberchick, Emberchick, Downy, Hold Fast
+   B Feed Dawn Glass to Emberchick on the bench (1) (ember and sun)
+   B Lay Downy (copy 2)
+   B Emberchick on the bench (1) grows into Helmbeak
+   B Play The Archive
+   B Take Doorstone
+   B Play Hold Fast
+   B End the turn
+-- turn 17 (A thieves)
+    A candles 2 hand 11 deck 6 | Count Hush 11/13 [R M R M M] | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R R M]
+    B candles 2 hand 8 deck 11 | Gryphon Rider 4/4 [] | Helmbeak 7/7 [E S] glow; Emberchick 3/3 []; Three Halberds 5/5 []; Downy 4/4 [] | ghosts Gryphon Rider
+    hand: Homesick, Deep Breath, Candle Eater, Capelet, Undertow, Deep Breath, Capelet, Snitch, Lullaby, Follow the Lantern, Light Fingers
+   A Feed their ghost of Gryphon Rider to Count Hush (sun)
+   A Play Undertow on their Three Halberds
+   A Play Homesick on their Helmbeak
+   A Play Follow the Lantern on their Emberchick on the bench (1)
+   A Count Hush: Hush, 6 damage (3 → 0, falls) to Emberchick in front
+          B candles 2 -> 1
+   B Emberchick comes to the front
+-- turn 18 (B dawn)
+    A candles 2 hand 8 deck 6 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R R M]
+    B candles 1 hand 12 deck 8 | Emberchick 3/3 [] | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Downy 4/4 []
+    hand: Mending, Dawn Glass, Downy, Musketeer, Temper, Emberchick, Emberchick, Doorstone, Emberchick, Dawn Glass, Sunrise Fort, Musketeer
+   B Feed Dawn Glass to Emberchick (ember and sun)
+   B Emberchick grows into Helmbeak
+   B Play Sunrise Fort
+   B Lay Doorstone
+   B Doorstone comes forward, Helmbeak steps back and leaves 1 light
+   B End the turn
+-- turn 19 (A thieves)
+    A candles 2 hand 10 deck 4 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R R M]
+    B candles 1 hand 9 deck 8 | Doorstone 9/9 [] | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Downy 4/4 []; Helmbeak 7/7 [E]
+    hand: Deep Breath, Candle Eater, Capelet, Deep Breath, Capelet, Snitch, Lullaby, Light Fingers, Snitch, Homesick
+   A Count Hush: Hush, 5 damage (9 → 4) to Doorstone
+-- turn 20 (B dawn)
+    A candles 2 hand 10 deck 4 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R R M]
+    B candles 1 hand 12 deck 5 | Doorstone 4/9 [] zz | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Downy 4/4 []; Helmbeak 7/7 [E]
+    hand: Mending, Downy, Musketeer, Temper, Emberchick, Emberchick, Emberchick, Dawn Glass, Musketeer, Relight, Changing of the Guard, Downy
+   B Feed Dawn Glass to Downy (ember and sun)
+   B Downy grows into Helmbeak
+   B Play Changing of the Guard on Helmbeak on the bench (3)
+   B Doorstone comes forward, Helmbeak in front steps back and leaves 1 light
+   B End the turn
+-- turn 21 (A thieves)
+    A candles 2 hand 12 deck 2 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R]; Coinfang 2/9 [R R M]
+    B candles 1 hand 10 deck 5 | Doorstone 6/9 [] | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Helmbeak 7/7 [E]; Helmbeak 7/7 [E]
+    hand: Deep Breath, Candle Eater, Capelet, Deep Breath, Capelet, Snitch, Lullaby, Light Fingers, Snitch, Homesick, Snitch, Light Fingers
+   A Feed Lullaby to Coinfang on the bench (3) (moon)
+   A Count Hush: Hush, 5 damage (6 → 1) to Doorstone
+-- turn 22 (B dawn)
+    A candles 2 hand 11 deck 2 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R M]; Coinfang 2/9 [R R M]
+    B candles 1 hand 13 deck 2 | Doorstone 1/9 [] zz | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Helmbeak 7/7 [E]; Helmbeak 7/7 [E]
+    hand: Mending, Downy, Musketeer, Temper, Emberchick, Emberchick, Emberchick, Musketeer, Relight, Downy, Dawn Glass, Sunrise Fort, Mending
+   B Play Mending (copy 2) on Doorstone
+   B End the turn
+-- turn 23 (A thieves)
+    A candles 2 hand 13 deck 0 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R M]; Coinfang 2/9 [R R M]
+    B candles 1 hand 12 deck 2 | Doorstone 9/9 [] | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Helmbeak 7/7 [E]; Helmbeak 7/7 [E]
+    hand: Deep Breath, Candle Eater, Capelet, Deep Breath, Capelet, Snitch, Light Fingers, Snitch, Homesick, Snitch, Light Fingers, Capelet, Undertow
+   A Feed Homesick to Coinfang on the bench (4) (moon)
+   A Count Hush: Hush, 5 damage (9 → 4) to Doorstone
+-- turn 24 (B dawn)
+    A candles 2 hand 12 deck 0 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R M]; Coinfang 2/9 [R R M M]
+    B candles 1 hand 14 deck 0 | Doorstone 4/9 [] zz | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Helmbeak 7/7 [E]; Helmbeak 7/7 [E]
+    hand: Mending, Downy, Musketeer, Temper, Emberchick, Emberchick, Emberchick, Musketeer, Relight, Downy, Dawn Glass, Sunrise Fort, Hold Fast, The Archive
+   B End the turn
+          A candles 2 -> 1
+-- turn 25 (A thieves)
+    A candles 1 hand 12 deck 0 | Count Hush 13/13 [R M R M M S] glow | Index Owl 4/4 [] glow; Index Owl 4/4 [R S] fang; Coinfang 4/9 [R M]; Coinfang 2/9 [R R M M]
+    B candles 1 hand 14 deck 0 | Doorstone 4/9 [] | Three Halberds 5/5 []; Gryphon Rider 4/4 []; Helmbeak 7/7 [E]; Helmbeak 7/7 [E]
+    hand: Deep Breath, Candle Eater, Capelet, Deep Breath, Capelet, Snitch, Light Fingers, Snitch, Snitch, Light Fingers, Capelet, Undertow
+   A Feed Light Fingers to Coinfang on the bench (4) (moon)
+   A Coinfang on the bench (4) grows into Count Hush
+   A Count Hush in front: Hush, 5 damage (4 → 0, falls) to Doorstone
+          B candles 1 -> 0
+winner A Doorstone fell

@@ -1,0 +1,60 @@
+== cats
+ steps {'deal': 2, 'lead': 20, 'answer': 20, 'place': 1, 'over': 2, 'choose': 1}
+ beats lies['cat', 'place', 'side']x40 leads['cat', 'place', 'side', 'unseen']x20 fight['answer', 'lead', 'low', 'numbers', 'place', 'unseen', 'why', 'winner']x20 moves['cat', 'place', 'side', 'to_place', 'to_side']x4 draws['cats', 'side']x4 visits['cat', 'place', 'side']x1 again['cat', 'side']x1 picks['cat', 'place', 'side']x1 points['cat', 'points', 'side']x1 
+ cards number:1..9
+ sides better:0..7 couch_better:0..7 hand_size:0..5 holds:4..4 library:3..9 next:0..3 score:0..39 sick:bool sun_each:2..3
+== hearthstone
+ steps {'deal': 2, 'done': 4, 'toss': 2, 'burn': 19, 'power': 5, 'end': 23, 'play': 20, 'attack': 19, 'over': 2, 'take': 1}
+ beats full['by', 'good', 'says', 'source', 'targets', 'words']x3 
+ cards attack:0..11 can_attack:bool cost:0..10 frozen:bool health:-2..30 hurt:bool max_health:1..30 new:bool power_cost:2..2 printed_attack:1..4 printed_cost:1..10 printed_health:1..6 token:bool
+ sides armor:0..16 burns_left:bool deck:8..26 dim_next:bool dim_now:bool hand_size:4..10 life:-2..30 mana:0..6 mana_next_turn:1..6 melted:0..2 minions_max:6..6 next_empty_draw:bool played_this_turn:0..2 power_used:bool spell_damage:bool stones:0..5 stones_max:9..9 tended:bool
+== mtg
+ steps {'deal': 2, 'keep': 4, 'turn': 26, 'end': 12, 'land': 17, 'stop': 98, 'choose': 17, 'hold': 10, 'combat': 2, 'cast': 13, 'resolve': 19, 'pass': 7, 'trigger': 6, 'attack': 7, 'damage': 6, 'mana': 3, 'still': 5, 'over': 1, 'mulligan': 2, 'guard': 27, 'unguard': 8}
+ beats blow['blows', 'source', 'targets']x12 
+ cards damage:bool power:1..13 sick:bool tapped:bool toughness:1..15 value:0..8
+ sides exile_face_down:bool hand_size:0..8 land_drop:bool library:44..60 life:-10..20
+== yugioh
+ steps {'deal': 2, 'end': 28, 'play': 8, 'summon': 10, 'attack': 22, 'set': 27, 'use': 4, 'pass': 8, 'guess': 3, 'flip': 5, 'call': 1, 'pick': 6, 'answer': 5, 'over': 2, 'turn': 1}
+ beats turn_begins['turn', 'who']x28 land['card', 'how', 'stands', 'who']x26 attack['card', 'target', 'who']x22 clash['against', 'attack', 'card', 'target', 'to_attacker', 'to_target']x21 destroy['by', 'card', 'who']x21 hurt['card', 'n', 'who']x19 draw['who']x18 lay['card', 'who']x15 works['card', 'who']x13 draw['card', 'who']x13 up['card', 'stands', 'who']x10 play['card', 'targets', 'who']x8 answer['card', 'targets', 'who']x5 use['card', 'targets', 'who']x4 take['card', 'who']x4 guess['card', 'right', 'said', 'who']x3 banish['card']x3 pay['card', 'n', 'who']x3 down['card', 'who']x2 tribute['card', 'who']x1 swallow['card', 'target', 'who']x1 aim['card', 'targets', 'who']x1 
+ cards atk:0..3000 charge:bool count:bool def:0..2500 down:bool flips:bool hidden:bool level:1..8 live:bool ready:bool since:1..13 tributes:0..2 up:bool used:bool yours:bool
+ sides deck:25..35 extra:2..3 guessed:bool hand_size:0..7 life:0..8000 safe:bool summoned:bool unhurt:bool
+== draft
+ steps {'deal': 2, 'keep': 4, 'turn': 26, 'land': 17, 'hold': 11, 'end': 13, 'cast': 17, 'resolve': 28, 'still': 10, 'attack': 10, 'damage': 10, 'act': 6, 'trigger': 5, 'guard': 4, 'unguard': 2, 'block': 3, 'choose': 2, 'over': 2, 'pass': 1}
+ beats 
+ cards damage:0..3 power:0..5 sick:bool tapped:bool token:bool toughness:0..5 value:0..5
+ sides hand_size:2..8 land_drop:bool library:23..33 life:-6..25
+== depths
+ steps {'deal': 2, 'end': 24, 'launch': 28, 'look': 9, 'dive': 17, 'fire': 20, 'guard': 7, 'rise': 11, 'play': 7, 'let': 7, 'over': 2}
+ beats draw['who']x32 enter['target']x28 moves['depth', 'target']x28 hurt['n', 'target']x28 charge['sonar', 'torpedoes', 'who']x24 fire['source', 'target']x20 found['target']x11 sunk['card', 'target']x10 guard['source', 'target']x7 play['card', 'source']x7 light['depth']x3 
+ cards contact:0..8 damage:0..26 depth:0..3 flagship:bool floor:1..4 fresh:bool hull:0..25 known:bool left:-1..25 loaded:bool look:0..5 moved:bool power:0..10 seen:bool sonar:bool top:bool torpedoes:0..5
+ sides hand_size:1..8 hull:0..25 hull_max:25..25 library:13..25 shots:0..4 sonar:0..7 sonar_a_turn:2..2 torpedoes:0..9 torpedoes_a_turn:3..3 unguarded:bool
+== scp
+ steps {'deal': 2, 'lay': 13, 'door': 6, 'heat': 12, 'end_turn': 21, 'play': 15, 'use': 1, 'lock': 7, 'over': 2, 'draw': 8, 'close': 1, 'back': 4, 'gain': 5, 'pick': 1, 'run': 3}
+ beats draw['card', 'side']x32 heat['n', 'place']x26 end['side']x21 turn['side', 'turn']x21 play['card', 'side']x15 lay['card', 'place']x13 money['n', 'side']x7 lock['card', 'place', 'worth']x7 run['place']x7 door['card', 'place']x6 burn['cards', 'n', 'why']x4 back['place']x4 open['card', 'place']x3 over['cause', 'winner']x2 use['card', 'side']x1 drop['card', 'side']x1 close['card', 'place']x1 look['card', 'place']x1 steal['card', 'place', 'worth']x1 lie['card', 'heat', 'n', 'place']x1 
+ cards bite:bool break_for:0..4 can_lock:bool cost:0..3 hidden:bool holds:bool known:bool laid:bool need:1..5 nights:0..4 power:3..4 shut:bool strength:1..7 used:bool worth:1..4
+ sides actions:0..4 actions_each:3..4 hand_limit:6..8 hand_size:0..7 library:10..25 money:0..12 own:bool score:0..7 target:6..9
+== clankers
+ steps {'deal': 2, 'back under': 15, 'keep': 4, 'end': 38, 'build': 14, 'weld': 15, 'run': 4, 'send': 14, 'fight': 8, 'block': 3, 'hold': 4, 'act': 9, 'yard': 3, 'over': 2, 'back': 4, 'pick': 2}
+ beats turn['side', 'turn']x40 weld['part', 'robot', 'side']x28 draw['n', 'side']x20 build['robot', 'side']x14 workshop['amount', 'side']x11 lifted['part', 'robot', 'side']x10 workshop['amount', 'by', 'side']x9 act['card']x9 attack['robots']x8 hit['amount', 'left', 'robot']x8 off['part', 'robot']x5 run['card', 'target']x3 clash['attacker', 'back', 'blocker', 'hit']x3 breaks['robot', 'side']x3 over[]x2 to hand['card', 'side']x1 run['card']x1 moved out['part', 'robot']x1 
+ cards body:1..25 built_this_turn:bool chassis_body:2..12 chassis_full_body:4..12 chassis_power:1..6 cost:0..7 drone:bool free_mounts:0..5 full_body:1..10 hits_smaller_by:bool hits_the_chassis_first:bool layer:1..4 may_attack:bool may_attack_next_turn:bool may_block:bool mounts:2..5 outermost:bool power:0..12 power_from_others:bool power_this_turn_only:0..3 printed_cost:0..7 ready:bool sent:bool stays_exhausted_next_turn:bool takes_mounts:1..2
+ sides compute:0..10 compute_next_turn:2..10 hand_size:1..6 library:19..39 turns_begun:0..14 workshop:0..40 workshop_when_whole:40..40
+== pokemon
+ steps {'deal': 2, 'pick': 42, 'stop': 4, 'play': 24, 'energy': 7, 'retreat': 3, 'end': 12, 'evolve': 4, 'ability': 10, 'bench': 4, 'part': 2, 'attack': 6, 'over': 2, 'stadium': 1}
+ beats find['arts', 'n', 'names', 'seat']x15 counters['left', 'n', 'on']x12 draw['arts', 'n', 'names', 'seat']x6 damage['by', 'left', 'n', 'on', 'type', 'weak']x5 ko['on', 'prizes', 'seat']x4 discard['arts', 'n', 'names', 'seat']x3 prize['arts', 'n', 'names', 'seat']x3 mulligan['arts', 'n', 'names', 'seat']x1 
+ cards ability_silenced:bool ability_used:bool ace_spec:bool damage:0..400 evolved_this_turn:bool hp:60..330 hp_left:0..320 new:bool printed_hp:60..320 printed_retreat:0..3 prizes:1..2 retreat:0..3 tera:bool
+ sides bench_room:0..5 deck:14..60 energy_attached_this_turn:bool extra_damage_to_ex_this_turn:bool face_down:0..2 hand_size:0..11 knocked_out_last_turn:bool prizes_left:0..6 prizes_taken:0..4 retreated_this_turn:bool stadium_played_this_turn:bool supporter_played_this_turn:bool
+== finance
+ steps {'deal': 2, 'swap': 24, 'keep': 4, 'play': 28, 'send': 16, 'fight': 10, 'end': 22, 'pick': 3, 'borrow': 9, 'repay': 3, 'block': 1, 'done': 1, 'over': 2}
+ beats cash['n', 'seat']x39 draw['seat']x36 play['aims', 'card', 'id', 'seat']x28 turn['day', 'rate', 'seat', 'turn']x24 debt['id', 'n']x19 capital['by', 'n', 'seat', 'why']x18 come['card', 'id', 'seat']x13 attack['ids']x10 capital['n', 'seat', 'why']x5 now['attack', 'health', 'id']x5 leave['debt', 'id', 'to']x4 grow['attack', 'health', 'id']x2 hurt['by', 'id', 'n']x2 hurt['id', 'n']x1 rate['n']x1 clash['attacker', 'back', 'blocker', 'there']x1 burn['card', 'id', 'seat']x1 
+ cards attack:0..9 can_attack:bool can_borrow:0..3 can_repay:0..3 cannot_block_this_turn:bool cost:0..5 credit:0..3 damage:0..2 debt:0..3 dies_at_end_of_turn:bool due_if_it_dies:0..3 health:2..5 just_came:bool printed_attack:2..5 printed_cost:0..5 printed_health:2..5 spent:bool
+ sides attack_in_all:0..24 bill:0..16 bill_day:1..7 capital:-1..40 capital_after_bill:-1..40 cash:0..7 cash_each_turn:0..5 cash_next_turn:1..5 debt:0..8 due_if_all_die:0..8 empty_draw_costs:bool hand_size:0..9 library:16..25 orders_this_turn:0..3 rate:0..3 rate_paid_so_far:0..19
+== minecraft
+ steps {'deal': 2, 'end_turn': 30, 'play': 17, 'craft': 21, 'mine': 17, 'hit': 13, 'work': 7, 'strike': 29, 'over': 2}
+ beats player['left', 'n', 'side']x33 turn['night', 'side']x30 draw['side']x29 strike['id', 'n', 'target']x29 gain['mats', 'side']x27 come['id', 'name', 'place', 'side']x26 play['id', 'side', 'to']x17 hurt['id', 'left', 'n']x15 hit['lane', 'n', 'side', 'target']x13 deeper['depth', 'lane', 'side']x12 die['id', 'name', 'side']x10 torch['lane']x7 night[]x4 wear['id', 'name', 'side']x2 day[]x2 torch_out['lane']x2 wake['bed', 'side']x1 
+ cards attack:1..7 came_this_turn:bool frozen:bool guards:bool health:1..7 hidden:bool inside:bool lit:bool max_health:1..7 printed_attack:1..7 square:0..7 stepped:bool tired:bool
+ sides acted:bool armor:0..3 hand_size:4..10 health:0..20 library:15..25 max_health:20..20 oil:bool oil_limit:8..8 strike:1..3
+== kindling
+ steps {'deal': 2, 'open': 4, 'lay': 22, 'feed': 29, 'step': 5, 'play': 31, 'end_turn': 14, 'take': 4, 'attack': 21, 'promote': 7, 'grow': 10, 'over': 2}
+ beats draw['id', 'who']x47 draw['who']x45 light['id', 'lights']x40 turn['turn', 'who']x34 hurt['id', 'n']x32 feed['id', 'to', 'who']x31 charm['id', 'who']x29 lay['id', 'who']x26 attack['id', 'n', 'on', 'who']x21 front['id', 'who']x19 candles['left', 'n', 'who']x16 fall['form', 'id', 'size', 'who']x15 grow['form', 'id', 'who']x14 unlight['id', 'lights']x12 eat['id', 'to', 'who']x8 take['who']x3 rage['id', 'n']x3 place['id', 'who']x2 gone['id', 'who']x2 relight['left', 'n', 'who']x2 heal['id', 'n']x2 sleep['id']x2 
+ cards asleep:bool came_this_turn:bool candles_if_it_falls:1..3 damage_up:3..3 full_health:3..15 grew_this_turn:bool guard:5..5 health:1..14
+ sides can_step_back:bool candles:0..6 cards_to_feed:bool deck:2..35 hand_size:1..15 lights_to_step_back:0..2

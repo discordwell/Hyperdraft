@@ -1,0 +1,51 @@
+started
+    def test_every_move_says_what_it_is(game, seed):
+        """The person's list, the log of the other side's turn and an AI that sees no board read a move by its words, and
+        the board points at what it touches: no two moves at once under one name, no id for a name, no thing that is not
+        there."""
+        match, rng = begin(game, seed), random.Random(seed)
+        for _ in range(120):
+            if match.ended is not None:
+                break
+            hand = match.rules.hand  # as a person holding this seat reads them
+            moves = [a for a in hand.legal(match.game, hand.decision(match.game)) if not a.disabled_reason]
+            cards = match.board(seat=match.mover)["cards"]
+    
+            def same(ids) -> list:  # two copies of one card are one thing to a reader
+                return [cards.get(i, {}).get("name", i) if isinstance(i, str) else i for i in ids]
+    
+            told: dict[str, list] = {}
+            for a in moves:
+                does = same([a.kind, a.source, *a.targets, *a.modes, a.placement, a.x])
+>               assert told.setdefault(a.label, does) == does, f"{game}: one name for two moves: {a.label}: {told[a.label]}, {does}"
+E               AssertionError: scp: one name for two moves: Take Agent Lucid Marr: ['pick', None, 'k38', None, None], ['pick', None, 'k46', None, None]
+E               assert ['pick', None...', None, None] == ['pick', None...', None, None]
+E                 
+E                 At index 2 diff: 'k38' != 'k46'
+E                 Use -v to get more diff
+
+tests/table/test_match.py:175: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_match.py::test_every_move_says_what_it_is[31-scp] - A...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 9 passed, 122 deselected in 122.64s (0:02:02)
+...F
+=================================== FAILURES ===================================
+________________ test_the_balance_loop_reads_a_balance_mode_run ________________
+
+mirror = {'game': 'scp', 'run_seed': 1, 'caps': {'turns': 31, 'decisions': 1500}, 'bots': {'a': 'quick', 'b': 'quick'}, ...}
+
+    def test_the_balance_loop_reads_a_balance_mode_run(mirror):
+        from scripts.new_set.balance_loop import analyze_round
+    
+        report = analyze_round(mirror, set_label="SCP", archetypes=SCP_DECKS, cycle=1)
+    
+>       assert report.error is None
+E       assert "no card_scores entries match set_label 'SCP' — check that deck labels are <SCP>_<archetype>" is None
+E        +  where "no card_scores entries match set_label 'SCP' — check that deck labels are <SCP>_<archetype>" = BalanceReport(set_label='SCP', cycle=1, flagged_cards=[], flagged_archetypes=[], median_win_rate_in_play=0.0, sample_s... error="no card_scores entries match set_label 'SCP' — check that deck labels are <SCP>_<archetype>", cards_analyzed=0).error
+
+tests/ai/core/test_bench.py:99: AssertionError
+=========================== short test summary info ============================
+FAILED tests/ai/core/test_bench.py::test_the_balance_loop_reads_a_balance_mode_run
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 3 passed in 63.69s (0:01:03)

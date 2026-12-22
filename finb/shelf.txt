@@ -1,0 +1,4 @@
+no picture yet: yugioh, depths, scp, clankers, finance, kindling
+finance: TimeoutError: page.waitForSelector: Timeout 90000ms exceeded.
+no picture yet: yugioh, depths, scp, clankers, finance, kindling
+finance: TimeoutError: page.waitForSelector: Timeout 90000ms exceeded.

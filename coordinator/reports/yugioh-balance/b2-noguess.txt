@@ -1,0 +1,7 @@
+# 07:53 ~/lab/ygo/base w2 duel hard hard:noguess=1 --procs 4 --secs 420
+hard against hard:noguess=1 mirror: 47% of 66 (+-12) ; turns 15.8
+  monarch 50% of 12 (+-28); warrior 50% of 16 (+-24); burn 50% of 12 (+-28); dragon 42% of 12 (+-28); goat 43% of 14 (+-26)
+  hard laid 3.44 bluff 0.35 asked 2.45 answered 1.44 could_guess 1.98 guess 0.92 right 0.67 bluff_seen 0.05 attack 4.32 decisions 29.67 ms/dec 350 slowest 7.76s
+     guesses 61 right 72% believed 62% {'attack': '44 right 80% believed 60%', 'summon': '5 right 80% believed 63%', 'neither': '12 right 42% believed 66%'} in battle 10%
+  hard:noguess=1 laid 3.48 bluff 0.27 asked 2.53 answered 1.50 could_guess 1.91 guess 0.89 right 0.64 bluff_seen 0.05 attack 4.50 decisions 30.56 ms/dec 335 slowest 4.65s
+     guesses 59 right 71% believed 61% {'attack': '43 right 77% believed 59%', 'summon': '5 right 80% believed 63%', 'neither': '11 right 45% believed 69%'} in battle 7%

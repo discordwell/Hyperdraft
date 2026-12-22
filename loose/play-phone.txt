@@ -1,0 +1,20 @@
+{
+ "game": "hearthstone",
+ "size": "phone",
+ "moves": 20,
+ "over": {
+  "won": false,
+  "cause": "the hero fell",
+  "turns": 10,
+  "broke": false
+ },
+ "pressed": 80,
+ "previews": 33,
+ "preview_ms": {
+  "median": 137,
+  "worst": 196
+ },
+ "wrong": {
+  "a press alone played Call a Retainer": 1
+ }
+}

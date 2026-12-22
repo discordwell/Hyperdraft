@@ -1,0 +1,267 @@
+
+=== guards (hard secondchance) to move, decision 0
+  -> Lay a card in cell 1   (430 ms, of 42)
+  -> Put a door before cell 1   (428 ms, of 35)
+  -> Put a door before cell 1   (331 ms, of 27)
+  -> Put a door before cell 1   (253 ms, of 19)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 5
+  -> Draw a card   (206 ms, of 11)
+  -> The Quiet Motorcade   (211 ms, of 12)
+  -> Marshal Rane Cross   (174 ms, of 11)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 9
+  -> The Breach Drill: cell 1   (273 ms, of 18)
+  -> Heat cell 1   (272 ms, of 14)
+  -> Lock up The Clockwork Saint in cell 1   (125 ms, of 15)
+  -> Lay a card in cell 1   (106 ms, of 15)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 14
+  -> Break into the office   (218 ms, of 11)
+  -> Turn back   (0 ms, of 1)
+  -> Gain 2 money   (152 ms, of 10)
+  -> Break into cell 1   (127 ms, of 10)
+
+=== guards (hard secondchance) to move, decision 18
+  -> Close The Doorbreaker Team   (199 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 19
+  -> Turn back   (723 ms, of 3)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 21
+  -> Heat cell 1   (220 ms, of 15)
+  -> Heat cell 1   (606 ms, of 15)
+  -> Heat cell 1   (549 ms, of 15)
+  -> Lock up Unlicensed Heaven in cell 1   (544 ms, of 16)
+  -> Take back The Breach Drill   (231 ms, of 2)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 27
+  -> Break into the office   (508 ms, of 7)
+  -> Turn back   (0 ms, of 1)
+  -> The Crowded Safehouse   (575 ms, of 6)
+  -> Rook Team Helix   (336 ms, of 5)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 32
+  -> Put a door before the office   (292 ms, of 28)
+  -> Gain 2 money   (222 ms, of 20)
+  -> The Auditor   (259 ms, of 20)
+  -> Put a door before the office   (233 ms, of 15)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 37
+  -> Break into the office   (446 ms, of 10)
+
+=== guards (hard secondchance) to move, decision 38
+  -> Leave it open   (385 ms, of 2)
+  -> Leave it open   (268 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 40
+  -> Turn back   (205 ms, of 2)
+  -> Gain 2 money   (249 ms, of 9)
+  -> The Burning Elevator: door 3 before cell 1   (246 ms, of 9)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 44
+  -> Lay a card in cell 1   (421 ms, of 11)
+  -> Gain 2 money   (425 ms, of 7)
+  -> Heat cell 1   (333 ms, of 7)
+  -> Gain 2 money   (413 ms, of 7)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 49
+  -> The Press Conference: cell 1   (396 ms, of 14)
+
+=== guards (hard secondchance) to move, decision 50
+  -> Show them cell 1   (265 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 51
+  -> Break into the office   (417 ms, of 11)
+
+=== guards (hard secondchance) to move, decision 52
+  -> Close The Bureaucratic Labyrinth   (338 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 53
+  -> Rook Team Helix breaks it: 5   (288 ms, of 2)
+
+=== guards (hard secondchance) to move, decision 54
+  -> Leave it open   (302 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 55
+  -> Rook Team Helix breaks it: 0   (228 ms, of 2)
+  -> Open the last door   (193 ms, of 2)
+  -> The Volunteer Bell   (171 ms, of 9)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 59
+  -> The Janitor Who Knows Too Much   (268 ms, of 12)
+  -> Gain 2 money   (267 ms, of 8)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 62
+  -> Chief Sato   (314 ms, of 13)
+  -> The Burning Elevator: door 1 before cell 1, The Doorbreaker Team   (289 ms, of 11)
+  -> Break into the office   (343 ms, of 7)
+
+=== guards (hard secondchance) to move, decision 65
+  -> Leave it open   (233 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 66
+  -> Chief Sato breaks it: 1   (202 ms, of 2)
+  -> Open the last door   (228 ms, of 2)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 69
+  -> Lay a card in cell 2   (300 ms, of 14)
+  -> Gain 2 money   (306 ms, of 8)
+  -> Heat cell 2   (237 ms, of 8)
+  -> Draw a card   (336 ms, of 8)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 74
+  -> Break into the office   (247 ms, of 10)
+
+=== guards (hard secondchance) to move, decision 75
+  -> Leave it open   (385 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 76
+  -> Turn back   (0 ms, of 1)
+  -> Rook Team Helix   (366 ms, of 14)
+  -> The Counterfeit Oracle: cell 2   (305 ms, of 11)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 80
+  -> Lay a card in cell 2   (298 ms, of 21)
+  -> Gain 2 money   (333 ms, of 14)
+  -> Gain 2 money   (271 ms, of 14)
+  -> Heat cell 2   (239 ms, of 14)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 85
+  -> Break into the office   (523 ms, of 12)
+
+=== guards (hard secondchance) to move, decision 86
+  -> Leave it open   (669 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 87
+  -> Chief Sato breaks it: 1   (403 ms, of 2)
+  -> Open the last door   (285 ms, of 2)
+  -> Break into cell 2   (580 ms, of 9)
+  -> Break into cell 1   (400 ms, of 5)
+
+=== guards (hard secondchance) to move, decision 91
+  -> Leave it open   (394 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 92
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 93
+  -> Lay a card in cell 1   (438 ms, of 20)
+  -> Gain 2 money   (428 ms, of 14)
+  -> Draw a card   (386 ms, of 14)
+  -> Lay a card in cell 2   (370 ms, of 18)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 98
+  -> Break into cell 2   (465 ms, of 8)
+  -> Break into the office   (612 ms, of 6)
+
+=== guards (hard secondchance) to move, decision 100
+  -> Leave it open   (307 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 101
+  -> Turn back   (283 ms, of 2)
+  -> Break into cell 1   (237 ms, of 8)
+
+=== guards (hard secondchance) to move, decision 103
+  -> Leave it open   (196 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 104
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 105
+  -> Lay a card in cell 1   (302 ms, of 24)
+  -> Lay a card in cell 2   (442 ms, of 17)
+  -> Draw a card   (310 ms, of 13)
+  -> Put a door before cell 1   (308 ms, of 20)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 110
+  -> Break into cell 1   (593 ms, of 12)
+
+=== guards (hard secondchance) to move, decision 111
+  -> Leave it open   (317 ms, of 2)
+  -> Close The Recursive Hallway   (352 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 113
+  -> Rook Team Helix breaks it: 3   (304 ms, of 4)
+  -> Open the last door   (288 ms, of 2)
+  -> Break into the office   (588 ms, of 6)
+
+=== guards (hard secondchance) to move, decision 116
+  -> Leave it open   (526 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 117
+  -> Turn back   (412 ms, of 2)
+  -> Break into cell 2   (246 ms, of 9)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 120
+  -> Lay a card in cell 2   (447 ms, of 27)
+  -> The Breach Drill: cell 2   (355 ms, of 20)
+  -> Lay a card in cell 1   (426 ms, of 16)
+  -> Heat cell 1   (300 ms, of 11)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 125
+  -> The Cold Trail: cell 2   (513 ms, of 15)
+  -> Break into cell 1   (332 ms, of 13)
+
+=== guards (hard secondchance) to move, decision 127
+  -> Leave it open   (333 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 128
+  -> Take back The Burning Elevator   (349 ms, of 9)
+  -> Take back The Anomalous Embassy   (349 ms, of 8)
+  -> Break into cell 2   (270 ms, of 14)
+  -> End turn   (0 ms, of 1)
+
+=== guards (hard secondchance) to move, decision 132
+  -> Put a door before the office   (269 ms, of 38)
+  -> Lay a card in cell 1   (264 ms, of 28)
+  -> Lay a card in cell 2   (365 ms, of 21)
+  -> Heat cell 1   (152 ms, of 12)
+  -> End turn   (0 ms, of 1)
+
+=== thieves (hard wreckers) to move, decision 137
+  -> Break into cell 2   (276 ms, of 10)
+  -> Break into the office   (250 ms, of 7)
+
+=== guards (hard secondchance) to move, decision 139
+  -> Close The Paper Guillotine   (165 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 140
+  -> Turn back   (219 ms, of 2)
+  -> Break into cell 1   (136 ms, of 15)
+
+=== guards (hard secondchance) to move, decision 142
+  -> Close The Bureaucratic Labyrinth   (54 ms, of 2)
+
+=== thieves (hard wreckers) to move, decision 143
+  -> Turn back   (0 ms, of 1)
+  -> End turn   (0 ms, of 1)
+  -> Throw away The Burning Elevator   (122 ms, of 9)
+
+=== guards (hard secondchance) to move, decision 146
+  -> Heat cell 1   (19 ms, of 35)
+  -> Heat cell 1   (16 ms, of 35)
+  -> Lock up Patient Zero of Yesterday in cell 1   (17 ms, of 36)
+
+END Outcome(winner='guards', cause='locked up', turns=13) 149
+guards 68 plans, median 0.30 p95 0.53 max 0.67 s
+thieves 53 plans, median 0.29 p95 0.59 max 0.72 s

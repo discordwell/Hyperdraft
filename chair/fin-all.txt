@@ -1,0 +1,24 @@
+/tmp/chair/fin/g.3.jsonl 410 matches
+/tmp/chair/fin/g.1.jsonl 358 matches
+/tmp/chair/fin/g.2.jsonl 364 matches
+1132 matches 16686 rows; loss train 0.5922 held out 0.6059 (nothing known 0.6931)
+to move      0.346 +- 0.044   /first 7.39
+at           0.047 +- 0.015   /first 1.00
+hp           0.000 +- 0.012   /first 0.01
+debt        -0.034 +- 0.016   /first -0.72
+text         0.186 +- 0.039   /first 3.97
+slips        0.014 +- 0.028   /first 0.29
+tram         0.083 +- 0.022   /first 1.78
+ins         -0.205 +- 0.208   /first -4.36
+n            0.076 +- 0.041   /first 1.62
+fix          0.165 +- 0.021   /first 3.52
+hand         0.051 +- 0.026   /first 1.09
+held        -0.007 +- 0.008   /first -0.15
+hid          0.051 +- 0.188   /first 1.09
+hidcost      0.288 +- 0.115   /first 6.15
+cap          0.063 +- 0.007   /first 1.35
+low          0.812 +- 0.289   /first 17.32
+due         -0.031 +- 0.013   /first -0.67
+tom          0.030 +- 0.029   /first 0.64
+credit       0.001 +- 0.028   /first 0.02
+danger       0.710 +- 0.223   /first 15.14

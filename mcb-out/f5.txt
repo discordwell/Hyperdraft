@@ -1,0 +1,4 @@
+== duel hard:finals=6,plays=150,far=5 hard:finals=0 mode=- n=28
+  first seat 61%  turns 12/16/26  {'killed': 27, 'compleated': 1}
+  A wins 67.9% of 28 (+-17.3)  s/turn 0.865 v 0.121  worst 2.0
+  miner 62%/8  builder 88%/8  compleated 62%/8  raider 0%/2  horrors 100%/2

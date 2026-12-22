@@ -1,0 +1,4 @@
+scp at rest 61, card held 30 {"transition on .scp-token":1,"transition on .t-thing t-hand-card":4,"t-float on .t-float":1,"transition on .t-thing scp-gear":1}
+clankers at rest 30, card held 49 {}
+kindling at rest 49, card held 40 {"kin-comes on .t-place kin-form":2,"kin-lick on .kin-flame":12,"kin-breath on .kin-paper":1}
+yugioh at rest 61, card held 44 {"transition on .t-thing t-hand-card":1}

@@ -1,0 +1,8 @@
+# 10:17 ~/lab/ygo/d11 w1
+hard against regular mirror: 70% of 296 (+-5) ; turns 14.6
+  burn 55% of 58 (+-13); monarch 73% of 60 (+-11); goat 75% of 60 (+-11); warrior 80% of 60 (+-10); dragon 68% of 58 (+-12)
+  hard laid 3.20 bluff 0.10 asked 2.97 answered 1.42 could_guess 1.36 guess 0.86 right 0.61 bluff_seen 0.00 attack 5.29 decisions 30.70 ms/dec 136 slowest 1.06s
+     guesses 256 right 70% believed 64% {'attack': '205 right 71% believed 63%', 'summon': '38 right 76% believed 66%', 'neither': '13 right 38% believed 73%'} in battle 10%
+  regular laid 3.33 bluff 0.00 asked 2.42 answered 1.57 could_guess 1.43 guess 0.57 right 0.39 bluff_seen 0.02 attack 3.72 decisions 27.19 ms/dec 1 slowest 0.04s
+     guesses 170 right 68% believed 64% {'attack': '114 right 61% believed 63%', 'summon': '31 right 84% believed 63%', 'neither': '25 right 76% believed 69%'} in battle 25%
+# done 10:23

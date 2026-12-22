@@ -1,0 +1,2 @@
+const a=await pg();await page.evaluate(()=>{window.__e=[];const t0=performance.now();for(const t of ['pointerdown','click','pointerleave'])document.addEventListener(t,e=>window.__e.push(Math.round(performance.now()-t0)+t+e.detail+(document.querySelector('.t-again')?' again':'')),true)});
+const b=page.locator('.ty-offer [data-move]').first();await b.click();await wait(300);const l1=(await pg()).last;await b.click();await wait(2500);return {a:a.last,l1,l2:(await pg()).last,e:await page.evaluate(()=>window.__e)}

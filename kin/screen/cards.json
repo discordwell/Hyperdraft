@@ -1,0 +1,1532 @@
+{
+"sizzle": {
+"art": "card/beyond/ravnica/nivlet.png",
+"size": 1,
+"kind": "kin",
+"name": "Sizzle",
+"fam": "Dragonets",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": [
+"ember"
+]
+},
+"skyfork": {
+"art": "card/beyond/ravnica/crackling_drake.png",
+"size": 2,
+"kind": "kin",
+"name": "Skyfork",
+"fam": "Dragonets",
+"light": [],
+"needs": [
+"ember",
+"ember"
+],
+"gl": [
+"ember",
+"ember"
+]
+},
+"stormchaser": {
+"art": "card/beyond/ravnica/mizzling.png",
+"size": 2,
+"kind": "kin",
+"name": "Stormchaser",
+"fam": "Dragonets",
+"light": [],
+"needs": [
+"ember",
+"rain"
+],
+"gl": [
+"ember",
+"rain"
+]
+},
+"furnace": {
+"art": "card/beyond/ravnica/skarrgan_hellkite.png",
+"size": 3,
+"kind": "kin",
+"name": "Furnace Wyrm",
+"fam": "Dragonets",
+"light": [],
+"needs": [
+"ember",
+"ember",
+"ember",
+"any"
+],
+"gl": [
+"ember",
+"ember",
+"ember"
+]
+},
+"monsoon": {
+"art": "card/beyond/ravnica/niv_mizzet_parun_ex.png",
+"size": 3,
+"kind": "kin",
+"name": "Monsoon Wyrm",
+"fam": "Dragonets",
+"light": [],
+"needs": [
+"ember",
+"ember",
+"rain",
+"rain"
+],
+"gl": [
+"ember",
+"ember",
+"rain"
+]
+},
+"bookdrop": {
+"art": "card/beyond/ravnica/mercurial_mageling.png",
+"size": 1,
+"kind": "kin",
+"name": "Bookdrop",
+"fam": "Workbench",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": [
+"rain"
+]
+},
+"windup": {
+"art": "card/beyond/ravnica/meklet.png",
+"size": 1,
+"kind": "kin",
+"name": "Windup",
+"fam": "Workbench",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": [
+"ember"
+]
+},
+"cogbubble": {
+"art": "card/beyond/ravnica/steamcore_weird.png",
+"size": 2,
+"kind": "kin",
+"name": "Cogbubble",
+"fam": "Workbench",
+"light": [],
+"needs": [
+"rain",
+"any"
+],
+"gl": [
+"rain",
+"rain"
+]
+},
+"clockwright": {
+"art": "card/beyond/ravnica/melek_izzet_paragon.png",
+"size": 3,
+"kind": "kin",
+"name": "The Clockwright",
+"fam": "Workbench",
+"light": [],
+"needs": [
+"ember",
+"rain",
+"rain",
+"any"
+],
+"gl": [
+"ember",
+"rain",
+"rain"
+]
+},
+"glasswater": {
+"art": "card/beyond/ravnica/aetherling.png",
+"size": 3,
+"kind": "kin",
+"name": "Lady Glasswater",
+"fam": "Workbench",
+"light": [],
+"needs": [
+"rain",
+"rain",
+"rain",
+"any"
+],
+"gl": [
+"rain",
+"rain",
+"rain"
+]
+},
+"twiglet": {
+"art": "card/beyond/ravnica/trostling.png",
+"size": 1,
+"kind": "kin",
+"name": "Twiglet",
+"fam": "Orchard",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": [
+"leaf"
+]
+},
+"twinbough": {
+"art": "card/beyond/ravnica/trostavia.png",
+"size": 2,
+"kind": "kin",
+"name": "Twinbough",
+"fam": "Orchard",
+"light": [],
+"needs": [
+"leaf",
+"sun"
+],
+"gl": [
+"leaf",
+"sun"
+]
+},
+"leaffall": {
+"art": "card/beyond/ravnica/burning_tree_emissary.png",
+"size": 2,
+"kind": "kin",
+"name": "Leaffall",
+"fam": "Orchard",
+"light": [],
+"needs": [
+"leaf",
+"leaf"
+],
+"gl": [
+"leaf",
+"leaf"
+]
+},
+"threesister": {
+"art": "card/beyond/ravnica/trostani_selesnyas_voice_ex.png",
+"size": 3,
+"kind": "kin",
+"name": "Threesister",
+"fam": "Orchard",
+"light": [],
+"needs": [
+"leaf",
+"leaf",
+"sun",
+"sun"
+],
+"gl": [
+"leaf",
+"leaf",
+"sun"
+]
+},
+"grandroot": {
+"art": "card/beyond/kamigawa/boseiju_who_shelters_all.png",
+"size": 3,
+"kind": "kin",
+"name": "Grandroot",
+"fam": "Orchard",
+"light": [],
+"needs": [
+"leaf",
+"leaf",
+"leaf",
+"any"
+],
+"gl": [
+"leaf",
+"leaf",
+"leaf"
+]
+},
+"quillkit": {
+"art": "card/beyond/ravnica/isperilet.png",
+"size": 1,
+"kind": "kin",
+"name": "Quillkit",
+"fam": "Reading Room",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": [
+"sun"
+]
+},
+"gatepaw": {
+"art": "card/beyond/ravnica/isperatra.png",
+"size": 2,
+"kind": "kin",
+"name": "Gatepaw",
+"fam": "Reading Room",
+"light": [],
+"needs": [
+"sun",
+"sun"
+],
+"gl": [
+"sun",
+"sun"
+]
+},
+"judge": {
+"art": "card/beyond/ravnica/isperia_supreme_judge_ex.png",
+"size": 3,
+"kind": "kin",
+"name": "The Quiet Judge",
+"fam": "Reading Room",
+"light": [],
+"needs": [
+"sun",
+"sun",
+"sun",
+"any"
+],
+"gl": [
+"sun",
+"sun",
+"sun"
+]
+},
+"nightreader": {
+"art": "card/beyond/ravnica/sphinx_of_magosi.png",
+"size": 3,
+"kind": "kin",
+"name": "Nightreader",
+"fam": "Reading Room",
+"light": [],
+"needs": [
+"leaf",
+"sun",
+"sun",
+"any"
+],
+"gl": [
+"leaf",
+"sun",
+"sun"
+]
+},
+"mossling": {
+"art": "card/beyond/ravnica/jarlet.png",
+"size": 1,
+"kind": "kin",
+"name": "Mossling",
+"fam": "Fen",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": [
+"leaf"
+]
+},
+"fenwarden": {
+"art": "card/beyond/ravnica/jaradite.png",
+"size": 2,
+"kind": "kin",
+"name": "Fenwarden",
+"fam": "Fen",
+"light": [],
+"needs": [
+"leaf",
+"moon"
+],
+"gl": [
+"leaf",
+"moon"
+]
+},
+"rustguard": {
+"art": "card/beyond/ravnica/erstwhile_trooper.png",
+"size": 2,
+"kind": "kin",
+"name": "Rustguard",
+"fam": "Fen",
+"light": [],
+"needs": [
+"moon",
+"moon"
+],
+"gl": [
+"moon",
+"moon"
+]
+},
+"fenking": {
+"art": "card/beyond/ravnica/jarad_golgari_lich_lord_ex.png",
+"size": 3,
+"kind": "kin",
+"name": "The Fen King",
+"fam": "Fen",
+"light": [],
+"needs": [
+"leaf",
+"moon",
+"moon",
+"any"
+],
+"gl": [
+"leaf",
+"moon",
+"moon"
+]
+},
+"mirewyrm": {
+"art": "card/beyond/ravnica/golgari_rotwurm.png",
+"size": 3,
+"kind": "kin",
+"name": "Mirewyrm",
+"fam": "Fen",
+"light": [],
+"needs": [
+"leaf",
+"leaf",
+"leaf",
+"any"
+],
+"gl": [
+"leaf",
+"leaf",
+"leaf"
+]
+},
+"eightlet": {
+"art": "card/beyond/ravnica/izolet.png",
+"size": 1,
+"kind": "kin",
+"name": "Eightlet",
+"fam": "Crawlers",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": [
+"moon"
+]
+},
+"munch": {
+"art": "card/beyond/ravnica/drudge_beetle.png",
+"size": 1,
+"kind": "kin",
+"name": "Munch",
+"fam": "Crawlers",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": [
+"leaf"
+]
+},
+"drainsting": {
+"art": "card/beyond/ravnica/sluiceway_scorpion.png",
+"size": 2,
+"kind": "kin",
+"name": "Drainsting",
+"fam": "Crawlers",
+"light": [],
+"needs": [
+"moon",
+"moon"
+],
+"gl": [
+"moon",
+"moon"
+]
+},
+"webmother": {
+"art": "card/beyond/ravnica/izoni_thousand_eyed.png",
+"size": 2,
+"kind": "kin",
+"name": "Webmother",
+"fam": "Crawlers",
+"light": [],
+"needs": [
+"leaf",
+"moon"
+],
+"gl": [
+"leaf",
+"moon"
+]
+},
+"carrion": {
+"art": "card/beyond/ravnica/mazirek_kraul_death_priest.png",
+"size": 3,
+"kind": "kin",
+"name": "The Carrion Priest",
+"fam": "Crawlers",
+"light": [],
+"needs": [
+"moon",
+"moon",
+"moon",
+"any"
+],
+"gl": [
+"moon",
+"moon",
+"moon"
+]
+},
+"flitter": {
+"art": "card/beyond/ravnica/mirklet.png",
+"size": 1,
+"kind": "kin",
+"name": "Flitter",
+"fam": "Night Flyers",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": [
+"moon"
+]
+},
+"moonwing": {
+"art": "card/beyond/ravnica/duskmantle_seer.png",
+"size": 2,
+"kind": "kin",
+"name": "Moonwing",
+"fam": "Night Flyers",
+"light": [],
+"needs": [
+"moon",
+"moon"
+],
+"gl": [
+"moon",
+"moon"
+]
+},
+"coinfang": {
+"art": "card/beyond/ravnica/tithe_drinker.png",
+"size": 2,
+"kind": "kin",
+"name": "Coinfang",
+"fam": "Night Flyers",
+"light": [],
+"needs": [
+"rain",
+"moon"
+],
+"gl": [
+"rain",
+"moon"
+]
+},
+"hush": {
+"art": "card/beyond/ravnica/mirko_vosk_mind_drinker.png",
+"size": 3,
+"kind": "kin",
+"name": "Count Hush",
+"fam": "Night Flyers",
+"light": [],
+"needs": [
+"moon",
+"moon",
+"moon",
+"any"
+],
+"gl": [
+"moon",
+"moon",
+"moon"
+]
+},
+"snitch": {
+"art": "card/beyond/ravnica/dimir_cutpurse.png",
+"size": 1,
+"kind": "kin",
+"name": "Snitch",
+"fam": "Hoods",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": [
+"moon"
+]
+},
+"capelet": {
+"art": "card/beyond/ravnica/lazlet.png",
+"size": 1,
+"kind": "kin",
+"name": "Capelet",
+"fam": "Hoods",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": [
+"rain"
+]
+},
+"maskling": {
+"art": "card/beyond/ravnica/lazander.png",
+"size": 2,
+"kind": "kin",
+"name": "Maskling",
+"fam": "Hoods",
+"light": [],
+"needs": [
+"rain",
+"moon"
+],
+"gl": [
+"rain",
+"moon"
+]
+},
+"dreamthief": {
+"art": "card/beyond/ravnica/notion_thief.png",
+"size": 2,
+"kind": "kin",
+"name": "Dreamthief",
+"fam": "Hoods",
+"light": [],
+"needs": [
+"rain",
+"rain"
+],
+"gl": [
+"rain",
+"rain"
+]
+},
+"nobody": {
+"art": "card/beyond/ravnica/lazav_dimir_mastermind_ex.png",
+"size": 3,
+"kind": "kin",
+"name": "Nobody",
+"fam": "Hoods",
+"light": [],
+"needs": [
+"rain",
+"moon",
+"moon",
+"any"
+],
+"gl": [
+"rain",
+"moon",
+"moon"
+]
+},
+"rattle": {
+"art": "card/beyond/ravnica/rakdomling.png",
+"size": 1,
+"kind": "kin",
+"name": "Rattle",
+"fam": "Tent",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": [
+"ember"
+]
+},
+"cackle": {
+"art": "card/beyond/ravnica/rakdos_cackler.png",
+"size": 1,
+"kind": "kin",
+"name": "Cackle",
+"fam": "Tent",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": [
+"ember"
+]
+},
+"ringmistress": {
+"art": "card/beyond/ravnica/rakdomore.png",
+"size": 2,
+"kind": "kin",
+"name": "Ringmistress",
+"fam": "Tent",
+"light": [],
+"needs": [
+"ember",
+"ember"
+],
+"gl": [
+"ember",
+"ember"
+]
+},
+"jack": {
+"art": "card/beyond/ravnica/spike_jester.png",
+"size": 2,
+"kind": "kin",
+"name": "Jack of Knives",
+"fam": "Tent",
+"light": [],
+"needs": [
+"ember",
+"moon"
+],
+"gl": [
+"ember",
+"moon"
+]
+},
+"oldruin": {
+"art": "card/beyond/ravnica/rakdos_lord_of_riots_ex.png",
+"size": 3,
+"kind": "kin",
+"name": "Old Ruin",
+"fam": "Tent",
+"light": [],
+"needs": [
+"ember",
+"ember",
+"ember",
+"any"
+],
+"gl": [
+"ember",
+"ember",
+"ember"
+]
+},
+"finale": {
+"art": "card/beyond/ravnica/spawn_of_mayhem.png",
+"size": 3,
+"kind": "kin",
+"name": "Grand Finale",
+"fam": "Tent",
+"light": [],
+"needs": [
+"ember",
+"ember",
+"moon",
+"moon"
+],
+"gl": [
+"ember",
+"ember",
+"moon"
+]
+},
+"sip": {
+"art": "card/beyond/ravnica/bloodlet.png",
+"size": 1,
+"kind": "kin",
+"name": "Sip",
+"fam": "Red Table",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": [
+"moon"
+]
+},
+"redeye": {
+"art": "card/beyond/ravnica/hand_of_cruelty.png",
+"size": 2,
+"kind": "kin",
+"name": "Redeye",
+"fam": "Red Table",
+"light": [],
+"needs": [
+"moon",
+"moon"
+],
+"gl": [
+"moon",
+"moon"
+]
+},
+"chainhound": {
+"art": "card/beyond/ravnica/hellhole_flailer.png",
+"size": 2,
+"kind": "kin",
+"name": "Chainhound",
+"fam": "Red Table",
+"light": [],
+"needs": [
+"ember",
+"moon"
+],
+"gl": [
+"ember",
+"moon"
+]
+},
+"crimson": {
+"art": "card/beyond/ravnica/bloodletter_of_aclazotz.png",
+"size": 3,
+"kind": "kin",
+"name": "The Crimson Host",
+"fam": "Red Table",
+"light": [],
+"needs": [
+"ember",
+"moon",
+"moon",
+"any"
+],
+"gl": [
+"ember",
+"moon",
+"moon"
+]
+},
+"downy": {
+"art": "card/beyond/ravnica/aurelet.png",
+"size": 1,
+"kind": "kin",
+"name": "Downy",
+"fam": "Chicks",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": [
+"sun"
+]
+},
+"emberchick": {
+"art": "card/beyond/ravnica/feathlet.png",
+"size": 1,
+"kind": "kin",
+"name": "Emberchick",
+"fam": "Chicks",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": [
+"ember"
+]
+},
+"helmbeak": {
+"art": "card/beyond/ravnica/aurelin.png",
+"size": 2,
+"kind": "kin",
+"name": "Helmbeak",
+"fam": "Chicks",
+"light": [],
+"needs": [
+"ember",
+"sun"
+],
+"gl": [
+"ember",
+"sun"
+]
+},
+"sunplume": {
+"art": "card/beyond/kamigawa/birds_of_paradise.png",
+"size": 2,
+"kind": "kin",
+"name": "Sunplume",
+"fam": "Chicks",
+"light": [],
+"needs": [
+"ember",
+"ember"
+],
+"gl": [
+"ember",
+"ember"
+]
+},
+"twinblade": {
+"art": "card/beyond/ravnica/aurelia_the_warleader_ex.png",
+"size": 3,
+"kind": "kin",
+"name": "Twinblade",
+"fam": "Chicks",
+"light": [],
+"needs": [
+"ember",
+"ember",
+"sun",
+"sun"
+],
+"gl": [
+"ember",
+"ember",
+"sun"
+]
+},
+"highsun": {
+"art": "card/beyond/ravnica/razia_boros_archangel.png",
+"size": 3,
+"kind": "kin",
+"name": "Highsun",
+"fam": "Chicks",
+"light": [],
+"needs": [
+"sun",
+"sun",
+"sun",
+"any"
+],
+"gl": [
+"sun",
+"sun",
+"sun"
+]
+},
+"sparkwright": {
+"art": "card/beyond/ravnica/goblin_electromancer.png",
+"size": 1,
+"kind": "kin",
+"name": "Sparkwright",
+"fam": "Loners",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": [
+"ember"
+]
+},
+"prismweasel": {
+"art": "card/beyond/ravnica/beamsplitter_mage.png",
+"size": 1,
+"kind": "kin",
+"name": "Prism Weasel",
+"fam": "Loners",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": [
+"rain"
+]
+},
+"indexowl": {
+"art": "card/beyond/ravnica/augury_owl.png",
+"size": 1,
+"kind": "kin",
+"name": "Index Owl",
+"fam": "Loners",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": [
+"rain"
+]
+},
+"lamplighter": {
+"art": "card/beyond/ravnica/selesnya_evangel.png",
+"size": 1,
+"kind": "kin",
+"name": "Lamplighter",
+"fam": "Loners",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": [
+"sun"
+]
+},
+"acornguard": {
+"art": "card/beyond/ravnica/saproling_sentinel.png",
+"size": 1,
+"kind": "kin",
+"name": "Acornguard",
+"fam": "Loners",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": [
+"leaf"
+]
+},
+"petal": {
+"art": "card/beyond/ravnica/emmlet.png",
+"size": 1,
+"kind": "kin",
+"name": "Petal",
+"fam": "Loners",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": [
+"leaf"
+]
+},
+"alleyreaper": {
+"art": "card/beyond/ravnica/slum_reaper.png",
+"size": 1,
+"kind": "kin",
+"name": "Alley Reaper",
+"fam": "Loners",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": [
+"moon"
+]
+},
+"candle_eater": {
+"art": "card/beyond/ravnica/dinrova_horror.png",
+"size": 1,
+"kind": "kin",
+"name": "Candle Eater",
+"fam": "Loners",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": [
+"moon"
+]
+},
+"gryphon": {
+"art": "card/beyond/ravnica/skyknight_vanguard.png",
+"size": 1,
+"kind": "kin",
+"name": "Gryphon Rider",
+"fam": "Loners",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": [
+"sun"
+]
+},
+"musketeer": {
+"art": "card/beyond/ravnica/fencing_ace.png",
+"size": 1,
+"kind": "kin",
+"name": "Musketeer",
+"fam": "Loners",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": [
+"ember"
+]
+},
+"halberds": {
+"art": "card/beyond/ravnica/wojek_halberdiers.png",
+"size": 1,
+"kind": "kin",
+"name": "Three Halberds",
+"fam": "Loners",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": [
+"sun"
+]
+},
+"doorstone": {
+"art": "card/beyond/ravnica/doorkeeper.png",
+"size": 1,
+"kind": "kin",
+"name": "Doorstone",
+"fam": "Loners",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": [
+"sun"
+]
+},
+"greenwolf": {
+"art": "card/beyond/ravnica/watchwolf.png",
+"size": 1,
+"kind": "kin",
+"name": "Greenwolf",
+"fam": "Loners",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": [
+"leaf"
+]
+},
+"bellows": {
+"art": "card/beyond/ravnica/atarka_pup.png",
+"size": 0,
+"kind": "charm",
+"name": "Bellows",
+"fam": "",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": []
+},
+"firecracker": {
+"art": "card/beyond/ravnica/boros_reckoner.png",
+"size": 0,
+"kind": "charm",
+"name": "Firecracker",
+"fam": "",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": []
+},
+"temper": {
+"art": "card/beyond/ravnica/tibalt_rakish_instigator.png",
+"size": 0,
+"kind": "charm",
+"name": "Temper",
+"fam": "",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": []
+},
+"pack": {
+"art": "card/beyond/ravnica/domri_rade.png",
+"size": 0,
+"kind": "charm",
+"name": "Call the Pack",
+"fam": "",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": []
+},
+"deepbreath": {
+"art": "card/beyond/ravnica/vannet.png",
+"size": 0,
+"kind": "charm",
+"name": "Deep Breath",
+"fam": "",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": []
+},
+"undertow": {
+"art": "card/beyond/ravnica/trygon_predator.png",
+"size": 0,
+"kind": "charm",
+"name": "Undertow",
+"fam": "",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": []
+},
+"slipaway": {
+"art": "card/beyond/ravnica/pteramander.png",
+"size": 0,
+"kind": "charm",
+"name": "Slip Away",
+"fam": "",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": []
+},
+"prism": {
+"art": "card/beyond/ravnica/azorius_cluestone.png",
+"size": 0,
+"kind": "charm",
+"name": "Prism",
+"fam": "",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": []
+},
+"pourover": {
+"art": "card/beyond/ravnica/prime_speaker_zegana.png",
+"size": 0,
+"kind": "charm",
+"name": "Pour Over",
+"fam": "",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": []
+},
+"spring": {
+"art": "card/beyond/ravnica/emmara_soul_of_the_accord.png",
+"size": 0,
+"kind": "charm",
+"name": "Sudden Spring",
+"fam": "",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": []
+},
+"secondhelping": {
+"art": "card/beyond/ravnica/ruriclet.png",
+"size": 0,
+"kind": "charm",
+"name": "Second Helping",
+"fam": "",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": []
+},
+"dew": {
+"art": "card/beyond/ravnica/coiling_oracle.png",
+"size": 0,
+"kind": "charm",
+"name": "Morning Dew",
+"fam": "",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": []
+},
+"harvest": {
+"art": "card/beyond/ravnica/selesnya_cluestone.png",
+"size": 0,
+"kind": "charm",
+"name": "Harvest",
+"fam": "",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": []
+},
+"mending": {
+"art": "card/beyond/ravnica/loxodon_hierarch.png",
+"size": 0,
+"kind": "charm",
+"name": "Mending",
+"fam": "",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": []
+},
+"relight": {
+"art": "card/beyond/kamigawa/kami_of_hopeful_strength.png",
+"size": 0,
+"kind": "charm",
+"name": "Relight",
+"fam": "",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": []
+},
+"holdfast": {
+"art": "card/beyond/ravnica/tajic_legions_edge.png",
+"size": 0,
+"kind": "charm",
+"name": "Hold Fast",
+"fam": "",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": []
+},
+"archive": {
+"art": "card/beyond/ravnica/tomlet.png",
+"size": 0,
+"kind": "charm",
+"name": "The Archive",
+"fam": "",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": []
+},
+"reliefguard": {
+"art": "card/beyond/ravnica/captain_sisay.png",
+"size": 0,
+"kind": "charm",
+"name": "Changing of the Guard",
+"fam": "",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": []
+},
+"homesick": {
+"art": "card/beyond/ravnica/orzhova_the_church_of_deals.png",
+"size": 0,
+"kind": "charm",
+"name": "Homesick",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"callback": {
+"art": "card/beyond/kamigawa/reach_through_mists.png",
+"size": 0,
+"kind": "charm",
+"name": "Call Them Back",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"wake": {
+"art": "card/beyond/ravnica/karlov_of_the_ghost_council.png",
+"size": 0,
+"kind": "charm",
+"name": "The Wake",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"lullaby": {
+"art": "card/beyond/ravnica/obzlet.png",
+"size": 0,
+"kind": "charm",
+"name": "Lullaby",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"bargain": {
+"art": "card/beyond/ravnica/cartel_aristocrat.png",
+"size": 0,
+"kind": "charm",
+"name": "Bad Bargain",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"snuff": {
+"art": "card/beyond/ravnica/vizkopa_guildmage.png",
+"size": 0,
+"kind": "charm",
+"name": "Pinch the Wick",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"fingers": {
+"art": "card/beyond/ravnica/edric_spymaster_of_trest.png",
+"size": 0,
+"kind": "charm",
+"name": "Light Fingers",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"lure": {
+"art": "card/beyond/kamigawa/village_guide_spirit.png",
+"size": 0,
+"kind": "charm",
+"name": "Follow the Lantern",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"stormglass": {
+"art": "card/beyond/ravnica/izzet_blend_energy.png",
+"size": 0,
+"kind": "charm",
+"name": "Storm Glass",
+"fam": "",
+"light": [
+"ember",
+"rain"
+],
+"needs": [],
+"gl": []
+},
+"blossomstone": {
+"art": "card/beyond/ravnica/selesnya_blend_energy.png",
+"size": 0,
+"kind": "charm",
+"name": "Blossom Stone",
+"fam": "",
+"light": [
+"leaf",
+"sun"
+],
+"needs": [],
+"gl": []
+},
+"rotstone": {
+"art": "card/beyond/ravnica/golgari_blend_energy.png",
+"size": 0,
+"kind": "charm",
+"name": "Rot Stone",
+"fam": "",
+"light": [
+"leaf",
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"nightstone": {
+"art": "card/beyond/ravnica/dimir_blend_energy.png",
+"size": 0,
+"kind": "charm",
+"name": "Night Stone",
+"fam": "",
+"light": [
+"rain",
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"showstone": {
+"art": "card/beyond/ravnica/rakdos_blend_energy.png",
+"size": 0,
+"kind": "charm",
+"name": "Show Stone",
+"fam": "",
+"light": [
+"ember",
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"dawnglass": {
+"art": "card/beyond/ravnica/boros_blend_energy.png",
+"size": 0,
+"kind": "charm",
+"name": "Dawn Glass",
+"fam": "",
+"light": [
+"ember",
+"sun"
+],
+"needs": [],
+"gl": []
+},
+"workshop": {
+"art": "card/beyond/ravnica/niv_mizzets_tower.png",
+"size": 0,
+"kind": "place",
+"name": "Floating Workshop",
+"fam": "",
+"light": [
+"rain"
+],
+"needs": [],
+"gl": []
+},
+"stairtree": {
+"art": "card/beyond/ravnica/vitu_ghazi_the_city_tree.png",
+"size": 0,
+"kind": "place",
+"name": "Stairway Tree",
+"fam": "",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": []
+},
+"tangle": {
+"art": "card/beyond/ravnica/korozda_the_tangle.png",
+"size": 0,
+"kind": "place",
+"name": "The Tangle",
+"fam": "",
+"light": [
+"leaf"
+],
+"needs": [],
+"gl": []
+},
+"moonhouse": {
+"art": "card/beyond/ravnica/duskmantle_house_of_shadow.png",
+"size": 0,
+"kind": "place",
+"name": "Moonless House",
+"fam": "",
+"light": [
+"moon"
+],
+"needs": [],
+"gl": []
+},
+"redtent": {
+"art": "card/beyond/ravnica/rix_maadi_dungeon_palace.png",
+"size": 0,
+"kind": "place",
+"name": "The Red Tent",
+"fam": "",
+"light": [
+"ember"
+],
+"needs": [],
+"gl": []
+},
+"sunfort": {
+"art": "card/beyond/ravnica/sunhome_fortress_of_the_legion.png",
+"size": 0,
+"kind": "place",
+"name": "Sunrise Fort",
+"fam": "",
+"light": [
+"sun"
+],
+"needs": [],
+"gl": []
+}
+}

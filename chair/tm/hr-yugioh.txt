@@ -1,0 +1,25 @@
+yugioh: hard against regular. 16 matches in 232 s on 2 cores; 1 not finished in time and left out
+
+  hard beats regular 75 in 100, give or take 22  (8 deals, each played from both seats)
+
+  hard wins with
+    monarch                          100 in 100, give or take 33  (3)
+    burn                             75 in 100, give or take 34  (4)
+    warrior                          75 in 100, give or take 29  (4)
+    goat                             67 in 100, give or take 37  (3)
+    dragon                           50 in 100, give or take 40  (2)
+
+  who begins wins 42 in 100, give or take 23
+  turns: 14 / 36 / 44 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: no life points left 16
+
+  cards never played
+    monarch (6 matches): Caius the Shadow Monarch, Graceful Charity, Mystical Space Typhoon, Ring of Destruction
+    burn (8 matches): Ceasefire, Just Desserts, Level Limit - Area B, Mystical Space Typhoon, Ojama Trio, Pot of Greed, Torrential Tribute
+    dragon (4 matches): Blue-Eyes White Dragon, Burst Breath, Graceful Charity, Mirror Force, Premature Burial, Red-Eyes Black Dragon, Snatch Steal, Stamping Destruction
+    goat (6 matches): Mirror Force
+    warrior (8 matches): Axe of Despair
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 220 / 506 / 775    a whole turn 772 / 2242 / 4585
+    regular                          a move 3 / 8 / 27    a whole turn 10 / 30 / 55

@@ -1,0 +1,7 @@
+const boxes = () => page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round) }; const hits = (e) => { const b = e.getBoundingClientRect(); const pts = [[.5,.5],[.2,.3],[.8,.3],[.2,.75],[.8,.75]]; return pts.map(([x,y]) => { const t = document.elementFromPoint(b.x + b.width*x, b.y + b.height*y); return e.contains(t) ? 1 : 0 }).join('') }
+  return [...document.querySelectorAll('.t-controls button, .t-strip button')].filter((b) => b.offsetWidth).map((b) => [(b.innerText || b.getAttribute('aria-label') || '').replace(/\n/g, ' ').slice(0, 18), r(b).join(','), hits(b)].join(' ')) })
+const out = [['rest', await boxes()]]
+const cards = await page.evaluate(() => [...document.querySelectorAll('.t-hand [data-thing]')].map((e) => { const r = e.getBoundingClientRect(); return [r.x + Math.min(18, r.width / 2), r.y + 50, e.getAttribute('aria-label')] }))
+for (const k of [0, cards.length - 1]) { const [x, y, n] = cards[k]; const X = k ? await page.evaluate((k) => { const r = [...document.querySelectorAll('.t-hand [data-thing]')][k].getBoundingClientRect(); return r.x + r.width / 2 }, k) : x
+  await page.touchscreen.tap(X, y); await wait(1200); await shot('lift' + (k ? 'L' : 'F')); out.push([n, await boxes()]); await page.touchscreen.tap(X, y); await wait(900); await shot('back' + (k ? 'L' : 'F')); out.push(['back', await boxes()]) }
+return out

@@ -1,0 +1,27 @@
+hearthstone: hard:nodes=4000,worlds=6,finals=16,answer=200 against hard. 47 matches in 154 s on 3 cores
+
+  hard:nodes=4000,worlds=6,finals=16,answer=200 beats hard 50 in 100, give or take 7  (23 deals, each played from both seats)
+
+  hard:nodes=4000,worlds=6,finals=16,answer=200 wins with
+    Hunter                           83 in 100, give or take 28  (6)
+    Paladin                          80 in 100, give or take 31  (5)
+    Warlock                          75 in 100, give or take 34  (4)
+    Priest                           60 in 100, give or take 32  (5)
+    Mage                             50 in 100, give or take 31  (6)
+    Shaman                           40 in 100, give or take 32  (5)
+    Warrior                          40 in 100, give or take 32  (5)
+    Rogue                            17 in 100, give or take 28  (6)
+    Druid                            0 in 100, give or take 27  (5)
+
+  who begins wins 62 in 100, give or take 13
+  turns: 20 / 28 / 28 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: the hero fell 33, the deck ran out 14
+
+  cards never played
+    Warlock (9 matches): Coal Thrower
+    Shaman (10 matches): Five Stars
+    Hunter (11 matches): Ambush, Jaws, Powder Keg, Snare
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard:nodes=4000,worlds=6,finals=16,answer=200 a move 0 / 589 / 1281    a whole turn 384 / 1030 / 3782
+    hard                             a move 0 / 109 / 228    a whole turn 90 / 175 / 353

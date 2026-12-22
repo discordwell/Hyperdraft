@@ -1,0 +1,498 @@
+"""The Minecraft opponent: it plans its whole turn, looks at the other side's best answer, plays the best few lines on,
+and takes the one that fares best.
+
+``plan(world, seat, level, rng)`` works on worlds dealt from what the seat may know (``core.deal_hidden``):
+
+1. A beam search over its own turn. Lines that reach one position are one line. Regular stops here: it sees its own turn.
+2. For the best lines, the other side answers with a quick greedy turn, in a few deals of what is hidden.
+3. The best of those are played on by a quick player for both sides, in the same deals, and the worse half drops out
+   until one is left. At the table this goes on for as long as the clock allows.
+
+``value`` is what a position is worth to a seat, in materials: one material is about 1. Its weights were fitted
+(logistic regression) to who won in matches of the bot against itself; fit them again when the cards change much.
+"""
+from __future__ import annotations
+
+import math
+import random
+from collections import Counter
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import Any, Callable, Optional
+
+from src.ai.core.port import Action, Decision
+from src.ai.minecraft.port import SEATS, SHOWS, act_id
+from src.engine import minecraft_core as C
+from src.engine.minecraft_core import BLOCK, FOLK, MONSTER, World
+
+WIN = 1e6
+
+# What a position is made of, each with its worth.
+W = {
+    "atk": 1.11, "hp": 0.91, "health": 0.53, "low": 56.17, "bed": 2.5, "bedhp": 0.96, "wall": 0.1, "torch": 0.14, "card": 0.44,
+    "mat": 0.53, "foe_mat": 1.04, "threat": 0.08, "deadly_threat": 3.4, "oil": 1.76, "inside": 0.41, "prowl": 0.05, "dark": 0.71,
+    "darks": -0.02, "burn": 0.47, "frozen": 0.51, "guard": 0.58, "soon0": 1.11, "soon1": 0.6, "soon2": 0.06, "soon3": 0.02,
+    "soon4": -0.09, "shut": 0.46, "foe_shut": 0.24, "far_threat": 0.14, "deadly_far": 3.54, "far_dark": 0.69, "far_darks": -0.1,
+    "forest": 0.76, "hills": 1.01, "cave": 0.35,
+}
+SOON = ("soon0", "soon1", "soon2", "soon3", "soon4")
+MAT = (0.83, 0.34, 0.65, 0.71, 0.79)  # a wood, a stone, an iron, a redstone, a diamond
+KEY = {
+    "flies": 0.52, "ranged": 0.69, "reach": 0.17, "climbs": 0.3, "digs": 0.41, "quick": 0.1, "oil": 1.42, "deadly": 1.57,
+    "sentinel": 0.68, "hides": 0.82, "stalks": 0.64, "strides": 0.2, "dreads": 0.5, "floats": 0.64, "scorns": 0.56, "aims": 0.39,
+    "stops": 0.48, "runs": 1.05, "worker": 1.28,
+}
+SPECIAL = {
+    "Atraxa, Grand Unifier": -0.96, "Beacon": 3.14, "Blaze": 4.59, "Carnophage": -1.82, "Cave Dweller": 1.18, "Chest": 6.01,
+    "Compleated Steve": 4.42, "Compleated Villager": 1.57, "Crafting Table": 2, "Creeper": -2.67, "Diamond Armor": 17.42,
+    "Diamond Sword": 14.71, "Elder Guardian": 0.39, "Enchanting Table": 4.4, "Ender Dragon": 1.15, "Enderman": 1.15,
+    "Farm Plot": 2.5, "Furnace": 3, "Herobrine": -1.5, "Hidden Creeper": -3.92, "Hollowed Villager": 1.38, "Iron Door": 1.17,
+    "Iron Golem": -0.69, "Iron Pickaxe": 3.5, "Iron Sword": 0.64, "Lost Soul": -0.16, "Monster Spawner": 4.5, "Mycosynth Garden": 6.76,
+    "Panda Forager": -0.78, "Phantom": -0.49, "Phyrexian Arena": 3.5, "Phyrexian Crusader": 0.43, "Phyrexian Walker": -1.62,
+    "Pillager Patrol": 2.5, "Ravager": 2.84, "Sangromancer": 0.53, "Sheoldred, the Whispering One": 2.71, "Shulker Sentry": -0.94,
+    "Skeleton Archer": -0.41, "Sleep-Stealer": 2.05, "Snow Golem": -0.51, "Spider": 0.6, "Steve's Helper": -1.31, "The Old Watcher": -1.22,
+    "Village Guard": -1.51, "Village Watchtower": 9.13, "Vorinclex, Voice of Hunger": 2.05, "Warden": 0.93, "Whispering Wraith": -0.7,
+    "Wither": 0.44, "Wither Skeleton": -1.71, "Wolf Pack": -1.74, "Zombie": 0.27, "Zombie Child": -0.6,
+}
+
+
+@lru_cache(None)
+def _worth(spec: C.Card) -> float:
+    """A piece's worth beside its attack and health."""
+    if spec.mob:
+        return sum(KEY.get(k, 0.0) for k in spec.keys) + SPECIAL.get(spec.name, 0.0)
+    return SPECIAL.get(spec.name, 1.0 + sum(spec.cost))
+
+
+@lru_cache(None)
+def trips(lack: tuple, depth: tuple) -> int:
+    """How many times you must go and mine, at the least, for what is lacking; 4 is four or more."""
+    if not any(lack):
+        return 0
+    found = [(lack, depth)]
+    for n in range(1, 4):
+        grown = []
+        for want, deep in found:
+            for lane in range(3):
+                left = tuple(max(0, a - b) for a, b in zip(want, C.GROUND[lane, deep[lane]]))
+                if not any(left):
+                    return n
+                if left != want or deep[lane] < C.DEEPEST:
+                    grown.append((left, tuple(min(C.DEEPEST, d + (k == lane)) for k, d in enumerate(deep))))
+        found = grown
+    return 4
+
+
+@lru_cache(200_000)
+def _soon(spec: C.Card, have: tuple, depth: tuple) -> float:
+    """What a card in hand is worth: its price, and less with every trip until it can be paid."""
+    price = sum(MAT[i] * n for i, n in enumerate(spec.cost))
+    return W[SOON[trips(tuple(max(0, n - h) for n, h in zip(spec.cost, have)), depth)]] * price
+
+
+def retune() -> None:
+    """The weights were changed."""
+    _worth.cache_clear()
+    _soon.cache_clear()
+
+
+def value(w: World, me: int) -> float:
+    if w.over is not None:
+        return 0.0 if w.over == 2 else WIN if w.over == me else -WIN
+    side = [0.0, 0.0]
+    reach = [[0.0] * 3, [0.0] * 3]   # attack each side can send down each lane
+    guard = [[0.0] * 3, [0.0] * 3]   # health standing awake in each lane
+    prowl = [0.0, 0.0]               # attack inside the other base
+    dark = C.night(w)
+    w_atk, w_hp, pieces = W["atk"], W["hp"], w.pieces
+    leaders = [p for p in pieces.values() if p.card.lead]
+    for m in pieces.values():
+        spec, s = m.card, m.owner
+        kind = spec.kind
+        if kind == FOLK or kind == MONSTER:
+            atk = m.atk + m.pump
+            if spec.own:
+                atk += spec.own(w, m)
+            for p in leaders:
+                if p.owner == s and p is not m:
+                    atk += p.card.lead(w, p, m)
+            if atk < 0:
+                atk = 0
+            keys = spec.keys
+            v = w_atk * atk + w_hp * m.hp + _worth(spec)
+            if m.frozen:
+                v -= W["frozen"] * atk
+            if dark and "burns" in keys and m.lane != C.CAVE and not (m.lane is not None and w.fog > w.turn + 2):
+                v *= 1.0 - W["burn"]
+            if m.lane is None:
+                v += W["inside"] + W["prowl"] * atk  # it strikes every turn, and no wall is in its way
+                prowl[s] += atk
+            else:
+                reach[s][m.lane] += atk
+                if not m.tired:
+                    if "sentinel" in keys:
+                        for n in range(3):
+                            guard[s][n] += m.hp * W["guard"]
+                    else:
+                        guard[s][m.lane] += m.hp
+            side[s] += v
+        elif kind == BLOCK:
+            side[s] += W["torch"] if spec.name == "Torch" else W["wall"] * m.hp + (0.0 if spec.token else _worth(spec))
+        elif "bed" in spec.keys:
+            side[s] += W["bed"] + W["bedhp"] * m.hp
+        else:
+            side[s] += _worth(spec) * (0.5 + 0.5 * m.hp / m.top)
+    for s in (0, 1):
+        x = w.seats[s]
+        mats, grid, foe = x.mats, w.grid[s], 1 - s
+        when = w.turn if w.me == s else w.turn + 1  # its next turn to play in
+        fog = when < w.fog
+        late = C.night_at(w, when)
+        v = W["card"] * len(x.hand) + W["forest"] * (x.depth[0] - 1) + W["hills"] * (x.depth[1] - 1) + W["cave"] * (x.depth[2] - 1)
+        # where its monsters may come, and its folk
+        shade = fog or late or not w.torch[C.CAVE]
+        if not shade or late and not fog and (w.torch[0] and w.torch[1] and w.torch[2]):
+            shade = late and _gaps(w, foe) > 0
+        if s == me:
+            for i in range(5):
+                n = mats[i]
+                v += W["mat"] * MAT[i] * (n if n < 5 else 5)
+            depth, have = tuple(x.depth), tuple(mats)
+            light = not fog and (not late or w.torch[0] or w.torch[1] or w.torch[2] or mats[0] > 0)
+            for c in x.hand:
+                spec = w.card(c)
+                worth = _soon(spec, have, depth)
+                kind = spec.kind
+                if (kind == MONSTER and not shade or kind == FOLK and not light) and "both" not in spec.keys:
+                    worth *= 1.0 - W["shut"]
+                v += worth
+        else:
+            for i in range(5):  # of the other hand only the size is looked at
+                n = mats[i]
+                v += W["foe_mat"] * MAT[i] * (n if n < 5 else 5)
+            if w.prowls[s] and not shade:
+                v -= W["foe_shut"] * len(x.hand)
+        for g in x.gear:
+            if g:
+                v += SPECIAL.get(w.names[g], 4.0)
+        rest = False
+        for p in grid:
+            if p and "bed" in pieces[p].card.keys:
+                rest = True
+                break
+        v += W["health"] * x.hp - (0.0 if rest else W["low"] / (x.hp + 1.0))
+        if x.oil:
+            v -= W["oil"] * x.oil * (1.0 + x.oil / C.OIL)
+        # what the other side can send at this base: past the guards and the column, onto the player
+        coming = prowl[foe]
+        for n in range(3):
+            left = reach[foe][n] - guard[s][n]
+            if left > 0:
+                if x.out != n:
+                    for q in (n, n + 3, n + 6):
+                        p = grid[q]
+                        if p and pieces[p].owner == s:
+                            left -= pieces[p].hp
+                if left > 0:
+                    coming += left
+        near = w.me == s  # the other side strikes next
+        v -= W["threat" if near else "far_threat"] * (coming if coming < C.HEALTH else C.HEALTH) * (1.0 if rest else 1.4)
+        if coming >= x.hp:
+            v -= W["deadly_threat" if near else "deadly_far"] * (0.4 if rest else 1.0)
+        if w.prowls[foe] and C.night_at(w, w.turn + near):  # a dark empty square lets a monster in on their next turn
+            open_ = _gaps(w, s)
+            v -= W["dark" if near else "far_dark"] * (open_ > 0) + W["darks" if near else "far_darks"] * open_
+        side[s] += v
+    return side[me] - side[1 - me]
+
+
+def _gaps(w: World, base: int) -> int:
+    """Empty squares of a base that no torch of it lights."""
+    grid = w.grid[base]
+    glow: set = set()
+    for q, p in enumerate(grid):
+        if p and "glows" in w.pieces[p].card.keys:
+            glow.update(C.BESIDE[q])
+    return sum(1 for q in range(9) if not grid[q] and q not in glow)
+
+
+def key(w: World) -> tuple:
+    s = w.seats[w.me]
+    return (tuple((m.id, m.lane, m.sq, m.hp, m.atk, m.tired, m.moved, m.pump) for m in sorted(w.pieces.values(), key=lambda m: m.id)),
+            tuple(s.mats), tuple(sorted(s.hand)), s.acted, tuple(s.mined), tuple(s.depth), tuple(s.gear), tuple(w.torch),
+            w.seats[1 - w.me].hp, w.seats[1 - w.me].oil, s.hp, w.ask, w.fog, w.shift, s.out)
+
+
+def sensible(w: World) -> list[tuple]:
+    """The moves worth a thought. Left out are those another is never worse than: a wall behind a free square, a
+    building before one, a torch at home against a deck without monsters or where it lights nothing much."""
+    grid, seat = w.grid[w.me], w.me
+    glow = {n for q, p in enumerate(grid) if p and "glows" in w.pieces[p].card.keys for n in (q, *C.BESIDE[q])}
+    front = {n: next((q for q in (n, n + 3, n + 6) if not grid[q]), None) for n in range(3)}
+    back = {n: next((q for q in (n + 6, n + 3, n) if not grid[q]), None) for n in range(3)}
+    out = []
+    for act in C.legal(w):
+        if act[0] == "craft" and act[2] and act[2][0] == "s":
+            q = int(act[2][2:])
+            if act[1] == "wall" and front[q % 3] != q or act[1] == "torch" and (
+                    not w.prowls[1 - seat] or sum(not grid[n] and n not in glow for n in (q, *C.BESIDE[q])) < 2):
+                continue
+        elif act[0] == "play" and act[2] and act[2][:2] == "sq":
+            spec, q = w.card(act[1]), int(act[2][2:])
+            if (front if spec.kind == BLOCK else back)[q % 3] != q and "glows" not in spec.keys:
+                continue
+        out.append(act)
+    return out
+
+
+@dataclass(frozen=True)
+class Level:
+    beam: int
+    lines: int   # how many finished lines are weighed against an answer
+    worlds: int  # deals of the hidden cards the answer is looked at in
+    finals: int = 0  # how many of the best lines are then played on
+    plays: int = 0   # plays in all, over the finals
+    far: int = 8     # quick turns a line is played on, both sides' counted
+
+
+LEVELS = {"hard": Level(12, 12, 4, 6, 240), "regular": Level(3, 0, 0)}
+
+
+SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
+SCALE = 12.0  # a position worth this much more than the other side's is won about three times in four
+TRUST = 4.0   # plays that the look at an answer counts for
+
+
+def plan(world: World, seat: int, level: Level, rng: random.Random, spent: Callable[[], float] = float) -> list[tuple]:
+    """The acts of the rest of ``seat``'s turn, "end" last."""
+    return ranked(world, seat, level, rng, spent)[0]
+
+
+def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Callable[[], float] = float) -> list[list[tuple]]:
+    """The lines it weighed, best first. ``spent`` is the share of its time that is gone; at 1 it goes by what it has."""
+    root = world.copy()
+    C.deal_hidden(root, seat, rng)
+    beam = [(value(root, seat), (), root)]
+    done: list[tuple[float, tuple, World]] = []
+    seen = {key(root)}
+    for _ in range(24):
+        grown = []
+        for v0, line, w in beam:
+            for act in sensible(w):
+                if act[0] == "end":
+                    done.append((v0, line + (act,), w))
+                    continue
+                c = w.copy()
+                C.apply(c, act)
+                if c.over is not None:
+                    if c.over == seat:
+                        return [list(line + (act,))]
+                    continue
+                k = key(c)
+                if k in seen:
+                    continue
+                seen.add(k)
+                grown.append((value(c, seat), line + (act,), c))
+        if not grown:
+            break
+        grown.sort(key=lambda t: -t[0])
+        beam = grown[:level.beam]
+        if spent() >= 1.0:
+            done += [(v, line + (("end",),), w) for v, line, w in beam if ("end",) in C.legal(w)]
+            if done:
+                break
+    done.sort(key=lambda t: -t[0])
+    if not level.lines:
+        return [list(line) for _, line, _ in done]
+    seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
+    weighed = []
+    for v0, line, w in apart(done, level.lines, 2):
+        total = 0.0
+        for s in seeds:
+            c = _next_turn(w, seat, s)
+            answer(c)
+            total += value(c, seat)
+        weighed.append((total / len(seeds) + 0.15 * v0, line, w))
+        if spent() >= 1.0:
+            break
+    weighed.sort(key=lambda t: -t[0])
+    if level.finals > 1 and len(weighed) > 1:
+        weighed = played_on(weighed[:level.finals], seat, level, rng, spent) + weighed[level.finals:]
+    return [list(line) for _, line, _ in weighed]
+
+
+def _next_turn(w: World, seat: int, seed: int) -> World:
+    """After ``seat``'s turn, with everything it cannot see dealt again."""
+    c = w.copy()
+    C.deal_hidden(c, seat, random.Random(seed))
+    C.apply(c, ("end",))
+    return c
+
+
+def played_on(lines: list[tuple[float, tuple, World]], seat: int, level: Level, rng: random.Random,
+              spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
+    """The lines, each played on by the quick player of both sides in the same deals. Each round the worse half drops out."""
+    began, won, tries = spent(), [TRUST * _chance(v) for v, _, _ in lines], TRUST
+    alive, out = list(range(len(lines))), []
+    rounds = (len(lines) - 1).bit_length()
+    for r in range(1, rounds + 1):
+        until = began + (1.0 - began) * r / rounds
+        for _ in range(max(1, level.plays // rounds // len(alive))):
+            s = rng.getrandbits(32)
+            for i in alive:
+                won[i] += play_on(_next_turn(lines[i][2], seat, s), seat, level.far)
+            tries += 1
+            if spent() >= until:
+                break
+        alive.sort(key=lambda i: -won[i])
+        half = (len(alive) + 1) // 2 if r < rounds else 0
+        out = [(won[i] / tries, *lines[i][1:]) for i in alive[half:]] + out
+        alive = alive[:half]
+    return out
+
+
+def _chance(v: float) -> float:
+    return 1.0 / (1.0 + math.exp(-max(-50.0, min(50.0, v / SCALE))))
+
+
+def apart(done: list[tuple[float, tuple, World]], most: int, alike: int) -> list[tuple[float, tuple, World]]:
+    """The first ``most`` lines, with no more than ``alike`` of them that differ only in the squares of a base."""
+    met: dict[frozenset, int] = {}
+    out = []
+    for found in done:
+        does = frozenset(Counter(tuple(p[:2] if isinstance(p, str) and p[:2] in ("sq", "fo") else p for p in act)
+                                 for act in found[1]).items())
+        met[does] = met.get(does, 0) + 1
+        if met[does] <= alike:
+            out.append(found)
+            if len(out) == most:
+                break
+    return out
+
+
+def answer(w: World) -> None:
+    """A quick turn for whoever is to move: the best single act by ``value`` until none helps."""
+    seat = w.me
+    now = value(w, seat)
+    for _ in range(20):
+        if w.over is not None or w.me != seat:
+            return
+        best, act_, after = now, None, None
+        for act in sensible(w):
+            if act[0] == "end":
+                continue
+            c = w.copy()
+            C.apply(c, act)
+            v = value(c, seat)
+            if v > best or (w.ask and act_ is None):
+                best, act_, after = v, act, c
+        if act_ is None:
+            break
+        _become(w, after)
+        now = best
+    if w.over is None and w.me == seat and not w.ask:
+        C.apply(w, ("end",))
+
+
+def quick(w: World) -> None:
+    """``answer`` in a quarter of the time: every act is looked at once, and those that helped are taken in that order
+    while they still help. Twice, for what the first ones opened."""
+    seat = w.me
+    for _ in range(2):
+        now, found = value(w, seat), []
+        for act in sensible(w):
+            if act[0] != "end":
+                c = w.copy()
+                C.apply(c, act)
+                v = value(c, seat)
+                if v > now or w.ask:
+                    found.append((v, act))
+        found.sort(key=lambda t: -t[0])
+        for _, act in found:
+            if act not in C.legal(w):
+                continue
+            c = w.copy()
+            C.apply(c, act)
+            while c.ask and c.over is None:
+                answer_ask(c)
+            v = value(c, seat)
+            if v > now:
+                _become(w, c)
+                now = v
+                if w.over is not None or w.me != seat:
+                    return
+        if not found:
+            break
+    while w.ask:
+        answer_ask(w)
+    if w.over is None and w.me == seat:
+        C.apply(w, ("end",))
+
+
+def answer_ask(w: World) -> None:
+    """The best of the options a card puts."""
+    seat, best = w.ask.seat, None
+    for act in C.legal(w):
+        c = w.copy()
+        C.apply(c, act)
+        v = value(c, seat)
+        if best is None or v > best[0]:
+            best = (v, c)
+    _become(w, best[1])
+
+
+def play_on(w: World, seat: int, turns: int = 60) -> float:
+    """Both sides play ``w`` on by ``quick``: 1 if ``seat`` won, 0 if not, and its chance as it stands if it is not over."""
+    for _ in range(turns):
+        if w.over is not None:
+            break
+        quick(w)
+    return _chance(value(w, seat)) if w.over is None else 0.5 if w.over == 2 else float(w.over == seat)
+
+
+def _become(w: World, other: World) -> None:
+    for name in World.__slots__:
+        setattr(w, name, getattr(other, name))
+
+
+class Bot:
+    """A seat's opponent for the table and the ladder. It keeps the rest of its planned turn, and plans again when
+    something was turned up or the position is not the one it planned for. ``clock`` is set at the table."""
+
+    def __init__(self, seat: str, level: str, rng: random.Random):
+        self.seat, self.level, self.seconds, self.rng = seat, LEVELS[level], SECONDS[level], rng
+        self.clock: Optional[Callable[[], float]] = None
+        self.queue: list[tuple[tuple, tuple]] = []  # (the position's key, the act planned there)
+
+    def decide(self, game: Any, decision: Decision, port: Any) -> Action:
+        world = game.world
+        if not self.queue or self.queue[0][0] != key(world):
+            spent: Callable[[], float] = float
+            if self.clock is not None:
+                clock, began = self.clock, self.clock()
+                spent = lambda: (clock() - began) / self.seconds  # noqa: E731
+            self.queue = known_part(world, plan(world, SEATS.index(self.seat), self.level, self.rng, spent))
+        act = act_id(self.queue.pop(0)[1])
+        return next(a for a in port.legal(game, decision) if a.id == act)
+
+    def lines(self, world: World, seconds: float, clock: Callable[[], float]) -> list[list[tuple]]:
+        """The best few ways to play the rest of the turn, best first: the last widening of the search that fits the time."""
+        until, wide, took = clock() + seconds, 1, 0.0
+        found: list[list[tuple]] = []
+        while not found or clock() + 3 * took < until:
+            began = clock()
+            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide), self.rng)
+            took, wide = clock() - began, wide * 2
+        return [line for _, line, _ in apart([(0.0, tuple(line), world) for line in found], 8, 1)]
+
+
+def known_part(world: World, line: list[tuple]) -> list[tuple[tuple, tuple]]:
+    """The planned acts up to and with the first that turns something up, each with the key it is meant for."""
+    w, out = world.copy(), []
+    for act in line:
+        out.append((key(w), act))
+        w.log = []
+        C.apply(w, act)
+        if act[0] == "end" or any(e["is"] in SHOWS for e in w.log):
+            break
+    return out

@@ -1,0 +1,880 @@
+
+=== p1 (hard silent) to move, decision 0
+Round 1, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 25/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 25 to draw
+They: Flagship 25/25, 1 Torpedo (+3 a turn), 1 Sonar (+2), 5 cards in hand, 25 to draw
+Mid
+  yours [f0] Flagship Umbra 2/25 (Silent, dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+Your hand
+  [a1] Snorkel Boat: 2 Torpedoes, 2/3, Surface to Deep, Ambush
+  [a2] Jammer Boat: 2 Torpedoes, 2/4, Surface to Deep
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  -> Launch Snorkel Boat at Mid   (20 ms, of 15)
+  -> End the turn   (0 ms, of 9)
+
+=== p2 (hard wolfpack) to move, decision 2
+Round 1, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 25/25, 4 Torpedoes (+3 a turn), 3 Sonar (+2), 6 cards in hand, 24 to draw
+They: Flagship 25/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 4 cards in hand, 25 to draw
+Mid
+  yours [f1] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep)
+  theirs [f0] Flagship Umbra 2/25 (Silent, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a1] Contact 1, a dark shape: 2 Torpedoes paid, looking costs 2 Sonar
+Your hand
+  [b1] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  [b2] Echo Repeater: 2 Torpedoes, 1/4, Surface to Deep
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b4] The Ace: 4 Torpedoes, 5/3, Surface to Deep
+  [b5] Quick Reload: 1 Torpedo
+  [b6] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  -> Launch The Ace at Mid   (27 ms, of 30)
+  -> Look at their Flagship at Mid (2 Sonar)   (0 ms, of 11)
+  -> End the turn   (11 ms, of 11)
+
+=== p1 (hard silent) to move, decision 5
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 4 Torpedoes (+3 a turn), 4 Sonar (+2), 5 cards in hand, 24 to draw
+They: Flagship 25/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 5 cards in hand, 24 to draw
+Mid
+  yours [f0] Flagship Umbra 2/25 (Silent, seen, loaded, reaches Surface to Deep)
+  yours [a1] Snorkel Boat 6/3 (Ambush, dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [b4] Contact 1, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Your hand
+  [a2] Jammer Boat: 2 Torpedoes, 2/4, Surface to Deep
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a6] Diesel Whisper: 2 Torpedoes, 2/3, Surface to Deep
+  -> Launch Jammer Boat at Mid   (44 ms, of 18)
+  -> Launch Diesel Whisper at Mid   (0 ms, of 15)
+  -> Your Flagship dives to Deep (1 Sonar)   (0 ms, of 12)
+  -> Look at their Flagship at Mid (2 Sonar)   (0 ms, of 11)
+  -> Your Flagship fires at their Flagship: 1 damage (25 → 24), and stays dark (1 Sonar)   (54 ms, of 12)
+  -> Your Snorkel Boat fires at their Flagship: 6 damage (24 → 18)   (17 ms, of 10)
+
+=== p2 (hard wolfpack) to move, decision 11
+Round 2, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 24/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 5 cards in hand, 24 to draw
+They: Flagship 25/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 24 to draw
+Mid
+  yours [f1] Flagship Fenris 2/24 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b4] The Ace 5/3 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [a1] Snorkel Boat 2/3 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Jammer Boat 4/4 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a6] Contact 3, a dark shape: 2 Torpedoes paid, looking costs 3 Sonar
+Deep
+  theirs [f0] Flagship Umbra 2/25 (Silent, dark, torpedo spent, reaches Surface to Deep, looking costs 4 Sonar)
+A torpedo is under way: Snorkel Boat at Flagship Fenris, 6 damage
+Your hand
+  [b1] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  [b2] Echo Repeater: 2 Torpedoes, 1/4, Surface to Deep
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b6] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  -> Your Flagship guards: it takes 6 damage (24 → 18) and fires back for 2 damage (3 → 1)   (1 ms, of 3)
+
+=== p1 (hard silent) to move, decision 12
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 24 to draw
+They: Flagship 18/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 5 cards in hand, 24 to draw
+Mid
+  yours [a1] Snorkel Boat 2/1 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Jammer Boat 4/4 (dark, loaded, reaches Surface to Deep, launched this turn)
+  yours [a6] Diesel Whisper 4/3 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [b4] Contact 1, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Deep
+  yours [f0] Flagship Umbra 2/25 (Silent, dark, torpedo spent, reaches Surface to Deep, has moved)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  -> End the turn   (7 ms, of 9)
+
+=== p2 (hard wolfpack) to move, decision 13
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 18/25, 3 Torpedoes (+3 a turn), 3 Sonar (+2), 6 cards in hand, 23 to draw
+They: Flagship 25/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 24 to draw
+Mid
+  yours [f1] Flagship Fenris 2/18 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b4] The Ace 5/3 (dark, loaded, reaches Surface to Deep)
+  theirs [a1] Snorkel Boat 2/1 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Jammer Boat 4/4 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a6] Contact 3, a dark shape: 2 Torpedoes paid, looking costs 3 Sonar
+Deep
+  theirs [f0] Flagship Umbra 2/25 (Silent, dark, torpedo spent, reaches Surface to Deep, looking costs 4 Sonar)
+Your hand
+  [b1] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  [b2] Echo Repeater: 2 Torpedoes, 1/4, Surface to Deep
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b6] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  -> Launch Sea Scout at Mid and find contact 3   (52 ms, of 33)
+  -> Launch Echo Repeater at Mid   (0 ms, of 23)
+  -> Look at their Jammer Boat at Mid (2 Sonar)   (0 ms, of 17)
+  -> Your The Ace fires at their Jammer Boat: 5 damage (4 → 0, sinks)   (47 ms, of 18)
+
+=== p1 (hard silent) to move, decision 17
+Round 2, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 22 to draw
+They: Flagship 18/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 4 cards in hand, 23 to draw
+Mid
+  yours [a1] Snorkel Boat 2/1 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Jammer Boat 2/4 (seen, torpedo spent, reaches Surface to Deep, launched this turn)
+  yours [a6] Diesel Whisper 2/3 (seen, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f1] Flagship Fenris 3/18 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [b4] The Ace 5/3 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b6] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [b2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+Deep
+  yours [f0] Flagship Umbra 2/25 (Silent, dark, torpedo spent, reaches Surface to Deep, has moved)
+A torpedo is under way: The Ace at Jammer Boat, 5 damage
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a7] Night Hunter: 3 Torpedoes, 4/3, Surface to Deep
+  [a8] Snorkel Boat: 2 Torpedoes, 2/3, Surface to Deep, Ambush
+  -> Your Diesel Whisper guards: it takes 5 damage (3 → 0, sinks) and fires back for 2 damage (3 → 1)   (8 ms, of 2)
+
+=== p2 (hard wolfpack) to move, decision 18
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 18/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 4 cards in hand, 23 to draw
+They: Flagship 25/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 22 to draw
+Mid
+  yours [f1] Flagship Fenris 3/18 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b4] The Ace 5/1 (seen, loaded, reaches Surface to Deep)
+  yours [b6] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, launched this turn)
+  yours [b2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [a1] Snorkel Boat 2/1 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Jammer Boat 2/4 (seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [f0] Flagship Umbra 2/25 (Silent, dark, torpedo spent, reaches Surface to Deep, looking costs 4 Sonar)
+Your hand
+  [b1] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  -> Your The Ace fires at their Jammer Boat: 5 damage (4 → 0, sinks)   (85 ms, of 16)
+  -> Your The Ace fires at their Snorkel Boat: 5 damage (1 → 0, sinks)   (42 ms, of 14)
+  -> Your Flagship dives to Deep (1 Sonar)   (20 ms, of 12)
+  -> Your The Ace rises to Periscope   (0 ms, of 10)
+  -> End the turn   (0 ms, of 10)
+
+=== p1 (hard silent) to move, decision 23
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 25/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 6 cards in hand, 21 to draw
+They: Flagship 18/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 23 to draw
+Periscope
+  theirs [b4] The Ace 5/1 (seen, loaded, reaches Surface to Deep)
+Mid
+  theirs [b6] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [b2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+Deep
+  yours [f0] Flagship Umbra 2/25 (Silent, dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 2/18 (Pack, dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a7] Night Hunter: 3 Torpedoes, 4/3, Surface to Deep
+  [a8] Snorkel Boat: 2 Torpedoes, 2/3, Surface to Deep, Ambush
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  -> Launch Snorkel Boat at Deep   (39 ms, of 17)
+  -> Your Flagship rises to Mid   (0 ms, of 11)
+  -> Your Flagship fires at their The Ace: 1 damage (1 → 0, sinks), and stays dark (1 Sonar)   (0 ms, of 12)
+  -> End the turn   (1 ms, of 11)
+
+=== p2 (hard wolfpack) to move, decision 27
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 18/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 22 to draw
+They: Flagship 25/25, 1 Torpedo (+3 a turn), 1 Sonar (+2), 5 cards in hand, 21 to draw
+Mid
+  yours [b6] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  yours [b2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep)
+  theirs [f0] Flagship Umbra 2/25 (Silent, dark, torpedo spent, reaches Surface to Deep, looking costs 2 Sonar)
+Deep
+  yours [f1] Flagship Fenris 2/18 (Pack, dark, loaded, reaches Surface to Deep)
+  theirs [a8] Contact 4, a dark shape: 2 Torpedoes paid, looking costs 3 Sonar
+Your hand
+  [b1] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b8] Old Campaigner: 3 Torpedoes, 3/4, Surface to Deep
+  -> Launch Old Campaigner at Mid   (74 ms, of 19)
+  -> Look at their Flagship at Mid (2 Sonar)   (0 ms, of 13)
+  -> Your Flagship rises to Mid   (44 ms, of 13)
+  -> Your Sea Scout fires at their Flagship: 1 damage (25 → 24)   (0 ms, of 12)
+  -> Your Echo Repeater fires at their Flagship: 1 damage (24 → 23)   (34 ms, of 11)
+  -> Your Flagship fires at their Flagship: 4 damage (23 → 19)   (47 ms, of 10)
+  -> End the turn   (22 ms, of 10)
+
+=== p1 (hard silent) to move, decision 34
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 19/25, 4 Torpedoes (+3 a turn), 3 Sonar (+2), 6 cards in hand, 20 to draw
+They: Flagship 18/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 22 to draw
+Mid
+  yours [f0] Flagship Umbra 2/19 (Silent, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [b6] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b2] Echo Repeater 1/4 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b8] Contact 4, a dark shape: 3 Torpedoes paid, looking costs 1 Sonar
+Deep
+  yours [a8] Snorkel Boat 6/3 (Ambush, dark, loaded, reaches Surface to Deep)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a7] Night Hunter: 3 Torpedoes, 4/3, Surface to Deep
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a10] Night Hunter: 3 Torpedoes, 4/3, Surface to Deep
+  -> Launch Night Hunter at Deep   (86 ms, of 25)
+  -> Your Flagship dives to Deep (1 Sonar)   (0 ms, of 17)
+  -> Your Flagship fires at their Sea Scout: 1 damage (1 → 0, sinks), and stays dark (1 Sonar)   (1 ms, of 18)
+  -> Look at contact 4 at Mid (1 Sonar)   (46 ms, of 12)
+  -> Your Snorkel Boat fires at their Old Campaigner: 5 damage (4 → 0, sinks)   (16 ms, of 12)
+
+=== p2 (hard wolfpack) to move, decision 39
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 18/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 22 to draw
+They: Flagship 19/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 20 to draw
+Mid
+  yours [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [b2] Echo Repeater 1/4 (seen, torpedo spent, reaches Surface to Deep)
+  yours [b8] Old Campaigner 3/4 (seen, loaded, reaches Surface to Deep, launched this turn)
+Deep
+  theirs [f0] Flagship Umbra 2/19 (Silent, dark, torpedo spent, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a8] Snorkel Boat 2/3 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a7] Contact 5, a dark shape: 3 Torpedoes paid, looking costs 2 Sonar
+A torpedo is under way: Snorkel Boat at Old Campaigner, 5 damage
+Your hand
+  [b1] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  -> Your Old Campaigner guards: it takes 5 damage (4 → 0, sinks) and fires back for 2 damage (3 → 1)   (0 ms, of 2)
+
+=== p1 (hard silent) to move, decision 40
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 19/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 20 to draw
+They: Flagship 18/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 22 to draw
+Mid
+  theirs [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [b2] Echo Repeater 1/4 (seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Umbra 2/19 (Silent, dark, torpedo spent, reaches Surface to Deep, has moved)
+  yours [a8] Snorkel Boat 2/1 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  yours [a7] Night Hunter 6/3 (dark, loaded, reaches Surface to Deep, launched this turn)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a10] Night Hunter: 3 Torpedoes, 4/3, Surface to Deep
+  -> End the turn   (2 ms, of 9)
+
+=== p2 (hard wolfpack) to move, decision 41
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 18/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 21 to draw
+They: Flagship 19/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 20 to draw
+Mid
+  yours [f1] Flagship Fenris 2/18 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+Deep
+  theirs [f0] Flagship Umbra 2/19 (Silent, dark, torpedo spent, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a8] Snorkel Boat 2/1 (Ambush, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a7] Contact 5, a dark shape: 3 Torpedoes paid, looking costs 2 Sonar
+Your hand
+  [b1] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b9] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  -> Look at contact 5 at Deep (2 Sonar)   (103 ms, of 19)
+  -> Your Flagship fires at their Snorkel Boat: 1 damage (1 → 0, sinks)   (44 ms, of 17)
+  -> Launch Wolf Cub at Mid   (39 ms, of 15)
+  -> Launch Wolf Cub at Mid   (0 ms, of 12)
+  -> Your Flagship rises to Periscope   (0 ms, of 9)
+  -> End the turn   (0 ms, of 9)
+
+=== p1 (hard silent) to move, decision 47
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 4 Torpedoes (+3 a turn), 2 Sonar (+2), 6 cards in hand, 19 to draw
+They: Flagship 18/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 3 cards in hand, 21 to draw
+Periscope, lit
+  theirs [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  theirs [b2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [b1] Contact 5, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+  theirs [b9] Contact 6, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+Deep
+  yours [f0] Flagship Umbra 2/19 (Silent, dark, loaded, reaches Surface to Deep)
+  yours [a7] Night Hunter 4/3 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a10] Night Hunter: 3 Torpedoes, 4/3, Surface to Deep
+  [a11] Heavy Torpedo: 2 Torpedoes
+  -> Launch Night Hunter at Mid   (56 ms, of 20)
+  -> Your Night Hunter 5 rises to Mid   (0 ms, of 15)
+  -> Your Night Hunter 5 fires at their Echo Repeater: 4 damage (4 → 0, sinks)   (0 ms, of 14)
+
+=== p2 (hard wolfpack) to move, decision 50
+Round 5, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 18/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 3 cards in hand, 21 to draw
+They: Flagship 19/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 5 cards in hand, 19 to draw
+Periscope, lit
+  yours [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep, has moved)
+Mid
+  yours [b2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [b1] Wolf Cub 1/2 (Pack, dark, loaded, reaches Surface to Deep, launched this turn)
+  yours [b9] Wolf Cub 1/2 (Pack, dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [a7] Night Hunter 4/3 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a10] Contact 6, a dark shape: 3 Torpedoes paid, looking costs 1 Sonar
+Deep
+  theirs [f0] Flagship Umbra 2/19 (Silent, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+A torpedo is under way: Night Hunter at Echo Repeater, 4 damage
+Your hand
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  -> Your Wolf Cub 5 guards: it takes 4 damage (2 → 0, sinks) and fires back for 1 damage (3 → 2)   (4 ms, of 4)
+
+=== p1 (hard silent) to move, decision 51
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 5 cards in hand, 19 to draw
+They: Flagship 18/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 3 cards in hand, 21 to draw
+Periscope, lit
+  theirs [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [a7] Night Hunter 6/2 (dark, torpedo spent, reaches Surface to Deep, has moved)
+  yours [a10] Night Hunter 6/3 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [b2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [b9] Contact 6, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+Deep
+  yours [f0] Flagship Umbra 2/19 (Silent, dark, loaded, reaches Surface to Deep)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a11] Heavy Torpedo: 2 Torpedoes
+  -> Look at contact 6 at Mid (1 Sonar)   (50 ms, of 12)
+  -> Your Flagship rises to Mid   (37 ms, of 13)
+  -> Your Flagship fires at their Wolf Cub: 2 damage (2 → 0, sinks), and stays dark (1 Sonar)   (0 ms, of 14)
+  -> End the turn   (6 ms, of 9)
+
+=== p2 (hard wolfpack) to move, decision 55
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 18/25, 4 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 20 to draw
+They: Flagship 19/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 19 to draw
+Periscope, lit
+  yours [f1] Flagship Fenris 2/18 (Pack, seen, loaded, reaches Surface to Deep)
+Mid
+  yours [b2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [f0] Flagship Umbra 2/19 (Silent, dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [a7] Night Hunter 6/2 (dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [a10] Contact 6, a dark shape: 3 Torpedoes paid, looking costs 1 Sonar
+Your hand
+  [b3] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b10] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  -> Launch Hammerhead at Mid   (40 ms, of 26)
+  -> Look at contact 6 at Mid (1 Sonar)   (0 ms, of 12)
+  -> Your Echo Repeater fires at their Night Hunter 6: 1 damage (3 → 2)   (31 ms, of 13)
+  -> Your Flagship fires at their Night Hunter 6: 2 damage (2 → 0, sinks)   (28 ms, of 12)
+  -> Look at their Night Hunter at Mid (1 Sonar)   (26 ms, of 11)
+  -> End the turn   (10 ms, of 8)
+
+=== p1 (hard silent) to move, decision 61
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 19/25, 4 Torpedoes (+3 a turn), 2 Sonar (+2), 6 cards in hand, 18 to draw
+They: Flagship 18/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 20 to draw
+Periscope, lit
+  theirs [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [f0] Flagship Umbra 2/19 (Silent, dark, loaded, reaches Surface to Deep)
+  yours [a7] Night Hunter 4/2 (seen, loaded, reaches Surface to Deep)
+  theirs [b2] Echo Repeater 1/4 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b3] Contact 7, a dark shape: 4 Torpedoes paid, looking costs 1 Sonar
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a4] Heavy Torpedo: 2 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a11] Heavy Torpedo: 2 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  -> Your Night Hunter dives to Deep (1 Sonar)   (38 ms, of 20)
+  -> Play Heavy Torpedo on their Echo Repeater   (0 ms, of 18)
+  -> Look at contact 7 at Mid (1 Sonar)   (10 ms, of 12)
+  -> Your Flagship fires at their Flagship: 1 damage (18 → 17)   (10 ms, of 12)
+
+=== p2 (hard wolfpack) to move, decision 65
+Round 6, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 18/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 20 to draw
+They: Flagship 19/25, 2 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 18 to draw
+Periscope, lit
+  yours [f1] Flagship Fenris 2/18 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [b3] Hammerhead 4/5 (Ram, seen, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f0] Flagship Umbra 2/19 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [a7] Night Hunter 6/2 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+A torpedo is under way: Flagship Umbra at Flagship Fenris, 1 damage
+Your hand
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b10] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  -> Let it hit your Flagship: 1 damage (18 → 17)   (1 ms, of 2)
+
+=== p1 (hard silent) to move, decision 66
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 19/25, 2 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 18 to draw
+They: Flagship 17/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 20 to draw
+Periscope, lit
+  theirs [f1] Flagship Fenris 2/17 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [f0] Flagship Umbra 2/19 (Silent, seen, torpedo spent, reaches Surface to Deep)
+  theirs [b3] Hammerhead 4/5 (Ram, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [a7] Night Hunter 6/2 (dark, loaded, reaches Surface to Deep, has moved)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a11] Heavy Torpedo: 2 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  -> Play Heavy Torpedo on their Flagship   (9 ms, of 10)
+  -> Your Night Hunter fires at their Flagship: 4 damage (13 → 9)   (2 ms, of 8)
+
+=== p2 (hard wolfpack) to move, decision 68
+Round 6, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 13/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 20 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 18 to draw
+Periscope, lit
+  yours [f1] Flagship Fenris 2/13 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [b3] Hammerhead 4/5 (Ram, seen, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f0] Flagship Umbra 2/19 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [a7] Night Hunter 4/2 (seen, torpedo spent, reaches Surface to Deep)
+A torpedo is under way: Night Hunter at Flagship Fenris, 4 damage
+Your hand
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b10] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  -> Your Hammerhead guards: it takes 5 damage (5 → 0, sinks) and fires back for 3 damage (2 → 0, sinks)   (1 ms, of 2)
+
+=== p1 (hard silent) to move, decision 69
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 18 to draw
+They: Flagship 13/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 20 to draw
+Periscope, lit
+  theirs [f1] Flagship Fenris 2/13 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Mid
+  yours [f0] Flagship Umbra 2/19 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  -> End the turn   (1 ms, of 6)
+
+=== p2 (hard wolfpack) to move, decision 70
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 13/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 19 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 18 to draw
+Periscope, lit
+  yours [f1] Flagship Fenris 2/13 (Pack, seen, loaded, reaches Surface to Deep)
+Mid
+  theirs [f0] Flagship Umbra 2/19 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [b5] Quick Reload: 1 Torpedo
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b10] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  [b11] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  -> Launch Wolf Cub at Deep   (17 ms, of 14)
+  -> Your Flagship fires at their Flagship: 1 damage (19 → 18)   (0 ms, of 11)
+  -> Your Flagship dives to Mid (1 Sonar)   (12 ms, of 10)
+  -> Launch Sea Scout at Deep   (0 ms, of 9)
+  -> Play Quick Reload on your Flagship   (0 ms, of 6)
+  -> Your Flagship fires at their Flagship: 3 damage (18 → 15)   (2 ms, of 5)
+  -> End the turn   (1 ms, of 5)
+
+=== p1 (hard silent) to move, decision 77
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 15/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 17 to draw
+They: Flagship 13/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 1 cards in hand, 19 to draw
+Mid, lit
+  yours [f0] Flagship Umbra 2/15 (Silent, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 2/13 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [b11] Contact 8, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+  theirs [b10] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+Your hand
+  [a3] Black Sea Doctrine: 3 Torpedoes
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a13] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  -> Play Black Sea Doctrine   (11 ms, of 11)
+  -> Your Flagship fires at their Flagship: 2 damage (13 → 11)   (9 ms, of 10)
+  -> Your Flagship rises to Periscope   (6 ms, of 9)
+  -> Look at contact 8 at Deep (1 Sonar)   (0 ms, of 8)
+  -> Look at their Sea Scout at Deep (1 Sonar)   (1 ms, of 7)
+  -> End the turn   (0 ms, of 6)
+
+=== p2 (hard wolfpack) to move, decision 83
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 11/25, 3 Torpedoes (+3 a turn), 3 Sonar (+2), 2 cards in hand, 18 to draw
+They: Flagship 15/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 17 to draw; standing orders: Black Sea Doctrine
+Periscope, lit
+  theirs [f0] Flagship Umbra 2/15 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Mid, lit
+  yours [f1] Flagship Fenris 2/11 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [b11] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b12] Saturation Strike: 1 Sonar
+  -> Your Flagship fires at their Flagship: 1 damage (15 → 14)   (11 ms, of 8)
+  -> Your Wolf Cub rises to Mid   (8 ms, of 7)
+  -> Your Wolf Cub fires at their Flagship: 1 damage (14 → 13)   (0 ms, of 7)
+  -> Your Flagship dives to Deep (1 Sonar)   (8 ms, of 7)
+  -> End the turn   (0 ms, of 6)
+
+=== p1 (hard silent) to move, decision 88
+Round 8, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 13/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 16 to draw; standing orders: Black Sea Doctrine
+They: Flagship 11/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 2 cards in hand, 18 to draw
+Periscope, lit
+  yours [f0] Flagship Umbra 2/13 (Silent, seen, loaded, reaches Surface to Deep)
+Mid, lit
+  theirs [b11] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [f1] Flagship Fenris 2/11 (Pack, dark, torpedo spent, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a13] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  [a14] Diesel Whisper: 2 Torpedoes, 2/3, Surface to Deep
+  -> Launch Diesel Whisper at Deep   (21 ms, of 13)
+  -> Your Flagship dives to Mid (1 Sonar)   (0 ms, of 10)
+  -> Your Flagship fires at their Wolf Cub: 2 damage (2 → 0, sinks)   (0 ms, of 9)
+  -> Look at their Flagship at Deep (1 Sonar)   (2 ms, of 8)
+  -> End the turn   (1 ms, of 7)
+
+=== p2 (hard wolfpack) to move, decision 93
+Round 8, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 10/25, 6 Torpedoes (+3 a turn), 4 Sonar (+2), 3 cards in hand, 17 to draw
+They: Flagship 13/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 4 cards in hand, 16 to draw; standing orders: Black Sea Doctrine
+Mid, lit
+  theirs [f0] Flagship Umbra 2/13 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [f1] Flagship Fenris 2/10 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a14] Contact 7, a dark shape: 2 Torpedoes paid, looking costs 1 Sonar
+Your hand
+  [b7] Long Hunter: 5 Torpedoes, 5/5, Surface to Deep, Homing
+  [b12] Saturation Strike: 1 Sonar
+  [b13] Wolf Admiral: 4 Torpedoes, 3/4, Surface to Deep
+  -> Launch Long Hunter at Mid   (39 ms, of 14)
+  -> Look at contact 7 at Deep (1 Sonar)   (0 ms, of 8)
+  -> Your Sea Scout rises to Mid   (18 ms, of 9)
+  -> Your Sea Scout fires at their Flagship: 1 damage (13 → 12)   (0 ms, of 8)
+  -> Play Saturation Strike   (14 ms, of 8)
+  -> Your Flagship fires at their Diesel Whisper: 3 damage (3 → 0, sinks)   (13 ms, of 7)
+  -> Your Flagship rises to Mid   (1 ms, of 5)
+  -> End the turn   (0 ms, of 5)
+
+=== p1 (hard silent) to move, decision 101
+Round 9, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 12/25, 4 Torpedoes (+3 a turn), 2 Sonar (+2), 7 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+They: Flagship 10/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 1 cards in hand, 17 to draw
+Mid, lit
+  yours [f0] Flagship Umbra 2/12 (Silent, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 2/10 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [b10] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b7] Long Hunter 5/5 (Homing, seen, loaded, reaches Surface to Deep)
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a13] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  [a15] Listening Post: 1 Sonar, 0/3, Surface to Deep
+  [a16] Cold Layer: 1 Torpedo
+  [a17] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  -> Launch Phantom at Deep   (50 ms, of 26)
+  -> Launch Listening Post at Deep   (0 ms, of 16)
+  -> Your Flagship dives to Deep (1 Sonar)   (0 ms, of 13)
+  -> End the turn   (0 ms, of 11)
+
+=== p2 (hard wolfpack) to move, decision 105
+Round 9, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 7/25, 4 Torpedoes (+3 a turn), 4 Sonar (+2), 2 cards in hand, 16 to draw
+They: Flagship 12/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+Mid, lit
+  yours [f1] Flagship Fenris 2/7 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [b7] Long Hunter 5/5 (Homing, seen, loaded, reaches Surface to Deep)
+Deep
+  theirs [f0] Flagship Umbra 2/12 (Silent, dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [a13] Contact 8, a dark shape: 4 Torpedoes paid, looking costs 1 Sonar
+  theirs [a15] Contact 9, a dark shape: 1 Sonar paid, looking costs 1 Sonar
+Your hand
+  [b13] Wolf Admiral: 4 Torpedoes, 3/4, Surface to Deep
+  [b14] Pack Leader: 3 Torpedoes, 2/4, Surface to Deep
+  -> Look at contact 8 at Deep (1 Sonar)   (65 ms, of 18)
+  -> Your Long Hunter fires at their Phantom: 5 damage (4 → 0, sinks)   (52 ms, of 19)
+
+=== p1 (hard silent) to move, decision 107
+Round 9, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 12/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+They: Flagship 7/25, 4 Torpedoes (+3 a turn), 3 Sonar (+2), 2 cards in hand, 16 to draw
+Mid, lit
+  theirs [f1] Flagship Fenris 3/7 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [b7] Long Hunter 5/5 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Umbra 2/12 (Silent, dark, loaded, reaches Surface to Deep, has moved)
+  yours [a13] Phantom 4/4 (Silent, seen, loaded, reaches Surface to Deep, launched this turn)
+  yours [a15] Listening Post 2/3 (dark, loaded, reaches Surface to Deep, launched this turn)
+A torpedo is under way: Long Hunter at Phantom, 5 damage
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a16] Cold Layer: 1 Torpedo
+  [a17] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  -> Your Listening Post guards: it takes 5 damage (3 → 0, sinks) and fires back for 1 damage (5 → 4)   (9 ms, of 4)
+
+=== p2 (hard wolfpack) to move, decision 108
+Round 9, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 7/25, 4 Torpedoes (+3 a turn), 3 Sonar (+2), 2 cards in hand, 16 to draw
+They: Flagship 12/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+Mid, lit
+  yours [f1] Flagship Fenris 3/7 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [b7] Long Hunter 5/4 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [f0] Flagship Umbra 2/12 (Silent, dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [a13] Phantom 4/4 (Silent, seen, loaded, reaches Surface to Deep)
+Your hand
+  [b13] Wolf Admiral: 4 Torpedoes, 3/4, Surface to Deep
+  [b14] Pack Leader: 3 Torpedoes, 2/4, Surface to Deep
+  -> Launch Wolf Admiral at Deep   (70 ms, of 17)
+  -> Your Long Hunter fires at their Phantom: 5 damage (4 → 0, sinks)   (0 ms, of 12)
+
+=== p1 (hard silent) to move, decision 110
+Round 9, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 12/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+They: Flagship 7/25, 0 Torpedoes (+3 a turn), 3 Sonar (+2), 1 cards in hand, 16 to draw
+Mid, lit
+  theirs [f1] Flagship Fenris 4/7 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [b7] Long Hunter 5/4 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Umbra 2/12 (Silent, dark, loaded, reaches Surface to Deep, has moved)
+  yours [a13] Phantom 4/4 (Silent, seen, loaded, reaches Surface to Deep, launched this turn)
+  theirs [b13] Wolf Admiral 3/4 (dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+A torpedo is under way: Long Hunter at Phantom, 5 damage
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a16] Cold Layer: 1 Torpedo
+  [a17] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  -> Your Flagship guards: it takes 5 damage (12 → 7) and fires back for 1 damage (4 → 3)   (5 ms, of 3)
+
+=== p2 (hard wolfpack) to move, decision 111
+Round 9, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 7/25, 0 Torpedoes (+3 a turn), 3 Sonar (+2), 3 cards in hand, 14 to draw
+They: Flagship 7/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+Mid, lit
+  yours [f1] Flagship Fenris 4/7 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [b13] Wolf Admiral 3/4 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f0] Flagship Umbra 2/7 (Silent, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a13] Phantom 4/4 (Silent, seen, loaded, reaches Surface to Deep)
+Your hand
+  [b14] Pack Leader: 3 Torpedoes, 2/4, Surface to Deep
+  [b15] Pack Runner: 2 Torpedoes, 2/2, Surface to Deep, Pack, Quick
+  [b16] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  -> Your Flagship dives to Deep (1 Sonar)   (61 ms, of 13)
+  -> Your Sea Scout dives to Deep (1 Sonar)   (0 ms, of 11)
+  -> Your Long Hunter rises to Periscope   (0 ms, of 11)
+  -> Your Sea Scout fires at their Flagship: 1 damage (7 → 6)   (0 ms, of 10)
+
+=== p1 (hard silent) to move, decision 115
+Round 9, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 7/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+They: Flagship 7/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 3 cards in hand, 14 to draw
+Periscope, lit
+  theirs [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Umbra 2/7 (Silent, seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [a13] Phantom 4/4 (Silent, seen, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f1] Flagship Fenris 5/7 (Pack, dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+  theirs [b10] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b13] Wolf Admiral 3/4 (dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+A torpedo is under way: Sea Scout at Flagship Umbra, 1 damage
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a16] Cold Layer: 1 Torpedo
+  [a17] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  -> Let it hit your Flagship: 1 damage (7 → 6)   (3 ms, of 2)
+
+=== p2 (hard wolfpack) to move, decision 116
+Round 9, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 7/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 3 cards in hand, 14 to draw
+They: Flagship 6/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+Periscope, lit
+  yours [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep, has moved)
+Deep
+  yours [f1] Flagship Fenris 5/7 (Pack, dark, loaded, reaches Surface to Deep, has moved)
+  yours [b10] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [b13] Wolf Admiral 3/4 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f0] Flagship Umbra 2/6 (Silent, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a13] Phantom 4/4 (Silent, seen, loaded, reaches Surface to Deep)
+Your hand
+  [b14] Pack Leader: 3 Torpedoes, 2/4, Surface to Deep
+  [b15] Pack Runner: 2 Torpedoes, 2/2, Surface to Deep, Pack, Quick
+  [b16] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  -> Your Flagship fires at their Flagship: 5 damage (6 → 1)   (7 ms, of 9)
+
+=== p1 (hard silent) to move, decision 117
+Round 9, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 6/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+They: Flagship 7/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 3 cards in hand, 14 to draw
+Periscope, lit
+  theirs [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Umbra 2/6 (Silent, seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [a13] Phantom 4/4 (Silent, seen, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f1] Flagship Fenris 6/7 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [b10] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b13] Wolf Admiral 3/4 (dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+A torpedo is under way: Flagship Fenris at Flagship Umbra, 5 damage
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a16] Cold Layer: 1 Torpedo
+  [a17] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  -> Your Phantom guards: it takes 5 damage (4 → 0, sinks) and fires back for 4 damage (7 → 3)   (0 ms, of 2)
+
+=== p2 (hard wolfpack) to move, decision 118
+Round 9, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 3/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 3 cards in hand, 14 to draw
+They: Flagship 6/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 5 cards in hand, 13 to draw; standing orders: Black Sea Doctrine
+Periscope, lit
+  yours [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep, has moved)
+Deep
+  yours [f1] Flagship Fenris 6/3 (Pack, seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [b10] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [b13] Wolf Admiral 3/4 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f0] Flagship Umbra 2/6 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [b14] Pack Leader: 3 Torpedoes, 2/4, Surface to Deep
+  [b15] Pack Runner: 2 Torpedoes, 2/2, Surface to Deep, Pack, Quick
+  [b16] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  -> End the turn   (1 ms, of 8)
+
+=== p1 (hard silent) to move, decision 119
+Round 10, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 6/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 6 cards in hand, 12 to draw; standing orders: Black Sea Doctrine
+They: Flagship 3/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 3 cards in hand, 14 to draw
+Periscope, lit
+  theirs [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep, lit
+  yours [f0] Flagship Umbra 2/6 (Silent, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 2/3 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [b10] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [b13] Wolf Admiral 3/4 (seen, loaded, reaches Surface to Deep)
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a9] Black Sea Doctrine: 3 Torpedoes
+  [a12] Operational Brief: 2 Torpedoes
+  [a16] Cold Layer: 1 Torpedo
+  [a17] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  [a18] Operational Brief: 2 Torpedoes
+  -> Play Black Sea Doctrine   (37 ms, of 15)
+  -> End the turn   (14 ms, of 10)
+
+=== p2 (hard wolfpack) to move, decision 121
+Round 10, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 3/25, 3 Torpedoes (+3 a turn), 3 Sonar (+2), 4 cards in hand, 13 to draw
+They: Flagship 6/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 12 to draw; standing orders: Black Sea Doctrine, Black Sea Doctrine
+Periscope, lit
+  yours [b7] Long Hunter 5/3 (Homing, seen, loaded, reaches Surface to Deep)
+Deep, lit
+  yours [f1] Flagship Fenris 2/3 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [b13] Wolf Admiral 3/4 (seen, loaded, reaches Surface to Deep)
+  theirs [f0] Flagship Umbra 2/6 (Silent, seen, loaded, reaches Surface to Deep)
+Your hand
+  [b14] Pack Leader: 3 Torpedoes, 2/4, Surface to Deep
+  [b15] Pack Runner: 2 Torpedoes, 2/2, Surface to Deep, Pack, Quick
+  [b16] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  [b17] Saturation Strike: 1 Sonar
+  -> Your Long Hunter fires at their Flagship: 5 damage (6 → 1)   (25 ms, of 21)
+
+=== p1 (hard silent) to move, decision 122
+Round 10, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 6/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 12 to draw; standing orders: Black Sea Doctrine, Black Sea Doctrine
+They: Flagship 3/25, 3 Torpedoes (+3 a turn), 3 Sonar (+2), 4 cards in hand, 13 to draw
+Periscope, lit
+  theirs [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep, lit
+  yours [f0] Flagship Umbra 2/6 (Silent, seen, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Fenris 3/3 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [b13] Wolf Admiral 3/4 (seen, loaded, reaches Surface to Deep)
+A torpedo is under way: Long Hunter at Flagship Umbra, 5 damage
+Your hand
+  [a5] Whisper Below: 2 Sonar
+  [a12] Operational Brief: 2 Torpedoes
+  [a16] Cold Layer: 1 Torpedo
+  [a17] Phantom: 4 Torpedoes, 3/4, Surface to Deep, Silent
+  [a18] Operational Brief: 2 Torpedoes
+  -> Your Flagship guards: it takes 5 damage (6 → 1) and fires back for 0 damage (3 → 3)   (5 ms, of 2)
+
+=== p2 (hard wolfpack) to move, decision 123
+Round 10, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 3/25, 3 Torpedoes (+3 a turn), 3 Sonar (+2), 6 cards in hand, 11 to draw
+They: Flagship 1/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 12 to draw; standing orders: Black Sea Doctrine, Black Sea Doctrine
+Periscope, lit
+  yours [b7] Long Hunter 5/3 (Homing, seen, torpedo spent, reaches Surface to Deep)
+Deep, lit
+  yours [f1] Flagship Fenris 3/3 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [b10] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [b13] Wolf Admiral 3/4 (seen, loaded, reaches Surface to Deep)
+  theirs [f0] Flagship Umbra 2/1 (Silent, seen, torpedo spent, reaches Surface to Deep)
+Your hand
+  [b14] Pack Leader: 3 Torpedoes, 2/4, Surface to Deep
+  [b15] Pack Runner: 2 Torpedoes, 2/2, Surface to Deep, Pack, Quick
+  [b16] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  [b17] Saturation Strike: 1 Sonar
+  [b18] Wolfpack Doctrine: 4 Torpedoes
+  [b19] Pack Runner: 2 Torpedoes, 2/2, Surface to Deep, Pack, Quick
+  -> Your Flagship fires at their Flagship: 3 damage (1 → 0, sinks)   (3 ms, of 25)
+
+END Outcome(winner='p2', cause='The Flagship was sunk by Flagship Fenris', turns=20) 124
+p1 28 plans, median 0.02 p95 0.05 max 0.09 s
+p2 35 plans, median 0.03 p95 0.07 max 0.10 s

@@ -1,0 +1,34 @@
+n 720 half turns 11 19 29 begins 0.49 first to lose a candle loses 0.6 hand at turn start 3 5 9 winner candles left 3.0 empty deck 0.23
+a match: {'feed': 23.8, 'play': 17.3, 'lay': 11.6, 'attack': 11.2, 'grow': 10.8, 'step': 7.8, 'end': 7.6, 'promote': 4.3, 'own ghost': 2.9, 'open': 2.0, 'take': 1.7, 'power': 1.1, 'their ghost': 0.7}
+         storm orcha   fen thiev  tent  dawn    all
+storm        -    60    72    78    58    42     62
+orchard     40     -    58    62    15    30     41
+fen         28    42     -    32    22    22     30
+thieves     22    38    68     -    18    10     31
+tent        42    85    78    82     -    58     69
+dawn        58    70    78    90    42     -     68
+
+storm 60%
+  forms: cogbubble 1.77/59% stormchaser 1.43/61% clockwright 0.82/64% monsoon 0.68/63% furnace 0.45/71% glasswater 0.33/54% skyfork 0.24/73%
+  cards: sizzle*4 2.00/fed 0.57/60% bellows*3 1.30/fed 0.81/62% bookdrop*3 1.28/fed 0.57/58% windup*3 1.21/fed 0.69/57% sparkwright*2 0.84/fed 0.44/66% indexowl*2 0.76/fed 0.54/59% workshop*2 0.75/fed 0.54/61% undertow*2 0.73/fed 0.66/59% firecracker*2 0.72/fed 0.55/65% pack*2 0.66/fed 0.61/57% slipaway*2 0.58/fed 0.66/66% prism*2 0.55/fed 0.64/55% temper*2 0.52/fed 0.73/64% deepbreath*4 0.38/fed 1.57/61% pourover*1 0.21/fed 0.38/59% stormglass*4 0.00/fed 2.65/0%
+
+orchard 42%
+  forms: twinbough 1.48/44% gatepaw 1.33/40% threesister 0.97/51% grandroot 0.78/44% nightreader 0.67/43% judge 0.51/42% leaffall 0.50/47% nobody 0.03/57% cogbubble 0.03/0% finale 0.03/17% dreamthief 0.02/60% highsun 0.02/20% carrion 0.02/100% coinfang 0.02/100% chainhound 0.02/25% helmbeak 0.02/50% ringmistress 0.01/0% rustguard 0.01/33% jack 0.01/0% stormchaser 0.01/50% furnace 0.01/50% fenking 0.01/50% moonwing 0.01/100% glasswater 0.01/100% oldruin 0.01/0% redeye 0.01/0% twinblade 0.00/0% skyfork 0.00/0% webmother 0.00/100% clockwright 0.00/100% sunplume 0.00/0% mirewyrm 0.00/100% maskling 0.00/0% hush 0.00/0% fenwarden 0.00/100% crimson 0.00/0% monsoon 0.00/100%
+  cards: twiglet*4 2.00/fed 0.30/43% secondhelping*3 1.95/fed 0.40/42% quillkit*4 1.71/fed 0.54/41% spring*2 1.40/fed 0.20/40% holdfast*2 1.33/fed 0.31/39% archive*2 1.15/fed 0.47/38% lamplighter*2 1.07/fed 0.25/40% harvest*3 1.05/fed 1.02/34% reliefguard*2 1.05/fed 0.47/39% stairtree*2 1.02/fed 0.45/38% mending*2 0.92/fed 0.66/35% acornguard*2 0.87/fed 0.21/38% petal*2 0.85/fed 0.28/41% poultice*2 0.83/fed 0.54/38% relight*2 0.47/fed 0.84/38% blossomstone*4 0.00/fed 3.15/0%
+
+fen 33%
+  forms: webmother 2.01/33% carrion 1.30/31% fenwarden 1.04/34% fenking 0.60/26% rustguard 0.55/33% mirewyrm 0.55/40% drainsting 0.50/35% ringmistress 0.04/67% dreamthief 0.03/29% sunplume 0.02/40% nobody 0.02/50% maskling 0.02/0% helmbeak 0.02/25% jack 0.02/0% cogbubble 0.01/0% twinblade 0.01/33% glasswater 0.01/0% crimson 0.01/0% gatepaw 0.01/0% monsoon 0.01/50% clockwright 0.01/0% judge 0.01/50% hush 0.01/100% oldruin 0.01/0% coinfang 0.01/50% threesister 0.00/0% highsun 0.00/100% skyfork 0.00/0% chainhound 0.00/0% moonwing 0.00/0% furnace 0.00/0%
+  cards: mossling*4 2.14/fed 0.24/32% secondhelping*3 1.89/fed 0.28/33% munch*3 1.64/fed 0.24/33% eightlet*3 1.55/fed 0.28/33% spring*2 1.52/fed 0.10/31% tangle*3 1.30/fed 0.45/31% greenwolf*2 1.09/fed 0.10/31% harvest*3 1.06/fed 0.71/26% alleyreaper*2 1.02/fed 0.20/34% wake*3 0.97/fed 0.92/30% bargain*3 0.96/fed 0.79/34% homesick*1 0.65/fed 0.15/31% snuff*1 0.63/fed 0.10/32% lullaby*1 0.48/fed 0.20/34% callback*2 0.10/fed 0.83/35% rotstone*4 0.00/fed 2.92/0%
+
+thieves 34%
+  forms: maskling 2.29/35% coinfang 1.40/33% nobody 1.03/34% dreamthief 0.45/42% hush 0.44/48% moonwing 0.27/43%
+  cards: flitter*4 2.06/fed 0.40/33% homesick*3 1.97/fed 0.41/34% snitch*4 1.97/fed 0.40/34% capelet*3 1.54/fed 0.19/34% snuff*2 1.42/fed 0.11/36% undertow*2 1.11/fed 0.40/34% lullaby*2 1.07/fed 0.39/35% moonhouse*2 1.03/fed 0.35/34% lure*2 1.03/fed 0.47/34% indexowl*2 0.87/fed 0.21/33% slipaway*2 0.86/fed 0.51/37% candle_eater*1 0.51/fed 0.11/26% pourover*1 0.50/fed 0.19/31% prism*1 0.30/fed 0.31/27% deepbreath*4 0.30/fed 1.09/26% callback*1 0.09/fed 0.38/5% nightstone*4 0.00/fed 3.01/0%
+
+tent 66%
+  forms: jack 1.65/68% finale 0.82/75% chainhound 0.81/69% ringmistress 0.68/63% oldruin 0.46/52% redeye 0.35/62% crimson 0.33/66%
+  cards: cackle*4 2.07/fed 0.39/67% sip*4 2.01/fed 0.29/66% rattle*4 1.95/fed 0.44/66% firecracker*3 1.16/fed 0.52/69% bellows*2 0.97/fed 0.20/69% alleyreaper*2 0.91/fed 0.18/67% lure*2 0.71/fed 0.37/69% pack*2 0.69/fed 0.53/67% redtent*2 0.65/fed 0.40/62% temper*3 0.58/fed 0.78/74% bargain*2 0.57/fed 0.44/72% wake*2 0.51/fed 0.50/67% snuff*1 0.49/fed 0.14/71% homesick*1 0.41/fed 0.16/65% callback*2 0.13/fed 0.72/47% showstone*4 0.00/fed 2.28/0%
+
+dawn 65%
+  forms: helmbeak 2.69/65% twinblade 1.33/67% highsun 0.87/68% sunplume 0.24/65%
+  cards: emberchick*4 1.83/fed 0.89/63% downy*4 1.73/fed 0.70/63% reliefguard*3 1.40/fed 0.71/66% gryphon*3 1.32/fed 0.53/66% archive*3 1.22/fed 0.98/63% bellows*2 1.19/fed 0.35/66% holdfast*2 1.02/fed 0.41/64% halberds*2 0.88/fed 0.35/64% firecracker*2 0.87/fed 0.57/70% musketeer*2 0.81/fed 0.45/60% sunfort*2 0.77/fed 0.65/63% mending*2 0.72/fed 0.66/64% temper*2 0.60/fed 0.79/72% doorstone*1 0.43/fed 0.17/60% relight*2 0.41/fed 0.91/64% dawnglass*4 0.00/fed 2.90/0%
+111 s

@@ -1,0 +1,2 @@
+SNAP=v8 ~/tools/pypy/pypy3.10-v7.3.17-linux64/bin/pypy3 arena.py quick quick games=600 procs=1 cards=table
+Tue Dec 22 04:12:54 AM UTC 2026

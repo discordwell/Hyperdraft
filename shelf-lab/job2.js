@@ -1,0 +1,9 @@
+const L='http://127.0.0.1:8131'; const out=[]; const T=40000; const browser=await launch();
+const mk=async(size)=>{ const c=await browser.newContext({viewport:size,isMobile:size.width<700,hasTouch:size.width<700}); await c.route(/runlog/,r=>r.abort()); await c.route(/\/roguelike\/games\.json/, async r=>r.fulfill({status:200,contentType:'application/json',body:await (await fetch(S+'/roguelike/games.json')).text()})); const p=await c.newPage(); p.on('pageerror',e=>out.push('ERR '+String(e).slice(0,200))); p.on('response',r=>{ if(r.status()>=400) out.push(r.status()+' '+r.url().slice(0,120)) }); return p };
+for(let i=0;i<30;i++){ try{ await fetch(L+'/api/table/games'); break }catch{ await wait(2000) } }
+for (const [n,size] of [['desk',{width:1728,height:934}],['phone',{width:390,height:844}]]) {
+ const p=await mk(size); let t=Date.now(); await p.goto(L+'/'); await p.waitForSelector('[data-testid=shelf-four-dollars] img'); await p.waitForFunction(()=>{const i=document.querySelector('[data-testid=shelf-four-dollars] img');return i.complete&&i.naturalWidth}); out.push(n+' first picture after '+(Date.now()-t)+' ms');
+ await p.screenshot({path:`shots/y-${n}.png`});
+ for (const g of ['hearthstone','cats','mtg','yugioh','pokemon','minecraft','depths','scp','clankers','finance']) { await p.goto(L+'/draft'); t=Date.now(); try{ await p.getByRole('button',{name:'Play '+({mtg:'Magic',yugioh:'Yu-Gi-Oh!',pokemon:'Pokémon',scp:'SCP: Subvert'}[g]??g[0].toUpperCase()+g.slice(1))}).click({timeout:8000}); await p.waitForURL(/\/(play|game)\//,{timeout:T}); const ms=Date.now()-t; await wait(1800); const text=(await p.locator('body').innerText()).replace(/\s+/g,' ').slice(0,60); out.push(`${n} ${g}: ${ms} ms ${p.url().replace(L,'')} | ${text}`); await p.screenshot({path:`shots/y-${n}-${g}.png`}) }catch(e){ out.push(`${n} ${g}: ${String(e).slice(0,160)}`) } }
+}
+await browser.close(); return out

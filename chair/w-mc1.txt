@@ -1,0 +1,285 @@
+
+=== p1 (hard builder) to move, decision 0
+Turn 1, day: night in 4 turns
+The forest: lit
+ yours: no mobs. The ground gives 2 wood
+ theirs: no mobs. The ground gives 2 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: no mobs. The ground gives 1 iron, 1 redstone
+You: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 wood, 1 stone. Deck 25.
+ base: [t1] Bed 4 health (back hills square)
+ hand: [a00] Steve's Helper (folk 1/3, costs 1 wood); [a23] Village Watchtower (building 5 health, costs 1 wood, 2 stone); [a09] Snow Golem (folk 2/5, costs 2 stone); [a08] Snow Golem (folk 2/5, costs 2 stone); [a24] Iron Door (block 8 health, costs 2 iron)
+They: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 2 wood, 1 stone. Deck 25.
+ base: [t2] Bed 4 health (back hills square)
+ hand: 5 cards
+  -> Mine the hills yourself: 2 stone   (2075 ms, of 26)
+  -> Play Snow Golem in the forest   (48 ms, of 37)
+  -> Play Steve's Helper in the forest   (2 ms, of 21)
+  -> End turn   (0 ms, of 10)
+
+=== p2 (hard raider) to move, decision 4
+Turn 2, day: night in 3 turns
+The forest: lit
+ yours: no mobs. The ground gives 2 wood
+ theirs: [a09] Snow Golem 2/5 (came this turn); [a00] Steve's Helper 1/3 (came this turn). The ground gives 2 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone
+ theirs: no mobs. The ground gives 2 stone, 1 iron (mined this turn)
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: no mobs. The ground gives 1 iron, 1 redstone
+You: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 2 wood, 1 stone. Deck 24.
+ base: [t2] Bed 4 health (back hills square)
+ hand: [b02] Zombie (monster 2/3, costs 1 wood); [b09] Spider (monster 2/3, costs 1 wood, 1 stone); [b23] Creeper Ambush (event, costs 2 stone, 1 redstone); [b03] Zombie (monster 2/3, costs 1 wood); [b05] Skeleton Archer (monster 3/2, costs 1 wood, 1 stone); [b06] Creeper (monster 6/1, costs 2 stone)
+They: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 1 stone. Deck 25.
+ base: [t1] Bed 4 health (back hills square)
+ hand: 3 cards
+  -> Mine the hills yourself: 2 stone   (2286 ms, of 28)
+  -> Play Creeper in the cave   (33 ms, of 28)
+  -> Play Skeleton Archer in the cave   (1 ms, of 21)
+  -> Play Zombie in the cave   (1 ms, of 21)
+  -> End turn   (1 ms, of 11)
+
+=== p1 (hard builder) to move, decision 9
+Turn 3, day: night in 2 turns
+The forest: lit
+ yours: [a09] Snow Golem 2/5; [a00] Steve's Helper 1/3. The ground gives 2 wood
+ theirs: no mobs. The ground gives 2 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 1 iron (mined this turn)
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: [b06] Creeper 6/1 (came this turn); [b05] Skeleton Archer 3/2 (came this turn); [b02] Zombie 2/3 (came this turn). The ground gives 1 iron, 1 redstone
+You: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 stone. Deck 24.
+ base: [t1] Bed 4 health (back hills square)
+ hand: [a23] Village Watchtower (building 5 health, costs 1 wood, 2 stone); [a08] Snow Golem (folk 2/5, costs 2 stone); [a24] Iron Door (block 8 health, costs 2 iron); [a13] Village Reinforcements (event, costs 2 wood, 1 iron)
+They: 20 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: nothing. Deck 24.
+ base: [t2] Bed 4 health (back hills square)
+ hand: 3 cards
+  -> You strike their Creeper (Creeper 1 → 0, your health 20 → 14)   (1456 ms, of 22)
+  -> Steve's Helper mines the forest: 3 wood   (1 ms, of 14)
+  -> Snow Golem strikes their base down the forest (their health 20 → 18)   (4 ms, of 22)
+  -> Craft a Torch on the middle cave square of your base for 1 wood   (1 ms, of 21)
+  -> End turn   (11 ms, of 20)
+
+=== p2 (hard raider) to move, decision 14
+Turn 4, day: night in 1 turns
+The forest: lit
+ yours: no mobs. The ground gives 2 wood
+ theirs: [a09] Snow Golem 2/5 (tired); [a00] Steve's Helper 1/3 (tired). The ground gives 2 wood (mined this turn)
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 1 iron
+The cave: dark
+ yours: [b05] Skeleton Archer 3/2; [b02] Zombie 2/3. The ground gives 1 iron, 1 redstone
+ theirs: no mobs. The ground gives 1 iron, 1 redstone
+You: 18 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: nothing. Deck 23.
+ base: [t2] Bed 4 health (back hills square)
+ hand: [b09] Spider (monster 2/3, costs 1 wood, 1 stone); [b23] Creeper Ambush (event, costs 2 stone, 1 redstone); [b03] Zombie (monster 2/3, costs 1 wood); [b24] TNT Blast (event, costs 1 stone, 1 redstone)
+ gone: Creeper
+They: 14 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the cave. Materials: 2 wood, 1 stone. Deck 24.
+ base: [t3] Torch 1 health (middle cave square); [t1] Bed 4 health (back hills square)
+ hand: 4 cards
+  -> Mine the forest yourself: 2 wood   (3583 ms, of 23)
+  -> Play Zombie in the cave   (20 ms, of 25)
+  -> Skeleton Archer strikes the other player in the cave (their health 14 → 11)   (24 ms, of 25)
+  -> Cave Zombie 1 strikes their base down the cave (Torch 1 → 0, their health 11 → 10)   (16 ms, of 23)
+  -> End turn   (1 ms, of 21)
+
+=== p1 (hard builder) to move, decision 19
+Turn 5, night: day in 4 turns
+The forest: dark
+ yours: [a09] Snow Golem 2/5; [a00] Steve's Helper 1/3. The ground gives 2 wood
+ theirs: no mobs. The ground gives 3 wood (mined this turn)
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 1 iron
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: [b05] Skeleton Archer 3/2 (tired); [b02] Zombie 2/3 (tired); [b03] Zombie 2/3 (came this turn). The ground gives 1 iron, 1 redstone
+You: 10 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 2 wood, 1 stone. Deck 23.
+ base: [t1] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: [a23] Village Watchtower (building 5 health, costs 1 wood, 2 stone); [a08] Snow Golem (folk 2/5, costs 2 stone); [a24] Iron Door (block 8 health, costs 2 iron); [a13] Village Reinforcements (event, costs 2 wood, 1 iron); [a14] Crafting Table (building 3 health, costs 1 wood)
+They: 18 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the forest. Materials: 1 wood. Deck 23.
+ base: [t2] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: 3 cards
+ gone: Creeper
+  -> Play Crafting Table on the back cave square of your base   (2029 ms, of 39)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (182 ms, of 36)
+  -> Mine the hills yourself: 2 stone, 1 iron   (130 ms, of 29)
+  -> Craft a Wall on the front hills square of your base for 1 stone   (197 ms, of 33)
+  -> Craft a Wall on the middle cave square of your base for 1 stone   (108 ms, of 26)
+  -> Craft a Torch on the middle forest square of your base for 1 wood   (23 ms, of 21)
+  -> Snow Golem strikes their base down the forest (their health 18 → 16)   (3 ms, of 15)
+  -> Steve's Helper strikes their base down the forest (their health 16 → 15)   (0 ms, of 13)
+  -> End turn   (35 ms, of 11)
+
+=== p2 (hard raider) to move, decision 28
+Turn 6, night: day in 3 turns
+The forest: dark
+ yours: no mobs. The ground gives 3 wood
+ theirs: [a09] Snow Golem 2/5 (tired); [a00] Steve's Helper 1/3 (tired). The ground gives 2 wood
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 1 iron
+ theirs: no mobs. The ground gives 2 stone, 2 iron (mined this turn)
+The cave: dark
+ yours: [b05] Skeleton Archer 3/2; [b02] Zombie 2/3; [b03] Zombie 2/3. The ground gives 1 iron, 1 redstone
+ theirs: no mobs. The ground gives 1 iron, 1 redstone
+You: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 wood. Deck 22.
+ base: [t2] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: [b09] Spider (monster 2/3, costs 1 wood, 1 stone); [b23] Creeper Ambush (event, costs 2 stone, 1 redstone); [b24] TNT Blast (event, costs 1 stone, 1 redstone); [b14] Ravager (monster 4/4, costs 2 iron, 1 redstone)
+ gone: Creeper
+They: 10 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 1 iron. Deck 23.
+ base: [t5] Wall 6 health (front hills square); [t4] Wall 6 health (front cave square); [t7] Torch 1 health (middle forest square); [t6] Wall 6 health (middle cave square); [t1] Bed 4 health (back hills square); [a14] Crafting Table 3 health (back cave square)
+ hand: 4 cards
+  -> Mine the hills yourself: 2 stone, 1 iron   (2195 ms, of 33)
+  -> Play Spider in the forest   (69 ms, of 34)
+  -> Skeleton Archer strikes their base down the cave (front cave Wall 6 → 3)   (21 ms, of 15)
+  -> Cave Zombie 1 strikes their base down the cave (front cave Wall 3 → 1)   (14 ms, of 14)
+  -> Cave Zombie 2 strikes their base down the cave (front cave Wall 1 → 0, middle cave Wall 6 → 5)   (1 ms, of 13)
+  -> End turn   (1 ms, of 12)
+
+=== p1 (hard builder) to move, decision 34
+Turn 7, night: day in 2 turns
+The forest: dark
+ yours: [a09] Snow Golem 2/5; [a00] Steve's Helper 1/3. The ground gives 2 wood
+ theirs: [b09] Spider 2/3 (came this turn). The ground gives 3 wood
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 2 iron
+ theirs: no mobs. The ground gives 2 stone, 2 iron (mined this turn)
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: [b05] Skeleton Archer 3/2 (tired); [b02] Zombie 2/3 (tired); [b03] Zombie 2/3 (tired). The ground gives 1 iron, 1 redstone
+You: 10 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 iron. Deck 22.
+ base: [t5] Wall 6 health (front hills square); [t7] Torch 1 health (middle forest square); [t6] Wall 5 health (middle cave square); [t1] Bed 4 health (back hills square); [a14] Crafting Table 3 health (back cave square)
+ dark empty squares: front cave
+ hand: [a23] Village Watchtower (building 5 health, costs 1 wood, 2 stone); [a08] Snow Golem (folk 2/5, costs 2 stone); [a24] Iron Door (block 8 health, costs 2 iron); [a13] Village Reinforcements (event, costs 2 wood, 1 iron); [a07] Wolf Pack (folk 2/3, costs 1 wood, 1 iron)
+They: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 1 stone, 1 iron. Deck 22.
+ base: [t2] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: 3 cards
+ gone: Creeper
+  -> Mine the hills yourself: 2 stone, 2 iron   (1404 ms, of 23)
+  -> Craft a Wall on the front cave square of your base for 1 stone   (20 ms, of 20)
+  -> Snow Golem strikes their Spider (Spider 3 → 1, your Snow Golem 5 → 3)   (16 ms, of 18)
+  -> Craft a Wall on the front forest square of your base for 1 stone   (2 ms, of 18)
+  -> Steve's Helper strikes their Spider (Spider 1 → 0, your Steve's Helper 3 → 1)   (14 ms, of 15)
+  -> End turn   (2 ms, of 13)
+
+=== p2 (hard raider) to move, decision 40
+Turn 8, night: day in 1 turns
+The forest: dark
+ yours: no mobs. The ground gives 3 wood
+ theirs: [a09] Snow Golem 2/3 (tired); [a00] Steve's Helper 1/1 (tired). The ground gives 2 wood
+The hills: dark
+ yours: no mobs. The ground gives 2 stone, 2 iron
+ theirs: no mobs. The ground gives 2 stone, 2 iron (mined this turn)
+The cave: dark
+ yours: [b05] Skeleton Archer 3/2; [b02] Zombie 2/3; [b03] Zombie 2/3. The ground gives 1 iron, 1 redstone
+ theirs: no mobs. The ground gives 1 iron, 1 redstone
+You: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 1 stone, 1 iron. Deck 21.
+ base: [t2] Bed 4 health (back hills square)
+ dark empty squares: front forest, front hills, front cave, middle forest, middle hills, middle cave, back forest, back cave
+ hand: [b23] Creeper Ambush (event, costs 2 stone, 1 redstone); [b24] TNT Blast (event, costs 1 stone, 1 redstone); [b14] Ravager (monster 4/4, costs 2 iron, 1 redstone); [b19] Blaze (monster 3/3, costs 1 iron, 2 redstone)
+ gone: Creeper, Spider
+They: 10 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 3 iron. Deck 22.
+ base: [t9] Wall 6 health (front forest square); [t5] Wall 6 health (front hills square); [t8] Wall 6 health (front cave square); [t7] Torch 1 health (middle forest square); [t6] Wall 5 health (middle cave square); [t1] Bed 4 health (back hills square); [a14] Crafting Table 3 health (back cave square)
+ hand: 5 cards
+  -> Mine the cave yourself: 1 iron, 1 redstone   (2541 ms, of 23)
+  -> Play TNT Blast on their Bed (Bed 4 → 0)   (64 ms, of 25)
+  -> Cave Zombie 1 steps from the cave to the hills   (25 ms, of 14)
+  -> Skeleton Archer strikes their base down the cave (front cave Wall 6 → 3)   (1 ms, of 13)
+  -> Cave Zombie strikes their base down the cave (front cave Wall 3 → 1)   (4 ms, of 12)
+  -> End turn   (1 ms, of 11)
+
+=== p1 (hard builder) to move, decision 46
+Turn 9, day: night in 4 turns
+The forest: lit
+ yours: [a09] Snow Golem 2/3; [a00] Steve's Helper 1/1. The ground gives 2 wood
+ theirs: no mobs. The ground gives 3 wood
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 2 iron
+ theirs: no mobs. The ground gives 2 stone, 2 iron
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: [b05] Skeleton Archer 3/2 (tired); [b03] Zombie 2/3 (tired). The ground gives 1 iron, 2 redstone (mined this turn)
+You: 10 health, no Bed, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 3 iron. Deck 21.
+ base: [t9] Wall 6 health (front forest square); [t5] Wall 6 health (front hills square); [t8] Wall 1 health (front cave square); [t7] Torch 1 health (middle forest square); [t6] Wall 5 health (middle cave square); [a14] Crafting Table 3 health (back cave square)
+ hand: [a23] Village Watchtower (building 5 health, costs 1 wood, 2 stone); [a08] Snow Golem (folk 2/5, costs 2 stone); [a24] Iron Door (block 8 health, costs 2 iron); [a13] Village Reinforcements (event, costs 2 wood, 1 iron); [a07] Wolf Pack (folk 2/3, costs 1 wood, 1 iron); [a20] Chest (building 3 health, costs 3 wood)
+They: 15 health, a Bed to wake in, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the cave. Materials: 2 iron. Deck 21.
+ base: [t2] Bed 4 health (back hills square)
+ hand: 3 cards
+ gone: Creeper, Spider, TNT Blast, Zombie
+  -> Steve's Helper mines the forest: 3 wood   (460 ms, of 26)
+  -> Play Village Reinforcements in the hills   (3 ms, of 32)
+  -> Play Wolf Pack in the hills   (3 ms, of 30)
+  -> Wolf Pack strikes their base down the hills (Bed 4 → 0)   (5 ms, of 24)
+  -> Mine the hills yourself: 2 stone, 2 iron   (1 ms, of 22)
+  -> Play Snow Golem in the hills   (1 ms, of 20)
+  -> Forest Snow Golem strikes their base down the forest (their health 15 → 13)   (1 ms, of 16)
+  -> End turn   (0 ms, of 16)
+
+=== p2 (hard raider) to move, decision 54
+Turn 10, day: night in 3 turns
+The forest: lit
+ yours: no mobs. The ground gives 3 wood
+ theirs: [a09] Snow Golem 2/3 (tired); [a00] Steve's Helper 1/1 (tired). The ground gives 2 wood (mined this turn)
+The hills: lit
+ yours: no mobs. The ground gives 2 stone, 2 iron
+ theirs: [t10] Village Guard 2/3 (came this turn); [t11] Village Guard 2/3 (came this turn); [a07] Wolf Pack 5/3 (tired); [a08] Snow Golem 2/5 (came this turn). The ground gives 2 stone, 2 iron (mined this turn)
+The cave: dark
+ yours: [b05] Skeleton Archer 3/2; [b03] Zombie 2/3. The ground gives 1 iron, 2 redstone
+ theirs: no mobs. The ground gives 1 iron, 1 redstone
+You: 13 health, no Bed, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 2 iron. Deck 20.
+ base: empty
+ hand: [b23] Creeper Ambush (event, costs 2 stone, 1 redstone); [b14] Ravager (monster 4/4, costs 2 iron, 1 redstone); [b19] Blaze (monster 3/3, costs 1 iron, 2 redstone); [b15] Ravager (monster 4/4, costs 2 iron, 1 redstone)
+ gone: Creeper, Spider, TNT Blast, Zombie
+They: 10 health, no Bed, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the hills. Materials: 3 iron. Deck 21.
+ base: [t9] Wall 6 health (front forest square); [t5] Wall 6 health (front hills square); [t8] Wall 1 health (front cave square); [t7] Torch 1 health (middle forest square); [t6] Wall 5 health (middle cave square); [a14] Crafting Table 3 health (back cave square)
+ hand: 3 cards
+ gone: Village Reinforcements
+  -> Zombie steps from the cave to the hills   (510 ms, of 22)
+  -> Mine the cave yourself: 1 iron, 2 redstone   (6 ms, of 21)
+  -> Play Ravager in the cave   (5 ms, of 12)
+  -> Skeleton Archer strikes their base down the cave (middle cave Wall 5 → 3, front cave Wall 1 → 0, your Ravager 4 → 5)   (12 ms, of 12)
+  -> End turn   (0 ms, of 11)
+
+=== p1 (hard builder) to move, decision 59
+Turn 11, day: night in 2 turns
+The forest: lit
+ yours: [a09] Snow Golem 2/3; [a00] Steve's Helper 1/1. The ground gives 2 wood
+ theirs: no mobs. The ground gives 3 wood
+The hills: lit
+ yours: [t10] Village Guard 2/3; [t11] Village Guard 2/3; [a07] Wolf Pack 5/3; [a08] Snow Golem 2/5. The ground gives 2 stone, 2 iron
+ theirs: [b03] Zombie 2/3. The ground gives 2 stone, 2 iron
+The cave: dark
+ yours: no mobs. The ground gives 1 iron, 1 redstone
+ theirs: [b05] Skeleton Archer 3/2 (tired); [b14] Ravager 5/5 (came this turn). The ground gives 1 iron, 1 redstone, 1 diamond (mined this turn)
+You: 10 health, no Bed, oil 0 of 8, own strike 1, armor 0. May act, stands at home. Materials: 3 iron. Deck 20.
+ base: [t9] Wall 6 health (front forest square); [t5] Wall 6 health (front hills square); [t7] Torch 1 health (middle forest square); [t6] Wall 3 health (middle cave square); [a14] Crafting Table 3 health (back cave square)
+ hand: [a23] Village Watchtower (building 5 health, costs 1 wood, 2 stone); [a24] Iron Door (block 8 health, costs 2 iron); [a20] Chest (building 3 health, costs 3 wood); [a19] Farm Plot (building 4 health, costs 1 wood, 1 stone)
+ gone: Village Reinforcements
+They: 13 health, no Bed, oil 0 of 8, own strike 1, armor 0. Has acted, stands in the cave. Materials: 1 iron, 1 redstone. Deck 20.
+ base: empty
+ hand: 3 cards
+ gone: Creeper, Spider, TNT Blast, Zombie
+  -> Wolf Pack strikes their Zombie (Zombie 3 → 0, their health 13 → 11, your Wolf Pack 3 → 1)   (762 ms, of 32)
+  -> Steve's Helper mines the forest: 3 wood   (2 ms, of 30)
+  -> Craft an Iron Sword for 1 wood, 2 iron: your strike deals 3   (2 ms, of 37)
+  -> You strike their base down the forest (their health 11 → 8)   (7 ms, of 31)
+  -> Forest Snow Golem strikes their base down the forest (their health 8 → 6)   (1 ms, of 27)
+  -> Hills Village Guard 1 strikes their base down the hills (their health 6 → 4)   (2 ms, of 27)
+  -> Hills Village Guard 2 strikes their base down the hills (their health 4 → 2)   (1 ms, of 25)
+  -> Hills Snow Golem strikes their base down the hills (their health 2 → 0, you win)   (1 ms, of 23)
+
+END Outcome(winner='p1', cause='no health left and no Bed to wake in', turns=11) 67
+p1 18 plans, median 0.12 p95 2.03 max 2.08 s
+p2 16 plans, median 0.03 p95 2.54 max 3.58 s

@@ -1,0 +1,29 @@
+scp: hard against regular. 10 matches in 128 s on 3 cores
+
+  hard beats regular 50 in 100, give or take 22  (5 deals, each played from both seats)
+
+  hard wins with
+    secondchance                     100 in 100, give or take 43  (1)
+    graves                           100 in 100, give or take 43  (1)
+    blackfiles                       100 in 100, give or take 43  (1)
+    wreckers                         100 in 100, give or take 43  (1)
+    corridor                         33 in 100, give or take 37  (3)
+    serpent                          0 in 100, give or take 38  (2)
+    redrite                          0 in 100, give or take 43  (1)
+
+  who begins wins 60 in 100, give or take 26
+  turns: 8 / 12 / 13 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: locked up 5, stolen 4, burned out 1
+
+  cards never played
+    secondchance (2 matches): Paperwork Bonfire, Rain Inside the Elevator, The Breach Drill, The Clockwork Saint, The Oracle Mold
+    serpent (4 matches): Chief Sato, Marshal Rane Cross, The Red-String Office
+    corridor (6 matches): The Reality Anchors, The Recursive Hallway
+    graves (2 matches): Agent No-Name, Marshal Rane Cross, The Anomalous Embassy, The Broken Auction, The Broken Curfew, The Civic Panic, The Cold Trail, The Defector in Blue, The Getaway Tunnel, The Halo Key
+    blackfiles (2 matches): Commander Slate Rook, Lure It Into a Box, The Blank Folder, The Carbon-Copy Ghost, The Cover Story, The Leaked Siren, The Night-Shift Archivist, The Observation Theatre
+    redrite (2 matches): Agent No-Name, The Borrowed Lock, The Broken Curfew, The Counterfeit Oracle, The Crowded Safehouse, The Debt Chapel, The Volunteer Bell, The Volunteer King
+    wreckers (2 matches): Agent No-Name, Captain Crowbar Venn, Marshal Rane Cross, The Broken Auction, The Burning Elevator, The Getaway Tunnel, The Quiet Motorcade, The Witness Riot
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 227 / 423 / 826    a whole turn 912 / 1608 / 2026
+    regular                          a move 6 / 17 / 28    a whole turn 26 / 72 / 80

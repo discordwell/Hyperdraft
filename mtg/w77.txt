@@ -1,0 +1,74 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Forest, Multiversal Passage, Nature's Rhythm, Badgermole Cub, Forest, Spider Manifestation, Willowrush Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Forest, Multiversal Passage, Nature's Rhythm, Badgermole Cub, Forest, Spider Manifestation, Willowrush Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Sentinel of the Nameless City, Restless Cottage, Sentinel of the Nameless City, Swamp, Soulstone Sanctuary, Llanowar Elves, Forest
+  A MAIN      main     => Play Willowrush Verge  (0.16s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Forest, Multiversal Passage, Nature's Rhythm, Badgermole Cub, Forest, Spider Manifestation
+   B: 20 life, 0 lands (0 up), [] [] hand: Sentinel of the Nameless City, Restless Cottage, Sentinel of the Nameless City, Swamp, Soulstone Sanctuary, Llanowar Elves, Forest, Demon Wall
+  B MAIN      main     => Play Forest  (0.03s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Forest, Multiversal Passage, Nature's Rhythm, Badgermole Cub, Forest, Spider Manifestation, Multiversal Passage
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Sentinel of the Nameless City, Restless Cottage, Sentinel of the Nameless City, Swamp, Soulstone Sanctuary, Demon Wall
+  A MAIN      main     => Play Forest  (0.11s)
+  A MAIN      main     => Cast Badgermole Cub  (0.00s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Willowrush Verge  (0.03s)
+--- turn 4 (B)
+   A: 20 life, 1 lands (0 up), [Willowrush Verge 1/1t; Badgermole Cub 2/2] [] hand: Multiversal Passage, Nature's Rhythm, Forest, Spider Manifestation, Multiversal Passage
+   B: 20 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Sentinel of the Nameless City, Restless Cottage, Sentinel of the Nameless City, Swamp, Soulstone Sanctuary, Demon Wall, Swamp
+  B MAIN      main     => Play Swamp  (0.06s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 1 lands (1 up), [Willowrush Verge 1/1; Badgermole Cub 2/2] [] hand: Multiversal Passage, Nature's Rhythm, Forest, Spider Manifestation, Multiversal Passage, Badgermole Cub
+   B: 20 life, 2 lands (0 up), [Llanowar Elves 1/1t; Sentinel of the Nameless City 3/4] ['Map Token'] hand: Restless Cottage, Sentinel of the Nameless City, Soulstone Sanctuary, Demon Wall, Swamp
+  A MAIN      main     => Play Forest  (0.33s)
+  A MAIN      main     => Cast Badgermole Cub  (0.00s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.13s)
+  A MAIN      main     => Cast Spider Manifestation  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 1 lands (1 up), [Willowrush Verge 1/1t; Forest 1/1t; Badgermole Cub 2/2; Badgermole Cub 2/2; Spider Manifestation 2/2] [] hand: Multiversal Passage, Nature's Rhythm, Multiversal Passage
+   B: 20 life, 2 lands (2 up), [Llanowar Elves 1/1; Sentinel of the Nameless City 3/4] ['Map Token'] hand: Restless Cottage, Sentinel of the Nameless City, Soulstone Sanctuary, Demon Wall, Swamp, Requiting Hex
+  B MAIN      main     => Play Swamp  (1.02s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.00s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 7 (A)
+   A: 20 life, 1 lands (1 up), [Willowrush Verge 1/1; Forest 1/1; Badgermole Cub 2/2; Badgermole Cub 2/2; Spider Manifestation 2/2] [] hand: Multiversal Passage, Nature's Rhythm, Multiversal Passage, Willowrush Verge
+   B: 20 life, 3 lands (0 up), [Llanowar Elves 1/1t; Sentinel of the Nameless City 3/4; Sentinel of the Nameless City 3/4] ['Map Token'] hand: Restless Cottage, Soulstone Sanctuary, Demon Wall, Requiting Hex, Overgrown Tomb
+  A MAIN      main     => Play Multiversal Passage  (0.15s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.60s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.12s)
+  A MAIN      main     => Cast Nature's Rhythm (X=8)  (0.00s)
+  A MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Craterhoof Behemoth  (0.18s)
+  A DECLARE_A attack   => Badgermole Cub → P2, Badgermole Cub → P2, Craterhoof Behemoth → P2  (0.00s)
+  B DECLARE_B block    => Sentinel of the Nameless City blocks Badgermole Cub, Sentinel of the Nameless City blocks Badgermole Cub  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 2 lands (0 up), [Willowrush Verge 1/1t; Forest 1/1t; Badgermole Cub 2/2t; Badgermole Cub 2/2t; Spider Manifestation 2/2t; Craterhoof Behemoth 5/5t] [] hand: Multiversal Passage, Willowrush Verge
+   B: 1 life, 3 lands (3 up), [Llanowar Elves 1/1] ['Map Token'] hand: Restless Cottage, Soulstone Sanctuary, Demon Wall, Requiting Hex, Overgrown Tomb
+  B MAIN      main     => Play Restless Cottage  (0.86s)
+  B MAIN      main     => Cast Demon Wall  (0.00s)
+  B MAIN      main     => Cast Requiting Hex (blight 1) → Spider Manifestation  (0.00s)
+  B MAIN      choice   blight: Requiting Hex: choose a creature to get 1 -1/-1 co => Demon Wall  (0.06s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 9 (A)
+   A: 20 life, 2 lands (2 up), [Willowrush Verge 1/1; Forest 1/1; Badgermole Cub 2/2; Badgermole Cub 2/2; Craterhoof Behemoth 5/5] [] hand: Multiversal Passage, Willowrush Verge, Ouroboroid
+   B: 3 life, 4 lands (0 up), [Llanowar Elves 1/1; Demon Wall 2/2] ['Map Token'] hand: Soulstone Sanctuary, Overgrown Tomb, Unholy Annex
+  A MAIN      main     => Play Multiversal Passage  (0.19s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Mountain  (0.55s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.17s)
+  A MAIN      main     => Cast Ouroboroid  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Forest → P2, Badgermole Cub → P2, Badgermole Cub → P2, Craterhoof Behemoth → P2  (0.00s)
+  B DECLARE_B block    => Demon Wall blocks Badgermole Cub, Llanowar Elves blocks Craterhoof Behemoth [block:3fc7f75e>7aa8d1d7,6d3ae977>a2598b23]  (0.00s)
+END 77 simic_ouroboroid golgari_midrange hard hard winner A life turn 9 decisions 45
+A turn cpu median 0.16 max 0.33; one decision median 0.031 max 0.60
+B turn cpu median 0.48 max 1.03; one decision median 0.003 max 1.02

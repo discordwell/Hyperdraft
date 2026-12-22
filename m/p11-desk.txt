@@ -1,0 +1,62 @@
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 170,
+ "over": null,
+ "pressed": 142,
+ "previews": 32,
+ "preview_ms": {
+  "median": 155,
+  "worst": 589
+ },
+ "wrong": {
+  "a press alone played Island": 10,
+  "only in the frame's panel: choose": 5,
+  "could not be made on the board: choose (Choose your Riverpyre Verge in the library), its place or target is not on the board": 1,
+  "off the side: ": 1,
+  "could not be made on the board: choose (Choose your Firebending Lesson in the library), its place or target is not on the board": 1,
+  "could not be made on the board: choose (Monument to Endurance: Draw a card.)": 1,
+  "a press alone played Mountain": 3,
+  "could not be made on the board: choose (Iroh's Demonstration: Deal 1 damage to each creature your opponents control)": 1,
+  "could not be made on the board: choose (Artist's Talent: Don't discard)": 1
+ }
+}
+hirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-gpu --mute-audio --user-data-dir=/tmp/playwright_chromiumdev_profile-MRfkIG --remote-debugging-pipe --no-startup-window
+<launched> pid=326783
+[pid=326783][err] [1222/072622.553334:WARNING:components/dbus/xdg/portal.cc:166] Failed to register with org.freedesktop.host.portal.Registry
+[pid=326783][err] [1222/072622.782179:WARNING:media/gpu/vaapi/vaapi_wrapper.cc:1752] drmGetDevices2() has not found any devices
+[pid=326783][err] [1222/072622.818089:WARNING:sandbox/policy/linux/sandbox_linux.cc:406] InitializeSandbox() called with multiple threads in process gpu-process.
+[pid=326783][err] [1222/072626.128778:INFO:CONSOLE:495] "[vite] connecting...", source: http://127.0.0.1:8262/@vite/client (495)
+[pid=326783][err] [1222/072626.404379:INFO:CONSOLE:618] "[vite] connected.", source: http://127.0.0.1:8262/@vite/client (618)
+[pid=326783][err] [1222/072628.508836:INFO:CONSOLE:21551] "%cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/chunk-DHSVLWGB.js?v=f63f0187 (21551)
+[pid=326783][err] [1222/072629.568339:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783][err] [1222/072629.568536:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783][err] [1222/072640.702123:INFO:CONSOLE:495] "[vite] connecting...", source: http://127.0.0.1:8262/@vite/client (495)
+[pid=326783][err] [1222/072640.820666:INFO:CONSOLE:618] "[vite] connected.", source: http://127.0.0.1:8262/@vite/client (618)
+[pid=326783][err] [1222/072642.426844:INFO:CONSOLE:21551] "%cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/chunk-DHSVLWGB.js?v=f63f0187 (21551)
+[pid=326783][err] [1222/072642.874299:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783][err] [1222/072642.874395:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783][err] [1222/072810.818843:INFO:CONSOLE:495] "[vite] connecting...", source: http://127.0.0.1:8262/@vite/client (495)
+[pid=326783][err] [1222/072810.848019:INFO:CONSOLE:618] "[vite] connected.", source: http://127.0.0.1:8262/@vite/client (618)
+[pid=326783][err] [1222/072811.041549:INFO:CONSOLE:21551] "%cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/chunk-DHSVLWGB.js?v=f63f0187 (21551)
+[pid=326783][err] [1222/072811.102067:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783][err] [1222/072811.102179:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783][err] Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+[pid=326783][err] Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+[pid=326783][err] Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 72 to 16 to fit dynamic offset allocation limit.
+[pid=326783][err] Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 64 to 16 to fit dynamic offset allocation limit.
+[pid=326783][err] [1222/072925.493329:INFO:CONSOLE:495] "[vite] connecting...", source: http://127.0.0.1:8262/@vite/client (495)
+[pid=326783][err] [1222/072925.558744:INFO:CONSOLE:618] "[vite] connected.", source: http://127.0.0.1:8262/@vite/client (618)
+[pid=326783][err] [1222/072925.863799:INFO:CONSOLE:21551] "%cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/chunk-DHSVLWGB.js?v=f63f0187 (21551)
+[pid=326783][err] [1222/072925.898555:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783][err] [1222/072925.898932:INFO:CONSOLE:4436] "⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.", source: http://127.0.0.1:8262/@fs/tmp/m/vite-cache/deps/react-router-dom.js?v=f63f0187 (4436)
+[pid=326783] <gracefully close start>
+[pid=326783] <forcefully close>
+[pid=326783] <kill>
+[pid=326783] <will force kill>
+    at now (~/tools/play.mjs:20:24)
+    at ~/tools/play.mjs:84:36 {
+  log: []
+}
+
+Node.js v24.24.0

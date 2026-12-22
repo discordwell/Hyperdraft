@@ -1,0 +1,909 @@
+
+=== p1 (hard wolfpack) to move, decision 0
+Round 1, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 25/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 25 to draw
+They: Flagship 25/25, 1 Torpedo (+3 a turn), 1 Sonar (+2), 5 cards in hand, 25 to draw
+Mid
+  yours [f0] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Leviathan 2/25 (dark, loaded, reaches Surface to Crush, looking costs 2 Sonar)
+Your hand
+  [a1] Coastal Raider: 2 Torpedoes, 2/3, Surface to Periscope
+  [a2] Echo Repeater: 2 Torpedoes, 1/4, Surface to Deep
+  [a3] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  [a4] Quick Reload: 1 Torpedo
+  [a5] Old Campaigner: 3 Torpedoes, 3/4, Surface to Deep
+  -> Launch Coastal Raider at the Surface   (12 ms, of 19)
+  -> Launch Sea Scout at Deep and find their Flagship   (0 ms, of 12)
+  -> End the turn   (0 ms, of 9)
+
+=== p2 (hard deep) to move, decision 3
+Round 1, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 25/25, 4 Torpedoes (+3 a turn), 3 Sonar (+2), 6 cards in hand, 24 to draw
+They: Flagship 25/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 3 cards in hand, 25 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [f1] Flagship Leviathan 2/25 (seen, loaded, reaches Surface to Crush)
+  theirs [f0] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+Deep
+  theirs [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Your hand
+  [b1] Pressure Hull Veteran: 3 Torpedoes, 2/5, Surface to Crush
+  [b2] Resupply Run: 2 Sonar
+  [b3] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b4] Dive Order: 2 Sonar
+  [b5] Pressure Hull Veteran: 3 Torpedoes, 2/5, Surface to Crush
+  [b6] Pressure Probe: 1 Torpedo, 1/2, Surface to Crush
+  -> Launch Pressure Hull Veteran at Mid   (50 ms, of 23)
+  -> Launch Pressure Probe at Deep   (0 ms, of 15)
+  -> Your Flagship dives to Deep (1 Sonar)   (0 ms, of 11)
+  -> Play Resupply Run   (0 ms, of 10)
+  -> End the turn   (3 ms, of 10)
+
+=== p1 (hard wolfpack) to move, decision 8
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 3 Torpedoes (+3 a turn), 4 Sonar (+2), 4 cards in hand, 24 to draw
+They: Flagship 25/25, 2 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 23 to draw
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 2/25 (Pack, dark, loaded, reaches Surface to Deep)
+  theirs [b1] Contact 1, a dark shape: 3 Torpedoes paid, looking costs 2 Sonar
+Deep
+  yours [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Leviathan 2/25 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b6] Contact 2, a dark shape: 1 Torpedo paid, looking costs 3 Sonar
+Your hand
+  [a2] Echo Repeater: 2 Torpedoes, 1/4, Surface to Deep
+  [a4] Quick Reload: 1 Torpedo
+  [a5] Old Campaigner: 3 Torpedoes, 3/4, Surface to Deep
+  [a6] The Ace: 4 Torpedoes, 5/3, Surface to Deep
+  -> Launch Old Campaigner at Mid   (32 ms, of 18)
+  -> Look at their Flagship at Deep (3 Sonar)   (0 ms, of 12)
+  -> Your Flagship fires at their Flagship: 1 damage (25 → 24)   (23 ms, of 14)
+
+=== p2 (hard deep) to move, decision 11
+Round 2, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 2 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 23 to draw
+They: Flagship 25/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 3 cards in hand, 24 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [b1] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, launched this turn)
+  theirs [f0] Flagship Fenris 3/25 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a5] Contact 3, a dark shape: 3 Torpedoes paid, looking costs 2 Sonar
+Deep
+  yours [f1] Flagship Leviathan 2/25 (seen, loaded, reaches Surface to Crush, has moved)
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, launched this turn)
+  theirs [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+A torpedo is under way: Flagship Fenris at Flagship Leviathan, 1 damage
+Your hand
+  [b3] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b4] Dive Order: 2 Sonar
+  [b5] Pressure Hull Veteran: 3 Torpedoes, 2/5, Surface to Crush
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  -> Your Pressure Hull Veteran guards: it takes 2 damage (5 → 3) and fires back for 2 damage (25 → 23)   (4 ms, of 4)
+
+=== p1 (hard wolfpack) to move, decision 12
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 23/25, 0 Torpedoes (+3 a turn), 1 Sonar (+2), 3 cards in hand, 24 to draw
+They: Flagship 25/25, 2 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 23 to draw
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 3/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/4 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [b1] Pressure Hull Veteran 2/3 (seen, torpedo spent, reaches Surface to Crush)
+Deep
+  yours [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Leviathan 2/25 (seen, loaded, reaches Surface to Crush)
+  theirs [b6] Contact 2, a dark shape: 1 Torpedo paid, looking costs 3 Sonar
+Your hand
+  [a2] Echo Repeater: 2 Torpedoes, 1/4, Surface to Deep
+  [a4] Quick Reload: 1 Torpedo
+  [a6] The Ace: 4 Torpedoes, 5/3, Surface to Deep
+  -> Your Coastal Raider fires at their Pressure Hull Veteran: 2 damage (3 → 1)   (16 ms, of 13)
+  -> Your Sea Scout rises to Mid   (14 ms, of 11)
+  -> Your Sea Scout fires at their Pressure Hull Veteran: 1 damage (1 → 0, sinks)   (0 ms, of 10)
+  -> Your Flagship dives to Deep (1 Sonar)   (4 ms, of 10)
+  -> End the turn   (0 ms, of 9)
+
+=== p2 (hard deep) to move, decision 17
+Round 2, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 25/25, 5 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 22 to draw
+They: Flagship 23/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 24 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [a3] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a5] Contact 3, a dark shape: 3 Torpedoes paid, looking costs 2 Sonar
+Deep
+  yours [f1] Flagship Leviathan 2/25 (seen, loaded, reaches Surface to Crush)
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush)
+  theirs [f0] Flagship Fenris 2/23 (Pack, dark, torpedo spent, reaches Surface to Deep, looking costs 3 Sonar)
+Your hand
+  [b3] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b4] Dive Order: 2 Sonar
+  [b5] Pressure Hull Veteran: 3 Torpedoes, 2/5, Surface to Crush
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b8] Pressure Hull Veteran: 3 Torpedoes, 2/5, Surface to Crush
+  -> Launch Pressure Hull Veteran at Mid   (21 ms, of 21)
+  -> Play Dive Order   (0 ms, of 13)
+  -> Launch Pressure Hull Veteran at Deep   (15 ms, of 14)
+  -> End the turn   (0 ms, of 10)
+
+=== p1 (hard wolfpack) to move, decision 21
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 23/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 23 to draw
+They: Flagship 25/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 21 to draw
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/4 (dark, loaded, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Fenris 2/23 (Pack, dark, loaded, reaches Surface to Deep)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b8] Contact 4, a dark shape: 3 Torpedoes paid, looking costs 3 Sonar
+Crush
+  theirs [f1] Flagship Leviathan 2/25 (dark, loaded, reaches Surface to Crush, looking costs 4 Sonar)
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 4 Sonar)
+Your hand
+  [a2] Echo Repeater: 2 Torpedoes, 1/4, Surface to Deep
+  [a4] Quick Reload: 1 Torpedo
+  [a6] The Ace: 4 Torpedoes, 5/3, Surface to Deep
+  [a7] Sea Scout: 1 Torpedo, 1/1, Surface to Deep
+  -> Launch Echo Repeater at Deep   (62 ms, of 33)
+  -> Launch Sea Scout at Deep and find their Flagship   (0 ms, of 30)
+  -> Your Old Campaigner fires at their Flagship: 1 damage (25 → 24)   (0 ms, of 16)
+
+=== p2 (hard deep) to move, decision 24
+Round 3, their turn. The light sinks one depth in 1 round(s).
+You: Flagship 25/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 21 to draw
+They: Flagship 23/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 2 cards in hand, 23 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/4 (seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, launched this turn)
+  yours [b8] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, launched this turn)
+  theirs [f0] Flagship Fenris 3/23 (Pack, dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+  theirs [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+  theirs [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Crush
+  yours [f1] Flagship Leviathan 2/25 (seen, torpedo spent, reaches Surface to Crush)
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush)
+A torpedo is under way: Old Campaigner at Flagship Leviathan, 1 damage
+Your hand
+  [b3] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  -> Let it hit your Flagship: 1 damage (25 → 24)   (3 ms, of 4)
+
+=== p1 (hard wolfpack) to move, decision 25
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 23/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 2 cards in hand, 23 to draw
+They: Flagship 24/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 21 to draw
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/4 (seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Fenris 3/23 (Pack, dark, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, launched this turn)
+  yours [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b8] Contact 4, a dark shape: 3 Torpedoes paid, looking costs 3 Sonar
+Crush
+  theirs [f1] Flagship Leviathan 2/24 (seen, torpedo spent, reaches Surface to Crush)
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 4 Sonar)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a6] The Ace: 4 Torpedoes, 5/3, Surface to Deep
+  -> Your Old Campaigner dives to Deep (1 Sonar)   (33 ms, of 15)
+  -> Your Sea Scout 2 dives to Deep (1 Sonar)   (0 ms, of 14)
+  -> End the turn   (0 ms, of 13)
+
+=== p2 (hard deep) to move, decision 28
+Round 3, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 24/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 20 to draw
+They: Flagship 23/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 2 cards in hand, 23 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Deep
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+  yours [b8] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+  theirs [f0] Flagship Fenris 2/23 (Pack, dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+  theirs [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+  theirs [a5] Old Campaigner 3/4 (dark, torpedo spent, reaches Surface to Deep, looking costs 3 Sonar)
+  theirs [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+  theirs [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 3 Sonar)
+Crush
+  yours [f1] Flagship Leviathan 2/24 (seen, loaded, reaches Surface to Crush)
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush)
+Your hand
+  [b3] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  -> Play Twin Screws   (78 ms, of 16)
+  -> Your Pressure Hull Veteran 3 dives to Crush (1 Sonar)   (99 ms, of 15)
+  -> Your Flagship rises to Deep   (0 ms, of 15)
+  -> End the turn   (0 ms, of 15)
+
+=== p1 (hard wolfpack) to move, decision 32
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 23/25, 4 Torpedoes (+3 a turn), 2 Sonar (+2), 3 cards in hand, 22 to draw
+They: Flagship 24/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 18 to draw; standing orders: Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Deep
+  yours [f0] Flagship Fenris 2/23 (Pack, dark, loaded, reaches Surface to Deep)
+  yours [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/4 (dark, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  theirs [f1] Flagship Leviathan 2/24 (seen, loaded, reaches Surface to Crush)
+  theirs [b8] Contact 4, a dark shape: 3 Torpedoes paid, looking costs 2 Sonar
+Crush
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a6] The Ace: 4 Torpedoes, 5/3, Surface to Deep
+  [a8] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  -> Launch The Ace at Deep   (115 ms, of 25)
+  -> Your Old Campaigner fires at their Flagship: 3 damage (24 → 21)   (0 ms, of 19)
+
+=== p2 (hard deep) to move, decision 34
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 24/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 18 to draw; standing orders: Twin Screws
+They: Flagship 23/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 2 cards in hand, 22 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Deep
+  yours [f1] Flagship Leviathan 2/24 (seen, loaded, reaches Surface to Crush, has moved)
+  yours [b8] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+  theirs [f0] Flagship Fenris 3/23 (Pack, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a5] Old Campaigner 3/4 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a6] Contact 6, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Crush
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, has moved)
+A torpedo is under way: Old Campaigner at Flagship Leviathan, 3 damage
+Your hand
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b12] Salvage Diver: 2 Torpedoes, 2/3, Surface to Crush
+  -> Your Pressure Hull Veteran 4 guards: it takes 3 damage (5 → 2) and fires back for 2 damage (4 → 2)   (13 ms, of 3)
+
+=== p1 (hard wolfpack) to move, decision 35
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 23/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 2 cards in hand, 22 to draw
+They: Flagship 24/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 18 to draw; standing orders: Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Deep
+  yours [f0] Flagship Fenris 3/23 (Pack, dark, loaded, reaches Surface to Deep)
+  yours [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  yours [a6] The Ace 5/3 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f1] Flagship Leviathan 2/24 (seen, loaded, reaches Surface to Crush)
+  theirs [b8] Pressure Hull Veteran 2/2 (seen, torpedo spent, reaches Surface to Crush)
+Crush
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a8] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  -> Launch Wolf Cub at Mid   (105 ms, of 24)
+  -> Your Coastal Raider fires at their Pressure Hull Veteran 4: 1 damage (2 → 1)   (0 ms, of 22)
+
+=== p2 (hard deep) to move, decision 37
+Round 4, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 24/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 18 to draw; standing orders: Twin Screws
+They: Flagship 23/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 1 cards in hand, 22 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [a8] Contact 7, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+Deep
+  yours [f1] Flagship Leviathan 2/24 (seen, loaded, reaches Surface to Crush, has moved)
+  yours [b8] Pressure Hull Veteran 2/2 (seen, torpedo spent, reaches Surface to Crush)
+  theirs [f0] Flagship Fenris 4/23 (Pack, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a6] Contact 6, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Crush
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, has moved)
+A torpedo is under way: Coastal Raider at Pressure Hull Veteran, 1 damage
+Your hand
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b12] Salvage Diver: 2 Torpedoes, 2/3, Surface to Crush
+  -> Your Flagship guards: it takes 1 damage (24 → 23) and fires back for 0 damage (3 → 3)   (4 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 38
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 23/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 1 cards in hand, 22 to draw
+They: Flagship 23/25, 1 Torpedo (+3 a turn), 0 Sonar (+2), 5 cards in hand, 18 to draw; standing orders: Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  yours [a8] Wolf Cub 3/2 (Pack, dark, loaded, reaches Surface to Deep, launched this turn)
+Deep
+  yours [f0] Flagship Fenris 4/23 (Pack, dark, loaded, reaches Surface to Deep)
+  yours [a3] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (dark, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (dark, loaded, reaches Surface to Deep)
+  yours [a6] The Ace 5/3 (dark, loaded, reaches Surface to Deep, launched this turn)
+  theirs [f1] Flagship Leviathan 2/23 (seen, torpedo spent, reaches Surface to Crush)
+  theirs [b8] Pressure Hull Veteran 2/2 (seen, torpedo spent, reaches Surface to Crush)
+Crush
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  -> Your Sea Scout 2 fires at their Pressure Hull Veteran 4: 1 damage (2 → 1)   (72 ms, of 20)
+  -> Your Sea Scout 5 fires at their Pressure Hull Veteran 4: 1 damage (1 → 0, sinks)   (62 ms, of 18)
+  -> Your Echo Repeater fires at their Flagship: 1 damage (23 → 22)   (53 ms, of 14)
+  -> Your Flagship fires at their Flagship: 7 damage (22 → 15)   (43 ms, of 13)
+  -> Your Flagship rises to Mid   (41 ms, of 12)
+  -> End the turn   (0 ms, of 12)
+
+=== p2 (hard deep) to move, decision 44
+Round 4, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 15/25, 4 Torpedoes (+3 a turn), 2 Sonar (+2), 6 cards in hand, 17 to draw; standing orders: Twin Screws
+They: Flagship 23/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 1 cards in hand, 22 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 2/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a8] Contact 7, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+Deep
+  yours [f1] Flagship Leviathan 2/15 (seen, loaded, reaches Surface to Crush)
+  theirs [a3] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a6] Contact 6, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Crush
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+Your hand
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b12] Salvage Diver: 2 Torpedoes, 2/3, Surface to Crush
+  [b13] Deep Lurker: 2 Torpedoes, 1/3, Surface to Crush, Pressure
+  -> Launch Deep Lurker at Crush   (174 ms, of 34)
+  -> Your Flagship dives to Crush (1 Sonar)   (0 ms, of 26)
+  -> Launch Salvage Diver at Deep   (0 ms, of 23)
+  -> Your Pressure Probe rises to Deep   (0 ms, of 19)
+  -> Look at contact 7 at Mid (1 Sonar)   (0 ms, of 22)
+  -> End the turn   (138 ms, of 21)
+
+=== p1 (hard wolfpack) to move, decision 50
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 23/25, 3 Torpedoes (+3 a turn), 4 Sonar (+2), 2 cards in hand, 21 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 17 to draw; standing orders: Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 2/23 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a6] The Ace 5/3 (dark, loaded, reaches Surface to Deep)
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 2 Sonar)
+  theirs [b12] Contact 6, a dark shape: 2 Torpedoes paid, looking costs 2 Sonar
+Crush
+  theirs [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b13] Contact 5, a dark shape: 2 Torpedoes paid, looking costs 3 Sonar
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  -> Look at contact 6 at Deep (2 Sonar)   (172 ms, of 18)
+  -> Your Coastal Raider fires at their Salvage Diver: 1 damage (3 → 2)   (192 ms, of 24)
+
+=== p2 (hard deep) to move, decision 52
+Round 5, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 17 to draw; standing orders: Twin Screws
+They: Flagship 23/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 2 cards in hand, 21 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 3/23 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 2/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, has moved)
+  yours [b12] Salvage Diver 2/3 (seen, torpedo spent, reaches Surface to Crush, launched this turn)
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a6] Contact 6, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Crush
+  yours [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, has moved)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+  yours [b13] Deep Lurker 5/3 (Pressure, dark, loaded, reaches Surface to Crush, launched this turn)
+A torpedo is under way: Coastal Raider at Salvage Diver, 1 damage
+Your hand
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  -> Let it hit your Salvage Diver: 1 damage (3 → 2)   (6 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 53
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 23/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 2 cards in hand, 21 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 17 to draw; standing orders: Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 3/23 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 2/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a6] The Ace 5/3 (dark, loaded, reaches Surface to Deep)
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 2 Sonar)
+  theirs [b12] Salvage Diver 2/2 (seen, torpedo spent, reaches Surface to Crush)
+Crush
+  theirs [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b13] Contact 5, a dark shape: 2 Torpedoes paid, looking costs 3 Sonar
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  -> Your Flagship fires at their Salvage Diver: 2 damage (2 → 0, sinks)   (161 ms, of 24)
+
+=== p2 (hard deep) to move, decision 54
+Round 5, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 17 to draw; standing orders: Twin Screws
+They: Flagship 23/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 2 cards in hand, 21 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 4/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 3/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, has moved)
+  yours [b12] Salvage Diver 2/2 (seen, torpedo spent, reaches Surface to Crush, launched this turn)
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a6] Contact 6, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Crush
+  yours [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, has moved)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+  yours [b13] Deep Lurker 5/3 (Pressure, dark, loaded, reaches Surface to Crush, launched this turn)
+A torpedo is under way: Flagship Fenris at Salvage Diver, 2 damage
+Your hand
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  -> Let it hit your Salvage Diver: 2 damage (2 → 0, sinks)   (2 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 55
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 23/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 2 cards in hand, 21 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 0 Sonar (+2), 4 cards in hand, 17 to draw; standing orders: Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 4/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  yours [a8] Wolf Cub 3/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a6] The Ace 5/3 (dark, loaded, reaches Surface to Deep)
+  theirs [b6] Pressure Probe 1/2 (dark, loaded, reaches Surface to Crush, looking costs 2 Sonar)
+Crush
+  theirs [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b13] Contact 5, a dark shape: 2 Torpedoes paid, looking costs 3 Sonar
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  -> Look at their Pressure Probe at Deep (2 Sonar)   (147 ms, of 19)
+  -> Your Sea Scout 2 fires at their Pressure Probe: 1 damage (2 → 1)   (127 ms, of 22)
+  -> Your Old Campaigner fires at their Pressure Probe: 3 damage (1 → 0, sinks)   (147 ms, of 23)
+  -> End the turn   (127 ms, of 20)
+
+=== p2 (hard deep) to move, decision 59
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 3 Torpedoes (+3 a turn), 2 Sonar (+2), 5 cards in hand, 16 to draw; standing orders: Twin Screws
+They: Flagship 23/25, 4 Torpedoes (+3 a turn), 0 Sonar (+2), 2 cards in hand, 21 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 2/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  theirs [a3] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a6] Contact 6, a dark shape: 4 Torpedoes paid, looking costs 2 Sonar
+Crush
+  yours [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+  yours [b13] Deep Lurker 5/3 (Pressure, dark, loaded, reaches Surface to Crush)
+Your hand
+  [b7] Crush-Depth Doctrine: 3 Torpedoes
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b14] Crush-Depth Doctrine: 3 Torpedoes
+  -> Play Crush-Depth Doctrine   (88 ms, of 25)
+  -> Your Deep Lurker fires at their Flagship: 3 damage (23 → 20)   (66 ms, of 24)
+
+=== p1 (hard wolfpack) to move, decision 61
+Round 5, their turn. The light sinks one depth in 2 round(s).
+You: Flagship 23/25, 4 Torpedoes (+3 a turn), 0 Sonar (+2), 2 cards in hand, 21 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 16 to draw; standing orders: Twin Screws, Crush-Depth Doctrine
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 2/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  yours [a8] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [a3] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a6] The Ace 5/3 (dark, loaded, reaches Surface to Deep)
+Crush
+  theirs [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b13] Deep Lurker 5/3 (Pressure, seen, torpedo spent, reaches Surface to Crush)
+A torpedo is under way: Deep Lurker at Flagship Fenris, 3 damage
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  -> Your The Ace guards: it takes 4 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)   (16 ms, of 5)
+
+=== p2 (hard deep) to move, decision 62
+Round 5, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 19/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 16 to draw; standing orders: Twin Screws, Crush-Depth Doctrine
+They: Flagship 23/25, 4 Torpedoes (+3 a turn), 0 Sonar (+2), 2 cards in hand, 21 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, torpedo spent, reaches Surface to Periscope)
+Mid
+  theirs [f0] Flagship Fenris 2/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  theirs [a3] Sea Scout 1/1 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+Crush
+  yours [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+Your hand
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b14] Crush-Depth Doctrine: 3 Torpedoes
+  -> End the turn   (48 ms, of 15)
+
+=== p1 (hard wolfpack) to move, decision 63
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 23/25, 7 Torpedoes (+3 a turn), 2 Sonar (+2), 3 cards in hand, 20 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 16 to draw; standing orders: Twin Screws, Crush-Depth Doctrine
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  yours [f0] Flagship Fenris 2/23 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+Crush
+  theirs [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 3 Sonar)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  [a10] Wolf Cub: 1 Torpedo, 1/2, Surface to Deep, Pack
+  -> Launch Wolf Cub at Mid   (105 ms, of 18)
+  -> Your Flagship dives to Deep (1 Sonar)   (0 ms, of 15)
+  -> Your Wolf Cub 7 dives to Deep (1 Sonar)   (0 ms, of 14)
+  -> End the turn   (0 ms, of 13)
+
+=== p2 (hard deep) to move, decision 67
+Round 6, your turn. The light sinks one depth in 1 round(s).
+You: Flagship 19/25, 3 Torpedoes (+3 a turn), 4 Sonar (+2), 5 cards in hand, 15 to draw; standing orders: Twin Screws, Crush-Depth Doctrine
+They: Flagship 23/25, 6 Torpedoes (+3 a turn), 0 Sonar (+2), 2 cards in hand, 20 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid
+  theirs [a10] Contact 8, a dark shape: 1 Torpedo paid, looking costs 1 Sonar
+Deep
+  theirs [f0] Flagship Fenris 2/23 (Pack, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 1/2 (Pack, dark, loaded, reaches Surface to Deep, looking costs 2 Sonar)
+Crush
+  yours [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+Your hand
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b14] Crush-Depth Doctrine: 3 Torpedoes
+  [b15] Black Demon: 6 Torpedoes, 5/6, Surface to Crush
+  -> Play Crush-Depth Doctrine   (103 ms, of 19)
+  -> Look at their Flagship at Deep (2 Sonar)   (94 ms, of 18)
+  -> End the turn   (94 ms, of 19)
+
+=== p1 (hard wolfpack) to move, decision 70
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 23/25, 9 Torpedoes (+3 a turn), 2 Sonar (+2), 3 cards in hand, 19 to draw
+They: Flagship 19/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 15 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  yours [a10] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Fenris 2/23 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 1/2 (Pack, dark, loaded, reaches Surface to Deep)
+Crush
+  theirs [f1] Flagship Leviathan 2/19 (dark, loaded, reaches Surface to Crush, looking costs 2 Sonar)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 2 Sonar)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  [a11] Saturation Strike: 1 Sonar
+  -> Look at their Flagship at Crush (2 Sonar)   (60 ms, of 14)
+  -> Your Old Campaigner fires at their Flagship: 2 damage (19 → 17)   (63 ms, of 15)
+
+=== p2 (hard deep) to move, decision 72
+Round 7, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 19/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 15 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine
+They: Flagship 23/25, 10 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 19 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  theirs [a10] Wolf Cub 2/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  theirs [f0] Flagship Fenris 3/23 (Pack, seen, loaded, reaches Surface to Deep)
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 2/2 (Pack, dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+Crush
+  yours [f1] Flagship Leviathan 2/19 (seen, torpedo spent, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+A torpedo is under way: Old Campaigner at Flagship Leviathan, 2 damage
+Your hand
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b15] Black Demon: 6 Torpedoes, 5/6, Surface to Crush
+  -> Let it hit your Flagship: 2 damage (19 → 17)   (3 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 73
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 23/25, 10 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 19 to draw
+They: Flagship 17/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 15 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  yours [a10] Wolf Cub 2/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Fenris 3/23 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 2/2 (Pack, dark, loaded, reaches Surface to Deep)
+Crush
+  theirs [f1] Flagship Leviathan 2/17 (seen, torpedo spent, reaches Surface to Crush)
+  theirs [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush, looking costs 2 Sonar)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  [a11] Saturation Strike: 1 Sonar
+  -> Your Flagship fires at their Flagship: 2 damage (17 → 15)   (49 ms, of 15)
+
+=== p2 (hard deep) to move, decision 74
+Round 7, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 17/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 15 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine
+They: Flagship 23/25, 10 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 19 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  theirs [a10] Wolf Cub 3/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  theirs [f0] Flagship Fenris 4/23 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 3/2 (Pack, dark, loaded, reaches Surface to Deep, looking costs 1 Sonar)
+Crush
+  yours [f1] Flagship Leviathan 2/17 (seen, torpedo spent, reaches Surface to Crush)
+  yours [b5] Pressure Hull Veteran 2/5 (dark, loaded, reaches Surface to Crush)
+A torpedo is under way: Flagship Fenris at Flagship Leviathan, 2 damage
+Your hand
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b15] Black Demon: 6 Torpedoes, 5/6, Surface to Crush
+  -> Your Pressure Hull Veteran guards: it takes 2 damage (5 → 3) and fires back for 1 damage (23 → 22)   (2 ms, of 2)
+
+=== p1 (hard wolfpack) to move, decision 75
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 22/25, 10 Torpedoes (+3 a turn), 0 Sonar (+2), 3 cards in hand, 19 to draw
+They: Flagship 17/25, 0 Torpedoes (+3 a turn), 2 Sonar (+2), 4 cards in hand, 15 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  yours [a10] Wolf Cub 3/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [f0] Flagship Fenris 4/22 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 3/2 (Pack, dark, loaded, reaches Surface to Deep)
+Crush
+  theirs [f1] Flagship Leviathan 2/17 (seen, torpedo spent, reaches Surface to Crush)
+  theirs [b5] Pressure Hull Veteran 2/3 (seen, torpedo spent, reaches Surface to Crush)
+Your hand
+  [a4] Quick Reload: 1 Torpedo
+  [a9] Quick Reload: 1 Torpedo
+  [a11] Saturation Strike: 1 Sonar
+  -> Your Wolf Cub 8 fires at their Flagship: 1 damage (17 → 16)   (40 ms, of 18)
+  -> Your Wolf Cub 7 fires at their Pressure Hull Veteran: 3 damage (3 → 0, sinks)   (38 ms, of 18)
+  -> Play Quick Reload on your Wolf Cub 7   (35 ms, of 18)
+  -> Your Wolf Cub 7 fires at their Flagship: 4 damage (16 → 12)   (28 ms, of 14)
+  -> Play Quick Reload on your Wolf Cub 7   (26 ms, of 14)
+  -> Your Wolf Cub 7 fires at their Flagship: 5 damage (12 → 7)   (24 ms, of 11)
+  -> Your Flagship rises to Mid   (20 ms, of 10)
+  -> End the turn   (0 ms, of 10)
+
+=== p2 (hard deep) to move, decision 83
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 7/25, 3 Torpedoes (+3 a turn), 4 Sonar (+2), 5 cards in hand, 14 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine
+They: Flagship 22/25, 8 Torpedoes (+3 a turn), 0 Sonar (+2), 1 cards in hand, 19 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  theirs [f0] Flagship Fenris 2/22 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a10] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Crush
+  yours [f1] Flagship Leviathan 2/7 (seen, loaded, reaches Surface to Crush)
+Your hand
+  [b9] Twin Screws: 2 Torpedoes and 1 Sonar
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b15] Black Demon: 6 Torpedoes, 5/6, Surface to Crush
+  [b16] Bathyscaphe: 1 Sonar, 0/5, Surface to Crush, Escort
+  -> Launch Bathyscaphe at Crush   (72 ms, of 16)
+  -> Play Twin Screws   (0 ms, of 12)
+  -> Your Flagship fires at their Sea Scout 2: 1 damage (1 → 0, sinks)   (48 ms, of 11)
+
+=== p1 (hard wolfpack) to move, decision 86
+Round 7, their turn. The light sinks one depth in 3 round(s).
+You: Flagship 22/25, 8 Torpedoes (+3 a turn), 0 Sonar (+2), 1 cards in hand, 19 to draw
+They: Flagship 7/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 3 cards in hand, 14 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine, Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  yours [f0] Flagship Fenris 2/22 (Pack, seen, torpedo spent, reaches Surface to Deep, has moved)
+  yours [a10] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/4 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Crush
+  theirs [f1] Flagship Leviathan 2/7 (seen, torpedo spent, reaches Surface to Crush)
+  theirs [b16] Contact 7, a dark shape: 1 Sonar paid, looking costs 2 Sonar
+A torpedo is under way: Flagship Leviathan at Sea Scout, 1 damage
+Your hand
+  [a11] Saturation Strike: 1 Sonar
+  -> Your Echo Repeater guards: it takes 1 damage (4 → 3) and fires back for 0 damage (7 → 7)   (1 ms, of 4)
+
+=== p2 (hard deep) to move, decision 87
+Round 7, your turn. The light sinks one depth in 3 round(s).
+You: Flagship 7/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 3 cards in hand, 14 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine, Twin Screws
+They: Flagship 22/25, 8 Torpedoes (+3 a turn), 0 Sonar (+2), 1 cards in hand, 19 to draw
+Surface, lit
+  theirs [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  theirs [f0] Flagship Fenris 2/22 (Pack, seen, torpedo spent, reaches Surface to Deep)
+  theirs [a10] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Deep
+  theirs [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a5] Old Campaigner 3/2 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a2] Echo Repeater 1/3 (seen, torpedo spent, reaches Surface to Deep)
+  theirs [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  theirs [a8] Wolf Cub 1/2 (Pack, seen, torpedo spent, reaches Surface to Deep)
+Crush
+  yours [f1] Flagship Leviathan 2/7 (seen, torpedo spent, reaches Surface to Crush)
+  yours [b16] Bathyscaphe 0/5 (Escort, dark, loaded, reaches Surface to Crush, launched this turn)
+Your hand
+  [b10] Shadow Vector: 4 Torpedoes, 4/4, Surface to Crush
+  [b11] Triton: 6 Torpedoes, 6/8, Surface to Crush
+  [b15] Black Demon: 6 Torpedoes, 5/6, Surface to Crush
+  -> End the turn   (7 ms, of 6)
+
+=== p1 (hard wolfpack) to move, decision 88
+Round 8, your turn. The light sinks one depth in 2 round(s).
+You: Flagship 22/25, 10 Torpedoes (+3 a turn), 2 Sonar (+2), 2 cards in hand, 18 to draw
+They: Flagship 7/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 3 cards in hand, 14 to draw; standing orders: Twin Screws, Crush-Depth Doctrine, Crush-Depth Doctrine, Twin Screws
+Surface, lit
+  yours [a1] Coastal Raider 4/3 (seen, loaded, reaches Surface to Periscope)
+Mid, lit
+  yours [f0] Flagship Fenris 2/22 (Pack, seen, loaded, reaches Surface to Deep)
+  yours [a10] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Deep
+  yours [a3] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a5] Old Campaigner 3/2 (seen, loaded, reaches Surface to Deep)
+  yours [a2] Echo Repeater 1/3 (seen, loaded, reaches Surface to Deep)
+  yours [a7] Sea Scout 1/1 (seen, loaded, reaches Surface to Deep)
+  yours [a8] Wolf Cub 1/2 (Pack, seen, loaded, reaches Surface to Deep)
+Crush
+  theirs [f1] Flagship Leviathan 2/7 (seen, torpedo spent, reaches Surface to Crush)
+  theirs [b16] Contact 7, a dark shape: 1 Sonar paid, looking costs 2 Sonar
+Your hand
+  [a11] Saturation Strike: 1 Sonar
+  [a12] Hammerhead: 4 Torpedoes, 4/5, Surface to Deep, Ram
+  -> Launch Hammerhead at Deep   (46 ms, of 18)
+  -> Play Saturation Strike   (0 ms, of 13)
+  -> Your Old Campaigner fires at their Flagship: 2 damage (7 → 5)   (18 ms, of 12)
+  -> Your Wolf Cub 7 fires at their Flagship: 1 damage (5 → 4)   (19 ms, of 13)
+  -> Your Flagship fires at their Flagship: 2 damage (4 → 2)   (13 ms, of 13)
+  -> Your Wolf Cub 8 fires at their Flagship: 2 damage (2 → 0, sinks)   (8 ms, of 12)
+
+END Outcome(winner='p1', cause='The Flagship was sunk by Wolf Cub', turns=15) 94
+p1 38 plans, median 0.04 p95 0.16 max 0.19 s
+p2 18 plans, median 0.07 p95 0.14 max 0.17 s

@@ -1,0 +1,31 @@
+pressed c27 [{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656},{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656}] [["back under","Put Forge-Cannon back under the deck"]] ["Put Forge-Cannon back under the deck"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c35 [{"x":128.0400047302246,"y":704,"l":69.04000091552734,"w":118.00000762939453,"h":96,"t":656},{"x":128.0400047302246,"y":704,"l":69.04000091552734,"w":118.00000762939453,"h":96,"t":656}] [["back under","Put Lugnut Cradle back under the deck"]] ["Put Lugnut Cradle back under the deck"] clk-cut  < clk-cut clk-under < clk-lies < clk-item
+pressed c2 [{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656},{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656}] [["build","Build Carbon-Steel Drudge for 2"]] ["Build Carbon-Steel Drudge for 2"]  < clk-photo  < clk-print < clk-lies clk-print-box
+pressed c8 [{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656},{"x":36.0078125,"y":704,"l":-0.03125,"w":72.078125,"h":96,"t":656}] [["build","Build Smelter Frame for 3"]] ["Build Smelter Frame for 3"] clk-item < t-thing t-hand-card < t-hand clk-hand < clk-bench
+pressed c4 [{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656},{"x":290.4078063964844,"y":704,"l":254.36874389648438,"w":72.078125,"h":96,"t":656}] [["build","Build Salvager-7 for 2"]] ["Build Salvager-7 for 2"] clk-item < t-thing t-hand-card <  < clk-photo 
+pressed c1 [{"x":309.984375,"y":220,"l":242.484375,"w":135,"h":132,"t":154},{"x":309.984375,"y":220,"l":242.484375,"w":135,"h":132,"t":154}] [["send","Send Carbon-Steel Drudge to attack"]] ["Send Carbon-Steel Drudge to attack"] clk-front-box < clk-box < t-thing clk-core < clk-half
+pressed c1 [{"x":204.03515625,"y":435,"l":185.625,"w":122.734375,"h":120,"t":387},{"x":204.03515625,"y":435,"l":185.625,"w":122.734375,"h":120,"t":387}] [["back","Call Carbon-Steel Drudge back"]] ["Call Carbon-Steel Drudge back"] clk-half < clk < t-board < t-play
+{
+ "game": "clankers",
+ "size": "phone",
+ "moves": 37,
+ "over": {
+  "won": false,
+  "cause": "Hum-Swarm Alpha",
+  "turns": 12,
+  "broke": false
+ },
+ "pressed": 30,
+ "previews": 28,
+ "preview_ms": {
+  "median": 88,
+  "worst": 143
+ },
+ "wrong": {
+  "a press alone played c27": 1,
+  "a press alone played c35": 1,
+  "a press alone played Carbon-Steel Drudge": 3,
+  "a press alone played Smelter Frame": 1,
+  "a press alone played Salvager-7": 1
+ }
+}

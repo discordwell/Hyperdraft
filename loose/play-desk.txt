@@ -1,0 +1,18 @@
+{
+ "game": "hearthstone",
+ "size": "desk",
+ "moves": 19,
+ "over": {
+  "won": false,
+  "cause": "the hero fell",
+  "turns": 11,
+  "broke": false
+ },
+ "pressed": 120,
+ "previews": 14,
+ "preview_ms": {
+  "median": 116,
+  "worst": 276
+ },
+ "wrong": {}
+}

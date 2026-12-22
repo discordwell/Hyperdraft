@@ -1,0 +1,1 @@
+{"mode": "first", "seed": 1, "games": 2, "chooser": 2, "first": 0, "turns": 23.5, "turns_ended_without_a_burn_it_could_make": [1, 22]}

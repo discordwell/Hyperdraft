@@ -1,0 +1,1 @@
+/tmp/kinb/theirs.py@turns=40,deals=6,tidy=6,again=40 beats turns=40,deals=6,tidy=6,again=40: 0.379 +-0.061 of 240; s/turn 0.38 0.37; slowest 4.4; empty-deck ends 0.15; half turns 16.6; 372 s

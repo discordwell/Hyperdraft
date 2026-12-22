@@ -1,0 +1,13 @@
+{'borrow_new': False, 'tape': 'flat'} {'games': 100, 'procs': 1}
+quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:never:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.595 of 200; first 0.58; turns median 14 p10 9 p90 21
+  a turn: borrowed 0.52 repaid 0.19, Debt at end 0.95, in debt 26%, most 32; cash wasted 0.88; hand 4.8; swings 0.27; ruined 0.01
+  capital lost to: {'attack': '59%', 'rate': '20%', 'due': '11%', 'hyena': '3%', 'weasel': '2%', 'grizzly': '2%', 'default': '2%', 'dry': '1%', 'shark': '0%'} springs/game 1.35
+  decks: {'Bear Raid': '0.71 (72)', 'Vulture Fund': '0.69 (64)', 'The Deep End': '0.53 (64)', 'Old Money': '0.50 (64)', 'Quick Money': '0.30 (64)', 'Bull Run': '0.28 (72)'}
+  22s
+quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:max:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.662 of 80; first 0.54; turns median 10 p10 8 p90 15
+{'borrow_new': False, 'tape': 'flat'} {'games': 80, 'procs': 1}
+quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35 beats quick:attack=0.837,health=0.42,borrowed=0.42,text=1,card=1.1,held=0.133,hidden=0.945,capital=0.3,low=9,due=0.3,tomorrow=0.35: 0.613 of 80; first 0.60; turns median 11 p10 8 p90 19
+  a turn: borrowed 0.98 repaid 0.22, Debt at end 1.42, in debt 41%, most 21; cash wasted 0.75; hand 4.5; swings 0.24; ruined 0.03
+  capital lost to: {'attack': '51%', 'rate': '25%', 'due': '15%', 'hyena': '3%', 'default': '2%', 'grizzly': '1%', 'weasel': '1%', 'dry': '0%', 'shark': '0%'} springs/game 1.18
+  decks: {'Bear Raid': '0.68 (28)', 'Vulture Fund': '0.68 (28)', 'Quick Money': '0.46 (24)', 'Bull Run': '0.43 (28)', 'Old Money': '0.43 (28)', 'The Deep End': '0.29 (24)'}
+  7s

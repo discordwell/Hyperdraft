@@ -1,0 +1,65 @@
+{
+ "game": "minecraft",
+ "size": "desk",
+ "moves": 12,
+ "over": {
+  "won": false,
+  "cause": "no health left and no Bed to wake in",
+  "turns": 11,
+  "broke": false
+ },
+ "pressed": 14,
+ "previews": 22,
+ "preview_ms": {
+  "median": 98,
+  "worst": 214
+ },
+ "wrong": {}
+}
+{
+ "game": "minecraft",
+ "size": "phone",
+ "moves": 17,
+ "over": {
+  "won": false,
+  "cause": "no health left and no Bed to wake in",
+  "turns": 8,
+  "broke": false
+ },
+ "pressed": 30,
+ "previews": 12,
+ "preview_ms": {
+  "median": 137,
+  "worst": 614
+ },
+ "wrong": {
+  "a press alone played Whispering Wraith": 1,
+  "off the side: Ratman22": 6,
+  "off the side: The Old Watcher26": 6,
+  "off the side: WorkerHollowed Villager12": 2,
+  "could not be made on the board: play (Play Hollowed Villager on the front forest square of their base)": 1,
+  "off the side: The Man from the Fog43": 2
+ }
+}
+{
+ "game": "minecraft",
+ "size": "desk",
+ "moves": 18,
+ "over": {
+  "won": false,
+  "cause": "no health left and no Bed to wake in",
+  "turns": 13,
+  "broke": false
+ },
+ "pressed": 22,
+ "previews": 29,
+ "preview_ms": {
+  "median": 129,
+  "worst": 233
+ },
+ "wrong": {
+  "a press alone played Carnophage": 1,
+  "a press alone played Compleated Steve": 1,
+  "console: Failed to load resource: net::ERR_CONNECTION_REFUSED": 1
+ }
+}

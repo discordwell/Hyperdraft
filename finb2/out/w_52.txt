@@ -1,0 +1,109 @@
+== turn 0 seat 0 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 0 hand ['Default', 'Cockroach', 'Hyena', 'Forced Sale', 'Short Sale']
+      
+   1: cap 40 cash 0 hand ['Buyout', 'Rocket Boots', 'Groundhog', 'Rocket Boots', 'Dove', 'Stag', 'To the Moon']
+      
+     0 keep
+     1 keep
+== turn 1 seat 0 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 1 hand ['Cockroach', 'Hyena', 'Chapter Eleven', 'Estate Sale', 'Dead Cat Bounce', 'Night Owl']
+      
+   1: cap 40 cash 0 hand ['Groundhog', 'Dove', 'Stag', 'To the Moon', 'Merger', 'Merger', 'Unicorn']
+      
+     0 play Cockroach ()
+     0 end
+== turn 2 seat 1 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 0 hand ['Hyena', 'Chapter Eleven', 'Estate Sale', 'Dead Cat Bounce', 'Night Owl']
+      [Cockroach 1/1 new]
+   1: cap 40 cash 1 hand ['Groundhog', 'Dove', 'Stag', 'To the Moon', 'Merger', 'Merger', 'Unicorn', 'Bailout']
+      
+     1 end
+== turn 3 seat 0 rate 1 tape [1, 2, 3, 0]
+   0: cap 40 cash 2 hand ['Hyena', 'Chapter Eleven', 'Estate Sale', 'Dead Cat Bounce', 'Night Owl', 'Night Owl']
+      [Cockroach 1/1]
+   1: cap 40 cash 1 hand ['Groundhog', 'Dove', 'Stag', 'To the Moon', 'Merger', 'Merger', 'Unicorn', 'Bailout']
+      
+     0 send Cockroach
+     0 fight
+     0 play Estate Sale ()
+     0 end
+== turn 4 seat 1 rate 1 tape [1, 2, 3, 0]
+   0: cap 40 cash 0 hand ['Hyena', 'Chapter Eleven', 'Dead Cat Bounce', 'Night Owl', 'Night Owl']
+      [Cockroach 1/1 z] [Estate Sale 0/0 new]
+   1: cap 39 cash 2 hand ['Groundhog', 'Dove', 'Stag', 'To the Moon', 'Merger', 'Merger', 'Unicorn', 'Bailout', 'Stag']
+      
+     1 play Dove ()
+     1 end
+== turn 5 seat 0 rate 2 tape [2, 3, 0, 1]
+   0: cap 40 cash 3 hand ['Hyena', 'Chapter Eleven', 'Dead Cat Bounce', 'Night Owl', 'Night Owl', 'Vulture']
+      [Cockroach 1/1] [Estate Sale 0/0]
+   1: cap 39 cash 0 hand ['Groundhog', 'Stag', 'To the Moon', 'Merger', 'Merger', 'Unicorn', 'Bailout', 'Stag']
+      [Dove 2/3 D0/1 new]
+     0 play Vulture ()
+     0 borrow Vulture 2
+     0 play Chapter Eleven ('Vulture',)
+     0 end
+== turn 6 seat 1 rate 1 tape [2, 3, 0, 1]
+   0: cap 40 cash 0 hand ['Hyena', 'Dead Cat Bounce', 'Night Owl', 'Night Owl', 'Vulture']
+      [Cockroach 1/1] [Vulture 2/3 D0/2 new] [Estate Sale 0/0]
+   1: cap 39 cash 3 hand ['Groundhog', 'Stag', 'To the Moon', 'Merger', 'Merger', 'Unicorn', 'Bailout', 'Stag', 'Bull Calf']
+      [Dove 2/3 D0/1]
+     1 play Bull Calf ()
+     1 borrow Bull Calf 2
+     1 play Groundhog ()
+     1 play Merger ('Bull Calf', 'Groundhog')
+     1 borrow Bull Calf 1
+     1 borrow Dove 1
+     1 play Bailout ()
+     1 borrow Bull Calf 3
+     1 play Merger ('Dove', 'Bull Calf')
+     1 borrow Dove 1
+     1 send Dove
+     1 fight
+     0 block Cockroach Dove
+     0 done
+     1 play To the Moon ('Dove',)
+     1 play Unicorn ()
+     1 borrow Unicorn 3
+     1 play Stag ()
+     1 borrow Unicorn 3
+     1 borrow Unicorn 2
+     1 play Buyout ('Vulture',)
+     1 borrow Stag 2
+     1 play Stag ()
+     1 end
+== turn 7 seat 0 rate 2 tape [2, 0, 1, 0]
+   0: cap 32 cash 4 hand ['Hyena', 'Dead Cat Bounce', 'Night Owl', 'Night Owl', 'Vulture', 'Lemmings', 'Default']
+      [Baby Roach 1/1] [Estate Sale 0/0]
+   1: cap 18 cash 0 hand []
+      [Dove 13/8 D8/4 z] [Unicorn 10/6 D8/8 new] [Stag 5/3 D2/2 new] [Vulture 6/4 D3/2 new] [Stag 3/3 D0/2 new]
+     0 play Vulture ()
+     0 borrow Vulture 1
+     0 play Dead Cat Bounce ('Cockroach',)
+     0 end
+== turn 8 seat 1 rate 1 tape [2, 0, 1, 0]
+   0: cap 30 cash 0 hand ['Hyena', 'Night Owl', 'Night Owl', 'Lemmings', 'Default', 'Lemmings']
+      [Baby Roach 1/1] [Vulture 4/4 D1/2 new] [Baby Roach 1/1 new] [Estate Sale 0/0]
+   1: cap 18 cash 4 hand ['Day Trader']
+      [Dove 13/8 D8/4] [Unicorn 10/6 D8/8] [Stag 5/3 D2/2] [Vulture 7/5 D3/2] [Stag 3/3 D0/2]
+     1 repay Unicorn 4
+     1 send Dove
+     1 send Vulture
+     1 send Unicorn
+     1 send Stag
+     1 fight
+     0 block Baby Roach Vulture
+     0 block Baby Roach Unicorn
+     0 block Vulture Stag
+     0 done
+     1 borrow Unicorn 1
+     1 repay Vulture 1
+     1 end
+== turn 9 seat 0 rate 0 tape [0, 1, 0, 1]
+   0: cap 16 cash 5 hand ['Hyena', 'Night Owl', 'Night Owl', 'Lemmings', 'Default', 'Lemmings', 'Chapter Eleven', 'Zombie Company']
+      [Estate Sale 0/0]
+   1: cap 1 cash 0 hand ['Day Trader', 'Charging Bull']
+      [Dove 13/8 D8/4 z] [Unicorn 7/6 D5/8 z] [Vulture 10/9 D2/2 z] [Stag 3/3 D0/2]
+     0 play Lemmings ()
+     0 play Default ('Lemming',)
+WINNER 0 9 out of Capital

@@ -1,0 +1,24 @@
+{
+ "game": "hearthstone",
+ "size": "desk",
+ "moves": 40,
+ "over": null,
+ "previews": 0,
+ "preview_ms": {
+  "median": 0,
+  "worst": 0
+ },
+ "wrong": {}
+}
+{
+ "game": "hearthstone",
+ "size": "phone",
+ "moves": 40,
+ "over": null,
+ "previews": 40,
+ "preview_ms": {
+  "median": 73,
+  "worst": 606
+ },
+ "wrong": {}
+}

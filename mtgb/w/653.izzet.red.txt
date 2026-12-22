@@ -1,0 +1,83 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Quantum Riddler, Artist's Talent, Spirebluff Canal, Steam Vents, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => Tersa Lightshatter  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Quantum Riddler, Artist's Talent, Spirebluff Canal, Steam Vents, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: Burnout Bashtronaut, Tersa Lightshatter, Lightning Strike, Mountain, Mountain, Sear
+  A MAIN      main     => Play Spirebluff Canal  (0.01s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Quantum Riddler, Artist's Talent, Steam Vents, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: Burnout Bashtronaut, Tersa Lightshatter, Lightning Strike, Mountain, Mountain, Sear, Burnout Bashtronaut
+  B MAIN      main     => Play Mountain  (0.01s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Quantum Riddler, Artist's Talent, Steam Vents, Island, Nova Hellkite
+   B: 20 life, 1 lands (0 up), [Burnout Bashtronaut 1/1] [] hand: Tersa Lightshatter, Lightning Strike, Mountain, Sear, Burnout Bashtronaut
+  A MAIN      main     => Play Island  (0.05s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Artist's Talent, Steam Vents, Nova Hellkite, Spirebluff Canal
+   B: 20 life, 1 lands (1 up), [Burnout Bashtronaut 1/1] [] hand: Tersa Lightshatter, Lightning Strike, Mountain, Sear, Burnout Bashtronaut, Hexing Squelcher
+  B MAIN      main     => Play Mountain  (0.04s)
+  B MAIN      main     => Cast Hexing Squelcher  (0.00s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1  (0.00s)
+--- turn 5 (A)
+   A: 19 life, 2 lands (2 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Artist's Talent, Steam Vents, Nova Hellkite, Spirebluff Canal, Firebending Lesson
+   B: 20 life, 2 lands (0 up), [Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2] [] hand: Tersa Lightshatter, Lightning Strike, Sear, Burnout Bashtronaut
+  A MAIN      main     => Play Spirebluff Canal  (0.19s)
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Burnout Bashtronaut  (0.01s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 6 (B)
+   A: 19 life, 3 lands (0 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Artist's Talent, Steam Vents, Firebending Lesson
+   B: 16 life, 2 lands (2 up), [Hexing Squelcher 2/2] [] hand: Tersa Lightshatter, Lightning Strike, Sear, Burnout Bashtronaut
+  B MAIN      main     => Pass  (0.02s)
+  B DECLARE_A attack   => Hexing Squelcher → P1  (0.00s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.02s)
+--- turn 7 (A)
+   A: 17 life, 3 lands (3 up), [] [] hand: Agna Qel'a, Iroh's Demonstration, Artist's Talent, Steam Vents, Firebending Lesson
+   B: 16 life, 2 lands (1 up), [Hexing Squelcher 2/2t; Burnout Bashtronaut 1/1] [] hand: Tersa Lightshatter, Lightning Strike, Sear, Nova Hellkite
+  A MAIN      main     => Cast Stormchaser's Talent  (0.24s)
+  A MAIN      main     => Play Agna Qel'a  (0.20s)
+  A MAIN      main     => Cast Firebending Lesson → Hexing Squelcher  (0.00s)
+  A MAIN      choice   <Otter> counter_unless_paid: Pay 2 life, or Firebending Lesson is countered? => Pay 2 life  (0.07s)
+  A MAIN      main     => Cast Iroh's Demonstration [modes 1]  (0.00s)
+--- turn 8 (B)
+   A: 15 life, 4 lands (0 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Artist's Talent, Steam Vents
+   B: 16 life, 2 lands (2 up), [] [] hand: Tersa Lightshatter, Lightning Strike, Sear, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.06s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Otter  (0.00s)
+  B DECLARE_A attack   => Nova Hellkite → P1  (0.00s)
+--- turn 9 (A)
+   A: 11 life, 4 lands (4 up), [] ["Stormchaser's Talent"] hand: Artist's Talent, Steam Vents
+   B: 16 life, 3 lands (0 up), [] [] hand: Tersa Lightshatter, Lightning Strike, Sear
+  A MAIN      main     => Play Steam Vents  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.07s)
+  A MAIN      main     => Cast Nova Hellkite  (0.00s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 10 (B)
+   A: 9 life, 5 lands (0 up), [Nova Hellkite 4/5t] ["Stormchaser's Talent"] hand: Artist's Talent
+   B: 12 life, 3 lands (3 up), [] [] hand: Tersa Lightshatter, Lightning Strike, Sear
+  B MAIN      main     => Cast Tersa Lightshatter  (0.04s)
+  B MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => None  (0.01s)
+  B DECLARE_A attack   => Tersa Lightshatter → P1  (0.00s)
+--- turn 11 (A)
+   A: 6 life, 5 lands (5 up), [Nova Hellkite 4/5] ["Stormchaser's Talent"] hand: Artist's Talent
+   B: 12 life, 3 lands (0 up), [Tersa Lightshatter 3/3t] [] hand: Lightning Strike, Sear, Lightning Strike
+  A MAIN      main     => Play Riverpyre Verge  (0.06s)
+  A MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  A DECLARE_A attack   => Nova Hellkite → P2, Nova Hellkite → P2  (0.00s)
+--- turn 12 (B)
+   A: 6 life, 6 lands (1 up), [Nova Hellkite 4/5t; Nova Hellkite 4/5t] ["Stormchaser's Talent"] hand: Artist's Talent
+   B: 4 life, 3 lands (3 up), [Tersa Lightshatter 3/3] [] hand: Lightning Strike, Sear, Lightning Strike
+  B MAIN      main     => Cast Lightning Strike → P1  (0.10s)
+  B MAIN      main     => Cast Burst Lightning → P1  (0.00s)
+  B DECLARE_A attack   => Tersa Lightshatter → P1  (0.00s)
+END 653 sc32_2026_02_03_ mono_red_netdeck hard hard winner B life turn 12 decisions 64
+A turn cpu median 0.06 max 0.45; one decision median 0.001 max 0.24
+B turn cpu median 0.04 max 0.10; one decision median 0.001 max 0.10

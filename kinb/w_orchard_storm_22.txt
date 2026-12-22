@@ -1,0 +1,167 @@
+   A Begin with Twiglet in front
+   B Begin with Windup in front
+-- turn 1 (A orchard)
+    A candles 6 hand 5 deck 34 | Twiglet 6/6 [] | 
+    B candles 6 hand 4 deck 35 | Windup 4/4 [] | 
+    hand: Lamplighter, Second Helping, The Archive, Petal, Quillkit
+   A Feed Quillkit to Twiglet (sun)
+   A Lay Petal
+   A Play Second Helping on Twiglet
+   A Play The Archive
+   A Take Blossom Stone
+   A Lay Lamplighter, for Twiglet
+   A Twiglet grows into Twinbough
+   A End the turn
+-- turn 2 (B storm)
+    A candles 6 hand 1 deck 31 | Twinbough 10/10 [S L S S] | Petal 3/3 []; Lamplighter 4/4 []
+    B candles 6 hand 6 deck 33 | Windup 4/4 [] | 
+    hand: Call the Pack, Deep Breath, Storm Glass, Sparkwright, Prism, Sizzle
+   B Feed Storm Glass to Windup (ember and rain)
+   B Windup grows into Cogbubble
+   B Lay Sparkwright
+   B Play Prism on Cogbubble: its newest light turns to ember
+   B Play Firecracker on their Twinbough
+   B Lay Sizzle
+   B Play Call the Pack
+   B Take Sizzle
+   B Play Deep Breath
+   B Lay Sizzle
+   B Play Temper
+   B Cogbubble: Steam, 6 damage (3 → 0, falls) to Twinbough
+          A candles 6 -> 4
+   A Lamplighter comes to the front
+-- turn 3 (A orchard)
+    A candles 4 hand 4 deck 28 | Lamplighter 4/4 [] | Petal 3/3 [] | ghosts Twinbough
+    B candles 6 hand 2 deck 28 | Cogbubble 7/7 [E E] | Sparkwright 5/5 []; Sizzle 3/3 []; Sizzle 3/3 []
+    hand: Blossom Stone, Mending, Hold Fast, Harvest
+   A Feed Blossom Stone to Lamplighter (leaf and sun)
+   A Play Harvest
+   A Play Relight on the ghost of Twinbough
+          A candles 4 -> 5
+   A Play Hold Fast
+   A End the turn
+-- turn 4 (B storm)
+    A candles 5 hand 2 deck 26 | Lamplighter 4/4 [L S] | Petal 3/3 []
+    B candles 6 hand 4 deck 26 | Cogbubble 7/7 [E E] | Sparkwright 5/5 []; Sizzle 3/3 []; Sizzle 3/3 []
+    hand: Storm Glass, Index Owl, Floating Workshop, Bookdrop
+   B Feed Storm Glass to Sizzle on the bench (2) (ember and rain)
+   B Sizzle on the bench (2) grows into Stormchaser
+   B Cogbubble: pass the newest light from Stormchaser to Cogbubble
+   B Lay Index Owl
+   B Take Deep Breath
+   B Play Deep Breath
+   B Play Undertow on their Petal
+   B Feed Floating Workshop to Cogbubble (rain)
+   B Cogbubble: Steam, 3 damage (2 → 0, falls) to Petal
+          A candles 5 -> 4
+   A Lamplighter comes to the front
+-- turn 5 (A orchard)
+    A candles 4 hand 5 deck 23 | Lamplighter 2/4 [L S] |  | ghosts Petal
+    B candles 6 hand 2 deck 23 | Cogbubble 7/7 [E E R] | Sparkwright 5/5 []; Stormchaser 7/7 [E R]; Sizzle 3/3 []; Index Owl 4/4 []
+    hand: Mending, Morning Dew, Acornguard, The Archive, Mending
+   A Play The Archive
+   A Take Twiglet
+   A Feed the ghost of Petal to Lamplighter (leaf)
+   A Lay Twiglet
+   A Lay Acornguard
+   A Play Morning Dew
+   A Acornguard comes forward, Lamplighter steps back
+   A Acornguard: Thorn Spear, 2 damage (7 → 5) to Cogbubble
+-- turn 6 (B storm)
+    A candles 4 hand 2 deck 22 | Acornguard 6/6 [L] | Twiglet 6/6 [L]; Lamplighter 2/4 [L S L] glow
+    B candles 6 hand 4 deck 21 | Cogbubble 5/7 [E E R] | Sparkwright 5/5 []; Stormchaser 7/7 [E R]; Sizzle 3/3 []; Index Owl 4/4 []
+    hand: Bookdrop, Sizzle, Deep Breath, Bellows
+   B Cogbubble: pass the newest light from Stormchaser to Index Owl
+   B Feed Deep Breath to Cogbubble (rain)
+   B Play Bellows
+   B Feed Sizzle to Stormchaser (ember)
+   B Stormchaser comes forward, Cogbubble steps back and leaves 1 light
+   B Feed Bookdrop to Cogbubble (rain)
+   B Stormchaser: Chase the Storm, 6 damage (5 → 0, falls) to Acornguard
+          A candles 4 -> 3
+   A Lamplighter comes to the front
+-- turn 7 (A orchard)
+    A candles 3 hand 5 deck 19 | Lamplighter 2/4 [L S L] glow | Twiglet 6/6 [L] | ghosts Acornguard
+    B candles 6 hand 0 deck 21 | Stormchaser 7/7 [E R E] | Sparkwright 5/5 []; Cogbubble 5/7 [E E R]; Sizzle 3/3 []; Index Owl 4/4 [R]
+    hand: Mending, Mending, Hold Fast, Twiglet, Twiglet
+   A Feed the ghost of Acornguard to Twiglet (leaf)
+   A Twiglet comes forward, Lamplighter steps back
+   A Play Hold Fast
+   A Twiglet grows into Leaffall
+   A Lay Twiglet (copy 2)
+   A Lay Twiglet
+   A Leaffall: Scatter, 5 damage (7 → 2) to Stormchaser, and at Lamplighter
+-- turn 8 (B storm)
+    A candles 3 hand 3 deck 18 | Leaffall 9/9 [L] glow | Lamplighter 2/4 [L S L L] glow; Twiglet 6/6 []; Twiglet 6/6 []
+    B candles 6 hand 2 deck 19 | Stormchaser 2/7 [E R E] | Sparkwright 5/5 []; Cogbubble 5/7 [E E R]; Sizzle 3/3 []; Index Owl 4/4 [R]
+    hand: Bellows, Prism
+   B Cogbubble: pass the newest light from Cogbubble to Stormchaser
+   B Stormchaser grows into Monsoon Wyrm
+   B Monsoon Wyrm: Downpour, 1 damage (9 → 8) to Leaffall
+          A candles 3 -> 2
+-- turn 9 (A orchard)
+    A candles 2 hand 6 deck 15 | Leaffall 8/9 [L] glow | Twiglet 4/6 [L]; Twiglet 4/6 [L] | ghosts Lamplighter
+    B candles 6 hand 2 deck 19 | Monsoon Wyrm 6/11 [E R E R] | Sparkwright 5/5 []; Cogbubble 5/7 [E E]; Sizzle 3/3 []; Index Owl 4/4 [R]
+    hand: Mending, Mending, Relight, Second Helping, Sudden Spring, Blossom Stone
+   A Play Relight on the ghost of Lamplighter
+          A candles 2 -> 3
+   A Play Second Helping on Leaffall
+   A Feed Mending (copy 2) to Leaffall (sun)
+   A Play Sudden Spring on Leaffall: it becomes Threesister
+   A Lay Quillkit
+   A Threesister: Three Songs, 8 damage (6 → 0, falls) to Monsoon Wyrm
+          B candles 6 -> 3
+   B Sparkwright comes to the front
+-- turn 10 (B storm)
+    A candles 3 hand 2 deck 12 | Threesister 16/16 [L L L S] glow | Twiglet 6/6 [L]; Twiglet 6/6 [L]; Quillkit 5/5 []
+    B candles 3 hand 5 deck 16 | Sparkwright 5/5 [] | Cogbubble 5/7 [E E]; Sizzle 3/3 []; Index Owl 4/4 [R] | ghosts Monsoon Wyrm
+    hand: Bellows, Prism, Storm Glass, Deep Breath, Bookdrop
+   B Feed the ghost of Monsoon Wyrm to Sizzle (ember and ember and rain)
+   B Sizzle grows into Stormchaser
+   B Cogbubble comes forward, Sparkwright steps back
+   B Play Prism on Stormchaser: its newest light turns to leaf
+   B Feed Storm Glass to Stormchaser (ember and rain)
+   B Cogbubble: pass the newest light from Index Owl to Stormchaser
+   B Play Bellows
+   B Feed Deep Breath to Cogbubble (rain)
+   B Cogbubble: Steam, 3 damage (13 → 10) to Threesister
+-- turn 11 (A orchard)
+    A candles 3 hand 4 deck 10 | Threesister 10/16 [L L L S] glow burn1 | Twiglet 6/6 [L]; Twiglet 6/6 [L]; Quillkit 5/5 []
+    B candles 3 hand 2 deck 15 | Cogbubble 5/7 [E R] | Sparkwright 5/5 []; Stormchaser 7/7 [E E L E R E] claw; Index Owl 4/4 [R]
+    hand: Mending, Blossom Stone, Stairway Tree, Blossom Stone
+   A Twiglet on the bench (2) comes forward, Threesister steps back and leaves 2 lights
+   A Feed Blossom Stone to Twiglet in front (leaf and sun)
+   A Twiglet in front grows into Leaffall
+   A Play Mending on Threesister
+   A Leaffall: Scatter, 5 damage (5 → 0, falls) to Cogbubble, and at Threesister
+          B candles 3 -> 1
+   B Stormchaser comes to the front
+-- turn 12 (B storm)
+    A candles 3 hand 2 deck 10 | Leaffall 9/9 [L L] | Twiglet 6/6 [L]; Threesister 16/16 [L L S] glow; Quillkit 5/5 []
+    B candles 1 hand 5 deck 12 | Stormchaser 7/7 [E E L E R E] claw | Sparkwright 5/5 []; Index Owl 4/4 [R] | ghosts Cogbubble
+    hand: Bookdrop, Sparkwright, Undertow, Slip Away, Windup
+   B Stormchaser grows into Furnace Wyrm
+   B Lay Sparkwright
+   B Furnace Wyrm: Burn Everything, 13 damage (9 → 0, falls) to Leaffall
+          A candles 3 -> 1
+   A Threesister comes to the front
+-- turn 13 (A orchard)
+    A candles 1 hand 5 deck 7 | Threesister 16/16 [L L S] glow | Twiglet 6/6 [L]; Quillkit 5/5 [] | ghosts Leaffall
+    B candles 1 hand 4 deck 12 | Furnace Wyrm 12/12 [E E L E] claw | Sparkwright 5/5 []; Index Owl 4/4 [R]; Sparkwright 5/5 [] | ghosts Cogbubble
+    hand: Stairway Tree, Blossom Stone, Acornguard, Changing of the Guard, Quillkit
+   A Feed Quillkit to Threesister (sun)
+   A Lay Acornguard
+   A Play Changing of the Guard on Acornguard
+   A Threesister comes forward, Acornguard steps back
+   A Threesister: Three Songs, 8 damage (12 → 4) to Furnace Wyrm
+-- turn 14 (B storm)
+    A candles 1 hand 2 deck 7 | Threesister 16/16 [L L S S] glow | Twiglet 6/6 [L]; Quillkit 5/5 []; Acornguard 6/6 [] | ghosts Leaffall
+    B candles 1 hand 6 deck 10 | Furnace Wyrm 4/12 [E E L E] claw | Sparkwright 5/5 []; Index Owl 4/4 [R]; Sparkwright 5/5 [] | ghosts Cogbubble
+    hand: Bookdrop, Undertow, Slip Away, Windup, Call the Pack, Temper
+   B Feed their ghost of Leaffall to Furnace Wyrm (leaf and leaf)
+   B Play Call the Pack
+   B Take Sizzle
+   B Play Undertow on their Twiglet
+   B Furnace Wyrm: Burn Everything, 13 damage (4 → 0, falls) to Twiglet
+          A candles 1 -> 0
+winner B Twiglet fell

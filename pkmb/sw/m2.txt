@@ -1,0 +1,24 @@
+Miraidon                           Charizard Chien-Pao Gardevoir Dragapult  Festival       all      n
+as it is                                  48        61        48        48        53      51.3   3692
++Counter Catcher -Thorns                  29        59        43        48        54      46.3   3690
++Kieran -Thorns                           28        60        41        48        56      46.6   3690
++Mew ex -Thorns                           29        56        44        46        53      45.6   3690
++Superior Energy Retrieval -Thorns        27        57        43        47        54      45.6   3690
++Earthen Vessel -Thorns                   26        57        44        47        53      45.5   3690
++Raikou -Thorns                           27        54        42        43        50      43.4   3690
++Boss's Orders -Thorns                    28        58        48        47        52      46.4   3690
++Beach Court -Thorns                      27        57        43        44        56      45.7   3689
++Manaphy -Thorns                          26        55        39        47        53      43.9   3689
++Vitality Band -Thorns                    28        58        42        46        55      45.6   3691
++Mimikyu -Thorns                          28        55        37        45        50      43.1   3691
++Zapdos -Thorns                           29        53        46        46        52      45.2   3691
++Switch -Thorns                           31        58        44        46        51      46.1   3690
++Ultra Ball -Thorns                       28        59        42        46        54      46.0   3692
++Black Belt's Training -Thorns            27        58        42        48        55      46.0   3692
++Super Rod -Thorns                        28        56        43        48        55      46.0   3692
++Iron Hands ex -Thorns                    30        53        44        49        52      45.8   3692
++Artazon -Thorns                          25        57        41        45        56      44.7   3691
++Defiance Band -Thorns                    28        60        43        46        54      46.3   3693
++Bloodmoon Ursaluna ex -Thorns            32        65        48        50        56      50.1   3691
++Rescue Board -Thorns                     29        59        44        47        54      46.7   3691
++Iono -Thorns                             28        59        46        48        53      46.6   3690

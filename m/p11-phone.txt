@@ -1,0 +1,30 @@
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 170,
+ "over": null,
+ "pressed": 148,
+ "previews": 88,
+ "preview_ms": {
+  "median": 165,
+  "worst": 375
+ },
+ "wrong": {
+  "a press alone played Island": 10,
+  "could not be made on the board: cast (Cast Accumulate Wisdom)": 1,
+  "only in the frame's panel: choose": 5,
+  "could not be made on the board: choose (Choose your Riverpyre Verge in the library), its place or target is not on the board": 1,
+  "could not be made on the board: choose (Choose your Firebending Lesson in the library), its place or target is not on the board": 1,
+  "could not be made on the board: mana (Tap Riverpyre Verge for R), its place or target is not on the board": 1,
+  "could not be made on the board: choose (Monument to Endurance: Draw a card.)": 1,
+  "a press alone played Mountain": 3,
+  "could not be made on the board: choose (Iroh's Demonstration: Deal 1 damage to each creature your opponents control)": 1,
+  "could not be made on the board: mana (Tap Riverpyre Verge (2 of 2) for R), its place or target is not on the board": 5,
+  "could not be made on the board: mana (Tap Riverpyre Verge (1 of 2) for R), its place or target is not on the board": 1,
+  "could not be made on the board: mana (Tap Spirebluff Canal (2 of 2) for U), its place or target is not on the board": 1,
+  "could not be made on the board: cast (Cast Combustion Technique (1 of 2) on their Monk (1 of 2))": 1,
+  "could not be made on the board: cast (Cast Gran-Gran)": 1,
+  "could not be made on the board: choose (Artist's Talent: Don't discard)": 1,
+  "could not be made on the board: mana (Tap Steam Vents (1 of 2) for U), its place or target is not on the board": 1
+ }
+}

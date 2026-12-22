@@ -1,0 +1,414 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Soul-Guide Lantern, Hallowed Fountain, Meticulous Archive, Seam Rip, Demolition Field, Soul-Guide Lantern, Hallowed Fountain
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Soul-Guide Lantern, Hallowed Fountain, Meticulous Archive, Seam Rip, Demolition Field, Soul-Guide Lantern, Hallowed Fountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Thundering Falls, Mistrise Village, Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment
+  A MAIN      main     => Play Meticulous Archive  (0.07s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Soul-Guide Lantern, Hallowed Fountain, Seam Rip, Demolition Field, Soul-Guide Lantern, Hallowed Fountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Thundering Falls, Mistrise Village, Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace
+  B MAIN      main     => Play Thundering Falls  (0.02s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Soul-Guide Lantern, Hallowed Fountain, Seam Rip, Demolition Field, Soul-Guide Lantern, Hallowed Fountain, Three Steps Ahead
+   B: 20 life, 1 lands (0 up), [] [] hand: Mistrise Village, Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace
+  A MAIN      main     => Play Hallowed Fountain  (0.13s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.09s)
+  A MAIN      main     => Cast Soul-Guide Lantern  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] ['Soul-Guide Lantern'] hand: Seam Rip, Demolition Field, Soul-Guide Lantern, Hallowed Fountain, Three Steps Ahead
+   B: 20 life, 1 lands (1 up), [] [] hand: Mistrise Village, Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace
+  B MAIN      main     => Play Elegant Parlor  (0.03s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] ['Soul-Guide Lantern'] hand: Seam Rip, Demolition Field, Soul-Guide Lantern, Hallowed Fountain, Three Steps Ahead
+   B: 20 life, 2 lands (1 up), [] [] hand: Mistrise Village, Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace
+  A MAIN      main     => Activate Soul-Guide Lantern: {1}, {T}, Sacrifice this artifact: Draw a card.  (0.21s)
+  A MAIN      main     => Play Demolition Field  (0.12s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Seam Rip, Soul-Guide Lantern, Hallowed Fountain, Three Steps Ahead, Meticulous Archive, Aang's Iceberg
+   B: 20 life, 2 lands (2 up), [] [] hand: Mistrise Village, Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace
+  B MAIN      main     => Play Mistrise Village  (0.09s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.05s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Seam Rip, Soul-Guide Lantern, Hallowed Fountain, Three Steps Ahead, Meticulous Archive, Aang's Iceberg
+   B: 20 life, 3 lands (3 up), [] [] hand: Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace, Steam Vents
+  A MAIN      main     => Play Meticulous Archive  (0.31s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.19s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (3 up), [] [] hand: Seam Rip, Soul-Guide Lantern, Hallowed Fountain, Three Steps Ahead, Aang's Iceberg, Marang River Regent
+   B: 20 life, 3 lands (3 up), [] [] hand: Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace, Steam Vents
+  B MAIN      main     => Play Steam Vents  (0.06s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.13s)
+  B MAIN      main     => Pass  (0.06s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Seam Rip, Soul-Guide Lantern, Hallowed Fountain, Three Steps Ahead, Aang's Iceberg, Marang River Regent
+   B: 20 life, 4 lands (3 up), [] [] hand: Spell Snare, No More Lies, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace, Jeskai Revelation
+  A MAIN      main     => Play Hallowed Fountain  (0.31s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.43s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+  B MAIN      respond  <Quantum Riddler> => Cast No More Lies → Quantum Riddler  (0.02s)
+--- turn 10 (B)
+   A: 18 life, 5 lands (0 up), [] [] hand: Seam Rip, Soul-Guide Lantern, Three Steps Ahead, Aang's Iceberg, Marang River Regent, Day of Judgment
+   B: 20 life, 4 lands (4 up), [] [] hand: Spell Snare, Get Lost, Lightning Helix, Day of Judgment, Rest in Peace, Jeskai Revelation
+  B MAIN      main     => Play Floodfarm Verge  (0.18s)
+  B MAIN      main     => Cast Lightning Helix → P1  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.04s)
+--- turn 11 (A)
+   A: 15 life, 5 lands (5 up), [] [] hand: Seam Rip, Soul-Guide Lantern, Three Steps Ahead, Aang's Iceberg, Marang River Regent, Day of Judgment
+   B: 23 life, 5 lands (3 up), [] [] hand: Spell Snare, Get Lost, Day of Judgment, Rest in Peace, Jeskai Revelation
+  A MAIN      main     => Cast Soul-Guide Lantern  (0.44s)
+  A MAIN      target   target: Soul-Guide Lantern: exile a card from a graveyard => No More Lies  (0.50s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.18s)
+--- turn 12 (B)
+   A: 15 life, 5 lands (4 up), [] ['Soul-Guide Lantern'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Marang River Regent, Day of Judgment, Get Lost
+   B: 23 life, 5 lands (5 up), [] [] hand: Spell Snare, Get Lost, Day of Judgment, Rest in Peace, Jeskai Revelation
+  B MAIN      main     => Pass  (0.08s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 13 (A)
+   A: 15 life, 5 lands (5 up), [] ['Soul-Guide Lantern'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Marang River Regent, Day of Judgment, Get Lost
+   B: 23 life, 5 lands (5 up), [] [] hand: Spell Snare, Get Lost, Day of Judgment, Rest in Peace, Jeskai Revelation, Consult the Star Charts
+  A MAIN      main     => Play Demolition Field  (0.43s)
+  A MAIN      main     => Cast Marang River Regent  (0.01s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => None  (0.02s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+  B END_STEP  respond  => Cast Get Lost → Marang River Regent  (0.07s)
+  B END_STEP  respond  => Cast Consult the Star Charts  (0.04s)
+  B END_STEP  target   target: Consult the Star Charts: put 1 into your hand (the => Ultima  (0.03s)
+--- turn 14 (B)
+   A: 15 life, 6 lands (0 up), [] ['Soul-Guide Lantern', 'Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost
+   B: 23 life, 5 lands (5 up), [] [] hand: Spell Snare, Day of Judgment, Rest in Peace, Jeskai Revelation, Ultima
+  B MAIN      main     => Play Sunbillow Verge  (0.09s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.07s)
+--- turn 15 (A)
+   A: 15 life, 6 lands (6 up), [] ['Soul-Guide Lantern', 'Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost
+   B: 23 life, 6 lands (6 up), [] [] hand: Spell Snare, Day of Judgment, Rest in Peace, Jeskai Revelation, Ultima
+  A MAIN      main     => Activate Soul-Guide Lantern: {1}, {T}, Sacrifice this artifact: Draw a card.  (0.45s)
+  A MAIN      main     => Play Plains  (0.29s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.36s)
+--- turn 16 (B)
+   A: 15 life, 7 lands (6 up), [] ['Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies
+   B: 23 life, 6 lands (6 up), [] [] hand: Spell Snare, Day of Judgment, Rest in Peace, Jeskai Revelation, Ultima
+  B MAIN      main     => Cast Rest in Peace  (0.10s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.03s)
+--- turn 17 (A)
+   A: 15 life, 7 lands (7 up), [] ['Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies
+   B: 23 life, 6 lands (4 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Jeskai Revelation, Ultima, No More Lies
+  A MAIN      main     => Pass  (0.49s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 18 (B)
+   A: 15 life, 7 lands (7 up), [] ['Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Hallowed Fountain
+   B: 23 life, 6 lands (6 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Jeskai Revelation, Ultima, No More Lies
+  B MAIN      main     => Pass  (0.08s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 19 (A)
+   A: 15 life, 7 lands (7 up), [] ['Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Hallowed Fountain
+   B: 23 life, 6 lands (6 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Jeskai Revelation, Ultima, No More Lies, Get Lost
+  A MAIN      main     => Play Hallowed Fountain  (0.46s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.47s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.50s)
+--- turn 20 (B)
+   A: 15 life, 8 lands (7 up), [] ['Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Island
+   B: 23 life, 6 lands (6 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Jeskai Revelation, Ultima, No More Lies, Get Lost
+  B MAIN      main     => Play Plains  (0.12s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.11s)
+--- turn 21 (A)
+   A: 15 life, 8 lands (8 up), [] ['Map', 'Map'] hand: Seam Rip, Three Steps Ahead, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Island
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Jeskai Revelation, Ultima, No More Lies, Get Lost
+  A MAIN      main     => Play Floodfarm Verge  (0.48s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.49s)
+  B END_STEP  respond  => Cast Jeskai Revelation → Floodfarm Verge, P1  (0.05s)
+  A END_STEP  respond  <Jeskai Revelation> => Cast Three Steps Ahead [modes 1, 3] → Jeskai Revelation  (0.19s)
+  A END_STEP  choice   discard: Three Steps Ahead: discard a card => Island  (0.04s)
+--- turn 22 (B)
+   A: 15 life, 9 lands (4 up), [] ['Map', 'Map'] hand: Seam Rip, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Plains
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost
+  B MAIN      main     => Pass  (0.16s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 23 (A)
+   A: 15 life, 9 lands (9 up), [] ['Map', 'Map'] hand: Seam Rip, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Plains
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Rest in Peace
+  A MAIN      main     => Play Plains  (0.47s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.43s)
+--- turn 24 (B)
+   A: 15 life, 10 lands (10 up), [] ['Map', 'Map'] hand: Seam Rip, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Get Lost
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Rest in Peace
+  B MAIN      main     => Cast Rest in Peace  (0.15s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.08s)
+--- turn 25 (A)
+   A: 15 life, 10 lands (10 up), [] ['Map', 'Map'] hand: Seam Rip, Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Get Lost
+   B: 23 life, 7 lands (5 up), [] ['Rest in Peace', 'Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare
+  A MAIN      main     => Cast Seam Rip  (0.44s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Rest in Peace  (0.42s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a basic land from you  (0.54s)
+  B MAIN      choice   library_search: Demolition Field: you may put a basic land onto th => Mountain  (0.02s)
+  A MAIN      choice   library_search: Demolition Field: you may put a basic land onto th => Plains  (0.46s)
+  A MAIN      main     => Pass  (0.31s)
+--- turn 26 (B)
+   A: 15 life, 10 lands (8 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Get Lost, Seam Rip
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare
+  B MAIN      main     => Pass  (0.18s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 27 (A)
+   A: 15 life, 10 lands (10 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Get Lost, Seam Rip
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Mistrise Village
+  A MAIN      main     => Play Floodfarm Verge  (0.57s)
+  A MAIN      main     => Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a basic land from you  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.43s)
+--- turn 28 (B)
+   A: 15 life, 10 lands (9 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Get Lost, Seam Rip
+   B: 23 life, 6 lands (6 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Mistrise Village
+  B MAIN      main     => Play Mistrise Village  (0.14s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.14s)
+--- turn 29 (A)
+   A: 15 life, 10 lands (10 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, No More Lies, Day of Judgment, Get Lost, Seam Rip
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Jeskai Revelation
+  A MAIN      main     => Play Meticulous Archive  (0.41s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.47s)
+  B END_STEP  respond  => Cast Jeskai Revelation → Floodfarm Verge, P1  (0.06s)
+  A END_STEP  respond  <Jeskai Revelation> => Cast No More Lies → Jeskai Revelation  (0.02s)
+--- turn 30 (B)
+   A: 15 life, 11 lands (8 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Seam Rip
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare
+  B MAIN      main     => Pass  (0.20s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 31 (A)
+   A: 15 life, 11 lands (11 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Seam Rip
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Floodfarm Verge
+  A MAIN      main     => Pass  (0.54s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 32 (B)
+   A: 15 life, 11 lands (11 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Seam Rip, Aang's Iceberg
+   B: 23 life, 7 lands (7 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Floodfarm Verge
+  B MAIN      main     => Play Floodfarm Verge  (0.31s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.19s)
+--- turn 33 (A)
+   A: 15 life, 11 lands (11 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Seam Rip, Aang's Iceberg
+   B: 23 life, 8 lands (8 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Steam Vents
+  A MAIN      main     => Play Restless Anchorage  (0.54s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.56s)
+--- turn 34 (B)
+   A: 15 life, 12 lands (11 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Seam Rip, Aang's Iceberg
+   B: 23 life, 8 lands (8 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Steam Vents
+  B MAIN      main     => Play Meticulous Archive  (0.31s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Hallowed Fountain  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.20s)
+--- turn 35 (A)
+   A: 15 life, 12 lands (12 up), [] ['Map', 'Map', 'Seam Rip'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Seam Rip, Aang's Iceberg
+   B: 23 life, 9 lands (8 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Steam Vents
+  A MAIN      main     => Cast Seam Rip  (0.68s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Rest in Peace  (0.00s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  A MAIN      main     => Pass  (0.56s)
+--- turn 36 (B)
+   A: 15 life, 12 lands (7 up), [] ['Map', 'Map', 'Seam Rip', 'Seam Rip', 'Map Token'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Aang's Iceberg
+   B: 21 life, 9 lands (9 up), [] [] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Steam Vents
+  B MAIN      main     => Play Steam Vents  (0.26s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.47s)
+  B MAIN      main     => Pass  (0.23s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 37 (A)
+   A: 15 life, 12 lands (12 up), [] ['Map', 'Map', 'Seam Rip', 'Seam Rip', 'Map Token'] hand: Aang's Iceberg, Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Aang's Iceberg
+   B: 21 life, 10 lands (9 up), [] [] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Consult the Star Charts
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.63s)
+  A MAIN      main     => Cast Aang's Iceberg  (0.01s)
+  A MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => None  (0.45s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  A MAIN      main     => Pass  (0.49s)
+  B END_STEP  respond  => Cast Consult the Star Charts (kicker {1}{U})  (0.07s)
+  B END_STEP  target   target: Consult the Star Charts: put 2 into your hand (the => Get Lost, Jeskai Revelation  (0.00s)
+--- turn 38 (B)
+   A: 15 life, 12 lands (5 up), [] ['Map', 'Map', 'Seam Rip', 'Seam Rip', 'Map Token', "Aang's Iceberg", 'Map Token'] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Aang's Iceberg, Aang's Iceberg
+   B: 19 life, 10 lands (10 up), [] [] hand: Spell Snare, Day of Judgment, Ultima, No More Lies, Get Lost, Spell Snare, Get Lost, Jeskai Revelation
+  B MAIN      main     => Activate Mistrise Village: {U}, {T}: The next spell you cast this turn can't be countered.  (0.35s)
+  B MAIN      main     => Cast Get Lost → Seam Rip  (0.01s)
+  B MAIN      main     => Cast Ultima  (0.00s)
+--- turn 39 (A)
+   A: 15 life, 12 lands (12 up), [] ['Seam Rip', "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Aang's Iceberg, Aang's Iceberg
+   B: 19 life, 10 lands (1 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Get Lost, Jeskai Revelation, Day of Judgment
+  A MAIN      main     => Play Island  (0.63s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  A MAIN      main     => Pass  (0.60s)
+--- turn 40 (B)
+   A: 15 life, 13 lands (9 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token'] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Aang's Iceberg, Aang's Iceberg
+   B: 17 life, 10 lands (10 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Get Lost, Jeskai Revelation, Day of Judgment
+  B MAIN      main     => Cast Lightning Helix → P1  (0.36s)
+  B MAIN      main     => Pass  (0.01s)
+  B MAIN      main     => Pass  (0.19s)
+--- turn 41 (A)
+   A: 12 life, 13 lands (13 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token'] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Aang's Iceberg, Aang's Iceberg
+   B: 20 life, 10 lands (8 up), [] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Get Lost, Jeskai Revelation, Day of Judgment
+  A MAIN      main     => Play Island  (0.67s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.01s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  B DECLARE_A respond  => Cast Jeskai Revelation → Floodfarm Verge, Restless Anchorage  (0.08s)
+  A DECLARE_B respond  => Cast Aang's Iceberg  (0.10s)
+  A DECLARE_B target   target: Aang's Iceberg: exile up to one other target nonla => Monk  (0.03s)
+  A MAIN      main     => Pass  (0.28s)
+--- turn 42 (B)
+   A: 12 life, 12 lands (6 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Aang's Iceberg, Floodfarm Verge
+   B: 24 life, 10 lands (10 up), [Monk 1/1] ['Rest in Peace'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Get Lost, Day of Judgment, Hallowed Fountain, Jeskai Revelation
+  B MAIN      main     => Play Riverpyre Verge  (0.55s)
+  B MAIN      main     => Cast Get Lost → Rest in Peace  (0.01s)
+  B MAIN      main     => Pass  (0.22s)
+  B DECLARE_A attack   => Monk → P1  (0.00s)
+  B DECLARE_B respond  => Cast Jeskai Revelation → Floodfarm Verge, P1  (0.05s)
+  A DECLARE_B respond  => Cast Aang's Iceberg  (0.07s)
+  A DECLARE_B target   target: Aang's Iceberg: exile up to one other target nonla => Monk  (0.05s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Monk  (0.09s)
+  B MAIN      main     => Pass  (0.05s)
+  B CLEANUP   choice   discard: discard 2 cards => Hallowed Fountain, Riverpyre Verge  (0.00s)
+--- turn 43 (A)
+   A: 8 life, 11 lands (11 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Day of Judgment, Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Floodfarm Verge, Floodfarm Verge
+   B: 28 life, 11 lands (1 up), [Monk 1/1; Monk 1/1] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, Lightning Helix, No More Lies
+  A MAIN      main     => Play Floodfarm Verge  (0.52s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.41s)
+--- turn 44 (B)
+   A: 8 life, 12 lands (8 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Floodfarm Verge, No More Lies
+   B: 28 life, 11 lands (11 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, Lightning Helix, No More Lies
+  B MAIN      main     => Cast Lightning Helix → P1  (0.44s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.21s)
+--- turn 45 (A)
+   A: 5 life, 12 lands (12 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Floodfarm Verge, No More Lies
+   B: 31 life, 11 lands (9 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  A MAIN      main     => Pass  (0.49s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 46 (B)
+   A: 5 life, 12 lands (12 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Floodfarm Verge, No More Lies, Day of Judgment
+   B: 31 life, 11 lands (11 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  B MAIN      main     => Play Steam Vents  (0.37s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.59s)
+  B MAIN      main     => Pass  (0.24s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 47 (A)
+   A: 5 life, 12 lands (12 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, Floodfarm Verge, No More Lies, Day of Judgment
+   B: 31 life, 12 lands (11 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  A MAIN      main     => Play Floodfarm Verge  (0.44s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.45s)
+--- turn 48 (B)
+   A: 5 life, 13 lands (13 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Island
+   B: 31 life, 12 lands (12 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  B MAIN      main     => Pass  (0.24s)
+  B MAIN      main     => Pass  (0.00s)
+  B CLEANUP   choice   discard: discard a card => Consult the Star Charts  (0.03s)
+--- turn 49 (A)
+   A: 5 life, 13 lands (13 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Island
+   B: 31 life, 12 lands (12 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  A MAIN      main     => Play Island  (0.49s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.49s)
+--- turn 50 (B)
+   A: 5 life, 14 lands (14 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 12 lands (12 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  B MAIN      main     => Play Floodfarm Verge  (0.22s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.20s)
+--- turn 51 (A)
+   A: 5 life, 14 lands (14 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 13 lands (13 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  A MAIN      main     => Play Demolition Field  (0.44s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.43s)
+--- turn 52 (B)
+   A: 5 life, 15 lands (15 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 13 lands (13 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  B MAIN      main     => Play Sunbillow Verge  (0.30s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.27s)
+--- turn 53 (A)
+   A: 5 life, 15 lands (15 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 14 lands (14 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  A MAIN      main     => Play Floodfarm Verge  (0.46s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.46s)
+--- turn 54 (B)
+   A: 5 life, 16 lands (16 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 14 lands (14 up), [] ['Map'] hand: Spell Snare, Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost
+  B MAIN      main     => Pass  (0.28s)
+  B MAIN      main     => Pass  (0.00s)
+  B CLEANUP   choice   discard: discard a card => Spell Snare  (0.02s)
+--- turn 55 (A)
+   A: 5 life, 16 lands (16 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 14 lands (14 up), [] ['Map'] hand: Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost, Ultima
+  A MAIN      main     => Cast Seam Rip  (0.53s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Map  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.44s)
+--- turn 56 (B)
+   A: 5 life, 16 lands (15 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg", 'Seam Rip'] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 14 lands (14 up), [] [] hand: Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost, Ultima
+  B MAIN      main     => Play Steam Vents  (0.31s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.50s)
+  B MAIN      main     => Pass  (0.26s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 57 (A)
+   A: 5 life, 16 lands (16 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg", 'Seam Rip'] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 15 lands (14 up), [] [] hand: Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost, Ultima
+  A MAIN      main     => Play Hallowed Fountain  (0.60s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.78s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.62s)
+--- turn 58 (B)
+   A: 5 life, 17 lands (16 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg", 'Seam Rip'] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 15 lands (15 up), [] [] hand: Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost, Ultima
+  B MAIN      main     => Play Elegant Parlor  (0.50s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Floodfarm Verge  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.44s)
+--- turn 59 (A)
+   A: 5 life, 17 lands (17 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", "Aang's Iceberg", 'Seam Rip'] hand: Get Lost, Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead
+   B: 31 life, 16 lands (15 up), [] [] hand: Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost, Ultima
+  A MAIN      main     => Cast Get Lost → Aang's Iceberg  (0.78s)
+  A MAIN      main     => Pass  (0.01s)
+  A MAIN      main     => Pass  (0.59s)
+--- turn 60 (B)
+   A: 5 life, 17 lands (15 up), [] ['Seam Rip', "Aang's Iceberg", 'Map Token', 'Map Token', "Aang's Iceberg", 'Seam Rip', 'Map', 'Map'] hand: Day of Judgment, Get Lost, Aang's Iceberg, No More Lies, Day of Judgment, Three Steps Ahead, Get Lost
+   B: 31 life, 16 lands (16 up), [] [] hand: Day of Judgment, No More Lies, Spell Snare, Day of Judgment, No More Lies, Get Lost, Ultima
+  B MAIN      main     => Cast Stock Up  (0.51s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => The Unagi of Kyoshi Island, Day of Judgment  (0.61s)
+  B MAIN      main     => Cast Get Lost → Seam Rip  (0.28s)
+  B MAIN      main     => Cast Ultima  (0.00s)
+  A MAIN      respond  <Ultima> => Cast Three Steps Ahead [modes 1, 2, 3] → Ultima, Map Token  (0.31s)
+  A MAIN      choice   discard: Three Steps Ahead: discard a card => Meticulous Archive  (0.03s)
+  B MAIN      main     => Pass  (0.06s)
+  B MAIN      main     => Pass  (0.00s)

@@ -1,0 +1,93 @@
+=== seed 11: A Couch Empire v B Naptime Tyrants
+
+-- round 1, A leads. Next: A+0 B+0
+   A   0 better +0 holds 4 | c:  | s:  | b: 
+   B   0 better +0 holds 4 | c:  | s:  | b: 
+   A hand: Pomf 8l, Donna 7l, Biscuit 7l, Twin 6n, Crumpet 4l
+   B hand: Delilah 7n, Velvet 6l, Princess 6l, Tabitha 5l, Marshmallow 3l
+   A * The Prima Donna for the couch   [ The Prima Donna for the couch 881/0.45; Biscuit for the couch 561/0.43; Empress Pomf for the couch 313/0.41; Crumpet for the bowl 159/0.37 ] 
+   B * Marshmallow answers   [ Marshmallow answers 1874/0.56; Pillow Princess answers 401/0.52; Duchess Velvet answers 199/0.48; Jealous Delilah answers 63/0.38 ] 
+      > Donna 9 v Marshmallow 3 for couch (bigger): A wins; lies Marshmallow B  ->couch; lies Donna A  ->couch; again Donna A 
+
+-- round 2, A leads. Next: A+0 B+0
+   A   0 better +2 holds 4 | c: Donna | s:  | b: 
+   B   0 better +1 holds 4 | c: Marshmallow | s:  | b: 
+   A hand: Pomf 8l, Biscuit 7l, Twin 6n, Crumpet 4l
+   B hand: Delilah 7n, Velvet 6l, Princess 6l, Tabitha 5l
+   A * Biscuit for the couch   [ Biscuit for the couch 817/0.50; Crumpet for the couch 467/0.50; Empress Pomf for the couch 372/0.48; The Penumbra Twin for the couch 166/0.43 ] 
+   B * Pillow Princess answers   [ Pillow Princess answers 2105/0.56; Duchess Velvet answers 307/0.50; Tabitha answers 170/0.46; Jealous Delilah answers 18/0.18 ] 
+      > Biscuit 9 v Princess 7 for couch (bigger): A wins; lies Princess B  ->couch; lies Biscuit A  ->couch
+
+-- round 3, B leads. Next: A+3 B+0
+   A   0 better +4 holds 4 | c: Donna, Biscuit | s:  | b: 
+   B   0 better +2 holds 4 | c: Marshmallow, Princess | s:  | b: 
+   A hand: Pomf 8l, Twin 6n, Crumpet 4l
+   B hand: Delilah 7n, Velvet 6l, Tabitha 5l
+   B * Jealous Delilah for the sunbeam   [ Jealous Delilah for the sunbeam 1089/0.60; Duchess Velvet for the bowl 517/0.58; Duchess Velvet for the sunbeam 345/0.56; Tabitha for the sunbeam 333/0.56 ] 
+   A * The Penumbra Twin answers   [ The Penumbra Twin answers 2222/0.37; Crumpet answers 323/0.31; Empress Pomf answers 55/0.18 ] (blind)
+      > Delilah 9 v Twin 13 for sunbeam (bigger): A wins; lies Delilah B  ->sunbeam; lies Twin A  ->sunbeam
+
+-- round 4, A leads. Next: A+0 B+0
+   A   2 better +0 holds 4 | c: Donna, Biscuit | s: Twin | b: 
+   B   2 better +2 holds 4 | c: Marshmallow, Princess | s: Delilah | b: 
+   A hand: Pomf 8l, Crumpet 4l
+   B hand: Velvet 6l, Tabitha 5l
+   A * Empress Pomf for the bowl   [ Empress Pomf for the bowl 815/0.14; Crumpet for the bowl 479/0.12; Empress Pomf for the sunbeam 394/0.11; Crumpet for the couch 364/0.11 ] 
+   B * Duchess Velvet answers   [ Duchess Velvet answers 2575/0.91; Tabitha answers 25/0.60 ] 
+      > Pomf 8 v Velvet 8 for bowl (tie): A wins; lies Velvet A  ->bowl; lies Pomf A  ->bowl
+
+-- round 5, B leads. Next: A+0 B+0
+   A   8 better +0 holds 4 | c: Donna, Biscuit | s: Twin | b: Velvet, Pomf
+   B   2 better +2 holds 4 | c: Marshmallow, Princess | s: Delilah | b: 
+   A hand: Crumpet 4l
+   B hand: Tabitha 5l
+   B * Tabitha for the couch   [ Tabitha for the couch 1399/0.90; Tabitha for the sunbeam 967/0.89; Tabitha for the bowl 234/0.84 ] 
+   A Crumpet answers
+
+-- round 6, A leads. Next: A+0 B+0
+   A   8 better +0 holds 4 | c: Donna, Biscuit, Crumpet | s: Twin | b: Velvet, Pomf
+   B   7 better +3 holds 4 | c: Marshmallow, Princess, Tabitha | s: Delilah | b: 
+   A hand: Brigadier 9l, Bartholomew 8l, Ottoman 7l, Velvet 6l, Burglar 3n
+   B hand: Landlord 8l, Donna 7l, Biscuit 7l, Naptime 4l, Tubster 1l
+   A * Ottoman for the bowl   [ Ottoman for the bowl 379/0.17; The Cat Burglar for the bowl 370/0.17; The Magnificent Bartholomew for the couch 280/0.16; Duchess Velvet for the couch 203/0.14 ] 
+   B * Toby the Tubster answers   [ Toby the Tubster answers 734/0.94; The Landlord answers 609/0.94; The Prima Donna answers 489/0.93; Biscuit answers 474/0.93 ] 
+      > Ottoman 7 v Tubster 4 for bowl (bigger): A wins; lies Tubster B  ->bowl; lies Ottoman A  ->bowl
+
+-- round 7, B leads. Next: A+0 B+0
+   A  11 better +0 holds 4 | c: Donna, Biscuit, Crumpet | s: Twin | b: Velvet, Pomf, Ottoman
+   B  13 better +3 holds 4 | c: Marshmallow, Princess, Tabitha | s: Delilah | b: Tubster
+   A hand: Brigadier 9l, Bartholomew 8l, Velvet 6l, Burglar 3n
+   B hand: Landlord 8l, Donna 7l, Biscuit 7l, Naptime 4l
+   B * Biscuit for the sunbeam   [ Biscuit for the sunbeam 337/0.97; The Landlord for the sunbeam 312/0.97; Biscuit for the couch 287/0.96; The Landlord for the couch 284/0.96 ] 
+   A * The Magnificent Bartholomew answers   [ The Magnificent Bartholomew answers 864/0.13; The Cat Burglar answers 651/0.12; Duchess Velvet answers 628/0.13; The Brigadier answers 457/0.11 ] 
+      > Biscuit 10 v Bartholomew 8 for sunbeam (bigger): B wins; lies Bartholomew B  ->sunbeam; lies Biscuit B  ->sunbeam
+
+-- round 8, A leads. Next: A+0 B+3
+   A  11 better +0 holds 4 | c: Donna, Biscuit, Crumpet | s: Twin | b: Velvet, Pomf, Ottoman
+   B  17 better +3 holds 4 | c: Marshmallow, Princess, Tabitha | s: Delilah, Bartholomew, Biscuit | b: Tubster
+   A hand: Brigadier 9l, Velvet 6l, Burglar 3n
+   B hand: Landlord 8l, Donna 7l, Naptime 4l
+   A * The Brigadier for the bowl   [ The Brigadier for the bowl 572/0.12; The Cat Burglar for the bowl 522/0.12; Duchess Velvet for the bowl 442/0.11; The Brigadier for the couch 266/0.10 ] 
+   B * The Landlord answers   [ The Landlord answers 1326/0.99; The Prima Donna answers 1239/0.99; Doctor Naptime answers 35/0.74 ] 
+      > Brigadier 11 v Landlord 14 for bowl (bigger): B wins; lies Brigadier B  ->bowl; lies Landlord B  ->bowl
+
+-- round 9, B leads. Next: A+0 B+0
+   A  11 better +0 holds 4 | c: Donna, Biscuit, Crumpet | s: Twin | b: Velvet, Pomf, Ottoman
+   B  27 better +3 holds 4 | c: Marshmallow, Princess, Tabitha | s: Delilah, Bartholomew, Biscuit | b: Tubster, Brigadier, Landlord
+   A hand: Velvet 6l, Burglar 3n
+   B hand: Donna 7l, Naptime 4l
+   B * Doctor Naptime for the bowl   [ Doctor Naptime for the bowl 458/0.99; The Prima Donna for the bowl 455/0.99; Doctor Naptime for the sunbeam 432/0.99; The Prima Donna for the sunbeam 426/0.99 ] 
+   A * The Cat Burglar answers   [ The Cat Burglar answers 1324/0.01; Duchess Velvet answers 1276/0.01 ] 
+      > Naptime 7 v Burglar 3 for bowl (bigger): B wins; lies Burglar B  ->bowl; lies Naptime B  ->bowl; moves Tubster B  ->bowl; moves Brigadier B  ->bowl; moves Landlord B  ->bowl; moves Burglar B  ->bowl; moves Naptime B  ->bowl
+
+-- round 10, A leads. Next: A+0 B+0
+   A  11 better +0 holds 4 | c: Donna, Biscuit, Crumpet | s: Twin | b: Velvet, Pomf, Ottoman
+   B  27 better +3 holds 4 | c: Marshmallow, Princess, Tabitha | s: Delilah, Bartholomew, Biscuit, Tubster, Brigadier, Landlord, Burglar, Naptime | b: 
+   A hand: Velvet 6l
+   B hand: Donna 7l
+   A * Duchess Velvet for the couch   [ Duchess Velvet for the couch 974/0.01; Duchess Velvet for the sunbeam 827/0.01; Duchess Velvet for the bowl 799/0.00 ] 
+   B The Prima Donna answers
+
+END 11 27
+   A  11 better +0 holds 4 | c: Donna, Biscuit, Crumpet | s: Twin | b: Velvet, Pomf, Ottoman
+   B  27 better +5 holds 4 | c: Marshmallow, Princess, Tabitha, Velvet, Donna | s: Delilah, Bartholomew, Biscuit, Tubster, Brigadier, Landlord, Burglar, Naptime | b: 

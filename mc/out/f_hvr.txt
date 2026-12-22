@@ -1,0 +1,1 @@
+hard v regular: 0.250 of 4 (+-0.25) s/turn 0.293 0.011 {'miner': '0.50', 'horrors': '0.00', 'raider': '0.00'}

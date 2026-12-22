@@ -1,0 +1,157 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Three Steps Ahead, Stock Up, Floodfarm Verge, Meticulous Archive, Get Lost, Demolition Field, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => Unholy Annex  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Three Steps Ahead, Stock Up, Floodfarm Verge, Meticulous Archive, Get Lost, Demolition Field, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Demon Wall, Wastewood Verge, Qarsi Revenant, Demon Wall, Blooming Marsh
+  A MAIN      main     => Play Meticulous Archive  (0.02s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Three Steps Ahead, Stock Up, Floodfarm Verge, Get Lost, Demolition Field, Plains
+   B: 20 life, 0 lands (0 up), [] [] hand: Badgermole Cub, Demon Wall, Wastewood Verge, Qarsi Revenant, Demon Wall, Blooming Marsh, Wastewood Verge
+  B MAIN      main     => Play Blooming Marsh  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Three Steps Ahead, Stock Up, Floodfarm Verge, Get Lost, Demolition Field, Plains, Restless Anchorage
+   B: 20 life, 1 lands (1 up), [] [] hand: Badgermole Cub, Demon Wall, Wastewood Verge, Qarsi Revenant, Demon Wall, Wastewood Verge
+  A MAIN      main     => Play Floodfarm Verge  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Three Steps Ahead, Stock Up, Get Lost, Demolition Field, Plains, Restless Anchorage
+   B: 20 life, 1 lands (1 up), [] [] hand: Badgermole Cub, Demon Wall, Wastewood Verge, Qarsi Revenant, Demon Wall, Wastewood Verge, Bitter Triumph
+  B MAIN      main     => Play Wastewood Verge  (0.04s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Blooming Marsh  (0.01s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Three Steps Ahead, Stock Up, Get Lost, Demolition Field, Plains, Restless Anchorage
+   B: 20 life, 1 lands (0 up), [Blooming Marsh 1/1t; Badgermole Cub 2/2] [] hand: Demon Wall, Qarsi Revenant, Demon Wall, Wastewood Verge, Bitter Triumph
+  A MAIN      main     => Play Plains  (0.07s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Quantum Riddler, Aang's Iceberg  (0.03s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Three Steps Ahead, Get Lost, Demolition Field, Restless Anchorage, Meticulous Archive, Quantum Riddler, Aang's Iceberg
+   B: 20 life, 1 lands (1 up), [Blooming Marsh 1/1; Badgermole Cub 2/2] [] hand: Demon Wall, Qarsi Revenant, Demon Wall, Wastewood Verge, Bitter Triumph
+  B MAIN      main     => Play Restless Cottage  (0.15s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Blooming Marsh → P1, Badgermole Cub → P1  (0.00s)
+--- turn 7 (A)
+   A: 17 life, 3 lands (3 up), [] [] hand: Three Steps Ahead, Get Lost, Demolition Field, Restless Anchorage, Meticulous Archive, Quantum Riddler, Aang's Iceberg
+   B: 20 life, 2 lands (1 up), [Blooming Marsh 1/1t; Badgermole Cub 2/2t] [] hand: Demon Wall, Qarsi Revenant, Demon Wall, Wastewood Verge, Bitter Triumph
+  A MAIN      main     => Play Restless Anchorage  (0.18s)
+  A MAIN      main     => Cast Aang's Iceberg  (0.00s)
+  A MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Badgermole Cub  (0.01s)
+--- turn 8 (B)
+   A: 17 life, 4 lands (0 up), [] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Demolition Field, Meticulous Archive, Quantum Riddler, Demolition Field
+   B: 20 life, 2 lands (2 up), [Blooming Marsh 1/1] [] hand: Demon Wall, Qarsi Revenant, Demon Wall, Wastewood Verge, Bitter Triumph
+  B MAIN      main     => Play Wastewood Verge  (0.21s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+--- turn 9 (A)
+   A: 17 life, 4 lands (4 up), [] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Demolition Field, Meticulous Archive, Quantum Riddler, Demolition Field
+   B: 20 life, 3 lands (1 up), [Blooming Marsh 1/1t; Qarsi Revenant 3/3] [] hand: Demon Wall, Demon Wall, Bitter Triumph, Overgrown Tomb
+  A MAIN      main     => Play Demolition Field  (0.24s)
+  A MAIN      main     => Cast Quantum Riddler  (0.00s)
+--- turn 10 (B)
+   A: 17 life, 5 lands (0 up), [Quantum Riddler 4/6] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Meticulous Archive, Demolition Field, Ugin, Eye of the Storms, Stock Up
+   B: 20 life, 3 lands (3 up), [Blooming Marsh 1/1; Qarsi Revenant 3/3] [] hand: Demon Wall, Demon Wall, Bitter Triumph, Overgrown Tomb
+  B MAIN      main     => Play Overgrown Tomb  (0.31s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.35s)
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Quantum Riddler  (0.16s)
+  B MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => pay 3 life  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+  B MAIN      main     => Cast Demon Wall  (0.01s)
+--- turn 11 (A)
+   A: 14 life, 5 lands (5 up), [] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Meticulous Archive, Demolition Field, Ugin, Eye of the Storms, Stock Up
+   B: 20 life, 4 lands (0 up), [Blooming Marsh 1/1t; Qarsi Revenant 3/3t; Demon Wall 3/3] [] hand: Demon Wall, Wastewood Verge
+  A MAIN      main     => Play Demolition Field  (0.43s)
+  A MAIN      main     => Cast Marang River Regent  (0.00s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Demon Wall, Qarsi Revenant  (0.02s)
+--- turn 12 (B)
+   A: 14 life, 6 lands (0 up), [Marang River Regent 6/7] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Meticulous Archive, Ugin, Eye of the Storms, Stock Up
+   B: 20 life, 4 lands (4 up), [Blooming Marsh 1/1] [] hand: Demon Wall, Wastewood Verge, Demon Wall, Qarsi Revenant
+  B MAIN      main     => Play Wastewood Verge  (0.09s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+  B MAIN      main     => Cast Unholy Annex  (0.00s)
+--- turn 13 (A)
+   A: 14 life, 6 lands (6 up), [Marang River Regent 6/7] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Meticulous Archive, Ugin, Eye of the Storms, Stock Up
+   B: 18 life, 5 lands (0 up), [Blooming Marsh 1/1t; Qarsi Revenant 3/3] ['Unholy Annex'] hand: Demon Wall, Demon Wall, Forest
+  A MAIN      main     => Cast Stock Up  (0.43s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Day of Judgment, Quantum Riddler  (0.52s)
+  A MAIN      main     => Cast Stock Up  (0.19s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Three Steps Ahead, No More Lies  (0.14s)
+  A MAIN      main     => Play Meticulous Archive  (0.01s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 14 (B)
+   A: 14 life, 7 lands (0 up), [Marang River Regent 6/7] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Ugin, Eye of the Storms, Day of Judgment, Quantum Riddler, Three Steps Ahead, No More Lies
+   B: 18 life, 5 lands (5 up), [Blooming Marsh 1/1; Qarsi Revenant 3/3] ['Unholy Annex'] hand: Demon Wall, Demon Wall, Forest
+  B MAIN      main     => Play Forest  (0.16s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.00s)
+  B MAIN      target   target: Look at opponent's hand. Choose a nonland card to  => Ugin, Eye of the Storms  (0.04s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 15 (A)
+   A: 9 life, 7 lands (7 up), [Marang River Regent 6/7] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Day of Judgment, Quantum Riddler, Three Steps Ahead, No More Lies
+   B: 23 life, 6 lands (0 up), [Blooming Marsh 1/1t; Qarsi Revenant 3/3t; Demon 6/6; Deep-Cavern Bat 1/1] ['Unholy Annex'] hand: Demon Wall, Demon Wall, Swamp
+  A MAIN      main     => Cast Quantum Riddler  (0.45s)
+  A MAIN      main     => Play Floodfarm Verge  (0.15s)
+  A MAIN      main     => Cast Seam Rip  (0.00s)
+  A MAIN      target   target: Seam Rip: exile target nonland permanent an oppone => Demon  (0.14s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Marang River Regent → P2  (0.00s)
+  B DECLARE_B block    => No blocks  (0.00s)
+  A MAIN      main     => Pass  (0.05s)
+--- turn 16 (B)
+   A: 9 life, 8 lands (2 up), [Marang River Regent 6/7t; Quantum Riddler 4/6] ["Aang's Iceberg", 'Seam Rip'] hand: Three Steps Ahead, Get Lost, Day of Judgment, Three Steps Ahead, No More Lies
+   B: 17 life, 6 lands (6 up), [Blooming Marsh 1/1; Qarsi Revenant 3/3; Deep-Cavern Bat 1/1] ['Unholy Annex'] hand: Demon Wall, Demon Wall, Swamp
+  B MAIN      main     => Play Swamp  (0.12s)
+  B MAIN      main     => Pass  (0.10s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Qarsi Revenant  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+--- turn 17 (A)
+   A: 9 life, 8 lands (8 up), [Marang River Regent 6/7] ["Aang's Iceberg", 'Seam Rip'] hand: Three Steps Ahead, Get Lost, Day of Judgment, Three Steps Ahead, No More Lies
+   B: 18 life, 7 lands (7 up), [Blooming Marsh 1/1; Deep-Cavern Bat 1/1] ['Unholy Annex'] hand: Demon Wall, Demon Wall, Llanowar Elves, Multiversal Passage
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.63s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Restless Anchorage → P2, Marang River Regent → P2  (0.00s)
+  B DECLARE_B block    => No blocks  (0.00s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Marang River Regent  (0.45s)
+  A MAIN      choice   explore: Marang River Regent explores: Aang's Iceberg is on => Leave Aang's Iceberg on top  (0.27s)
+  A MAIN      main     => Pass  (0.14s)
+--- turn 18 (B)
+   A: 9 life, 8 lands (3 up), [Marang River Regent 7/8t] ["Aang's Iceberg", 'Seam Rip'] hand: Three Steps Ahead, Get Lost, Day of Judgment, Three Steps Ahead, No More Lies, Three Steps Ahead
+   B: 10 life, 7 lands (7 up), [Blooming Marsh 1/1; Deep-Cavern Bat 1/1] ['Unholy Annex'] hand: Demon Wall, Demon Wall, Llanowar Elves, Multiversal Passage
+  B MAIN      main     => Play Multiversal Passage  (0.46s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.65s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.68s)
+  B MAIN      main     => Cast Badgermole Cub  (0.46s)
+  A MAIN      respond  <Badgermole Cub> => Cast Three Steps Ahead [modes 1] → Badgermole Cub  (0.08s)
+  B MAIN      main     => Activate Qarsi Revenant: Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on ta  (0.18s)
+  B MAIN      main     => Cast Demon Wall  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 19 (A)
+   A: 7 life, 8 lands (8 up), [Marang River Regent 7/8] ["Aang's Iceberg", 'Seam Rip'] hand: Get Lost, Day of Judgment, Three Steps Ahead, No More Lies, Three Steps Ahead
+   B: 12 life, 8 lands (0 up), [Blooming Marsh 1/1t; Deep-Cavern Bat 1/1; Demon Wall 3/3; Llanowar Elves 1/1] ['Unholy Annex'] hand: Demon Wall, Demon Wall
+  A MAIN      main     => Cast Aang's Iceberg  (0.68s)
+  A MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Deep-Cavern Bat  (0.58s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2, Marang River Regent → P2  (0.00s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Marang River Regent  (0.05s)
+  A MAIN      choice   explore: Marang River Regent explores: No More Lies is on t => Leave No More Lies on top  (0.02s)
+--- turn 20 (B)
+   A: 7 life, 8 lands (0 up), [Marang River Regent 8/9t] ["Aang's Iceberg", 'Seam Rip', "Aang's Iceberg"] hand: Get Lost, Day of Judgment, Three Steps Ahead, No More Lies, Three Steps Ahead, Ugin, Eye of the Storms
+   B: 3 life, 8 lands (8 up), [Blooming Marsh 1/1; Demon Wall 3/3; Llanowar Elves 1/1] ['Unholy Annex'] hand: Demon Wall, Demon Wall
+  B MAIN      main     => Play Blooming Marsh  (0.11s)
+  B MAIN      main     => Activate Demon Wall: {5}{B}: Put two +1/+1 counters on this creature.  (0.09s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Demon Wall → P1, Llanowar Elves → P1  (0.00s)
+  B MAIN      main     => Cast Demon Wall  (0.02s)
+END 452 azorius_simulacr golgari_midrange hard hard winner B life turn 20 decisions 192
+A turn cpu median 0.34 max 1.23; one decision median 0.006 max 0.68
+B turn cpu median 0.19 max 1.10; one decision median 0.002 max 0.68

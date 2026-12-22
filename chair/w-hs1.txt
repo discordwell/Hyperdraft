@@ -1,0 +1,426 @@
+
+=== p1 (hard Mage) to move, decision 0
+Choose what to put back.
+You: Mage, life 30, Armor 0, mana left 0, mana next turn 1, hand 4, deck 26
+  Hearth (0 of 9): empty
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Falling Star (4 mana); Mirror Twin (4 mana, 3/4); Sky Dancer (3 mana, 2/4)
+They: Warrior, life 30, Armor 0, mana left 0, mana next turn 1, hand 6, deck 24
+  Hearth (0 of 9): empty
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Keep this hand   (0 ms, of 5)
+
+=== p2 (hard Warrior) to move, decision 1
+Choose what to put back.
+You: Warrior, life 30, Armor 0, mana left 0, mana next turn 1, hand 6, deck 24
+  Hearth (0 of 9): empty
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Anvil Brute (4 mana, 2/6); Finishing Cut (1 mana); Lantern Goblin (2 mana, 2/2); Anvil Brute (4 mana, 2/6); Iron Wall (3 mana)
+They: Mage, life 30, Armor 0, mana left 0, mana next turn 1, hand 4, deck 26
+  Hearth (0 of 9): empty
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  -> Looks through its hand   (7 ms, of 7)
+  -> Put back 1 card   (0 ms, of 7)
+
+=== p1 (hard Mage) to move, decision 3
+Your turn 1. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 30, Armor 0, mana left 1, mana next turn 1, hand 6, deck 24
+  Hearth (0 of 9): empty
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Falling Star (4 mana); Mirror Twin (4 mana, 3/4); Sky Dancer (3 mana, 2/4); Moon Spark (1 mana); Red Sky Dragon (8 mana, 7/7)
+They: Warrior, life 30, Armor 0, mana left 0, mana next turn 1, hand 6, deck 24
+  Hearth (0 of 9): empty
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Burn Red Sky Dragon, Ember on Tetsu the Smith   (485 ms, of 9)
+  -> Moonbeam on Tetsu the Smith   (16 ms, of 3)
+  -> End turn   (0 ms, of 1)
+
+=== p2 (hard Warrior) to move, decision 6
+Your turn 1. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 27, Armor 0, mana left 1, mana next turn 1, hand 8, deck 22
+  Hearth (0 of 9): empty
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Anvil Brute (4 mana, 2/6); Finishing Cut (1 mana); Lantern Goblin (2 mana, 2/2); Iron Wall (3 mana); Forge Maiden (2 mana, 1/4); Smelt (1 mana); Finishing Cut (1 mana)
+They: Mage, life 30, Armor 0, mana left 0, mana next turn 2, hand 5, deck 24
+  Hearth (1 of 9): Red Sky Dragon (costs 8 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target. (used)
+  -> Burn Lantern Goblin   (921 ms, of 9)
+  -> Play Forge Maiden   (102 ms, of 4)
+  -> End turn   (0 ms, of 1)
+
+=== p1 (hard Mage) to move, decision 9
+Your turn 2. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 30, Armor 0, mana left 2, mana next turn 2, hand 7, deck 22
+  Hearth (1 of 9): Red Sky Dragon (costs 7 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Falling Star (4 mana); Mirror Twin (4 mana, 3/4); Sky Dancer (3 mana, 2/4); Moon Spark (1 mana); Rising Tide (6 mana); Rising Tide (6 mana)
+They: Warrior, life 27, Armor 0, mana left 0, mana next turn 2, hand 7, deck 21
+  Hearth (1 of 9): Lantern Goblin (costs 2 taken back)
+  In play: Forge Maiden 1/4
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Burn Rising Tide   (1158 ms, of 15)
+  -> Play Moon Spark on Forge Maiden (1/3)   (0 ms, of 6)
+  -> Moonbeam on Tetsu the Smith   (0 ms, of 3)
+  -> End turn   (0 ms, of 1)
+
+=== p2 (hard Warrior) to move, decision 13
+Your turn 2. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 27, Armor 0, mana left 2, mana next turn 2, hand 9, deck 19
+  Hearth (1 of 9): Lantern Goblin (costs 1 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Anvil Brute (4 mana, 2/6); Finishing Cut (1 mana); Iron Wall (3 mana); Smelt (1 mana); Finishing Cut (1 mana); Master of the Forge (5 mana, 4/5); Red Sky Dragon (8 mana, 7/7); Molten Steel (2 mana)
+They: Mage, life 30, Armor 0, mana left 0, mana next turn 3, hand 5, deck 22
+  Hearth (2 of 9): Red Sky Dragon (costs 7 taken back), Rising Tide (costs 6 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target. (used)
+  -> Burn Red Sky Dragon, Ember on Ayame of the Moon   (1046 ms, of 16)
+  -> Play Iron Wall   (0 ms, of 8)
+  -> End turn   (0 ms, of 1)
+
+=== p1 (hard Mage) to move, decision 16
+Your turn 3. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 28, Armor 0, mana left 3, mana next turn 3, hand 7, deck 20
+  Hearth (2 of 9): Red Sky Dragon (costs 6 taken back), Rising Tide (costs 5 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Falling Star (4 mana); Mirror Twin (4 mana, 3/4); Sky Dancer (3 mana, 2/4); Rising Tide (6 mana); Scroll Keeper (5 mana, 3/5); Echo (1 mana)
+They: Warrior, life 27, Armor 6, mana left 0, mana next turn 3, hand 8, deck 18
+  Hearth (2 of 9): Lantern Goblin (costs 1 taken back), Red Sky Dragon (costs 8 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Sky Dancer   (2725 ms, of 16)
+  -> Burn Echo, Ember on Tetsu the Smith   (0 ms, of 11)
+  -> End turn   (0 ms, of 1)
+
+=== p2 (hard Warrior) to move, decision 19
+Your turn 3. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 27, Armor 4, mana left 3, mana next turn 3, hand 10, deck 16
+  Hearth (2 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 7 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Anvil Brute (4 mana, 2/6); Finishing Cut (1 mana); Iron Wall (3 mana); Smelt (1 mana); Finishing Cut (1 mana); Master of the Forge (5 mana, 4/5); Molten Steel (2 mana); Red Sky Dragon (8 mana, 7/7); Ember Blade (3 mana, 2/2); Shield Rush (1 mana)
+They: Mage, life 28, Armor 0, mana left 0, mana next turn 4, hand 5, deck 20
+  Hearth (3 of 9): Red Sky Dragon (costs 6 taken back), Rising Tide (costs 5 taken back), Echo (costs 1 taken back)
+  In play: Sky Dancer 2/4
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  -> Burn Red Sky Dragon, Ember on Ayame of the Moon   (2208 ms, of 22)
+  -> Play Anvil Brute on Red Sky Dragon no. 2   (0 ms, of 15)
+  -> Its own Anvil Brute (10/6) attacks Sky Dancer (2/4)   (0 ms, of 2)
+  -> End turn   (0 ms, of 1)
+
+=== p1 (hard Mage) to move, decision 23
+Your turn 4. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 26, Armor 0, mana left 4, mana next turn 4, hand 7, deck 18
+  Hearth (3 of 9): Red Sky Dragon (costs 5 taken back), Rising Tide (costs 4 taken back), Echo (costs 0 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Falling Star (4 mana); Mirror Twin (4 mana, 3/4); Rising Tide (6 mana); Scroll Keeper (5 mana, 3/5); Lantern Goblin (2 mana, 2/2); Lantern Goblin (2 mana, 2/2)
+They: Warrior, life 27, Armor 4, mana left 0, mana next turn 3, hand 8, deck 16
+  Hearth (2 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 7 taken back)
+  In play: Anvil Brute 10/4 (Rush)
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Falling Star on Anvil Brute (10/4)   (819 ms, of 23)
+  -> Burn Lantern Goblin   (0 ms, of 10)
+  -> End turn   (279 ms, of 2)
+
+=== p2 (hard Warrior) to move, decision 26
+Your turn 4. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 27, Armor 4, mana left 3, mana next turn 3, hand 10, deck 14
+  Hearth (2 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 6 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Finishing Cut (1 mana); Iron Wall (3 mana); Smelt (1 mana); Finishing Cut (1 mana); Master of the Forge (5 mana, 4/5); Molten Steel (2 mana); Ember Blade (3 mana, 2/2); Shield Rush (1 mana); The Old River (10 mana, 9/9); Ember Blade (3 mana, 2/2)
+They: Mage, life 26, Armor 0, mana left 0, mana next turn 5, hand 6, deck 17
+  Hearth (4 of 9): Red Sky Dragon (costs 5 taken back), Rising Tide (costs 4 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 2 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  -> Burn The Old River   (1213 ms, of 19)
+  -> Play Ember Blade   (0 ms, of 10)
+  -> End turn   (170 ms, of 5)
+
+=== p1 (hard Mage) to move, decision 29
+Your turn 5. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 26, Armor 0, mana left 5, mana next turn 5, hand 8, deck 15
+  Hearth (4 of 9): Red Sky Dragon (costs 4 taken back), Rising Tide (costs 3 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 1 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Mirror Twin (4 mana, 3/4); Rising Tide (6 mana); Scroll Keeper (5 mana, 3/5); Lantern Goblin (2 mana, 2/2); Coal Thrower (1 mana, 2/1); Star Charts (3 mana); Echo (1 mana)
+They: Warrior, life 27, Armor 4, weapon Ember Blade 3/2, mana left 0, mana next turn 4, hand 8, deck 14
+  Hearth (3 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 6 taken back), The Old River (costs 10 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Mirror Twin   (1900 ms, of 29)
+  -> Play Coal Thrower   (4 ms, of 21)
+  -> Burn Lantern Goblin   (1 ms, of 14)
+  -> Play Echo on Lantern Goblin no. 1   (3356 ms, of 6)
+  -> End turn   (0 ms, of 1)
+
+=== p2 (hard Warrior) to move, decision 34
+Your turn 5. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 27, Armor 4, weapon Ember Blade 3/2, mana left 4, mana next turn 4, hand 10, deck 12
+  Hearth (3 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 5 taken back), The Old River (costs 8 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Finishing Cut (1 mana); Iron Wall (3 mana); Smelt (1 mana); Finishing Cut (1 mana); Master of the Forge (5 mana, 4/5); Molten Steel (2 mana); Shield Rush (1 mana); Ember Blade (3 mana, 2/2); Anvil Brute (4 mana, 2/6); Last One Standing (5 mana)
+They: Mage, life 26, Armor 0, mana left 0, mana next turn 6, hand 8, deck 11
+  Hearth (5 of 9): Red Sky Dragon (costs 4 taken back), Rising Tide (costs 3 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 1 taken back), Lantern Goblin (costs 2 taken back)
+  In play: Mirror Twin 3/4; Coal Thrower 2/1
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  -> Play Anvil Brute on The Old River   (1922 ms, of 30)
+  -> Burn Finishing Cut   (0 ms, of 17)
+  -> Play Shield Rush on Mirror Twin (3/4)   (0 ms, of 12)
+  -> Its own Anvil Brute (12/6) attacks Coal Thrower (2/1)   (0 ms, of 4)
+  -> End turn   (53 ms, of 2)
+
+=== p1 (hard Mage) to move, decision 39
+Your turn 6. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 26, Armor 0, mana left 6, mana next turn 6, hand 10, deck 9
+  Hearth (5 of 9): Red Sky Dragon (costs 3 taken back), Rising Tide (costs 2 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 1 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Rising Tide (6 mana); Scroll Keeper (5 mana, 3/5); Star Charts (3 mana); Star Charts (3 mana); Cloud Reader (2 mana, 2/2); Mirror Twin (4 mana, 3/4); Coal Thrower (1 mana, 2/1); Moonlit Warden (4 mana, 3/5); Cloud Reader (2 mana, 2/2)
+They: Warrior, life 27, Armor 4, weapon Ember Blade 3/2, mana left 0, mana next turn 4, hand 7, deck 12
+  Hearth (3 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 5 taken back), Finishing Cut (costs 1 taken back)
+  In play: Anvil Brute 12/4 (Rush)
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Scroll Keeper on Rising Tide   (3599 ms, of 29)
+  -> Play Rising Tide   (0 ms, of 16)
+  -> Play Coal Thrower   (0 ms, of 17)
+  -> Burn Star Charts   (0 ms, of 13)
+  -> End turn   (0 ms, of 1)
+
+=== p2 (hard Warrior) to move, decision 44
+Your turn 6. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 27, Armor 4, weapon Ember Blade 3/2, mana left 4, mana next turn 4, hand 9, deck 10
+  Hearth (3 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 4 taken back), Finishing Cut (costs 0 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Smelt (1 mana); Finishing Cut (1 mana); Master of the Forge (5 mana, 4/5); Molten Steel (2 mana); Ember Blade (3 mana, 2/2); Last One Standing (5 mana); Master of the Forge (5 mana, 4/5); Ring of the Hammer (1 mana)
+They: Mage, life 26, Armor 0, mana left 0, mana next turn 6, hand 8, deck 8
+  Hearth (5 of 9): Red Sky Dragon (costs 3 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 1 taken back), Star Charts (costs 3 taken back)
+  In play: Scroll Keeper 3/5; Coal Thrower 2/1
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  -> Burn Ring of the Hammer, Ember on Coal Thrower (2/1)   (3846 ms, of 28)
+  -> Play Master of the Forge   (0 ms, of 16)
+  -> End turn   (567 ms, of 3)
+
+=== p1 (hard Mage) to move, decision 47
+Your turn 7. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 26, Armor 0, mana left 6, mana next turn 6, hand 10, deck 6
+  Hearth (5 of 9): Red Sky Dragon (costs 2 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Star Charts (costs 2 taken back)
+  In play: Scroll Keeper 3/5 (can attack)
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Falling Star (4 mana); Rising Tide (6 mana); Star Charts (3 mana); Cloud Reader (2 mana, 2/2); Mirror Twin (4 mana, 3/4); Moonlit Warden (4 mana, 3/5); Cloud Reader (2 mana, 2/2); Temple Guardian (4 mana, 2/7); Sky Dancer (3 mana, 2/4); The Moon Queen (8 mana, 6/6)
+They: Warrior, life 27, Armor 4, weapon Ember Blade 3/2, mana left 0, mana next turn 5, hand 7, deck 10
+  Hearth (4 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 4 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 1 taken back)
+  In play: Master of the Forge 4/5
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Falling Star on Master of the Forge (4/5)   (4140 ms, of 29)
+  -> Burn Cloud Reader   (0 ms, of 21)
+  -> Play Sky Dancer   (0 ms, of 8)
+  -> Its own Scroll Keeper (3/5) attacks Tetsu the Smith   (0 ms, of 2)
+  -> End turn   (0 ms, of 1)
+
+=== p2 (hard Warrior) to move, decision 52
+Your turn 7. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 27, Armor 1, weapon Ember Blade 3/2, mana left 5, mana next turn 5, hand 9, deck 8
+  Hearth (4 of 9): Lantern Goblin (costs 0 taken back), Red Sky Dragon (costs 3 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Smelt (1 mana); Finishing Cut (1 mana); Molten Steel (2 mana); Ember Blade (3 mana, 2/2); Last One Standing (5 mana); Master of the Forge (5 mana, 4/5); Lantern Goblin (2 mana, 2/2); Ring of the Hammer (1 mana)
+They: Mage, life 26, Armor 0, mana left 0, mana next turn 7, hand 7, deck 6
+  Hearth (6 of 9): Red Sky Dragon (costs 2 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Star Charts (costs 2 taken back), Cloud Reader (costs 2 taken back)
+  In play: Scroll Keeper 3/5; Sky Dancer 2/4
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  -> Play Master of the Forge   (2009 ms, of 34)
+  -> Burn Ring of the Hammer, Ember on Sky Dancer (2/4)   (0 ms, of 18)
+  -> Its own Tetsu the Smith attacks Sky Dancer (2/3)   (0 ms, of 10)
+  -> Play Smelt on Red Sky Dragon   (0 ms, of 6)
+  -> End turn   (0 ms, of 1)
+
+=== p1 (hard Mage) to move, decision 57
+Your turn 8. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 26, Armor 0, mana left 7, mana next turn 7, hand 9, deck 4
+  Hearth (6 of 9): Red Sky Dragon (costs 1 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Star Charts (costs 1 taken back), Cloud Reader (costs 1 taken back)
+  In play: Scroll Keeper 3/5 (can attack)
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Rising Tide (6 mana); Star Charts (3 mana); Mirror Twin (4 mana, 3/4); Moonlit Warden (4 mana, 3/5); Cloud Reader (2 mana, 2/2); Temple Guardian (4 mana, 2/7); The Moon Queen (8 mana, 6/6); Temple Guardian (4 mana, 2/7); Scroll Keeper (5 mana, 3/5)
+They: Warrior, life 26, Armor 8, weapon Ember Blade 3/1, mana left 0, mana next turn 5, hand 8, deck 7
+  Hearth (4 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 1 taken back)
+  In play: Master of the Forge 4/5
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  You know they hold: Red Sky Dragon
+  -> Play Temple Guardian   (2083 ms, of 31)
+  -> Burn Cloud Reader   (0 ms, of 24)
+  -> Play Temple Guardian   (0 ms, of 12)
+  -> Its own Scroll Keeper (3/5) attacks Master of the Forge (4/5)   (0 ms, of 3)
+  -> End turn   (0 ms, of 1)
+
+=== p2 (hard Warrior) to move, decision 62
+Your turn 8. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 26, Armor 8, weapon Ember Blade 3/1, mana left 5, mana next turn 5, hand 10, deck 5
+  Hearth (4 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back)
+  In play: Master of the Forge 4/2 (can attack)
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Finishing Cut (1 mana); Molten Steel (2 mana); Ember Blade (3 mana, 2/2); Last One Standing (5 mana); Lantern Goblin (2 mana, 2/2); Red Sky Dragon (3 mana, 7/7); Red Mask (3 mana, 2/4); Forge Maiden (2 mana, 1/4); Smelt (1 mana)
+They: Mage, life 26, Armor 0, mana left 0, mana next turn 8, hand 6, deck 4
+  Hearth (7 of 9): Red Sky Dragon (costs 1 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Star Charts (costs 1 taken back), Cloud Reader (costs 1 taken back), Cloud Reader (costs 2 taken back)
+  In play: Scroll Keeper 3/1; Temple Guardian 2/7 (Taunt); Temple Guardian 2/7 (Taunt)
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  -> Play Last One Standing on its own Master of the Forge (4/2)   (1869 ms, of 42)
+  -> Its own Master of the Forge (4/2) attacks Ayame of the Moon   (1 ms, of 18)
+  -> Burn Lantern Goblin   (4 ms, of 17)
+  -> End turn   (1361 ms, of 7)
+
+=== p1 (hard Mage) to move, decision 66
+Your turn 9. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 22, Armor 0, mana left 8, mana next turn 8, hand 8, deck 2
+  Hearth (7 of 9): Red Sky Dragon (costs 0 taken back), Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Star Charts (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 1 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Rising Tide (6 mana); Star Charts (3 mana); Mirror Twin (4 mana, 3/4); Moonlit Warden (4 mana, 3/5); The Moon Queen (8 mana, 6/6); Scroll Keeper (5 mana, 3/5); Moon Spark (1 mana); Cold Moon (3 mana)
+They: Warrior, life 26, Armor 8, weapon Ember Blade 3/1, mana left 0, mana next turn 6, hand 9, deck 4
+  Hearth (5 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 2 taken back)
+  In play: Master of the Forge 4/2
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  You know they hold: Red Sky Dragon
+  -> Take back Red Sky Dragon   (2866 ms, of 30)
+  -> Play Red Sky Dragon   (0 ms, of 13)
+  -> Play Scroll Keeper on Star Charts   (0 ms, of 12)
+  -> Moonbeam on Tetsu the Smith   (0 ms, of 8)
+  -> End turn   (607 ms, of 2)
+
+=== p2 (hard Warrior) to move, decision 71
+Your turn 9. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 26, Armor 7, weapon Ember Blade 3/1, mana left 6, mana next turn 6, hand 10, deck 2
+  Hearth (5 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 1 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Finishing Cut (1 mana); Molten Steel (2 mana); Ember Blade (3 mana, 2/2); Red Sky Dragon (3 mana, 7/7); Red Mask (3 mana, 2/4); Forge Maiden (2 mana, 1/4); Smelt (1 mana); Molten Steel (2 mana); Red Mask (3 mana, 2/4)
+They: Mage, life 22, Armor 0, mana left 0, mana next turn 6, hand 8, deck 2
+  Hearth (5 of 9): Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 1 taken back)
+  In play: Red Sky Dragon 7/7; Scroll Keeper 3/5
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target. (used)
+  You know they hold: Star Charts
+  -> Play Red Sky Dragon   (2822 ms, of 37)
+  -> Play Finishing Cut on Red Sky Dragon (7/4)   (3 ms, of 41)
+  -> Play Forge Maiden   (0 ms, of 31)
+  -> Its own Tetsu the Smith attacks Scroll Keeper (3/2)   (0 ms, of 15)
+  -> Burn Smelt   (6 ms, of 13)
+  -> End turn   (0 ms, of 1)
+
+=== p1 (hard Mage) to move, decision 77
+Your turn 10. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 22, Armor 0, mana left 6, mana next turn 6, hand 10, deck 0
+  Hearth (5 of 9): Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 0 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Rising Tide (6 mana); Star Charts (3 mana); Mirror Twin (4 mana, 3/4); Moonlit Warden (4 mana, 3/5); The Moon Queen (8 mana, 6/6); Moon Spark (1 mana); Cold Moon (3 mana); Star Charts (0 mana); Moonlit Warden (4 mana, 3/5); Cold Moon (3 mana)
+They: Warrior, life 26, Armor 4, mana left 0, mana next turn 7, hand 6, deck 2
+  Hearth (6 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 1 taken back), Smelt (costs 1 taken back)
+  In play: Red Sky Dragon 7/7; Forge Maiden 1/4
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Rising Tide   (2180 ms, of 30)
+  -> Burn Moon Spark, Ember on Red Sky Dragon (7/1)   (0 ms, of 18)
+  -> End turn   (254 ms, of 2)
+
+=== p2 (hard Warrior) to move, decision 80
+Your turn 10. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 26, Armor 5, mana left 7, mana next turn 7, hand 8, deck 0
+  Hearth (6 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 0 taken back), Smelt (costs 0 taken back)
+  In play: nothing
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Molten Steel (2 mana); Ember Blade (3 mana, 2/2); Red Mask (3 mana, 2/4); Molten Steel (2 mana); Red Mask (3 mana, 2/4); Shield Rush (1 mana); The Wounded General (8 mana, 4/9)
+They: Mage, life 22, Armor 0, mana left 0, mana next turn 7, hand 8, deck 0
+  Hearth (6 of 9): Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 0 taken back), Moon Spark (costs 1 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  You know they hold: Star Charts
+  -> Burn Shield Rush   (2402 ms, of 24)
+  -> Play The Wounded General   (0 ms, of 11)
+  -> Its own The Wounded General (4/9) attacks Ayame of the Moon   (0 ms, of 2)
+  -> End turn   (0 ms, of 1)
+
+=== p1 (hard Mage) to move, decision 84
+Your turn 11. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 15, Armor 0, mana left 7, mana next turn 7, hand 8, deck 0
+  Hearth (6 of 9): Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 0 taken back), Moon Spark (costs 0 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Star Charts (3 mana); Mirror Twin (4 mana, 3/4); Moonlit Warden (4 mana, 3/5); The Moon Queen (8 mana, 6/6); Cold Moon (3 mana); Star Charts (0 mana); Moonlit Warden (4 mana, 3/5); Cold Moon (3 mana)
+They: Warrior, life 26, Armor 8, mana left 0, mana next turn 8, hand 6, deck 0
+  Hearth (7 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 0 taken back), Smelt (costs 0 taken back), Shield Rush (costs 1 taken back)
+  In play: The Wounded General 4/9 (Charge)
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Mirror Twin   (2061 ms, of 25)
+  -> Burn Cold Moon, Ember on The Wounded General (4/9)   (0 ms, of 22)
+  -> Play Moonlit Warden   (0 ms, of 10)
+  -> End turn   (75 ms, of 2)
+
+=== p2 (hard Warrior) to move, decision 88
+Your turn 11. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 26, Armor 5, mana left 8, mana next turn 8, hand 6, deck 0
+  Hearth (7 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 0 taken back), Smelt (costs 0 taken back), Shield Rush (costs 0 taken back)
+  In play: The Wounded General 4/9 (Charge, frozen)
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Molten Steel (2 mana); Ember Blade (3 mana, 2/2); Red Mask (3 mana, 2/4); Molten Steel (2 mana); Red Mask (3 mana, 2/4)
+They: Mage, life 15, Armor 0, mana left 0, mana next turn 8, hand 5, deck 0
+  Hearth (7 of 9): Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 0 taken back), Moon Spark (costs 0 taken back), Cold Moon (costs 3 taken back)
+  In play: Mirror Twin 3/4; Moonlit Warden 3/5
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  You know they hold: Star Charts
+  -> Take back Shield Rush   (3275 ms, of 29)
+  -> Play Shield Rush on Mirror Twin (3/4)   (0 ms, of 19)
+  -> Play Red Mask   (0 ms, of 14)
+  -> Play Ember Blade   (0 ms, of 15)
+  -> Its own Tetsu the Smith attacks Moonlit Warden (3/5)   (0 ms, of 3)
+  -> End turn   (0 ms, of 1)
+
+=== p1 (hard Mage) to move, decision 94
+Your turn 12. Cards you may still burn: 1. Or take one stone back.
+You: Mage, life 8, Armor 0, mana left 8, mana next turn 8, hand 5, deck 0
+  Hearth (7 of 9): Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 0 taken back), Moon Spark (costs 0 taken back), Cold Moon (costs 2 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target.
+  Hand: Star Charts (3 mana); The Moon Queen (8 mana, 6/6); Star Charts (0 mana); Moonlit Warden (4 mana, 3/5); Cold Moon (3 mana)
+They: Warrior, life 26, Armor 2, weapon Ember Blade 5/1, mana left 0, mana next turn 7, hand 4, deck 0
+  Hearth (6 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 0 taken back), Smelt (costs 0 taken back)
+  In play: The Wounded General 4/9 (Charge); Red Mask 3/4
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  -> Play Cold Moon   (1127 ms, of 23)
+  -> Moonbeam on Red Mask (5/1)   (0 ms, of 19)
+  -> Take back Moon Spark   (0 ms, of 14)
+  -> Play Moon Spark on The Wounded General (10/6)   (0 ms, of 4)
+  -> End turn   (177 ms, of 3)
+
+=== p2 (hard Warrior) to move, decision 99
+Your turn 12. Cards you may still burn: 1. Or take one stone back.
+You: Warrior, life 21, Armor 0, weapon Ember Blade 5/1, mana left 7, mana next turn 7, hand 4, deck 0
+  Hearth (6 of 9): Lantern Goblin (costs 0 taken back), Finishing Cut (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Ring of the Hammer (costs 0 taken back), Lantern Goblin (costs 0 taken back), Smelt (costs 0 taken back)
+  In play: The Wounded General 10/1 (Charge, frozen)
+  Power: Plate Up, 2 mana: Gain 2 Armor.
+  Hand: Iron Wall (3 mana); Molten Steel (2 mana); Molten Steel (2 mana); Red Mask (3 mana, 2/4)
+They: Mage, life 8, Armor 0, mana left 0, mana next turn 7, hand 4, deck 0
+  Hearth (6 of 9): Echo (costs 0 taken back), Lantern Goblin (costs 0 taken back), Lantern Goblin (costs 0 taken back), Cloud Reader (costs 0 taken back), Cloud Reader (costs 0 taken back), Cold Moon (costs 2 taken back)
+  In play: nothing
+  Power: Moonbeam, 2 mana: Deal 1 damage to any target. (used)
+  You know they hold: Star Charts
+  -> Play Red Mask   (287 ms, of 20)
+  -> Take back Lantern Goblin no. 1   (0 ms, of 20)
+  -> Play Lantern Goblin   (0 ms, of 12)
+  -> Plate Up   (0 ms, of 13)
+  -> End turn   (13 ms, of 11)
+
+END Outcome(winner='p2', cause='the deck ran out', turns=25) 104
+p1 19 plans, median 1.16 p95 3.60 max 4.14 s
+p2 20 plans, median 1.13 p95 3.28 max 3.85 s

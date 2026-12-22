@@ -1,0 +1,4 @@
+const fs=await import('node:fs');
+const film=async(name,ms,act,every=1)=>{const c=await page.context().newCDPSession(page);let n=0,k=0;const t0=Date.now(),marks=[];c.on('Page.screencastFrame',f=>{c.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>{});if(k++%every===0){fs.writeFileSync(`/tmp/m/shots/${name}-${String(n).padStart(3,'0')}.jpg`,Buffer.from(f.data,'base64'));marks.push(Date.now()-t0);n++}});await c.send('Page.startScreencast',{format:'jpeg',quality:70,maxWidth:1100,maxHeight:900});await act();await wait(ms);await c.send('Page.stopScreencast');return marks};
+await page.goto('http://127.0.0.1:8262/play/f89c87acbdc4438a');await page.waitForSelector('.t-play');await wait(6500);await shot('blk-'+size);
+return await film('blow-'+size,7000,async()=>{await page.locator('.t-end').click()},1);

@@ -1,0 +1,42 @@
+{
+ "game": "finance",
+ "size": "phone",
+ "moves": 57,
+ "over": {
+  "won": false,
+  "cause": "out of Capital",
+  "turns": 14
+ },
+ "previews": 43,
+ "preview_ms": {
+  "median": 132,
+  "worst": 372
+ },
+ "wrong": {
+  "page error: TypeError: Cannot read properties of undefined (reading 'from')": 3
+ }
+}
+{
+ "game": "finance",
+ "size": "desk",
+ "moves": 53,
+ "over": {
+  "won": true,
+  "cause": "out of Capital",
+  "turns": 32
+ },
+ "previews": 50,
+ "preview_ms": {
+  "median": 132,
+  "worst": 518
+ },
+ "wrong": {
+  "could not be made on the board: play (Play Black Swan)": 1,
+  "could not be made on the board: play (Play Margin Call)": 1,
+  "could not be made on the board: play (Play Bloodhound)": 1,
+  "could not be made on the board: play (Play Short Sale on their Cheetah)": 1,
+  "could not be made on the board: play (Play Bear Cub)": 1,
+  "could not be made on the board: play (Play Bear Market)": 1
+ }
+}
+done

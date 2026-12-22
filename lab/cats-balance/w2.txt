@@ -1,0 +1,101 @@
+=== seed 12: A Naptime Denial v B Snack Rush
+
+-- round 1, A leads. Next: A+0 B+0
+   A   0 better +0 holds 4 | c:  | s:  | b: 
+   B   0 better +0 holds 7 | c:  | s:  | b: 
+   A hand: Hairball 9c, Donna 7l, Kevin 7c, Inkblot 6n, Burglar 3n
+   B hand: Dinners 8n, Pomf 8l, Earl 5c, Fourth 4c, Naptime 4l
+   A * The Prima Donna for the couch   [ The Prima Donna for the couch 279/0.47; Madam Inkblot for the bowl 257/0.46; Loud Kevin for the couch 248/0.51; Madam Inkblot for the couch 245/0.46 ] 
+   B * Doctor Naptime answers   [ Doctor Naptime answers 1953/0.59; Princess Mayhem the Fourth answers 241/0.51; Empress Pomf answers 241/0.51; The Bedraggled Earl answers 127/0.47 ] 
+      > Donna 9 v Naptime 4 for couch (bigger): A wins; lies Naptime B  ->couch; lies Donna A  ->couch; again Donna A 
+
+-- round 2, A leads. Next: A+0 B+0
+   A   0 better +1 holds 4 | c: Donna | s:  | b: 
+   B   0 better +1 holds 7 | c: Naptime | s:  | b: 
+   A hand: Hairball 9c, Kevin 7c, Inkblot 6n, Burglar 3n
+   B hand: Dinners 8n, Pomf 8l, Earl 5c, Fourth 4c
+   A * Madam Inkblot for the couch   [ Madam Inkblot for the couch 408/0.42; The Cat Burglar for the couch 377/0.42; Madam Inkblot for the sunbeam 303/0.41; Hairball for the couch 247/0.40 ] 
+   B * Empress Pomf answers   [ Empress Pomf answers 1067/0.58; The Bedraggled Earl answers 628/0.58; Princess Mayhem the Fourth answers 552/0.56; Two Dinners answers 353/0.54 ] (blind)
+      > Inkblot 7 v Pomf 9 for couch (bigger): B wins; points Pomf B 1; lies Inkblot B  ->couch; lies Pomf B  ->couch
+
+-- round 3, B leads. Next: A+0 B+0
+   A   0 better +1 holds 4 | c: Donna | s:  | b: 
+   B   1 better +3 holds 7 | c: Naptime, Inkblot, Pomf | s:  | b: 
+   A hand: Hairball 9c, Kevin 7c, Burglar 3n
+   B hand: Dinners 8n, Earl 5c, Fourth 4c
+   B * Two Dinners for the bowl   [ Two Dinners for the bowl 1327/0.67; The Bedraggled Earl for the bowl 392/0.63; Princess Mayhem the Fourth for the bowl 258/0.61; Two Dinners for the couch 179/0.58 ] 
+   A * Loud Kevin answers   [ Loud Kevin answers 1281/0.36; Hairball answers 1138/0.36; The Cat Burglar answers 181/0.28 ] (blind)
+      > Dinners 11 v Kevin 8 for bowl (bigger): B wins; lies Kevin B  ->bowl; lies Dinners B  ->bowl; moves Dinners B  ->bowl
+
+-- round 4, A leads. Next: A+0 B+0
+   A   0 better +2 holds 4 | c: Donna | s:  | b: 
+   B   4 better +4 holds 7 | c: Naptime, Inkblot, Pomf, Dinners | s:  | b: Kevin
+   A hand: Hairball 9c, Burglar 3n
+   B hand: Earl 5c, Fourth 4c
+   A * Hairball for the couch   [ Hairball for the couch 1029/0.37; The Cat Burglar for the sunbeam 674/0.35; Hairball for the sunbeam 486/0.34; The Cat Burglar for the couch 256/0.31 ] 
+   B * The Bedraggled Earl answers   [ The Bedraggled Earl answers 2446/0.72; Princess Mayhem the Fourth answers 154/0.61 ] 
+      > Hairball 11 v Earl 9 for couch (smaller): B wins; lies Hairball B  ->couch; lies Earl B  ->couch
+   B * Send them to their bowl   [ Send them to their bowl 2449/0.72; Take them home 151/0.61 ] 
+      > moves Hairball B  ->couch; moves Earl B  ->couch
+
+-- round 5, B leads. Next: A+0 B+0
+   A   6 better +2 holds 2 | c: Donna | s:  | b: Hairball, Earl
+   B   4 better +4 holds 7 | c: Naptime, Inkblot, Pomf, Dinners | s:  | b: Kevin
+   A hand: Burglar 3n
+   B hand: Fourth 4c
+   B * Princess Mayhem the Fourth for the couch   [ Princess Mayhem the Fourth for the couch 1691/0.74; Princess Mayhem the Fourth for the sunbeam 700/0.72; Princess Mayhem the Fourth for the bowl 209/0.66 ] 
+   A The Cat Burglar answers
+   A * Take Two Dinners from their couch   [ Take Two Dinners from their couch 809/0.32; Take nobody 684/0.31; Take Empress Pomf from their couch 577/0.32; Take Doctor Naptime from their couch 374/0.29 ] 
+      > moves Dinners B  ->couch
+
+-- round 6, A leads. Next: A+0 B+0
+   A   6 better +4 holds 2 | c: Donna, Fourth, Burglar, Dinners | s:  | b: Hairball, Earl
+   B   4 better +4 holds 7 | c: Naptime, Inkblot, Pomf | s:  | b: Kevin
+   A hand: Stranger 9c, Dinners 8n, Earl 5c, Phantom 2c, Loaf 1n
+   B hand: Carnage 10c, Whiskers 7l, Snuggles 6l, Tabitha 5l, Bun 4l
+   A * The Alley Phantom for the sunbeam   [ The Alley Phantom for the sunbeam 390/0.24; Two Dinners for the couch 382/0.23; Two Dinners for the sunbeam 367/0.23; The Bedraggled Earl for the sunbeam 324/0.25 ] 
+   B * Sergeant Snuggles answers   [ Sergeant Snuggles answers 1921/0.73; Cinnamon Bun answers 367/0.68; Maximum Carnage answers 196/0.64; Mister Whiskers answers 97/0.59 ] 
+      > Phantom 6 v Snuggles 10 for sunbeam (smaller): A wins; lies Snuggles B  ->sunbeam; lies Phantom A  ->sunbeam
+
+-- round 7, B leads. Next: A+0 B+0
+   A   8 better +4 holds 2 | c: Donna, Fourth, Burglar, Dinners | s: Phantom | b: Hairball, Earl
+   B   5 better +4 holds 7 | c: Naptime, Inkblot, Pomf | s: Snuggles | b: Kevin
+   A hand: Stranger 9c, Dinners 8n, Earl 5c, Loaf 1n
+   B hand: Carnage 10c, Whiskers 7l, Tabitha 5l, Bun 4l
+   B * Cinnamon Bun for the bowl   [ Cinnamon Bun for the bowl 1606/0.77; Tabitha for the bowl 267/0.71; Mister Whiskers for the bowl 226/0.70; Maximum Carnage for the bowl 126/0.66 ] 
+   A * The Bedraggled Earl answers   [ The Bedraggled Earl answers 1802/0.09; The Yowling Stranger answers 341/0.04; The Shadow Loaf answers 250/0.02; Two Dinners answers 207/0.01 ] 
+      > Bun 8 v Earl 9 for bowl (bigger): A wins; lies Bun B  ->bowl; lies Earl A  ->bowl; sick  A 
+   A * Send them to their bowl   [ Send them to their bowl 2264/0.09; Take them home 336/0.03 ] 
+      > moves Earl A  ->bowl; well  A 
+
+-- round 8, A leads. Next: A+0 B+0
+   A   8 better +4 holds 2 | c: Donna, Fourth, Burglar, Dinners | s: Phantom | b: Hairball, Earl
+   B  13 better +4 holds 7 | c: Naptime, Inkblot, Pomf | s: Snuggles | b: Kevin, Bun, Earl
+   A hand: Stranger 9c, Dinners 8n, Loaf 1n
+   B hand: Carnage 10c, Whiskers 7l, Tabitha 5l
+   A * The Shadow Loaf for the sunbeam   [ The Shadow Loaf for the sunbeam 776/0.12; Two Dinners for the couch 387/0.10; Two Dinners for the sunbeam 352/0.09; The Shadow Loaf for the couch 301/0.08 ] 
+   B * Maximum Carnage answers   [ Maximum Carnage answers 2511/0.85; Mister Whiskers answers 85/0.69; Tabitha answers 4/0.04 ] (blind)
+      > Loaf 5 v Carnage 14 for sunbeam (power): A wins; lies Carnage A  ->sunbeam; lies Loaf A  ->sunbeam
+
+-- round 9, B leads. Next: A+0 B+0
+   A  12 better +4 holds 2 | c: Donna, Fourth, Burglar, Dinners | s: Phantom, Carnage, Loaf | b: Hairball, Earl
+   B  13 better +4 holds 7 | c: Naptime, Inkblot, Pomf | s: Snuggles | b: Kevin, Bun, Earl
+   A hand: Stranger 9c, Dinners 8n
+   B hand: Whiskers 7l, Tabitha 5l
+   B * Tabitha for the bowl   [ Tabitha for the bowl 2455/0.79; Mister Whiskers for the bowl 66/0.61; Mister Whiskers for the couch 32/0.52; Tabitha for the couch 19/0.42 ] 
+   A * The Yowling Stranger answers   [ The Yowling Stranger answers 1617/0.04; Two Dinners answers 983/0.02 ] 
+      > Tabitha 11 v Stranger 13 for bowl (bigger): A wins; lies Tabitha A  ->bowl; lies Stranger A  ->bowl; sick  A 
+
+-- round 10, A leads. Next: A+0 B+0
+   A   7 better +1 holds 2 SICK | c: Donna, Fourth, Burglar, Dinners | s: Phantom, Carnage, Loaf | b: Hairball, Earl, Tabitha, Stranger
+   B  13 better +4 holds 7 | c: Naptime, Inkblot, Pomf | s: Snuggles | b: Kevin, Bun, Earl
+   A hand: Dinners 8n
+   B hand: Whiskers 7l
+   A * Two Dinners for the sunbeam   [ Two Dinners for the sunbeam 1100/0.04; Two Dinners for the couch 975/0.04; Two Dinners for the bowl 525/0.02 ] 
+   B Mister Whiskers answers
+   B * Both cats to the bowl   [ Both cats to the bowl 1426/0.98; Both cats to the couch 587/0.96; Both cats to the sunbeam 587/0.96 ] 
+      > picks Whiskers B  ->bowl; lies Dinners B  ->bowl; lies Whiskers B  ->bowl
+
+END 6 19
+   A   6 better +1 holds 2 SICK | c: Donna, Fourth, Burglar, Dinners | s: Phantom, Carnage, Loaf | b: Hairball, Earl, Tabitha, Stranger
+   B  19 better +4 holds 7 | c: Naptime, Inkblot, Pomf | s: Snuggles | b: Kevin, Bun, Earl, Dinners, Whiskers

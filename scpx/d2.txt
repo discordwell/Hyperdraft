@@ -1,0 +1,393 @@
+0 None deal | The cards are dealt | None () None
+1 you door | Put The Silver Lattice before cell 4 | k23 () door/4
+       {"what": "door", "place": "cell/4", "card": "k23"}
+2 you door | Put The Silver Lattice before cell 4 | k9 () door/4
+       {"what": "door", "place": "cell/4", "card": "k9"}
+3 you door | Put The Recursive Hallway before cell 4 | k10 () door/4
+       {"what": "door", "place": "cell/4", "card": "k10"}
+4 you lay | Lay The Oracle Mold in cell 4 | k14 () cell/4
+       {"what": "lay", "place": "cell/4", "card": "k14"}
+5 you end_turn | End turn | None () None
+       {"what": "end", "side": "you"}
+       {"what": "turn", "side": "foe", "turn": 2}
+       {"what": "draw", "side": "foe", "card": null}
+6 foe play | Archive Sprint | k41 () None
+       {"what": "play", "side": "foe", "card": "k41"}
+7 foe pick | Take a card | None () None
+       {"what": "fetch", "side": "foe", "card": null}
+8 foe pick | Take a card | None () None
+       {"what": "fetch", "side": "foe", "card": null}
+9 foe play | The Borrowed Lock | k36 () None
+       {"what": "play", "side": "foe", "card": "k36"}
+10 foe play | Chief Sato | k54 () None
+       {"what": "play", "side": "foe", "card": "k54"}
+11 foe end_turn | End turn | None () None
+       {"what": "end", "side": "foe"}
+       {"what": "turn", "side": "you", "turn": 3}
+       {"what": "draw", "side": "you", "card": "k6"}
+12 you heat | Heat cell 4 | None () cell/4
+       {"what": "heat", "place": "cell/4", "n": 1}
+13 you lock | Lock up The Oracle Mold in cell 4 | None () lock/4
+       {"what": "lock", "place": "cell/4", "card": "k14", "worth": 1}
+       {"what": "draw", "side": "you", "card": "k17"}
+       {"what": "draw", "side": "you", "card": "k22"}
+       {"what": "draw", "side": "you", "card": "k21"}
+14 you play | The Intake Wing | k22 () None
+       {"what": "play", "side": "you", "card": "k22"}
+15 you lay | Lay Red Room Static in cell 4 | k6 () cell/4
+       {"what": "lay", "place": "cell/4", "card": "k6"}
+16 you heat | Heat cell 4 | None () cell/4
+       {"what": "heat", "place": "cell/4", "n": 1}
+17 you end_turn | End turn | None () None
+       {"what": "end", "side": "you"}
+       {"what": "turn", "side": "foe", "turn": 4}
+       {"what": "draw", "side": "foe", "card": null}
+18 foe play | The Door That Opens Sideways: into cell 4, past door 1 | k56 ('door/4/2',) cell/4
+       {"what": "play", "side": "foe", "card": "k56"}
+       {"what": "run", "place": "cell/4"}
+19 you close | Close The Silver Lattice: 1 | None () None
+       {"what": "close", "place": "cell/4", "card": "k9"}
+20 foe way | The Borrowed Lock: walk past it | k36 () None
+       {"what": "lost", "card": "k36"}
+21 you close | Close The Silver Lattice: 1 | None () None
+       {"what": "close", "place": "cell/4", "card": "k23"}
+22 foe back | Turn back | None () None
+       {"what": "back", "place": "cell/4"}
+23 foe play | Archive Sprint | k51 () None
+       {"what": "play", "side": "foe", "card": "k51"}
+24 foe pick | Take a card | None () None
+       {"what": "fetch", "side": "foe", "card": null}
+25 foe pick | Take a card | None () None
+       {"what": "fetch", "side": "foe", "card": null}
+26 foe play | Agent No-Name | k38 () None
+       {"what": "play", "side": "foe", "card": "k38"}
+27 foe end_turn | End turn | None () None
+       {"what": "end", "side": "foe"}
+       {"what": "turn", "side": "you", "turn": 5}
+       {"what": "draw", "side": "you", "card": "k18"}
+28 you heat | Heat cell 4 | None () cell/4
+       {"what": "heat", "place": "cell/4", "n": 1}
+{
+ "turn": 3,
+ "last_turn": 30,
+ "active": "you",
+ "you": {
+  "side": "guards",
+  "score": 1,
+  "target": 6,
+  "money": 1,
+  "actions": 3,
+  "actions_each": 4,
+  "boss": "k60",
+  "hand": [
+   "k13",
+   "k12",
+   "k17",
+   "k21",
+   "k18"
+  ],
+  "hand_size": 5,
+  "hand_limit": 6,
+  "library": 19,
+  "graveyard": [],
+  "won": [
+   "k14"
+  ],
+  "table": [
+   "k22"
+  ],
+  "own": true
+ },
+ "foe": {
+  "side": "thieves",
+  "score": 0,
+  "target": 9,
+  "money": 0,
+  "actions": 0,
+  "actions_each": 3,
+  "boss": "k61",
+  "hand": [],
+  "hand_size": 5,
+  "hand_limit": 6,
+  "library": 19,
+  "graveyard": [
+   "k41",
+   "k56",
+   "k36",
+   "k51"
+  ],
+  "won": [],
+  "table": [
+   "k54",
+   "k38"
+  ],
+  "own": false
+ },
+ "office": {
+  "place": "cell/0",
+  "corridor": "door/0",
+  "heat": 0,
+  "doors": [
+   "k62"
+  ],
+  "card": null,
+  "open_to_run": true
+ },
+ "cells": [
+  {
+   "place": "cell/1",
+   "corridor": "door/1",
+   "heat": 0,
+   "doors": [],
+   "card": null
+  },
+  {
+   "place": "cell/2",
+   "corridor": "door/2",
+   "heat": 0,
+   "doors": [],
+   "card": null
+  },
+  {
+   "place": "cell/3",
+   "corridor": "door/3",
+   "heat": 0,
+   "doors": [],
+   "card": null
+  },
+  {
+   "place": "cell/4",
+   "corridor": "door/4",
+   "heat": 2,
+   "doors": [
+    "k10",
+    "k9",
+    "k23"
+   ],
+   "card": "k6",
+   "changed": false,
+   "lie_burns": 3
+  }
+ ],
+ "run": null,
+ "question": null,
+ "cards": {
+  "k60": {
+   "name": "Captain Nora Rem",
+   "kind": "boss",
+   "side": "guards",
+   "text": "When the thieves break in, every other laid card gets 1 heat.",
+   "art": "scp/oar/oar-hero-captain-nora-rem.png",
+   "cost": 0,
+   "used": false
+  },
+  "k13": {
+   "name": "The Borrowed Moon",
+   "kind": "monster",
+   "side": "guards",
+   "text": "Needs 1 heat less for each other cell with heat in it.",
+   "art": "scp/core/borrowed-moon.png",
+   "cost": 0,
+   "need": 5,
+   "worth": 4
+  },
+  "k12": {
+   "name": "The Amnestic Broadcast",
+   "kind": "order",
+   "side": "guards",
+   "text": "Burn 1 of the thieves' cards, and 1 more for each break-in last turn, up to 3.",
+   "art": "scp/core/class-a-amnestic-broadcast.png",
+   "cost": 2
+  },
+  "k17": {
+   "name": "The Bureaucratic Labyrinth",
+   "kind": "door",
+   "side": "guards",
+   "text": "As strong as the thieves have cards in hand.",
+   "art": "scp/core/bureaucratic-labyrinth.png",
+   "cost": 1,
+   "door": "wall",
+   "strength": 1,
+   "bite": 0
+  },
+  "k21": {
+   "name": "The Bureaucratic Labyrinth",
+   "kind": "door",
+   "side": "guards",
+   "text": "As strong as the thieves have cards in hand.",
+   "art": "scp/core/bureaucratic-labyrinth.png",
+   "cost": 1,
+   "door": "wall",
+   "strength": 1,
+   "bite": 0
+  },
+  "k18": {
+   "name": "The Bureaucratic Labyrinth",
+   "kind": "door",
+   "side": "guards",
+   "text": "As strong as the thieves have cards in hand.",
+   "art": "scp/core/bureaucratic-labyrinth.png",
+   "cost": 1,
+   "door": "wall",
+   "strength": 1,
+   "bite": 0
+  },
+  "k14": {
+   "name": "The Oracle Mold",
+   "kind": "monster",
+   "side": "guards",
+   "text": "When you lock it up, draw 3 cards.",
+   "art": "scp/core/oracle-mold.png",
+   "cost": 0,
+   "need": 1,
+   "worth": 1
+  },
+  "k22": {
+   "name": "The Intake Wing",
+   "kind": "post",
+   "side": "guards",
+   "text": "The first card you lay each turn takes no action.",
+   "art": "scp/core/red-team-the-veil.png",
+   "cost": 2,
+   "used": false
+  },
+  "k61": {
+   "name": "Felicity Graves",
+   "kind": "boss",
+   "side": "thieves",
+   "text": "When you steal a monster, gain 3 money.",
+   "art": "scp/goi/goi-hero-agent-felicity-graves.png",
+   "cost": 0,
+   "used": false
+  },
+  "k41": {
+   "name": "Archive Sprint",
+   "kind": "job",
+   "side": "thieves",
+   "text": "Look at the top 5 cards of your deck and take 2.",
+   "art": "scp/core/archive-sprint.png",
+   "cost": 0
+  },
+  "k56": {
+   "name": "The Door That Opens Sideways",
+   "kind": "job",
+   "side": "thieves",
+   "text": "Break in past one door of your choice.",
+   "art": "scp/core/door-that-opens-sideways.png",
+   "cost": 1
+  },
+  "k36": {
+   "name": "The Borrowed Lock",
+   "kind": "gear",
+   "side": "thieves",
+   "text": "Throw it away to walk past one closed door.",
+   "art": "scp/szb/szb-borrowed-lock-anomaly.png",
+   "cost": 1
+  },
+  "k51": {
+   "name": "Archive Sprint",
+   "kind": "job",
+   "side": "thieves",
+   "text": "Look at the top 5 cards of your deck and take 2.",
+   "art": "scp/core/archive-sprint.png",
+   "cost": 0
+  },
+  "k54": {
+   "name": "Chief Sato",
+   "kind": "crew",
+   "side": "thieves",
+   "text": "",
+   "art": "scp/kbo/kbo-hero-chief-sato-lastdoor.png",
+   "cost": 2,
+   "breaks": [
+    "wall"
+   ],
+   "power": 3,
+   "used": false
+  },
+  "k38": {
+   "name": "Agent No-Name",
+   "kind": "crew",
+   "side": "thieves",
+   "text": "",
+   "art": "scp/acw/acw-hero-agent-no-name.png",
+   "cost": 1,
+   "breaks": [
+    "alarm"
+   ],
+   "power": 3,
+   "used": false
+  },
+  "k62": {
+   "name": "The Front Desk",
+   "kind": "door",
+   "side": "guards",
+   "text": "",
+   "art": "scp/core/site-19-intake-wing.png",
+   "cost": 0,
+   "door": "wall",
+   "strength": 4,
+   "bite": 0,
+   "shut": true,
+   "holds": true,
+   "break_for": 1
+  },
+  "k10": {
+   "name": "The Recursive Hallway",
+   "kind": "door",
+   "side": "guards",
+   "text": "1 stronger each time it is broken.",
+   "art": "scp/core/recursive-hallway.png",
+   "cost": 1,
+   "door": "wall",
+   "strength": 4,
+   "bite": 0,
+   "shut": false,
+   "holds": true,
+   "break_for": 1
+  },
+  "k9": {
+   "name": "The Silver Lattice",
+   "kind": "door",
+   "side": "guards",
+   "text": "Breaking it wrecks it.",
+   "art": "scp/szb/szb-silver-lattice-anomaly.png",
+   "cost": 1,
+   "door": "wall",
+   "strength": 6,
+   "bite": 0,
+   "shut": true,
+   "holds": true,
+   "break_for": 3
+  },
+  "k23": {
+   "name": "The Silver Lattice",
+   "kind": "door",
+   "side": "guards",
+   "text": "Breaking it wrecks it.",
+   "art": "scp/szb/szb-silver-lattice-anomaly.png",
+   "cost": 1,
+   "door": "wall",
+   "strength": 6,
+   "bite": 0,
+   "shut": true,
+   "holds": true,
+   "break_for": 3
+  },
+  "k6": {
+   "name": "Red Room Static",
+   "kind": "monster",
+   "side": "guards",
+   "text": "Whoever gets it: 2 heat on every card still laid.",
+   "art": "scp/core/red-room-static.png",
+   "cost": 0,
+   "need": 3,
+   "worth": 2,
+   "laid": true,
+   "nights": 1,
+   "known": false,
+   "can_lock": false
+  }
+ }
+}
+[('end', 'end_turn', 'End turn', None, (), None, None), ('heat:4', 'heat', 'Heat cell 4', None, (), 'cell/4', None), ('gain', 'gain', 'Gain 2 money', None, (), None, None), ('draw', 'draw', 'Draw a card', None, (), None, None), ('door:17:0', 'door', 'Put The Bureaucratic Labyrinth before the office', 'k17', (), 'door/0', None), ('door:17:1', 'door', 'Put The Bureaucratic Labyrinth before cell 1', 'k17', (), 'door/1', None), ('door:17:2', 'door', 'Put The Bureaucratic Labyrinth before cell 2', 'k17', (), 'door/2', None), ('door:17:3', 'door', 'Put The Bureaucratic Labyrinth before cell 3', 'k17', (), 'door/3', None), ('door:21:0', 'door', 'Put The Bureaucratic Labyrinth before the office', 'k21', (), 'door/0', None), ('door:21:1', 'door', 'Put The Bureaucratic Labyrinth before cell 1', 'k21', (), 'door/1', None), ('door:21:2', 'door', 'Put The Bureaucratic Labyrinth before cell 2', 'k21', (), 'door/2', None), ('door:21:3', 'door', 'Put The Bureaucratic Labyrinth before cell 3', 'k21', (), 'door/3', None), ('door:18:0', 'door', 'Put The Bureaucratic Labyrinth before the office', 'k18', (), 'door/0', None), ('door:18:1', 'door', 'Put The Bureaucratic Labyrinth before cell 1', 'k18', (), 'door/1', None), ('door:18:2', 'door', 'Put The Bureaucratic Labyrinth before cell 2', 'k18', (), 'door/2', None), ('door:18:3', 'door', 'Put The Bureaucratic Labyrinth before cell 3', 'k18', (), 'door/3', None), ('lay:13:1', 'lay', 'Lay The Borrowed Moon in cell 1', 'k13', (), 'cell/1', None), ('lay:13:2', 'lay', 'Lay The Borrowed Moon in cell 2', 'k13', (), 'cell/2', None), ('lay:13:3', 'lay', 'Lay The Borrowed Moon in cell 3', 'k13', (), 'cell/3', None), ('lay:12:1', 'lay', 'Lay The Amnestic Broadcast in cell 1', 'k12', (), 'cell/1', None), ('lay:12:2', 'lay', 'Lay The Amnestic Broadcast in cell 2', 'k12', (), 'cell/2', None), ('lay:12:3', 'lay', 'Lay The Amnestic Broadcast in cell 3', 'k12', (), 'cell/3', None), ('lay:17:1', 'lay', 'Lay The Bureaucratic Labyrinth in cell 1', 'k17', (), 'cell/1', None), ('lay:17:2', 'lay', 'Lay The Bureaucratic Labyrinth in cell 2', 'k17', (), 'cell/2', None), ('lay:17:3', 'lay', 'Lay The Bureaucratic Labyrinth in cell 3', 'k17', (), 'cell/3', None), ('lay:21:1', 'lay', 'Lay The Bureaucratic Labyrinth in cell 1', 'k21', (), 'cell/1', None), ('lay:21:2', 'lay', 'Lay The Bureaucratic Labyrinth in cell 2', 'k21', (), 'cell/2', None), ('lay:21:3', 'lay', 'Lay The Bureaucratic Labyrinth in cell 3', 'k21', (), 'cell/3', None), ('lay:18:1', 'lay', 'Lay The Bureaucratic Labyrinth in cell 1', 'k18', (), 'cell/1', None), ('lay:18:2', 'lay', 'Lay The Bureaucratic Labyrinth in cell 2', 'k18', (), 'cell/2', None), ('lay:18:3', 'lay', 'Lay The Bureaucratic Labyrinth in cell 3', 'k18', (), 'cell/3', None), ('no:12', 'play', 'The Amnestic Broadcast', 'k12', (), None, 'This costs 2, and you have 1'), ('nolock:4', 'lock', 'Lock up Red Room Static in cell 4', None, (), 'lock/4', 'It needs 3 heat and has 2')]

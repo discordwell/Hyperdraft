@@ -1,0 +1,13 @@
+started
+40 rounds
+money 0.14, bank 11.23, lie 1.00, liecell 5.75, moncell 8.36, wide 0.44, lieheat 1.08, monheat 0.63, heatrand 1.12, doors 4.26, stack 0.67, office 0.14, close 1.18, bluffclose 0.09, keep 2.84, bare 0.05, 
+money 0.62, card 2.93, risk 1.69, point 3.74, deny 6.48, bank 4.71, hand 6.03, office 1.80, unknown 0.98, b0 0.11, bheat 0.02, bnight -0.40, bdoor 0.13, bmoved 0.73, bpool 0.61, bias 0.23, 
+                   graves    redrite   wreckers    serpent
+corridor              39%        11%        49%        49%       37%
+blackfiles            76%        17%        79%        51%       56%
+nightshift            11%         3%        12%        10%        9%
+secondchance          17%         7%        21%        29%       19%
+                      36%        10%        40%        35%       30%  of 2400
+G burned out 17%  G locked up 13%  T stolen 70%  T time 0%  
+G draw 3.08, G drop 0.11, G gain 0.46, T draw 3.41, T drop 3.34, T gain 1.42, arrest 0.23, back 0.54, break 2.86, break paid 3.49, burn 14.89, close 2.12, door cell 2.73, door office 0.00, half 15.95, heat 11.73, laid lie 7.10, laid true 5.54, leave 0.00, lie 
+done 75 s

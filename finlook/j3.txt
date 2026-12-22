@@ -1,0 +1,6 @@
+stag 0,0.5,1 700
+hedgehog 0 520
+magnet 0 380
+moon 0 360
+parachute 0 360
+spool 0 260

@@ -1,0 +1,1 @@
+const m = page.url().split("/").pop(); await page.goto("http://127.0.0.1:8262/play/"+m); await page.waitForSelector(".t-play",{timeout:60000}); await wait(5000); await shot("d-"+size); return 1

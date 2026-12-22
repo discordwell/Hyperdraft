@@ -1,0 +1,115 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Mountain, Guttersnipe, Mulldrifter, Island, Island, Arc Trail, Flame Slash
+   B 20 lands 0 |  | hand Plains, Plains, Managorger Hydra, Forest, Forest, Llanowar Elves, Scavenging Ooze
+      A Play Mountain
+--- 2 B
+   A 20 lands 1 |  | hand Guttersnipe, Mulldrifter, Island, Island, Arc Trail, Flame Slash
+   B 20 lands 0 |  | hand Plains, Plains, Managorger Hydra, Forest, Forest, Llanowar Elves, Scavenging Ooze, Selesnya Charm
+      B Play Forest
+      B Cast Llanowar Elves
+--- 3 A
+   A 20 lands 1 |  | hand Guttersnipe, Mulldrifter, Island, Island, Arc Trail, Flame Slash, Glorybringer
+   B 20 lands 1 | Llanowar Elves 1/1 | hand Plains, Plains, Managorger Hydra, Forest, Scavenging Ooze, Selesnya Charm
+      A Play Island
+      A Cast Arc Trail → them and their Llanowar Elves
+--- 4 B
+   A 20 lands 2 |  | hand Guttersnipe, Mulldrifter, Island, Flame Slash, Glorybringer
+   B 18 lands 1 |  | hand Plains, Plains, Managorger Hydra, Forest, Scavenging Ooze, Selesnya Charm, Raise the Alarm
+      B Play Plains
+      B Cast Selesnya Charm (create a knight)
+--- 5 A
+   A 20 lands 2 |  | hand Guttersnipe, Mulldrifter, Island, Flame Slash, Glorybringer, Chart a Course
+   B 18 lands 2 | Knight 2/2 | hand Plains, Managorger Hydra, Forest, Scavenging Ooze, Raise the Alarm
+      A Play Island
+      A Cast Chart a Course
+      A Discard: Guttersnipe
+      A Cast Flame Slash → their Knight
+--- 6 B
+   A 20 lands 3 |  | hand Mulldrifter, Glorybringer, Pteramander, Mountain
+   B 18 lands 2 |  | hand Plains, Managorger Hydra, Forest, Scavenging Ooze, Raise the Alarm, Forest
+      B Play Forest
+      B Cast Scavenging Ooze
+      B Scavenging Ooze: Exile a card → Guttersnipe in their graveyard
+--- 7 A
+   A 20 lands 3 |  | hand Mulldrifter, Glorybringer, Pteramander, Mountain, Sprite Dragon
+   B 19 lands 3 | Scavenging Ooze 3/3 | hand Plains, Managorger Hydra, Raise the Alarm, Forest
+      A Play Mountain
+      A Cast Sprite Dragon
+      A Cast Pteramander
+      A Attack with Sprite Dragon
+--- 8 B
+   A 20 lands 4 | Sprite Dragon 1/1*, Pteramander 1/1 | hand Mulldrifter, Glorybringer
+   B 18 lands 3 | Scavenging Ooze 3/3 | hand Plains, Managorger Hydra, Raise the Alarm, Forest, Abzan Falconer
+      B Play Forest
+      B Cast Abzan Falconer
+      B Scavenging Ooze: Exile a card → Llanowar Elves in your graveyard
+      B Attack with Scavenging Ooze
+      A No blocks
+--- 9 A
+   A 16 lands 4 | Sprite Dragon 1/1, Pteramander 1/1 | hand Mulldrifter, Glorybringer, Island
+   B 19 lands 4 | Scavenging Ooze 4/4*, Abzan Falconer 2/3 | hand Plains, Managorger Hydra, Raise the Alarm
+      A Play Island
+      A Cast Mulldrifter
+      A Attack with Pteramander
+--- 10 B
+   A 16 lands 5 | Sprite Dragon 1/1, Pteramander 1/1*, Mulldrifter 2/2 | hand Glorybringer, Island, Monastery Swiftspear
+   B 18 lands 4 | Scavenging Ooze 4/4, Abzan Falconer 2/3 | hand Plains, Managorger Hydra, Raise the Alarm, Good-Fortune Unicorn
+      B Play Plains
+      B Abzan Falconer: Outlast
+      B Cast Good-Fortune Unicorn
+      B Scavenging Ooze: Exile a card → Arc Trail in their graveyard
+      B Attack with Scavenging Ooze
+      A No blocks
+--- 11 A
+   A 12 lands 5 | Sprite Dragon 1/1, Pteramander 1/1, Mulldrifter 2/2 | hand Glorybringer, Island, Monastery Swiftspear, Mountain
+   B 18 lands 5 | Scavenging Ooze 4/4*, Abzan Falconer 3/4*, Good-Fortune Unicorn 2/2 | hand Managorger Hydra, Raise the Alarm
+      A Play Mountain
+      A Pteramander: Adapt 4
+      A Attack with Sprite Dragon and Mulldrifter
+--- 12 B
+   A 12 lands 6 | Sprite Dragon 1/1*, Pteramander 5/5, Mulldrifter 2/2* | hand Glorybringer, Island, Monastery Swiftspear
+   B 15 lands 5 | Scavenging Ooze 4/4, Abzan Falconer 3/4, Good-Fortune Unicorn 2/2 | hand Managorger Hydra, Raise the Alarm, Conclave Mentor
+      B Cast Conclave Mentor
+      B Cast Raise the Alarm
+      B No attack
+--- 13 A
+   A 12 lands 6 | Sprite Dragon 1/1, Pteramander 5/5, Mulldrifter 2/2 | hand Glorybringer, Island, Monastery Swiftspear, Mountain
+   B 15 lands 5 | Scavenging Ooze 4/4, Abzan Falconer 3/4, Good-Fortune Unicorn 2/2, Conclave Mentor 4/4, Soldier 3/3, Soldier 3/3 | hand Managorger Hydra
+      A Play Island
+      A Cast Glorybringer
+      A Cast Monastery Swiftspear
+      A No attack
+--- 14 B
+   A 12 lands 7 | Sprite Dragon 1/1, Pteramander 5/5, Mulldrifter 2/2, Glorybringer 4/4, Monastery Swiftspear 1/2 | hand Mountain
+   B 15 lands 5 | Scavenging Ooze 4/4, Abzan Falconer 3/4, Good-Fortune Unicorn 2/2, Conclave Mentor 4/4, Soldier 3/3, Soldier 3/3 | hand Managorger Hydra, Forest
+      B Play Forest
+      B Abzan Falconer: Outlast
+      B Cast Managorger Hydra
+      B No attack
+--- 15 A
+   A 12 lands 7 | Sprite Dragon 1/1, Pteramander 5/5, Mulldrifter 2/2, Glorybringer 4/4, Monastery Swiftspear 1/2 | hand Mountain, Mountain
+   B 15 lands 6 | Scavenging Ooze 4/4, Abzan Falconer 5/6*, Good-Fortune Unicorn 2/2, Conclave Mentor 4/4, Soldier 3/3, Soldier 3/3, Managorger Hydra 3/3 | hand 
+      A Play Mountain
+      A No attack
+--- 16 B
+   A 12 lands 8 | Sprite Dragon 1/1, Pteramander 5/5, Mulldrifter 2/2, Glorybringer 4/4, Monastery Swiftspear 1/2 | hand Mountain
+   B 15 lands 6 | Scavenging Ooze 4/4, Abzan Falconer 5/6, Good-Fortune Unicorn 2/2, Conclave Mentor 4/4, Soldier 3/3, Soldier 3/3, Managorger Hydra 3/3 | hand Plains
+      B Play Plains
+      B Abzan Falconer: Outlast
+      B No attack
+--- 17 A
+   A 12 lands 8 | Sprite Dragon 1/1, Pteramander 5/5, Mulldrifter 2/2, Glorybringer 4/4, Monastery Swiftspear 1/2 | hand Mountain, Island
+   B 15 lands 7 | Scavenging Ooze 4/4, Abzan Falconer 7/8*, Good-Fortune Unicorn 2/2, Conclave Mentor 4/4, Soldier 3/3, Soldier 3/3, Managorger Hydra 3/3 | hand 
+      A Play Mountain
+      A No attack
+--- 18 B
+   A 12 lands 9 | Sprite Dragon 1/1, Pteramander 5/5, Mulldrifter 2/2, Glorybringer 4/4, Monastery Swiftspear 1/2 | hand Island
+   B 15 lands 7 | Scavenging Ooze 4/4, Abzan Falconer 7/8, Good-Fortune Unicorn 2/2, Conclave Mentor 4/4, Soldier 3/3, Soldier 3/3, Managorger Hydra 3/3 | hand Armorcraft Judge
+      B Cast Armorcraft Judge
+      B Play Plains
+      B Cast Travel Preparations → your Scavenging Ooze and your Abzan Falconer
+      B Attack with Scavenging Ooze, Abzan Falconer, Good-Fortune Unicorn, Conclave Mentor, Soldier, 2nd Soldier and Managorger Hydra
+      A Sprite Dragon blocks Abzan Falconer; Mulldrifter blocks Good-Fortune Unicorn; Pteramander blocks Conclave Mentor; Glorybringer blocks Soldier
+won B life [-4, 15]

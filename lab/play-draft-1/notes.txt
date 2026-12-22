@@ -1,0 +1,18 @@
+M1 desk Regular vs Ada: won turn 7, 8 life. Found so far:
+- attackers vanish off table after unblocked damage while a choice is asked (30,39,42z,46 Seeker of theirs also; "Choose one" popup w/ single target because Seeker not drawn) and at end screen
+- life numbers -8 -1 -5 -2 then +8 green (42-crop)
+- Ghast: "None" = Treasure (47)
+- Preview: Aspirant counter guessed on Looter 19->15, was 16 (36a); skull while she has blockers (49b)
+- button text cut "Luminarch Aspirant -> your Luminarch Aspirant" (37a); history "Ada: Luminarch Aspirant on your Luminarch Aspirant" (hers) (34)
+- "Your turn" shown while Ada attacks (33)
+- Looter drew+discarded Vraska's Contempt silently (51a)
+- Control Magic dropped in gap goes on own Looter (35a)
+- deck bench names covered (20), pile overlaps in draft (17)
+- end: "Slither Blade hits them for 1" on a 12 dmg hit
+M2 desk Hard Ninjas v All out: lost T5 to 8-attacker lethal (67) - best moment. Whole table empty at end (69). 'All out - it's ability goes off'. Flyer block refused with no word (68a). History 'All out: Flickerwisp on your Goblin Instigator' (its own). Hard attacked Figure 1/1 into Baleful Strix w/ 0 mana (62)
+M3 Hard rematch: scry2 one at a time; Mulldrifter dragged w/ 3 lands = evoked, gone, unsaid, not undoable (74h,74)
+M3: Fallen Shinobi free cards offered as two blank slivers 14px wide (80). best mechanic broken. On to the damage text overflow (77b)
+M3 won Hard T9. Preview of blocking Banisher Priest doesn't show Ranger+3 Kithkin coming back to them (95a->95). second click after dropping on target un-picks (92b). WOW moment Shinobi (82), triple block (86z), naga preview (91b)
+phone driver on 8477 (8422 belongs to play-clankers-1: do not use)
+phone: reload mid-attack perfect. 'It must attack' doesn't say which (x1). phone deck names unreadable-ish; long-press good
+phone M won T6 vs Ada Regular; previews exact (h2). reward grid right column clipped

@@ -1,0 +1,30 @@
+{
+ "game": "draft",
+ "size": "phone",
+ "moves": 20,
+ "over": {
+  "won": false,
+  "cause": "Out of life",
+  "turns": 11
+ },
+ "previews": 11,
+ "preview_ms": {
+  "median": 78,
+  "worst": 104
+ },
+ "wrong": {
+  "only in the frame's panel: act": 4,
+  "could not be made on the board: act (Adanto Vanguard: Pay 4 life: indestructible), its place or target is not on the board": 4
+ }
+}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.count: Target page, context or browser has been closed
+    at /tmp/d/play.mjs:64:41 {
+  log: []
+}
+
+Node.js v24.24.0
+done

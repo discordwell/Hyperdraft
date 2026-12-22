@@ -1,0 +1,1939 @@
+{
+ "Burnout Bashtronaut": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{R}",
+  "pt": [
+   1,
+   1
+  ],
+  "subs": [
+   "Goblin",
+   "Warrior"
+  ],
+  "text": "Menace\nStart your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\n{2}: This creature gets +1/+0 until end of turn.\nMax speed \u2014 This creature has double strike."
+ },
+ "Burst Lightning": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead."
+ },
+ "Hexing Squelcher": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{1}{R}",
+  "pt": [
+   2,
+   2
+  ],
+  "subs": [
+   "Goblin",
+   "Sorcerer"
+  ],
+  "text": "This spell can't be countered.\nWard\u2014Pay 2 life.\nSpells you control can't be countered.\nOther creatures you control have \"Ward\u2014Pay 2 life.\""
+ },
+ "Hired Claw": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{R}",
+  "pt": [
+   1,
+   2
+  ],
+  "subs": [
+   "Lizard",
+   "Mercenary"
+  ],
+  "text": "Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.\n{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn."
+ },
+ "Lightning Strike": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Lightning Strike deals 3 damage to any target."
+ },
+ "Mountain": {
+  "n": 23,
+  "decks": [
+   "mono",
+   "lessons",
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Mountain"
+  ],
+  "text": "({T}: Add {R}.)"
+ },
+ "Nova Hellkite": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{3}{R}{R}",
+  "pt": [
+   4,
+   5
+  ],
+  "subs": [
+   "Dragon"
+  ],
+  "text": "Flying, haste\nWhen this creature enters, it deals 1 damage to target creature an opponent controls.\nWarp {2}{R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"
+ },
+ "Sear": {
+  "n": 4,
+  "decks": [
+   "mono",
+   "lessons"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Sear deals 4 damage to target creature or planeswalker."
+ },
+ "Shock": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Shock deals 2 damage to any target."
+ },
+ "Soulstone Sanctuary": {
+  "n": 5,
+  "decks": [
+   "mono",
+   "golgari"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {C}.\n{4}: This land becomes a 3/3 creature with vigilance and all creature types. It's still a land."
+ },
+ "Sunspine Lynx": {
+  "n": 4,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{2}{R}{R}",
+  "pt": [
+   5,
+   4
+  ],
+  "subs": [
+   "Cat",
+   "Elemental"
+  ],
+  "text": "Players can't gain life.\nDamage can't be prevented.\nWhen this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls."
+ },
+ "Tersa Lightshatter": {
+  "n": 2,
+  "decks": [
+   "mono"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{2}{R}",
+  "pt": [
+   3,
+   3
+  ],
+  "subs": [
+   "Orc",
+   "Wizard"
+  ],
+  "text": "Haste\nWhen Tersa Lightshatter enters, discard up to two cards, then draw that many cards.\nWhenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn."
+ },
+ "Analyze the Pollen": {
+  "n": 1,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{G}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)\nSearch your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle."
+ },
+ "Badgermole Cub": {
+  "n": 12,
+  "decks": [
+   "golgari",
+   "simic",
+   "landfall"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{1}{G}",
+  "pt": [
+   2,
+   2
+  ],
+  "subs": [
+   "Badger",
+   "Mole"
+  ],
+  "text": "When this creature enters, earthbend 1. (Target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.)\nWhenever you tap a creature for mana, add an additional {G}."
+ },
+ "Bitter Triumph": {
+  "n": 6,
+  "decks": [
+   "golgari",
+   "ub"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "As an additional cost to cast this spell, discard a card or pay 3 life.\nDestroy target creature or planeswalker."
+ },
+ "Blooming Marsh": {
+  "n": 4,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {B} or {G}."
+ },
+ "Deep-Cavern Bat": {
+  "n": 2,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{1}{B}",
+  "pt": [
+   1,
+   1
+  ],
+  "subs": [
+   "Bat"
+  ],
+  "text": "Flying, lifelink\nWhen this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield."
+ },
+ "Demon Wall": {
+  "n": 3,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "ARTIFACT",
+   "CREATURE"
+  ],
+  "cost": "{1}{B}",
+  "pt": [
+   3,
+   3
+  ],
+  "subs": [
+   "Demon",
+   "Wall"
+  ],
+  "text": "Defender\nMenace (This creature can't be blocked except by two or more creatures.)\nAs long as this creature has a counter on it, it can attack as though it didn't have defender.\n{5}{B}: Put two +1/+1 counters on this creature."
+ },
+ "Forest": {
+  "n": 22,
+  "decks": [
+   "golgari",
+   "simic",
+   "landfall"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Forest"
+  ],
+  "text": "({T}: Add {G}.)"
+ },
+ "Llanowar Elves": {
+  "n": 12,
+  "decks": [
+   "golgari",
+   "simic",
+   "landfall"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{G}",
+  "pt": [
+   1,
+   1
+  ],
+  "subs": [
+   "Druid",
+   "Elf"
+  ],
+  "text": "{T}: Add {G}."
+ },
+ "Maelstrom Pulse": {
+  "n": 1,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{1}{B}{G}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Destroy target nonland permanent and all other permanents with the same name as that permanent."
+ },
+ "Multiversal Passage": {
+  "n": 9,
+  "decks": [
+   "golgari",
+   "simic",
+   "lessons",
+   "ub"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped.\nThis land is the chosen type."
+ },
+ "Ouroboroid": {
+  "n": 7,
+  "decks": [
+   "golgari",
+   "simic"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{2}{G}{G}",
+  "pt": [
+   1,
+   3
+  ],
+  "subs": [
+   "Plant",
+   "Wurm"
+  ],
+  "text": "At the beginning of combat on your turn, put X +1/+1 counters on each creature you control, where X is this creature's power."
+ },
+ "Overgrown Tomb": {
+  "n": 4,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Forest",
+   "Swamp"
+  ],
+  "text": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+ },
+ "Qarsi Revenant": {
+  "n": 2,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{1}{B}{B}",
+  "pt": [
+   3,
+   3
+  ],
+  "subs": [
+   "Vampire"
+  ],
+  "text": "Flying, deathtouch, lifelink\nRenew \u2014 {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery."
+ },
+ "Requiting Hex": {
+  "n": 7,
+  "decks": [
+   "golgari",
+   "ub"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)\nDestroy target creature with mana value 2 or less. If this spell's additional cost was paid, you gain 2 life."
+ },
+ "Restless Cottage": {
+  "n": 3,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped.\n{T}: Add {B} or {G}.\n{2}{B}{G}: This land becomes a 4/4 black and green Horror creature until end of turn. It's still a land.\nWhenever this land attacks, create a Food token and exile up to one target card from a graveyard."
+ },
+ "Sentinel of the Nameless City": {
+  "n": 4,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{2}{G}",
+  "pt": [
+   3,
+   4
+  ],
+  "subs": [
+   "Merfolk",
+   "Scout",
+   "Warrior"
+  ],
+  "text": "Vigilance\nWhenever this creature enters or attacks, create a Map token. (It's an artifact with \"{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.\")"
+ },
+ "Shoot the Sheriff": {
+  "n": 6,
+  "decks": [
+   "golgari",
+   "ub"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Destroy target non-outlaw creature. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws. Everyone else is fair game.)"
+ },
+ "Swamp": {
+  "n": 14,
+  "decks": [
+   "golgari",
+   "ub"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Swamp"
+  ],
+  "text": "({T}: Add {B}.)"
+ },
+ "The End": {
+  "n": 1,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{2}{B}{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This spell costs {2} less to cast if your life total is 5 or less.\nExile target creature or planeswalker. Search its controller's graveyard, hand, and library for any number of cards with the same name as that permanent and exile them. That player shuffles, then draws a card for each card exiled from their hand this way."
+ },
+ "Unholy Annex": {
+  "n": 4,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{2}{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Room"
+  ],
+  "text": "Unholy Annex {2}{B}:\nAt the beginning of your end step, draw a card. If you control a Demon, each opponent loses 2 life and you gain 2 life. Otherwise, you lose 2 life.\n//\nRitual Chamber {3}{B}{B}:\nWhen you unlock this door, create a 6/6 black Demon creature token with flying."
+ },
+ "Wastewood Verge": {
+  "n": 4,
+  "decks": [
+   "golgari"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {G}.\n{T}: Add {B}. Activate only if you control a Swamp or a Forest."
+ },
+ "Botanical Sanctum": {
+  "n": 4,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {G} or {U}."
+ },
+ "Breeding Pool": {
+  "n": 4,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Forest",
+   "Island"
+  ],
+  "text": "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+ },
+ "Craterhoof Behemoth": {
+  "n": 1,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{5}{G}{G}{G}",
+  "pt": [
+   5,
+   5
+  ],
+  "subs": [
+   "Beast"
+  ],
+  "text": "Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control."
+ },
+ "Formidable Speaker": {
+  "n": 3,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{2}{G}",
+  "pt": [
+   2,
+   4
+  ],
+  "subs": [
+   "Druid",
+   "Elf"
+  ],
+  "text": "When this creature enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.\n{1}, {T}: Untap another target permanent."
+ },
+ "Gene Pollinator": {
+  "n": 4,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "ARTIFACT",
+   "CREATURE"
+  ],
+  "cost": "{G}",
+  "pt": [
+   1,
+   2
+  ],
+  "subs": [
+   "Insect",
+   "Robot"
+  ],
+  "text": "{T}, Tap an untapped permanent you control: Add one mana of any color."
+ },
+ "Keen-Eyed Curator": {
+  "n": 1,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{G}{G}",
+  "pt": [
+   3,
+   3
+  ],
+  "subs": [
+   "Raccoon",
+   "Scout"
+  ],
+  "text": "As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.\n{1}: Exile target card from a graveyard."
+ },
+ "Marang River Regent": {
+  "n": 3,
+  "decks": [
+   "simic",
+   "azorius"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{4}{U}{U}",
+  "pt": [
+   6,
+   7
+  ],
+  "subs": [
+   "Dragon"
+  ],
+  "text": "Flying\nWhen this creature enters, return up to two other target nonland permanents to their owners' hands.\n// Adventure \u2014 Coil and Catch {3}{U} (Instant)\nDraw three cards, then discard a card. (Then shuffle this card into its owner's library.)"
+ },
+ "Nature's Rhythm": {
+  "n": 4,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{X}{G}{G}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle.\nHarmonize {X}{G}{G}{G}{G} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by an amount of generic mana equal to its power. Then exile this spell.)"
+ },
+ "Quantum Riddler": {
+  "n": 10,
+  "decks": [
+   "simic",
+   "ub",
+   "azorius"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{3}{U}{U}",
+  "pt": [
+   4,
+   6
+  ],
+  "subs": [
+   "Sphinx"
+  ],
+  "text": "Flying\nWhen this creature enters, draw a card.\nAs long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.\nWarp {1}{U}"
+ },
+ "Spider Manifestation": {
+  "n": 4,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{1}{R/G}",
+  "pt": [
+   2,
+   2
+  ],
+  "subs": [
+   "Avatar",
+   "Spider"
+  ],
+  "text": "Reach\n{T}: Add {R} or {G}.\nWhenever you cast a spell with mana value 4 or greater, untap this creature."
+ },
+ "Willowrush Verge": {
+  "n": 4,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {U}.\n{T}: Add {G}. Activate only if you control a Forest or an Island."
+ },
+ "Negate": {
+  "n": 3,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Counter target noncreature spell."
+ },
+ "Disdainful Stroke": {
+  "n": 1,
+  "decks": [
+   "simic"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Counter target spell with mana value 4 or greater."
+ },
+ "Ba Sing Se": {
+  "n": 3,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped unless you control a basic land.\n{T}: Add {G}.\n{2}{G}, {T}: Earthbend 2. Activate only as a sorcery. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)"
+ },
+ "Bristly Bill, Spine Sower": {
+  "n": 2,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{1}{G}",
+  "pt": [
+   2,
+   2
+  ],
+  "subs": [
+   "Druid",
+   "Plant"
+  ],
+  "text": "Landfall \u2014 Whenever a land you control enters, put a +1/+1 counter on target creature.\n{3}{G}{G}: Double the number of +1/+1 counters on each creature you control."
+ },
+ "Earthbender Ascension": {
+  "n": 4,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{2}{G}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nLandfall \u2014 Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn."
+ },
+ "Escape Tunnel": {
+  "n": 3,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\n{T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn."
+ },
+ "Fabled Passage": {
+  "n": 4,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land."
+ },
+ "Fecund Greenshell": {
+  "n": 4,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{3}{G}{G}",
+  "pt": [
+   4,
+   6
+  ],
+  "subs": [
+   "Elemental",
+   "Turtle"
+  ],
+  "text": "Reach\nAs long as you control ten or more lands, creatures you control get +2/+2.\nWhenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand."
+ },
+ "Icetill Explorer": {
+  "n": 3,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{2}{G}{G}",
+  "pt": [
+   2,
+   4
+  ],
+  "subs": [
+   "Insect",
+   "Scout"
+  ],
+  "text": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall \u2014 Whenever a land you control enters, mill a card."
+ },
+ "Mightform Harmonizer": {
+  "n": 3,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{2}{G}{G}",
+  "pt": [
+   4,
+   4
+  ],
+  "subs": [
+   "Druid",
+   "Insect"
+  ],
+  "text": "Landfall \u2014 Whenever a land you control enters, double the power of target creature you control until end of turn.\nWarp {2}{G} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"
+ },
+ "Promising Vein": {
+  "n": 3,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Cave"
+  ],
+  "text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
+ },
+ "Sapling Nursery": {
+  "n": 4,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{6}{G}{G}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Affinity for Forests (This spell costs {1} less to cast for each Forest you control.)\nLandfall \u2014 Whenever a land you control enters, create a 3/4 green Treefolk creature token with reach.\n{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn."
+ },
+ "Sazh's Chocobo": {
+  "n": 4,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{G}",
+  "pt": [
+   0,
+   1
+  ],
+  "subs": [
+   "Bird"
+  ],
+  "text": "Landfall \u2014 Whenever a land you control enters, put a +1/+1 counter on this creature."
+ },
+ "Vivien Reid": {
+  "n": 1,
+  "decks": [
+   "landfall"
+  ],
+  "types": [
+   "PLANESWALKER"
+  ],
+  "cost": "{3}{G}{G}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Vivien"
+  ],
+  "text": "[Loyalty: 5] +1: Look at the top four cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\n\u22123: Destroy target artifact, enchantment, or creature with flying.\n\u22128: You get an emblem with \"Creatures you control get +2/+2 and have vigilance, trample, and indestructible.\""
+ },
+ "Abandon Attachments": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{U/R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Lesson"
+  ],
+  "text": "You may discard a card. If you do, draw two cards."
+ },
+ "Accumulate Wisdom": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Lesson"
+  ],
+  "text": "Look at the top three cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order. Put each of those cards into your hand instead if there are three or more Lesson cards in your graveyard."
+ },
+ "Agna Qel'a": {
+  "n": 1,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped unless you control a basic land.\n{T}: Add {U}.\n{2}{U}, {T}: Draw a card, then discard a card."
+ },
+ "Artist's Talent": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{1}{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Class"
+  ],
+  "text": "(Gain the next level as a sorcery to add its ability.)\nWhenever you cast a noncreature spell, you may discard a card. If you do, draw a card.\n{2}{R}: Level 2\nNoncreature spells you cast cost {1} less to cast.\n{2}{R}: Level 3\nIf a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
+ },
+ "Boomerang Basics": {
+  "n": 3,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Lesson"
+  ],
+  "text": "Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card."
+ },
+ "Combustion Technique": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Lesson"
+  ],
+  "text": "Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature. If that creature would die this turn, exile it instead."
+ },
+ "Firebending Lesson": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Lesson"
+  ],
+  "text": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nFirebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead."
+ },
+ "Gran-Gran": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{U}",
+  "pt": [
+   1,
+   2
+  ],
+  "subs": [
+   "Ally",
+   "Human",
+   "Peasant"
+  ],
+  "text": "Whenever Gran-Gran becomes tapped, draw a card, then discard a card.\nNoncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard."
+ },
+ "Iroh's Demonstration": {
+  "n": 1,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{1}{R}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Lesson"
+  ],
+  "text": "Choose one \u2014\n\u2022 Iroh's Demonstration deals 1 damage to each creature your opponents control.\n\u2022 Iroh's Demonstration deals 4 damage to target creature."
+ },
+ "Island": {
+  "n": 10,
+  "decks": [
+   "lessons",
+   "azorius"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Island"
+  ],
+  "text": "({T}: Add {U}.)"
+ },
+ "It'll Quench Ya!": {
+  "n": 1,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Lesson"
+  ],
+  "text": "Counter target spell unless its controller pays {2}."
+ },
+ "Monument to Endurance": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "ARTIFACT"
+  ],
+  "cost": "{3}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Whenever you discard a card, choose one that hasn't been chosen this turn \u2014\n\u2022 Draw a card.\n\u2022 Create a Treasure token.\n\u2022 Each opponent loses 3 life."
+ },
+ "Riverpyre Verge": {
+  "n": 6,
+  "decks": [
+   "lessons",
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {R}.\n{T}: Add {U}. Activate only if you control an Island or a Mountain."
+ },
+ "Spirebluff Canal": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {U} or {R}."
+ },
+ "Steam Vents": {
+  "n": 8,
+  "decks": [
+   "lessons",
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Island",
+   "Mountain"
+  ],
+  "text": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+ },
+ "Stormchaser's Talent": {
+  "n": 4,
+  "decks": [
+   "lessons"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Class"
+  ],
+  "text": "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create a 1/1 blue and red Otter creature token with prowess.\n{3}{U}: Level 2\nWhen this Class becomes level 2, return target instant or sorcery card from your graveyard to your hand.\n{5}{U}: Level 3\nWhenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess."
+ },
+ "Three Steps Ahead": {
+  "n": 5,
+  "decks": [
+   "lessons",
+   "azorius"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Spree (Choose one or more additional costs.)\n+ {1}{U} \u2014 Counter target spell.\n+ {3} \u2014 Create a token that's a copy of target artifact or creature you control.\n+ {2} \u2014 Draw two cards, then discard a card."
+ },
+ "Deadly Cover-Up": {
+  "n": 3,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{3}{B}{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way."
+ },
+ "Doomsday Excruciator": {
+  "n": 4,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{B}{B}{B}{B}{B}{B}",
+  "pt": [
+   6,
+   6
+  ],
+  "subs": [
+   "Demon"
+  ],
+  "text": "Flying\nWhen this creature enters, if it was cast, each player exiles all but the bottom six cards of their library face down.\nAt the beginning of your upkeep, draw a card."
+ },
+ "Duress": {
+  "n": 2,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card."
+ },
+ "Gloomlake Verge": {
+  "n": 4,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {U}.\n{T}: Add {B}. Activate only if you control an Island or a Swamp."
+ },
+ "Harvester of Misery": {
+  "n": 2,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{3}{B}{B}",
+  "pt": [
+   5,
+   4
+  ],
+  "subs": [
+   "Spirit"
+  ],
+  "text": "Menace\nWhen this creature enters, other creatures get -2/-2 until end of turn.\n{1}{B}, Discard this card: Target creature gets -2/-2 until end of turn."
+ },
+ "Insatiable Avarice": {
+  "n": 2,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{B}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Spree (Choose one or more additional costs.)\n+ {2} \u2014 Search your library for a card, then shuffle and put that card on top.\n+ {B}{B} \u2014 Target player draws three cards and loses 3 life."
+ },
+ "Restless Reef": {
+  "n": 4,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped.\n{T}: Add {U} or {B}.\n{2}{U}{B}: Until end of turn, this land becomes a 4/4 blue and black Shark creature with deathtouch. It's still a land.\nWhenever this land attacks, target player mills four cards."
+ },
+ "Stock Up": {
+  "n": 8,
+  "decks": [
+   "ub",
+   "jeskai"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{2}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order."
+ },
+ "Undercity Sewers": {
+  "n": 1,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Island",
+   "Swamp"
+  ],
+  "text": "({T}: Add {U} or {B}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"
+ },
+ "Watery Grave": {
+  "n": 4,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Island",
+   "Swamp"
+  ],
+  "text": "({T}: Add {U} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+ },
+ "Winternight Stories": {
+  "n": 1,
+  "decks": [
+   "ub"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{2}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Draw three cards. Then discard two cards unless you discard a creature card.\nHarmonize {4}{U} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)"
+ },
+ "Aang's Iceberg": {
+  "n": 4,
+  "decks": [
+   "azorius"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{2}{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Flash\nWhen this enchantment enters, exile up to one other target nonland permanent until this enchantment leaves the battlefield.\nWaterbend {3}: Sacrifice this enchantment. If you do, scry 2. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)"
+ },
+ "Day of Judgment": {
+  "n": 7,
+  "decks": [
+   "azorius",
+   "jeskai"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{2}{W}{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Destroy all creatures."
+ },
+ "Demolition Field": {
+  "n": 4,
+  "decks": [
+   "azorius"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle."
+ },
+ "Floodfarm Verge": {
+  "n": 8,
+  "decks": [
+   "azorius",
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {W}.\n{T}: Add {U}. Activate only if you control a Plains or an Island."
+ },
+ "Get Lost": {
+  "n": 8,
+  "decks": [
+   "azorius",
+   "jeskai"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Destroy target creature, enchantment, or planeswalker. Its controller creates two Map tokens. (They're artifacts with \"{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.\")"
+ },
+ "Hallowed Fountain": {
+  "n": 8,
+  "decks": [
+   "azorius",
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Island",
+   "Plains"
+  ],
+  "text": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+ },
+ "Meticulous Archive": {
+  "n": 6,
+  "decks": [
+   "azorius",
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Island",
+   "Plains"
+  ],
+  "text": "({T}: Add {W} or {U}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"
+ },
+ "No More Lies": {
+  "n": 8,
+  "decks": [
+   "azorius",
+   "jeskai"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{W}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
+ },
+ "Plains": {
+  "n": 4,
+  "decks": [
+   "azorius",
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Plains"
+  ],
+  "text": "({T}: Add {W}.)"
+ },
+ "Restless Anchorage": {
+  "n": 3,
+  "decks": [
+   "azorius"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped.\n{T}: Add {W} or {U}.\n{1}{W}{U}: Until end of turn, this land becomes a 2/3 white and blue Bird creature with flying. It's still a land.\nWhenever this land attacks, create a Map token."
+ },
+ "Seam Rip": {
+  "n": 4,
+  "decks": [
+   "azorius"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield."
+ },
+ "Soul-Guide Lantern": {
+  "n": 3,
+  "decks": [
+   "azorius"
+  ],
+  "types": [
+   "ARTIFACT"
+  ],
+  "cost": "{1}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card."
+ },
+ "Ugin, Eye of the Storms": {
+  "n": 2,
+  "decks": [
+   "azorius"
+  ],
+  "types": [
+   "PLANESWALKER"
+  ],
+  "cost": "{7}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Ugin"
+  ],
+  "text": "[Loyalty: 7] When you cast this spell, exile up to one target permanent that's one or more colors.\nWhenever you cast a colorless spell, exile up to one target permanent that's one or more colors.\n+2: You gain 3 life and draw a card.\n0: Add {C}{C}{C}.\n\u221211: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs."
+ },
+ "Consult the Star Charts": {
+  "n": 4,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{1}{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nLook at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order."
+ },
+ "Elegant Parlor": {
+  "n": 2,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Mountain",
+   "Plains"
+  ],
+  "text": "({T}: Add {R} or {W}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"
+ },
+ "Jeskai Revelation": {
+  "n": 4,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{4}{U}{R}{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Return target spell or permanent to its owner's hand. Jeskai Revelation deals 4 damage to any target. Create two 1/1 white Monk creature tokens with prowess. Draw two cards. You gain 4 life."
+ },
+ "Lightning Helix": {
+  "n": 4,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{R}{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Lightning Helix deals 3 damage to any target and you gain 3 life."
+ },
+ "Mistrise Village": {
+  "n": 2,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "This land enters tapped unless you control a Mountain or a Forest.\n{T}: Add {U}.\n{U}, {T}: The next spell you cast this turn can't be countered."
+ },
+ "Rest in Peace": {
+  "n": 2,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "ENCHANTMENT"
+  ],
+  "cost": "{1}{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead."
+ },
+ "Spell Snare": {
+  "n": 2,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "INSTANT"
+  ],
+  "cost": "{U}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Counter target spell with mana value 2."
+ },
+ "Sunbillow Verge": {
+  "n": 3,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "{T}: Add {W}.\n{T}: Add {R}. Activate only if you control a Mountain or a Plains."
+ },
+ "The Unagi of Kyoshi Island": {
+  "n": 1,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "CREATURE"
+  ],
+  "cost": "{3}{U}{U}",
+  "pt": [
+   5,
+   5
+  ],
+  "subs": [
+   "Serpent"
+  ],
+  "text": "Flash\nWard\u2014Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)\nWhenever an opponent draws their second card each turn, you draw two cards."
+ },
+ "Thundering Falls": {
+  "n": 1,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "LAND"
+  ],
+  "cost": "",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [
+   "Island",
+   "Mountain"
+  ],
+  "text": "({T}: Add {U} or {R}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"
+ },
+ "Ultima": {
+  "n": 2,
+  "decks": [
+   "jeskai"
+  ],
+  "types": [
+   "SORCERY"
+  ],
+  "cost": "{3}{W}{W}",
+  "pt": [
+   null,
+   null
+  ],
+  "subs": [],
+  "text": "Destroy all artifacts and creatures. End the turn. (Exile all spells and abilities from the stack, including this card. The player whose turn it is discards down to their maximum hand size. Damage wears off, and \"this turn\" and \"until end of turn\" effects end.)"
+ }
+}

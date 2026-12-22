@@ -1,0 +1,1 @@
+turns=40,deals=6,tidy=6 beats /tmp/kinb/old.py@turns=40,deals=6,tidy=6: 0.728 +-0.044 of 400; s/turn 0.21 0.13; slowest 3.9; empty-deck ends 0.13; half turns 15.9; 218 s

@@ -1,0 +1,59 @@
+#pragma once
+#include "quick.h"
+static const int NF=26; static const char*FN[NF]={"one","g_score","t_score","g_near","t_near","g_money","t_money","g_hand","g_monsters","t_hand","t_thin","t_bare","laid","ready","lies","hot_lies","doors","shut","office","wall","shot","alarm","crew","gear","posts","watched"};
+struct Wts{double w[2][NF];}; static Wts W0;
+static void facts(const Site&s,double*f){double laid=0,ready=0,lies=0,hot=0,doors=0,shut=0;for(int p=1;p<5;p++){const Cell&c=s.cells[p];double gd=0,up=0;for(int i=0;i<c.doors.n;i++){int d=c.doors.a[i];double n=.5+.125*s.cards[d]->strength;gd+=n;if(s.shut>>d&1)up+=n;}
+    if(c.card>=0){if(s.kind(c.card)==MONSTER){double w=s.cards[c.card]->worth;laid+=w;double near=min(1.0,(double)c.heat/max(1,s.need(c.card,p)));ready+=w*near*near;doors+=w*gd*.5;shut+=w*up*.5;}else{lies+=1;hot+=min((int)c.heat,5);doors+=gd*.4;shut+=up*.4;}}else{doors+=gd*.3;shut+=up*.3;}}
+  double office=0;for(int i=0;i<s.cells[0].doors.n;i++)office+=.5+.125*s.cards[s.cells[0].doors.a[i]]->strength;int kinds=0,crew=0;for(int i=0;i<s.table[T].n;i++){int c=s.table[T].a[i];if(s.kind(c)==CREW){crew++;kinds|=s.cards[c]->breaks;}}int hand=s.hand[T].n,gl=max(0,n_gt-s.score[G]),tl=max(0,n_tt-s.score[T]),mons=0;for(int i=0;i<s.hand[G].n;i++)mons+=s.kind(s.hand[G].a[i])==MONSTER;
+  double v[NF]={1,(double)s.score[G]/n_gt,(double)s.score[T]/n_tt,1.0/(1+gl),1.0/(1+tl),min(s.money[G],14)*.1,min(s.money[T],14)*.1,s.hand[G].n*.1,mons*.2,hand*.1,hand<=2?1.0:0,hand==0?1.0:0,laid*.2,ready*.2,lies*.25,hot*.1,doors*.1,shut*.1,office*.2,kinds&WALL?1.0:0,kinds&SHOT?1.0:0,kinds&ALARM?1.0:0,crew*.2,(s.table[T].n-1-crew)*.25,(s.table[G].n-1)*.25,(double)s.watch[0]-(double)s.watch[1]};memcpy(f,v,sizeof v);}
+static double chance(const Site&s,const Wts&w){if(s.over>=0)return s.over==G;double f[NF];facts(s,f);double z=0;for(int i=0;i<NF;i++)z+=w.w[s.seat][i]*f[i];return z>-40?1/(1+exp(-z)):0;}
+template<class A>static void mix(A&v,Rng&r){for(int i=v.n-1;i>0;i--){int j=r.below(i+1);swap(v.a[i],v.a[j]);}}
+static void redeal(Site&s,int side,Rng&r,const TPar&tp){s.rng=r.next();s.deck[side].sort();mix(s.deck[side],r);if(side==G){auto&h=s.hand[T];auto&d=s.deck[T];if(s.watch[G]){mix(d,r);return;}Vec<64> all;for(int i=0;i<h.n;i++)all.push(h.a[i]);for(int i=0;i<d.n;i++)all.push(d.a[i]);mix(all,r);for(int i=0;i<h.n;i++)h.a[i]=all.a[i];for(int i=0;i<d.n;i++)d.a[i]=all.a[h.n+i];return;}
+  auto unk=[&](int c){return s.hiddenT(c);};int laid[4],nl=0;double ch[4];Pool o=pool(s);for(int p=1;p<5;p++)if(s.cells[p].card>=0&&unk(s.cells[p].card)){ch[nl]=belief(s,p,tp,o);laid[nl++]=p;}
+  i8*slots[16];int ns=0;for(auto&c:s.cells)for(int i=0;i<c.doors.n;i++)if(unk(c.doors.a[i]))slots[ns++]=&c.doors.a[i];int hs[40],nh=0;for(int i=0;i<s.hand[G].n;i++)if(unk(s.hand[G].a[i]))hs[nh++]=i;
+  Vec<64> hid;for(int i=0;i<nl;i++)hid.push(s.cells[laid[i]].card);for(int i=0;i<ns;i++)hid.push(*slots[i]);for(int i=0;i<nh;i++)hid.push(s.hand[G].a[hs[i]]);for(int i=0;i<s.deck[G].n;i++)hid.push(s.deck[G].a[i]);mix(hid,r);
+  auto take=[&](auto want){for(int i=0;i<hid.n;i++)if(want(s.cards[hid.a[i]]))return hid.popAt(i);return (int)hid.a[--hid.n];};
+  Run old=s.run;u64 pas=s.run.on?s.run.passed:0;for(int i=0;i<ns;i++){int o=*slots[i],n=take([](const Card*c){return c->door!=0;});*slots[i]=n;if(s.run.on){for(int j=0;j<old.path.n;j++)if(old.path.a[j]==o)s.run.path.a[j]=n;if(old.passed>>o&1)pas=(pas&~(1ULL<<o));}}
+  if(s.run.on){for(int j=0;j<old.path.n;j++)if(old.passed>>old.path.a[j]&1)pas|=1ULL<<s.run.path.a[j];s.run.passed=pas;}
+  for(int i=0;i<nl;i++){Cell&c=s.cells[laid[i]];if(r.rnd()<ch[i]){bool waited=c.laid<s.turn-1;c.card=take([&](const Card*k){return k->kind==MONSTER&&(k->need>c.heat||!waited);});}else if(r.rnd()<.4)c.card=take([](const Card*k){return k->kind==TRAP;});else c.card=take([](const Card*k){return k->kind!=MONSTER;});}
+  for(int i=0;i<nh;i++)s.hand[G].a[hs[i]]=hid.a[--hid.n];s.deck[G].n=0;for(int i=0;i<hid.n;i++)s.deck[G].push(hid.a[i]);}
+#include "net.h"
+struct Spec{const Net*net=nullptr;bool tree=false,nolie=false;double wide=1,ucb=.25;bool quick=true;int tries=0,ahead=0;double keep=0;int lines=0;Par p;Wts w;mutable vector<Move> plan;mutable int planTurn=-1;};
+static u64 sameKey(const Site&s,const Move&m,int side){int a=m.a,c=m.c;if(m.v==PLAY||m.v==LAY||m.v==PUT||m.v==DROP)a=s.key(m.a);int b=m.b;if(m.v==USE&&s.key(m.a)==K_archivist)c=s.key(m.c);if((m.v==USE&&s.key(m.a)==K_briefcase)||(m.v==PLAY&&s.key(m.a)==K_injury))b=s.key(b);return ((u64)m.v<<48)|((u64)(a+10)<<32)|((u64)(b+10)<<16)|(u64)(c+10);}
+static void choices(const Site&s,vector<Move>&o){vector<Move> all;s.moves(all);o.clear();int side,k;s.toMove(side,k);bool alike[5];u64 sig[5];for(int p=1;p<5;p++){alike[p]=true;if(s.cells[p].card>=0)continue;u64 h=1;for(int i=0;i<s.cells[p].doors.n;i++){int d=s.cells[p].doors.a[i];h=h*512+s.key(d)*2+(s.shut>>d&1);}sig[p]=h;for(int q=1;q<p;q++)if(s.cells[q].card<0&&sig[q]==h)alike[p]=false;}
+  set<u64> seen;for(auto&m:all){if(m.v==END&&s.acts>0)continue;if((m.v==LAY||m.v==PUT)&&m.b&&s.cells[m.b].card<0&&!alike[m.b])continue;if(seen.insert(sameKey(s,m,side)).second)o.push_back(m);}}
+static double playOn(Site&s,Rng&r,int until,const Spec&sp){int i=0,from=s.turn;for(;i<220;i++){if(s.over>=0||(s.turn>=until&&!s.run.on&&!s.nask))break;s.apply(quick(s,r,sp.p));}if(s.over>=0){double late=min(.1,.01*(s.turn-from)+.001*i);return s.over==G?1-late:late;}return sp.net?netChance(s,*sp.net):chance(s,sp.w);}
+static bool legal(const Site&s,const Move&m){static thread_local vector<Move> v;s.moves(v);for(auto&x:v)if(x==m)return true;return false;}
+static bool turnsUp(const Site&s,const Move&m){if(m.v==DRAW||m.v==RUN)return true;if(m.v==PLAY||m.v==USE)switch(s.key(m.a)){case K_broadcast:case K_bonfire:case K_deepwell:case K_sprint:case K_bell:case K_picket:case K_photograph:case K_oracle:case K_blackout:case K_sideways:case K_ilya:case K_press:case K_god:case K_injury:case K_embassy:case K_shepherd:return true;}if(m.v==LOCK)return true;return false;}
+// whole lines of this turn, up to the first thing they turn up, each played on by the quick player
+static Move thinkLines(const Site&s,Rng&r,const Spec&sp,const vector<Move>&first,int side){vector<vector<Move>> L;set<vector<Move>> seen;auto add=[&](const vector<Move>&l){if(seen.insert(l).second)L.push_back(l);};
+  Rng wild(r.next());auto grow=[&](Move m,double noise){Site w=s.clone();redeal(w,side,r,sp.p.t);vector<Move> l;for(int i=0;i<14;i++){l.push_back(m);if(turnsUp(w,m)||m.v==END)break;w.apply(m);int a,b;if(!w.toMove(a,b)||a!=side||b!=MAIN)break;Spec q;m=quick(w,wild,sp.p);if(m.v==END&&w.acts>0)m={GAIN};}add(l);};
+  if(sp.planTurn==s.turn&&!sp.plan.empty()&&legal(s,sp.plan[0]))add(sp.plan);
+  for(auto&m:first)grow(m,1);for(int i=0;i<sp.lines;i++)grow(first[wild.below(first.size())],1);for(int i=0;i<sp.lines;i++){Move m=quick(s,wild,sp.p);if(m.v==END&&s.acts>0)m={GAIN};grow(m,1);}
+  int n=L.size();vector<double> sum(n,0);vector<int> tr(n,0),ord(n);iota(ord.begin(),ord.end(),0);int bits=32-__builtin_clz(n);int rounds=max(1,bits-1),each=max(1,sp.tries/rounds),until=s.turn+1+sp.ahead;
+  while(true){int reps=max(2,each/(int)ord.size());for(int q=0;q<reps;q++){Site w=s.clone();redeal(w,side,r,sp.p.t);u64 luck=r.next();for(int i:ord){Site x=w.clone();for(auto&m:L[i]){if(x.over>=0)break;x.apply(m);}Rng rr(luck);double v=playOn(x,rr,until,sp);sum[i]+=side==G?v:1-v;tr[i]++;}}
+    stable_sort(ord.begin(),ord.end(),[&](int a,int b){return sum[a]/tr[a]>sum[b]/tr[b];});if(ord.size()<=2)break;ord.resize((ord.size()+1)/2);}
+  auto&b=L[ord[0]];sp.plan.assign(b.begin()+1,b.end());sp.planTurn=s.turn;return b[0];}
+struct Node{int n=0;double w=0;vector<pair<u64,int>> kids;};
+// each first move keeps a tree of what may follow it this turn; the quick player's move is tried first, others as visits grow
+static double treeOn(Site&x,vector<Node>&N,int at,int side,int turn,Rng&rr,Rng&r,int until,const Spec&sp){int path[16],np=0;path[np++]=at;u64 h=0;vector<Move> c;
+  while(np<14&&x.over<0&&x.turn==turn){int who,k;if(!x.toMove(who,k))break;if(who!=side){Move m=quick(x,rr,sp.p);h=h*31+m.v+1;x.apply(m);continue;}
+    choices(x,c);if(c.empty())break;if(c.size()==1){x.apply(c[0]);continue;}
+    Node&A=N[at];int best=-1,bi=-1,have=0;double bv=-1;static thread_local vector<char> used;used.assign(c.size(),0);double L=log(A.n+1.0);
+    for(size_t j=0;j<c.size();j++){u64 key=sameKey(x,c[j],side)*1000003ULL+h;for(auto&kd:A.kids)if(kd.first==key){used[j]=1;have++;Node&B=N[kd.second];double v=B.w/B.n+sp.ucb*sqrt(L/B.n);if(v>bv){bv=v;best=kd.second;bi=j;}break;}}
+    size_t allow=1+(size_t)(sp.wide*sqrt((double)max(0,A.n-3)));
+    if((size_t)have<min(allow,c.size())){int j=-1;if(!have){Move q=quick(x,rr,sp.p);if(q.v==END&&x.acts>0)q={GAIN};u64 qk=sameKey(x,q,side);for(size_t z=0;z<c.size();z++)if(sameKey(x,c[z],side)==qk){j=z;break;}}
+      if(j<0){int free=c.size()-have,t=r.below(free);for(size_t z=0;z<c.size();z++)if(!used[z]&&t--==0){j=z;break;}}
+      u64 key=sameKey(x,c[j],side)*1000003ULL+h;int id=N.size();N[at].kids.push_back({key,id});N.push_back(Node());path[np++]=id;x.apply(c[j]);break;}
+    x.apply(c[bi]);at=best;path[np++]=at;h=0;}
+  double v=playOn(x,rr,until,sp);if(side==T)v=1-v;for(int i=0;i<np;i++){N[path[i]].n++;N[path[i]].w+=v;}return v;}
+static Move thinkTree(const Site&s,Rng&r,const Spec&sp,const vector<Move>&left,int side,double*val){int n=left.size();vector<double> sum(n,0);vector<int> tr(n,0),ord(n);iota(ord.begin(),ord.end(),0);int bits=32-__builtin_clz(n);int rounds=max(1,bits-1),each=max(1,sp.tries/rounds),until=s.turn+1+sp.ahead;
+  vector<vector<Node>> N(n);for(auto&v:N){v.reserve(each);v.push_back(Node());}
+  while(true){int reps=max(2,each/(int)ord.size());for(int q=0;q<reps;q++){Site w=s.clone();redeal(w,side,r,sp.p.t);u64 luck=r.next();for(int i:ord){Site x=w.clone();x.apply(left[i]);Rng rr(luck);double v=treeOn(x,N[i],0,side,s.turn,rr,r,until,sp);sum[i]+=v;tr[i]++;}}
+    auto worth=[&](int i){return sum[i]/tr[i];};
+    stable_sort(ord.begin(),ord.end(),[&](int a,int b){return worth(a)>worth(b);});if(ord.size()<=2)break;ord.resize((ord.size()+1)/2);}
+  if(val)*val=sum[ord[0]]/tr[ord[0]];return left[ord[0]];}
+static Move think(const Site&s,Rng&r,const Spec&sp,double*val=nullptr){int side,k;s.toMove(side,k);if(sp.quick)return quick(s,r,sp.p);vector<Move> left;choices(s,left);if(sp.nolie&&side==G)left.erase(remove_if(left.begin(),left.end(),[&](const Move&m){return m.v==LAY&&s.kind(m.a)!=MONSTER;}),left.end());if(left.size()==1)return left[0];if(sp.tree)return thinkTree(s,r,sp,left,side,val);if(sp.lines&&k==MAIN)return thinkLines(s,r,sp,left,side);if(sp.keep&&r.rnd()<sp.keep)return quick(s,r,sp.p);int n=left.size();vector<double> sum(n,0);vector<int> tr(n,0),ord(n);iota(ord.begin(),ord.end(),0);int bits=32-__builtin_clz(n);int rounds=max(1,bits-1),each=max(1,sp.tries/rounds),until=s.turn+1+sp.ahead;
+  while(true){int reps=max(2,each/(int)ord.size());for(int q=0;q<reps;q++){Site w=s.clone();redeal(w,side,r,sp.p.t);u64 luck=r.next();for(int i:ord){Site x=w.clone();x.apply(left[i]);Rng rr(luck);double v=playOn(x,rr,until,sp);sum[i]+=side==G?v:1-v;tr[i]++;}}
+    stable_sort(ord.begin(),ord.end(),[&](int a,int b){return sum[a]/tr[a]>sum[b]/tr[b];});if(ord.size()<=2)break;ord.resize((ord.size()+1)/2);}
+  if(val)*val=sum[ord[0]]/tr[ord[0]];return left[ord[0]];}

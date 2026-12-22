@@ -1,0 +1,112 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Swamp, Watery Grave, Swamp, Gloomlake Verge, Shoot the Sheriff, Quantum Riddler, Gloomlake Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Swamp, Watery Grave, Swamp, Gloomlake Verge, Shoot the Sheriff, Quantum Riddler, Gloomlake Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Sapling Nursery, Promising Vein, Earthbender Ascension, Icetill Explorer, Llanowar Elves, Ba Sing Se, Forest
+  A MAIN      main     => Play Watery Grave  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.02s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Swamp, Swamp, Gloomlake Verge, Shoot the Sheriff, Quantum Riddler, Gloomlake Verge
+   B: 20 life, 0 lands (0 up), [] [] hand: Sapling Nursery, Promising Vein, Earthbender Ascension, Icetill Explorer, Llanowar Elves, Ba Sing Se, Forest, Promising Vein
+  B MAIN      main     => Play Forest  (0.07s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Swamp, Swamp, Gloomlake Verge, Shoot the Sheriff, Quantum Riddler, Gloomlake Verge, Quantum Riddler
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Sapling Nursery, Promising Vein, Earthbender Ascension, Icetill Explorer, Ba Sing Se, Promising Vein
+  A MAIN      main     => Play Gloomlake Verge  (0.06s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Swamp, Swamp, Shoot the Sheriff, Gloomlake Verge, Quantum Riddler, Requiting Hex
+   B: 20 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Sapling Nursery, Promising Vein, Earthbender Ascension, Icetill Explorer, Ba Sing Se, Promising Vein, Icetill Explorer
+  B MAIN      main     => Play Ba Sing Se  (0.10s)
+  B MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.04s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Swamp, Swamp, Shoot the Sheriff, Gloomlake Verge, Quantum Riddler, Requiting Hex
+   B: 20 life, 2 lands (0 up), [Llanowar Elves 1/1t; Ba Sing Se 2/2t] ['Earthbender Ascension'] hand: Sapling Nursery, Promising Vein, Icetill Explorer, Promising Vein, Icetill Explorer
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.07s)
+  A MAIN      main     => Play Gloomlake Verge  (0.05s)
+  A MAIN      main     => Cast Requiting Hex (blight 1) → Ba Sing Se  (0.00s)
+--- turn 6 (B)
+   A: 22 life, 3 lands (0 up), [] [] hand: Swamp, Swamp, Shoot the Sheriff, Bitter Triumph, Harvester of Misery
+   B: 20 life, 3 lands (3 up), [Llanowar Elves 1/1] ['Earthbender Ascension'] hand: Sapling Nursery, Promising Vein, Icetill Explorer, Promising Vein, Icetill Explorer, Vivien Reid
+  B MAIN      main     => Cast Icetill Explorer  (0.29s)
+  B MAIN      main     => Play Promising Vein  (0.00s)
+  B MAIN      main     => Play Promising Vein  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.16s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.11s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.11s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.05s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.03s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.01s)
+--- turn 7 (A)
+   A: 22 life, 3 lands (3 up), [] [] hand: Swamp, Swamp, Shoot the Sheriff, Bitter Triumph, Harvester of Misery
+   B: 20 life, 5 lands (0 up), [Llanowar Elves 2/2t; Icetill Explorer 4/6] ['Earthbender Ascension'] hand: Sapling Nursery, Icetill Explorer, Vivien Reid
+  A MAIN      main     => Play Swamp  (0.04s)
+  A MAIN      main     => Cast Shoot the Sheriff → Icetill Explorer  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 8 (B)
+   A: 22 life, 4 lands (2 up), [] [] hand: Swamp, Bitter Triumph, Harvester of Misery, Swamp
+   B: 20 life, 5 lands (5 up), [Llanowar Elves 2/2] ['Earthbender Ascension'] hand: Sapling Nursery, Icetill Explorer, Vivien Reid
+  B MAIN      main     => Cast Vivien Reid  (0.46s)
+  B MAIN      main     => Activate Vivien Reid: +1: Look at the top four cards; you may put a creature or land card into your hand.  (0.00s)
+  B MAIN      target   target: Vivien Reid: you may put a creature or land card i => Fecund Greenshell  (0.20s)
+  B MAIN      main     => Play Fabled Passage  (0.04s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.00s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.02s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.00s)
+  B DECLARE_A attack   => Llanowar Elves → P1  (0.00s)
+--- turn 9 (A)
+   A: 18 life, 4 lands (4 up), [] [] hand: Swamp, Bitter Triumph, Harvester of Misery, Swamp
+   B: 20 life, 6 lands (1 up), [Llanowar Elves 4/4t] ['Earthbender Ascension', 'Vivien Reid'] hand: Sapling Nursery, Icetill Explorer, Fecund Greenshell
+  A MAIN      main     => Play Restless Reef  (0.03s)
+  A MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Vivien Reid  (0.00s)
+  A MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.02s)
+  A MAIN      choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Swamp  (0.02s)
+--- turn 10 (B)
+   A: 18 life, 5 lands (2 up), [] [] hand: Harvester of Misery, Swamp
+   B: 20 life, 6 lands (6 up), [Llanowar Elves 4/4] ['Earthbender Ascension'] hand: Sapling Nursery, Icetill Explorer, Fecund Greenshell, Forest
+  B MAIN      main     => Cast Icetill Explorer  (0.33s)
+  B MAIN      main     => Play Ba Sing Se (from graveyard)  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.31s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.32s)
+  B MAIN      main     => Play Fabled Passage (from graveyard)  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.11s)
+  B MAIN      main     => Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.03s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.04s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Llanowar Elves → P1  (0.00s)
+--- turn 11 (A)
+   A: 12 life, 5 lands (5 up), [] [] hand: Harvester of Misery, Swamp
+   B: 20 life, 7 lands (1 up), [Llanowar Elves 6/6t; Icetill Explorer 3/5; Ba Sing Se 2/2t] ['Earthbender Ascension'] hand: Sapling Nursery, Fecund Greenshell, Forest
+  A MAIN      main     => Play Swamp  (0.05s)
+  A MAIN      main     => Cast Harvester of Misery  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.01s)
+--- turn 12 (B)
+   A: 12 life, 6 lands (1 up), [Harvester of Misery 5/4] [] hand: Swamp
+   B: 20 life, 8 lands (8 up), [Llanowar Elves 6/6; Icetill Explorer 4/6] ['Earthbender Ascension'] hand: Sapling Nursery, Fecund Greenshell, Forest, Escape Tunnel
+  B MAIN      main     => Cast Fecund Greenshell  (0.39s)
+  B MAIN      main     => Play Ba Sing Se (from graveyard)  (0.32s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.56s)
+  B MAIN      main     => Play Promising Vein (from graveyard)  (0.00s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Icetill Explorer  (0.59s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.21s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.20s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Llanowar Elves  (0.28s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.27s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Llanowar Elves → P1, Icetill Explorer → P1, Ba Sing Se → P1  (0.00s)
+  A DECLARE_B block    => Harvester of Misery blocks Ba Sing Se  (0.00s)
+END 925 sc64_2026_02_02_ sc32_2026_02_03_ regular hard winner B life turn 12 decisions 122
+A turn cpu median 0.05 max 0.12; one decision median 0.001 max 0.07
+B turn cpu median 0.34 max 0.93; one decision median 0.002 max 0.59

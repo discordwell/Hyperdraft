@@ -1,0 +1,91 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Unholy Annex, Qarsi Revenant, Qarsi Revenant, Multiversal Passage, Requiting Hex, Swamp, Ouroboroid
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Unholy Annex, Qarsi Revenant, Qarsi Revenant, Multiversal Passage, Requiting Hex, Swamp, Ouroboroid
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Burnout Bashtronaut, Mountain, Lightning Strike, Tersa Lightshatter, Hired Claw, Hexing Squelcher
+  A MAIN      main     => Play Swamp  (0.02s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Unholy Annex, Qarsi Revenant, Qarsi Revenant, Multiversal Passage, Requiting Hex, Ouroboroid
+   B: 20 life, 0 lands (0 up), [] [] hand: Mountain, Burnout Bashtronaut, Mountain, Lightning Strike, Tersa Lightshatter, Hired Claw, Hexing Squelcher, Sunspine Lynx
+  B MAIN      main     => Play Mountain  (0.02s)
+  B MAIN      main     => Cast Hired Claw  (0.00s)
+  A END_STEP  respond  => Cast Requiting Hex → Hired Claw  (0.01s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Unholy Annex, Qarsi Revenant, Qarsi Revenant, Multiversal Passage, Ouroboroid, Bitter Triumph
+   B: 20 life, 1 lands (0 up), [] [] hand: Burnout Bashtronaut, Mountain, Lightning Strike, Tersa Lightshatter, Hexing Squelcher, Sunspine Lynx
+  A MAIN      main     => Play Multiversal Passage  (0.02s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Forest  (0.03s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => No  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [] [] hand: Unholy Annex, Qarsi Revenant, Qarsi Revenant, Ouroboroid, Bitter Triumph
+   B: 20 life, 1 lands (1 up), [] [] hand: Burnout Bashtronaut, Mountain, Lightning Strike, Tersa Lightshatter, Hexing Squelcher, Sunspine Lynx, Burnout Bashtronaut
+  B MAIN      main     => Play Mountain  (0.04s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Unholy Annex, Qarsi Revenant, Qarsi Revenant, Ouroboroid, Bitter Triumph
+   B: 20 life, 2 lands (0 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1] [] hand: Lightning Strike, Tersa Lightshatter, Hexing Squelcher, Sunspine Lynx
+  A MAIN      main     => Play Soulstone Sanctuary  (0.05s)
+  A MAIN      main     => Cast Unholy Annex  (0.00s)
+--- turn 6 (B)
+   A: 18 life, 3 lands (0 up), [] ['Unholy Annex'] hand: Qarsi Revenant, Qarsi Revenant, Ouroboroid, Bitter Triumph, Llanowar Elves
+   B: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1] [] hand: Lightning Strike, Tersa Lightshatter, Hexing Squelcher, Sunspine Lynx
+  B MAIN      main     => Cast Hexing Squelcher  (0.04s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Burnout Bashtronaut → P1  (0.00s)
+--- turn 7 (A)
+   A: 16 life, 3 lands (3 up), [] ['Unholy Annex'] hand: Qarsi Revenant, Qarsi Revenant, Ouroboroid, Bitter Triumph, Llanowar Elves
+   B: 20 life, 2 lands (0 up), [Burnout Bashtronaut 1/1t; Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2] [] hand: Lightning Strike, Tersa Lightshatter, Sunspine Lynx, Sear
+  A MAIN      main     => Cast Llanowar Elves  (0.16s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.08s)
+--- turn 8 (B)
+   A: 14 life, 3 lands (2 up), [Llanowar Elves 1/1] ['Unholy Annex'] hand: Qarsi Revenant, Qarsi Revenant, Ouroboroid, Bitter Triumph, Ouroboroid, Llanowar Elves
+   B: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1; Hexing Squelcher 2/2] [] hand: Lightning Strike, Tersa Lightshatter, Sunspine Lynx, Sear
+  B MAIN      main     => Cast Burst Lightning → Llanowar Elves  (0.05s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Burnout Bashtronaut → P1, Hexing Squelcher → P1  (0.00s)
+--- turn 9 (A)
+   A: 10 life, 3 lands (3 up), [] ['Unholy Annex'] hand: Qarsi Revenant, Qarsi Revenant, Ouroboroid, Bitter Triumph, Ouroboroid, Llanowar Elves
+   B: 20 life, 2 lands (1 up), [Burnout Bashtronaut 1/1t; Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2t] [] hand: Lightning Strike, Tersa Lightshatter, Sunspine Lynx, Sear
+  A MAIN      main     => Play Wastewood Verge  (0.24s)
+  A MAIN      main     => Cast Qarsi Revenant  (0.00s)
+  A MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 10 (B)
+   A: 8 life, 4 lands (0 up), [Qarsi Revenant 3/3; Llanowar Elves 1/1] ['Unholy Annex'] hand: Qarsi Revenant, Ouroboroid, Bitter Triumph, Ouroboroid, Swamp
+   B: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1; Hexing Squelcher 2/2] [] hand: Lightning Strike, Tersa Lightshatter, Sunspine Lynx, Sear
+  B MAIN      main     => Cast Lightning Strike → Qarsi Revenant  (0.04s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Burnout Bashtronaut → P1, Hexing Squelcher → P1  (0.00s)
+  A DECLARE_B block    => Llanowar Elves blocks Hexing Squelcher  (0.00s)
+--- turn 11 (A)
+   A: 6 life, 4 lands (4 up), [] ['Unholy Annex'] hand: Qarsi Revenant, Ouroboroid, Bitter Triumph, Ouroboroid, Swamp
+   B: 20 life, 2 lands (0 up), [Burnout Bashtronaut 1/1t; Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2t] [] hand: Tersa Lightshatter, Sunspine Lynx, Sear, Nova Hellkite
+  A MAIN      main     => Play Swamp  (0.28s)
+  A MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+--- turn 12 (B)
+   A: 8 life, 5 lands (0 up), [Demon 6/6] ['Unholy Annex'] hand: Qarsi Revenant, Ouroboroid, Bitter Triumph, Ouroboroid, Requiting Hex, The End
+   B: 18 life, 2 lands (2 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1; Hexing Squelcher 2/2] [] hand: Tersa Lightshatter, Sunspine Lynx, Sear, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.07s)
+  B MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  B MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => None  (0.01s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Burnout Bashtronaut → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 13 (A)
+   A: 4 life, 5 lands (5 up), [Demon 6/6] ['Unholy Annex'] hand: Qarsi Revenant, Ouroboroid, Bitter Triumph, Ouroboroid, Requiting Hex, The End
+   B: 18 life, 3 lands (0 up), [Burnout Bashtronaut 1/1t; Burnout Bashtronaut 1/1t; Hexing Squelcher 2/2; Tersa Lightshatter 3/3] [] hand: Sunspine Lynx, Sear, Nova Hellkite
+  A MAIN      main     => Cast Qarsi Revenant  (0.28s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Cast Badgermole Cub  (0.19s)
+  A MAIN      target   target: Earthbend 1: choose a land you control => Wastewood Verge  (0.02s)
+--- turn 14 (B)
+   A: 6 life, 4 lands (0 up), [Wastewood Verge 1/1t; Demon 6/6; Qarsi Revenant 3/3; Badgermole Cub 2/2] ['Unholy Annex'] hand: Ouroboroid, Bitter Triumph, Ouroboroid, Requiting Hex, The End, Multiversal Passage
+   B: 16 life, 3 lands (3 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1; Hexing Squelcher 2/2; Tersa Lightshatter 3/3] [] hand: Sunspine Lynx, Sear, Nova Hellkite
+  B MAIN      main     => Cast Sear → Qarsi Revenant  (0.23s)
+  B MAIN      main     => Cast Shock → Badgermole Cub  (0.00s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Burnout Bashtronaut → P1, Hexing Squelcher → P1, Tersa Lightshatter → P1  (0.00s)
+  A DECLARE_B block    => Demon blocks Tersa Lightshatter  (0.00s)
+END 652 golgari_midrange mono_red_netdeck hard hard winner B life turn 14 decisions 87
+A turn cpu median 0.24 max 0.48; one decision median 0.001 max 0.28
+B turn cpu median 0.04 max 0.23; one decision median 0.001 max 0.23

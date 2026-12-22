@@ -1,0 +1,90 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Get Lost, Three Steps Ahead, Stock Up, Island, Marang River Regent, Floodfarm Verge, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Get Lost, Three Steps Ahead, Stock Up, Island, Marang River Regent, Floodfarm Verge, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Multiversal Passage, Gene Pollinator, Llanowar Elves, Nature's Rhythm, Badgermole Cub, Forest
+  A MAIN      main     => Play Floodfarm Verge  (0.02s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (1 up), [] [] hand: Get Lost, Three Steps Ahead, Stock Up, Island, Marang River Regent, Quantum Riddler
+   B: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Multiversal Passage, Gene Pollinator, Llanowar Elves, Nature's Rhythm, Badgermole Cub, Forest, Quantum Riddler
+  B MAIN      main     => Play Forest  (0.03s)
+  B MAIN      main     => Cast Gene Pollinator  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Get Lost, Three Steps Ahead, Stock Up, Island, Marang River Regent, Quantum Riddler, Three Steps Ahead
+   B: 20 life, 1 lands (0 up), [Gene Pollinator 1/2] [] hand: Quantum Riddler, Multiversal Passage, Llanowar Elves, Nature's Rhythm, Badgermole Cub, Quantum Riddler
+  A MAIN      main     => Play Island  (0.03s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Get Lost, Three Steps Ahead, Stock Up, Marang River Regent, Three Steps Ahead, Get Lost
+   B: 20 life, 1 lands (1 up), [Gene Pollinator 1/2] [] hand: Quantum Riddler, Multiversal Passage, Llanowar Elves, Nature's Rhythm, Badgermole Cub, Quantum Riddler, Breeding Pool
+  B MAIN      main     => Play Breeding Pool  (0.14s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.07s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Breeding Pool  (0.04s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Get Lost, Three Steps Ahead, Stock Up, Marang River Regent, Three Steps Ahead, Get Lost
+   B: 18 life, 1 lands (0 up), [Gene Pollinator 1/2t; Breeding Pool 1/1t; Badgermole Cub 2/2t; Llanowar Elves 1/1] [] hand: Quantum Riddler, Multiversal Passage, Nature's Rhythm, Quantum Riddler
+  A MAIN      main     => Play Plains  (0.07s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Floodfarm Verge, Marang River Regent  (0.04s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Get Lost, Three Steps Ahead, Marang River Regent, Three Steps Ahead, Get Lost, Floodfarm Verge, Marang River Regent
+   B: 18 life, 1 lands (1 up), [Gene Pollinator 1/2; Breeding Pool 1/1; Badgermole Cub 2/2; Llanowar Elves 1/1] [] hand: Quantum Riddler, Multiversal Passage, Nature's Rhythm, Quantum Riddler, Forest
+  B MAIN      main     => Play Multiversal Passage  (0.14s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.51s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.19s)
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.12s)
+  B MAIN      main     => Cast Nature's Rhythm (X=4)  (0.06s)
+  B MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Ouroboroid  (0.05s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Get Lost, Three Steps Ahead, Marang River Regent, Three Steps Ahead, Get Lost, Floodfarm Verge, Marang River Regent
+   B: 16 life, 2 lands (0 up), [Gene Pollinator 2/3t; Breeding Pool 2/2t; Badgermole Cub 3/3t; Llanowar Elves 2/2t; Ouroboroid 2/4] [] hand: Quantum Riddler, Forest, Multiversal Passage
+  A MAIN      main     => Play Floodfarm Verge  (0.28s)
+  A MAIN      main     => Cast Get Lost → Ouroboroid  (0.01s)
+  A MAIN      main     => Cast Get Lost → Badgermole Cub  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [] [] hand: Three Steps Ahead, Marang River Regent, Three Steps Ahead, Marang River Regent, Demolition Field
+   B: 16 life, 2 lands (2 up), [Gene Pollinator 2/3; Breeding Pool 2/2; Llanowar Elves 2/2] ['Map', 'Map', 'Map', 'Map'] hand: Quantum Riddler, Forest, Multiversal Passage, Llanowar Elves
+  B MAIN      main     => Cast Quantum Riddler  (0.27s)
+  B MAIN      main     => Play Forest  (0.09s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Three Steps Ahead, Marang River Regent, Three Steps Ahead, Marang River Regent, Demolition Field
+   B: 16 life, 3 lands (0 up), [Gene Pollinator 2/3t; Breeding Pool 2/2t; Llanowar Elves 2/2t; Quantum Riddler 4/6; Llanowar Elves 1/1] ['Map', 'Map', 'Map', 'Map'] hand: Multiversal Passage, Negate
+  A MAIN      main     => Play Demolition Field  (0.18s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.01s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Three Steps Ahead, Marang River Regent, Three Steps Ahead, Marang River Regent, Stock Up
+   B: 16 life, 3 lands (3 up), [Gene Pollinator 2/3; Breeding Pool 2/2; Llanowar Elves 2/2; Quantum Riddler 4/6; Llanowar Elves 1/1] ['Map', 'Map', 'Map', 'Map'] hand: Multiversal Passage, Negate, Spider Manifestation
+  B MAIN      main     => Play Multiversal Passage  (0.52s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.60s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.65s)
+  B MAIN      main     => Cast Nature's Rhythm (harmonize) (X=4)  (0.54s)
+  B MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Ouroboroid  (0.09s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Three Steps Ahead, Marang River Regent, Three Steps Ahead, Marang River Regent, Stock Up
+   B: 14 life, 4 lands (0 up), [Gene Pollinator 3/4t; Breeding Pool 3/3t; Llanowar Elves 3/3t; Quantum Riddler 5/7; Llanowar Elves 2/2t; Ouroboroid 2/4] ['Map', 'Map', 'Map', 'Map'] hand: Negate, Spider Manifestation
+  A MAIN      main     => Cast Quantum Riddler  (0.39s)
+  A MAIN      main     => Pass  (0.03s)
+  A DECLARE_A attack   => No attack  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 12 (B)
+   A: 20 life, 5 lands (0 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: Three Steps Ahead, Marang River Regent, Three Steps Ahead, Marang River Regent, Stock Up, Hallowed Fountain
+   B: 14 life, 4 lands (4 up), [Gene Pollinator 3/4; Breeding Pool 3/3; Llanowar Elves 3/3; Quantum Riddler 5/7; Llanowar Elves 2/2; Ouroboroid 2/4] ['Map', 'Map', 'Map', 'Map'] hand: Negate, Spider Manifestation, Ouroboroid
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid  (0.94s)
+  B MAIN      choice   explore: Ouroboroid explores: Spider Manifestation is on to => Leave Spider Manifestation on top  (0.47s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid  (0.00s)
+  B MAIN      choice   explore: Ouroboroid explores: Spider Manifestation is on to => Leave Spider Manifestation on top  (0.56s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid  (0.00s)
+  B MAIN      choice   explore: Ouroboroid explores: Spider Manifestation is on to => Leave Spider Manifestation on top  (0.27s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Gene Pollinator → P1, Breeding Pool → P1, Llanowar Elves → P1, Quantum Riddler → P1, Llanowar Elves → P1, Ouroboroid → P1  (0.01s)
+  A DECLARE_B block    => Quantum Riddler blocks Quantum Riddler, Quantum Riddler blocks Ouroboroid  (0.00s)
+END 632 azorius_simulacr simic_ouroboroid hard hard winner B life turn 12 decisions 57
+A turn cpu median 0.13 max 0.42; one decision median 0.005 max 0.39
+B turn cpu median 0.34 max 1.06; one decision median 0.094 max 0.94

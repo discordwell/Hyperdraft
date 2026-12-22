@@ -1,0 +1,6 @@
+36s attack -> 0.837 (0.560)
+52s health -> 0.567 (0.540)
+84s borrowed -> 0.311 (0.535)
+100s text -> 0.741 (0.540)
+114s card -> 0.815 (0.550)
+BEST attack=0.837,health=0.567,borrowed=0.311,text=0.741,card=0.815,held=0.18,hidden=0.7,capital=0.3,low=9,due=0.3,tomorrow=0.35

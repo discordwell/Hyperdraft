@@ -1,0 +1,4 @@
+== duel hard:finals=0 regular mode=- n=582
+  first seat 48%  turns 9/13/20  {'killed': 513, 'compleated': 69}
+  A wins 66.5% of 582 (+-3.8)  s/turn 0.107 v 0.006  worst 0.8
+  miner 62%/118  builder 80%/116  compleated 69%/120  horrors 72%/114  raider 49%/114

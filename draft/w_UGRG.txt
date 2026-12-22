@@ -1,0 +1,93 @@
+      A Keep this hand
+      B Keep this hand
+--- 1 A
+   A 20 lands 0 |  | hand Llanowar Elves, Forest, Thragtusk, Island, Fathom Mage, Sower of Temptation, Forest
+   B 20 lands 0 |  | hand Experiment One, Forest, Mountain, Domri's Ambush, Bloodbraid Elf, Garruk's Uprising, Forest
+      A Play Forest
+      A Cast Llanowar Elves
+--- 2 B
+   A 20 lands 1 | Llanowar Elves 1/1 | hand Thragtusk, Island, Fathom Mage, Sower of Temptation, Forest
+   B 20 lands 0 |  | hand Experiment One, Forest, Mountain, Domri's Ambush, Bloodbraid Elf, Garruk's Uprising, Forest, Bloodrage Brawler
+      B Play Forest
+      B Cast Experiment One
+--- 3 A
+   A 20 lands 1 | Llanowar Elves 1/1 | hand Thragtusk, Island, Fathom Mage, Sower of Temptation, Forest, Island
+   B 20 lands 1 | Experiment One 1/1 | hand Mountain, Domri's Ambush, Bloodbraid Elf, Garruk's Uprising, Forest, Bloodrage Brawler
+      A Play Island
+      A No attack
+--- 4 B
+   A 20 lands 2 | Llanowar Elves 1/1 | hand Thragtusk, Fathom Mage, Sower of Temptation, Forest, Island
+   B 20 lands 1 | Experiment One 1/1 | hand Mountain, Domri's Ambush, Bloodbraid Elf, Garruk's Uprising, Forest, Bloodrage Brawler, Mountain
+      B Play Mountain
+      B Cast Bloodrage Brawler
+      B Discard: Domri's Ambush
+      B Attack with Experiment One
+      A No blocks
+--- 5 A
+   A 18 lands 2 | Llanowar Elves 1/1 | hand Thragtusk, Fathom Mage, Sower of Temptation, Forest, Island, Island
+   B 20 lands 2 | Experiment One 2/2*, Bloodrage Brawler 4/3 | hand Bloodbraid Elf, Garruk's Uprising, Forest, Mountain
+      A Play Island
+      A Cast Sower of Temptation
+      A Sower of Temptation → their Bloodrage Brawler
+--- 6 B
+   A 18 lands 3 | Llanowar Elves 1/1*, Bloodrage Brawler 4/3, Sower of Temptation 2/2 | hand Thragtusk, Fathom Mage, Forest, Island
+   B 20 lands 2 | Experiment One 2/2 | hand Bloodbraid Elf, Garruk's Uprising, Forest, Mountain, Llanowar Elves
+      B Play Forest
+      B Cast Llanowar Elves
+      B No attack
+--- 7 A
+   A 18 lands 3 | Llanowar Elves 1/1, Bloodrage Brawler 4/3, Sower of Temptation 2/2 | hand Thragtusk, Fathom Mage, Forest, Island, Travel Preparations
+   B 20 lands 3 | Experiment One 2/2, Llanowar Elves 1/1 | hand Bloodbraid Elf, Garruk's Uprising, Mountain
+      A Play Forest
+      A Cast Travel Preparations → your Llanowar Elves and your Bloodrage Brawler
+      A Attack with Llanowar Elves, Bloodrage Brawler and Sower of Temptation
+      B Llanowar Elves blocks Bloodrage Brawler
+--- 8 B
+   A 18 lands 4 | Llanowar Elves 2/2*, Bloodrage Brawler 5/4*, Sower of Temptation 2/2* | hand Thragtusk, Fathom Mage, Island
+   B 16 lands 3 | Experiment One 2/2 | hand Bloodbraid Elf, Garruk's Uprising, Mountain, Forest
+      B Play Mountain
+      B Cast Bloodbraid Elf
+      B Cast Steel Leaf Champion free
+      B Attack with Experiment One and Bloodbraid Elf
+      B On to the damage
+--- 9 A
+   A 12 lands 4 | Llanowar Elves 2/2, Bloodrage Brawler 5/4, Sower of Temptation 2/2 | hand Thragtusk, Fathom Mage, Island, Island
+   B 16 lands 4 | Experiment One 3/3*, Steel Leaf Champion 5/4, Bloodbraid Elf 3/2* | hand Garruk's Uprising, Forest
+      A Play Island
+      A Cast Thragtusk
+      B Let Thragtusk happen
+      B Let Thragtusk's ability happen
+      A Attack with Sower of Temptation
+      B On to the damage
+--- 10 B
+   A 17 lands 5 | Llanowar Elves 2/2, Bloodrage Brawler 5/4, Sower of Temptation 2/2*, Thragtusk 5/3 | hand Fathom Mage, Island
+   B 14 lands 4 | Experiment One 3/3, Steel Leaf Champion 5/4, Bloodbraid Elf 3/2 | hand Garruk's Uprising, Forest, Mountain
+      B Play Forest
+      B Cast Garruk's Uprising
+      B No attack
+--- 11 A
+   A 17 lands 5 | Llanowar Elves 2/2, Bloodrage Brawler 5/4, Sower of Temptation 2/2, Thragtusk 5/3 | hand Fathom Mage, Island, Forest
+   B 14 lands 5 | Experiment One 3/3, Steel Leaf Champion 5/4, Bloodbraid Elf 3/2, Garruk's Uprising | hand Mountain, Arc Trail
+      A Play Island
+      A Attack with Llanowar Elves, Bloodrage Brawler, Sower of Temptation and Thragtusk
+      B Steel Leaf Champion blocks Llanowar Elves
+      B On to the damage
+--- 12 B
+   A 17 lands 6 | Bloodrage Brawler 5/4*, Sower of Temptation 2/2*, Thragtusk 5/3* | hand Fathom Mage, Forest
+   B 2 lands 5 | Experiment One 3/3, Steel Leaf Champion 5/4, Bloodbraid Elf 3/2, Garruk's Uprising | hand Mountain, Arc Trail, Ram Through
+      B Play Mountain
+      B Cast Ram Through → your Steel Leaf Champion and their Sower of Temptation
+      B Cast Arc Trail → them and their Thragtusk
+      B Attack with Experiment One and Steel Leaf Champion
+      B On to the damage
+--- 13 A
+   A 4 lands 6 | Thragtusk 5/3 | hand Fathom Mage, Forest, Man-o'-War
+   B 2 lands 6 | Experiment One 3/3*, Bloodrage Brawler 5/4*, Steel Leaf Champion 5/4*, Bloodbraid Elf 3/2, Garruk's Uprising | hand 
+      A Play Forest
+      A Cast Man-o'-War
+      B Let Man-o'-War happen
+      A Man-o'-War → their Bloodbraid Elf
+      B Let Man-o'-War's ability happen
+      A Attack with Thragtusk
+      B On to the damage
+won A life [4, -3]

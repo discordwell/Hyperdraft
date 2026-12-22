@@ -1,0 +1,21 @@
+MEMORY ALERT. At 08:36Z this Boat machine ran out of memory and the kernel killed 1 processes: 1 x python in ~/wt/server-look-2. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+                  redrite        gr3        wr2        se3        se4
+corridor              55%        75%        80%        70%        75%       71%
+blackfiles            55%        82%        42%        70%        62%       62%
+nightshift            62%        58%        60%        58%        52%       58%
+secondchance          78%        68%        65%        55%        32%       60%
+bfB                   45%        52%        55%        68%        65%       57%
+                      59%        67%        60%        64%        58%       62%  of 1000
+G burned out 18%  G locked up 43%  T stolen 37%  T time 2%  
+G draw 6.06, G drop 1.10, G gain 2.32, T draw 5.78, T drop 1.77, T gain 6.15, arrest 0.07, back 0.91, bailed 0.94, break 4.86, break paid 9.09, burn 15.23, close 3.31, door cell 4.44, door office 0.97, gazed 0.18, half 22.67, heat 11.36, laid lie 7.52, laid true 5.69, leave 1.74, lie burn 6.71, lie heat 6.54, lock 2.28, look 4.61, met 9.70, moves 131.01, open lie 5.50, open office 0.53, open true 4.18, press paid 0.34, press shown 0.56, rescue 0.28, runs 11.12, runs office 0.77, slips 0.50, stays 0.04, steal cell 3.64, steal office 0.33, swap 1.81, take 3.19, way 0.88, wreck 1.01, 
+corridor: drill 0.62  vault 0.62  coverstory 0.56  zero 0.56  choir 0.55  theater 0.52  hallway 0.49  lastdoor 0.49  budget 0.49  anchor 0.48  ocean 0.48  team 0.47  rain 0.44  saint 0.44  mold 0.42  vending 0.41  clockwork 0.31  
+blackfiles: archivist 3.22  ghost 2.72  curfew 1.73  answerbox 1.61  drill 1.59  broadcast 1.41  hallway 1.16  siren 1.11  mirror 1.10  lowalarm 1.03  desk 1.03  coverstory 1.01  rook 1.00  theater 0.98  theatre 0.89  relocation 0.87  budget 0.81  portrait 0.72  rain 0.71  knife 0.69  saint 0.63  static_ 0.55  
+nightshift: directive 1.30  broadcast 1.25  drill 1.10  coverstory 0.95  lattice 0.73  labyrinth 0.71  hallway 0.67  annex 0.66  intake 0.64  knife 0.63  desk 0.62  mold 0.57  moon 0.49  colony 0.48  static_ 0.45  
+secondchance: deepwell 0.83  drill 0.81  coverstory 0.78  guillotine 0.74  labyrinth 0.74  team 0.71  zero 0.66  rain 0.66  hallway 0.65  rewrite 0.64  ward 0.63  janitor 0.55  clockwork 0.53  mold 0.47  vending 0.46  heaven 0.46  patient 0.35  
+redrite: blackout 1.16  oracle 1.01  god 0.81  chapel 0.67  press 0.61  redstring 0.56  defector 0.56  safehouse 0.47  embassy 0.45  injury 0.41  king 0.40  noname 0.38  borrowedlock 0.32  halokey 0.23  sprint 0.23  bell 0.23  motorcade 0.22  shepherd 0.22  
+bfB: archivist 3.12  curfew 1.62  drill 1.50  answerbox 1.46  broadcast 1.44  hallway 1.07  lowalarm 1.05  desk 1.03  mirror 1.03  coverstory 0.99  siren 0.99  rook 0.98  theater 0.95  relocation 0.92  budget 0.86  theatre 0.85  portrait 0.72  knife 0.71  rain 0.66  saint 0.65  static_ 0.58  
+gr3: briefcase 1.30  oracle 0.75  press 0.60  sideways 0.57  redstring 0.47  blackout 0.43  embassy 0.35  safehouse 0.33  defector 0.31  borrowedlock 0.30  bell 0.30  cross 0.29  noname 0.25  sato 0.24  van 0.21  sprint 0.20  benefactor 0.18  
+wr2: briefcase 1.07  oracle 0.80  photograph 0.67  press 0.50  redstring 0.47  defector 0.36  embassy 0.33  safehouse 0.31  sprint 0.29  sato 0.23  fire 0.22  motorcade 0.21  benefactor 0.20  helix 0.20  bell 0.20  cross 0.18  
+se3: briefcase 2.52  oracle 0.77  coldtrail 0.55  fire 0.53  sprint 0.51  press 0.46  photograph 0.46  borrowedlock 0.46  noname 0.42  helix 0.39  embassy 0.37  cross 0.35  sideways 0.33  defector 0.32  sato 0.31  riot 0.28  lucid 0.21  venn 0.17  stampede 0.08  
+se4: briefcase 3.23  oracle 0.83  coldtrail 0.66  fire 0.56  sprint 0.50  embassy 0.49  press 0.48  photograph 0.47  borrowedlock 0.43  noname 0.41  benefactor 0.41  riot 0.40  van 0.39  cross 0.35  sideways 0.34  helix 0.34  sato 0.32  defector 0.29  lucid 0.26  venn 0.21  stampede 0.05  
+140.1 s, 420.30 ms a match

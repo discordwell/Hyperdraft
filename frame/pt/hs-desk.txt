@@ -1,0 +1,16 @@
+{
+ "game": "hearthstone",
+ "size": "desk",
+ "moves": 15,
+ "over": {
+  "won": false,
+  "cause": "hero at 0",
+  "turns": 13
+ },
+ "previews": 10,
+ "preview_ms": {
+  "median": -1,
+  "worst": -1
+ },
+ "wrong": {}
+}

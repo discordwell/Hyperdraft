@@ -1,0 +1,36 @@
+{
+ "game": "minecraft",
+ "size": "phone",
+ "moves": 35,
+ "over": {
+  "won": false,
+  "cause": "8 oil: compleated",
+  "turns": 15,
+  "broke": false
+ },
+ "pressed": 42,
+ "previews": 29,
+ "preview_ms": {
+  "median": 115,
+  "worst": 281
+ },
+ "wrong": {}
+}
+{
+ "game": "minecraft",
+ "size": "desk",
+ "moves": 9,
+ "over": {
+  "won": false,
+  "cause": "no health left and no Bed to wake in",
+  "turns": 8,
+  "broke": false
+ },
+ "pressed": 14,
+ "previews": 14,
+ "preview_ms": {
+  "median": 95,
+  "worst": 251
+ },
+ "wrong": {}
+}

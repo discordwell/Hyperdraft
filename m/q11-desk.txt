@@ -1,0 +1,14 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Failed to fetch
+    at eval (eval at evaluate (:377:30), <anonymous>:1:39)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at now (~/tools/play.mjs:20:24)
+    at ~/tools/play.mjs:84:36 {
+  log: []
+}
+
+Node.js v24.24.0

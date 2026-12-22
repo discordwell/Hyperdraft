@@ -1,0 +1,10 @@
+== F_4g
+n 276 half turns 9 13 22 begins 0.48 first to lose a candle loses 0.49 ends by empty deck 0.04 candles the loser lost to it 0.08 winner 0.04 winner left 2.4 s/turn 0.32 max 3.0
+a match: {'feed': 15.7, 'play': 15.1, 'attack': 12.4, 'lay': 12.2, 'grow': 8.0, 'promote': 5.5, 'step': 5.5, 'own ghost': 3.3, 'open': 2.0, 'end': 1.8, 'power': 1.7, 'take': 1.3, 'their ghost': 0.7}
+         storm orcha   fen  tent    all   empty-deck ends
+storm        -    33    37    46     38       5
+orchard     67     -    48    54     57       9
+fen         63    52     -    63     59       4
+tent        54    46    37     -     46       0
+matches a pairing 46
+

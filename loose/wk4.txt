@@ -1,0 +1,48 @@
+== 4
+CLAUDE.md
+coordinator
+Desktop
+Documents
+Downloads
+Hyperdraft
+lab
+Music
+node
+pictures
+Pictures
+Public
+results
+Templates
+tools
+venv
+Videos
+watchdog
+wt
+719M	~/lab
+44M	$LEAD
+25M	/tmp/mcb-data5
+26M	/tmp/chair
+28M	/tmp/mclook
+29M	/tmp/mcdist
+31M	/tmp/hd-pictures-mtg
+31M	/tmp/mcb-data
+31M	/tmp/pytest-of-user
+37M	/tmp/mtgn
+39M	/tmp/mcb-out
+41M	/tmp/bot-games
+54M	/tmp/finb2d
+54M	/tmp/mcb-data14
+59M	/tmp/mcb-data2
+68M	/tmp/kinb
+72M	/tmp/pkm3
+90M	/tmp/looks10
+134M	/tmp/hd-pictures
+170M	/tmp/mcb-np
+179M	/tmp/play-finance-1
+221M	/tmp/db
+266M	/tmp/m
+289M	/tmp/pkm
+352M	/tmp/finlook
+733M	/tmp/finb
+1015M	/tmp/pkmb
+bot-games cats chair check-chair check-engine door draft-balance engine finance finance-balance frame hearthstone hosted-mend2 kin-balance library minecraft minecraft-balance mtg mtg-balance play-finance-1 pokemon pokemon-balance r17-later record scp-balance strong 

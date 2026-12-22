@@ -1,0 +1,1200 @@
+"""The interface each game supplies to the bot core, and the values it trades in.
+
+A game's port is the only way a bot sees or changes a game: it asks for the
+decision, lists the legal actions, applies one, and reads the seat's view.
+The server's action path calls the same ``apply``. Every value here is frozen,
+hashable and JSON-able (``json.dumps(dataclasses.asdict(value))``).
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from functools import cached_property
+from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, get_args
+
+if TYPE_CHECKING:
+    import random
+
+    from src.engine.game import Game
+
+DecisionKind = Literal["main", "attack", "block", "respond", "target", "choice", "rez", "break", "mulligan"]
+_DECISION_KINDS = frozenset(get_args(DecisionKind))
+
+
+@dataclass(frozen=True)
+class Decision:
+    """Whose decision is pending, and what kind it is."""
+
+    seat: str
+    kind: DecisionKind
+
+    def __post_init__(self) -> None:
+        if self.kind not in _DECISION_KINDS:
+            raise ValueError(f"unknown decision kind {self.kind!r}")
+
+
+@dataclass(frozen=True)
+class Action:
+    """One thing a seat may do at a decision, complete: no later prompt follows it.
+
+    ``id`` is stable for the same action in the same position. Targets, modes,
+    placement and X are fields, so a bot sees the whole action before taking it.
+    ``disabled_reason`` is set on an action the seat cannot take now; the client
+    shows it as the refusal text.
+
+    ``chance`` marks an action that draws, searches, reveals, flips a coin or
+    picks at random: what follows it depends on something the seat cannot see
+    yet, so the planner executes a line only up to and including its first
+    such action (PLAN §1.4 step 5). The port sets it in ``legal``.
+    ``attackers`` names the attacking units of an attack, and ``blocks`` the
+    blocks as (blocker id, attacker id) pairs, for the games with combat.
+    """
+
+    id: str
+    label: str
+    kind: str
+    source: Optional[str] = None
+    targets: tuple[str, ...] = ()
+    modes: tuple[int, ...] = ()
+    placement: Optional[str] = None
+    x: Optional[int] = None
+    disabled_reason: Optional[str] = None
+    chance: bool = False
+    attackers: tuple[str, ...] = ()
+    blocks: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class Result:
+    """What ``apply`` did: ``ok`` false with a ``reason`` when it refused the action.
+
+    ``events`` names the engine event types the action caused, in order.
+    """
+
+    ok: bool
+    reason: str = ""
+    events: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class View:
+    """What one seat may see, as canonical JSON (keys sorted), so two equal views compare equal."""
+
+    seat: str
+    facts: str
+
+    @classmethod
+    def of(cls, seat: str, facts: dict[str, Any]) -> View:
+        return cls(seat, json.dumps(facts, sort_keys=True, separators=(",", ":")))
+
+    @cached_property
+    def data(self) -> dict[str, Any]:
+        return json.loads(self.facts)
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """How a finished game ended. ``winner`` is None for a draw."""
+
+    winner: Optional[str]
+    cause: str
+    turns: int
+
+
+class GamePort(Protocol):
+    def decision(self, game: Game) -> Optional[Decision]:
+        """Whose decision is pending and its kind; None when the game is over."""
+
+    def legal(self, game: Game, d: Decision) -> list[Action]:
+        """Every legal action at ``d``, plus the disabled ones with their reason."""
+
+    def apply(self, game: Game, a: Action) -> Result:
+        """Take ``a``. The only rules path: the server, the bot and the tests all call it."""
+
+    def view(self, game: Game, seat: str) -> View:
+        """What ``seat`` may see. A bot reads only this."""
+
+    def outcome(self, game: Game) -> Optional[Outcome]:
+        """The result once the game is over, else None."""
+
+    def known_lists(self, game: Game) -> dict[str, list[str]]:
+        """Each seat's public decklist, by card name."""
+
+    def redeal(self, fork: Game, seat: str, rng: random.Random) -> None:
+        """Re-deal in place everything hidden from ``seat``, from ``rng`` alone.
+
+        The result depends only on what ``seat`` may see and on ``rng``. Games on
+        the shared engine call ``fork.redeal_pools``; the others deal their hidden
+        cards with ``determinize.sample_world``.
+        """
+
+    def facts(self, game: Game) -> dict[str, Any]:
+        """The game's own state that ``state_digest`` cannot read from objects and zones; ``{}`` if none.
+
+        JSON values only: dicts with string keys, lists, strings, numbers,
+        booleans and None. ``state_digest(game, facts)`` hashes it beside the
+        shared state and renumbers its ids in the same walk, so a player id
+        here counts as its seat. Pokémon damage counters and Energy, SCP
+        credits, AP and heat belong here. A game that is not on the shared
+        engine puts its whole position here, with no raw ids in it.
+        """
+"""The one search every new bot runs: a plan for the seat's turn, and a choice at any other decision (PLAN §1.4).
+
+``plan_turn(game, seat, port, evaluate, budget, rng, *, threat, prior, deadline) -> Plan``
+answers a ``main`` decision:
+
+0. Worlds. If the seat has one enabled action, return it and deal no world.
+   Otherwise draw ``budget.worlds`` seeds from ``rng`` and deal world k with
+   ``fork_for_seat(game, seat, port, bot_rng(seed_k))``. World 1 is the
+   search world. No copy of the true game is ever searched.
+1. Lethal pass. A depth-first search in world 1 over the seat's decisions,
+   children in prior order or else ``legal`` order, of at most
+   ``budget.search_nodes // 4`` copies, that stops at the first child whose
+   ``port.outcome`` names the seat as winner. That line is replayed in every
+   other world. If it wins in all of them it is returned with ``lethal=True``
+   and no beam runs; otherwise it is kept as ``refused_lethal``.
+2. Beam in world 1, with the copies the lethal pass left. Depth by depth, each
+   kept line is expanded in rank order and its children in prior or ``legal``
+   order, one copy each. Lines that reach one position (``state_digest(child,
+   port.facts(child))``) and take the same chance actions in the same order
+   (by ``Action.id``) merge into one; lines whose chance actions differ in
+   order may part in the other worlds, so both stay for the replays to tell
+   apart. Of two lines of one depth that merge, the one
+   that takes its chance actions later is kept: its first chance action later,
+   on a tie its second, and so on, no chance action left counting as latest;
+   on a full tie, the one reached first. A child that reaches the position of
+   a shorter line is dropped, since that line's children carry its actions.
+   Each merge, a child dropped or a line replaced, counts once in ``merged``,
+   and the child cost its copy. A line ends when the game is over or the
+   decision passes to another seat. A position scores ``WIN`` or ``-WIN`` by ``port.outcome`` (0
+   for a draw), else ``evaluate - threat``. The best ``budget.beam`` open lines
+   are kept at each depth. The beam stops when world 1 has used
+   ``budget.search_nodes`` copies, lethal pass included, or no open line is
+   left; the lines still open then are scored where they stand.
+3. Replay. The best ``budget.replay_lines`` lines, ended or open (the refused
+   lethal line aside, whose replays are done), are replayed in every other
+   world: one ``fork_world`` of the world, then the actions in order. A replay
+   stops at an action not among the enabled actions at that world's decision
+   (matched by ``Action.id``), at an action ``apply`` refuses, or where the
+   decision leaves the seat; it scores the position it reached, and each early
+   stop counts in ``replays_ended_early``.
+4. Score and choose. A line's score is its mean over world 1 and the worlds it
+   was replayed in. Only replayed lines are candidates; with one world, the
+   best line in world 1 is the choice. Ties go to the line whose actions come
+   earlier in ``legal`` order, depth by depth. No ordering here compares raw
+   ids or iterates a set: engine ids come from ``uuid4``.
+5. Execute. ``Plan.execute`` is the line up to and including its first
+   ``chance`` action, or the whole line if it has none.
+
+Copies a plan makes, as ``Plan`` counts them: ``worlds`` deals;
+``search_nodes`` copies in world 1, exactly ``budget.search_nodes`` whenever the
+turn has that many children; ``replay_copies``, one per replayed line per other
+world (``budget.replay_lines × (budget.worlds − 1)`` when that many lines
+exist, plus ``budget.worlds − 1`` for a refused lethal line). Copies an
+evaluation makes are its own and not counted.
+
+``choose(game, decision, port, evaluate, budget, rng, *, threat, solver, deadline) -> Action``
+answers every other kind: with one enabled option it returns it; with a
+``solver`` it returns ``solver(world, decision, port)`` on one dealt world;
+otherwise each enabled option costs one copy, an apply and a score in each of
+``budget.worlds`` worlds, and the best mean wins (ties to the earlier option).
+
+``PlannerBot(seat, evaluate, budget, rng, *, threat, prior, solvers, turn, clock)``
+answers ``decide(game, decision, port)``, the call ``bench.play_port`` makes.
+It queues a plan's ``execute`` and plans again when the queue is spent or no
+longer fits; the plans of one turn share a cap of twice the plan's copies,
+which a budget under Regular's search nodes never passes (see ``PlannerBot``).
+
+The true game is read only through ``port.decision``, ``port.legal`` at the
+seat's own decision, ``turn(game)`` and ``fork_for_seat``; the planner never
+applies an action to it. ``deadline`` is a zero-argument function that turns
+True once time is up, checked before each copy; only the server passes one,
+and this module reads no clock. A ``WIN`` of 1e9 rather than infinity keeps a
+mean over worlds a number when a line wins in one world and loses in another,
+so an evaluation must stay far below it.
+"""
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import dataclass
+from typing import Any, Callable, Mapping, Optional
+
+from src.ai.core.budget import REGULAR, Budget
+from src.ai.core.fork import fork_for_seat, fork_world, state_digest
+from src.ai.core.port import Action, Decision, DecisionKind, GamePort
+from src.ai.core.seeds import bot_rng
+
+WIN = 1e9
+
+Evaluate = Callable[[Any, str], float]
+Prior = Callable[[Any, str, Action], float]
+Deadline = Callable[[], bool]
+Solver = Callable[[Any, Decision, GamePort], Action]
+
+
+class PortError(RuntimeError):
+    """The port broke its contract: ``apply`` refused an action ``legal`` listed as enabled."""
+
+
+@dataclass(frozen=True)
+class Plan:
+    """A chosen line, what of it to play now, and what the search spent finding it."""
+
+    line: tuple[Action, ...]
+    execute: tuple[Action, ...]
+    score: float
+    lethal: bool
+    refused_lethal: Optional[tuple[Action, ...]]
+    search_nodes: int
+    replay_copies: int
+    worlds: int
+    merged: int
+    replays_ended_early: int
+
+
+@dataclass
+class _Line:
+    actions: tuple[Action, ...]
+    key: tuple[int, ...]  # each action's place in ``legal`` order: the tie-break
+    node: Any
+    score: float
+    open: bool
+
+
+def _rank(line: _Line) -> tuple[float, tuple[int, ...]]:
+    return -line.score, line.key
+
+
+def _chance_places(line: tuple[Action, ...]) -> tuple[int, ...]:
+    """Where ``line`` takes its chance actions, then its length: of two lines of one length, the one whose
+    tuple is greater takes its first chance action later (then its second, and so on; none left is latest)."""
+    return tuple(i for i, action in enumerate(line) if action.chance) + (len(line),)
+
+
+def _until_chance(line: tuple[Action, ...]) -> tuple[Action, ...]:
+    for i, action in enumerate(line):
+        if action.chance:
+            return line[:i + 1]
+    return line
+
+
+def _no_threat(game: Any, seat: str) -> float:
+    return 0.0
+
+
+class _Search:
+    """One plan's or choice's copies and counts, over the worlds it dealt for one seat."""
+
+    def __init__(self, port: GamePort, seat: str, evaluate: Evaluate, threat: Optional[Evaluate],
+                 prior: Optional[Prior], deadline: Optional[Deadline]):
+        self.port, self.seat, self.evaluate = port, seat, evaluate
+        self.threat = threat or _no_threat
+        self.prior, self.deadline = prior, deadline
+        self.search_nodes = self.replay_copies = self.worlds = self.merged = self.replays_ended_early = 0
+
+    def out_of_time(self) -> bool:
+        return self.deadline is not None and self.deadline()
+
+    def deal(self, game: Any, n: int, rng: Any) -> list[Any]:
+        seeds = [rng.getrandbits(64) for _ in range(n)]
+        worlds = []
+        for seed in seeds:
+            if self.out_of_time():
+                break
+            worlds.append(fork_for_seat(game, self.seat, self.port, bot_rng(seed)))
+        self.worlds = len(worlds)
+        return worlds
+
+    def own_decision(self, node: Any) -> Optional[Decision]:
+        d = self.port.decision(node)
+        return d if d is not None and d.seat == self.seat else None
+
+    def options(self, node: Any, d: Decision) -> list[tuple[int, Action]]:
+        """The enabled actions with their place in ``legal`` order, in prior order (stable), else in that order."""
+        listed = [(i, a) for i, a in enumerate(self.port.legal(node, d)) if a.disabled_reason is None]
+        if self.prior is not None:
+            listed.sort(key=lambda item: -self.prior(node, self.seat, item[1]))
+        return listed
+
+    def child(self, node: Any, action: Action) -> Any:
+        """One copy in the search world, with ``action`` applied."""
+        self.search_nodes += 1
+        child = fork_world(node)
+        result = self.port.apply(child, action)
+        if not result.ok:
+            raise PortError(f"{action.id} ({action.label}) was listed as enabled and apply refused it: {result.reason}")
+        return child
+
+    def score(self, node: Any) -> float:
+        outcome = self.port.outcome(node)
+        if outcome is not None:
+            return 0.0 if outcome.winner is None else WIN if outcome.winner == self.seat else -WIN
+        return self.evaluate(node, self.seat) - self.threat(node, self.seat)
+
+    def lethal(self, root: Any, cap: int) -> Optional[_Line]:
+        """Depth first over the seat's decisions, at most ``cap`` copies: the first line that wins."""
+        def dfs(node: Any, actions: tuple[Action, ...], key: tuple[int, ...]) -> Optional[_Line]:
+            for index, action in self.options(node, self.own_decision(node)):
+                if self.search_nodes >= cap or self.out_of_time():
+                    return None
+                child = self.child(node, action)
+                line = _Line(actions + (action,), key + (index,), child, WIN, False)
+                outcome = self.port.outcome(child)
+                if outcome is not None:
+                    if outcome.winner == self.seat:
+                        return line
+                    continue
+                if self.own_decision(child) is not None and (found := dfs(child, line.actions, line.key)):
+                    return found
+            return None
+
+        return dfs(root, (), ())
+
+    def beam(self, root: Any, cap: int, width: int) -> list[_Line]:
+        """The lines the beam ended, and those still open when it stopped."""
+        frontier = [_Line((), (), root, 0.0, True)]
+        # Each position's one line, per order of chance actions: lines that take theirs in another order
+        # reach one position here but may part in the other worlds, so they are kept apart for the replays.
+        reached = {(state_digest(root, self.port.facts(root)), ()): frontier[0]}
+        ended: list[_Line] = []
+        while frontier:
+            nxt: list[_Line] = []
+            for n, line in enumerate(frontier):
+                for index, action in self.options(line.node, self.own_decision(line.node)):
+                    if self.search_nodes >= cap or self.out_of_time():
+                        return ended + [kept for kept in frontier[n:] if kept.actions] + nxt
+                    child = self.child(line.node, action)
+                    actions, key = line.actions + (action,), line.key + (index,)
+                    reach = (state_digest(child, self.port.facts(child)), tuple(a.id for a in actions if a.chance))
+                    known = reached.get(reach)
+                    if known is not None:
+                        # A line of this depth is still unexpanded: the one taking its chance actions later
+                        # replaces it. A shorter one's children already carry its actions.
+                        self.merged += 1
+                        if len(known.actions) == len(actions) and _chance_places(actions) > _chance_places(known.actions):
+                            known.actions, known.key, known.node, known.score = actions, key, child, self.score(child)
+                        continue
+                    is_open = self.port.outcome(child) is None and self.own_decision(child) is not None
+                    new = reached[reach] = _Line(actions, key, child, self.score(child), is_open)
+                    (nxt if is_open else ended).append(new)
+            frontier = sorted(nxt, key=_rank)[:width]
+        return ended
+
+    def replay(self, world: Any, actions: tuple[Action, ...]) -> Optional[float]:
+        """The score of ``actions`` played in ``world`` from one copy; None if time ran out first."""
+        if self.out_of_time():
+            return None
+        self.replay_copies += 1
+        node = fork_world(world)
+        for action in actions:
+            d = self.own_decision(node)
+            match = None if d is None else next(
+                (a for a in self.port.legal(node, d) if a.id == action.id and a.disabled_reason is None), None)
+            if match is None or not self.port.apply(node, match).ok:
+                self.replays_ended_early += 1
+                break
+        return self.score(node)
+
+    def plan(self, line: tuple[Action, ...], score: float, *, lethal: bool = False,
+             refused: Optional[tuple[Action, ...]] = None) -> Plan:
+        return Plan(line, _until_chance(line), score, lethal, refused, self.search_nodes, self.replay_copies,
+                    self.worlds, self.merged, self.replays_ended_early)
+
+
+def _enabled(port: GamePort, game: Any, d: Decision) -> list[Action]:
+    enabled = [a for a in port.legal(game, d) if a.disabled_reason is None]
+    if not enabled:
+        raise PortError(f"{d.seat} has no enabled action at a {d.kind} decision")
+    return enabled
+
+
+def plan_turn(game: Any, seat: str, port: GamePort, evaluate: Evaluate, budget: Budget, rng: Any, *,
+              threat: Optional[Evaluate] = None, prior: Optional[Prior] = None,
+              deadline: Optional[Deadline] = None) -> Plan:
+    """The seat's plan for its turn from here (see the module docstring)."""
+    d = port.decision(game)
+    if d is None or d.seat != seat:
+        raise ValueError(f"plan_turn needs a decision of {seat}'s; the game gives {d}")
+    s = _Search(port, seat, evaluate, threat, prior, deadline)
+    enabled = _enabled(port, game, d)
+    if len(enabled) == 1:
+        return s.plan((enabled[0],), 0.0)
+    worlds = s.deal(game, budget.worlds, rng)
+    if not worlds:
+        return s.plan((enabled[0],), 0.0)
+    root = worlds[0]
+
+    scores: dict[tuple[Action, ...], list[float]] = {}
+    keys: dict[tuple[Action, ...], tuple[int, ...]] = {}
+    refused = None
+    found = s.lethal(root, budget.search_nodes // 4)
+    if found is not None:
+        results = [s.replay(world, found.actions) for world in worlds[1:]]
+        if all(r == WIN for r in results):
+            return s.plan(found.actions, WIN, lethal=True)
+        refused = found.actions
+        scores[refused] = [WIN, *(r for r in results if r is not None)]
+        keys[refused] = found.key
+
+    ranked = sorted(s.beam(root, budget.search_nodes, budget.beam), key=_rank)
+    for line in ranked:
+        scores.setdefault(line.actions, [line.score])
+        keys.setdefault(line.actions, line.key)
+    for line in [line for line in ranked if line.actions != refused][:budget.replay_lines]:
+        for world in worlds[1:]:
+            result = s.replay(world, line.actions)
+            if result is not None:
+                scores[line.actions].append(result)
+
+    candidates = [actions for actions, got in scores.items() if len(got) > 1] or list(scores)
+    if not candidates:
+        return s.plan((s.options(root, s.own_decision(root))[0][1],), 0.0, refused=refused)
+    best = min(candidates, key=lambda actions: (-sum(scores[actions]) / len(scores[actions]), keys[actions]))
+    return s.plan(best, sum(scores[best]) / len(scores[best]), refused=refused)
+
+
+def choose(game: Any, decision: Decision, port: GamePort, evaluate: Evaluate, budget: Budget, rng: Any, *,
+           threat: Optional[Evaluate] = None, solver: Optional[Solver] = None,
+           deadline: Optional[Deadline] = None) -> Action:
+    """The seat's answer at a decision that is not its turn plan (see the module docstring)."""
+    enabled = _enabled(port, game, decision)
+    if len(enabled) == 1:
+        return enabled[0]
+    s = _Search(port, decision.seat, evaluate, threat, None, deadline)
+    if solver is not None:
+        worlds = s.deal(game, 1, rng)
+        return solver(worlds[0], decision, port) if worlds else enabled[0]
+    totals: list[list[float]] = [[] for _ in enabled]
+    for world in s.deal(game, budget.worlds, rng):
+        for scores, action in zip(totals, enabled):
+            if s.out_of_time():
+                break
+            scores.append(s.score(s.child(world, action)))
+    scored = [(-sum(t) / len(t), i) for i, t in enumerate(totals) if t]
+    return enabled[min(scored)[1]] if scored else enabled[0]
+
+
+def _engine_turn(game: Any) -> int:
+    return game.state.turn_number
+
+
+def _copies(budget: Budget) -> int:
+    """N(b): a whole plan's copies, the search world's and the replays'."""
+    return budget.search_nodes + budget.replay_lines * (budget.worlds - 1)
+
+
+class PlannerBot:
+    """A port bot that plans its turns with ``plan_turn`` and answers other decisions with ``choose``.
+
+    ``record`` holds ``(turn, budget given, Plan)`` for each plan it made. The
+    plans of one turn share a cap of ``2 × N(budget)`` copies, N being a plan's
+    search nodes plus its replays, counted as ``Plan`` counts them (deals and
+    ``choose`` are not). The first plan gets the budget. A re-plan:
+
+    - with the budget's search nodes at least ``REGULAR.search_nodes`` (PLAN
+      §1.4 step 5): what is left of the cap once its replays are set aside,
+      never fewer search nodes than Regular's and never more than the budget's
+      own, so such a turn may pass the cap;
+    - under them, inside the cap: its replays, a refused lethal line's
+      included, are set aside first and its search nodes get the rest, up to
+      the budget's own. When that is not one copy it replays fewer lines, then
+      deals fewer worlds, down to one world and no replays. When even that
+      leaves no copy, the cap is spent: the bot deals and copies nothing more
+      that turn, and plays the rest of its last plan's line while each next
+      action is enabled, then the first enabled action in ``legal`` order
+      (the true game is never read through ``prior``).
+
+    ``clock``, a zero-argument function giving seconds, is for the server only:
+    each plan's and choice's deadline is then ``clock() - start >= budget.wall_ceiling_s``.
+    """
+
+    def __init__(self, seat: str, evaluate: Evaluate, budget: Budget, rng: Any, *,
+                 threat: Optional[Evaluate] = None, prior: Optional[Prior] = None,
+                 solvers: Optional[Mapping[DecisionKind, Solver]] = None,
+                 turn: Optional[Callable[[Any], int]] = None, clock: Optional[Callable[[], float]] = None):
+        self.seat, self.evaluate, self.budget, self.rng = seat, evaluate, budget, rng
+        self.threat, self.prior = threat, prior
+        self.solvers = dict(solvers or {})
+        self.turn = turn or _engine_turn
+        self.clock = clock
+        self.record: list[tuple[int, Budget, Plan]] = []
+        self._turn: Optional[int] = None
+        self._queue: list[Action] = []  # the last plan's execute, not yet played
+        self._rest: list[Action] = []  # its line after the execute
+        self._plans = self._spent = 0  # this turn's
+
+    def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
+        now = self.turn(game)
+        if now != self._turn:
+            self._turn, self._queue, self._rest, self._plans, self._spent = now, [], [], 0, 0
+        enabled = _enabled(port, game, decision)
+        if decision.kind == "main" and not self._queue and self._next_budget() is None:
+            self._queue, self._rest = self._rest, []  # the cap is spent: play on along the last plan's line
+        if self._queue:
+            queued = self._queue.pop(0)
+            match = next((a for a in enabled if a.id == queued.id), None)
+            if match is not None:
+                return match
+            self._queue, self._rest = [], []
+        if decision.kind != "main":
+            return choose(game, decision, port, self.evaluate, self.budget, self.rng, threat=self.threat,
+                          solver=self.solvers.get(decision.kind), deadline=self._deadline())
+        budget = self._next_budget()
+        if budget is None:
+            return enabled[0]
+        plan = plan_turn(game, self.seat, port, self.evaluate, budget, self.rng, threat=self.threat,
+                         prior=self.prior, deadline=self._deadline())
+        self.record.append((now, budget, plan))
+        self._plans += 1
+        self._spent += plan.search_nodes + plan.replay_copies
+        first = next((a for a in enabled if a.id == plan.execute[0].id), None)
+        if first is None:
+            raise PortError(f"the planned {plan.execute[0].id} ({plan.execute[0].label}) is not enabled in the game")
+        self._queue, self._rest = list(plan.execute[1:]), list(plan.line[len(plan.execute):])
+        return first
+
+    def _next_budget(self) -> Optional[Budget]:
+        """The budget of this turn's next plan, or None once the turn's cap cannot pay one search copy."""
+        b = self.budget
+        if not self._plans:
+            return b
+        left = 2 * _copies(b) - self._spent
+        if b.search_nodes >= REGULAR.search_nodes:
+            search = left - b.replay_lines * (b.worlds - 1)
+            return dataclasses.replace(b, search_nodes=min(b.search_nodes, max(search, REGULAR.search_nodes)))
+        shapes = [(worlds, lines) for worlds in range(b.worlds, 1, -1) for lines in range(b.replay_lines, 0, -1)]
+        for worlds, lines in [*shapes, (1, 0)]:
+            search = left - (lines + 1) * (worlds - 1)  # + 1: a refused lethal line's replays
+            if search >= 1:
+                return dataclasses.replace(b, search_nodes=min(b.search_nodes, search), worlds=worlds,
+                                           replay_lines=lines)
+        return None
+
+    def _deadline(self) -> Optional[Deadline]:
+        if self.clock is None:
+            return None
+        clock, start, ceiling = self.clock, self.clock(), self.budget.wall_ceiling_s
+        return lambda: clock() - start >= ceiling
+"""Hearthstone's bot: CORE-3's ``PlannerBot`` with this game's evaluation, threat and prior (PLAN §1.4-1.8).
+
+A turn is planned with ``planner.plan_turn`` over the legal list of the position at hand: each line's end is
+scored by ``features.Evaluation`` minus its threat (the opponent's best next turn), in worlds dealt from the
+seat's view (``port.redeal``). The bot plays a line up to its first chance action and plans again, so it
+decides each action from the list of the position it is in: an attack never comes from a list made before a
+Deathrattle took the attacker, and a spell an attack makes legal (Execute after a hit) is in the next plan.
+
+The prior (children's order; ``prior``): an attack at the enemy hero that looks lethal (the board's ready
+damage at least the enemy hero's health, no Taunt in the way), then a play whose measured burn kills the enemy
+hero, then trades by what they kill and lose, plays by mana spent, the Hero Power, other attacks at the hero,
+and End turn last. It reads the position and forks nothing: an "evaluation after one apply" costs a fork per
+child, and the lethal pass asks for the order at every node it visits (``options`` in ``planner``).
+
+Places (``Places``). A minion is listed once per place on the board. The place matters only where an adjacency
+effect reads it: the played card's text or an own minion's says "adjacent". Elsewhere only the right end is a
+child, so the search spends no copy on boards that differ by order alone.
+
+Hard removal (``hints.json``, ``features.held_removal``): a card the hints hold is worth the threat line in
+hand while the opponent's list still hides a big minion, so the evaluation spends it only on a target worth
+more than that.
+
+Budgets (``BUDGETS``; PLAN §1.4: a whole Hard turn under 3 s at p95 on the reference machine, re-plans
+included, any other Hard decision under 1 s). Each number is copies: ``search_nodes`` in the search world, then
+``replay_lines`` lines replayed in each other world. How they were set (HS-9, 2026-12-17, this Mac at
+``nice -n 10``, times in ms of CPU on the reference machine through ``bench``'s meter):
+
+- Per-call costs (``tests/ai/hearthstone/test_fork.py``'s table, turns 4, 8 and 12 of a Vanilla, a Riftclash
+  and a Frierenrift game): a fork 1.8-2.4 ms at p50 (2.5-3.9 at p95), a step (``legal`` and one ``apply``)
+  0.3-1.1 ms at p50 (0.4-1.8 at p95), a redeal 0.06 ms; the evaluation 0.06 ms and the threat 0.3 ms (this
+  Mac's CPU time). A copy, with its digest, legal list and scores, so costs about 4 to 8 ms.
+- Plans per turn. Every action the chance rule marks ends a plan's ``execute`` (End turn always; every action
+  while an opposing Secret or a ``CHANCE_BOARD`` card is in play), so half the plans execute one action and a
+  turn holds 2 plans at the median and up to 6 or 7 (4 pairs against legacy, run seed 101).
+- Beam. At beam 4 the search dropped a line whose first action looks bad alone: two Raptors trading into
+  Sylvanas Windrunner, the first of them dying for nothing (``test_bot.py``); beam 8 keeps it. Under 96 search
+  nodes a turn's cap binds (CORE-5) and the rest of a turn is played without search, so neither tier goes under.
+- Measured, Hard against legacy, 4 pairs, run seed 101: 96/8/4/3 a turn p50 0.53 s, p95 1.88 s (81 turns);
+  128/8/4/4 p50 0.62 s, p95 2.17 s (87 turns, within a third of 3 s); 96/4/4/3, 3 pairs, p50 0.43 s, p95 1.89 s
+  (60 turns). Hard is
+  96/8/4/3 (PLAN's Regular preset), the widest of these outside a third of the bound.
+- Regular is the same bot with a narrower beam and two worlds: 96/4/2/2.
+"""
+from __future__ import annotations
+
+import random
+from typing import Any
+
+from src.ai.core.budget import HARD, REGULAR, Budget
+from src.ai.core.planner import PlannerBot
+from src.ai.core.port import Action, Decision, GamePort
+from src.ai.hearthstone.features import Evaluation, face_damage
+from src.ai.hearthstone.port import opponent
+from src.engine.hearthstone_cost import effective_cost
+from src.engine.queries import get_power, get_toughness, has_ability
+from src.engine.types import CardType
+
+TIERS = ("regular", "hard")
+# Hearthstone's own budgets (PLAN §1.4: a port unit sets them from its measured costs); how each was set is in
+# the module docstring's "Budgets".
+BUDGETS = {
+    "regular": Budget(search_nodes=96, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
+    "hard": Budget(search_nodes=96, beam=8, worlds=4, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
+}
+EVALUATION = Evaluation.load()
+
+
+def evaluate(game: Any, seat: str) -> float:
+    return EVALUATION(game, seat)
+
+
+def threat(game: Any, seat: str) -> float:
+    return EVALUATION.threat(game, seat)
+
+
+def _health(obj: Any, state: Any) -> int:
+    if CardType.HERO in obj.characteristics.types:
+        player = state.players[obj.owner]
+        return player.life + player.armor
+    return max(0, (get_toughness(obj, state) or 0) - obj.state.damage)
+
+
+def _power(obj: Any, state: Any) -> int:
+    if CardType.HERO in obj.characteristics.types:
+        return int(state.players[obj.owner].weapon_attack or 0)
+    return max(0, get_power(obj, state) or 0)
+
+
+def _value(obj: Any, state: Any) -> int:
+    return _power(obj, state) + _health(obj, state)
+
+
+def prior(game: Any, seat: str, action: Action) -> float:
+    """The children's order (module docstring); higher first."""
+    kind = action.kind
+    if kind == "end_turn":
+        return -1000.0
+    state = game.state
+    opp = opponent(game, seat)
+    enemy = state.players[opp]
+    enemy_health = enemy.life + enemy.armor
+    if kind == "attack":
+        attacker, target = state.objects[action.source], state.objects[action.targets[0]]
+        power = _power(attacker, state)
+        if target.id == enemy.hero_id:
+            taunts = any(state.objects[o].controller == opp and has_ability(state.objects[o], "taunt", state)
+                         for o in state.zones["battlefield"].objects)
+            if not taunts and _ready_damage(game, seat) >= enemy_health:
+                return 1000.0 + power
+            return 100.0 + power
+        kills = power >= _health(target, state) and not target.state.divine_shield
+        dies = _power(target, state) >= _health(attacker, state) and not attacker.state.divine_shield
+        gain = (_value(target, state) if kills else 0) - (_value(attacker, state) if dies and
+                                                          CardType.HERO not in attacker.characteristics.types else 0)
+        return 300.0 + gain
+    if kind == "play_card":
+        card = state.objects[action.source]
+        if action.targets in ((enemy.hero_id,), ()) and face_damage(card.name) >= enemy_health:
+            return 900.0
+        return 200.0 + effective_cost(card, seat, state)
+    if kind == "attune_card":
+        return 250.0
+    if kind == "hero_power":
+        return 150.0
+    return 0.0
+
+
+def _ready_damage(game: Any, seat: str) -> int:
+    """The damage the seat's characters that may attack the enemy hero now deal."""
+    state = game.state
+    combat = game.combat_manager
+    hero = state.players[opponent(game, seat)].hero_id
+    return sum(_power(state.objects[a], state) * (2 if state.objects[a].state.windfury else 1)
+               for a in combat._get_legal_attackers(seat) if combat.attack_refusal(a, hero) is None)
+
+
+def _adjacent(obj: Any) -> bool:
+    return "adjacent" in str(obj.card_def.text if obj.card_def else "").lower()
+
+
+class Places:
+    """The port, with a minion's play listed at the right end only, unless an adjacency effect reads its place
+    (module docstring). ``dropped`` counts the listed places left out, over every ``legal`` call."""
+
+    dropped = 0
+    listed = 0
+
+    def __init__(self, port: GamePort):
+        self.port = port
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.port, name)
+
+    def legal(self, game: Any, d: Decision) -> list[Action]:
+        actions = self.port.legal(game, d)
+        Places.listed += len(actions)
+        state = game.state
+        if any(_adjacent(state.objects[o]) for o in state.zones["battlefield"].objects
+               if state.objects[o].controller == d.seat):
+            return actions
+        right: dict[tuple, int] = {}
+        for a in actions:
+            if a.placement is not None and a.disabled_reason is None:
+                key = (a.source, a.targets, a.modes)
+                right[key] = max(right.get(key, -1), int(a.placement))
+        kept = [a for a in actions if a.placement is None or a.disabled_reason is not None
+                or _adjacent(state.objects[a.source]) or int(a.placement) == right[(a.source, a.targets, a.modes)]]
+        Places.dropped += len(actions) - len(kept)
+        return kept
+
+
+class Bot:
+    """``Bot(seat, difficulty, rng)``: ``decide(game, decision, port) -> Action`` for either seat."""
+
+    def __init__(self, seat: str, difficulty: str, rng: random.Random):
+        if difficulty not in TIERS:
+            raise ValueError(f"Hearthstone's bot plays {list(TIERS)}, not {difficulty!r}")
+        self.seat, self.difficulty, self.rng = seat, difficulty, rng
+        self.planner = PlannerBot(seat, evaluate, BUDGETS[difficulty], rng, threat=threat, prior=prior)
+
+    @property
+    def record(self) -> list:
+        return self.planner.record
+
+    def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
+        return self.planner.decide(game, decision, Places(port))
+"""Forks of a live game for search, and an id-free digest of a game's state.
+
+``fork`` copies a whole ``Game`` by a pickle round trip inside this process.
+What the server and the event loop hang on a game (the ``GameSession`` and its
+bound methods, asyncio futures, events and loops, ``contextvars.Context``,
+sockets) loads as ``None`` in the copy: the planner steps a fork only through
+its port's ``apply``, never through a turn manager's handlers.
+
+What a fork shares and what it copies. A card's interceptors are closures, made
+per card from code that every game in the process runs. A function whose
+globals are its own module's dict in ``sys.modules`` is pickled as a reference
+to its code object and that dict, which a table of this process holds, and loads
+as a new function over the same two. Everything the closure holds of one game is
+copied by value with the rest of the game: its cells, defaults, keyword
+defaults and ``__dict__``. The new function takes its name, qualified name and
+doc from its code and a copy of the annotations of the first function the table
+met with that code; a function that holds others has them copied too. The
+function is made with empty cells and filled once it is memoized, so a cell that
+leads back to the function or to the game loads. So the
+copy shares with the original only what every game in the process shares
+(code, classes, module-level functions, module globals), and its closures point
+only into the copy (``closure_census``). Any other function (made by ``exec``
+into its own namespace, in ``__main__``, in a module no longer imported) is
+pickled by value, as cloudpickle pickles it. A reference names the table's
+process by a token, so a blob loaded in another process, or in a child forked
+after the dump, fails instead of binding other code.
+
+A plain fork still holds the true hidden future (both libraries' order and the
+state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
+only fork of a true game the planner may call. Its copy is a world, marked by an
+attribute on the game object that the pickle round trip carries; ``fork_world``
+copies a position inside a world and refuses any game that is not one.
+"""
+from __future__ import annotations
+
+import functools
+import hashlib
+import io
+import json
+import os
+import pickle
+import random
+import re
+import sys
+import threading
+import types
+from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING, Any
+
+import cloudpickle
+
+if TYPE_CHECKING:
+    from src.ai.core.port import GamePort
+    from src.engine.game import Game
+
+# Matched by name, so the core never imports src.server. "_asyncio" and
+# "_contextvars" are where asyncio futures and tasks and contextvars.Context live.
+_ATTACHMENT_MODULES = (
+    "src.server", "asyncio", "_asyncio", "contextvars", "_contextvars",
+    "socket", "_socket", "socketio", "engineio", "fastapi", "starlette",
+)
+_SERVER_CODE = "src.server"
+_CALLABLE_TYPES = (types.FunctionType, types.MethodType, types.BuiltinMethodType,
+                   types.MethodWrapperType, functools.partial)
+_JUDGE_EACH = object()
+_type_verdicts: dict[type, Any] = {}
+# The attribute a world carries: the seat it was dealt for.
+_WORLD_MARK = "_core_world_seat"
+
+
+def _in_modules(name: str | None, prefixes: Iterable[str]) -> bool:
+    return bool(name) and any(name == p or name.startswith(p + ".") for p in prefixes)
+
+
+def _is_attachment(obj: Any) -> bool:
+    kind = type(obj)
+    verdict = _type_verdicts.get(kind)
+    if verdict is None:
+        verdict = _JUDGE_EACH if kind in _CALLABLE_TYPES else _in_modules(kind.__module__, _ATTACHMENT_MODULES)
+        _type_verdicts[kind] = verdict
+    if verdict is not _JUDGE_EACH:
+        return verdict
+    if isinstance(obj, types.FunctionType):
+        # Server code is never part of a game's rules; asyncio and the like
+        # are importable functions without state, and stay.
+        return _in_modules(obj.__module__, (_SERVER_CODE,))
+    if isinstance(obj, functools.partial):
+        return _is_attachment(obj.func)
+    return _is_attachment(obj.__self__)
+
+
+def _cut() -> None:
+    return None
+
+
+# Types whose objects reducer_override leaves to the pickler without looking at
+# them: not an attachment (``_is_attachment`` judged the type), not a class, not
+# a function. Every game object's class becomes one. (The pickler never asks
+# about dicts, lists, tuples, strings or numbers.)
+_PLAIN_TYPES: set[type] = set()
+
+# The process's table of shared code: (code, module globals, number of cells, the annotations of the first
+# function shared under the entry, which a new function over it gets a copy of).
+_SHARED: list[tuple[types.CodeType, dict[str, Any], int, dict[str, Any]]] = []
+_SHARED_KEYS: dict[tuple[int, int], int] = {}
+_SHARED_LOCK = threading.Lock()
+# A script's functions stay cloudpickle's: a script is no module the table should hold.
+_MAIN_MODULES = ("__main__", "__mp_main__")
+_TOKEN = os.urandom(8)
+
+
+def _new_token() -> None:
+    global _TOKEN
+    _TOKEN = os.urandom(8)
+
+
+if hasattr(os, "register_at_fork"):
+    # A child keeps the parent's table as it was, but the parent's table grows on its own after the fork.
+    os.register_at_fork(after_in_child=_new_token)
+
+
+class _EmptyCell:
+    """Stands in a function's state for a cell with nothing in it."""
+
+
+def _share(func: types.FunctionType) -> int:
+    """The table key of ``func``'s code over its globals. The table holds both, so their ids stay theirs."""
+    code, module_globals = func.__code__, func.__globals__
+    pair = (id(code), id(module_globals))
+    key = _SHARED_KEYS.get(pair)
+    if key is None:
+        with _SHARED_LOCK:
+            key = _SHARED_KEYS.get(pair)
+            if key is None:
+                _SHARED.append((code, module_globals, len(code.co_freevars), dict(func.__annotations__)))
+                key = _SHARED_KEYS[pair] = len(_SHARED) - 1
+    return key
+
+
+def _shared_function(token: bytes, key: int) -> types.FunctionType:
+    """A new function over a table entry's code and module globals, its cells empty until its state fills them."""
+    if token != _TOKEN:
+        raise pickle.UnpicklingError(
+            "this fork was dumped by another process: its functions refer to that process's table of code, "
+            "so it loads only in the process that dumped it")
+    code, module_globals, cells, annotations = _SHARED[key]
+    func = types.FunctionType(code, module_globals, None, None,
+                              tuple([types.CellType() for _ in range(cells)]) if cells else None)
+    if annotations:
+        func.__annotations__ = annotations.copy()
+    return func
+
+
+def _fill_cells(func: types.FunctionType, values: tuple[Any, ...]) -> None:
+    for cell, value in zip(func.__closure__, values):
+        if value is not _EmptyCell:
+            cell.cell_contents = value
+
+
+def _fill_function(func: types.FunctionType, state: tuple[Any, dict[str, Any]]) -> None:
+    values, attributes = state
+    if values is not None:
+        _fill_cells(func, values)
+    for name, value in attributes.items():
+        if name == "__dict__":
+            func.__dict__.update(value)
+        else:
+            setattr(func, name, value)
+
+
+def _cell_values(closure: tuple[types.CellType, ...]) -> tuple[Any, ...]:
+    values = []
+    for cell in closure:
+        try:
+            values.append(cell.cell_contents)
+        except ValueError:
+            values.append(_EmptyCell)
+    return tuple(values)
+
+
+def _own_attributes(func: types.FunctionType, annotations: dict[str, Any]) -> dict[str, Any]:
+    """What ``func`` holds that ``_shared_function`` would not give a new function over its code and globals."""
+    code = func.__code__
+    consts = code.co_consts
+    attributes: dict[str, Any] = {}
+    if func.__defaults__ is not None:
+        attributes["__defaults__"] = func.__defaults__
+    if func.__kwdefaults__ is not None:
+        attributes["__kwdefaults__"] = func.__kwdefaults__
+    if func.__dict__:
+        attributes["__dict__"] = func.__dict__
+    if func.__annotations__ != annotations:
+        attributes["__annotations__"] = func.__annotations__
+    if getattr(func, "__type_params__", ()):
+        attributes["__type_params__"] = func.__type_params__
+    if func.__name__ is not code.co_name:
+        attributes["__name__"] = func.__name__
+    if func.__qualname__ is not code.co_qualname:
+        attributes["__qualname__"] = func.__qualname__
+    if func.__module__ is not func.__globals__.get("__name__"):
+        attributes["__module__"] = func.__module__
+    if func.__doc__ is not (consts[0] if consts and isinstance(consts[0], str) else None):
+        attributes["__doc__"] = func.__doc__
+    return attributes
+
+
+def _dispatch_table() -> dict[type, Any]:
+    """cloudpickle's reducers over copyreg's, in one dict. cloudpickle's ``ChainMap`` answers each lookup in
+    Python, and the pickler looks up every object that reaches it."""
+    table: dict[type, Any] = {}
+    for reducers in reversed(cloudpickle.Pickler.dispatch_table.maps):
+        table.update(reducers)
+    return table
+
+
+class _ForkPickler(cloudpickle.Pickler):
+    # reducer_override, not persistent_id: cloudpickle already calls it once per
+    # non-atomic object, while persistent_id adds a Python call for every object
+    # (38,508 per MTG fork at turn 8, +2.3 ms of a 5.9 ms fork).
+    @property
+    def dispatch_table(self) -> dict[type, Any]:  # read once, when the pickler is made
+        return _dispatch_table()
+
+    def reducer_override(self, obj: Any) -> Any:
+        kind = type(obj)
+        if kind in _PLAIN_TYPES:
+            return NotImplemented
+        if _is_attachment(obj):
+            return _cut, ()
+        if kind is types.FunctionType and "<locals>" in obj.__qualname__:
+            # cloudpickle would look the name up and fail: pickle refuses a <locals> path.
+            return self._dynamic_function_reduce(obj)
+        if _type_verdicts.get(kind) is False and not issubclass(kind, type):
+            _PLAIN_TYPES.add(kind)
+        return super().reducer_override(obj)
+
+    def _dynamic_function_reduce(self, func: types.FunctionType) -> Any:
+        """A function cloudpickle would pickle by value: by reference to its code and module, when they are exact."""
+        name = func.__module__
+        module = None if name in _MAIN_MODULES else sys.modules.get(name)  # type: ignore[arg-type]
+        if module is None or getattr(module, "__dict__", None) is not func.__globals__:
+            return super()._dynamic_function_reduce(func)
+        key = _share(func)
+        args = (_TOKEN, key)
+        closure = func.__closure__
+        values = None if closure is None else _cell_values(closure)
+        attributes = _own_attributes(func, _SHARED[key][3])
+        if attributes:
+            return _shared_function, args, (values, attributes), None, None, _fill_function
+        if values is not None:
+            return _shared_function, args, values, None, None, _fill_cells
+        return _shared_function, args
+
+
+def _dumps(game: Game) -> bytes:
+    buf = io.BytesIO()
+    _ForkPickler(buf, protocol=pickle.HIGHEST_PROTOCOL).dump(game)
+    return buf.getvalue()
+
+
+def fork(game: Game) -> Game:
+    return pickle.loads(_dumps(game))
+
+
+def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> Game:
+    """A fork with everything hidden from ``seat`` dealt again from ``rng``: a world."""
+    copy = fork(game)
+    port.redeal(copy, seat, rng)
+    object.__setattr__(copy, _WORLD_MARK, seat)
+    return copy
+
+
+def fork_world(world: Game) -> Game:
+    """A copy of a position inside one world, which carries the world's mark.
+
+    Raises ``ValueError`` on a game that neither ``fork_for_seat`` nor
+    ``fork_world`` made: a true game still holds the true hidden future.
+    """
+    if getattr(world, _WORLD_MARK, None) is None:
+        raise ValueError("fork_world copies only a world that fork_for_seat dealt; this game is not one")
+    return fork(world)
+
+
+def redeal_pools(
+    game: Game,
+    seat: str,
+    rng: random.Random,
+    pools: Sequence[Sequence[str]],
+    pinned: frozenset[str] = frozenset(),
+) -> None:
+    """Re-deal, in place, the cards hidden from ``seat``, then reseed the state RNG.
+
+    Each pool is a list of zone keys whose unpinned cards are pooled, sorted by
+    name and then by id, shuffled with ``rng`` and dealt back: every zone keeps
+    its size and every pinned card its place. Sorting first makes the deal
+    depend only on which cards are hidden, never on their true order; the id in
+    the key settles same-named cards, whose ids are the same set in every true
+    state of one game. Hidden zones on the shared engine are owned by one
+    player, so a pool never changes a card's owner.
+    """
+    own_hand = f"hand_{seat}"
+    if any(own_hand in pool for pool in pools):
+        raise ValueError(f"{own_hand} is visible to {seat} and cannot be re-dealt")
+    state = game.state
+    for pool in pools:
+        zones = [state.zones[key] for key in pool]
+        slots = [(zone, i) for zone in zones for i, oid in enumerate(zone.objects) if oid not in pinned]
+        cards = sorted((zone.objects[i] for zone, i in slots), key=lambda oid: (state.objects[oid].name, oid))
+        rng.shuffle(cards)
+        for (zone, i), oid in zip(slots, cards):
+            zone.objects[i] = oid
+            state.objects[oid].zone = zone.type
+    state._rng = random.Random(rng.getrandbits(64))
+
+
+def game_ids(game: Game) -> set[str]:
+    """Every object, player, zone and interceptor id the game holds."""
+    state = game.state
+    return {*state.objects, *state.players, *state.zones, *state.interceptors} - {""}
+
+
+def renumber(value: Any, ids: Iterable[str]) -> Any:
+    """``value`` with every known id inside any string replaced by ``#<n>`` (PLAN §2.1).
+
+    The walk is depth-first: lists and tuples in order, dicts in insertion
+    order with each key before its value. Every occurrence of a known id in any
+    string, dict keys and log text included, becomes ``#<n>``, ``n`` counting
+    ids by first appearance from 1. Where two ids start at the same place the
+    longest wins, so a zone key such as ``library_<player>`` is one id. An id
+    first met inside a set becomes ``#?``, and a set comes back as a list sorted
+    by ``_set_order``. Empty ids are ignored. Any other value (a number, an
+    enum member) comes back unchanged; a caller that writes JSON converts it.
+    The id pattern is built once per id set (``_pattern_for``).
+    """
+    pattern = _pattern_for(frozenset(i for i in ids if i))
+    numbers: dict[str, int] = {}
+
+    def number(match: re.Match[str], in_set: bool) -> str:
+        ident = match.group(0)
+        n = numbers.get(ident)
+        if n is None:
+            if in_set:
+                return "#?"
+            n = numbers[ident] = len(numbers) + 1
+        return f"#{n}"
+
+    def walk(v: Any, in_set: bool) -> Any:
+        if isinstance(v, str):
+            return pattern.sub(lambda m: number(m, in_set), v) if pattern else v
+        if isinstance(v, dict):
+            out = {}
+            for key, item in v.items():
+                key = walk(key, in_set)
+                out[key] = walk(item, in_set)
+            return out
+        if isinstance(v, (list, tuple)):
+            return [walk(item, in_set) for item in v]
+        if isinstance(v, (set, frozenset)):
+            return sorted((walk(item, True) for item in v), key=_set_order)
+        return v
+
+    return walk(value, False)
+
+
+@functools.lru_cache(maxsize=16)
+def _pattern_for(ids: frozenset[str]) -> re.Pattern[str] | None:
+    """``_literal_pattern`` of one id set, kept for the next call with the same set.
+
+    A game's id set changes only when an object, player, zone or interceptor is
+    made or removed (SCP's never does in play), so every ``state_digest`` after
+    the first meets a built pattern. The bound keeps a recording of a game that
+    keeps making objects from holding one pattern per id set it ever had.
+    ``_literal_pattern`` is looked up when this runs, so a test can spy on it.
+    """
+    return _literal_pattern(set(ids))
+
+
+def _literal_pattern(words: set[str]) -> re.Pattern[str] | None:
+    """One regex that matches the longest of ``words`` at a place.
+
+    Built as a trie: a plain alternation over a few thousand ids is far too
+    slow (SRV-1's recorder). Each node's branches start with different
+    characters, so the match follows the text as far as it can and backs off
+    to the last whole word.
+    """
+    trie: dict[str, dict] = {}
+    for word in words:
+        node = trie
+        for char in word:
+            node = node.setdefault(char, {})
+        node[""] = {}
+
+    def build(node: dict[str, dict]) -> str:
+        branches = [re.escape(char) + build(child) for char, child in sorted(node.items()) if char]
+        if not branches:
+            return ""
+        body = branches[0] if len(branches) == 1 else "(?:" + "|".join(branches) + ")"
+        return f"(?:{body})?" if "" in node else body
+
+    return re.compile(build(trie)) if trie else None
+
+
+def _set_order(value: Any) -> tuple[str, str]:
+    """A set's sort key: the type's name, then the value's JSON with sorted keys."""
+    return (type(value).__name__, json.dumps(value, sort_keys=True, default=str))
+
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def state_digest(game: Game, facts: dict[str, Any] | None = None) -> str:
+    """sha256 of the game's state with every id renumbered, so equal positions hash equal.
+
+    In order: life, armor and counters per player in seat order; every zone, by
+    key with each player id replaced by its seat index, as its cards in order
+    (name, damage, counters, tapped, owner's seat, controller's seat); the
+    interceptor and event-log counts. A card's owner and controller are written
+    as seat indexes, like the zone keys, so a card of seat 0 and the same card
+    of seat 1 differ even when it is the only owned card in the game. A card
+    with no ``controller`` field is controlled by its owner; an owner or
+    controller that is not a player id is written as it is.
+
+    ``facts`` is the port's ``facts(game)``: the game's own state that objects
+    and zones do not hold. With none (None or ``{}``) the digest is the one
+    above. With facts it hashes one value, renumbered in one walk: the players'
+    ids in seat order, the value above, then the facts. A player id inside the
+    facts so becomes its seat's number (``#1``, ``#2``), and an object id the
+    number of its first appearance after the players. A game with no
+    ``state.zones`` (one not on the shared engine) is hashed from its facts
+    alone, as canonical JSON with no renumbering. Facts that are not JSON
+    values raise ``TypeError``.
+    """
+    state = getattr(game, "state", None)
+    if getattr(state, "zones", None) is None:
+        if facts is None:
+            raise ValueError("a game with no state.zones is digested from its facts: pass port.facts(game)")

@@ -1,0 +1,4 @@
+{'tries': 120, 'ahead': 2} {'tries': 120, 'ahead': 4} () 0.5 +-0.065 60 turns 13.5 moves 71 {'asked': 7.85, 'answered': 3.25, 'attack': 9.48} 42 s
+{'tries': 120, 'ahead': 99} {'tries': 120, 'ahead': 4} () 0.325 +-0.065 60 turns 16.0 moves 81 {'asked': 7.53, 'answered': 3.53, 'attack': 10.8} 200 s
+{'tries': 120, 'ahead': 4} {'tries': 30, 'ahead': 4} () 0.658 +-0.065 60 turns 14.4 moves 75 {'asked': 6.95, 'answered': 3.3, 'attack': 10.15} 85 s
+done

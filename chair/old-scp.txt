@@ -1,0 +1,33 @@
+scp: hard against /tmp/chair/old.py:hard. 45 matches in 126 s on 3 cores
+
+  hard beats /tmp/chair/old.py:hard 50 in 100, give or take 13  (22 deals, each played from both seats)
+
+  hard wins with
+    SCP_black_queen_cell             83 in 100, give or take 28  (6)
+    SCP_black_lodge_cell             80 in 100, give or take 31  (5)
+    SCP_discordwell_gambit           67 in 100, give or take 30  (6)
+    SCP_sentry_aggro                 67 in 100, give or take 37  (3)
+    SCP_containment_breach           60 in 100, give or take 32  (5)
+    SCP_recontainment                50 in 100, give or take 35  (4)
+    SCP_site19_containment           25 in 100, give or take 34  (4)
+    SCP_blacksite_interrogation      25 in 100, give or take 34  (4)
+    SCP_blackfile_bait               0 in 100, give or take 30  (4)
+    SCP_dr_light                     0 in 100, give or take 30  (4)
+
+  who begins wins 27 in 100, give or take 13
+  turns: 14 / 22 / 26 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: foundation_collapse 24, liberation 9, burnout 7, containment 5
+
+  cards never played
+    SCP_blackfile_bait (8 matches): Containment Sweep
+    SCP_sentry_aggro (6 matches): SCP-0863 Anomalous Specimen, SCP-2776 Memetic Archive
+    SCP_containment_breach (11 matches): Master Infiltrator, Safehouse
+    SCP_recontainment (8 matches): SCP-2776 Memetic Archive, SCP-FBN-9000 Worldspine Wurm
+    SCP_site19_containment (8 matches): Emergency Lockdown, Redaction Order, Site Director
+    SCP_dr_light (8 matches): Redaction Order, SCP-2776 Memetic Archive
+    SCP_black_lodge_cell (10 matches): Safehouse, Stolen Credentials, Wetwork
+    SCP_blacksite_interrogation (7 matches): SCP-0863 Anomalous Specimen, SCP-169 Containment Leviathan, SCP-2998 Reliquary of Bad Ideas, Site Director
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard                             a move 61 / 165 / 351    a whole turn 328 / 519 / 766
+    /tmp/chair/old.py:hard           a move 21 / 215 / 524    a whole turn 339 / 535 / 875

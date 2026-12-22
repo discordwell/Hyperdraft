@@ -1,0 +1,1 @@
+{"id": "game", "game": "game", "title": "Game", "hook": null, "formerly": [], "cover": null, "difficulties": ["regular", "hard"], "artStyle": "B", "screen": null, "contentHash": "h-game", "saveKey": "yard.game.save", "storage": "yard.game.", "runlogFormat": 1}

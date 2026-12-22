@@ -1,0 +1,7 @@
+{} {'games': 24, 'procs': 1}
+hard beats regular: 0.521 of 48; first 0.56; turns median 15 p10 9 p90 21
+  a turn: borrowed 0.95 repaid 0.19, Debt at end 1.52, in debt 43%, most 26; cash wasted 0.76; hand 4.6; swings 0.54; ruined 0.00
+  capital lost to: {'attack': '55%', 'rate': '19%', 'due': '15%', 'hyena': '4%', 'default': '2%', 'dump': '2%', 'weasel': '1%', 'grizzly': '1%', 'dry': '1%', 'shark': '0%'} springs/game 0.98
+  ends: {'out of Capital': '100%'}
+  decks: {'Bear Raid': '0.72 (18)', 'Old Money': '0.56 (18)', 'Vulture Fund': '0.56 (18)', 'Quick Money': '0.38 (16)', 'The Deep End': '0.38 (8)', 'Bull Run': '0.33 (18)'}
+  163s

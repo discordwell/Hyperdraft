@@ -1,0 +1,646 @@
+{
+"vending": {
+"n": 2,
+"name": "The Singing Vending Machine",
+"kind": "monster",
+"side": 0,
+"art": "core/singing-vending-machine"
+},
+"mold": {
+"n": 6,
+"name": "The Oracle Mold",
+"kind": "monster",
+"side": 0,
+"art": "core/oracle-mold"
+},
+"knife": {
+"n": 5,
+"name": "The Helpful Knife",
+"kind": "monster",
+"side": 0,
+"art": "core/the-helpful-knife"
+},
+"colony": {
+"n": 4,
+"name": "The Paperclip Colony",
+"kind": "monster",
+"side": 0,
+"art": "core/paperclip-colony"
+},
+"saint": {
+"n": 5,
+"name": "The Concrete Saint",
+"kind": "monster",
+"side": 0,
+"art": "core/the-concrete-saint"
+},
+"patient": {
+"n": 3,
+"name": "Patient Zero of Yesterday",
+"kind": "monster",
+"side": 0,
+"art": "core/patient-zero-of-yesterday"
+},
+"moth": {
+"n": 0,
+"name": "The Moth in the Camera",
+"kind": "monster",
+"side": 0,
+"art": "core/moth-in-the-camera"
+},
+"mirror": {
+"n": 2,
+"name": "The Mirror That Interviews You",
+"kind": "monster",
+"side": 0,
+"art": "core/the-mirror-that-interviews-you"
+},
+"rain": {
+"n": 4,
+"name": "Rain Inside the Elevator",
+"kind": "monster",
+"side": 0,
+"art": "core/rain-inside-the-elevator"
+},
+"static": {
+"n": 2,
+"name": "Red Room Static",
+"kind": "monster",
+"side": 0,
+"art": "core/red-room-static"
+},
+"heaven": {
+"n": 2,
+"name": "Unlicensed Heaven",
+"kind": "monster",
+"side": 0,
+"art": "core/unlicensed-heaven"
+},
+"ocean": {
+"n": 3,
+"name": "The Basement Ocean",
+"kind": "monster",
+"side": 0,
+"art": "core/basement-ocean"
+},
+"clockwork": {
+"n": 3,
+"name": "The Clockwork Saint",
+"kind": "monster",
+"side": 0,
+"art": "core/clockwork-saint"
+},
+"moon": {
+"n": 1,
+"name": "The Borrowed Moon",
+"kind": "monster",
+"side": 0,
+"art": "core/borrowed-moon"
+},
+"zero": {
+"n": 3,
+"name": "Containment Door Zero",
+"kind": "door",
+"side": 0,
+"art": "core/containment-door-zero"
+},
+"vault": {
+"n": 2,
+"name": "The Black Vault",
+"kind": "door",
+"side": 0,
+"art": "core/black-vault"
+},
+"lastdoor": {
+"n": 2,
+"name": "Last-Door Protocol",
+"kind": "door",
+"side": 0,
+"art": "core/last-door-protocol"
+},
+"hallway": {
+"n": 6,
+"name": "The Recursive Hallway",
+"kind": "door",
+"side": 0,
+"art": "core/recursive-hallway"
+},
+"labyrinth": {
+"n": 5,
+"name": "The Bureaucratic Labyrinth",
+"kind": "door",
+"side": 0,
+"art": "core/bureaucratic-labyrinth"
+},
+"lattice": {
+"n": 3,
+"name": "The Silver Lattice",
+"kind": "door",
+"side": 0,
+"art": "szb/szb-silver-lattice-anomaly"
+},
+"desk": {
+"n": 2,
+"name": "The Night Desk",
+"kind": "door",
+"side": 0,
+"art": "szb/szb-night-desk-anomaly"
+},
+"team": {
+"n": 4,
+"name": "The Doorbreaker Team",
+"kind": "door",
+"side": 0,
+"art": "core/mtf-doorbreaker"
+},
+"guillotine": {
+"n": 1,
+"name": "The Paper Guillotine",
+"kind": "door",
+"side": 0,
+"art": "szb/szb-paper-guillotine-anomaly"
+},
+"rook": {
+"n": 2,
+"name": "Commander Slate Rook",
+"kind": "door",
+"side": 0,
+"art": "kbo/kbo-hero-commander-slate-rook"
+},
+"lowalarm": {
+"n": 2,
+"name": "The Low Alarm",
+"kind": "door",
+"side": 0,
+"art": "szb/szb-low-alarm-anomaly"
+},
+"choir": {
+"n": 1,
+"name": "The Camera Choir",
+"kind": "door",
+"side": 0,
+"art": "szb/szb-camera-choir-anomaly"
+},
+"siren": {
+"n": 1,
+"name": "The Leaked Siren",
+"kind": "door",
+"side": 0,
+"art": "szb/szb-leaked-siren-anomaly"
+},
+"theater": {
+"n": 3,
+"name": "The Blindfold Theater",
+"kind": "door",
+"side": 0,
+"art": "szb/szb-blindfold-theater-anomaly"
+},
+"front": {
+"n": 1,
+"name": "The Front Desk",
+"kind": "door",
+"side": 0,
+"art": "core/site-19-intake-wing"
+},
+"budget": {
+"n": 3,
+"name": "The Midnight Budget",
+"kind": "post",
+"side": 0,
+"art": "core/black-budget-requisition"
+},
+"archivist": {
+"n": 2,
+"name": "The Night-Shift Archivist",
+"kind": "post",
+"side": 0,
+"art": "core/night-shift-archivist"
+},
+"theatre": {
+"n": 1,
+"name": "The Observation Theatre",
+"kind": "post",
+"side": 0,
+"art": "core/observation-theatre"
+},
+"anchor": {
+"n": 1,
+"name": "The Reality Anchors",
+"kind": "post",
+"side": 0,
+"art": "core/reality-anchor-array"
+},
+"intake": {
+"n": 2,
+"name": "The Intake Wing",
+"kind": "post",
+"side": 0,
+"art": "core/red-team-the-veil"
+},
+"auditor": {
+"n": 1,
+"name": "The Auditor",
+"kind": "post",
+"side": 0,
+"art": "core/o5-auditor"
+},
+"janitor": {
+"n": 1,
+"name": "The Janitor Who Knows Too Much",
+"kind": "post",
+"side": 0,
+"art": "core/janitor-who-knows-too-much"
+},
+"annex": {
+"n": 1,
+"name": "The Keter Annex",
+"kind": "post",
+"side": 0,
+"art": "core/keter-annex"
+},
+"drill": {
+"n": 6,
+"name": "The Breach Drill",
+"kind": "order",
+"side": 0,
+"art": "core/controlled-breach-drill"
+},
+"lockdown": {
+"n": 0,
+"name": "Emergency Lockdown",
+"kind": "order",
+"side": 0,
+"art": "core/emergency-lockdown"
+},
+"rotation": {
+"n": 0,
+"name": "Rotation Drill",
+"kind": "order",
+"side": 0,
+"art": "core/cross-test-proposal"
+},
+"relocation": {
+"n": 2,
+"name": "Witness Relocation",
+"kind": "order",
+"side": 0,
+"art": "core/witness-relocation"
+},
+"broadcast": {
+"n": 3,
+"name": "The Amnestic Broadcast",
+"kind": "order",
+"side": 0,
+"art": "core/class-a-amnestic-broadcast"
+},
+"directive": {
+"n": 2,
+"name": "The Midnight Directive",
+"kind": "order",
+"side": 0,
+"art": "core/o5-midnight-directive"
+},
+"bonfire": {
+"n": 0,
+"name": "Paperwork Bonfire",
+"kind": "order",
+"side": 0,
+"art": "core/paperwork-bonfire"
+},
+"coverstory": {
+"n": 7,
+"name": "The Cover Story",
+"kind": "order",
+"side": 0,
+"art": "core/false-flag-cover-story"
+},
+"deepwell": {
+"n": 2,
+"name": "The Deepwell Archive",
+"kind": "order",
+"side": 0,
+"art": "core/deepwell-archive"
+},
+"rewrite": {
+"n": 3,
+"name": "The Rewritten Report",
+"kind": "order",
+"side": 0,
+"art": "core/incident-report-rewrite"
+},
+"answerbox": {
+"n": 1,
+"name": "The Answer Box",
+"kind": "trap",
+"side": 0,
+"art": "szb/szb-answer-box-anomaly"
+},
+"folder": {
+"n": 0,
+"name": "The Blank Folder",
+"kind": "trap",
+"side": 0,
+"art": "mnr/mnr-the-blank-folder"
+},
+"curfew": {
+"n": 1,
+"name": "The Quiet Recital",
+"kind": "trap",
+"side": 0,
+"art": "szb/szb-quiet-recital-anomaly"
+},
+"box": {
+"n": 1,
+"name": "Lure It Into a Box",
+"kind": "trap",
+"side": 0,
+"art": "core/lure-it-into-a-box"
+},
+"ghost": {
+"n": 1,
+"name": "The Carbon-Copy Ghost",
+"kind": "trap",
+"side": 0,
+"art": "szb/szb-carbon-copy-ghost-anomaly"
+},
+"vela": {
+"n": 1,
+"name": "Warden Vela Cross",
+"kind": "boss",
+"side": 0,
+"art": "kbo/kbo-hero-warden-vela-cross"
+},
+"vale": {
+"n": 1,
+"name": "Director Ana Vale",
+"kind": "boss",
+"side": 0,
+"art": "acw/acw-hero-director-ana-vale"
+},
+"rem": {
+"n": 1,
+"name": "Captain Nora Rem",
+"kind": "boss",
+"side": 0,
+"art": "oar/oar-hero-captain-nora-rem"
+},
+"salt": {
+"n": 1,
+"name": "Chairwoman Inez Salt",
+"kind": "boss",
+"side": 0,
+"art": "eth/eth-hero-chairwoman-inez-salt"
+},
+"sato": {
+"n": 7,
+"name": "Chief Sato",
+"kind": "crew",
+"side": 1,
+"art": "kbo/kbo-hero-chief-sato-lastdoor"
+},
+"venn": {
+"n": 0,
+"name": "Captain Crowbar Venn",
+"kind": "crew",
+"side": 1,
+"art": "goi/goi-hero-captain-crowbar-venn"
+},
+"cross": {
+"n": 5,
+"name": "Marshal Rane Cross",
+"kind": "crew",
+"side": 1,
+"art": "goi/goi-hero-marshal-rane-cross"
+},
+"king": {
+"n": 2,
+"name": "The Volunteer King",
+"kind": "crew",
+"side": 1,
+"art": "eth/eth-hero-d-0001-volunteer-king"
+},
+"noname": {
+"n": 4,
+"name": "Agent No-Name",
+"kind": "crew",
+"side": 1,
+"art": "acw/acw-hero-agent-no-name"
+},
+"lucid": {
+"n": 1,
+"name": "Agent Lucid Marr",
+"kind": "crew",
+"side": 1,
+"art": "oar/oar-hero-agent-lucid-marr"
+},
+"defector": {
+"n": 5,
+"name": "The Defector in Blue",
+"kind": "crew",
+"side": 1,
+"art": "goi/goi-hero-the-defector-in-blue"
+},
+"helix": {
+"n": 4,
+"name": "Rook Team Helix",
+"kind": "crew",
+"side": 1,
+"art": "kbo/kbo-hero-rook-team-helix"
+},
+"halokey": {
+"n": 2,
+"name": "The Halo Key",
+"kind": "gear",
+"side": 1,
+"art": "szb/szb-halo-key-anomaly"
+},
+"borrowedlock": {
+"n": 4,
+"name": "The Borrowed Lock",
+"kind": "gear",
+"side": 1,
+"art": "szb/szb-borrowed-lock-anomaly"
+},
+"motorcade": {
+"n": 4,
+"name": "The Quiet Motorcade",
+"kind": "gear",
+"side": 1,
+"art": "szb/szb-quiet-motorcade-anomaly"
+},
+"safehouse": {
+"n": 5,
+"name": "The Crowded Safehouse",
+"kind": "gear",
+"side": 1,
+"art": "goi/goi-crowded-safehouse-anomaly"
+},
+"redstring": {
+"n": 4,
+"name": "The Red-String Office",
+"kind": "gear",
+"side": 1,
+"art": "szb/szb-red-string-office-anomaly"
+},
+"briefcase": {
+"n": 3,
+"name": "The Broken Auction",
+"kind": "gear",
+"side": 1,
+"art": "goi/goi-broken-auction-anomaly"
+},
+"van": {
+"n": 3,
+"name": "The Getaway Tunnel",
+"kind": "gear",
+"side": 1,
+"art": "core/friendly-fire-evacuation"
+},
+"chapel": {
+"n": 1,
+"name": "The Debt Chapel",
+"kind": "gear",
+"side": 1,
+"art": "eth/eth-debt-chapel-anomaly"
+},
+"sprint": {
+"n": 10,
+"name": "Archive Sprint",
+"kind": "job",
+"side": 1,
+"art": "core/archive-sprint"
+},
+"press": {
+"n": 8,
+"name": "The Press Conference",
+"kind": "job",
+"side": 1,
+"art": "szb/szb-press-conference-anomaly"
+},
+"blackout": {
+"n": 4,
+"name": "The Broken Curfew",
+"kind": "job",
+"side": 1,
+"art": "szb/szb-broken-curfew-anomaly"
+},
+"sideways": {
+"n": 5,
+"name": "The Door That Opens Sideways",
+"kind": "job",
+"side": 1,
+"art": "core/door-that-opens-sideways"
+},
+"oracle": {
+"n": 9,
+"name": "The Counterfeit Oracle",
+"kind": "job",
+"side": 1,
+"art": "goi/goi-counterfeit-oracle-anomaly"
+},
+"photograph": {
+"n": 4,
+"name": "The Leaked Photograph",
+"kind": "job",
+"side": 1,
+"art": "goi/goi-public-leak-cell-anomaly"
+},
+"embassy": {
+"n": 5,
+"name": "The Anomalous Embassy",
+"kind": "job",
+"side": 1,
+"art": "goi/goi-anomalous-embassy-anomaly"
+},
+"coldtrail": {
+"n": 4,
+"name": "The Cold Trail",
+"kind": "job",
+"side": 1,
+"art": "mnr/mnr-cold-trail-reopened"
+},
+"fire": {
+"n": 4,
+"name": "The Burning Elevator",
+"kind": "job",
+"side": 1,
+"art": "kbo/kbo-burning-elevator-anomaly"
+},
+"riot": {
+"n": 0,
+"name": "The Witness Riot",
+"kind": "job",
+"side": 1,
+"art": "goi/goi-witness-riot-anomaly"
+},
+"picket": {
+"n": 0,
+"name": "The Parahuman Picket",
+"kind": "job",
+"side": 1,
+"art": "goi/goi-parahuman-picket-anomaly"
+},
+"stampede": {
+"n": 0,
+"name": "The Civic Panic",
+"kind": "job",
+"side": 1,
+"art": "szb/szb-civic-panic-anomaly"
+},
+"bell": {
+"n": 7,
+"name": "The Volunteer Bell",
+"kind": "job",
+"side": 1,
+"art": "eth/eth-volunteer-bell-anomaly"
+},
+"injury": {
+"n": 3,
+"name": "The Moral Injury",
+"kind": "job",
+"side": 1,
+"art": "eth/eth-moral-injury-anomaly"
+},
+"god": {
+"n": 1,
+"name": "The Twelve-Minute God",
+"kind": "job",
+"side": 1,
+"art": "kbo/kbo-twelve-minute-god-anomaly"
+},
+"shepherd": {
+"n": 2,
+"name": "The Last Shepherd",
+"kind": "job",
+"side": 1,
+"art": "kbo/kbo-last-shepherd-anomaly"
+},
+"graves": {
+"n": 1,
+"name": "Felicity Graves",
+"kind": "boss",
+"side": 1,
+"art": "goi/goi-hero-agent-felicity-graves"
+},
+"redline": {
+"n": 1,
+"name": "Sister Redline",
+"kind": "boss",
+"side": 1,
+"art": "eth/eth-hero-sister-redline"
+},
+"kane": {
+"n": 1,
+"name": "Captain Ferro Kane",
+"kind": "boss",
+"side": 1,
+"art": "kbo/kbo-hero-captain-ferro-kane"
+},
+"ilya": {
+"n": 1,
+"name": "Serpent-Speaker Ilya",
+"kind": "boss",
+"side": 1,
+"art": "goi/goi-hero-serpent-speaker-ilya"
+}
+}

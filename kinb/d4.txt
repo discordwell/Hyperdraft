@@ -1,0 +1,2 @@
+turns=40,deals=6,tidy=6,again=40 beats turns=40,deals=6,tidy=6: 0.640 +-0.054 of 300; s/turn 0.33 0.16; slowest 5.8; empty-deck ends 0.12; half turns 15.7; 235 s
+turns=120,deals=12,tidy=12,again=40 beats turns=40,deals=6,tidy=6: 0.697 +-0.052 of 300; s/turn 1.28 0.22; slowest 11.2; empty-deck ends 0.11; half turns 15.6; 701 s

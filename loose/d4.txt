@@ -1,0 +1,1 @@
+DUEL 4000,2 beats 120,0 80% +- 4 (204 pairs; as guards 75%, as thieves 86%; ms a move 17.92 and 0.13)

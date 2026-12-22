@@ -1,0 +1,6 @@
+FAILED tests/table/test_guest.py::test_a_game_with_a_search_of_its_own_is_asked_for_its_odds
+680 tests dealt:
+170 passed in 95.56s (0:01:35)
+169 passed, 1 skipped in 111.41s (0:01:51)
+1 failed, 169 passed in 114.83s (0:01:54)
+170 passed in 112.13s (0:01:52)

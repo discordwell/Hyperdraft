@@ -1,0 +1,29 @@
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 197,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 39,
+  "broke": false
+ },
+ "pressed": 154,
+ "previews": 51,
+ "preview_ms": {
+  "median": 195,
+  "worst": 965
+ },
+ "wrong": {
+  "a press alone played Island": 9,
+  "only in the frame's panel: choose": 8,
+  "could not be made on the board: choose (Choose your Riverpyre Verge in the library), its place or target is not on the board": 1,
+  "could not be made on the board: choose (Choose your Firebending Lesson in the library), its place or target is not on the board": 1,
+  "could not be made on the board: choose (Monument to Endurance: Draw a card.)": 1,
+  "a press alone played Mountain": 5,
+  "could not be made on the board: choose (Iroh's Demonstration: Deal 1 damage to each creature your opponents control)": 1,
+  "could not be made on the board: choose (No More Lies: Pay {3})": 1,
+  "a press alone played c0000091": 1,
+  "could not be made on the board: choose (Artist's Talent: Don't discard)": 3
+ }
+}

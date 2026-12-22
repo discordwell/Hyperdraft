@@ -1,0 +1,99 @@
+=== seed 13: A Greg's Diary v B Shadow Cats
+
+-- round 1, A leads. Next: A+0 B+0
+   A   0 better +0 holds 4 | c:  | s:  | b: 
+   B   0 better +0 holds 4 | c:  | s:  | b: 
+   A hand: Biscuit 7l*, Bun 4l*, Crumpet 4l*, II 3l*, Phantom 2c*
+   B hand: Hairball 9c, Kevin 7c, Delilah 7n, Eduardo 5c, Pancake 5n
+   A * The Alley Phantom for the sunbeam   [ The Alley Phantom for the sunbeam 653/0.74; Sir Reginald Loafington II for the sunbeam 330/0.71; Cinnamon Bun for the sunbeam 292/0.70; The Alley Phantom for the couch 254/0.70 ] 
+   B * One-Tooth Eduardo answers   [ One-Tooth Eduardo answers 1072/0.33; Loud Kevin answers 844/0.32; Jealous Delilah answers 375/0.29; Midnight Pancake answers 193/0.25 ] 
+      > Phantom 2 v Eduardo 5 for sunbeam (power): B wins; returns Phantom A ; lies Eduardo B  ->sunbeam
+
+-- round 2, A leads. Next: A+2 B+0
+   A   0 better +0 holds 4 | c:  | s:  | b: 
+   B   2 better +0 holds 4 | c:  | s: Eduardo | b: 
+   A hand: Biscuit 7l*, Bun 4l*, Crumpet 4l*, II 3l*, Phantom 2c*
+   B hand: Hairball 9c, Kevin 7c, Delilah 7n, Pancake 5n
+   A * Crumpet for the couch   [ Crumpet for the couch 412/0.71; Crumpet for the sunbeam 310/0.70; Biscuit for the sunbeam 307/0.69; The Alley Phantom for the sunbeam 276/0.69 ] 
+   B * Jealous Delilah answers   [ Jealous Delilah answers 1324/0.33; Midnight Pancake answers 836/0.32; Hairball answers 332/0.30; Loud Kevin answers 108/0.21 ] 
+      > Crumpet 8 v Delilah 7 for couch (bigger): A wins; lies Delilah A  ->couch; lies Crumpet A  ->couch
+
+-- round 3, B leads. Next: A+0 B+0
+   A   0 better +2 holds 4 | c: Delilah, Crumpet | s:  | b: 
+   B   2 better +0 holds 4 | c:  | s: Eduardo | b: 
+   A hand: Biscuit 7l*, Bun 4l*, II 3l*, Phantom 2c*
+   B hand: Hairball 9c, Kevin 7c, Pancake 5n
+   B * Midnight Pancake for the couch   [ Midnight Pancake for the couch 610/0.32; Midnight Pancake for the bowl 544/0.32; Loud Kevin for the bowl 424/0.31; Hairball for the bowl 278/0.29 ] 
+   A * Biscuit answers   [ Biscuit answers 1015/0.67; Sir Reginald Loafington II answers 752/0.66; The Alley Phantom answers 600/0.65; Cinnamon Bun answers 233/0.61 ] (blind)
+      > Pancake 5 v Biscuit 9 for couch (bigger): A wins; lies Pancake A  ->couch; lies Biscuit A  ->couch
+
+-- round 4, A leads. Next: A+3 B+0
+   A   0 better +4 holds 4 | c: Delilah, Crumpet, Pancake, Biscuit | s:  | b: 
+   B   2 better +0 holds 4 | c:  | s: Eduardo | b: 
+   A hand: Bun 4l*, II 3l*, Phantom 2c*
+   B hand: Hairball 9c, Kevin 7c
+   A * Sir Reginald Loafington II for the sunbeam   [ Sir Reginald Loafington II for the sunbeam 1568/0.69; Cinnamon Bun for the sunbeam 394/0.65; Sir Reginald Loafington II for the bowl 152/0.60; The Alley Phantom for the sunbeam 135/0.59 ] 
+   B * Loud Kevin answers   [ Loud Kevin answers 2538/0.43; Hairball answers 62/0.24 ] 
+      > II 10 v Kevin 7 for sunbeam (bigger): A wins; lies Kevin A  ->sunbeam; lies II A  ->sunbeam; moves II A  ->sunbeam
+
+-- round 5, B leads. Next: A+0 B+0
+   A   5 better +4 holds 4 | c: Delilah, Crumpet, Pancake, Biscuit | s: Kevin | b: II
+   B   2 better +0 holds 4 | c:  | s: Eduardo | b: 
+   A hand: Bun 4l*, Phantom 2c*
+   B hand: Hairball 9c
+   B * Hairball for the bowl   [ Hairball for the bowl 2510/0.44; Hairball for the couch 61/0.26; Hairball for the sunbeam 29/0.16 ] 
+   A * Cinnamon Bun answers   [ Cinnamon Bun answers 2583/0.57; The Alley Phantom answers 17/0.18 ] 
+      > Hairball 9 v Bun 8 for bowl (smaller): A wins; lies Hairball A  ->bowl; lies Bun A  ->bowl; sick  A 
+
+-- round 6, A leads. Next: A+0 B+0
+   A   5 better +4 holds 2 SICK | c: Delilah, Crumpet, Pancake, Biscuit | s: Kevin | b: II, Hairball, Bun
+   B   2 better +0 holds 4 | c:  | s: Eduardo | b: 
+   A hand: Brigadier 9l*, Hairball 9c*, Inkblot 6n*, Eduardo 5c*, Phantom 2c*, Junior 2c*
+   B hand: Eclipse 8c, Knives 6n, Twin 6n, Burglar 3n, Phantom 2c
+   A * Hairball for the bowl   [ Hairball for the bowl 612/0.66; The Brigadier for the sunbeam 393/0.63; Hairball for the couch 240/0.61; One-Tooth Eduardo for the couch 231/0.61 ] 
+   B * The Cat Burglar answers   [ The Cat Burglar answers 2051/0.44; The Penumbra Twin answers 308/0.38; The Alley Phantom answers 182/0.35; Knives answers 33/0.18 ] 
+      > Hairball 13 v Burglar 3 for bowl (smaller): B wins; lies Hairball B  ->bowl; lies Burglar B  ->bowl
+   B * Take Jealous Delilah from their couch   [ Take Jealous Delilah from their couch 1159/0.44; Take Loud Kevin from their sunbeam 686/0.43; Take Biscuit from their couch 302/0.40; Take Cinnamon Bun from their bowl 220/0.38 ] 
+      > moves Delilah A  ->couch
+
+-- round 7, A leads. Next: A+2 B+0
+   A   5 better +0 holds 2 SICK | c: Crumpet, Pancake, Biscuit | s: Kevin | b: II, Hairball, Bun
+   B   8 better +1 holds 2 | c: Delilah | s: Eduardo | b: Hairball, Burglar
+   A hand: Brigadier 9l*, Inkblot 6n*, Eduardo 5c*, Phantom 2c*, Junior 2c*
+   B hand: Eclipse 8c, Knives 6n, Twin 6n, Phantom 2c
+   A * Madam Inkblot for the bowl   [ Madam Inkblot for the bowl 1415/0.69; The Brigadier for the sunbeam 206/0.60; One-Tooth Eduardo for the couch 139/0.58; Gary Junior for the sunbeam 113/0.56 ] 
+   B * The Penumbra Twin answers   [ The Penumbra Twin answers 1272/0.24; Knives answers 685/0.22; The Alley Phantom answers 593/0.21; Eclipse answers 50/0.04 ] 
+      > Inkblot 8 v Twin 7 for bowl (bigger): A wins; lies Twin A  ->bowl; lies Inkblot A  ->bowl
+   A * Send Hairball away   [ Send Hairball away 2290/0.82; Send Madam Inkblot away 117/0.67; Send Crumpet away 52/0.60; Send The Penumbra Twin away 47/0.59 ] 
+      > leaves Hairball A  ->bowl; points Inkblot A 4; well  A 
+
+-- round 8, B leads. Next: A+0 B+0
+   A  20 better +0 holds 4 | c: Crumpet, Pancake, Biscuit | s: Kevin | b: II, Bun, Twin, Inkblot
+   B   8 better +1 holds 2 | c: Delilah | s: Eduardo | b: Hairball, Burglar
+   A hand: Brigadier 9l*, Eduardo 5c*, Phantom 2c*, Junior 2c*
+   B hand: Eclipse 8c, Knives 6n, Phantom 2c
+   B * The Alley Phantom for the couch   [ The Alley Phantom for the couch 584/0.14; Eclipse for the couch 437/0.13; Knives for the couch 372/0.13; Eclipse for the sunbeam 346/0.12 ] 
+   A * One-Tooth Eduardo answers   [ One-Tooth Eduardo answers 1084/0.93; The Brigadier answers 722/0.92; Gary Junior answers 411/0.90; The Alley Phantom answers 383/0.89 ] 
+      > Phantom 3 v Eduardo 5 for couch (power): A wins; returns Phantom B ; lies Eduardo A  ->couch
+
+-- round 9, A leads. Next: A+0 B+0
+   A  20 better +0 holds 4 | c: Crumpet, Pancake, Biscuit, Eduardo | s: Kevin | b: II, Bun, Twin, Inkblot
+   B   8 better +1 holds 2 | c: Delilah | s: Eduardo | b: Hairball, Burglar
+   A hand: Brigadier 9l*, Phantom 2c*, Junior 2c*
+   B hand: Eclipse 8c, Knives 6n, Phantom 2c*
+   A * The Alley Phantom for the sunbeam   [ The Alley Phantom for the sunbeam 1032/0.98; Gary Junior for the sunbeam 921/0.97; The Brigadier for the sunbeam 255/0.92; The Alley Phantom for the couch 177/0.90 ] 
+   B * The Alley Phantom answers   [ The Alley Phantom answers 887/0.02; Eclipse answers 868/0.02; Knives answers 845/0.02 ] 
+      > Phantom 2 v Phantom 3 for sunbeam (smaller): A wins; returns Phantom B ; lies Phantom A  ->sunbeam
+
+-- round 10, B leads. Next: A+0 B+0
+   A  22 better +0 holds 4 | c: Crumpet, Pancake, Biscuit, Eduardo | s: Kevin, Phantom | b: II, Bun, Twin, Inkblot
+   B   8 better +1 holds 2 | c: Delilah | s: Eduardo | b: Hairball, Burglar
+   A hand: Brigadier 9l*, Junior 2c*
+   B hand: Eclipse 8c, Knives 6n, Phantom 2c*
+   B * The Alley Phantom for the bowl   [ The Alley Phantom for the bowl 321/0.02; The Alley Phantom for the sunbeam 297/0.02; Knives for the sunbeam 288/0.01; Eclipse for the sunbeam 287/0.01 ] 
+   A * The Brigadier answers   [ The Brigadier answers 2322/1.00; Gary Junior answers 278/0.93 ] 
+      > Phantom 3 v Brigadier 9 for bowl (smaller): B wins; lies Brigadier B  ->bowl; lies Phantom B  ->bowl; sick  B 
+
+END 22 -2
+   A  22 better +0 holds 4 | c: Crumpet, Pancake, Biscuit, Eduardo | s: Kevin, Phantom | b: II, Bun, Twin, Inkblot
+   B  -2 better +1 holds 2 SICK | c: Delilah | s: Eduardo | b: Hairball, Burglar, Brigadier, Phantom

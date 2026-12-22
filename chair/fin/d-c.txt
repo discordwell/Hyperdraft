@@ -1,0 +1,25 @@
+finance: hard:capital=0.6,danger=10,text=1.2 against hard. 18 matches in 288 s on 2 cores
+
+  hard:capital=0.6,danger=10,text=1.2 beats hard 56 in 100, give or take 17  (9 deals, each played from both seats)
+
+  hard:capital=0.6,danger=10,text=1.2 wins with
+    Bear Raid                        75 in 100, give or take 34  (4)
+    The Deep End                     75 in 100, give or take 34  (4)
+    Bull Run                         50 in 100, give or take 35  (4)
+    Old Money                        50 in 100, give or take 40  (2)
+    Quick Money                      33 in 100, give or take 37  (3)
+    Vulture Fund                     0 in 100, give or take 43  (1)
+
+  who begins wins 50 in 100, give or take 23
+  turns: 14 / 19 / 22 (half are done by the first number, 95 in 100 by the second; the longest)
+  how they end: out of Capital 18
+
+  cards never played
+    Bear Raid (8 matches): Margin Call
+    Bull Run (8 matches): Bailout
+    Vulture Fund (2 matches): Crash, Night Owl, Phoenix, Short Sale, Zombie Company
+    Old Money (4 matches): Crash, Monopoly, Short Sale
+
+  time to think here, ms: median / 95 in 100 / worst
+    hard:capital=0.6,danger=10,text=1.2 a move 1 / 420 / 957    a whole turn 388 / 1368 / 2590
+    hard                             a move 1 / 402 / 1060    a whole turn 359 / 1621 / 2319

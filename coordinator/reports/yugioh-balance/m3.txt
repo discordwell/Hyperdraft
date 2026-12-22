@@ -1,0 +1,38 @@
+# 08:01 ~/lab/ygo/j1b w3
+hard:tries=100,ahead=3 against hard:tries=100 mirror: 57% of 102 (+-10) ; turns 16.5
+  warrior 70% of 20 (+-20); monarch 55% of 20 (+-22); burn 50% of 20 (+-22); dragon 50% of 20 (+-22); goat 59% of 22 (+-21)
+  hard:tries=100,ahead=3 laid 3.65 bluff 0.27 asked 2.75 answered 1.38 could_guess 2.12 guess 1.10 right 0.83 bluff_seen 0.12 attack 4.30 decisions 31.26 ms/dec 51 slowest 0.30s
+     guesses 112 right 76% believed 62% {'attack': '85 right 79% believed 60%', 'summon': '4 right 75% believed 80%', 'neither': '23 right 65% believed 66%'} in battle 12%
+  hard:tries=100 laid 3.73 bluff 0.35 asked 2.73 answered 1.56 could_guess 2.27 guess 0.82 right 0.64 bluff_seen 0.03 attack 3.59 decisions 29.58 ms/dec 35 slowest 0.24s
+     guesses 84 right 77% believed 63% {'attack': '67 right 85% believed 61%', 'summon': '3 right 33% believed 62%', 'neither': '14 right 50% believed 72%'} in battle 8%
+hard:tries=100,ahead=4 against hard:tries=100 mirror: 53% of 102 (+-10) ; turns 16.7
+  monarch 45% of 20 (+-22); burn 55% of 20 (+-22); warrior 64% of 22 (+-20); dragon 52% of 20 (+-22); goat 50% of 20 (+-22)
+  hard:tries=100,ahead=4 laid 3.89 bluff 0.46 asked 3.07 answered 1.79 could_guess 1.86 guess 0.87 right 0.58 bluff_seen 0.04 attack 4.71 decisions 32.37 ms/dec 54 slowest 0.32s
+     guesses 89 right 66% believed 63% {'attack': '63 right 75% believed 60%', 'summon': '8 right 88% believed 83%', 'neither': '18 right 28% believed 65%'} in battle 9%
+  hard:tries=100 laid 3.65 bluff 0.25 asked 2.88 answered 1.66 could_guess 2.44 guess 0.84 right 0.65 bluff_seen 0.07 attack 3.97 decisions 31.25 ms/dec 27 slowest 0.23s
+     guesses 86 right 77% believed 64% {'attack': '69 right 81% believed 63%', 'summon': '4 right 50% believed 64%', 'neither': '13 right 62% believed 69%'} in battle 6%
+hard:tries=100,ahead=6 against hard:tries=100 mirror: 53% of 74 (+-11) ; turns 18.0
+  burn 50% of 14 (+-26); monarch 69% of 16 (+-23); warrior 50% of 14 (+-26); dragon 42% of 12 (+-28); goat 50% of 18 (+-23)
+  hard:tries=100,ahead=6 laid 4.36 bluff 0.70 asked 2.80 answered 1.70 could_guess 2.59 guess 0.91 right 0.62 bluff_seen 0.01 attack 4.55 decisions 34.41 ms/dec 80 slowest 0.39s
+     guesses 67 right 69% believed 63% {'attack': '54 right 78% believed 62%', 'summon': '5 right 60% believed 67%', 'neither': '8 right 12% believed 67%'} in battle 10%
+  hard:tries=100 laid 4.07 bluff 0.31 asked 3.04 answered 1.70 could_guess 2.77 guess 0.76 right 0.53 bluff_seen 0.07 attack 3.62 decisions 32.20 ms/dec 29 slowest 0.23s
+     guesses 56 right 70% believed 62% {'attack': '43 right 67% believed 60%', 'summon': '4 right 100% believed 68%', 'neither': '9 right 67% believed 71%'} in battle 5%
+hard:tries=100,ahead=60 against hard:tries=100 mirror: 50% of 26 (+-19) ; turns 21.6
+  burn 50% of 4 (+-49); monarch 67% of 6 (+-38); warrior 50% of 4 (+-49); dragon 50% of 4 (+-49); goat 38% of 8 (+-34)
+  hard:tries=100,ahead=60 laid 5.42 bluff 1.12 asked 3.00 answered 1.96 could_guess 4.65 guess 1.35 right 1.04 bluff_seen 0.12 attack 4.15 decisions 36.50 ms/dec 204 slowest 1.18s
+     guesses 35 right 77% believed 65% {'attack': '25 right 84% believed 62%', 'summon': '4 right 75% believed 80%', 'neither': '6 right 50% believed 68%'} in battle 11%
+  hard:tries=100 laid 4.85 bluff 0.73 asked 3.23 answered 1.62 could_guess 3.58 guess 1.00 right 0.69 bluff_seen 0.19 attack 3.38 decisions 38.31 ms/dec 25 slowest 0.14s
+     guesses 26 right 69% believed 62% {'attack': '19 right 63% believed 59%', 'summon': '1 right 100% believed 100%', 'neither': '6 right 83% believed 64%'} in battle 0%
+hard:tries=100,first=3 against hard:tries=100 mirror: 58% of 132 (+-8) ; turns 17.5
+  burn 50% of 26 (+-19); warrior 75% of 24 (+-17); monarch 54% of 28 (+-18); goat 60% of 30 (+-18); dragon 54% of 24 (+-20)
+  hard:tries=100,first=3 laid 3.89 bluff 0.55 asked 3.07 answered 1.68 could_guess 2.78 guess 0.98 right 0.73 bluff_seen 0.07 attack 4.30 decisions 33.08 ms/dec 36 slowest 0.52s
+     guesses 129 right 74% believed 64% {'attack': '103 right 79% believed 61%', 'summon': '7 right 43% believed 69%', 'neither': '19 right 63% believed 80%'} in battle 6%
+  hard:tries=100 laid 3.94 bluff 0.39 asked 2.95 answered 1.48 could_guess 2.33 guess 0.73 right 0.49 bluff_seen 0.02 attack 3.52 decisions 32.02 ms/dec 36 slowest 0.32s
+     guesses 97 right 67% believed 63% {'attack': '80 right 68% believed 61%', 'summon': '5 right 60% believed 62%', 'neither': '12 right 67% believed 76%'} in battle 8%
+hard:tries=100 against hard:tries=100,judged=0 mirror: 51% of 112 (+-9) ; turns 18.0
+  warrior 40% of 20 (+-21); burn 50% of 22 (+-21); goat 54% of 26 (+-19); monarch 54% of 24 (+-20); dragon 55% of 20 (+-22)
+  hard:tries=100 laid 3.88 bluff 0.26 asked 3.09 answered 1.74 could_guess 2.10 guess 0.81 right 0.59 bluff_seen 0.02 attack 3.80 decisions 32.90 ms/dec 38 slowest 0.34s
+     guesses 91 right 73% believed 64% {'attack': '75 right 76% believed 62%', 'summon': '4 right 100% believed 79%', 'neither': '12 right 42% believed 74%'} in battle 4%
+  hard:tries=100,judged=0 laid 3.71 bluff 0.25 asked 3.06 answered 1.68 could_guess 2.43 guess 1.16 right 0.75 bluff_seen 0.05 attack 4.85 decisions 34.50 ms/dec 37 slowest 0.28s
+     guesses 130 right 65% believed 63% {'attack': '94 right 70% believed 61%', 'summon': '14 right 79% believed 69%', 'neither': '22 right 32% believed 66%'} in battle 8%
+# done 08:08

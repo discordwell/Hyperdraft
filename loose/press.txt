@@ -1,0 +1,6 @@
+0 {"under":["t-button t-choice-one|Call a Retainer","t-choice-row|Call a Retainer","t-choice|Call a RetainerPut back","hs-on|"],"held":"tap"}
+1 {"under":["t-button t-choice-one|Call a RetainerTap again","t-choice-row|Call a RetainerTap again","t-choice|Call a RetainerTap againPut ba","hs-on|"],"held":"tap"}
+0 0 []
+0 {"under":["t-button t-choice-one|Call a Retainer","t-choice-row|Call a Retainer","t-choice|Call a RetainerPut back","hs-on|"],"held":"tap"}
+1 {"under":["t-button t-choice-one|Call a RetainerTap again","t-choice-row|Call a RetainerTap again","t-choice|Call a RetainerTap againPut ba","hs-on|"],"held":"tap"}
+0 0 []

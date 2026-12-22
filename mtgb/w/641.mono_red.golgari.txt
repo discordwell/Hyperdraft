@@ -1,0 +1,140 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Sunspine Lynx, Sear, Burnout Bashtronaut, Mountain, Burnout Bashtronaut, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sear, Sunspine Lynx, Sear, Burnout Bashtronaut, Mountain, Burnout Bashtronaut, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Forest, Llanowar Elves, Badgermole Cub, Restless Cottage, Maelstrom Pulse, Swamp, Badgermole Cub
+  A MAIN      main     => Play Mountain  (0.02s)
+  A MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Burnout Bashtronaut 1/1] [] hand: Sear, Sunspine Lynx, Sear, Burnout Bashtronaut, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Forest, Llanowar Elves, Badgermole Cub, Restless Cottage, Maelstrom Pulse, Swamp, Badgermole Cub, Requiting Hex
+  B MAIN      main     => Play Forest  (0.04s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Burnout Bashtronaut 1/1] [] hand: Sear, Sunspine Lynx, Sear, Burnout Bashtronaut, Mountain, Mountain
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Badgermole Cub, Restless Cottage, Maelstrom Pulse, Swamp, Badgermole Cub, Requiting Hex
+  A MAIN      main     => Play Mountain  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Burnout Bashtronaut → P2  (0.00s)
+  B DECLARE_B block    => No blocks  (0.00s)
+  A MAIN      main     => Cast Burnout Bashtronaut  (0.03s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [Burnout Bashtronaut 1/1t; Burnout Bashtronaut 1/1] [] hand: Sear, Sunspine Lynx, Sear, Mountain
+   B: 19 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Badgermole Cub, Restless Cottage, Maelstrom Pulse, Swamp, Badgermole Cub, Requiting Hex, The End
+  B MAIN      main     => Play Swamp  (0.12s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Forest  (0.05s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Swamp  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1] [] hand: Sear, Sunspine Lynx, Sear, Mountain
+   B: 19 life, 0 lands (0 up), [Forest 1/1t; Llanowar Elves 1/1t; Swamp 1/1t; Badgermole Cub 2/2; Badgermole Cub 2/2] [] hand: Restless Cottage, Maelstrom Pulse, Requiting Hex, The End
+  A MAIN      main     => Play Mountain  (0.09s)
+  A MAIN      main     => Cast Sear → Badgermole Cub  (0.00s)
+  A DECLARE_A attack   => Burnout Bashtronaut → P2, Burnout Bashtronaut → P2  (0.00s)
+  B DECLARE_B block    => No blocks  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (1 up), [Burnout Bashtronaut 1/1t; Burnout Bashtronaut 1/1t] [] hand: Sunspine Lynx, Sear, Soulstone Sanctuary
+   B: 17 life, 0 lands (0 up), [Forest 1/1; Llanowar Elves 1/1; Swamp 1/1; Badgermole Cub 2/2] [] hand: Restless Cottage, Maelstrom Pulse, Requiting Hex, The End
+  B MAIN      main     => Play Overgrown Tomb  (0.51s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Yes  (0.36s)
+  B MAIN      main     => Cast Maelstrom Pulse → Burnout Bashtronaut  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Forest → P1, Swamp → P1, Badgermole Cub → P1  (0.00s)
+--- turn 7 (A)
+   A: 16 life, 3 lands (3 up), [] [] hand: Sunspine Lynx, Sear, Soulstone Sanctuary
+   B: 15 life, 1 lands (0 up), [Forest 1/1t; Llanowar Elves 1/1t; Swamp 1/1t; Badgermole Cub 2/2t] [] hand: Restless Cottage, Requiting Hex, The End
+  A MAIN      main     => Play Soulstone Sanctuary  (0.16s)
+  A MAIN      main     => Cast Sunspine Lynx  (0.00s)
+--- turn 8 (B)
+   A: 15 life, 4 lands (0 up), [Sunspine Lynx 5/4] [] hand: Sear, Lightning Strike
+   B: 14 life, 1 lands (1 up), [Forest 1/1; Llanowar Elves 1/1; Swamp 1/1; Badgermole Cub 2/2] [] hand: Restless Cottage, Requiting Hex, The End
+  B MAIN      main     => Play Restless Cottage  (0.44s)
+  B MAIN      main     => Cast The End → Sunspine Lynx  (0.00s)
+  B MAIN      target   target: The End: exile any number of the cards named Sunsp => Sunspine Lynx (library), Sunspine Lynx (library), Sunspine Lynx (library)  (0.02s)
+  B DECLARE_A attack   => Forest → P1, Badgermole Cub → P1  (0.00s)
+--- turn 9 (A)
+   A: 12 life, 4 lands (4 up), [] [] hand: Sear, Lightning Strike
+   B: 14 life, 2 lands (0 up), [Forest 1/1t; Llanowar Elves 1/1t; Swamp 1/1t; Badgermole Cub 2/2t] [] hand: Requiting Hex, Bitter Triumph
+  A MAIN      main     => Cast Burst Lightning → Badgermole Cub  (0.20s)
+  A MAIN      main     => Cast Lightning Strike → Llanowar Elves  (0.00s)
+--- turn 10 (B)
+   A: 12 life, 4 lands (1 up), [] [] hand: Sear
+   B: 14 life, 2 lands (2 up), [Forest 1/1; Swamp 1/1] [] hand: Requiting Hex, Bitter Triumph
+  B MAIN      main     => Play Wastewood Verge  (0.19s)
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Cottage → P1  (0.00s)
+  B DECLARE_A target   target: Restless Cottage: exile up to one card from a grav => Sear  (0.03s)
+--- turn 11 (A)
+   A: 8 life, 4 lands (4 up), [] [] hand: Sear
+   B: 14 life, 3 lands (0 up), [Forest 1/1t; Swamp 1/1t] ['Food Token'] hand: Requiting Hex, Bitter Triumph
+  A MAIN      main     => Cast Hexing Squelcher  (0.06s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 12 (B)
+   A: 8 life, 4 lands (2 up), [Hexing Squelcher 2/2] [] hand: Sear
+   B: 14 life, 3 lands (3 up), [Forest 1/1; Swamp 1/1] ['Food Token'] hand: Requiting Hex, Bitter Triumph
+  B MAIN      main     => Activate Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.  (0.34s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Restless Cottage → P1  (0.00s)
+  B DECLARE_A target   target: Restless Cottage: exile up to one card from a grav => Lightning Strike  (0.03s)
+  A DECLARE_A respond  => Cast Sear → Restless Cottage  (0.02s)
+--- turn 13 (A)
+   A: 8 life, 4 lands (4 up), [Hexing Squelcher 2/2] [] hand: 
+   B: 14 life, 2 lands (0 up), [Forest 1/1t; Swamp 1/1t] ['Food Token', 'Food Token'] hand: Requiting Hex, Bitter Triumph, Demon Wall
+  A MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 14 (B)
+   A: 8 life, 3 lands (0 up), [Soulstone Sanctuary 3/3t; Hexing Squelcher 2/2] [] hand: Burst Lightning
+   B: 14 life, 2 lands (2 up), [Forest 1/1; Swamp 1/1] ['Food Token', 'Food Token'] hand: Requiting Hex, Bitter Triumph, Demon Wall
+  B MAIN      main     => Cast Qarsi Revenant  (0.35s)
+  B MAIN      main     => Cast Requiting Hex → Soulstone Sanctuary  (0.00s)
+  B MAIN      choice   <Requiting Hex> counter_unless_paid: Pay 2 life, or Requiting Hex is countered? => Pay 2 life  (0.01s)
+--- turn 15 (A)
+   A: 8 life, 3 lands (3 up), [Hexing Squelcher 2/2] [] hand: Burst Lightning
+   B: 12 life, 2 lands (0 up), [Forest 1/1t; Swamp 1/1t; Qarsi Revenant 3/3] ['Food Token', 'Food Token'] hand: Bitter Triumph, Demon Wall
+  A MAIN      main     => Cast Hexing Squelcher  (0.06s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 16 (B)
+   A: 8 life, 3 lands (1 up), [Hexing Squelcher 2/2; Hexing Squelcher 2/2] [] hand: Burst Lightning
+   B: 12 life, 2 lands (2 up), [Forest 1/1; Swamp 1/1; Qarsi Revenant 3/3] ['Food Token', 'Food Token'] hand: Bitter Triumph, Demon Wall
+  B MAIN      main     => Pass  (0.39s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+  A DECLARE_A respond  => Cast Burst Lightning → Forest  (0.03s)
+  B DECLARE_B respond  => Activate Food Token: {2}, {T}, Sacrifice this token: You gain 3 life.  (0.15s)
+--- turn 17 (A)
+   A: 5 life, 3 lands (3 up), [Hexing Squelcher 2/2; Hexing Squelcher 2/2] [] hand: Shock
+   B: 18 life, 3 lands (1 up), [Swamp 1/1t; Qarsi Revenant 3/3t] ['Food Token'] hand: Bitter Triumph, Demon Wall, Shoot the Sheriff
+  A MAIN      main     => Pass  (0.02s)
+  A DECLARE_A attack   => Hexing Squelcher → P2  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 18 (B)
+   A: 5 life, 3 lands (3 up), [Hexing Squelcher 2/2t; Hexing Squelcher 2/2] [] hand: Shock
+   B: 16 life, 3 lands (3 up), [Swamp 1/1; Qarsi Revenant 3/3] ['Food Token'] hand: Bitter Triumph, Demon Wall, Shoot the Sheriff
+  B MAIN      main     => Cast Ouroboroid  (0.28s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+  A DECLARE_A respond  => Cast Shock → Swamp  (0.02s)
+--- turn 19 (A)
+   A: 1 life, 3 lands (3 up), [Hexing Squelcher 2/2; Hexing Squelcher 2/2] [] hand: Shock
+   B: 20 life, 4 lands (0 up), [Qarsi Revenant 4/4t; Ouroboroid 2/4] ['Food Token'] hand: Bitter Triumph, Demon Wall, Shoot the Sheriff
+  A MAIN      main     => Pass  (0.02s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 20 (B)
+   A: 1 life, 3 lands (3 up), [Hexing Squelcher 2/2; Hexing Squelcher 2/2] [] hand: Shock
+   B: 20 life, 4 lands (4 up), [Qarsi Revenant 4/4; Ouroboroid 2/4] ['Food Token'] hand: Bitter Triumph, Demon Wall, Shoot the Sheriff
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.31s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Qarsi Revenant  (0.02s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Qarsi Revenant → P1, Ouroboroid → P1  (0.00s)
+  A DECLARE_A respond  => Cast Shock → Ouroboroid  (0.02s)
+  A DECLARE_B block    => Hexing Squelcher blocks Ouroboroid, Hexing Squelcher blocks Ouroboroid  (0.00s)
+END 641 mono_red_netdeck golgari_midrange hard hard winner B life turn 20 decisions 162
+A turn cpu median 0.08 max 0.20; one decision median 0.001 max 0.20
+B turn cpu median 0.34 max 0.52; one decision median 0.002 max 0.51

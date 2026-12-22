@@ -1,0 +1,184 @@
+0 None deal | The cards are dealt | None () None
+1 you pick | Go first | None () None
+       {'kind': 'mulligan', 'seat': 'foe', 'n': 7, 'names': ['Artazon', 'Super Rod', 'Earthen Vessel', 'Psychic Energy', 'Rescue Board', 'Ultra Ball', 'Kirlia']}
+       {'kind': 'draw', 'n': 7, 'seat': 'foe', 'names': []}
+2 you pick | Start with Miraidon ex | a12 () active
+3 you stop | Ready | None () None
+4 foe pick | Puts a Pokémon face down | b56 () active
+5 foe pick | Puts a Pokémon face down | b54 () bench
+6 foe stop | Ready | None () None
+7 you ability | Use Tandem Unit, Miraidon ex (Active) | a12:ability () None
+8 you part | Put Iron Hands ex on the Bench | None ('a10',) None
+9 you pick | Put Miraidon ex on the Bench | None ('a33',) None
+10 you ability | Use Tandem Unit, Miraidon ex (Bench 2) | a33 () None
+11 you part | Put Miraidon ex on the Bench | None ('a48',) None
+12 you pick | Put Raikou on the Bench | None ('a49',) None
+13 you ability | Use Tandem Unit, Miraidon ex (Bench 3) | a48 () None
+14 you pick | Put Miraidon ex on the Bench | None ('a50',) None
+15 you energy | Attach Lightning Energy to Raikou (Bench 4) | a28 ('a49',) None
+16 you play | Play Beach Court | a24 () None
+17 you end | End your turn | None () None
+18 foe play | Play Buddy-Buddy Poffin | b52 () None
+19 foe pick | Put Ralts on the Bench | None ('b33',) None
+20 foe play | Play Professor's Research | b36 () None
+       {'kind': 'discard', 'seat': 'foe', 'n': 4, 'names': ['Secret Box', 'Darkness Energy', 'Earthen Vessel', 'Technical Machine: Evolution']}
+       {'kind': 'draw', 'n': 7, 'seat': 'foe', 'names': []}
+21 foe energy | Attach Darkness Energy to Ralts (Active) | b42 ('b56',) None
+22 foe play | Give Technical Machine: Evolution to Ralts (Active) | b15 ('b56',) None
+23 foe attack | Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. | b56 ('a12',) None
+24 foe pick | Evolve Ralts (Bench 2) | None ('b04',) None
+25 foe pick | Evolve Ralts (Bench 3) | None ('b33',) None
+26 you energy | Attach Lightning Energy to Raikou (Bench 4) | a37 ('a49',) None
+27 you retreat | Retreat Miraidon ex (Active), send in Raikou (Bench 4) for free | a12 ('a49',) None
+28 you attack | Electro Fall: 30 damage to Ralts (70 → 40) | a49 ('b56',) None
+       {'kind': 'damage', 'on': 'b56', 'n': 30, 'left': 40, 'by': 'a49', 'weak': False, 'type': 'Lightning'}
+29 foe energy | Attach Psychic Energy to Ralts (Active) | b30 ('b56',) None
+30 foe ability | Use Refinement, Kirlia (Bench 2) | b04 () None
+31 foe pick | Discard Drifloon | None ('b10',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Drifloon']}
+       {'kind': 'draw', 'n': 2, 'seat': 'foe', 'names': []}
+32 foe evolve | Evolve Kirlia (Bench 2) into Gardevoir ex | b45 ('b04',) None
+33 foe ability | Use Refinement, Kirlia (Bench 3) | b33 () None
+34 foe pick | Discard Arven | None ('b53',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Arven']}
+       {'kind': 'draw', 'n': 2, 'seat': 'foe', 'names': []}
+35 foe bench | Put Drifloon on your Bench | b57 () bench
+36 foe evolve | Evolve Ralts (Active) into Kirlia | b24 ('b56',) None
+37 foe ability | Use Refinement, Kirlia (Active) | b56:ability () None
+38 foe pick | Discard Ultra Ball | None ('b32',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Ultra Ball']}
+       {'kind': 'draw', 'n': 2, 'seat': 'foe', 'names': []}
+39 foe play | Play Earthen Vessel | b07 () None
+40 foe pick | Discard Psychic Energy | None ('b21',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Psychic Energy']}
+41 foe pick | 2 Psychic Energy | None () None
+       {'kind': 'find', 'seat': 'foe', 'n': 2, 'names': ['Psychic Energy', 'Psychic Energy']}
+42 foe play | Play Iono | b12 () None
+       {'kind': 'draw', 'n': 6, 'seat': 'foe', 'names': []}
+43 foe bench | Put Ralts on your Bench | b38 () bench
+44 foe ability | Use Psychic Embrace, Gardevoir ex (Bench 2): on Drifloon (Bench 4) | b04 ('b57',) None
+       {'kind': 'counters', 'on': 'b57', 'n': 20, 'left': 50}
+45 foe attack | Slap: 30 damage to Raikou (120 → 90) | b56 ('a49',) None
+       {'kind': 'damage', 'on': 'a49', 'n': 30, 'left': 90, 'by': 'b56', 'weak': False, 'type': 'Psychic'}
+46 you energy | Attach Lightning Energy to Miraidon ex (Bench 2) | a56 ('a33',) None
+47 you play | Play Electric Generator | a60 () None
+48 you pick | Lightning Energy to Iron Hands ex (Bench 1) | None ('a10',) None
+49 you play | Play Electric Generator | a27 () None
+50 you pick | Lightning Energy to Miraidon ex (Bench 2) | None ('a33',) None
+51 you play | Play Professor's Research | a14 () None
+52 you play | Play Electric Generator | a55 () None
+53 you play | Give Maximum Belt to Raikou (Active) | a06 ('a49',) None
+54 you attack | Electro Fall: 120 damage to Kirlia (50 → 0) | a49 ('b56',) None
+       {'kind': 'damage', 'on': 'b56', 'n': 120, 'left': 0, 'by': 'a49', 'weak': False, 'type': 'Lightning'}
+       {'kind': 'ko', 'on': 'b56', 'prizes': 1, 'seat': 'foe'}
+       {'kind': 'prize', 'n': 1, 'seat': 'you', 'names': ["Professor's Research"]}
+55 foe pick | Send in Drifloon (Bench 4) | None ('b57',) None
+56 foe play | Play Iono | b40 () None
+       {'kind': 'draw', 'n': 6, 'seat': 'foe', 'names': []}
+57 foe ability | Use Psychic Embrace, Gardevoir ex (Bench 2): on Drifloon (Active) | b04 ('b57',) None
+       {'kind': 'counters', 'on': 'b57', 'n': 20, 'left': 30}
+58 foe ability | Use Refinement, Kirlia (Bench 3) | b33 () None
+59 foe pick | Discard Artazon | None ('b60',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Artazon']}
+       {'kind': 'draw', 'n': 2, 'seat': 'foe', 'names': []}
+60 foe play | Play Night Stretcher | b19 () None
+61 foe pick | Take back Darkness Energy | None ('b29',) None
+       {'kind': 'recover', 'seat': 'foe', 'n': 1, 'names': ['Darkness Energy']}
+62 foe energy | Attach Darkness Energy to Munkidori (Bench 1) | b29 ('b54',) None
+63 foe attack | Balloon Blast: 120 damage to Raikou (90 → 0) | b57 ('a49',) None
+       {'kind': 'damage', 'on': 'a49', 'n': 120, 'left': 0, 'by': 'b57', 'weak': False, 'type': 'Psychic'}
+       {'kind': 'ko', 'on': 'a49', 'prizes': 1, 'seat': 'you'}
+       {'kind': 'prize', 'n': 1, 'seat': 'foe', 'names': []}
+64 you pick | Send in Miraidon ex (Bench 2) | None ('a33',) None
+65 you energy | Attach Lightning Energy to Miraidon ex (Active) | a18 ('a33',) None
+66 you ability | Use Tandem Unit, Miraidon ex (Active) | a33:ability () None
+67 you pick | Put Raikou on the Bench | None ('a52',) None
+68 you play | Play Arven | a17 () None
+69 you pick | Take Electric Generator | None ('a05',) None
+70 you pick | Take Bravery Charm | None ('a58',) None
+71 you play | Give Bravery Charm to Miraidon ex (Active) | a08 ('a33',) None
+72 you play | Give Rescue Board to Miraidon ex (Bench 2) | a31 ('a48',) None
+73 you play | Play Electric Generator | a05 () None
+74 you pick | Lightning Energy to Raikou (Bench 5) | None ('a52',) None
+75 you play | Give Bravery Charm to Iron Hands ex (Bench 1) | a58 ('a10',) None
+76 you attack | Photon Blaster: 220 damage to Drifloon (30 → 0) | a33 ('b57',) None
+       {'kind': 'damage', 'on': 'b57', 'n': 220, 'left': 0, 'by': 'a33', 'weak': False, 'type': 'Lightning'}
+       {'kind': 'ko', 'on': 'b57', 'prizes': 1, 'seat': 'foe'}
+       {'kind': 'prize', 'n': 1, 'seat': 'you', 'names': ['Nest Ball']}
+77 foe pick | Send in Gardevoir ex (Bench 2) | None ('b04',) None
+78 foe bench | Put Flutter Mane on your Bench | b46 () bench
+79 foe ability | Use Refinement, Kirlia (Bench 2) | b33 () None
+80 foe pick | Discard Bravery Charm | None ('b03',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Bravery Charm']}
+       {'kind': 'draw', 'n': 2, 'seat': 'foe', 'names': []}
+81 foe ability | Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) | b04:ability ('b04',) None
+       {'kind': 'counters', 'on': 'b04', 'n': 20, 'left': 290}
+82 foe ability | Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) | b04:ability ('b04',) None
+       {'kind': 'counters', 'on': 'b04', 'n': 20, 'left': 270}
+83 foe end | End your turn | None () None
+84 you energy | Attach Lightning Energy to Raikou (Bench 5) | a11 ('a52',) None
+85 you retreat | Retreat Miraidon ex (Active), send in Raikou (Bench 5) for free | a33 ('a52',) None
+86 you attack | Electro Fall: 120 damage to Gardevoir ex (270 → 150) | a52 ('b04',) None
+       {'kind': 'damage', 'on': 'b04', 'n': 120, 'left': 150, 'by': 'a52', 'weak': False, 'type': 'Lightning'}
+87 foe play | Play Boss's Orders: pull up their Iron Hands ex (Bench 1) | b28 ('a10',) None
+88 foe ability | Use Refinement, Kirlia (Bench 2) | b33 () None
+89 foe pick | Discard Scream Tail | None ('b43',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Scream Tail']}
+       {'kind': 'draw', 'n': 2, 'seat': 'foe', 'names': []}
+90 foe play | Play Nest Ball | b13 () None
+91 foe pick | Put Munkidori on the Bench | None ('b18',) None
+92 foe play | Give Bravery Charm to Kirlia (Bench 2) | b09 ('b33',) None
+93 foe play | Play Earthen Vessel | b14 () None
+94 foe pick | Discard Super Rod | None ('b50',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Super Rod']}
+95 foe pick | 2 Psychic Energy | None () None
+       {'kind': 'find', 'seat': 'foe', 'n': 2, 'names': ['Psychic Energy', 'Psychic Energy']}
+96 foe energy | Attach Psychic Energy to Gardevoir ex (Active) | b01 ('b04',) None
+97 foe ability | Use Adrena-Brain, Munkidori (Bench 1): on their Miraidon ex (Bench 2) | b54 ('a48',) None
+98 foe pick | Move 3 damage counters | None () None
+       {'kind': 'heal', 'on': 'b04', 'n': 30, 'left': 180}
+       {'kind': 'counters', 'on': 'a48', 'n': 30, 'left': 190}
+99 foe attack | Miracle Force: 190 damage to Iron Hands ex (280 → 90) | b04 ('a10',) None
+       {'kind': 'damage', 'on': 'a10', 'n': 190, 'left': 90, 'by': 'b04', 'weak': False, 'type': 'Psychic'}
+100 you end | End your turn | None () None
+101 foe energy | Attach Psychic Energy to Kirlia (Bench 2) | b05 ('b33',) None
+102 foe ability | Use Adrena-Brain, Munkidori (Bench 1): on their Miraidon ex (Bench 5) | b54 ('a33',) None
+103 foe pick | Move 3 damage counters | None () None
+       {'kind': 'heal', 'on': 'b04', 'n': 30, 'left': 210}
+       {'kind': 'counters', 'on': 'a33', 'n': 30, 'left': 240}
+104 foe ability | Use Refinement, Kirlia (Bench 2) | b33 () None
+105 foe pick | Discard Rare Candy | None ('b26',) None
+       {'kind': 'discard', 'seat': 'foe', 'n': 1, 'names': ['Rare Candy']}
+       {'kind': 'draw', 'n': 2, 'seat': 'foe', 'names': []}
+106 foe play | Play Arven | b06 () None
+107 foe pick | Take Ultra Ball | None ('b25',) None
+       {'kind': 'find', 'seat': 'foe', 'n': 1, 'names': ['Ultra Ball']}
+108 foe attack | Miracle Force: 190 damage to Iron Hands ex (90 → 0) | b04 ('a10',) None
+       {'kind': 'damage', 'on': 'a10', 'n': 190, 'left': 0, 'by': 'b04', 'weak': False, 'type': 'Psychic'}
+       {'kind': 'ko', 'on': 'a10', 'prizes': 2, 'seat': 'you'}
+       {'kind': 'prize', 'n': 2, 'seat': 'foe', 'names': []}
+109 you pick | Send in Miraidon ex (Bench 5) | None ('a33',) None
+110 you ability | Use Tandem Unit, Miraidon ex (Active) | a33:ability () None
+111 you pick | Put Iron Hands ex on the Bench | None ('a30',) None
+112 you attack | Photon Blaster: 220 damage to Gardevoir ex (210 → 0) | a33 ('b04',) None
+       {'kind': 'damage', 'on': 'b04', 'n': 220, 'left': 0, 'by': 'a33', 'weak': False, 'type': 'Lightning'}
+       {'kind': 'ko', 'on': 'b04', 'prizes': 2, 'seat': 'foe'}
+       {'kind': 'prize', 'n': 2, 'seat': 'you', 'names': ["Professor's Research", 'Iono']}
+113 foe pick | Send in Kirlia (Bench 2) | None ('b33',) None
+114 foe evolve | Evolve Kirlia (Active) into Gardevoir ex | b34 ('b33',) None
+115 foe energy | Attach Psychic Energy to Gardevoir ex (Active) | b11 ('b33',) None
+116 foe end | End your turn | None () None
+117 you retreat | Retreat Miraidon ex (Active), send in Raikou (Bench 1) for free | a33 ('a52',) None
+118 you attack | Electro Fall: 120 damage to Gardevoir ex (310 → 190) | a52 ('b33',) None
+       {'kind': 'damage', 'on': 'b33', 'n': 120, 'left': 190, 'by': 'a52', 'weak': False, 'type': 'Lightning'}
+119 foe play | Play Counter Catcher: pull up their Iron Hands ex (Bench 5) | b17 ('a30',) None
+120 foe energy | Attach Psychic Energy to Gardevoir ex (Active) | b51 ('b33',) None
+121 foe attack | Miracle Force: 190 damage to Iron Hands ex (230 → 40) | b33 ('a30',) None
+       {'kind': 'damage', 'on': 'a30', 'n': 190, 'left': 40, 'by': 'b33', 'weak': False, 'type': 'Psychic'}
+122 you play | Play Switch: send in Miraidon ex (Bench 1) | a03 ('a33',) None
+123 you attack | Photon Blaster: 220 damage to Gardevoir ex (190 → 0) | a33 ('b33',) None
+       {'kind': 'damage', 'on': 'b33', 'n': 220, 'left': 0, 'by': 'a33', 'weak': False, 'type': 'Lightning'}
+       {'kind': 'ko', 'on': 'b33', 'prizes': 2, 'seat': 'foe'}
+       {'kind': 'prize', 'n': 2, 'seat': 'you', 'names': ['Lightning Energy', 'Beach Court']}
+124 None over | prizes | None () None
+31628 19914.144

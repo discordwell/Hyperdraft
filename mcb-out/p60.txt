@@ -1,0 +1,4 @@
+== duel /tmp/mcb/bot_p.py@hard:finals=8,plays=64 hard mode=- n=24
+  first seat 57%  turns 10/14/22  {'killed': 20, 'cap': 1, 'compleated': 3}
+  A wins 56.2% of 24 (+-19.8)  s/turn 0.928 v 0.119  worst 3.2
+  miner 25%/4  builder 31%/8  compleated 75%/8  raider 100%/2  horrors 100%/2

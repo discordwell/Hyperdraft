@@ -1,0 +1,12 @@
+{
+ "game": "hearthstone",
+ "size": "desk",
+ "moves": 24,
+ "over": null,
+ "previews": 23,
+ "preview_ms": {
+  "median": 118,
+  "worst": 233
+ },
+ "wrong": {}
+}

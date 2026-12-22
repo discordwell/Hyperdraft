@@ -1,0 +1,30 @@
+started
+37 rounds
+money 0.87, bank 4.59, lie 1.20, liecell 5.06, moncell 7.64, wide 0.53, lieheat 1.14, monheat 1.55, heatrand 2.48, doors 3.39, stack 0.25, office 0.25, close 0.68, bluffclose 1.23, keep 1.47, bare 0.90, 
+money 0.87, card 1.49, risk 1.48, point 3.32, deny 3.21, bank 6.88, hand 4.66, office 2.05, unknown 1.30, b0 0.70, bheat 0.11, bnight -0.14, bdoor 0.33, bmoved 1.10, bpool 0.59, bias -0.04, 
+                   graves    redrite   wreckers    serpent
+corridor              47%        23%        57%        50%       44%
+blackfiles            75%        25%        75%        24%       50%
+nightshift            23%        13%        25%        18%       20%
+secondchance          23%         9%        23%        19%       19%
+                      42%        18%        45%        28%       33%  of 2400
+G burned out 17%  G locked up 16%  T stolen 67%  
+G draw 2.75, G drop 0.05, G gain 0.17, T draw 2.72, T drop 2.86, T gain 2.01, arrest 0.22, back 0.47, break 2.19, break paid 2.47, burn 14.55, close 2.02, door cell 2.52, half 15.72, heat 10.65, laid lie 7.22, laid true 5.71, leave 0.06, lie burn 8.48, lie hea
+corridor 51%: [boss +0.0] ocean +7.3  lockdown +1.2  theater +0.9  team +0.9  rain +0.9  drill +0.3  vault +0.3  deepwell +0.0  coverstory +0.0  saint -0.2  lastdoor -0.5  zero -0.8  budget -1.2  clockwork -1.4  anchor -1.6  hallway -2.3  choir -4.4  vending -6.9  
+blackfiles 42%: [boss -2.2] saint +7.5  mirror +6.4  broadcast +2.8  moth +1.9  curfew +1.6  answerbox +1.4  box +0.6  relocation +0.3  lowalarm +0.3  coverstory +0.0  archivist +0.0  siren +0.0  drill -0.3  ghost -0.9  rook -0.9  knife -0.9  theater -1.4  theatre -1.6  folder -1.9  
+play directive turn 49 acts 4 hand 5 money 14/116 nask 0 run 0
+draw  turn 49 acts 3 hand 6 money 14/116 nask 0 run 0
+play directive turn 49 acts 5 hand 5 money 11/116 nask 0 run 0
+draw  turn 49 acts 4 hand 6 money 11/116 nask 0 run 0
+play coverstory turn 49 acts 3 hand 5 money 17/116 nask 0 run 0
+draw  turn 49 acts 2 hand 6 money 17/116 nask 0 run 0
+play directive turn 49 acts 4 hand 5 money 14/116 nask 0 run 0
+draw  turn 49 acts 3 hand 6 money 14/116 nask 0 run 0
+play coverstory turn 49 acts 2 hand 5 money 20/116 nask 0 run 0
+draw  turn 49 acts 1 hand 6 money 20/116 nask 0 run 0
+play directive turn 49 acts 3 hand 5 money 17/116 nask 0 run 0
+draw  turn 49 acts 2 hand 6 money 17/116 nask 0 run 0
+play directive turn 49 acts 4 hand 5 money 14/116 nask 0 run 0
+draw  turn 49 acts 3 hand 6 money 14/116 nask 0 run 0
+draw  turn 49 acts 2 hand 7 money 14/116 nask 0 run 0
+nightshift 24%: done 92 s

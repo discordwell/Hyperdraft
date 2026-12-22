@@ -1,0 +1,9 @@
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 30 7 > /tmp/p1 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 0 7 > /tmp/p2 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 200 7 > /tmp/p3 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 60 51 warrior dragon > /tmp/p4 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 60 52 warrior goat > /tmp/p5 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 60 53 warrior burn > /tmp/p6 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 100 54 warrior monarch > /tmp/p7 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 100 55 warrior dragon > /tmp/p8 2>&1
+WHY=1 node /tmp/yb/tools/play.mjs yugioh phone 8251 100 7 > /tmp/p9 2>&1

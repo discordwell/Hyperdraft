@@ -1,0 +1,7 @@
+sc-desk-late seed 1 turn 6
+sc-desk-over seed 1 turn 10
+sc-phone-late seed 1 turn 6
+sc-phone-over seed 1 turn 10
+auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
+spectator supervisor starting (cooldown=30.0s)
+StreamableHTTP session manager started

@@ -1,0 +1,144 @@
+
+--- 0 day horrors(p1) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone | hand: The Old Watcher, Herobrine, Fog Roll, Sleep-Stealer, Fog Roll
+      horror -|-|-  depth 1 1 1  base 7:Bed/6 torch [False, False, False]
+      comple -|-|-  depth 1 1 1  base 7:Bed/6 
+   Mine the forest yourself: 2 wood
+   Play Sleep-Stealer in the cave
+   Craft a Torch in the cave for 1 wood
+   End turn
+
+--- 1 day compleated(p2) hp 20 v 20 oil 0 v 0 | 2 wood, 2 stone | hand: Carnophage, Phyrexian Walker, Phyrexian Walker, Sangromancer, Putrefy, Glissa, the Traitor
+      horror -|-|Sleep-Stealer 2/3  depth 2 1 1  base 7:Bed/6 torch [False, False, True]
+      comple -|-|-  depth 1 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Putrefy on their Sleep-Stealer (Sleep-Stealer 3 → 0)
+   Play Phyrexian Walker in the forest
+   Play Phyrexian Walker in the forest
+   End turn
+
+--- 2 day horrors(p1) hp 20 v 20 oil 0 v 0 | 1 stone | hand: The Old Watcher, Herobrine, Fog Roll, Fog Roll, Lost Soul
+      horror -|-|-  depth 2 1 1  base 7:Bed/6 torch [False, False, True]
+      comple Phyrexian Walker 1/4,Phyrexian Walker 1/4|-|-  depth 1 1 2  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   End turn
+
+--- 3 day compleated(p2) hp 20 v 20 oil 0 v 0 | 2 wood | hand: Carnophage, Sangromancer, Glissa, the Traitor, Phyrexian Crusader
+      horror -|-|-  depth 2 1 2  base 7:Bed/6 torch [False, False, True]
+      comple Phyrexian Walker 1/4,Phyrexian Walker 1/4|-|-  depth 1 1 2  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone
+   Forest Phyrexian Walker 1 strikes their base down the forest (their health 20 → 19)
+   Forest Phyrexian Walker 2 strikes their base down the forest (their health 19 → 18)
+   End turn
+
+--- 4 NIGHT horrors(p1) hp 18 v 20 oil 0 v 0 | 1 stone, 1 iron, 1 redstone | hand: The Old Watcher, Herobrine, Fog Roll, Fog Roll, Lost Soul, The Man from the Fog
+      horror -|-|-  depth 2 1 2  base 7:Bed/6 torch [False, False, True]
+      comple Phyrexian Walker 1/4z,Phyrexian Walker 1/4z|-|-  depth 1 1 3  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone
+   Play Herobrine on the front forest square of their base
+   End turn
+
+--- 5 NIGHT compleated(p2) hp 20 v 18 oil 0 v 0 | 2 wood, 1 iron, 2 redstone | hand: Carnophage, Sangromancer, Glissa, the Traitor, Phyrexian Crusader, Vorinclex, Voice of Hunger
+      horror -|-|-  depth 2 1 3  base 7:Bed/6 torch [False, False, False]
+      comple Phyrexian Walker 1/4,Phyrexian Walker 1/4|-|-  depth 1 1 3  base 0:Herobrine/5!,7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Play Vorinclex, Voice of Hunger on the front forest square of their base
+   Forest Phyrexian Walker 1 strikes their base down the forest (their health 18 → 17)
+   Forest Phyrexian Walker 2 strikes their base down the forest (their health 17 → 16)
+   End turn
+
+--- 6 NIGHT horrors(p1) hp 16 v 20 oil 0 v 0 | 1 stone, 1 redstone | hand: The Old Watcher, Fog Roll, Fog Roll, Lost Soul, The Man from the Fog, Ratman
+      horror -|-|-  depth 2 1 3  base 0:Vorinclex, Voice of Hunger/6!,7:Bed/6 torch [False, False, False]
+      comple Phyrexian Walker 1/4z,Phyrexian Walker 1/4z|-|-  depth 1 1 3  base 0:Herobrine/5!,7:Bed/6 
+   Mine the forest yourself: 3 wood
+   Play Ratman on the front hills square of their base
+   Herobrine strikes the other player (their health 20 → 15)
+   Play Lost Soul on the front cave square of their base
+   Play Fog Roll
+   ?? ('play', 'a26', None)
+
+--- 6 NIGHT horrors(p1) hp 16 v 15 oil 0 v 0 | 1 wood, 1 stone, 1 redstone | hand: The Old Watcher, Fog Roll, The Man from the Fog, Skinwalker
+      horror -|-|-  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,7:Bed/6 torch [False, False, False]
+      comple Phyrexian Walker 1/4z,Phyrexian Walker 1/4z|-|-  depth 1 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1!,7:Bed/6 
+   Play Fog Roll
+   End turn
+
+--- 7 NIGHT compleated(p2) hp 15 v 16 oil 0 v 0 | 2 redstone, 1 diamond | hand: Carnophage, Sangromancer, Glissa, the Traitor, Phyrexian Crusader, Phyrexian Arena
+      horror -|-|-  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,7:Bed/6 torch [False, False, False]
+      comple Phyrexian Walker 1/4,Phyrexian Walker 1/4|-|-  depth 1 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1!,7:Bed/6 
+   Mine the cave yourself: 2 iron, 4 redstone, 2 diamond
+   Play Sangromancer on the front hills square of their base
+   Vorinclex, Voice of Hunger strikes the other player (their health 16 → 11)
+   Forest Phyrexian Walker 1 strikes their base down the forest (their health 11 → 10)
+   Forest Phyrexian Walker 2 strikes their base down the forest (their health 10 → 9)
+   End turn
+
+--- 8 day horrors(p1) hp 9 v 15 oil 0 v 0 | 1 wood, 1 stone | hand: The Old Watcher, The Man from the Fog, Skinwalker, Sleep-Stealer, Shadow Crawler
+      horror -|-|-  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,1:Sangromancer/3!,7:Bed/6 torch [False, False, False]
+      comple Phyrexian Walker 1/4z,Phyrexian Walker 1/4z|-|-  depth 1 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1!,7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Herobrine strikes the other player (their health 15 → 10)
+   Play Skinwalker in the cave
+   Skinwalker: choose their Vorinclex, Voice of Hunger
+   Play Shadow Crawler in the cave
+   Ratman strikes the other player (their health 10 → 8)
+   Lost Soul strikes the other player (their health 8 → 7)
+   Craft a Torch in the cave for 1 wood
+   End turn
+
+--- 9 day compleated(p2) hp 7 v 9 oil 0 v 0 | 1 iron, 5 redstone, 3 diamond | hand: Carnophage, Glissa, the Traitor, Phyrexian Crusader, Phyrexian Arena, Glistening Oil
+      horror -|-|Vorinclex, Voice of Hunger 5/6,Shadow Crawler 4/2  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,1:Sangromancer/3!,7:Bed/6 torch [False, False, True]
+      comple Phyrexian Walker 1/4,Phyrexian Walker 1/4|-|-  depth 1 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1!,7:Bed/6 
+   Mine the forest yourself: 4 wood
+   Play Glistening Oil on their Shadow Crawler
+   Vorinclex, Voice of Hunger strikes the other player (their health 9 → 4)
+   Sangromancer strikes the other player (their health 4 → 1)
+   Forest Phyrexian Walker 1 strikes their base down the forest (they wake in the Bed at 20)
+   Forest Phyrexian Walker 2 strikes their base down the forest (their health 20 → 19)
+   Craft a Torch on the middle cave square of your base for 1 wood
+   End turn
+
+--- 10 day horrors(p1) hp 19 v 7 oil 0 v 0 | 1 diamond | hand: The Old Watcher, The Man from the Fog, Sleep-Stealer, Cave Dweller
+      horror -|-|Vorinclex, Voice of Hunger 5/6  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,1:Sangromancer/3! torch [False, False, True]
+      comple Phyrexian Walker 1/4z,Phyrexian Walker 1/4z|-|Shadow Crawler 4/2  depth 2 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1!,5:Torch/1,7:Bed/6 
+   Mine the cave yourself: 2 iron, 4 redstone, 2 diamond
+   Herobrine strikes the other player (their health 7 → 2)
+   Ratman strikes the other player (they wake in the Bed at 20)
+   Vorinclex, Voice of Hunger strikes their Shadow Crawler (Shadow Crawler 2 → 0, Torch 1 → 0, their health 20 → 18, your Vorinclex, Voice of Hunger 6 → 2)
+   Lost Soul strikes the other player (their health 18 → 17)
+   End turn
+
+--- 11 day compleated(p2) hp 17 v 19 oil 0 v 0 | 2 wood, 1 iron, 4 redstone, 3 diamond | hand: Carnophage, Glissa, the Traitor, Phyrexian Crusader, Phyrexian Arena, Vorinclex, Voice of Hunger
+      horror -|-|Vorinclex, Voice of Hunger 5/2z  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,1:Sangromancer/3! torch [False, False, True]
+      comple Phyrexian Walker 1/4,Phyrexian Walker 1/4|-|-  depth 2 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1! 
+   Vorinclex, Voice of Hunger strikes the other player (their health 19 → 14)
+   Sangromancer strikes the other player (their health 14 → 11)
+   You strike out the torch in the cave
+   Play Phyrexian Crusader in the cave
+   Forest Phyrexian Walker 1 strikes their base down the forest (their health 11 → 10)
+   Forest Phyrexian Walker 2 strikes their base down the forest (their health 10 → 9)
+   End turn
+
+--- 12 NIGHT horrors(p1) hp 9 v 17 oil 0 v 0 | 2 iron, 4 redstone, 3 diamond | hand: The Old Watcher, The Man from the Fog, Sleep-Stealer, Cave Dweller, Wither Skeleton
+      horror -|-|Vorinclex, Voice of Hunger 5/2  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,1:Sangromancer/3! torch [False, False, False]
+      comple Phyrexian Walker 1/4z,Phyrexian Walker 1/4z|-|Phyrexian Crusader 2/3  depth 2 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1! 
+   Mine the forest yourself: 8 wood
+   Play Sleep-Stealer in the forest
+   Play Cave Dweller on the middle forest square of their base
+   Herobrine strikes the other player (their health 17 → 12)
+   Cave Dweller strikes the other player (their health 12 → 7)
+   Ratman strikes the other player (their health 7 → 5)
+   Lost Soul strikes the other player (their health 5 → 4)
+   Craft a Torch on the front cave square of your base for 1 wood
+   Craft a Torch on the middle cave square of your base for 1 wood
+   Craft a Torch on the back forest square of your base for 1 wood
+   Vorinclex, Voice of Hunger steps from the cave to the hills
+   End turn
+
+--- 13 NIGHT compleated(p2) hp 4 v 9 oil 0 v 0 | 1 wood, 4 redstone, 3 diamond | hand: Carnophage, Glissa, the Traitor, Phyrexian Arena, Vorinclex, Voice of Hunger, Atraxa, Grand Unifier
+      horror Sleep-Stealer 2/3|Vorinclex, Voice of Hunger 5/2|-  depth 3 1 3  base 0:Vorinclex, Voice of Hunger/6!,1:Sangromancer/3!,2:Torch/1,5:Torch/1,6:Torch/1 torch [False, False, False]
+      comple Phyrexian Walker 1/4,Phyrexian Walker 1/4|-|Phyrexian Crusader 2/3  depth 2 1 3  base 0:Herobrine/5!,1:Ratman/2!,2:Lost Soul/1!,3:Cave Dweller/2! 
+   Vorinclex, Voice of Hunger strikes the other player (their health 9 → 4)
+   Sangromancer strikes the other player (their health 4 → 1)
+   Phyrexian Crusader strikes their base down the cave (front cave Torch 1 → 0, middle cave Torch 1 → 0)
+   You strike their base down the cave (their health 1 → 0, you win)
+winner compleated killed

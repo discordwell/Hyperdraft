@@ -1,0 +1,180 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Floodfarm Verge, Three Steps Ahead, Island, Hallowed Fountain, Meticulous Archive, Get Lost, Get Lost
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Mulligan  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     choice   => The End  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Floodfarm Verge, Three Steps Ahead, Island, Hallowed Fountain, Meticulous Archive, Get Lost, Get Lost
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Overgrown Tomb, Deep-Cavern Bat, Unholy Annex, Blooming Marsh, Sentinel of the Nameless City
+  A MAIN      main     => Play Meticulous Archive  (0.04s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Floodfarm Verge, Three Steps Ahead, Island, Hallowed Fountain, Get Lost, Get Lost
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Overgrown Tomb, Deep-Cavern Bat, Unholy Annex, Blooming Marsh, Sentinel of the Nameless City, Qarsi Revenant
+  B MAIN      main     => Play Blooming Marsh  (0.03s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Floodfarm Verge, Three Steps Ahead, Island, Hallowed Fountain, Get Lost, Get Lost, No More Lies
+   B: 20 life, 1 lands (1 up), [] [] hand: Overgrown Tomb, Deep-Cavern Bat, Unholy Annex, Blooming Marsh, Sentinel of the Nameless City, Qarsi Revenant
+  A MAIN      main     => Play Floodfarm Verge  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Three Steps Ahead, Island, Hallowed Fountain, Get Lost, Get Lost, No More Lies
+   B: 20 life, 1 lands (1 up), [] [] hand: Overgrown Tomb, Deep-Cavern Bat, Unholy Annex, Blooming Marsh, Sentinel of the Nameless City, Qarsi Revenant, Forest
+  B MAIN      main     => Play Blooming Marsh  (0.07s)
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.00s)
+  A MAIN      respond  <Deep-Cavern Bat> => Cast No More Lies → Deep-Cavern Bat  (0.01s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Three Steps Ahead, Island, Hallowed Fountain, Get Lost, Get Lost, Quantum Riddler
+   B: 20 life, 2 lands (0 up), [] [] hand: Overgrown Tomb, Unholy Annex, Sentinel of the Nameless City, Qarsi Revenant, Forest
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.03s)
+  A MAIN      main     => Play Island  (0.03s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (1 up), [] [] hand: Three Steps Ahead, Hallowed Fountain, Get Lost, Get Lost, Aang's Iceberg
+   B: 20 life, 2 lands (2 up), [] [] hand: Overgrown Tomb, Unholy Annex, Sentinel of the Nameless City, Qarsi Revenant, Forest, Sentinel of the Nameless City
+  B MAIN      main     => Play Forest  (0.05s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Three Steps Ahead, Hallowed Fountain, Get Lost, Get Lost, Aang's Iceberg
+   B: 20 life, 3 lands (0 up), [Qarsi Revenant 3/3] [] hand: Overgrown Tomb, Unholy Annex, Sentinel of the Nameless City, Sentinel of the Nameless City
+  A MAIN      main     => Play Hallowed Fountain  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.06s)
+  A MAIN      main     => Cast Aang's Iceberg  (0.03s)
+  A MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Qarsi Revenant  (0.01s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [] ["Aang's Iceberg"] hand: Three Steps Ahead, Get Lost, Get Lost, No More Lies
+   B: 20 life, 3 lands (3 up), [] [] hand: Overgrown Tomb, Unholy Annex, Sentinel of the Nameless City, Sentinel of the Nameless City, Maelstrom Pulse
+  B MAIN      main     => Play Overgrown Tomb  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.06s)
+  B MAIN      main     => Cast Maelstrom Pulse → Aang's Iceberg  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Three Steps Ahead, Get Lost, Get Lost, No More Lies
+   B: 20 life, 4 lands (0 up), [Qarsi Revenant 3/3] [] hand: Unholy Annex, Sentinel of the Nameless City, Sentinel of the Nameless City
+  A MAIN      main     => Play Plains  (0.19s)
+  A MAIN      main     => Cast Get Lost → Qarsi Revenant  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (3 up), [] [] hand: Three Steps Ahead, Get Lost, No More Lies
+   B: 20 life, 4 lands (4 up), [] ['Map', 'Map'] hand: Unholy Annex, Sentinel of the Nameless City, Sentinel of the Nameless City
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.04s)
+  A MAIN      respond  <Sentinel of the Nameless City> => Cast No More Lies → Sentinel of the Nameless City  (0.04s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [] [] hand: Three Steps Ahead, Get Lost
+   B: 20 life, 4 lands (1 up), [] ['Map', 'Map'] hand: Unholy Annex, Sentinel of the Nameless City, Unholy Annex
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.03s)
+--- turn 12 (B)
+   A: 20 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Three Steps Ahead, Get Lost, Day of Judgment
+   B: 20 life, 4 lands (4 up), [] ['Map', 'Map'] hand: Unholy Annex, Sentinel of the Nameless City, Unholy Annex, Analyze the Pollen
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.11s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.00s)
+  B MAIN      main     => Play Swamp  (0.04s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City  (0.00s)
+  B MAIN      choice   explore: Sentinel of the Nameless City explores: Shoot the  => Leave Shoot the Sheriff on top  (0.01s)
+--- turn 13 (A)
+   A: 20 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Three Steps Ahead, Get Lost, Day of Judgment
+   B: 20 life, 5 lands (0 up), [Sentinel of the Nameless City 4/5] ['Map Token'] hand: Unholy Annex, Unholy Annex, Analyze the Pollen
+  A MAIN      main     => Play Floodfarm Verge  (0.07s)
+  A MAIN      main     => Cast Get Lost → Sentinel of the Nameless City  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 14 (B)
+   A: 20 life, 6 lands (4 up), [Quantum Riddler 4/6t] [] hand: Three Steps Ahead, Day of Judgment
+   B: 16 life, 5 lands (5 up), [] ['Map Token', 'Map', 'Map'] hand: Unholy Annex, Unholy Annex, Analyze the Pollen
+  B MAIN      main     => Cast Shoot the Sheriff → Quantum Riddler  (0.35s)
+  A MAIN      respond  <Shoot the Sheriff> => Cast Three Steps Ahead [modes 2] → Quantum Riddler  (0.06s)
+  B MAIN      main     => Cast Unholy Annex  (0.08s)
+--- turn 15 (A)
+   A: 20 life, 6 lands (6 up), [Quantum Riddler 4/6] [] hand: Day of Judgment, Restless Anchorage, Hallowed Fountain
+   B: 14 life, 5 lands (0 up), [] ['Map Token', 'Map', 'Map', 'Unholy Annex'] hand: Unholy Annex, Analyze the Pollen, Swamp
+  A MAIN      main     => Play Restless Anchorage  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 16 (B)
+   A: 20 life, 7 lands (6 up), [Quantum Riddler 4/6t] [] hand: Day of Judgment, Hallowed Fountain
+   B: 10 life, 5 lands (5 up), [] ['Map Token', 'Map', 'Map', 'Unholy Annex'] hand: Unholy Annex, Analyze the Pollen, Swamp
+  B MAIN      main     => Play Swamp  (0.49s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Cast Analyze the Pollen (collect evidence 8)  (0.00s)
+  B MAIN      choice   collect_evidence: Analyze the Pollen: collect evidence 8 (exile grav => Maelstrom Pulse (3), Qarsi Revenant (3), Sentinel of the Nameless City (3), Shoot the Sheriff (2)  (0.00s)
+  B MAIN      choice   library_search: You may search your library for a card, then put i => Qarsi Revenant  (0.08s)
+--- turn 17 (A)
+   A: 18 life, 7 lands (7 up), [Quantum Riddler 4/6] [] hand: Day of Judgment, Hallowed Fountain
+   B: 12 life, 6 lands (0 up), [Demon 6/6] ['Map Token', 'Map', 'Map', 'Unholy Annex'] hand: Unholy Annex, Blooming Marsh, Qarsi Revenant, Bitter Triumph
+  A MAIN      main     => Pass  (0.06s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 18 (B)
+   A: 18 life, 7 lands (7 up), [Quantum Riddler 4/6] [] hand: Day of Judgment, Hallowed Fountain, No More Lies
+   B: 12 life, 6 lands (6 up), [Demon 6/6] ['Map Token', 'Map', 'Map', 'Unholy Annex'] hand: Unholy Annex, Blooming Marsh, Qarsi Revenant, Bitter Triumph
+  B MAIN      main     => Play Blooming Marsh  (0.76s)
+  B MAIN      main     => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Quantum Riddler  (0.45s)
+  B MAIN      choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.81s)
+  B MAIN      choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Blooming Marsh  (0.33s)
+  B MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Demon  (0.21s)
+  B MAIN      choice   explore: Demon explores: Deep-Cavern Bat is on top of your  => Leave Deep-Cavern Bat on top  (0.52s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Demon → P1  (0.00s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.08s)
+  A MAIN      respond  <Qarsi Revenant> => Cast No More Lies → Qarsi Revenant  (0.01s)
+--- turn 19 (A)
+   A: 9 life, 7 lands (7 up), [] [] hand: Day of Judgment, Hallowed Fountain
+   B: 14 life, 7 lands (0 up), [Demon 7/7t] ['Map', 'Map', 'Unholy Annex'] hand: Unholy Annex, Deep-Cavern Bat
+  A MAIN      main     => Play Island  (0.09s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+--- turn 20 (B)
+   A: 9 life, 8 lands (0 up), [] ['Map Token'] hand: Hallowed Fountain
+   B: 12 life, 7 lands (7 up), [] ['Map', 'Map', 'Unholy Annex'] hand: Unholy Annex, Deep-Cavern Bat, Llanowar Elves
+  B MAIN      main     => Cast Deep-Cavern Bat  (0.31s)
+  B MAIN      main     => Cast Unholy Annex  (0.00s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves  (0.00s)
+  B MAIN      choice   explore: Llanowar Elves explores: Requiting Hex is on top o => Leave Requiting Hex on top  (0.01s)
+--- turn 21 (A)
+   A: 9 life, 8 lands (8 up), [] ['Map Token'] hand: Hallowed Fountain
+   B: 8 life, 7 lands (0 up), [Deep-Cavern Bat 1/1; Llanowar Elves 2/2] ['Map', 'Unholy Annex', 'Unholy Annex'] hand: Requiting Hex, The End
+  A MAIN      main     => Cast Quantum Riddler  (0.50s)
+  A MAIN      main     => Play Plains  (0.11s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Restless Anchorage → P2  (0.00s)
+  B DECLARE_B block    => No blocks  (0.00s)
+--- turn 22 (B)
+   A: 9 life, 9 lands (0 up), [Quantum Riddler 4/6] ['Map Token', 'Map Token'] hand: Hallowed Fountain
+   B: 6 life, 7 lands (7 up), [Deep-Cavern Bat 1/1; Llanowar Elves 2/2] ['Map', 'Unholy Annex', 'Unholy Annex'] hand: Requiting Hex, The End
+  B MAIN      main     => Play Multiversal Passage  (0.90s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.92s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Yes  (0.90s)
+  B MAIN      main     => Cast The End → Quantum Riddler  (0.77s)
+  B MAIN      target   target: The End: exile any number of the cards named Quant => Quantum Riddler (graveyard)  (0.47s)
+  B MAIN      main     => Activate Unholy Annex: {3}{B}{B}: Unlock Ritual Chamber  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Deep-Cavern Bat → P1, Llanowar Elves → P1  (0.00s)
+  B MAIN      main     => Pass  (0.16s)
+--- turn 23 (A)
+   A: 2 life, 9 lands (9 up), [] ['Map Token', 'Map Token'] hand: Hallowed Fountain
+   B: 9 life, 8 lands (1 up), [Deep-Cavern Bat 1/1t; Llanowar Elves 2/2t; Demon 6/6] ['Map', 'Unholy Annex', 'Unholy Annex'] hand: Requiting Hex, Demon Wall, Overgrown Tomb
+  A MAIN      main     => Play Meticulous Archive  (0.09s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.00s)
+  A MAIN      main     => Activate Map Token: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage  (0.00s)
+  A MAIN      choice   explore: Restless Anchorage explores: Marang River Regent i => Put Marang River Regent into your graveyard  (0.04s)
+  A MAIN      main     => Pass  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 24 (B)
+   A: 2 life, 10 lands (5 up), [] ['Map Token'] hand: Hallowed Fountain
+   B: 9 life, 8 lands (8 up), [Deep-Cavern Bat 1/1; Llanowar Elves 2/2; Demon 6/6] ['Map', 'Unholy Annex', 'Unholy Annex'] hand: Requiting Hex, Demon Wall, Overgrown Tomb
+  B MAIN      main     => Play Overgrown Tomb  (0.73s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => No  (0.59s)
+  B MAIN      main     => Pass  (0.86s)
+  B DECLARE_A attack   => Deep-Cavern Bat → P1, Llanowar Elves → P1, Demon → P1  (0.00s)
+  A DECLARE_A respond  => Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.  (0.01s)
+  A DECLARE_B block    => Restless Anchorage blocks Demon  (0.00s)
+END 31 azorius_simulacr golgari_midrange hard hard winner B life turn 24 decisions 211
+A turn cpu median 0.08 max 0.61; one decision median 0.001 max 0.50
+B turn cpu median 0.24 max 1.84; one decision median 0.001 max 0.92

@@ -1,0 +1,254 @@
+== turn 0 seat 0 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 0 hand ['Tripwire', 'Crocodile', 'Loan Shark', 'Whale', 'Poison Pill']
+      
+   1: cap 40 cash 0 hand ['Vulture', 'Lemmings', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Crash']
+      
+     0 keep
+     1 keep
+== turn 1 seat 0 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 1 hand ['Tripwire', 'Loan Shark', 'Poison Pill', 'Anglerfish', 'Foreclose', 'Undertow']
+      
+   1: cap 40 cash 0 hand ['Vulture', 'Lemmings', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce']
+      
+     0 play Tripwire ()
+     0 end
+== turn 2 seat 1 rate 1 tape [1, 1, 2, 3]
+   0: cap 40 cash 0 hand ['Loan Shark', 'Poison Pill', 'Anglerfish', 'Foreclose', 'Undertow']
+       FACEDOWN:Tripwire
+   1: cap 40 cash 1 hand ['Vulture', 'Lemmings', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix']
+      
+     1 end
+== turn 3 seat 0 rate 1 tape [1, 2, 3, 1]
+   0: cap 40 cash 2 hand ['Loan Shark', 'Poison Pill', 'Anglerfish', 'Foreclose', 'Undertow', 'Loan Shark']
+       FACEDOWN:Tripwire
+   1: cap 40 cash 1 hand ['Vulture', 'Lemmings', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix']
+      
+     0 play Poison Pill ()
+     0 end
+== turn 4 seat 1 rate 1 tape [1, 2, 3, 1]
+   0: cap 40 cash 1 hand ['Loan Shark', 'Anglerfish', 'Foreclose', 'Undertow', 'Loan Shark']
+       FACEDOWN:Tripwire,Poison Pill
+   1: cap 40 cash 2 hand ['Vulture', 'Lemmings', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix']
+      
+     1 play Lemmings ()
+     1 end
+== turn 5 seat 0 rate 2 tape [2, 3, 1, 1]
+   0: cap 40 cash 3 hand ['Loan Shark', 'Anglerfish', 'Foreclose', 'Undertow', 'Loan Shark', 'Jellyfish']
+       FACEDOWN:Tripwire,Poison Pill
+   1: cap 40 cash 0 hand ['Vulture', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix']
+      [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new]
+     0 play Loan Shark ()
+     0 end
+== turn 6 seat 1 rate 2 tape [2, 3, 1, 1]
+   0: cap 40 cash 0 hand ['Anglerfish', 'Foreclose', 'Undertow', 'Loan Shark', 'Jellyfish']
+      [Loan Shark 3/3 D0/2 new] FACEDOWN:Tripwire,Poison Pill
+   1: cap 40 cash 3 hand ['Vulture', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Forced Sale']
+      [Lemming 1/1] [Lemming 1/1] [Lemming 1/1]
+     1 play Forced Sale ('Loan Shark',)
+     1 send Lemming
+     1 fight
+     1 end
+== turn 7 seat 0 rate 3 tape [3, 1, 1, 0]
+   0: cap 36 cash 4 hand ['Anglerfish', 'Foreclose', 'Undertow', 'Loan Shark', 'Jellyfish', 'Pilot Fish']
+       FACEDOWN:Tripwire
+   1: cap 34 cash 0 hand ['Vulture', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix']
+      [Lemming 4/1 D3/0 z] [Lemming 1/1] [Lemming 1/1]
+     0 play Pilot Fish ()
+     0 play Loan Shark ()
+     0 end
+== turn 8 seat 1 rate 3 tape [3, 1, 1, 0]
+   0: cap 36 cash 0 hand ['Anglerfish', 'Foreclose', 'Undertow', 'Jellyfish']
+      [Pilot Fish 1/2 new] [Loan Shark 3/3 D0/2 new] FACEDOWN:Tripwire
+   1: cap 34 cash 4 hand ['Vulture', 'Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Forced Sale']
+      [Lemming 4/1 D3/0] [Lemming 1/1] [Lemming 1/1]
+     1 play Vulture ()
+     1 send Lemming
+     1 fight
+     0 done
+     1 repay Lemming 1
+     1 end
+== turn 9 seat 0 rate 1 tape [1, 1, 0, 0]
+   0: cap 32 cash 5 hand ['Anglerfish', 'Foreclose', 'Undertow', 'Jellyfish', 'Riptide']
+      [Pilot Fish 1/2] [Loan Shark 3/3 D0/2] FACEDOWN:Tripwire
+   1: cap 28 cash 0 hand ['Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Forced Sale']
+      [Lemming 3/1 D2/0 z] [Lemming 1/1] [Lemming 1/1] [Vulture 2/3 D0/2 new]
+     0 play Undertow ()
+     0 play Jellyfish ()
+     0 send Loan Shark
+     0 fight
+     1 done
+     0 borrow Jellyfish 1
+     0 borrow Loan Shark 1
+     0 play Riptide ()
+     0 end
+== turn 10 seat 1 rate 1 tape [1, 1, 0, 0]
+   0: cap 30 cash 0 hand ['Anglerfish', 'Foreclose']
+      [Pilot Fish 1/2] [Loan Shark 4/3 D1/2 z] [Jellyfish 1/5 D1/1 new] FACEDOWN:Tripwire,Undertow,Riptide
+   1: cap 25 cash 5 hand ['Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Forced Sale', 'Default']
+      [Lemming 3/1 D2/0] [Lemming 1/1] [Lemming 1/1] [Vulture 2/3 D0/2]
+     1 play Default ('Lemming',)
+     1 play Forced Sale ('Loan Shark',)
+     1 end
+== turn 11 seat 0 rate 1 tape [1, 0, 0, 0]
+   0: cap 25 cash 5 hand ['Anglerfish', 'Foreclose', 'Audit']
+      [Pilot Fish 1/2] [Jellyfish 1/5 D1/1] FACEDOWN:Tripwire,Undertow,Riptide
+   1: cap 25 cash 1 hand ['Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix']
+      [Lemming 1/1] [Lemming 1/1] [Vulture 4/5 D0/2]
+     0 play Anglerfish ()
+     0 send Jellyfish
+     0 fight
+     1 done
+     0 repay Jellyfish 1
+     0 end
+== turn 12 seat 1 rate 1 tape [1, 0, 0, 0]
+   0: cap 25 cash 2 hand ['Foreclose', 'Audit', 'Piranhas']
+      [Pilot Fish 1/2] [Jellyfish 0/5 D0/1 z] [Anglerfish 1/3 D0/1 new] FACEDOWN:Tripwire,Undertow,Riptide
+   1: cap 24 cash 5 hand ['Magpie', 'Hyena', 'Night Owl', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Short Sale']
+      [Lemming 1/1] [Lemming 1/1] [Vulture 4/5 D0/2]
+     1 play Night Owl ()
+     1 play Magpie ()
+     1 borrow Magpie 1
+     1 send Lemming
+     1 send Vulture
+     1 fight
+     0 block Pilot Fish Lemming
+     0 done
+     1 end
+== turn 13 seat 0 rate 0 tape [0, 0, 0, 2]
+   0: cap 25 cash 6 hand ['Foreclose', 'Audit', 'Piranhas', 'Crocodile']
+      [Pilot Fish 1/2] [Jellyfish 0/5 D0/1] [Anglerfish 1/3 D0/1] [Night Owl 2/3 D0/2]
+   1: cap 23 cash 1 hand ['Hyena', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Short Sale', 'Chapter Eleven', 'Vulture']
+      [Lemming 1/1]
+     0 send Pilot Fish
+     0 send Anglerfish
+     0 send Night Owl
+     0 fight
+     1 done
+     0 play Crocodile ()
+     0 borrow Night Owl 1
+     0 borrow Jellyfish 1
+     0 borrow Anglerfish 1
+     0 play Piranhas ()
+     0 end
+== turn 14 seat 1 rate 0 tape [0, 0, 0, 2]
+   0: cap 25 cash 2 hand ['Foreclose', 'Audit']
+      [Pilot Fish 1/2 z] [Jellyfish 1/5 D1/1] [Anglerfish 2/3 D1/1 z] [Night Owl 3/3 D1/2 z] [Crocodile 5/5 D0/2 new] FACEDOWN:Piranhas
+   1: cap 19 cash 5 hand ['Hyena', 'Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Short Sale', 'Chapter Eleven', 'Vulture', 'Hyena']
+      [Lemming 1/1]
+     1 play Hyena ()
+     1 borrow Hyena 2
+     1 play Vulture ()
+     1 play Short Sale ('Pilot Fish',)
+     1 end
+== turn 15 seat 0 rate 0 tape [0, 0, 2, 1]
+   0: cap 25 cash 5 hand ['Foreclose', 'Audit', 'Pike']
+      [Jellyfish 1/5 D1/1] [Anglerfish 2/3 D1/1] [Night Owl 3/3 D1/2] [Crocodile 5/5 D0/2] FACEDOWN:Piranhas
+   1: cap 19 cash 0 hand ['Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Chapter Eleven', 'Hyena']
+      [Lemming 1/1] [Hyena 5/3 D2/2 new] [Vulture 3/4 D0/2 new]
+     0 borrow Night Owl 1
+     0 send Night Owl
+     0 send Crocodile
+     0 fight
+     1 block Hyena Crocodile
+     1 block Lemming Night Owl
+     1 done
+     0 play Pike ()
+     0 borrow Pike 2
+     0 repay Jellyfish 1
+     0 repay Anglerfish 1
+     0 end
+== turn 16 seat 1 rate 0 tape [0, 0, 2, 1]
+   0: cap 23 cash 3 hand ['Foreclose', 'Audit']
+      [Jellyfish 0/5 D0/1] [Anglerfish 1/3 D0/1] [Night Owl 4/3 D2/2 z] [Pike 5/2 D2/2 new] FACEDOWN:Piranhas
+   1: cap 17 cash 5 hand ['Estate Sale', 'Dead Cat Bounce', 'Phoenix', 'Phoenix', 'Chapter Eleven', 'Hyena', 'Lemmings']
+      [Vulture 6/7 D0/2]
+     1 play Dead Cat Bounce ('Hyena',)
+     1 play Chapter Eleven ('Hyena',)
+     1 borrow Hyena 2
+     1 send Vulture
+     1 fight
+     0 block Pike Vulture
+     0 done
+     1 play Hyena ()
+     1 borrow Hyena 2
+     1 play Lemmings ()
+     1 end
+== turn 17 seat 0 rate 0 tape [0, 2, 1, 0]
+   0: cap 19 cash 5 hand ['Foreclose', 'Audit', 'Pilot Fish']
+      [Jellyfish 0/5 D0/1] [Anglerfish 1/3 D0/1] [Night Owl 4/3 D2/2]
+   1: cap 17 cash 0 hand ['Estate Sale', 'Phoenix', 'Phoenix', 'Estate Sale']
+      [Hyena 5/3 D2/2 new] [Hyena 5/3 D2/2 new] [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new]
+     0 play Pilot Fish ()
+     0 repay Night Owl 1
+     0 send Night Owl
+     0 fight
+     1 block Lemming Night Owl
+     1 done
+     0 repay Night Owl 1
+     0 end
+== turn 18 seat 1 rate 0 tape [0, 2, 1, 0]
+   0: cap 15 cash 2 hand ['Foreclose', 'Audit']
+      [Jellyfish 0/5 D0/1] [Anglerfish 1/3 D0/1] [Night Owl 2/3 D0/2 z] [Pilot Fish 1/2 new]
+   1: cap 17 cash 5 hand ['Estate Sale', 'Phoenix', 'Phoenix', 'Estate Sale', 'Cockroach']
+      [Hyena 5/3 D2/2] [Hyena 5/3 D2/2] [Lemming 1/1] [Lemming 1/1]
+     1 send Hyena
+     1 send Hyena
+     1 send Lemming
+     1 send Lemming
+     1 fight
+     0 block Anglerfish Lemming
+     0 block Jellyfish Hyena
+     0 block Pilot Fish Hyena
+     0 done
+     1 play Phoenix ()
+     1 borrow Phoenix 2
+     1 play Cockroach ()
+     1 repay Hyena 1
+     1 end
+== turn 19 seat 0 rate 2 tape [2, 1, 0, 1]
+   0: cap 10 cash 5 hand ['Foreclose', 'Audit', 'Pike']
+      [Anglerfish 1/3 D0/1] [Night Owl 2/3 D0/2]
+   1: cap 17 cash 0 hand ['Estate Sale', 'Phoenix', 'Estate Sale']
+      [Hyena 7/3 D4/2 z] [Hyena 4/3 D1/2 z] [Lemming 1/1 z] [Phoenix 6/3 D2/3 new] [Cockroach 1/1 new]
+     0 play Foreclose ('Hyena',)
+     0 play Pike ()
+     0 send Anglerfish
+     0 fight
+     1 block Phoenix Anglerfish
+     1 done
+     0 end
+== turn 20 seat 1 rate 2 tape [2, 1, 0, 1]
+   0: cap 8 cash 1 hand ['Audit']
+      [Night Owl 2/3 D0/2] [Pike 3/2 D0/2 new]
+   1: cap 13 cash 5 hand ['Estate Sale', 'Phoenix', 'Estate Sale', 'Zombie Company']
+      [Hyena 4/3 D1/2] [Lemming 1/1] [Phoenix 6/3 D2/3] [Cockroach 1/1]
+     1 send Hyena
+     1 send Lemming
+     1 send Phoenix
+     1 fight
+     0 block Night Owl Lemming
+     0 block Pike Hyena
+     0 done
+     1 repay Phoenix 1
+     1 play Zombie Company ()
+     1 end
+== turn 21 seat 0 rate 1 tape [1, 0, 1, 3]
+   0: cap 2 cash 5 hand ['Audit', 'Whale']
+      [Night Owl 2/3 D0/2]
+   1: cap 10 cash 0 hand ['Estate Sale', 'Phoenix', 'Estate Sale']
+      [Phoenix 5/3 D1/3 z] [Cockroach 1/1] [Zombie Company 3/4 D0/6 new]
+     0 borrow Night Owl 1
+     0 play Whale ()
+     0 end
+== turn 22 seat 1 rate 1 tape [1, 0, 1, 3]
+   0: cap 1 cash 0 hand ['Audit']
+      [Night Owl 3/3 D1/2] [Whale 5/7 D0/4 new]
+   1: cap 10 cash 5 hand ['Estate Sale', 'Phoenix', 'Estate Sale', 'Cockroach', 'Night Owl']
+      [Phoenix 5/3 D1/3] [Zombie Company 3/4 D0/6]
+     1 send Phoenix
+     1 send Zombie Company
+     1 fight
+     0 block Whale Phoenix
+     0 block Night Owl Zombie Company
+     0 done
+WINNER 1 22 out of Capital

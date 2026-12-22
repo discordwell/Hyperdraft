@@ -1,0 +1,6 @@
+FAILED tests/server/test_srv3_wire.py::test_the_clients_action_types_are_the_servers
+621 tests dealt:
+156 passed in 119.59s (0:01:59)
+155 passed in 65.13s (0:01:05)
+154 passed, 1 skipped in 33.12s
+1 failed, 154 passed in 49.51s

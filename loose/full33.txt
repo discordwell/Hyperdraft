@@ -1,0 +1,112 @@
+
+--- 0 day compleated(p1) hp 20 v 20 oil 0 v 0 | 1 wood, 1 stone | hand: Compleated Steve, Vorinclex, Voice of Hunger, Sheoldred, the Whispering One, Putrefy, Phyrexian Crusader
+      comple -|-|-  depth 1 1 1  base 7:Bed/6 torch [False, False, False]
+      raider -|-|-  depth 1 1 1  base 7:Bed/6 
+   Play Compleated Steve in the cave
+   Mine the forest yourself: 2 wood
+   Craft a Torch in the cave for 1 wood
+   End turn
+
+--- 1 day raider(p2) hp 20 v 20 oil 0 v 0 | 2 wood, 2 stone | hand: Spider, Monster Spawner, Creeper, Blood Moon, Pillager Patrol, Wither
+      comple -|-|Compleated Steve 2/3  depth 2 1 1  base 7:Bed/6 torch [False, False, True]
+      raider -|-|-  depth 1 1 1  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Blood Moon
+   Play Pillager Patrol on the front forest square of their base
+   Play Spider on the middle hills square of their base
+   Spider strikes their Bed (Bed 6 → 4)
+   Pillager Patrol strikes the other player (their health 20 → 18)
+   End turn
+
+--- 2 NIGHT compleated(p1) hp 18 v 20 oil 0 v 0 | nothing | hand: Vorinclex, Voice of Hunger, Sheoldred, the Whispering One, Putrefy, Phyrexian Crusader, Mycosynth Garden
+      comple -|-|Compleated Steve 2/3  depth 2 1 1  base 0:Pillager Patrol/3!,4:Spider/3!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 1 1 2  base 7:Bed/6 
+   Compleated Steve strikes their base down the cave (their health 20 → 18, their oil 0 → 2)
+   Mine the cave yourself: 1 iron, 1 redstone
+   Play Putrefy on their Spider (Spider 3 → 0)
+   End turn
+
+--- 3 NIGHT raider(p2) hp 18 v 18 oil 2 v 0 | 1 wood, 1 iron | hand: Monster Spawner, Creeper, Wither, Creeper
+      comple -|-|Compleated Steve 3/3z  depth 2 1 2  base 0:Pillager Patrol/3!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 1 1 2  base 7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone
+   Play Wither on the front hills square of their base (their health 18 → 17)
+   Pillager Patrol strikes the other player (their health 17 → 15)
+   Craft a Torch on the front hills square of your base for 1 wood
+   End turn
+
+--- 4 day compleated(p1) hp 15 v 18 oil 0 v 2 | nothing | hand: Vorinclex, Voice of Hunger, Sheoldred, the Whispering One, Phyrexian Crusader, Mycosynth Garden, Compleated Villager
+      comple -|-|Compleated Steve 3/3  depth 2 1 2  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 1 1 3  base 1:Torch/1,7:Bed/6 
+   Compleated Steve strikes their base down the cave (their health 18 → 15, their oil 2 → 5)
+   Mine the cave yourself: 1 iron, 2 redstone
+   End turn
+
+--- 5 day raider(p2) hp 15 v 15 oil 5 v 0 | nothing | hand: Monster Spawner, Creeper, Creeper, Wither
+      comple -|-|Compleated Steve 4/3z  depth 2 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 1 1 3  base 1:Torch/1,7:Bed/6 
+   Mine the hills yourself: 2 stone
+   Craft a Wall on the front cave square of your base for 2 stone
+   Pillager Patrol strikes the other player (their health 15 → 13)
+   End turn
+
+--- 6 day compleated(p1) hp 13 v 15 oil 0 v 5 | 1 iron | hand: Vorinclex, Voice of Hunger, Sheoldred, the Whispering One, Phyrexian Crusader, Mycosynth Garden, Compleated Villager, Sangromancer
+      comple -|-|Compleated Steve 4/3  depth 2 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 1 2 3  base 1:Torch/1,2:Wall/4,7:Bed/6 
+   Mine the cave yourself: 1 iron, 2 redstone, 1 diamond
+   Compleated Steve steps from the cave to the hills
+   End turn
+
+--- 7 day raider(p2) hp 15 v 13 oil 5 v 0 | 2 redstone | hand: Monster Spawner, Creeper, Creeper, Wither, Creeper Ambush
+      comple -|Compleated Steve 4/3|-  depth 2 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 1 2 3  base 1:Torch/1,2:Wall/4,7:Bed/6 
+   Wither strikes the other player (their health 13 → 8)
+   Pillager Patrol strikes the other player (their health 8 → 6)
+   Mine the forest yourself: 2 wood
+   Craft a Torch on the middle hills square of your base for 1 wood
+   End turn
+
+--- 8 NIGHT compleated(p1) hp 6 v 15 oil 0 v 5 | 2 iron, 1 diamond | hand: Vorinclex, Voice of Hunger, Sheoldred, the Whispering One, Phyrexian Crusader, Mycosynth Garden, Compleated Villager, Sangromancer, Phyrexian Crusader
+      comple -|Compleated Steve 4/3|-  depth 2 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 2 2 3  base 1:Torch/1,2:Wall/4,4:Torch/1,7:Bed/6 
+   Mine the forest yourself: 3 wood
+   Play Vorinclex, Voice of Hunger in the hills
+   Compleated Steve strikes their base down the hills (Bed 6 → 4, front hills Torch 1 → 0, middle hills Torch 1 → 0)
+   Play Compleated Villager on the front forest square of their base
+   End turn
+
+--- 9 NIGHT raider(p2) hp 15 v 6 oil 5 v 0 | 1 wood, 4 redstone | hand: Monster Spawner, Creeper, Creeper, Wither, Creeper Ambush, Zombie
+      comple -|Compleated Steve 4/3z,Vorinclex, Voice of Hunger 5/6|-  depth 3 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 2 2 3  base 0:Compleated Villager/2!,2:Wall/4,7:Bed/4 
+   Play Zombie in the hills
+   Wither strikes the other player (their health 6 → 1)
+   Mine the forest yourself: 3 wood
+   Craft a Torch on the front hills square of your base for 1 wood
+   Craft a Torch on the middle hills square of your base for 1 wood
+   End turn
+
+--- 10 NIGHT compleated(p1) hp 1 v 15 oil 0 v 5 | nothing | hand: Sheoldred, the Whispering One, Phyrexian Crusader, Mycosynth Garden, Sangromancer, Phyrexian Crusader, Compleated Steve
+      comple -|Compleated Steve 4/3,Vorinclex, Voice of Hunger 5/6|-  depth 3 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|Zombie 2/3|-  depth 3 2 3  base 0:Compleated Villager/2!,1:Torch/1,2:Wall/4,4:Torch/1,7:Bed/4 
+   Compleated Steve strikes their Zombie (Zombie 3 → 0, front hills Torch 1 → 0, your Compleated Steve 3 → 1)
+   Vorinclex, Voice of Hunger strikes their base down the hills (Bed 4 → 0, Torch 1 → 0)
+   Mine the cave yourself: 2 iron, 4 redstone, 2 diamond
+   Play Sheoldred, the Whispering One on the front hills square of their base
+   Compleated Villager strikes the other player (their health 15 → 14)
+   End turn
+
+--- 11 NIGHT raider(p2) hp 12 v 1 oil 5 v 0 | 1 wood, 4 redstone, 1 diamond | hand: Monster Spawner, Creeper, Creeper, Wither, Creeper Ambush, Hollowed Villager
+      comple -|Compleated Steve 4/1z,Vorinclex, Voice of Hunger 5/6z|-  depth 3 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,7:Bed/4 torch [False, False, True]
+      raider -|-|-  depth 3 2 3  base 0:Compleated Villager/2!,1:Sheoldred, the Whispering One/5!,2:Wall/4 
+   You strike their Compleated Steve (Compleated Steve 1 → 0, your health 12 → 8)
+   Play Hollowed Villager on the front cave square of their base
+   Pillager Patrol strikes the other player (they wake in the Bed at 20)
+   Wither strikes the other player (their health 20 → 15)
+   End turn
+
+--- 12 day compleated(p1) hp 17 v 8 oil 0 v 5 | 2 redstone | hand: Phyrexian Crusader, Mycosynth Garden, Sangromancer, Phyrexian Crusader, Compleated Steve, Disfigure
+      comple -|Vorinclex, Voice of Hunger 5/6|-  depth 3 1 3  base 0:Pillager Patrol/3!,1:Wither/5!,2:Hollowed Villager/2! torch [False, False, True]
+      raider -|-|-  depth 3 2 3  base 0:Compleated Villager/2!,1:Sheoldred, the Whispering One/5!,2:Wall/4 
+   Vorinclex, Voice of Hunger strikes their base down the hills (their health 8 → 3)
+   Sheoldred, the Whispering One strikes the other player (their health 3 → 0, you win)
+winner compleated killed

@@ -1,0 +1,17 @@
+                       rC        gV1         wQ         sA
+corridor              45%        57%        57%        55%       53%
+nightshift            33%        50%        68%        45%       49%
+secondchance          80%        60%        62%        60%       65%
+bA                    33%        68%        32%        38%       43%
+                      48%        59%        55%        50%       53%  of 960
+G burned out 20%  G locked up 33%  T stolen 47%  T time 0%  
+G draw 4.45, G drop 0.60, G gain 2.22, T draw 3.54, T drop 0.76, T gain 3.45, arrest 0.07, back 1.31, bailed 1.25, break 3.16, break paid 6.18, burn 11.92, close 2.65, door cell 3.64, door office 0.40, gazed 0.03, half 17.96, heat 8.40, laid lie 6.37, laid true 5.84, leave 1.53, lie burn 6.03, lie heat 5.58, lock 2.06, look 2.36, met 6.82, moves 100.56, open lie 5.16, open office 0.59, open true 4.19, press paid 0.20, press shown 0.42, rescue 0.39, runs 11.25, runs office 1.17, slips 0.31, stays 0.06, steal cell 3.83, steal office 0.33, swap 0.63, take 1.64, way 0.81, wreck 0.66, 
+corridor: vending 0.60  team 0.57  lastdoor 0.57  drill 0.54  vault 0.53  zero 0.51  hallway 0.51  mold 0.50  ocean 0.49  rain 0.46  budget 0.46  anchor 0.44  coverstory 0.44  theater 0.44  choir 0.44  saint 0.42  clockwork 0.40  
+nightshift: broadcast 0.81  directive 0.79  drill 0.74  lattice 0.74  hallway 0.73  labyrinth 0.70  coverstory 0.68  desk 0.65  intake 0.65  knife 0.65  annex 0.62  moon 0.60  mold 0.55  static_ 0.54  colony 0.39  
+secondchance: guillotine 0.75  hallway 0.72  drill 0.69  rewrite 0.68  rain 0.68  labyrinth 0.66  mold 0.65  deepwell 0.65  team 0.65  ward 0.64  coverstory 0.61  zero 0.61  janitor 0.57  vending 0.54  clockwork 0.54  heaven 0.54  patient 0.35  
+bA: archivist 2.00  ghost 1.96  mirror 1.12  broadcast 1.06  drill 1.04  answerbox 1.02  curfew 0.96  rook 0.92  lowalarm 0.91  theater 0.90  hallway 0.89  desk 0.88  siren 0.84  theatre 0.75  coverstory 0.72  relocation 0.71  knife 0.69  saint 0.68  static_ 0.65  rain 0.57  portrait 0.53  
+rC: oracle 0.83  blackout 0.60  god 0.50  press 0.49  redstring 0.49  defector 0.46  chapel 0.43  embassy 0.42  benefactor 0.38  safehouse 0.34  injury 0.31  noname 0.30  borrowedlock 0.29  king 0.25  shepherd 0.24  motorcade 0.23  sprint 0.22  bell 0.18  
+gV1: briefcase 1.06  oracle 0.41  press 0.34  benefactor 0.33  safehouse 0.31  sideways 0.28  van 0.27  blackout 0.26  borrowedlock 0.25  sato 0.25  embassy 0.24  sprint 0.18  bell 0.17  coldtrail 0.17  cross 0.17  defector 0.14  noname 0.13  
+wQ: briefcase 1.35  oracle 0.54  redstring 0.47  photograph 0.44  motorcade 0.36  safehouse 0.35  sato 0.34  press 0.33  van 0.30  embassy 0.23  sprint 0.23  coldtrail 0.21  cross 0.18  helix 0.18  fire 0.15  bell 0.13  defector 0.12  
+sA: briefcase 2.19  oracle 0.56  redstring 0.47  motorcade 0.42  press 0.42  coldtrail 0.38  borrowedlock 0.38  benefactor 0.37  van 0.36  sato 0.36  sprint 0.35  sideways 0.34  lucid 0.32  embassy 0.28  helix 0.27  photograph 0.26  fire 0.25  cross 0.25  noname 0.25  defector 0.12  
+125.1 s, 391.06 ms a match

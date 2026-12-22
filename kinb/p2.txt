@@ -1,0 +1,40 @@
+MEMORY ALERT. At 08:36Z this Boat machine ran out of memory and the kernel killed 1 processes: 1 x python in ~/wt/server-look-2. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+MEMORY ALERT. This Boat machine is short of memory: 1.2 of 16 GB free at 08:23Z. Most is held by: 10.3 GB: 3 x python in ~/wt/server-look-2, `python -m uvicorn src.server.main:socket_app --host 127.0.0.1 --port 8`; 0.9 GB: 30 x chrome-headless-shell in ~/wt/yugioh, `chrome-headless-shell --type=zygote --no-zygote-sandbox --no-sandbox -`; 0.5 GB: 1 x node in ~/wt/depths/frontend, `node vite build`; 0.4 GB: 1 x python3 in ~/wt/strong, `python3 uvicorn src.server.main:socket_app --host 127.0.0.1 --port 826`; 0.4 GB: 5 x node in ~/wt/yugioh, `node play.mjs yugioh phone 8251 150 7`. If one of these is yours, run fewer at once or stop what you can do without, and start nothing big until this has passed. If none is yours, carry on. This notice stops when it has passed; you need not check.
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/kinb/kinlab.py", line 39, in play
+    t=time.time(); m=bots[w](st); t=time.time()-t; spent[w]+=t; t0+=t if w==st.active else 0
+                     ^^^^^^^^^^^
+  File "~/wt/kin-balance/src/ai/kindling/bot.py", line 57, in move
+    best = self.ranked(st, self.effort.seconds)[0][0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/kin-balance/src/ai/kindling/bot.py", line 66, in ranked
+    ranked = self.weigh(st, self.like(st, [line for line, _ in ranked[:BEST]]), by(0.4))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/kin-balance/src/ai/kindling/bot.py", line 99, in like
+    C.do(world, move)
+  File "~/wt/kin-balance/src/engine/kindling_core.py", line 668, in do
+    _feed(st, who, m)
+  File "~/wt/kin-balance/src/engine/kindling_core.py", line 770, in _feed
+    card = _leave_hand(side, m.source)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/kin-balance/src/engine/kindling_core.py", line 711, in _leave_hand
+    raise KeyError(id)
+KeyError: 'b31'
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/kinb/kinlab.py", line 104, in <module>
+    t=time.time(); rs=run([(*g[i%len(g)],SEED+i,a[1],a[1],0) for i in range(int(a[2]))],pool,a[3] if len(a)>3 else None); table(rs); '-c' in sys.argv and cards(rs); print(round(time.time()-t),'s')
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/kinb/kinlab.py", line 86, in run
+    for r in pool.imap_unordered(play,js,chunksize=1):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 873, in next
+    raise value
+KeyError: 'b31'

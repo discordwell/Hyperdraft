@@ -1,0 +1,2 @@
+Terminated
+exit 143 04:25:00
