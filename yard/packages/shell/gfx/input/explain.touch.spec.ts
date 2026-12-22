@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, hold, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -287,7 +287,7 @@ for (const size of SIZES) {
             return { x, y, uid: card.getAttribute("data-card-uid")! };
           }
           return null;
-        }).catch(() => null);
+        }, handOfTabs).catch(() => null);
       const w = await aim();
       test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
       const f = await finger(page, browserName);
