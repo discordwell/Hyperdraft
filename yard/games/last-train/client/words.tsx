@@ -55,9 +55,12 @@ export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the 
 /** What Runaway Boiler does as the turn ends there. */
 export const burnsLine = (n: number): string => (n === 0 ? "" : ` Your boiler burns you for ${n}.`);
 
+/** Said over an empty train until a card has ridden on it: how a card gets there, and what it is worth. */
+export const LAY_LESSON = "Put a card on an empty carriage. Its Couple line works every turn.";
+
 /** Said beside the lever the first time it can be pulled past End turn, and the reminder that stays. */
-export const LEVER_LESSON = "Pull it further for one more pass. All the way sets the train on fire.";
-export const LEVER_REMINDER = ["Further: one more pass.", "All the way: fire."] as const;
+export const LEVER_LESSON = "Pull it further and every carriage activates once more. All the way sets them alight.";
+export const LEVER_REMINDER = ["Further: one more pass.", "All the way: alight."] as const;
 
 /** Said the first time there are two foes to set the sight on. */
 export const SIGHT_LESSON = { mouse: "Press a foe to aim your carriages at it.", touch: "Tap a foe to aim your carriages at it." } as const;

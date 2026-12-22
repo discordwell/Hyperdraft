@@ -72,7 +72,7 @@ import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Lesson, Points, Spoken } from "./taught.tsx";
 import { Ticket, useHurry, useTaught } from "./taught.tsx";
-import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, HIGHBALL_LINE, LEVER_LESSON, LEVER_REMINDER, SIGHT_LESSON, WIDE_LINE, burnsLine, throwsLine } from "./words.tsx";
+import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, HIGHBALL_LINE, LAY_LESSON, LEVER_LESSON, LEVER_REMINDER, SIGHT_LESSON, WIDE_LINE, burnsLine, throwsLine } from "./words.tsx";
 import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
@@ -825,8 +825,8 @@ export function Fight(props: Props) {
   const drawn: readonly Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, ...l.foes.flatMap((f) => [f.plate, intentRect(f.intent)]), ...l.cars.map((c) => c.chip), ...(captionAt === null ? [] : [captionAt]), ...(comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }])];
   // The sight's line waits for a carriage that hits: until then a press on a foe changes no number.
   const hits = fight?.end?.cars.some((w) => w.deals.length > 0) === true;
-  const lessons = m.ending !== undefined || choice !== null || !onNewestTurn(m) || taught.off ? [] : lessonsOf({ told: taught.told, l, phone, lever: ends.highball === null ? null : lever, box: box.size, aims: hits ? [...aims.keys()] : [], drawn, handTo: phone === null ? handTo : null });
-  if (turnNow !== null && m.ending === undefined && onNewestTurn(m)) stood.current = [...stood.current.filter((s) => s.turn !== turnNow), { turn: turnNow, lessons: lessons.map((x) => x.lesson) }];
+  const lessons = m.ending !== undefined || choice !== null || !onNewestTurn(m) || taught.off ? [] : lessonsOf({ told: taught.told, l, phone, bare: heldUid === null && cars.length > 0 && cars.every((f) => f.coupled === null && f.marked === null) && held.hand.some((h) => laysOf(m.legal, h.uid).length > 0), lever: ends.highball === null ? null : lever, box: box.size, aims: hits ? [...aims.keys()] : [], drawn, handTo: phone === null ? handTo : null });
+  if (turnNow !== null && m.ending === undefined && onNewestTurn(m)) stood.current = [...stood.current.filter((s) => s.turn !== turnNow), { turn: turnNow, lessons: lessons.flatMap((x) => (x.lesson === "lay" ? [] : [x.lesson])) }];
   return (
     // No drag selects the page's text (T7 r1 p1, first-timer 18: a drag from the gap between two hand cards did).
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
@@ -1102,15 +1102,24 @@ function Reminder(props: { readonly right: number; readonly bottom: number }) {
 type LessonAt = { readonly lesson: Spoken; readonly line: string; readonly rect: Rect; readonly points: Points };
 
 /**
- * The lessons the page says now and where their lines stand: the lever's while Highball can be paid, beside its grip
+ * The lessons the page says now and where their lines stand: how a card is laid, over a train with none; the lever's while Highball can be paid, beside its grip
  * where the hand leaves the room, else over its rim; the sight's while there is another foe to set it on, by that foe,
  * clear of what is drawn round it. A phone has the room for one at a time.
  */
-function lessonsOf(p: { readonly told: readonly Lesson[]; readonly l: TrainLayout; readonly phone: PhoneTrainLayout | null; readonly lever: LeverPlace | null; readonly box: { readonly w: number; readonly h: number }; readonly aims: readonly number[]; readonly drawn: readonly Rect[]; readonly handTo: number | null }): readonly LessonAt[] {
+function lessonsOf(p: { readonly told: readonly Lesson[]; readonly l: TrainLayout; readonly phone: PhoneTrainLayout | null; readonly bare: boolean; readonly lever: LeverPlace | null; readonly box: { readonly w: number; readonly h: number }; readonly aims: readonly number[]; readonly drawn: readonly Rect[]; readonly handTo: number | null }): readonly LessonAt[] {
   const px = p.phone === null ? 15 : 13;
   /** The height a line takes in a ticket `w` wide. */
   const tall = (text: string, w: number): number => Math.ceil(text.length / Math.floor((w - 24) / (px * 0.52))) * px * 1.28 + 18;
   const out: LessonAt[] = [];
+  const [first, last] = [p.l.cars[0]?.box, p.l.cars.at(-1)?.box];
+  if (p.bare && !p.told.includes("lever") && first !== undefined && last !== undefined) {
+    const w = p.phone === null ? 262 : 214;
+    const h = tall(LAY_LESSON, w);
+    const at = (x: number, points: number) => ({ rect: { x: x - points - 8, y: Math.min(first.y, last.y) - 12 - h, w, h }, points: { side: "down", at: points } as Points });
+    // Over the middle of the train, or where a caption stands there, over its back.
+    const found = firstClear([at((first.x + last.x + last.w) / 2, w / 2 - 8), at(last.x + last.w / 2, w / 2 - 8)], p.drawn.filter((r) => !p.l.cars.some((c) => c.chip === r)), p.box);
+    if (found !== null) return [{ lesson: "lay", line: LAY_LESSON, ...found }];
+  }
   if (p.lever !== null && !p.told.includes("lever")) {
     const at = leverRect(p.lever);
     const w = p.phone === null ? 186 : 150;

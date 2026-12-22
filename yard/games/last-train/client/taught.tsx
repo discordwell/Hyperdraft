@@ -1,6 +1,8 @@
-// What a fight says once, the first time it matters, in a line beside the thing itself: the lever, the first time it can
-// be pulled past End turn, and the sight, the first time there are two foes to set it on. Each is kept on this device
-// once it has been said for a turn, across runs, as the wiki keeps the furthest act; a fixture's page keeps nothing.
+// What a fight says once, the first time it matters, in a line beside the thing itself: that a card can be laid, over an
+// empty train; the lever, the first time it can be pulled past End turn; and the sight, the first time there are two foes
+// to set it on. The last two are kept on this device once each has been said for a turn, across runs, as the wiki keeps
+// the furthest act; a fixture's page keeps nothing. The first is said on every bare train until the lever's has been,
+// which waits for a carriage: a player who only plays cards has not learnt it yet.
 // That a press hurries a long turn on is shown without words, on the lever, and is kept once the player has done it.
 
 import type { CSSProperties } from "react";
@@ -12,8 +14,8 @@ import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
 export type Lesson = "lever" | "sight" | "hurry";
 const LESSONS: readonly Lesson[] = ["lever", "sight", "hurry"];
-/** The lessons said in words. */
-export type Spoken = Exclude<Lesson, "hurry">;
+/** The lessons said in words. `lay` is none this device keeps: it is over once the lever's is told. */
+export type Spoken = Exclude<Lesson, "hurry"> | "lay";
 
 const keyOf = (ns: string): string => `${ns}.taught`;
 
@@ -83,7 +85,7 @@ export function useHurry(taught: ReturnType<typeof useTaught>, playing: boolean)
 export type Points = { readonly side: "right" | "left" | "down"; readonly at: number };
 
 /** What each line is about, as the page marks it. */
-const ABOUT: { readonly [L in Spoken]: string } = { lever: ".lever", sight: "[data-control=aim-sight]" };
+const ABOUT: { readonly [L in Spoken]: string } = { lay: "[data-free-flatcar]", lever: ".lever", sight: "[data-control=aim-sight]" };
 
 /**
  * A lesson's line on a bone ticket, its corner pointing at what it is about. It gives way while that thing's own tooltip
