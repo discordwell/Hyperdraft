@@ -7,10 +7,10 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { loadavg } from "node:os";
-import { join, relative } from "node:path";
-import type { Check, CheckId, Fault, Plan, Stamp, Verdict, VerdictState } from "../checks/types.ts";
+import { dirname, join, relative } from "node:path";
+import type { Check, CheckId, Falls, Fault, Plan, Stamp, Verdict, VerdictState } from "../checks/types.ts";
 import type { Refusal } from "../checks/registry.ts";
 
 const STATES: readonly VerdictState[] = ["pass", "fail", "blind", "undecided", "untrusted"];
@@ -115,7 +115,7 @@ export function settle(check: Check, result: { readonly value: unknown } | { rea
 
 /**
  * The fault of a check that was not run because a record it reads is not the tree's and could not be made for it
- * (run/records.ts). It examined nothing; a gate failed for it alone holds its stage at its gate (state.ts `afterGate`).
+ * (run/records.ts). It examined nothing, so its reading says it was not read, and accuses nobody (reading.ts `seenIn`).
  */
 export const NOTHING_EXAMINED = "verdict.nothing-examined";
 
@@ -169,9 +169,6 @@ export function unbuiltVerdict(machine: MachineStamp, gameId: string, why: strin
   };
 }
 
-/** A gate blocks the merge on anything but a pass (2.6). A band or an advisory check never blocks. */
-export const blocks = (check: Check, v: Verdict): boolean => check.cls === "gate" && v.state !== "pass";
-
 /** What one `yard check` wrote. */
 export type VerdictFile = {
   readonly game: string;
@@ -182,15 +179,10 @@ export type VerdictFile = {
   readonly plan: Plan;
   /** The class of each check run, by id, so a reader of the file needs no registry. */
   readonly classes: Readonly<Record<CheckId, Check["cls"]>>;
-  /**
-   * Whether each check's failure holds its stage (LN385), by id. Absent in a file written before it existed: the runner
-   * asks the registry, else reads a gate as holding (run/state.ts `holdsIn`).
-   */
-  readonly holds?: Readonly<Record<CheckId, boolean>>;
+  /** What each verdict that is no pass falls under (registry.ts `sideOf`), by check. */
+  readonly sides: Readonly<Record<CheckId, Falls>>;
   readonly verdicts: readonly Verdict[];
   readonly refused: readonly Refusal[];
-  /** The gates that block. */
-  readonly blocking: readonly CheckId[];
 };
 
 /** The file name for what ran: `<stage>.json`, `check.<id>.json` or `all.json`. */
@@ -205,8 +197,14 @@ export const verdictDir = (runs: string, game: string): string => join(runs, gam
 export function writeVerdictFile(runs: string, file: VerdictFile): string {
   const dir = verdictDir(runs, file.game);
   mkdirSync(dir, { recursive: true });
-  const path = join(dir, verdictFileName(file.ran));
-  writeFileSync(path, `${JSON.stringify(file, null, 2)}\n`);
+  return writeVerdictsTo(join(dir, verdictFileName(file.ran)), file);
+}
+
+/** Writes a verdict file at `path`, whole: a reader never meets half of one. */
+export function writeVerdictsTo(path: string, file: VerdictFile): string {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(`${path}.tmp`, `${JSON.stringify(file, null, 2)}\n`);
+  renameSync(`${path}.tmp`, path);
   return path;
 }
 
