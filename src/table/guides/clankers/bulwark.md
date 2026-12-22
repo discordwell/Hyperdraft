@@ -18,7 +18,7 @@ Your fifth: with three robots standing you win two matches of three, with fewer 
 
 Lieutenant with a Stunner Arm or a Mortar on it shoots for that much more. A shot from home does not use up your attack.
 
-Containment Recall is your best program against every deck: a tall robot goes back to the hand and its guns fall into the yard in your turn.
+Containment Recall sends a tall robot back to the hand, and its guns fall into the yard in your turn. It is your best program against Forge and Ethos, and nothing special against Mirth.
 
 Repair Subroutine turns the damage on a wall into a hit on theirs: let a wall soak first.
 
@@ -36,7 +36,7 @@ Forge: Recall for the one robot they have put everything on. A big gun of theirs
 
 Ethos is the hard one. Vault Chassis makes each of their programs cost 1 more while it is ready, so do not attack with it.
 
-Mirth: Workshop Sprinkler. With it you win four of five, without it one of eight. It does nothing worth 3 compute against the others.
+Mirth: Workshop Sprinkler. With it you win two of three, without it one of eight. It does nothing worth 3 compute against the others.
 
 ## Traps
 
