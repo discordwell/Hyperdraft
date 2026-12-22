@@ -78,7 +78,8 @@ it("END TURN's number is all the health she has lost as her next turn begins, an
 
 it("counts on past her last health, but not where a module keeps her up", () => {
   expect(toldAndDone(fight({}, 5)).told.lost).toBe(8);
-  const once: Partial<Mechanic> = { init: () => ({ kept: false }), keepsUp: (es, s) => !s["kept"] && ((s["kept"] = true), (es.run.hp = 1), true) };
+  const keepsUp = (es: EncSim, s: { kept: boolean }): boolean => !s.kept && ((s.kept = true), (es.run.hp = 1), true);
+  const once = { init: () => ({ kept: false }), keepsUp } as unknown as Partial<Mechanic>;
   const { told, lost } = toldAndDone(fight(once, 5, 0));
   expect([told.lost, lost]).toEqual([4, 4]);
 });

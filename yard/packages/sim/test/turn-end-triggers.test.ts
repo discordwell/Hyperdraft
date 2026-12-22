@@ -3,14 +3,14 @@
 // before the enemies act, whatever end is chosen, and not where an end leaves the turn going on.
 
 import { expect, it } from "vitest";
-import type { CardDef, Game, GameEvent, GameState, LogEntry, RelicDef, RelicId, Trigger } from "@yard/core";
+import type { CardDef, CardFace, Game, HabitFace, GameEvent, GameState, LogEntry, RelicDef, RelicId, Trigger } from "@yard/core";
 import { cardUid, createLog, encSim, payloadsOf, relicId, step } from "@yard/core";
 import { gameIds, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { encounterState, rand, randomEncounterSetup } from "../src/index.ts";
 
 /** What a held trigger does here, so its condition or an effect that changes nothing never hides a firing. */
 const seen = (t: Trigger): Trigger => (t.on === "turnEnd" ? { on: "turnEnd", when: null, effect: [{ op: "block", amount: 1 }] } : t);
-const ends = (ts: readonly Trigger[] | undefined): number => (ts ?? []).filter((t) => t.on === "turnEnd").length;
+const ends = (ts: readonly Trigger[]): number => ts.filter((t) => t.on === "turnEnd").length;
 
 /** The relic no pack holds yet, so a game with no such piece of its own is held too. */
 const MADE: RelicId = relicId("test_five_block");
@@ -20,14 +20,14 @@ type Piece = { readonly name: string; readonly n: number; readonly relic?: Relic
 
 function piecesOf(game: Game): Piece[] {
   const relics = Object.values(game.content.relics).map((r): Piece => ({ name: r.id, n: ends(r.passives.triggers), relic: r.id }));
-  const cards = Object.values(game.content.cards).map((c): Piece => ({ name: c.id, n: c.type === "junk" ? 0 : ends(c.base.passives?.triggers), card: c }));
+  const cards = Object.values(game.content.cards).map((c): Piece => ({ name: c.id, n: c.type !== "junk" && "passives" in c.base ? ends(c.base.passives.triggers) : 0, card: c }));
   return [...relics, ...cards].filter((p) => p.n > 0);
 }
 
 /** The pack with every such trigger made plain to see, and the relic of this file in it. */
 function plain(game: Game): Game {
   const relics = Object.fromEntries(Object.values(game.content.relics).map((r) => [r.id, { ...r, passives: { ...r.passives, triggers: r.passives.triggers.map(seen) } }]));
-  const face = <F extends { readonly passives?: { readonly triggers: readonly Trigger[] } }>(f: F): F => (f.passives === undefined ? f : { ...f, passives: { ...f.passives, triggers: f.passives.triggers.map(seen) } });
+  const face = (f: CardFace | HabitFace): CardFace => (!("passives" in f) ? f : { ...f, passives: { ...f.passives, triggers: f.passives.triggers.map(seen) } } as CardFace);
   const cards = Object.fromEntries(Object.values(game.content.cards).map((c) => [c.id, c.type === "junk" ? c : { ...c, base: face(c.base), upgraded: face(c.upgraded) }]));
   return { ...game, content: { ...game.content, relics: { ...relics, [MADE]: made }, cards } } as Game;
 }
