@@ -110,7 +110,9 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its
   own leg (the usher, Hale).
 - **One who lies or crawls bends along his spine.** Put `hip` and `chest` where they are in the painting, and the tool sees
-  that he lies (the pale crawler).
+  that he lies (the pale crawler). His tail is no coat: left on `body` it bends with him, cut as `coatA` it slides off.
+- **A hand that shows only under a chin goes with the head**: `"armA": "head"` among the joints. Alone, it floats when the
+  head lifts.
 - **A thing in both hands needs `clasp`**, or it leaves one of them on the way home (the chorister's book).
 - **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
