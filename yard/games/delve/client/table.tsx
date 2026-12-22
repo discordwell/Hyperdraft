@@ -29,7 +29,7 @@ import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { drawsWords, oneOf } from "../mechanics/noise/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WaitRoom, WallData, Who } from "../mechanics/types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
@@ -38,7 +38,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
-import { THEN } from "./ops/line.tsx";
+import { REACH, THEN } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
@@ -1397,8 +1397,6 @@ export function tierMaterial(tier: number): Material {
 
 const g = (name: GlyphName): string => `{glyph:${name}}`;
 const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
-const NEXT = "→";
-const RIGHT = "→→";
 
 /** A course with `k` things of `kind` standing on its blocks, for the module's counts (standing.ts) to read. */
 function standingWith(kind: FeedKind, k: number): { readonly c: CourseState; readonly data: (card: string) => CourseCardData } {
@@ -1458,13 +1456,13 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
     case "guard":
       return `${g("guard")}${n(op.size)}`;
     case "tier":
-      return `${g("tier")}+${op.n} ${op.at === "next" ? NEXT : RIGHT}`;
+      return `${g("tier")}+${op.n} ${REACH[op.at]}`;
     case "twice":
-      return `${g("twice")} ${op.at === "next" ? NEXT : RIGHT}`;
+      return `${g("twice")} ${REACH[op.at]}`;
     case "widen":
       return `+${op.n}${g("width")}`;
     case "muffle":
-      return `${g("noise")}0 ${op.at === "next" ? NEXT : RIGHT}`;
+      return `${g("noise")}0 ${REACH[op.at]}`;
     case "topple":
       // Its hits, each for the health of the walls it throws, for one, two and three of them.
       return `←${g("wall")}${g("hit")}×${steps([1, 2, 3].map((k) => toppleHits(op, t, k, own)))}${g("wall")}`;
@@ -1475,6 +1473,7 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       return `${g("lit")}${(op.n ?? 1) === 1 ? "" : `×${op.n}`}${op.fallen === true ? " +1 a fall" : ""}`;
     case "edgeTier":
       // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
+      if (op.at === "next") return `${g("tier")}+${temperTiers(t, 1, false)}${g("edge")} ${REACH.next}`;
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
     case "foldMend": {
       // Laid, what a card next to a wall gives it by the walls it counts this Work. Regression (a fresh player, 2026-12-22):
@@ -1681,16 +1680,16 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // 2026-12-22: the same for the Guard its ops give (Brace before a Pick, Dowsing), so what a card laid beside it adds shows.
   const guard = guards === undefined ? null : runs(guards.map((n) => `${n}`)).map((x) => `${g("guard")}${x}`).join(" ");
   let guarded = guard === null;
-  // And the tiers it gives the next card, its own and by its count (Night Eyes), in one number.
-  const lifts = data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== "next" || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
-  let lifted = lifts.length < 2;
+  // And the tiers it gives the same cards, its own and by its count (Night Eyes), in one number.
+  const lifts = (at: Where): number[] => data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== at || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
+  const lifted = new Set<Where>();
   for (const op of data.ops) {
     const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : "count" in op ? counted?.[op.count] : undefined;
     const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
     if (line === "") continue;
-    if (lifts.length > 1 && (op.op === "tier" || op.op === "tierPer")) {
-      if (!lifted) parts.push(`${g("tier")}+${lifts.reduce((a, b) => a + b, 0)} ${NEXT}`);
-      lifted = true;
+    if ((op.op === "tier" || op.op === "tierPer") && lifts(op.at).length > 1) {
+      if (!lifted.has(op.at)) parts.push(`${g("tier")}+${lifts(op.at).reduce((a, b) => a + b, 0)} ${REACH[op.at]}`);
+      lifted.add(op.at);
     } else if (guard !== null && GIVES_GUARD.has(op.op) && !(guard === "" && read === 0)) {
       if (!guarded && guard !== "") parts.push(guard);
       guarded = true;
@@ -2140,6 +2139,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
       // right (rule course.temper-row). A4 r2 (LN456): it counts the edges there, as the game's own sentence says.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
+      if (s.next === true) return { title, line: `${s.count === 0 ? "The next card is no edge it counts, so it raises nothing." : `The next card is an edge${s.count === 1 ? "" : ` and counts as ${s.count}`}, so it fires ${s.tiers} tiers higher.`} ${bar}`.trimEnd() };
       if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No edge it counts is laid to its right" : "Not enough edges are laid to its right in the Work it is laid"}, so it raises nothing. ${bar}`.trimEnd() };
       return { title, line: `${s.count === 1 ? "One edge is laid" : `${s.count} edges are laid`} to its right, so each edge laid there fires ${s.tiers} tiers higher. ${bar}`.trimEnd() };
     }

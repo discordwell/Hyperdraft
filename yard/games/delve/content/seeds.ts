@@ -78,6 +78,27 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "hatchet", says: "Two swings, and another for each foe it fells." },
     { card: "adze", says: "The first fire Undermines, and the second hits harder." },
   ],
+  // Pass It Down's: what each says is true of the cards as that deal's run plays them.
+  swing: [
+    { card: "shim", says: "Lay both first: the whole row fires twice, two tiers higher." },
+    { card: "wedge", says: "The row fires twice, and each of its hits cracks the foe." },
+    { card: "barrow", says: "Lay the Wheelbarrow first, and the whole row comes back." },
+  ],
+  hone: [
+    { card: "hatchet", says: "It fires again when it fells, and each fire hones it." },
+    { card: "turf", says: "Honed once, the wall gains more at every Work it stands." },
+    { card: "barrow", says: "What you hone comes back to your hand, and climbs again." },
+  ],
+  cast: [
+    { card: "shim", says: "The light, the Shim, then your edges: every foe, two tiers up." },
+    { card: "wedge", says: "After the light, every hit of the row cracks every foe." },
+    { card: "adze", says: "After the light, the Adze Undermines every foe at once." },
+  ],
+  heaped: [
+    { card: "drive", says: "It counts as two, so Drive Home hits four times, a tier up." },
+    { card: "readstones", says: "Two Cairns stand, so the whole row gains two tiers more." },
+    { card: "capstone", says: "Two Cairns stand, so the card after Capstone gains two tiers." },
+  ],
 };
 
 /** How many of `OPENING` the first morning lays out (core `FirstChoice.draw`). */
