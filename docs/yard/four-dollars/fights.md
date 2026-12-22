@@ -65,7 +65,7 @@ A strong turn is about 15 damage or 10 Block, and 2 symbols. Everybody's swings 
 ### Opening
 
 #### 1. Box Forty-One
-Potter's field, under the rail bridge, six in the morning · plate `case/coffee_in_the_jungle_act1`
+Potter's field, under the rail bridge, six in the morning · a room of its own, `case/box_forty_one`
 
 *The county is burying Dot Pruitt, and the two men with shovels are paid by the box.*
 
@@ -81,7 +81,7 @@ Potter's field, under the rail bridge, six in the morning · plate `case/coffee_
 ### Midpoint
 
 #### 2. The Eleventh Day of the Dance
-The Starlight Ballroom, upstairs on Lantern Row · plate `case/last_call_at_the_gilded_bell`, mirrored, a banner over the bell: HOUR 611
+The Starlight Ballroom, upstairs on Lantern Row · a room of its own, `case/the_eleventh_day_of_the_dance`
 
 *Hold a card for the next tune, and the man with the ruler makes you pay for holding it.*
 
@@ -99,7 +99,7 @@ Dot hid here nine days as Number Thirty-One. Her partner is still dancing, with 
 ### Boss
 
 #### 3. Captain Royce
-The Fourth Precinct's night court, two in the morning · plate `case/night_court`
+The Fourth Precinct, two in the morning · a room of its own, `case/captain_royce`
 
 *Every other turn he offers you a pen or a beating.*
 
@@ -118,7 +118,7 @@ Royce is the captain Augie testified against three years ago, and he walked, out
 ### Elites
 
 #### 4. Ma Mulcahy's Table
-A boarding house, suppertime · plate `case/rosa_hears_things`, the one room with a table in it
+A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 
 *Nobody fights at Ma's table, and Ma says when it's supper.*
 
@@ -146,7 +146,7 @@ The trolley barn · plate `case/dips_on_the_trolley_act1`
 - **Built** 2026-12-22. On Hard (15 a cell), days 2 to 3, 4 to 7 and 8 to 11: 9, 12 and 21 played blind, 3, 8 and 11 played carefully, in three to six turns; nobody lost. At 6 a blow and 1 more a card it cost a careless player no more than a careful one early. Gone: the last card dropped for 15 damage, one rule too many on one man. The cards that come back could not be "free this turn": the pockets are turned out as the turn ends.
 
 #### 6. The Dolan Brothers
-The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`
+The cutting floor, Harrow Packing House · a room of its own, `case/the_dolan_brothers`
 
 *Hit one, and the other gets mad.*
 
@@ -160,7 +160,7 @@ The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`
 - **Built** 2026-12-22. On Hard (45 a row), by days 2 to 3, 4 to 7 and 8 to 11: 20, 14 and 7 played blind, 18, 12 and 5 played carefully, in three to four turns; nobody lost. The owner's habits printed the careful row again. With no way to close it by beating them a careful player paid 13, 10 and 7 and took two turns more, and a brawler ended in an empty room. At 6 a swing it cost 4.
 
 #### 7. Three Minutes with Victor
-The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
+The carnival's winter quarters · a room of its own, `case/three_minutes_with_victor`
 
 *He is a bear, and he squeezes whatever pushes back.*
 
@@ -272,7 +272,7 @@ Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_a
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third
-The ring at Kessler's Gym · plate `case/the_gray_homburg`
+The ring at Kessler's Gym · a room of its own, `case/soldier_dace` (Soldier Dace's ring)
 
 *Kid Donnelly has been paid to lie down in the third round. Not the second. Not the fourth.*
 
@@ -475,7 +475,7 @@ Coyle was too dear beside the other hard cases: his shot went from 18 to 16 afte
 ### Openings (with Section Four; two of the three are on the board on day 1)
 
 #### 25. On the Book
-The company store, payday · plate `case/sorkin_writes_everything_down`
+The company store, payday · a room of its own, `case/on_the_book`
 
 *The first two are free. The third calls in all three.*
 
@@ -512,7 +512,7 @@ Harrow Telephone, third floor, nobody to fight · plate `case/the_hill_account`,
 ### Midpoint
 
 #### 27. The Women at the Gate
-The ore track at Number Nine, shift change · plate `district/cut`
+The ore track at Number Nine, shift change · a room of its own, `case/the_women_at_the_gate`
 
 *Each man on the ore car stops for one voice, and his wife is standing in front of him.*
 
@@ -543,7 +543,7 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 ### Bosses (with Sluice Gate Nine)
 
 #### 29. The Mayor's Special
-A campaign train on the lake trestle, election eve · plate `case/coffee_in_the_jungle_act1`
+A campaign train on the lake trestle, election eve · a room of its own, `case/the_mayors_special`
 
 *He is worth as much as the people clapping for him.*
 
@@ -556,7 +556,7 @@ A campaign train on the lake trestle, election eve · plate `case/coffee_in_the_
 - **Cost** 25, and about one careful run in five ends here · Works today
 
 #### 30. Election Night
-The rotunda, City Hall · plate `case/union_hall_thursday_night`, whose three gold frames already hold one face
+The rotunda, City Hall · a room of its own, `case/election_night`
 
 *Three Hales, one after another, and each has learned how you beat the last one.*
 
@@ -575,7 +575,7 @@ The rotunda, City Hall · plate `case/union_hall_thursday_night`, whose three go
 ### Elites
 
 #### 31. Soldier Dace
-Kessler's Gym, the same ring · plate `case/the_gray_homburg`
+Kessler's Gym, the same ring · a room of its own, `case/soldier_dace`
 
 *Only the first blow each turn hurts him.*
 
@@ -919,7 +919,7 @@ The Trust is selling its books before a court can read them. Dot sits beside you
 ### Last bosses (with The Ashworth House)
 
 #### 53. Pruitt Against the Ashworth Trust
-Night session, Courtroom One · plate `case/night_court`, five tall windows behind the bench
+Night session, Courtroom One · a room of its own, `case/pruitt_against_the_ashworth_trust`
 
 *Five windows are lit behind the bench, and he lives on them. Every witness puts one out.*
 
@@ -934,7 +934,7 @@ Night session, Courtroom One · plate `case/night_court`, five tall windows behi
 - **Built** 2026-12-22, all but the papers you kept and the windows you lit for him. 11 played carefully with two favors in hand (7 fights), 25 by the middle player and 25 blind (11 and 8), in five to seven turns, always by the witnesses; nobody died. The careful one spends the favors on the witnesses its deck cannot swear.
 
 #### 54. The Midnight Incline
-The top of the cable line on Crown Hill · plate `district/crown_hill`
+Inside the last cable car up Crown Hill · a room of its own, `case/the_midnight_incline`
 
 *He has as many lives as he has sleepers, and it comes out of them.*
 
@@ -955,7 +955,7 @@ Served with papers, Ashworth waits for the last car home. Five people he has col
 ### Elites
 
 #### 55. The Undertaker
-Crale and Sons, the back room · plate `case/a_clean_pair_of_hands`
+Crale and Sons, the back room · a room of its own, `case/the_undertaker`
 
 *Every man you beat goes to work for him.*
 
@@ -969,7 +969,7 @@ Crale and Sons, the back room · plate `case/a_clean_pair_of_hands`
 - **Built** 2026-12-22. 15 played carefully (18 fights), 21 by the middle player and 22 blind (14 each), in about four turns; nobody died of it. The careful one leaves the pallbearers standing.
 
 #### 56. The Quiet House
-The League's rest home on Crown Hill, after lights out · plate `case/somebodys_been_in_her_room`, the iron beds
+The League's rest home on Crown Hill, after lights out · a room of its own, `case/the_quiet_house`
 
 *Everyone's asleep, and every card you play after the third wakes one of them.*
 
@@ -983,7 +983,7 @@ The League's rest home on Crown Hill, after lights out · plate `case/somebodys_
 - **Built** 2026-12-22. Six beds did not fit beside her, so four. A sleeper who hit for 18 twice cost a careful player 53 and killed most who did not count, so it is 7, once. At that: 14 played carefully (5 fights), 12 one turn ahead (3), 21 blind (14), in about four turns; nobody died of it.
 
 #### 57. The Croupier
-The members' room, the Athenaeum Club · plate `case/last_call_at_the_gilded_bell`, turned about
+The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 
 *He turns over your next card. On red you pay what it costs, on black he does.*
 
@@ -997,21 +997,21 @@ The members' room, the Athenaeum Club · plate `case/last_call_at_the_gilded_bel
 - **Built** 2026-12-22, without the 25 gold for closing it on black. At 13 an energy and 130 health it cost 4. At these numbers: 9 played carefully (18 fights), 10 one turn ahead and 14 blind (8 each), in about four turns; nobody died. The careful ones close it in three or four turns and pay for one red.
 
 #### 58. The Other Mr. Sloane
-Big Sal's back office · plate `case/big_sals_back_office`
+Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 *He fights with your deck.*
 
 - **Says:** "He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: 8."
 - **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile.
-- **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The number of the safe*, boot or key 4. Beat him.
+- **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The open drawer*, boot or key 4. Beat him.
 - **Pays:** an elite's prize.
 - **Breaks:** a deck of nothing but big attacks.
 - **Best:** draw the big one out from under his hand, or scry and leave him two Ducks; read what he will play before you raise your own Grit. **Wrong:** the deck that beat Act 2 by hitting for 30.
 - **Cost** 15 · **Needs** own rule (he plays your cards)
-- **Built** 2026-12-22. It is Big Sal's office, for yours has never been painted as a room to fight in. Two cards a turn and nothing thrown cost nothing at all. At three and 8: 12 played carefully (18 fights, one lost), 18 one turn ahead and 20 blind (8 each, one lost of each), in about four turns. It is worst for the deck it is aimed at.
+- **Built** 2026-12-22. Two cards a turn and nothing thrown cost nothing at all. At three and 8: 12 played carefully (18 fights, one lost), 18 one turn ahead and 20 blind (8 each, one lost of each), in about four turns. It is worst for the deck it is aimed at.
 
 #### 59. The Bailiff Calls
-Sorkin's counter on the Flats · plate `case/sorkin_writes_everything_down`
+The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 
 *He has a writ, he is very polite, and he takes the newest thing first.*
 
@@ -1022,7 +1022,7 @@ Sorkin's counter on the Flats · plate `case/sorkin_writes_everything_down`
 - **Breaks:** leaning on your relics.
 - **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money
-- **Built** 2026-12-22. It was the stairs of your own office, which has no picture either; Sorkin's counter is where the writs go. At 12 and 3 a tag, with 15 gold to stop him, it cost 3. At these numbers: 8 and some 20 gold played carefully (18 fights), 7 one turn ahead (11), 12 blind (18), in about four turns; nobody died and he never got to five. Most of what lands comes off the Movers while Lott is paid or stopped by the writ.
+- **Built** 2026-12-22. At 12 and 3 a tag, with 15 gold to stop him, it cost 3. At these numbers: 8 and some 20 gold played carefully (18 fights), 7 one turn ahead (11), 12 blind (18), in about four turns; nobody died and he never got to five. Most of what lands comes off the Movers while Lott is paid or stopped by the writ.
 
 ### Ordinary cases
 
@@ -1082,14 +1082,14 @@ The department store, the street windows · plate `district/lantern_row`
 - **Built** 2026-12-22. Hard, days 9 to 11: 9 health played carefully (23 fights), 12 one turn ahead (15), 13 blind (16, two lost), in four and a half turns, a little over half with fists. One lens holding all three cost nothing at all, whatever their health.
 
 #### 64. Strand at My Door
-The landing on Cable Street · the office room, a tall mirror by the coat rack
+The landing on Cable Street · a room of its own, `case/the_bailiff_calls` (the Bailiff's stairs, a tall mirror by the coat rack)
 
 *He can't see what is coming up behind him, so he thinks you're swinging at nothing.*
 
 Lieutenant Strand has a warrant, and he hates it. He wants you in a cell until morning, because a cell has no mirror.
 
 - **Says:** "Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell."
-- **Who:** Strand, 260, never swings. T1 he takes his hat off. After that, on any turn you play an Attack or put nothing on *Tell him*, he closes a cuff. With one on, you pitch one card a turn. The second ends the case: you wake up in the cell, 20 health better and a day later. A Masked Guest comes up the stairs behind him every turn (46, 12 each), until three stand there. He never turns round.
+- **Who:** Strand, 260, never swings. T1 he takes his hat off. After that, on any turn you play an Attack or put nothing on *Tell him*, he closes a cuff. With one on, you pitch one card a turn. The second ends the case: you wake up in the cell, 20 health better and a day later. A Masked Guest comes out of the mirror behind him every turn (46, 12 each), until three stand there. He never turns round.
 - **Asks:** *Tell him*, lips or book 15. Each exhibit you carry fills 1. When it fills, he turns round.
 - **Pays:** Strand owes you one, and his is the best favor in the game. No gold.
 - **If you put him down:** it says so on the lead. A Flatfoot joins every ordinary case for the rest of the act.
