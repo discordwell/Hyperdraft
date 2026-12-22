@@ -35,22 +35,23 @@
   "notes": {
     "steam": "She has just fired, and her bays are full of steam. No card goes in this turn. Any card can go out as a Tug.",
     "asTug": "Goes out as a Tug: takes the hits for its bay.",
-    "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug stops it."
+    "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug stops it.",
+    "leave": "Nobody big is left. The small ones fire once more and break off."
   },
   "cards": {
     "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "goes": "On an open bay", "piece": null },
     "doubleCharge": { "was": "new", "name": "Double Charge", "text": "Counts 2.", "goes": "On an open bay", "piece": null },
     "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "goes": "On an open bay", "piece": null },
-    "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each loaded bay on her other side.", "goes": "On an open bay", "piece": null },
+    "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each other loaded bay, on both sides.", "goes": "On an open bay", "piece": null },
     "longRoll": { "was": "new", "name": "Long Roll", "text": "Counts 3. Fires only in a full side.", "goes": "On an open bay", "piece": null },
     "escort": { "was": "new", "name": "Escort", "text": "Counts 2, and 1 more for each small ship out: Tug, Torpedo, Fighters.", "goes": "On an open bay", "piece": null },
-    "echo": { "was": "Say Again", "name": "Echo", "text": "Copies the card on the next bay toward the bow.", "goes": "On an open bay", "piece": null },
+    "echo": { "was": "Say Again", "name": "Echo", "text": "Copies the card on the next bay toward the bow, and counts 1 more.", "goes": "On an open bay", "piece": null },
     "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
-    "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 1. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
+    "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 2. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
     "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
-    "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. Foes within three spaces of one she crushes cannot move for two turns.", "goes": "On an open bay", "piece": null },
+    "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. When she crushes a foe, no other can move for two turns.", "goes": "On an open bay", "piece": null },
     "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
-    "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe three spaces toward her. It cannot move this turn.", "goes": "On a foe", "piece": null },
+    "winch": { "was": "new", "name": "Winch", "text": "Now, for no order: pull a foe three spaces toward her. It cannot move this turn.", "goes": "On a foe", "piece": null },
     "tug": { "was": "Corvette", "name": "Tug", "text": "Takes two hits for its bay. That bay cannot fire.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
     "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or their torpedo. Once a fight.", "goes": "On one of these", "small": true, "piece": "fighters" },
     "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
@@ -59,7 +60,7 @@
   "parts": {
     "telegraph": { "was": "Telegraph", "name": "Telegraph", "text": "An order, answered next turn: she goes one space more or less, from 1 to 3.", "piece": "thruster" },
     "bowTugs": { "was": "Tugs at the Bow", "name": "Bow Tugs", "text": "The wheel can answer this turn. That takes both orders.", "piece": "claw" },
-    "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count double. No Shutter and no Tug can cover them.", "piece": "twin" },
+    "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count 1 more.", "piece": "twin" },
     "grapnels": { "was": "new", "name": "Grapnels", "text": "What her middle bays hit and do not break cannot move for two turns.", "piece": "anchor" },
     "davits": { "was": "new", "name": "Davits", "text": "A bay with a Tug beside it can still fire.", "piece": "hangar" }
   },

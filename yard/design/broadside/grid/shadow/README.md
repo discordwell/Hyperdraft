@@ -26,14 +26,15 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - Anchor, Fighters and Bombers go out once a fight. A deck of four Bombers, three Fighters and a Shutter won 28 of 100 for a player who only looks at this turn. Now it wins none.
 - Her wake is open water, and a foe that fires out of it fires past every card. Only a Tug stops it. So whoever stays in one place opens the ice around her.
 - After she fires there is steam for a turn, and every card that is no small ship goes out as a Tug.
-- The last fights have Laden Freighters, whose number is 7. Against foes of 4 and 5 every deck won alike, and no card more ever cost anything.
-- Long Roll and Escort are new. Each is strong in one plan and weak in the others.
+- The last fights have Laden Freighters. The number of one is 9, and 1 less after each time it fires, down to 5: what it throws at her is its own ice. The ice goes past every card and every Tug, twice for 1 light. Crushed, it gives 3 lights back. So waiting has a price that can be read, and no fight stands still.
+- A Chain Ferry that runs beside her on a line of its own can never hit her. More than three spaces off it lays its chain anew, toward her. Before that such a fight went on for ever.
+- Long Roll, Escort and Deep Note are new. Deep Note makes a crushing bigger: whoever is near it is held for two turns. In the state after such a turn the cracks reach over half the picture.
 
 ## The voyage
 
-Three fights with one deck of ten: a fight of about 9 turns, one of 8 to 16, and one of 10 to 14 for a deck that is up to it. Four lights come back after each.
+Three fights with one deck of ten: a fight of about 9 turns, one of 9 to 11, and one of 8 to 13. Four lights come back after each.
 Between them there is one card of three, or none. Before the last fight there is one of three parts, and one of them is always a new way to move.
-The ten cards that can be offered each have a home. Double Charge is not among them, because it is good in every deck.
+The eleven cards that can be offered each have a home. Double Charge is not among them, because it is good in every deck.
 
 ## How it was counted
 

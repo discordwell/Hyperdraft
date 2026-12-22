@@ -45,7 +45,7 @@ function plans(s, score, width, keep, ways = helms(s)) {
     const left = s.orders - COST[Math.abs(w)] - h; if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
-    for (let k = 0; k < left; k++) {
+    for (let k = 0; k < left + s.hand.filter((c) => CARDS[C.asNow(s, c.id)].free).length; k++) {
       const next = [], seen = new Set()
       for (const p of front) {
         const used = new Set(p.cards.map((c) => c[0])), kinds = new Set()
@@ -119,7 +119,8 @@ const DOES = {
   winch: (e) => e.t === 'use' && e.id === 'winch', deep: (e) => e.t === 'gone' && e.held?.length, torpedo: (e) => e.t === 'hit' && e.by === 'torpedo' && e.to !== 'me', tug: (e) => e.t === 'hit' && e.of === 'tug',
   telegraph: (e) => e.t === 'order' && e.is === 'given' && e.what === 'speed', bowTugs: (e) => e.t === 'order' && e.tugs, breech: (e) => e.t === 'gun' && e.bay % 3 === 1, grapnels: (e, n, next) => e.t === 'gun' && e.bay % 3 === 1 && next.some((q) => q.is === 'held'), davits: (e) => e.t === 'gun' && e.past,
 }
-const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e.t === 'gun' && e.card === what : () => true; return seen.filter((e, i) => mine(e) && DOES[what](e, e.t === 'gun' ? e.shot / (e.full ? 2 : 1) / (e.bay % 3 === 1 && parts.includes('breech') ? 2 : 1) : 0, seen.slice(i + 1, (i + 1 + seen.slice(i + 1).findIndex((q) => q.t === 'gun') || 0) || i + 9))).length }
+const till = (list) => { const i = list.findIndex((q) => q.t === 'gun'); return i < 0 ? list : list.slice(0, i) }
+const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e.t === 'gun' && e.card === what : () => true; return seen.filter((e, i) => mine(e) && DOES[what](e, e.t === 'gun' ? (e.shot - (e.bay % 3 === 1 && parts.includes('breech') ? 1 : 0)) / (e.full ? 2 : 1) : 0, till(seen.slice(i + 1, i + 9)))).length }
 /** Turns from the end of the last big ship to the end of the fight. */
 const tail = (seen) => { const turns = seen.filter((e) => e.t === 'tick'), i = turns.findIndex((e) => !e.big); return i < 0 ? 0 : turns.length - 1 - i }
 const JOBS = {
