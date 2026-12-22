@@ -11,8 +11,13 @@ import type { KitFight, KitRow } from "./kit-row.ts";
 export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "home" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type Fight = Omit<Mutable<KitFight>, "ends"> & { ends?: NonNullable<KitFight["ends"]>[number][] };
+type Fight = Omit<Mutable<KitFight>, "ends" | "health"> & { ends?: NonNullable<KitFight["ends"]>[number][]; readonly health: Mutable<NonNullable<KitFight["health"]>> };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
+
+type Owned = GameState["run"]["deck"][keyof GameState["run"]["deck"]];
+
+/** The run's own cards: none lent for a fight. */
+const ownedOf = (run: GameState["run"]): Owned[] => Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
 
 const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
 
@@ -93,7 +98,10 @@ export class RunRecord {
     this.ended(before, action, after);
     let hp = before.run.hp;
     for (const e of flatten(events)) {
-      if (e.e === "hp" && e.unit.unit === "player") hp = e.after;
+      if (e.e === "hp" && e.unit.unit === "player") {
+        hp = e.after;
+        if (this.fighting) this.fights.at(-1)!.health[e.delta > 0 ? "healed" : e.cause === "damage" ? "hits" : "pastBlock"] += Math.abs(e.delta);
+      }
       // One step can end a fight and begin the next, so fights are read off the events and never off the screen.
       else if (e.e === "encounterStarted") this.open(e.case, hp, after.screen.screen === "encounter" && after.screen.enc.caseId === e.case ? after : before);
       else if (e.e === "turnStarted" && this.fighting) this.fights.at(-1)!.turns = e.turn;
@@ -108,11 +116,10 @@ export class RunRecord {
     if (this.fighting && last !== undefined) last.hpOut = run.hp;
     const result = screen.screen === "over" ? screen.result : "capped";
     const died = result === "lost" && last !== undefined && !last.won && last.hpOut === 0 ? last : null;
-    const start = this.game.content.tuning.starterTier ?? 0;
-    const named = (c: GameState["run"]["deck"][keyof GameState["run"]["deck"]]): string => `${c.card}${tierOf(c) > start ? "+" : ""}`;
+    const named = (c: Owned): string => this.named(c);
     // Cards a module keeps out of every fight are owned and not played: a build from before has no such thing.
     const out = (core as { readonly mechSitsOut?: typeof core.mechSitsOut }).mechSitsOut?.(this.game, run) ?? new Set();
-    const owned = Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
+    const owned = ownedOf(run);
     const home = owned.filter((c) => out.has(c.uid));
     return {
       result,
@@ -144,7 +151,14 @@ export class RunRecord {
   private open(id: string, hp: number, at: GameState): void {
     const def = this.game.content.cases[id as keyof Game["content"]["cases"]];
     this.fighting = true;
-    this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false });
+    const held = { gold: at.run.gold, relics: [...at.run.relics], deck: ownedOf(at.run).map((c) => this.named(c)) };
+    const health = { hits: 0, pastBlock: 0, healed: 0 };
+    this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false, held, health });
+  }
+
+  /** A card as a row names it: its id, "+" after a bettered one. */
+  private named(c: Owned): string {
+    return `${c.card}${tierOf(c) > (this.game.content.tuning.starterTier ?? 0) ? "+" : ""}`;
   }
 
   private close(won: boolean, hp: number): void {

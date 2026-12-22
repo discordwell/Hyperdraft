@@ -201,7 +201,7 @@
     {
       "id": "cage.still",
       "by": "cage",
-      "text": "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look.",
+      "text": "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look.",
       "kind": "exact",
       "examples": [
         "still-watched"

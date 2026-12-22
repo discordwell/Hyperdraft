@@ -33,6 +33,18 @@ export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): boolean {
   return true;
 }
 
+/**
+ * A move lost to a Hesitate is the enemy's again, the one it showed. A verb a module calls for a foe held still only while
+ * something lasts (beast's SCP-173, that moves once he looks away; 2026-12-22). False when it has lost none.
+ */
+export function resume(es: EncSim, uid: EnemyUid): boolean {
+  const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
+  if (intent === null || intent === undefined || !intent.hesitate) return false;
+  intent.hesitate = false;
+  es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: false });
+  return true;
+}
+
 export const changeIntent: OpModule<"changeIntent"> = {
   execute(op, ctx, es) {
     for (const uid of selectEnemies(es, op.target, ctx)) hesitate(es, uid);

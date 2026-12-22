@@ -132,10 +132,15 @@ function cageIn(state: GameState): CageState | null {
   return s.screen === "encounter" ? ((s.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null) : null;
 }
 
-/** The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere. */
+/**
+ * The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere, and on the
+ * Stores' trophy, which follows no fight. Regression (photographs of a whole run, 2026-12-22): the Stores' page said
+ * "BONUS -5 = +-5", the prize money given back at the fight before them.
+ */
 function wonLastOf(state: GameState, o: Observation): string | null {
+  if (o.screen.view !== "reward" || (o.screen.choice.choice === "prizeRelic" && o.screen.opening !== true)) return null;
   const last = state.run.lastEncounter;
-  return o.screen.view === "reward" && last !== null && last.result === "victory" ? (last.case as string) : null;
+  return last !== null && last.result === "victory" ? (last.case as string) : null;
 }
 
 /**

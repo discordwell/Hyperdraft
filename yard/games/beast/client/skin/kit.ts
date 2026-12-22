@@ -149,8 +149,6 @@ export type Kit = {
   move(motion: Motion): void;
   /** Where it goes from its place by itself, every frame, from the time in seconds (0 on a stage held still). */
   goes(way: Goes): void;
-  /** How its rule has it stand now, null for as it stands by itself. */
-  readonly stance: () => Stance | null;
   /** How far into standing so its rule has it be, 0 to 1, and back to 0 as it leaves off (foe-acts.ts `STANCES`): for a limb of its own that the stance moves. */
   stands(so: Stance, time: number): number;
   /** How far the body turns toward the Beast, in radians (0.4 if never set). */
