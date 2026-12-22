@@ -1,14 +1,14 @@
 {
- "commit": "53ce9b60493f7a21260f6b35179a222d303ac44b",
+ "commit": "5b2aaf203c704cc820e1415d894f33b3faba9b3f",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-22T13:40:53Z",
+ "moved": "2026-12-22T14:33:37Z",
  "news": {
-  "said": "Win a fight, then dig for more",
-  "at": "2026-12-22T13:40:53Z"
+  "said": "Five events you dig yourself",
+  "at": "2026-12-22T14:33:37Z"
  }
 }
