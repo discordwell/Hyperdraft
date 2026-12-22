@@ -1,8 +1,9 @@
 """Help with thinking for whoever sits here without our bots' eyes: the lines worth a look, and how often each wins.
 
-A line is weighed by playing it on to the end many times, on deals of what the seat cannot see, with a quick player on
-both sides (``TableGame.play_out``). Every line meets the same deals, and the worse half drops out each round, so the
-time goes to the lines that are close. Nothing here knows more than the seat does.
+A line is weighed by playing it on many times, on deals of what the seat cannot see, with a quick player on both sides
+(``TableGame.play_out``), to the end or until the game's judge can say who stands better. Every line meets the same
+deals, and the worse half drops out each round, so the time goes to the lines that are close. Nothing here knows more
+than the seat does.
 """
 from __future__ import annotations
 
@@ -41,23 +42,10 @@ class Weighed:
 
     @property
     def margin(self) -> float:
-        """Half the width of the range the chance most likely lies in."""
-        n = len(self.won)
-        p = (sum(self.won) + 2) / (n + 4)
-        return 2 * sqrt(p * (1 - p) / (n + 4))
-
-
-def played(rules: TableGame, game: Any, seat: str, line: Sequence[Action]) -> bool:
-    """Make ``line`` in ``game``; whether the turn ran as the line has it. It stops where the deal has no such move."""
-    for move in line:
-        d = rules.port.decision(game)
-        port = rules.port if d and any(a.id == move.id for a in rules.port.legal(game, d)) else rules.hand
-        here = None
-        if d is not None and d.seat == seat and rules.port.outcome(game) is None:
-            here = next((a for a in port.legal(game, port.decision(game)) if a.id == move.id and not a.disabled_reason), None)
-        if here is None or not port.apply(game, here).ok:
-            return False
-    return True
+        """Half the width of the range the chance most likely lies in: small where every deal says about the same."""
+        n = len(self.won) + 4  # as if it had also won two and lost two
+        p = (sum(self.won) + 2) / n
+        return 2 * sqrt((sum((x - p) ** 2 for x in self.won) + 2 * p * p + 2 * (1 - p) ** 2) / n / n)
 
 
 class _Clock:
@@ -87,9 +75,7 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
         """What line ``i`` came to in this deal; None when there is no time for it, or the game cannot say."""
         if not clock.starts():
             return None
-        world = fork_for_seat(game, seat, rules.port, random.Random(seed + deals))
-        played(rules, world, seat, fared[i].line)
-        result = rules.play_out(world, seat, seed + deals)
+        result = rules.try_line(game, seat, fared[i].line, seed + deals)
         clock.ended()
         return result
 
@@ -148,7 +134,8 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     for w in told_apart(fared, own, SHOWN):
         if said and w.line not in own and time.monotonic() > start + seconds:
             break
-        shown = match.ahead([m.id for m in w.line], seat)
+        own_part = w.line[:-1] if len(w.line) > 1 and w.line[-1].kind in telling.ENDS else w.line
+        shown = match.ahead([m.id for m in own_part], seat)  # what it leaves, before their turn begins
         if not shown["played"]:
             continue
         n = len(said) + 1
@@ -201,7 +188,7 @@ def _answers(match: Match, seat: str, foe: str, moves: tuple[Action, ...], deck:
         dealt += 1
         over = port.outcome(world)
         lost += over is not None and over.winner == foe
-        seen.update({m.label for m in made if m.kind != "end_turn"})
+        seen.update({m.label for m in made if m.kind not in telling.ENDS})
     if not dealt:
         return ""
     usual = ", ".join(f"{label} ({n} of {dealt})" for label, n in seen.most_common(5))

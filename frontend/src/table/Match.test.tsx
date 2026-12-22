@@ -215,7 +215,7 @@ describe('a match in the page', () => {
     render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
     fireEvent.click(await screen.findByLabelText('What happened'));
     const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('listitem').map((l) => l.textContent);
-    expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringContaining('Imp −1'), expect.stringContaining('Imp')]));
+    expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringMatching(/Imp.*2.*1/), expect.stringContaining('Imp')]));
     expect(lines[lines.length - 1]).toContain('Beta');
   });
 

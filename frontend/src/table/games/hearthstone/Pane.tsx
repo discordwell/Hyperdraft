@@ -35,17 +35,17 @@ const SIZES: Record<Shape, [number, number]> = { pane: [160, 208], round: [150, 
 export const jobOf = (art: string, shape: Shape, edge: Edge, k: number, [w, h] = SIZES[shape]): Job =>
   ({ what: 'pane', art, shape, edge, w: Math.round(w * k), h: Math.round(h * k) });
 
-/** A card's pane, from its painting. Where the browser cannot make glass, the painting itself. */
+/** A card's pane, from its painting. The painting itself stands there until its glass is cut, and stays where the browser cannot make glass. */
 export function Pane({ art, shape, edge = 'warm', size }: { art: string; shape: Shape; edge?: Edge; size?: [number, number] }) {
   const k = useScale(), got = useBaked(jobOf(art, shape, edge, k, size));
   return (
     <span className="hs-glass" data-shape={shape} data-edge={edge} data-ready={got ? '' : undefined}>
-      {got === null ? <Painting art={art} width={160} /> : (
+      {got ? (
         <>
-          <Picture of={got?.off} className="hs-off" />
-          <Picture of={got?.on} className="hs-on" />
+          <Picture of={got.off} className="hs-off" />
+          <Picture of={got.on} className="hs-on" />
         </>
-      )}
+      ) : <Painting art={art} width={shape === 'hero' ? 320 : 160} />}
     </span>
   );
 }

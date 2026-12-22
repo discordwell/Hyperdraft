@@ -25,8 +25,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const pictureOf = (id, phone = false) => join(ROOT, 'frontend/src/shelf/pictures', `${id}${phone ? '-small' : ''}.webp`);
 export const SITE = process.env.SITE ?? 'https://hyperdraft.discordwell.com';
 export const SERVER = process.env.SERVER ?? 'http://127.0.0.1:8131';
-/** Widths, and the bytes a picture may weigh: a box is up to 800 wide for a roguelike and 340 for a card game. */
-const LARGE = { roguelike: { width: 1280, most: 118_000 }, card: { width: 720, most: 118_000 } };
+/** Widths, and the bytes a picture may weigh: a box is up to 800 wide for a roguelike and 520 for a card game. */
+const LARGE = { roguelike: { width: 1280, most: 118_000 }, card: { width: 1040, most: 118_000 } };
 const SMALL = { roguelike: { width: 800, most: 50_000 }, card: { width: 450, most: 30_000 } };
 
 const args = process.argv.slice(2);

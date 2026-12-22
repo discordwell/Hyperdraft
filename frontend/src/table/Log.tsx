@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { cardIn, played, springs, type Played } from './beats';
 import type { GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
-import { changeAt, diesByDefault, fatesOf } from './kit/compare';
+import { UNSEEN, changeAt, diesByDefault, fatesOf } from './kit/compare';
 import type { Table } from './useTable';
 import { Sheet } from './kit/Sheet';
 
@@ -31,6 +31,11 @@ export function whose(page: Omit<Page, 'steps'>, who: Who): string {
   const name = nameOf(page, who);
   if (name === 'You') return 'Your';
   return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}'s`;
+}
+
+/** Who won, as the page says it. */
+export function resultOf(over: NonNullable<Page['over']>, page: Omit<Page, 'steps'>): string {
+  return over.won === null ? 'Nobody won' : `${nameOf(page, 'you')} ${over.won ? 'won' : 'lost'}`;
 }
 
 /** Why the match ended. */
@@ -65,16 +70,16 @@ export function tellBeat({ beat, board }: Played, before: Board, game: GameModul
   if (words) parts.push(!at ? words : /^[-+−]?\d+$/.test(words) ? `${at} ${words}` : `${at}: ${words}`);
   for (const path of Object.keys(beat.set ?? {})) {
     const change = changeAt(before, board, path);
-    if (!change?.by) continue;
     const [whom, ...field] = path.split('.');
+    if (!change?.by || UNSEEN.test(path)) continue; // how many cards a hand holds is no news
     const name = whom === 'you' || whom === 'foe' ? nameOf(page, whom) : called(whom);
-    if (name) parts.push(`${name} ${change.by > 0 ? '+' : '−'}${Math.abs(change.by)} ${field.join(' ').replace(/_/g, ' ')}`);
+    if (name) parts.push(`${name}: ${field.join(' ').replace(/_/g, ' ')} ${change.from} → ${change.to}`);
   }
   const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? called(id) ?? [] : []));
   if (gone.length) parts.push(`gone: ${listed(gone)}`);
   const head = shown && springs(beat) ? `${shown} springs` : source;
   if (!parts.length) return shown ? head! : source && at ? `${source}, ${at}` : null;
-  return head ? `${head}: ${parts.join(', ')}` : parts.join(', ');
+  return `${head ? `${head}. ` : ''}${parts.join(', ')}`;
 }
 
 /** What happened inside a step, a line each; last, who is gone that no beat has told of. */
@@ -139,7 +144,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
                   if (window.innerWidth < 700) onClose();
                 }}
-              >{s.kind === 'over' && page?.over ? causeOf(game, page.over, s, page) : tell(s, at ?? s.board)}</button>
+              >{s.kind === 'over' && page?.over ? `${resultOf(page.over, page)}. ${causeOf(game, page.over, s, page)}` : tell(s, at ?? s.board)}</button>
               {at && page && <Inside step={s} before={at} game={game} page={page} />}
             </li>
           );

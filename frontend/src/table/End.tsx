@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { GameModule } from './module';
-import { causeOf, insideOf, nameOf, type Teller } from './Log';
+import { causeOf, insideOf, resultOf, type Teller } from './Log';
 import type { Table } from './useTable';
 
 export interface EndProps {
@@ -34,7 +34,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   return (
     <div className="t-shade t-end-shade">
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
-        <h2>{over.won === null ? 'Nobody won' : page.watch ? `${nameOf(page, 'you')} ${over.won ? 'won' : 'lost'}` : over.won ? 'You won' : 'You lost'}</h2>
+        <h2>{resultOf(over, page)}</h2>
         <p className="t-over-cause">{cause}</p>
         {told && over.cause !== 'conceded' && (
           <div className="t-over-blow">

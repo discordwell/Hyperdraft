@@ -225,8 +225,8 @@ async def think(
     lines: Annotated[Optional[list[list[str]]], Field(description="Lines of your own, at most 4, to be weighed beside ours: each a list of moves as in `try_moves`")] = None,
 ) -> str:
     """A longer look than the one that comes with every turn, and your own lines weighed beside ours. Each line is played on
-    to the end many times against hands they may hold, by a quick player on both sides: it knows tactics and not your plan,
-    and a gap smaller than the +- is no gap."""
+    many times against hands they may hold, by a quick player on both sides: it knows tactics and not your plan, and a gap
+    smaller than the +- is no gap."""
     async def do(seated: table.Seated, chair: Seat, until: float) -> str:
         if not chair.mine:
             return "It is not your move."
