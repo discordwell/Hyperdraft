@@ -26,7 +26,7 @@ const PLACES: readonly Place[] = [
 ];
 const card = (ways: readonly (readonly [string, string])[], any?: HandCard["any"]): Pick<HandCard, "ways" | "any"> => ({ ways: ways.map(([k, at]) => ({ key: key(k), at })), ...(any === undefined ? {} : { any }) });
 const REST = { up: false, marked: [] as readonly string[] };
-type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why">;
+type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why" | "answer">;
 const spots = (c: Playable, marked: readonly string[] = []): readonly Spot[] => spotsOf(c, PLACES, marked);
 /** Lets a card go at a point of the page. */
 const letGo = (c: Playable, x: number, y: number, held = REST): Then => dropCard(c, spots(c, held.marked), spotUnder(spots(c, held.marked), HAND, GROUND, x, y), held);
@@ -182,6 +182,21 @@ describe("the six kinds of card of a game with more on its table", () => {
     expect(at(any, ...OPEN, { up: true, marked: ["e2"] })).toEqual({ over: TABLE, key: "go:e2" });
     // Up and pointed at a place, not dragged: the open table is not that foe.
     expect(outcome(sole, spots(sole), TABLE, { up: true, marked: [] }, false)).toEqual({ over: null, key: null });
+  });
+});
+
+describe("a card while a question is asked of the hand", () => {
+  // Such a card did nothing when it was dragged, and said nothing (the hand's first check, 2026-12-22).
+  const asked = { ways: [{ key: key("play"), at: "e1" }], why: "It costs 1 energy.", answer: key("discard") };
+  it("answers it let go anywhere over the table, over a foe too, and goes back over the hand", () => {
+    expect(spots(asked).map((s) => s.name)).toEqual([TABLE]);
+    expect(letGo(asked, ...OPEN)).toEqual(play("discard"));
+    expect(letGo(asked, ...ON_E2)).toEqual(play("discard"));
+    expect(letGo(asked, ...IN_HAND)).toEqual(BACK);
+  });
+  it("does not lift where it can't be the answer", () => {
+    expect(lifts({ ...asked, answer: null })).toBe(false);
+    expect(spots({ ...asked, answer: null })).toEqual([]);
   });
 });
 

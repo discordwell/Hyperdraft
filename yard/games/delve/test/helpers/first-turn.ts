@@ -2,7 +2,8 @@
 // that no play could have stopped feels bad"). The search knows what the dark hides and what the row will draw, so what
 // it finds is a floor: no player loses less.
 
-import type { CardId, CaseId, FlagId, GameState, RelicId } from "../../../../packages/core/src/index.ts";
+import { readFileSync } from "node:fs";
+import type { CardId, CaseDef, CaseId, FlagId, GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { createLog, encSim, legalAction, legalActions, payloadsOf, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -24,6 +25,19 @@ export function opening(caseId: CaseId, b: Brought, seed: number): GameState {
       return { card: kind in game.content.cards ? (kind as CardId) : kindId(kind as KindKey), upgraded: true, tier: Number(tier) };
     });
   return encounterState(game, { caseId, difficulty: "hard", soured: false, deck, relics: b.relics as readonly RelicId[], flags: b.flags as readonly FlagId[], hp: FULL }, seed);
+}
+
+/** Ten decks of each act, with the keepsakes held by then, from ten runs of the strongest player on Hard. */
+const DECKS = JSON.parse(readFileSync(new URL("../fixtures/first-turn.json", import.meta.url), "utf8")) as Readonly<Record<string, readonly { readonly deck: string; readonly relics: string }[]>>;
+const words = (s: string): string[] => s.split(" ").filter((x) => x !== "");
+
+/** A room's first hands on Hard, of seeds 1 and up, dealt from the ten decks of its act in turn. */
+export function firstHands(c: Pick<CaseDef, "id" | "act">, many: number): GameState[] {
+  const decks = DECKS[c.act]!;
+  return Array.from({ length: many }, (_, i) => {
+    const d = decks[i % decks.length]!;
+    return opening(c.id, { deck: words(d.deck), relics: words(d.relics).map((r) => `delve_${r}`), flags: [] }, 1 + i);
+  });
 }
 
 /** What the turn takes from her, played to the next: nothing where its Work wins the fight. A choice it stops on is made the way that costs least. */

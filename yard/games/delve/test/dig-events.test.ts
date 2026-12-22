@@ -151,16 +151,16 @@ describe("the events that are dug", { timeout: 300_000 }, () => {
       }
   });
 
-  it("the chalk arrow is true as often as not, two of the four blocks hide a mark, and what the mark says is so", () => {
+  it("the chalk arrow is true as often as not, one of the four blocks hides a mark, and what the mark says is so", () => {
     const n = 200;
     let hers = 0, first = 0;
     for (const run of atDigs("chalk", 2, n)) {
       const page = digPage(run)!;
       const looks = within(page).filter((at) => page.blocks[at]!.kind === "mark");
       const arrow = page.blocks.findIndex((b) => b.kind === "arrow");
-      expect([looks.length, page.blocks[arrow]!.either]).toEqual([4, { gives: DIGS.chalk.arrow!.gives, words: "4 lake-iron ore", hp: DIGS.chalk.arrow!.bites }]);
+      expect([looks.length, page.blocks[arrow]!.either]).toEqual([4, { gives: DIGS.chalk.arrow!.gives, words: "6 lake-iron ore", hp: DIGS.chalk.arrow!.bites }]);
       const tells = looks.filter((at) => digPage(swing(run, at))!.arrow!.drew !== null);
-      expect(tells.length).toBe(2);
+      expect(tells.length).toBe(DIGS.chalk.arrow!.marks);
       if (tells.includes(looks[0]!)) first++;
       const told = swing(run, tells[0]!);
       const says = digPage(told)!.arrow!.drew!.is;
@@ -170,9 +170,9 @@ describe("the events that are dug", { timeout: 300_000 }, () => {
       // Struck with nobody asked, it does the same.
       expect(swing(run, arrow).run.hp).toBe(s.run.hp);
     }
-    // Four standard errors of an even toss over so many.
-    const slack = (4 * Math.sqrt(n)) / 2;
-    expect([Math.abs(hers - n / 2) <= slack, Math.abs(first - n / 2) <= slack], `${hers} true, ${first} at the first look, of ${n}`).toEqual([true, true]);
+    // Four standard errors of so many tosses, an even one and one in four.
+    const near = (got: number, p: number): boolean => Math.abs(got - n * p) <= 4 * Math.sqrt(n * p * (1 - p));
+    expect([near(hers, 1 / 2), near(first, 1 / 4)], `${hers} true, ${first} at the first look, of ${n}`).toEqual([true, true]);
   });
 
   it("each star of the low sky brings stones down on her, and each can be cleared of them first", () => {

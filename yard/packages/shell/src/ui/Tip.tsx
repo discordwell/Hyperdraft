@@ -1330,6 +1330,8 @@ function Explanation(props: {
   const held = o.pinned;
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
   const finger = props.phone || props.input === "touch" || o.by === "touch";
+  // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (mothlight, 2026-12-22).
+  const reads = props.input === "keys" && o.from !== undefined ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
   const toWiki = held && hasPage(page);
@@ -1470,7 +1472,7 @@ function Explanation(props: {
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
-        {!held && props.input === "keys" && depth === 1 && (
+        {!held && reads === "keys" && depth === 1 && (
           <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: "var(--fs-xs)" }}>
             {EXPLAIN_WORDS.holdBefore}{" "}
             <span className="keycap" style={{ verticalAlign: "middle" }}>
@@ -1479,7 +1481,7 @@ function Explanation(props: {
             {EXPLAIN_WORDS.holdAfter}
           </div>
         )}
-        {!held && props.teach && props.input === "mouse" && depth === 1 && (
+        {!held && props.teach && reads === "mouse" && depth === 1 && (
           <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: "var(--fs-xs)", fontStyle: "italic" }}>
             {EXPLAIN_WORDS.holdMouse}
           </div>

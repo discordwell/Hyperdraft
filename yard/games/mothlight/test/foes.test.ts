@@ -203,6 +203,25 @@ describe("what your cards do to its blow", () => {
     expect(marks(end(four))).toEqual({ counts: 1 });
   });
 
+  it("the Harbour Master hits once with each arm that is up, and each hit on it sends one under until your next turn", () => {
+    const s = fight("1_quay", ["spark", "flash", "sweep", "chorus", "fold", ...FILL], { hp: 200 });
+    const blows = (state: GameState) => foes(state)[0]!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.hits] : []));
+    expect([marks(s), blows(s)]).toEqual([{ arms: 8 }, [8]]);
+    const three = play(s, "play:1:e1");
+    expect([marks(three), blows(three)]).toEqual([{ arms: 5 }, [5]]);
+    expect(shown(foes(three)[0]!)).toBe((shown(foes(s)[0]!) / 8) * 5);
+    // Block is no hit, and one great blow is one hit.
+    expect(marks(play(three, "play:5"))).toEqual({ arms: 5 });
+    expect(marks(play(three, "play:3"))).toEqual({ arms: 4 });
+    expect(marks(end(three))).toEqual({ arms: 8 });
+    // A Power that hits as your turn starts has sent one under by then.
+    expect(marks(end(play(three, "play:4")))).toEqual({ arms: 7 });
+    // With every arm under, nothing is left to hit you with.
+    const under = play(fight("1_quay", ["echo", "spark", "spark", "fold", "fold", ...FILL], { hp: 200 }), "play:1:e1", "play:2:e1", "play:3:e1");
+    expect([marks(under), blows(under)]).toEqual([{ arms: 0 }, [0]]);
+    expect(end(under).run.hp).toBe(under.run.hp);
+  });
+
   it("Spines prick for each hit", () => {
     const s = fight("3_trench", ["spark", "flash", "fold", "fold", "fold"]);
     expect(play(s, "play:1:e1").run.hp).toBe(s.run.hp - 9);
@@ -377,7 +396,7 @@ describe("a boss in its shapes", () => {
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out before it changes: %s", (room) => {
+  it.each(["1_quay", "2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {

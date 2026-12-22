@@ -45,7 +45,8 @@ right on it, and one that is `shut` says its word and sends the card back. `any`
 the page which card is held, what is under it and what it would play there, for what it will do. `why` on a card says what it lacks while it can't
 be played (`tooDear` for its cost). A card with a `why` and somewhere else to go (`ways` to a pile that takes it unpaid) is shaded and still lifts,
 and let go on the open table it goes back and says why there. `gives` names places that hold a card with no action sent yet (the first of two an
-ink takes): the hand calls `onGive(uid, place)` and the game keeps it in its own state. `ask` is the question its `answer`s answer, said over the row. A card too narrow for its rules shows its name and
+ink takes): the hand calls `onGive(uid, place)` and the game keeps it in its own state. `ask` is the question its `answer`s answer, said over
+the row: a press on a card answers it, and so does letting it go on the open table. A card too narrow for its rules shows its name and
 `face.marks`, two or three things it gives (`marksOf`).
 
 ## A rule of its own

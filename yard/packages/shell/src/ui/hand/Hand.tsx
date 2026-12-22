@@ -333,7 +333,7 @@ export function Hand(props: HandProps) {
     lift: (uid: number, e: PointerEvent) => {
       const card = cardAt(uid);
       const el = cardEl(uid);
-      if (card === null || el === null || !lifts(card) || card.answer !== undefined) return;
+      if (card === null || el === null || !lifts(card)) return;
       const r = el.getBoundingClientRect();
       // Held as if it had been pressed under the finger, a little under its top.
       lift(uid, { button: 0, isPrimary: true, pointerId: e.pointerId, pointerType: e.pointerType, target: null, clientX: Math.max(r.left, Math.min(r.right, e.clientX)), clientY: r.top + r.height * 0.3 }, inHand(designRect(el)));
@@ -446,7 +446,7 @@ export function Hand(props: HandProps) {
 
   const press = (card: HandCard) => (e: Press<HTMLDivElement>) => {
     const el = e.currentTarget;
-    if (lifts(card) && card.answer === undefined) lift(card.uid, e.nativeEvent, inHand(designRect(el)));
+    if (lifts(card)) lift(card.uid, e.nativeEvent, inHand(designRect(el)));
     if (e.pointerType === "mouse" || !e.isPrimary) return;
     readByFinger({
       event: e.nativeEvent,

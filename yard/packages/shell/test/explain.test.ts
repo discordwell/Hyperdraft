@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
+import { setInputKind } from "../src/app/input.ts";
 import { ACTING, TAKES_CLICKS, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
@@ -435,6 +436,22 @@ describe("a held card's explanation (rule 7)", () => {
       const m = render(store, createElement(TipLayer));
       expect(tagsWith(m, { "data-tip-more": "" }), by).toHaveLength(1);
       expect(m).toContain("Why?");
+    }
+  });
+
+  it("names the key that holds it to the keys alone, never to a hover after a key was pressed", () => {
+    const { store } = testStore();
+    const card = el();
+    setInputKind("keys");
+    try {
+      const shown = (from?: HTMLElement) => {
+        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, from);
+        return tagsWith(render(store, createElement(TipLayer)), { "data-tip-hold-key": "" }).length;
+      };
+      expect(shown()).toBe(1);
+      expect(shown(card)).toBe(0);
+    } finally {
+      setInputKind("mouse");
     }
   });
 
