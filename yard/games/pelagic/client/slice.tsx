@@ -2,7 +2,8 @@
 // contract is shape.tsx `Local`, `Msg`, `Model`). What a view holds before an action and never sends to the engine:
 // - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c), with
 //   what it names so far. A step lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
-// - `arms`: the cards given to Maren's arms for an ink that takes more than one, sent to nobody until the last;
+// - `arms`: the cards given to Maren's arms for an ink that takes more than one, sent to nobody until the last. They stay over the
+//   turn's other steps;
 // - `act`: the follower whose Act waits for what it names;
 // - `scene`: how many pictures of the scenes the run plays now the player has gone on from, none again after a step;
 // - `removal`: the shop's clean-out shows the deck, opened by a click, and left by the way back or Escape with nothing
@@ -54,7 +55,11 @@ export const slice: Slice<Shape> = {
     }
   },
   // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
-  onStep: (c, local) => ({ ...NONE, kept: keptAfter(local.kept ?? null, keptBy(c.action, c.shown as unknown as readonly LogEntry[])) }),
+  // What stands in her arms stays there over the turn's other steps; once the ink is made its cards are gone (`onSettle`).
+  onStep: (c, local) => {
+    const why = keptBy(c.action, c.shown as unknown as readonly LogEntry[]);
+    return { ...NONE, arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why) };
+  },
   onSettle: (obs, local) => {
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
     return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms: local.arms.filter((x) => held.includes(x.card)) };
