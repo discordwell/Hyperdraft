@@ -116,7 +116,7 @@
 .dp-piles { --s: 34px; display: flex; flex-direction: column; gap: 12px; }
 
 /* ---- the hand: its tips, until you come near */
-.dp-hand.t-hand { position: absolute; z-index: 16; left: 0; right: 0; bottom: 0; width: min(62vw, 1000px); height: 96px; margin: 0 auto; --t-card-w: var(--card); }
+.dp-hand.t-hand { position: absolute; z-index: 16; left: 366px; right: 266px; bottom: 0; width: auto; max-width: 1000px; height: 96px; margin: 0 auto; --t-card-w: var(--card); }
 .dp-hand .t-hand-card { aspect-ratio: 1; bottom: auto; top: 0; transform-origin: 50% 80%; border-radius: 2px; }
 .dp-hand .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -88px) scale(1.16); }
 .dp .dp-hand .t-hand-card::after { display: none; }
@@ -213,7 +213,7 @@
   .dp-order { width: 32px; height: 32px; }
   .dp-sun { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
   .dp-sun b { font-size: 16px; }
-  .dp-hand.t-hand { width: calc(100vw - 24px); height: 112px; bottom: 92px; }
+  .dp-hand.t-hand { left: 12px; right: 12px; height: 112px; bottom: 92px; }
   .dp-hand .t-hand-card { bottom: auto; }
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -46px) scale(1.4); }
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }

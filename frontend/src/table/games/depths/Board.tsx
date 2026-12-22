@@ -88,14 +88,14 @@ function forecast(play: P, held: Held | null, shot: Shot | null): Map<string, nu
 
 const covers = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y));
 /** Open water for the numbers of a shot from `a` to `b`: beside its line, and off the plates of every boat. */
-function beside(stage: Stage, boats: Berth[], m: Metrics, a: XY, b: XY, was: React.MutableRefObject<number>): XY {
+function beside(stage: Stage, boats: Berth[], m: Metrics, a: XY, b: XY, along: number[], was: React.MutableRefObject<number>): XY {
   const s = m.phone ? 42 : 63;
   const box = { w: s * 3.1, h: s * 1.35 };
   const taken = boats.flatMap((o) => {
     const c = stage.where(o.id);
-    return c && o.seen !== 'dark' ? [{ x: c.x, y: c.y + clamp(o.high * 0.31, m.phone ? 17 : 26, m.pitch * 0.47) - 4, w: Math.min(o.long * 0.8, s * 3.4), h: s * 0.95 }] : [];
+    return c && o.seen !== 'dark' ? [{ x: c.x, y: c.y + clamp(o.high * 0.31, m.phone ? 17 : 26, m.pitch * 0.47) - 4, w: Math.max(o.long * 0.95, s * 2), h: s * 0.95 }] : [];
   });
-  const spots = [0.3, 0.5, 0.75, 0.1].flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
+  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
     x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.water - s, m.hand - box.h / 2),
   })));
   const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s * 1.5 - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
@@ -133,7 +133,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const mark = held?.target ? held.card.aims?.[held.target] : undefined;
   const asksThings = !!hold && [...play.asked.spots.keys()].some((s) => s.startsWith('thing:'));
 
+  const lens = useLens(root);
   const focus = ((): Set<string> | null => {
+    if (lens.over) return new Set([lens.over.targets[0]]);
     if (beat?.hits) return new Set([...beat.hits, ...beat.sources!, board.you.flagship, board.foe.flagship]);
     if (beat?.from && beat.to) return new Set([beat.from, beat.to, ...(board.shot ? [board.shot.from, board.shot.to] : [])]);
     if (shot) return new Set([shot.from, shot.to, ...guards]);
@@ -191,7 +193,6 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     };
   }, []);
 
-  const lens = useLens(root);
   const then = forecast(play, held, shot);
   const hint = !table.yours ? null
     : lens.armed ? `${m.phone ? 'Tap' : 'Click'} it again to look`
@@ -239,7 +240,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         <Rider stage={stage} of="blow" at={(x) => {
           const a = x.tipAt();
           const b = x.where(shot.to);
-          return a && b && beside(x, boats, m, a, b, aside);
+          return a && b && beside(x, boats, m, a, b, [-0.1, 0.2, 0.45], aside);
         }}>
           <span className="dp-blow">
             <Plate is="power" foe={sideOf(board, shot.from) === 'foe'}>{aim === 'place:shot' && held && shot.guards[held.id] ? shot.guards[held.id].takes : shot.damage}</Plate>
@@ -251,7 +252,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         <Rider stage={stage} of="aim" at={(x) => {
           const a = x.where(held.id);
           const b = x.where(held.target!);
-          return a && b && beside(x, boats, m, { x: a.x + held.long * 0.47, y: a.y }, b, aside);
+          return a && b && beside(x, boats, m, { x: a.x + held.long * 0.47, y: a.y }, b, [0.3, 0.5, 0.75, 0.1], aside);
         }}>
           <span className="dp-blow">{mark.loss > 0 && <Loss n={mark.loss} />}<Plate is="power">{mark.damage}</Plate></span>
         </Rider>
@@ -291,7 +292,7 @@ function Boat({ b, m, stage, then, quiet, able, maybe, lensed, usable, look }: {
   const { bind, el, hold, open, table } = usePlay<DepthsBoard>();
   const { id, card, who } = b;
   const mine = who === 'you';
-  const w = b.long;
+  const w = b.grip;
   const h = clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
   useLayoutEffect(() => {
     const s = stage.current;

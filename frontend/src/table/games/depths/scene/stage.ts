@@ -269,7 +269,7 @@ export class Stage {
   /** A card over the water is a boat already, at the depth it would be launched at. */
   private hold({ held, pointer: { current: at } }: View): void {
     if (held?.launches && !this.bodies.has(held.id)) {
-      const b = this.body(held.id, { hull: held.hull, ready: false, loaded: false, ahead: false, hidden: false, berth: { id: held.id, who: 'you', card: held.card, seen: 'hull', x: at.x, y: at.y, long: held.long, high: 0, k: 1, depth: held.depth ?? 0 } });
+      const b = this.body(held.id, { hull: held.hull, ready: false, loaded: false, ahead: false, hidden: false, berth: { id: held.id, who: 'you', card: held.card, seen: 'hull', x: at.x, y: at.y, long: held.long, grip: held.long, high: 0, k: 1, depth: held.depth ?? 0 } });
       Object.assign(b, { ghost: true, born: 1, x: at.x, y: at.y });
     }
   }
