@@ -43,6 +43,7 @@
     "dark": "She is dark. No foe fires, none gets further than two spaces, and the wheel answers at once.",
     "leave": "Nobody big is left. After this turn the small ones break off.",
     "leaveLast": "The last one has been alone for eight turns. After this turn it breaks off.",
+    "leaveSpent": "They have no ice left to throw, and for eight turns nobody has given way. After this turn they break off.",
     "leaveDepot": "The Depot Ship has thrown all its ice, and nobody else big is left. After this turn they break off.",
     "ferry": "A ferry brings its chain up across her way. No card stops it. Put the wheel over now, and she lies clear of it.",
     "depot": "The Depot Ship throws its ice to where she will be. No card stops it. Put the wheel over now, and she lies clear of it."
@@ -60,7 +61,7 @@
     "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
     "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. When she crushes a foe, no other can move next turn.", "goes": "On an open bay", "piece": null },
     "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
-    "winch": { "was": "new", "name": "Winch", "text": "For no order: pull a foe two spaces toward her. It cannot move for two turns.", "goes": "On a foe", "piece": null },
+    "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe two spaces toward her. It cannot move for two turns.", "goes": "On a foe", "piece": null },
     "tug": { "was": "Corvette", "name": "Tug", "text": "For no order. Takes the next hit for its bay.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
     "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Line Boat or their torpedo. Once a fight.", "goes": "On one of these", "small": true, "piece": "fighters" },
     "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },

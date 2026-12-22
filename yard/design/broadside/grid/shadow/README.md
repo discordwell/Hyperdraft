@@ -27,112 +27,136 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - **What has to be answered two turns early.** A Chain Ferry lays its chain across the place where she will lie, and a Depot Ship throws its ice there. Both are told two turns before, in red, for 6 lights. No card and no Tug stops them. The wheel gets her out if she puts it over on the turn it is told, and so does breaking the ship first. Nothing is laid while she is swinging, because then no order would get her out in time.
 - Anchor, Fighters and Bombers go out once a fight. A deck of four Bombers, three Fighters and a Shutter won 28 of 100 for a player who only looks at this turn. Now it wins none.
 - Her wake is open water, and a foe that fires out of it fires past every card. Only a Tug stops it. So whoever stays in one place opens the ice around her.
-- After she fires there is steam for a turn, and every card that is no small ship goes out as a Tug.
+- After she fires there is steam for a turn, and every card that is no small ship goes out as a Tug, for an order.
+- A Tug costs no order, takes one hit, and its bay fires past it. When it cost an order, took two hits and shut its bay, it was worth less than no card.
 - A Hook goes off by itself at the first foe that comes past, with no Fire and no steam. So she can lay it and put the wheel over in the same turn, and come down on whom it holds.
 - **Lights out.** With 4 lights or fewer, once a fight, for one order: 1 light is left, no foe fires this turn, none gets further than two spaces, and the wheel answers at once. It is the one bold thing left when she is going down.
 - No fight stands still. A Laden Freighter is 10, 8, 6 and then 4: what it throws is its own ice, and empty it is a Freighter. The ice goes past every card and every Tug, for 4. Crushed, it gives 3 lights back. A Chain Ferry that runs beside her, more than three spaces off, can never hit her from there, so it lays its chain anew. A Depot Ship is 10, 8, 6 and then 4 in the same way, and left alone it breaks off when its ice is thrown.
-- No long tail. When nobody of size 4 or more is left or due, the small ones break off at the end of the next turn, and the page says so.
-- Long Roll, Escort and Deep Note are new. While a Deep Note stands on a bay, one crushing holds everybody else for two turns, and the cracks go across the whole picture.
+- No long tail. When nobody of size 4 or more is left or due, the small ones break off at the end of the next turn, and the page says so. The last big ship breaks off after eight turns alone, and so do several that have nothing left to throw: an Icebreaker and an empty Laden Freighter lay at her sides for ever in 6 of 40 fights.
+- **An Icebreaker cannot be crushed.** It lies in both last fights. She shoves it aside whole, so it runs from nothing. It takes 6 in one turn, which asks for a full side: before it came, every fight ended by crushing, and a side that was being filled hardly ever got to fire. It opens the ice where it lies, so it hits past any card, and only a Tug stops it.
+- **A Chaser has an answer in the wheel.** It goes three spaces and not four. If the wheel is put over on the turn it fires, its next shot lands at her side, where a card takes it, and its label says so two turns before. With four spaces it took 2.1 lights a fight from a player who looks three turns ahead, and now 0.6.
+- Long Roll, Escort and Deep Note are new. While a Deep Note stands on a bay, one crushing holds everybody else for the next turn, and the cracks go across the whole picture.
 
 ## The voyage
 
-Three fights with one deck of ten, six to eight turns each. One light comes back after each.
-Between them there is one card of three, or none. Before the last fight there is one of three parts, and one of them is always a new way to move.
-Nine cards can be offered. Double Charge is not among them, because it is good in every deck. A second Torpedo or Gust is not, because it did nothing.
+Three fights with one deck of ten, five to eight turns each. One light comes back after each.
+Between them she takes two of one card, or none, and both lie in the next first hand. Before the last fight there is one of three parts, and one of them is always a new way to move.
+
+Every offer holds one card of each plan, so a plan can be taken twice:
+
+| Plan | Cards |
+|---|---|
+| A full side | Long Roll, All Hands, Held Breath, Echo |
+| Under her | Deep Note, Winch |
+| Small ships | Escort, Tug |
+
+No Hook is offered. The first deck has the one that matters: without it, it won 18 of 100 of the last fights and not 45. More Hooks were the best card in every deck.
 
 | Part | What it does |
 |---|---|
-| Telegraph | An order changes how far she goes by one space, one turn late like the wheel |
+| Telegraph | An order changes how far she goes by one space, at once |
 | Bow Tugs | Once a fight, for one order, she swings this turn. The foes see it and choose again |
-| Twin Breech | Her middle bays count 1 more |
-| Grapnels | What her guns hit and do not break cannot move for a turn |
+| Twin Breech | In a full side her middle bay counts 2 more |
+| Grapnels | What a full side hits and does not break cannot fire next turn. A Laden Freighter loses that load of ice |
 
 ## How it was counted
 
-Counted 2026-12-22 with `count.mjs`, in fights or voyages won of 100. 60 fights can be 6 off either way, 200 voyages 3 or 4, 480 fights 2. The numbers of the foes were picked after about twenty tries on the same fights, so the voyages were counted once more on 100 that none of them had seen, and the two runs agree.
+Counted on 22 December 2026 with `count.mjs`, in fights or voyages won of 100, on Hard, on the rules as they stand. 480 voyages for a number can be 2 off either way, 120 can be 4 off, 40 fights 8. Two sets of 130 and 120 voyages with the same rules and the same player gave 24 and 41, so believe nothing that was counted on fewer than 400.
 
-**Can it be won, and by whom?** Whole voyages won of 100, from 200 for each number, each with one plan for its cards, and the last fight with each part on the same voyages.
-
-Three turns ahead:
+**Can it be won, and by whom?** Whole voyages, each with one plan for its cards, and the last fight with each part on the same voyages. Three turns ahead, 480 voyages for each number:
 
 | Plan | No part | Telegraph | Bow Tugs | Twin Breech | Grapnels |
 |---|---|---|---|---|---|
-| Never takes a card | 22 | 30 | 34 | 24 | 38 |
-| A full side | 34 | 44 | 43 | 35 | 47 |
-| Under her | 34 | 42 | 55 | 38 | 48 |
-| Small ships | 27 | 35 | 38 | 29 | 44 |
+| Never takes a card | 30 | 38 | 36 | 39 | 39 |
+| A full side | 41 | 45 | 53 | 52 | 50 |
+| Under her | 39 | 48 | 48 | 45 | 45 |
+| Small ships | 41 | 45 | 51 | 46 | 47 |
 
-This turn and the next shot:
+So with a plan it is 48 with a part and 40 without. The three plans are even, the four parts are nearly even, and whoever takes no card at all wins about 10 fewer.
+
+This turn and the next shot, 120 voyages for each number:
 
 | Plan | No part | Telegraph | Bow Tugs | Twin Breech | Grapnels |
 |---|---|---|---|---|---|
-| Never takes a card | 28 | 30 | 35 | 30 | 35 |
-| A full side | 36 | 37 | 39 | 38 | 44 |
-| Under her | 34 | 36 | 44 | 34 | 42 |
-| Small ships | 28 | 30 | 34 | 35 | 38 |
+| Never takes a card | 11 | 15 | 18 | 18 | 18 |
+| A full side | 12 | 14 | 22 | 16 | 18 |
+| Under her | 18 | 21 | 22 | 20 | 24 |
+| Small ships | 11 | 13 | 15 | 15 | 15 |
 
-This turn only: 0 to 4, with any plan and any part.
+This turn only: 0 to 7. PARK: 0.
 
-**The fights by themselves.** The menu decks with 10 lights, 60 fights each. (An earlier table said 12 and was counted with 10 as well.) The first three turn when nobody is beside her, as anybody does. PARK never steers. TAIL stays behind the foes.
+**The fights by themselves.** The menu decks with all 12 districts, 40 fights each. The first three turn when nobody is beside her, as anybody does. PARK never steers. TAIL stays behind the foes.
 
 | Deck | Player | The Chain Ferries | The Depot Ship | The Winter Convoy | The Last Depot |
 |---|---|---|---|---|---|
-| First Watch | This turn only | 48 | 62 | 2 | 3 |
-|  | This turn and the next shot | 92 | 97 | 40 | 30 |
-|  | Three turns ahead | 93 | 100 | 23 | 45 |
-|  | PARK | 65 | 75 | 2 | 0 |
-|  | TAIL | 25 | 0 | 0 | 0 |
-| One Long Breath | This turn only | 52 | 73 | 13 | 0 |
-|  | This turn and the next shot | 93 | 98 | 22 | 23 |
-|  | Three turns ahead | 98 | 98 | 58 | 47 |
-|  | PARK | 53 | 70 | 18 | 7 |
+| First Watch | This turn only | 8 | 58 | 0 | 0 |
+|  | This turn and the next shot | 50 | 63 | 53 | 20 |
+|  | Three turns ahead | 85 | 75 | 70 | 53 |
+|  | PARK | 0 | 0 | 0 | 0 |
+|  | TAIL | 0 | 58 | 0 | 0 |
+| One Long Breath | This turn only | 28 | 65 | 35 | 8 |
+|  | This turn and the next shot | 35 | 88 | 33 | 33 |
+|  | Three turns ahead | 88 | 58 | 80 | 53 |
+|  | PARK | 8 | 0 | 8 | 0 |
 |  | TAIL | 3 | 0 | 0 | 0 |
-| Under Her | This turn only | 35 | 32 | 0 | 10 |
-|  | This turn and the next shot | 92 | 83 | 80 | 27 |
-|  | Three turns ahead | 95 | 98 | 52 | 70 |
-|  | PARK | 32 | 60 | 2 | 0 |
-|  | TAIL | 3 | 0 | 0 | 0 |
-| All Boats Out | This turn only | 53 | 80 | 3 | 3 |
-|  | This turn and the next shot | 100 | 100 | 33 | 37 |
-|  | Three turns ahead | 100 | 100 | 75 | 62 |
-|  | PARK | 78 | 83 | 12 | 5 |
-|  | TAIL | 32 | 17 | 0 | 0 |
+| Under Her | This turn only | 0 | 28 | 8 | 5 |
+|  | This turn and the next shot | 65 | 75 | 60 | 40 |
+|  | Three turns ahead | 93 | 80 | 65 | 80 |
+|  | PARK | 0 | 0 | 0 | 0 |
+|  | TAIL | 0 | 8 | 0 | 0 |
+| All Boats Out | This turn only | 45 | 78 | 33 | 28 |
+|  | This turn and the next shot | 40 | 98 | 23 | 63 |
+|  | Three turns ahead | 90 | 93 | 78 | 93 |
+|  | PARK | 28 | 15 | 10 | 3 |
+|  | TAIL | 0 | 45 | 0 | 0 |
 
-**How long is a fight?** Three turns ahead, with the lights and cards of a voyage: 5.5 turns for One Freighter, 7.2 for The Chain Ferries, 6.1 for The Depot Ship, 6.8 for The Winter Convoy, 6.7 for The Last Depot. She is shot at about every other turn. From the last big ship to the end it is 0.5 turns, and never more than two.
+**How long is a fight?** Three turns ahead: 6.4 to 8.6 turns in these sixteen, 7.3 on average. From the last big ship to the end it is 0.4 turns, and never more than two.
 
-**What is Lights out worth?** The Winter Convoy and The Last Depot with the first deck and 12 lights, 120 fights each.
+**What is Darken Ship worth?** (Lights out, until the words of all three toys change.) The first deck with 8 of 12 districts, 120 fights each, so 4 off either way.
 
-| Player | With it | Without it |
+| Player | The Winter Convoy, with it and without | The Last Depot, with it and without |
 |---|---|---|
-| Three turns ahead | 37 and 42 | 18 and 24 |
-| This turn and the next shot | 49 and 34 | 43 and 21 |
-| PARK | 3 and 0 | 0 and 0 |
+| Three turns ahead | 38 and 12 | 24 and 3 |
+| This turn and the next shot | 31 and 24 | 7 and 1 |
+| PARK | 0 and 0 | 0 and 0 |
 
-**Does a card do anything?** After the first fight she takes this one card and nothing more. 60 voyages for each, three turns ahead, so a card has to be about 15 above the 18 to be sure of, and with nine of them a little more. Only All Hands is. "In use" is how often one copy does what its own words say in the very next fight, and not only what any card does.
+**Does the offer say anything?** She has taken two of one card at the first offer. Now two more, on the same 320 last fights with 6 districts left. Each number can be 4 off either way.
 
-| Card | In use, each fight | Voyages won (without a card 18) |
+| Taken first | Wins with none | Two more of one card |
 |---|---|---|
-| All Hands | 1.3 | 45 |
-| Winch | 0.5 | 35 |
-| Long Roll | 1.1 | 35 |
-| Escort | 0.7 | 33 |
-| Hook | 0.3 | 28 |
-| Deep Note | 0.7 | 27 |
-| Held Breath | 1.5 | 25 |
-| Echo | 1.0 | 23 |
-| Tug | 1.0 | 22 |
+| Long Roll | 31 | All Hands +26, Echo +26, Escort +22, Winch +18, Held Breath +13, Deep Note +12, Long Roll +9, Tug +3 |
+| Winch | 48 | Deep Note +5, Long Roll, Escort and All Hands +4, Held Breath +3, Echo and Winch +2, Tug -3 |
+| Escort | 41 | Tug +20, Winch +14, Long Roll +8, All Hands and Escort +6, Deep Note +4, Held Breath and Echo +1 |
 
-**Is there a card to pass?** The first deck and five or six cards chosen for one plan, in the two last fights with 10 lights. Then one card more, on the same 480 fights. A difference can be 3 off either way, so only one of 6 or more is sure.
+So the second offer asks what was taken first. After Long Rolls, All Hands or Echo. After Escorts, Tugs. After Winches no card is surely better than none.
 
-| Plan | Wins | One card more |
+**Does a card do anything?** "In use" is how often one copy does what its own words say in the very next fight, and not only what any card does. "Voyages won" is with two of this card after the first fight, and then neither a card nor a part: 60 to 190 voyages each, so 4 to 6 off either way.
+
+| Card | In use, each fight | Voyages won (without a card 27) |
 |---|---|---|
-| A full side: 2 Long Roll, 2 Held Breath, All Hands | 67 | All Hands +4, Winch and Deep Note 0, Hook -1, Tug -2, Echo and Held Breath -3, Long Roll and Escort -4 |
-| Under her: 2 Hook, 2 Winch, Deep Note, Gust | 68 | All Hands +7, Held Breath and Long Roll +5, Echo and Hook +3, Deep Note, Winch and Escort +2, Tug -2 |
-| Small ships: 3 Escort, 3 Tug | 57 | All Hands +6, Deep Note +5, Hook and Escort +4, Long Roll +3, Echo, Held Breath and Winch +1, Tug -1 |
+| Winch | 0.5 | 48 |
+| Deep Note | 0.2 | 37 |
+| All Hands | 1.4 | 36 |
+| Long Roll | 2.2 | 35 |
+| Escort | 1.3 | 34 |
+| Tug | 0.6 | 33 |
+| Echo | 0.7 | 32 |
+| Held Breath | 1.5 | 29 |
 
-So once a deck is built, the next card hardly matters, and to take none is as good as most. An earlier count said that nearly every offer has a card that helps and that the middle card costs in 23 of 100. That count was wrong: the bare deck was played on four times as many fights as the cards, and the luck of the few fights the cards shared moved all of them together.
+| Part | In use, each fight |
+|---|---|
+| Telegraph | 0.6 |
+| Bow Tugs | 0.8, of 1 |
+| Twin Breech | 5.2 |
+| Grapnels | 0.6 |
 
-**What is weak.** Whoever looks three turns ahead wins 39 of 100 voyages with a part and 29 without, where 30 is wanted. Looking at the next shot only does almost as well, 36 and 32. All Hands is the one card that is surely worth more than none. One copy of Escort, Deep Note, Winch or Hook does its own work less than once a fight. Twin Breech gives the least of the four parts, 2 to 4 more voyages than none. The middle fights are safe for whoever looks ahead. PARK still wins 32 to 83 of 100 of them, slowly. About 1 fight in 200 does not end in 40 turns.
+**What is weak.**
+
+- Nobody has said yet whether a person feels the choice. These are the numbers of players that count.
+- The Winch is the best first card. For no order it was 66 against 24 without a card, and now it takes an order. Over a whole voyage its plan wins no more than the others.
+- A Deep Note does its own work in one fight of four. A copy of Winch, Tug or Echo, and the Telegraph and the Grapnels, do theirs about every other fight.
+- Whoever stays behind the foes wins 45 to 58 of 100 of The Depot Ship with two of the menu decks, slowly, in nine turns.
+- Small ships are the plan that needs the wheel least. Two Escorts and two Tugs won 63 of 100 of The Winter Convoy for PARK when nothing was lost yet, and 30 with 7 districts left. It never won The Last Depot, nor a voyage.
 
 ## Tried and left out
 
@@ -147,7 +171,15 @@ So once a deck is built, the next card hardly matters, and to take none is as go
 - Laden Freighters of 10 with five loads, four of them in a fight. Without the dark nobody won. The fights had been made that hard because of it.
 - Davits, a part that brings two Tugs for one card. Used twice a fight, and it won no more than no part.
 - Bow Tugs in every turn, for both orders. A fresh player used them once in a voyage, on the turn they lost. Bow Tugs that nobody sees coming won far more than any other part.
-- Grapnels in the middle bays only. They won no more than no part.
+- Grapnels that hold what a gun hits. That repeated the Hook, and won far more than any other part. In the middle bays only, they won no more than no part.
+- Grapnels that keep a Laden Freighter from throwing and leave the ice in it. It stayed at 10 for ever, and the fight stood still.
+- A Twin Breech that counts 1 more in any turn. It asked for nothing, and it gave the least of the four.
+- A Telegraph that answers one turn late. It was rung once in five fights.
+- An Icebreaker of size 8, with hits of 6, or two of them in a fight. The first two changed nothing. With two, the fight went on for five turns after everybody else was gone.
+- More Freighters in any fight. They get in each other's way and are crushed: no fight became harder.
+- A Winch for no order. With three spaces, and with two, it was the best card in every deck.
+- A Deep Note that holds for two turns. Two of them won 80 of 100 of the last fights, where the bare deck won 43.
+- The Depot Ship two spaces nearer. Park won 5 or 6 of 10 there without ever touching the wheel.
 - A Hook that waits for Fire. It held somebody in 15 of 100 fights.
 - Ice that a Tug stops. One Tug was enough, every deck won alike, and fights stood still.
 - Keeping the hand between turns. It did not make a foreign card cost anything.
@@ -155,4 +187,4 @@ So once a deck is built, the next card hardly matters, and to take none is as go
 - A Deep Note that takes down whoever stands beside the foe she crushes. It won no more than a dead card.
 - Parts that won no more than none: no steam after she fires, guns that reach 6 and miss what is near, a Tug that takes three hits, doors that stop the first hit or all ice on a full side, a black place one space longer.
 - Parts that were best for every plan: a full side that counts three times, a loaded card that takes one hit more, doors that hold every turn, middle bays that count double.
-- A deck without guns, Dead Weight. PARK won 92 of 100 with it once the Winch cost no order. (Until 22 December PARK put the wheel over whenever its bays were full. It was called a player that never steers, and it was not. Now it is.)
+- A deck without guns, Dead Weight. PARK won 92 of 100 with it while the Winch cost no order. (Until 22 December PARK put the wheel over whenever its bays were full. It was called a player that never steers, and it was not. Now it is.)

@@ -18,7 +18,7 @@ const TO = new T.Vector2(Math.sin(ANGLE), -Math.cos(ANGLE)), BALL = new T.Vector
 /** where the eye stands, which way it looks (from her port side towards her bow, and up) and how wide it sees */
 const EYE = {
   low: { x: -318, y: -1, z: 258, yaw: 1.07, pitch: 0.125, fov: 51 }, // on the ice beside her stern: she runs away into the dark, and beyond her bow there is a black place among the stars, larger than she is
-  high: { x: -166, y: 76.0, z: 42, yaw: 1.41, pitch: -0.115, fov: 58 }, // over the lip of a pipe, down the length of her, and the crook at her bow stands in the lamp
+  high: { x: -166, y: 76.0, z: 42, yaw: 1.41, pitch: -0.115, fov: 58 }, // over the lip of a pipe, down the length of her, and the crane at her bow stands in the lamp
 }
 
 const COMMON = /* glsl */`${GLSL}
@@ -130,7 +130,7 @@ function stage({ R, cam, space, ship, her }) {
     cam.fov = 2 * Math.atan(Math.tan(eye.fov * Math.PI / 360) * Math.max(1, 1.5 / aspect)) * 180 / Math.PI; cam.aspect = aspect; cam.near = 1.2; cam.far = 40000; cam.clearViewOffset(); cam.position.set(eye.x, eye.y, eye.z)
     const cp = Math.cos(eye.pitch); cam.lookAt(eye.x + Math.sin(eye.yaw) * cp, eye.y + Math.sin(eye.pitch), eye.z - Math.cos(eye.yaw) * cp); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); own.uBack.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse)
     const s = front(t), wide = 17 + 70 * smooth(half + 100, 4000, s), glow = 0.55 * smooth(W.takes + 0.2, W.bow, t) + 0.45 * smooth(W.bow, W.stern, t), flick = (c0, l) => Math.max(0, 1 - Math.abs(t - c0) / l)
-    const day = (x) => smooth(-wide, wide, x * TO.x - s); U.uNight.value = 1; U.uGlow.value = glow; U.uCrook.value = 1.2; U.uAir.value.set(lerp(0.010, 0.92, glow), lerp(0.015, 0.58, glow), lerp(0.031, 0.42, glow), lerp(1 / 1000, 1 / 1300, glow)); sunAt(LIGHT); by.shine(lerp(0.05, 1.15, glow)); U.uMorn.value.set(TO.x, TO.y, s, wide)
+    const day = (x) => smooth(-wide, wide, x * TO.x - s); U.uNight.value = 1; U.uGlow.value = glow; U.uAir.value.set(lerp(0.010, 0.92, glow), lerp(0.015, 0.58, glow), lerp(0.031, 0.42, glow), lerp(1 / 1000, 1 / 1300, glow)); sunAt(LIGHT); by.shine(lerp(0.05, 1.15, glow)); U.uMorn.value.set(TO.x, TO.y, s, wide)
     own.uLampOn.value.set(smooth(W.takes - 0.1, W.takes + 2.4, t), smooth(W.takes, W.takes + 1.6, t), 0.7 * flick(W.takes - 0.50, 0.10) + flick(W.takes - 0.16, 0.10) + smooth(W.takes - 0.06, W.takes, t) * (1 - smooth(W.takes + 0.4, W.takes + 1.2, t)), 0)
     const age = (j) => { const t0 = W.first + W.each * (6 - j); return t < t0 ? -1 : t < W.stop ? 0.75 - 0.45 * smooth(W.whole, W.stop, t) : 0.30 + t - W.stop }
     for (let j = 0; j < 7; j++) { const t0 = W.first + W.each * (6 - j); own.uPart.value[j] = t >= t0 && t < W.stop + 5 ? t - t0 : -1 } own.uStop.value = Math.max(0, t - W.stop); own.uShed.value = smooth(W.stop - 0.4, W.stop + 1.4, t)
