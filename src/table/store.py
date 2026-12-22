@@ -6,7 +6,8 @@ one before. Taken up again, a match is played from its moves; when that does not
 written, the rules have changed, and it goes on from the position instead.
 
 The setup and the moves stay for good, and by them a match opens under the rules it was played by. Its position and its
-steps go a day after it is over, or when it was left alone for a week, and are not written while the disk is short of room.
+steps go a day after it is over, or when it was left alone for a week. While there is no room for them, only a match that
+has them on the disk has them written anew, and those nobody has moved in for the longest make room (``sweep``).
 
 A match with a guest has a third small file named after the guest's code, which says which match it sits in; the code of
 a guest who drafts says which draft, for all its matches. Only the server writes these files, and a name from outside
@@ -27,16 +28,20 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
 from src.table.game import Setup
-from src.table.match import Match, Stale, Standing, Step, mark
+from src.table.match import PASSING, Match, Stale, Standing, Step, mark
 
 log = logging.getLogger(__name__)
 
 FOLDER = Path(os.environ.get("HYPERDRAFT_TABLE_DIR", "storage/table"))
-OVER_S = 24 * 3600  # so long the position of a match stays that is over,
-ALONE_S = 7 * 24 * 3600  # and so long that of one nobody has moved in
+DAY_S = 24 * 3600
+OVER_S = DAY_S  # so long the position of a match stays that is over,
+ALONE_S = 7 * DAY_S  # and so long that of one nobody has moved in
 SWEEP_S = 3600
+SHORT_S = 60  # while the disk is short of room
 FREE_LEAST = 2 << 30  # bytes the disk keeps free of positions: what else is on it matters more
-HELD_MOST = 3 << 30  # bytes all positions may take
+HELD_MOST = 3 << 30  # bytes the positions may take
+DRAFTS_MANY = 1 << 30  # bytes of drafts the log is told of: none of them ever goes
+SLACK = 1.25  # when positions have to go, so much more room is made than is needed
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
 #: How many steps of each reader are in a match's file, for the matches this process has written.
@@ -71,7 +76,8 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
         with _files:
             _write(match, path, now, record)
         if guest:
-            sit(guest["code"], folder, match=match.id)
+            run = match.setup.options.get("run")
+            sit(guest["code"], folder, **({"draft": run} if run else {"match": match.id}))
     return now
 
 
@@ -79,10 +85,15 @@ def _write(match: Match, path: Path, now: Standing, record: dict[str, Any]) -> N
     global _held
     steps = path.with_suffix(".steps")
     had = _size(path, steps)
-    if room(path.parent):
-        _save_steps(match, steps, now)  # first, so that every step the match counts is there
-        _replace(path, _text(record))
-    else:
+    try:
+        whole = had > 0 or room(path.parent)  # what it has already makes way for the new
+        if whole:
+            _save_steps(match, steps, now)  # first, so that every step the match counts is there
+            _replace(path, _text(record))
+    except OSError as why:  # there is no room at all
+        log.warning("match %s is written without its position: %r", match.id, why)
+        whole = False
+    if not whole:
         _told.pop(match, None)
         _let_go(path, record)
     _held += _size(path, steps) - had
@@ -104,19 +115,23 @@ def _size(path: Path, steps: Path) -> int:
 
 
 def room(folder: Path) -> bool:
-    """Whether positions may be written: the setups and the moves always are."""
-    return _held <= HELD_MOST and shutil.disk_usage(folder).free >= FREE_LEAST
+    """Whether a match may have its position written that has none on the disk: the setups and the moves always are."""
+    return _held <= HELD_MOST and _free(folder) >= FREE_LEAST
+
+
+def _free(folder: Path) -> int:
+    return shutil.disk_usage(folder).free if folder.is_dir() else FREE_LEAST
 
 
 def sits_at(code: str, folder: Optional[Path] = None) -> dict[str, str]:
-    """Where a guest's code sits: {"match": id} or {"draft": id}, or nothing."""
+    """Where a guest's code sits: {"match": id} or {"draft": id}, or nothing. A file the disk does not hand out now raises."""
     path = (folder or FOLDER) / f"{code}.json"
     if not _CODE.fullmatch(code) or not path.is_file():
         return {}
     try:
         at = json.loads(path.read_text())
         return {what: at[what] for what in ("match", "draft") if isinstance(at.get(what), str)}
-    except (OSError, ValueError, AttributeError) as why:
+    except (ValueError, AttributeError) as why:
         log.warning("%s cannot be read: %r", path.name, why)
         return {}
 
@@ -135,12 +150,13 @@ def _record(match_id: str, folder: Optional[Path] = None) -> Optional[dict[str, 
 
 
 def _or_stale(read: Callable) -> Callable:
-    """A file that is empty, cut off or no match of ours is told as a match that cannot go on, and never breaks a request."""
+    """A file that is empty, cut off or no match of ours is told as a match that cannot go on. One the disk does not hand out
+    now is no such thing: a draft would give its match up for good."""
     @functools.wraps(read)
     def reading(match_id: str, folder: Optional[Path] = None) -> Any:
         try:
             return read(match_id, folder)
-        except Stale:
+        except (Stale, *PASSING):
             raise
         except Exception as why:
             log.warning("match %s cannot be read: %r", match_id, why)
@@ -177,6 +193,8 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
         if match.same(record):
             return match, guest
         why: object = "its moves lead elsewhere now"
+    except PASSING:
+        raise
     except Exception as broke:  # what the moves do under other rules is anybody's guess
         why = broke
     if "steps" not in record:  # it holds no position
@@ -248,36 +266,75 @@ def _changed(was: Any, changes: Any) -> Any:
 
 # ── what goes ────────────────────────────────────────────────────────────────
 def sweep(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
-    """Drop the position and the steps of matches that are over or left alone. The setup and the moves of every match stay
-    for good."""
+    """Drop the position and the steps of matches that are over or left alone, and of more where there is no room for them.
+    The setup and the moves of every match stay for good, and so does every draft."""
     global _held
     now, folder, dropped, held = now or time.time(), folder or FOLDER, 0, 0
+    kept: list[tuple[int, int, Path]] = []  # when it was saved, what it takes, its steps
     for steps in folder.glob("*.steps"):
-        try:
-            if _dropped(steps, now):
-                dropped += 1
-            else:
-                held += _size(steps.with_suffix(".json"), steps)
-        except Exception as why:  # one file that cannot be read keeps nobody from the others
-            log.warning("%s stays as it is: %r", steps.name, why)
+        if _looked_at(steps, _outlived, now):
+            dropped += 1
+        elif (saved := _looked_at(steps, _saved)) is not None:
+            kept.append((saved, _size(steps.with_suffix(".json"), steps), steps))
+            held += kept[-1][1]
+    for saved, size, steps in _making_room(sorted(kept), held, _free(folder), now):
+        if _looked_at(steps, _drop, saved):
+            held, dropped = held - size, dropped + 1
     _held = held
-    if folder.is_dir() and not room(folder):
-        log.warning("no room for positions: those there are take %d MB", held >> 20)
+    if (drafts := sum(_looked_at(path, _bytes) or 0 for path in folder.glob("runs/*.json"))) > DRAFTS_MANY:
+        log.warning("the drafts take %d MB", drafts >> 20)
     return dropped
 
 
-def _dropped(steps: Path, now: float) -> bool:
-    path = steps.with_suffix(".json")
-    saved = path.stat().st_mtime_ns
+def _making_room(kept: list[tuple[int, int, Path]], held: int, free: int, now: float) -> list[tuple[int, int, Path]]:
+    """Which of these have to go, the longest alone first. Where the positions are too many, as many as that takes. Where the
+    disk is short of room, by whatever else, only what nobody has moved in for a day, and nothing where that is not enough:
+    a deploy fills the disk for a while, and just then the matches in play need their positions."""
+    if held <= HELD_MOST and free >= FREE_LEAST:
+        return []
+    log.warning("no room for positions: they take %d MB, and %d MB are free", held >> 20, free >> 20)
+    old = [one for one in kept if now - one[0] / 1e9 > DAY_S]
+    too_many = held - HELD_MOST / SLACK if held > HELD_MOST else 0
+    wanting = FREE_LEAST * SLACK - free if 0 < FREE_LEAST - free <= sum(size for _, size, _ in old) else 0
+    go = 0
+    for n, (_, size, _) in enumerate(kept):
+        if go >= max(too_many, wanting if n < len(old) else 0):
+            return kept[:n]
+        go += size
+    return kept
+
+
+def _looked_at(path: Path, look: Callable, *more: Any) -> Any:
+    """One file that cannot be read keeps nobody from the others."""
+    try:
+        return look(path, *more)
+    except Exception as why:
+        log.warning("%s stays as it is: %r", path.name, why)
+        return None
+
+
+def _bytes(path: Path) -> int:
+    return path.stat().st_size
+
+
+def _saved(steps: Path) -> int:
+    return steps.with_suffix(".json").stat().st_mtime_ns
+
+
+def _outlived(steps: Path, now: float) -> bool:
+    """Drop it if its match is over or left alone."""
+    saved = _saved(steps)
     alone = now - saved / 1e9
-    if alone <= OVER_S:
+    if alone <= OVER_S or alone <= ALONE_S and '"over":true' not in steps.with_suffix(".json").read_text():
         return False
-    text = path.read_text()
-    if alone <= ALONE_S and '"over":true' not in text:  # most of them: not worth reading as JSON
-        return False
-    record = json.loads(text)
+    return _drop(steps, saved)
+
+
+def _drop(steps: Path, saved: int) -> bool:
+    path = steps.with_suffix(".json")
+    record = json.loads(path.read_text())
     with _files:
-        if path.stat().st_mtime_ns != saved:  # somebody has just moved in it
+        if _saved(steps) != saved:  # somebody has just moved in it
             return False
         if "steps" in record:
             _let_go(path, record)
@@ -289,6 +346,6 @@ def _dropped(steps: Path, now: float) -> bool:
 def sweep_now_and_then() -> None:
     """Once an hour, beside whatever is going on: nobody waits for it."""
     global _swept
-    if time.monotonic() - _swept > SWEEP_S:
+    if time.monotonic() - _swept > (SWEEP_S if room(FOLDER) else SHORT_S):
         _swept = time.monotonic()
         threading.Thread(target=sweep, args=(None, FOLDER), name="sweep", daemon=True).start()

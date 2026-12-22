@@ -451,8 +451,8 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     To the whole seat: ``start`` and ``end`` of its turn, ``program`` (it ran one), ``built`` (it built a robot),
     ``ally_breaks``, and ``part_off`` (a part came off any robot). To the cards of one robot (``fire_on``):
     ``welded_here``, ``attacks``, ``blocks``, ``clashes`` (it traded hits), ``through`` (n went on into the workshop),
-    ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``comes_off``,
-    ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``mounts``, ``shuts``, ``dodges``,
+    ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
+    ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``mounts``, ``shuts``, ``dodges``,
     ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``doubles``, ``twice``, ``cap``,
     ``guards``."""
     for c, r, p in sources(s, i):
@@ -619,10 +619,10 @@ def settle(s: State) -> None:
             fn = p.card.on.get("comes_off")
             if fn:
                 fn(s, i, r, p, by=by)
-            if by is not None and flag_on(by[1], "takes_parts"):
-                to_hand(s, by[0], fresh(p))
-            elif "keeps_parts" in r.card.on and p.id != r.id and p.card.keeps == "yard":
+            if "keeps_parts" in r.card.on and p.id != r.id and p.card.keeps == "yard":
                 to_hand(s, i, fresh(p))
+            elif by is not None and flag_on(by[1], "takes_parts"):
+                to_hand(s, by[0], fresh(p))
             elif p.card.keeps == "yard":
                 to_yard(s, p)
             if p.id != r.id:
@@ -707,6 +707,8 @@ def fight(s: State) -> None:
     for x in list(s.sent):
         if has(s, x):
             fire_on(s, a, find(s, x)[1], "attacks")
+    if s.off:
+        settle(s)
     guards = sum(_read(s, d, "guards"))
     if guards:
         for x in list(s.sent):
@@ -986,6 +988,9 @@ def do(s: State, m: Move) -> None:
         elif kind == "set up":
             seat.machines.append(Piece(x, c))
             note(s, "set up", card=x)
+            now = c.on.get("set up")
+            if now:
+                now(s, i, None, seat.machines[-1])
         else:
             run(s, i, x, m[2] if len(m) > 2 else None)
     elif kind == "yard":

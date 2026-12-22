@@ -4,10 +4,12 @@ from __future__ import annotations
 import importlib
 import inspect
 import json
+import os
 import random
 import threading
 import time
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -122,16 +124,45 @@ def _without(body, kind: int, at: int):
     return None if any(map(numbered, dropped)) else out
 
 
-def test_a_card_that_is_gone_ends_the_match_and_shows_no_other_board(tmp_path, other_rules, monkeypatch):
+def without(monkeypatch, rules, gone: str) -> None:
+    """The build in which the card ``gone`` is no more."""
+    cards = {name: card for name, card in rules.printed().items() if name != gone}
+    monkeypatch.setattr(rules, "printed", lambda: cards)
+    monkeypatch.setitem(rules.__dict__, "_shared", keep.Printed(cards))
+
+
+@pytest.mark.parametrize("told", (True, False))
+@pytest.mark.parametrize("side", (0, 1))
+def test_a_card_that_is_gone_ends_the_match_and_shows_no_other_board(side, told, tmp_path, other_rules, monkeypatch):
+    """In the hand the person does not see it ended nothing, and the match broke at the other side's turn (2026-12-22)."""
     match = begin("hearthstone", 3)
     walk(match, random.Random(3), 6)
     store.save(match, tmp_path)
-    rules = table_game("hearthstone")
-    held = match.game.core.sides[0].hand[0].key
-    cards = {key: card for key, card in rules.printed().items() if key != held}
-    monkeypatch.setattr("src.engine.hearthstone_core.CARDS", cards)
+    held = match.game.core.sides[side].hand[0].key
+    if told:
+        without(monkeypatch, table_game("hearthstone"), held)
+    else:  # a match written down before its cards were named beside it
+        path = tmp_path / f"{match.id}.json"
+        path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if k != "cards"}))
+    monkeypatch.setattr("src.engine.hearthstone_core.CARDS", {k: c for k, c in table_game("hearthstone").printed().items() if k != held})
     with pytest.raises(Stale):
         store.load(match.id, tmp_path)
+
+
+@pytest.mark.parametrize("game", KEPT)
+def test_no_card_of_a_match_can_be_gone_unnoticed_wherever_it_lies(game, tmp_path, other_rules, monkeypatch):
+    match, rules = begin(game, 3), table_game(game)
+    walk(match, random.Random(3), 6)
+    store.save(match, tmp_path)
+    record = json.loads((tmp_path / f"{match.id}.json").read_text())
+    held = {name for name in rules.printed() if json.dumps(name)[1:-1] in record["position"] and (
+        name in record["cards"] or f'["p","{name}"' in record["position"])}
+    assert len(held) > 5
+    for gone in sorted(held):
+        with monkeypatch.context() as now:
+            without(now, rules, gone)
+            with pytest.raises(Stale):
+                store.load(match.id, tmp_path)
 
 
 def test_no_name_in_a_position_leads_out_of_our_own_code():
@@ -205,20 +236,38 @@ def test_a_match_without_its_position_shows_no_other_board(tmp_path, monkeypatch
 
 
 @pytest.mark.parametrize("short", ({"FREE_LEAST": 1 << 62}, {"HELD_MOST": -1}))
-def test_while_the_disk_is_short_of_room_only_setups_and_moves_are_written(short, tmp_path, monkeypatch):
+def test_while_there_is_no_room_only_a_match_that_has_a_position_keeps_one(short, tmp_path, monkeypatch):
     _, on = two(tmp_path)
-    whole = files(tmp_path)
+    new = begin("cats", 5)
+    new.id = "3" * 16
     with monkeypatch.context() as now:
         for name, value in short.items():
             now.setattr(store, name, value)
-        walk(on, random.Random(1), 2)
+        for match in (on, new):
+            walk(match, random.Random(1), 2)
+            store.save(match, tmp_path)
+        there = files(tmp_path)
+        assert f"{on.id}.steps" in there and f"{new.id}.steps" not in there and there[f"{new.id}.json"] < 1000
+        for match in (on, new):
+            again, _ = store.load(match.id, tmp_path)
+            assert seen(again) == seen(match) and again.undo_refusal == match.undo_refusal
+    store.save(new, tmp_path)
+    assert f"{new.id}.steps" in files(tmp_path) and seen(store.load(new.id, tmp_path)[0]) == seen(new)
+
+
+def test_a_full_disk_costs_a_match_its_position_and_no_move(tmp_path, monkeypatch):
+    _, on = two(tmp_path)
+    walk(on, random.Random(1), 3)
+    write = Path.write_text
+
+    def full(path, text, *a, **k):
+        if len(text) > 1500:
+            raise OSError(28, "No space left on device")
+        return write(path, text, *a, **k)
+    with monkeypatch.context() as now:
+        now.setattr(Path, "write_text", full)
         store.save(on, tmp_path)
-        small = files(tmp_path)
-        assert f"{on.id}.steps" not in small and small[f"{on.id}.json"] < whole[f"{on.id}.json"] / 2
-        again, _ = store.load(on.id, tmp_path)
-        assert seen(again) == seen(on) and again.undo_refusal == on.undo_refusal
-    store.save(on, tmp_path)
-    assert f"{on.id}.steps" in files(tmp_path) and seen(store.load(on.id, tmp_path)[0]) == seen(on)
+    assert f"{on.id}.steps" not in files(tmp_path) and seen(store.load(on.id, tmp_path)[0]) == seen(on)
 
 
 def test_what_positions_take_is_counted(tmp_path, monkeypatch):
@@ -242,6 +291,71 @@ def test_a_file_that_cannot_be_read_keeps_the_others_from_nothing(tmp_path):
         (tmp_path / f"{name}.steps").write_text("")
     store.sweep(time.time() + 8 * DAY, tmp_path)
     assert not {f"{match.id}.steps" for match in (over, on)} & set(files(tmp_path))
+
+
+def left_alone(folder, *days: float) -> list[Match]:
+    """Matches on the disk that nobody has moved in for so long, and a draft."""
+    matches = [begin("cats", seed) for seed in range(len(days))]
+    for n, (match, alone) in enumerate(zip(matches, days)):
+        match.id = str(n) * 16
+        store.save(match, folder)
+        os.utime(folder / f"{match.id}.json", (time.time() - alone * DAY,) * 2)
+    (folder / "runs").mkdir()
+    (folder / "runs" / "a.json").write_text("x" * 5000)
+    return matches
+
+
+def with_position(matches, folder) -> list[bool]:
+    return [f"{match.id}.steps" in files(folder) for match in matches]
+
+
+def test_where_positions_are_too_many_the_longest_alone_go_first_and_no_draft_counts(tmp_path, monkeypatch):
+    """One address could fill the room in two days, and then no match had a position any more (2026-12-22)."""
+    matches = left_alone(tmp_path, 0.2, 0.3, 0, 0.1)
+    assert store.sweep(folder=tmp_path) == 0
+    assert store._held == sum(size for name, size in files(tmp_path).items() if name != "runs")
+    monkeypatch.setattr(store, "SLACK", 1.0)
+    monkeypatch.setattr(store, "HELD_MOST", store._held - 1)
+    assert store.sweep(folder=tmp_path) == 1
+    assert with_position(matches, tmp_path) == [True, False, True, True]
+    monkeypatch.setattr(store, "HELD_MOST", 0)
+    assert store.sweep(folder=tmp_path) == 3
+    assert store._held == 0 and (tmp_path / "runs" / "a.json").is_file()
+    for match in matches:
+        assert seen(store.load(match.id, tmp_path)[0]) == seen(match)
+
+
+def test_a_disk_that_something_else_fills_costs_no_match_in_play_its_position(tmp_path, monkeypatch):
+    """A deploy builds on the same disk, and just then the rules change: every position went (2026-12-22)."""
+    matches = left_alone(tmp_path, 3, 0.5, 2, 0)
+    size = [store._size(tmp_path / f"{m.id}.json", tmp_path / f"{m.id}.steps") for m in matches]
+    monkeypatch.setattr(store, "SLACK", 1.0)
+
+    def missing(bytes_: int) -> int:
+        monkeypatch.setattr(store, "_free", lambda _folder: store.FREE_LEAST - bytes_)
+        return store.sweep(folder=tmp_path)
+    assert missing(size[0] + size[2] + 1) == 0, "all that may go would not be enough"
+    assert missing(size[0]) == 1
+    assert with_position(matches, tmp_path) == [False, True, True, True]
+    assert missing(size[2]) == 1
+    assert missing(1) == 0
+    assert with_position(matches, tmp_path) == [False, True, False, True]
+
+
+def test_a_code_keeps_its_draft_when_the_disk_does_not_answer(tmp_path, monkeypatch):
+    """A match saved at such a moment put its own name into the file, and the AI never came back to its draft (2026-12-22)."""
+    match, code = begin("cats", 1), "ABCD-1234"
+    match.id = "1" * 16
+    store.sit(code, tmp_path, draft="2" * 16)
+    with monkeypatch.context() as now:
+        now.setattr(Path, "read_text", broken_disk)
+        with pytest.raises(OSError):
+            store.save(match, tmp_path, {"code": code})
+    assert store.sits_at(code, tmp_path) == {"draft": "2" * 16}
+
+
+def broken_disk(*_a, **_k):
+    raise OSError(24, "Too many open files")
 
 
 def test_nobody_waits_for_the_sweep(monkeypatch):
