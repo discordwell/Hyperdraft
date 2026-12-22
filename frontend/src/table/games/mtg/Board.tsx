@@ -204,7 +204,8 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   }
   const spots = new Map<string, [number, number]>();
   if (l.phone) {
-    const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields), step = Math.min(30, (bed.w - from) / Math.max(1, all.length));
+    const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields);
+    const wide = bed.w - (who === 'you' && play.board.you.exile.length ? 36 : 3), step = Math.min(30, (wide - from) / Math.max(1, all.length - 1)); // the piles begin there
     all.forEach((land, i) => spots.set(land.id, [bed.x + from + i * step, bed.y + (i % 2 ? 5 : -5)]));
   } else {
     hung.forEach((some, i) => {

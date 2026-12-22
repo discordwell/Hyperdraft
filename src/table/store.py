@@ -7,8 +7,9 @@ written, the rules have changed, and it goes on from the position instead.
 
 The first stays for good. The second goes a day after the match is over.
 
-A match with a guest has a third small file named after the guest's code, which says which match it sits in. Only the
-server writes these files, and a name from outside becomes a path only when it is an id or a code and nothing else."""
+A match with a guest has a third small file named after the guest's code, which says which match it sits in; the code of
+a guest who drafts says which draft, for all its matches. Only the server writes these files, and a name from outside
+becomes a path only when it is an id or a code and nothing else."""
 from __future__ import annotations
 
 import dataclasses
@@ -32,9 +33,10 @@ STEPS_S = 24 * 3600
 SWEEP_S = 3600
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
-_writing = threading.Lock()
 #: How many steps of each reader are in a match's file, for the matches this process has written.
 _told: "weakref.WeakKeyDictionary[Match, tuple[Path, dict[str, int]]]" = weakref.WeakKeyDictionary()
+#: One for each match: a guest's move and the end of the bot's turn save the same match at once, and the later one stays.
+_writing: "weakref.WeakKeyDictionary[Match, threading.Lock]" = weakref.WeakKeyDictionary()
 _swept = -SWEEP_S
 
 
@@ -54,22 +56,28 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
     if path is None:
         return match.now
     path.parent.mkdir(parents=True, exist_ok=True)
-    with _writing:  # a guest's move and the end of the bot's turn save the same match at once: the later one stays
+    with _writing.setdefault(match, threading.Lock()):
         now, written = match.written()
         _save_steps(match, path.with_suffix(".steps"), now)  # first, so that every step the match counts is there
         _replace(path, json.dumps({"id": match.id, "setup": dataclasses.asdict(match.setup), "guest": guest, **written},
                                   separators=(",", ":")))
-        if guest and _CODE.fullmatch(guest["code"]):
-            seat = path.with_name(f"{guest['code']}.json")
-            if not seat.is_file():
-                seat.write_text(json.dumps({"match": match.id}))
+        if guest:
+            sit(guest["code"], folder, match=match.id)
     return now
 
 
-def match_of(code: str, folder: Optional[Path] = None) -> Optional[str]:
-    """The match a guest's code sits in."""
+def sits_at(code: str, folder: Optional[Path] = None) -> dict[str, str]:
+    """Where a guest's code sits: {"match": id} or {"draft": id}, or nothing."""
     path = (folder or FOLDER) / f"{code}.json"
-    return json.loads(path.read_text())["match"] if _CODE.fullmatch(code) and path.is_file() else None
+    return json.loads(path.read_text()) if _CODE.fullmatch(code) and path.is_file() else {}
+
+
+def sit(code: str, folder: Optional[Path] = None, **at: str) -> None:
+    """Remember where a code sits. What was said first stays: a drafter's code opens its draft, whichever match it plays."""
+    path = (folder or FOLDER) / f"{code}.json"
+    if _CODE.fullmatch(code) and not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _replace(path, json.dumps(at))
 
 
 def _record(match_id: str, folder: Optional[Path] = None) -> Optional[dict[str, Any]]:
@@ -112,8 +120,8 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
 
 # ── the steps ────────────────────────────────────────────────────────────────
 def _save_steps(match: Match, path: Path, now: Standing) -> None:
-    at, there = _told.get(match, (None, {}))
-    anew = at != path  # not written by this process yet: whatever lies there is of an earlier one
+    at, there = _told.pop(match, (None, {}))
+    anew = at != path  # not written by this process yet, or not to its end: whatever lies there is of no use
     lines = []
     for who, steps in now.seen.items():
         have = 0 if anew else there[who]
