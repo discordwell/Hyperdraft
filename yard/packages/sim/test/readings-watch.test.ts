@@ -44,7 +44,7 @@ const onTrunk = (o: World, file: string): string => run(o.remote, "show", `yard-
 /** What a reading leaves: a page and facts that name the build. */
 const pageOf = (h: Hosted, to: string, last: string | null): void => {
   writeFileSync(join(to, `${h.game}.md`), `# ${h.game} ${h.commit}\n`);
-  writeFileSync(join(to, `${h.game}.json`), JSON.stringify({ commit: h.commit, last: last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as { commit: string }).commit }));
+  writeFileSync(join(to, `${h.game}.json`), JSON.stringify({ commit: h.commit, before: h.before, last: last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as { commit: string }).commit }));
 };
 
 function made(reader?: (o: World, h: Hosted) => void): World {
@@ -86,7 +86,19 @@ describe("the watch over hosted builds", () => {
     release(o, "reef", "aaa2");
     await look(o.w);
     // The build read before is handed to the next reading.
-    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa2", last: "aaa1" });
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa2", before: "aaa1", last: "aaa1" });
+  });
+
+  it("names the build hosted just before, and hands over its facts only if it was that one that was read", async () => {
+    const o = made();
+    release(o, "reef", "aaa1");
+    await look(o.w);
+    release(o, "reef", "aaa2");
+    // The same build, its release file changed in another way.
+    change(o, "main", { "yard/games/reef/release.json": JSON.stringify({ commit: "aaa2", note: "n" }) });
+    release(o, "reef", "aaa3");
+    await look(o.w);
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa3", before: "aaa2", last: null });
   });
 
   it("reads only the newest of a game's builds, and first the game that moved last", async () => {
