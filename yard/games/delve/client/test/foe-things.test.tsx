@@ -7,13 +7,14 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
-import { HERO, KEY, foeFigure } from "../shape.tsx";
+import { runOf } from "../plan.ts";
+import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
 import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
@@ -250,6 +251,25 @@ describe("what a foe holds or does on the stage", () => {
     expect(seen(course([{ uid: 7, ask: "delver" }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
   });
 
+  // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player
+  // must see whose blow it was." It faded where it stood, and she was struck by nobody a second after.
+  it.each([
+    ["crawler", LETS_GO, [null, null, null, "pick"], []],
+    ["eel", RUNS_BACK, [null, "brace", "brace", "pick"], [3, 2, 1]],
+    ["watch", HURLS, ["pick", null, null, null, "brace"], []],
+  ] as const)("begins the last act of a %s under the blow that fells it, and lands it on her in one movement", (key, move, row, run) => {
+    const f = foeFight([{ key, hp: 2 }, { key: "stone" }], row, { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
+    const { laid } = flights({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
+    const at = (is: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.filter((c) => c.beats.some(is)), acts = at((b) => b.beat === "own" && b.who === who && b.move === move);
+    const [felled] = at((b) => b.beat === "hit" && b.who === who), [struck] = at((b) => b.beat === "hit" && b.who === HERO_OUT);
+    expect(acts[0]).toBe(felled);
+    expect(acts.map((c) => c.beats.flatMap((b) => (runOf(b) === null ? [] : [runOf(b)])))).toEqual([[run], [run]]);
+    // Its fall is that act: no other is played, and it ends on the blow.
+    expect(at((b) => b.beat === "defeat" && b.who === who)).toEqual([]);
+    expect(struck!.at).toBe(acts[1]!.at + acts[1]!.dur);
+    expect(struck!.at - felled!.at).toBeLessThan(1000);
+  });
+
   it("keeps the card that sticks in a stone there, and gives back what it held once her third splits it", () => {
     const put = (n: number, held: boolean) => foeFight([{ key: "stone" }, { key: "household" }], ["pick", "brace"], { hard: true, lit: true, len: 6, before: (es, c) => {
       const uid = held ? es.enc.piles.hand.splice(1, 1)[0]!.uid : null;
@@ -273,6 +293,7 @@ describe("what a foe holds or does on the stage", () => {
     expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
     const unset = { uid: 7, ask: "bearer" } as unknown as CourseView["foes"][number];
     expect([shieldAt(unset, []), shieldAt(unset, [{ foe: 7, kind: "turns", on: { block: 3, to: 5 } }])], "he sets it as he first moves").toEqual([null, { from: 3, to: 5 }]);
+    expect(shieldAt(bearer, [{ foe: 7, kind: "lowers", on: { block: 3, to: 5 } }]), "he lowers it as he moves again").toBeNull();
     expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
   });
 

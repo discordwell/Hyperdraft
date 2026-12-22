@@ -1439,7 +1439,7 @@ export function movesLine(enemy: string, g: Game = game): string | null {
 export function traitsLine(enemy: string, g: Game = game): string | null {
   const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
   if (traits.length === 0) return null;
-  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]$/.test(t.says) ? "." : ""}`).join(" ");
+  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]"?$/.test(t.says) ? "." : ""}`).join(" ");
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

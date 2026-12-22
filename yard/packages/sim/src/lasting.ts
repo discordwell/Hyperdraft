@@ -13,7 +13,8 @@
 // A game may count such a card itself, in what its modules make of a won fight. There a leaf adds nothing (`counted`).
 
 import type { CardInstance, EncSim, Game, RunState, Sym } from "@yard/core";
-import { SYMBOLS, mechValue, mechWonValue, modulesOf } from "@yard/core";
+import * as core from "@yard/core";
+import { SYMBOLS, mechValue, modulesOf } from "@yard/core";
 import type { DeckChange } from "./deck-change.ts";
 import { deckChange } from "./deck-change.ts";
 import { runPolicyFor } from "./own-table.ts";
@@ -91,7 +92,9 @@ function counted(es: EncSim, { gone, came }: DeckChange): boolean {
   return Math.abs(wonWorth(es) - wonWorth({ ...es, run, state: { ...es.state, run } })) > 1e-9;
 }
 
-const wonWorth = (es: EncSim): number => mechWonValue(es) ?? mechValue(es);
+/** Core's `mechWonValue`, which an older hosted build's core lacks: its modules say one worth for both. */
+const mechWonValue = (core as { readonly mechWonValue?: typeof core.mechWonValue }).mechWonValue;
+const wonWorth = (es: EncSim): number => mechWonValue?.(es) ?? mechValue(es);
 
 const worthOf = (es: EncSim, change: DeckChange): number => actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
 

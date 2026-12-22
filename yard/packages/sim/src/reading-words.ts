@@ -80,6 +80,8 @@ function brokenLine(b: Broken): string {
   const where = b.fight !== null ? ` in ${b.fight}${b.act === null ? "" : ` (Act ${b.act})`}` : b.act === null ? "" : ` in Act ${b.act}`;
   const seed = b.seed === null ? "" : ` Seed ${b.seed} shows it.`;
   if (b.how === "refused") return `BROKEN: ${PLAYER[b.who]} cannot play this build at all: ${b.why}.`;
+  if (b.how === "endless" && b.idle === true) return `CUT OFF: ${runs(b.runs)} never ended${where}, and the test player stood still there though it could have hurt a foe or worked a step: most likely its fault, not the game's.${seed}`;
+  if (b.how === "endless" && b.idle === false) return `BROKEN: ${runs(b.runs)} never ended${where}, and the test player left no hit and no step undone in its last ten turns: look first whether the game lets that fight end.${seed}`;
   if (b.how === "endless") return `BROKEN: ${runs(b.runs)} never ended${where}.${seed}`;
   return `BROKEN: ${runs(b.runs)} stopped with an error${where}: ${b.why}.${seed}`;
 }

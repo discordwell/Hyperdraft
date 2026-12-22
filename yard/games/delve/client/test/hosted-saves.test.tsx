@@ -99,7 +99,7 @@ const deckOf = (o: DelveObs): string[] => o.inner.run.deck.map((c) => `${c.card}
  * the fights ended and whether the run ended.
  */
 function playOn(store: Store<Shape>, state: () => DelveState, name: string): { readonly ended: number; readonly over: boolean } {
-  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 10 } }));
+  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 2 } }));
   let ended = 0;
   let begun = 0;
   for (let n = 0; n < 1500; ) {

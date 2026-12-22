@@ -93,3 +93,27 @@ describe("what must follow a counted kind", () => {
     expect(mapFaults(game, none)).toContainEqual(`${elite.id} is a elite with no rest on any way on before row 9`);
   });
 });
+
+// Beast, 2026-12-22: nine of the eleven runs that ended in one hard room had walked into it from the room before with 1 to
+// 29 health, and half the maps had a stop that led to a hard room and nowhere else.
+describe("a counted kind a player only comes to by choice", () => {
+  const game = mapGame({ ...RULES, counts: { elite: { ...RULES.counts!["elite"]!, chosen: true } } });
+
+  it("is never the one way on from any stop, on every seed, and keeps every other promise", () => {
+    for (let n = 1; n <= 200; n++) {
+      const map = mapOf(game, n * 7919 + 1);
+      expect(mapFaults(game, map), `seed ${n}`).toEqual([]);
+      const kindOf = new Map(map.stops.map((s) => [s.id, s.kind]));
+      expect(map.stops.filter((s) => s.to.length > 0 && s.to.every((t) => kindOf.get(t) === "elite")), `seed ${n}`).toEqual([]);
+      expect(map.stops.filter((s) => s.kind === "elite").length, `seed ${n}`).toBe(3);
+    }
+  });
+
+  it("names a stop that leads to one and nowhere else", () => {
+    const map = mapOf(game, 1);
+    const elite = map.stops.find((s) => s.kind === "elite")!;
+    const from = map.stops.find((s) => s.to.includes(elite.id))!;
+    const alone = { ...map, stops: map.stops.map((s) => (s.id === from.id ? { ...s, to: [elite.id] } : s)) };
+    expect(mapFaults(game, alone)).toContainEqual(`${from.id} leads to a elite and nowhere else`);
+  });
+});

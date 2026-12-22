@@ -76,8 +76,9 @@ export const PLAN: MapRules = {
   // the middle room's row (5, counted from 0), two after it. Each act's Hard room meant to stand before it has its own row
   // at 3 or 4 and its other two at 5 or more (`caseRows`), so the plan deals it there and the two after.
   // 2026-12-22: from each Hard room some way on meets a Rest before the last guard post (row 9), so none stands right
-  // before it: three in four of the later ones led there with no Rest between, and whoever came hurt ended there.
-  counts: { hard: { least: 3, most: 3, ways: 2, before: { row: 5, least: 1, most: 1 }, then: { kind: "rest", before: 9 } } },
+  // before it: three in four of the later ones led there with no Rest between, and whoever came hurt ended there. And no
+  // room leads to a Hard room alone: half the maps had one that did, and it is where most runs that One to One ended died.
+  counts: { hard: { least: 3, most: 3, ways: 2, before: { row: 5, least: 1, most: 1 }, then: { kind: "rest", before: 9 }, chosen: true } },
   // LN676 (the Mac's browser check of the hosted build, 2026-12-20): with only one way on, the run walked into the next
   // room without showing the plan, twice in Act 1 (the middle room and the last guard post, each the one stop of its
   // row). Every stop that is the one way on waits for his press once he has stood in a room of the act, so the plan is
