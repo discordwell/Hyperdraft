@@ -118,7 +118,7 @@ export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces
 export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
-  /** Only on a copy the screen plays forward (engine/public-sample.ts playAhead): what a rule hides must stay unanswered there. */
+  /** Only on a copy the screen plays forward (engine/public-sample.ts redrawPiles): what a rule hides must stay unanswered there. */
   readonly ahead?: true;
   readonly difficulty: Difficulty;
   /** The named tuning the run plays under (tunings.ts, BRIEF 5.11), chosen as it starts; absent: the game's default. */
