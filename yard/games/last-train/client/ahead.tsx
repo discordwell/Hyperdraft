@@ -23,8 +23,8 @@ import { pageObs } from "./shape.tsx";
 /** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling) or played first, the foe the sight is moved to first, and where the lever stands. */
 export type End = Whistle & { readonly swing?: Lay; readonly play?: ActionKey; readonly sight?: number };
 
-/** A card held where it would be laid, or where it would be played: the action a release there makes. */
-export type Held = { readonly lay: Lay } | { readonly play: ActionKey };
+/** A card held where it would be laid, or where it would be played: the action a release there makes; or a card laid already held elsewhere, by the cards laid once it is let go (laid.tsx). */
+export type Held = { readonly lay: Lay } | { readonly play: ActionKey } | { readonly lays: readonly Lay[] };
 
 type Reader = (e: End) => TurnAhead | null;
 const READERS = new WeakMap<FightObs, { readonly read: Reader; readonly had: Map<string, TurnAhead | null> }>();
@@ -66,7 +66,7 @@ export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupl
   const newest = m.obs?.inner.screen.view === "encounter" ? m.obs.inner.screen.turn : null;
   if (newest === null || m.view?.inner.encounter?.turn !== newest || (m.shell.busy && m.shell.replayKind !== "own")) return null;
   if (held !== null) {
-    const a = "play" in held ? aheadWith(f, { lays: o.lays, lever: "end", play: held.play }) : coupled(held.lay.flatcar) ? aheadWith(f, { lays: o.lays, lever: "end", swing: held.lay }) : aheadWith(f, { lays: [...o.lays, held.lay], lever: "end" });
+    const a = "lays" in held ? aheadWith(f, { lays: held.lays, lever: "end" }) : "play" in held ? aheadWith(f, { lays: o.lays, lever: "end", play: held.play }) : coupled(held.lay.flatcar) ? aheadWith(f, { lays: o.lays, lever: "end", swing: held.lay }) : aheadWith(f, { lays: [...o.lays, held.lay], lever: "end" });
     if (a !== null) return a;
   }
   if (rest?.on === "lever" && rest.turn === newest) return f[rest.notch] ?? f.end;

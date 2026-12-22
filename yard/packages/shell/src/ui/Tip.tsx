@@ -1335,7 +1335,7 @@ function Explanation(props: {
   const held = o.pinned;
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
   const finger = props.phone || props.input === "touch" || o.by === "touch";
-  // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (mothlight, 2026-12-22).
+  // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (2026-12-22).
   const reads = props.input === "keys" && o.from !== undefined ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
