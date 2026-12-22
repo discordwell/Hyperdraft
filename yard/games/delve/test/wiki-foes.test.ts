@@ -71,7 +71,7 @@ describe("The King's page", () => {
     expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
     for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);
     // His rule says it in the fight, so the page would have it a second time.
-    expect(wikiData.own!.enemyParts!(act3FoeId("stowe")).flatMap((p) => p.lines).filter((line) => /mend/.test(line))).toHaveLength(1);
+    expect(wikiData.own!.enemyParts!(act3FoeId("stowe")).flatMap((p) => p.lines).filter((line) => /bucket/.test(line))).toHaveLength(1);
   });
   it("is the only one told so", () => {
     for (const e of ENEMIES) if (e.id !== act3FoeId("stowe")) expect(turnsOf(e.id)).toEqual([]);
