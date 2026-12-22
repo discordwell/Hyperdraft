@@ -109,6 +109,11 @@
  ],
  "new": [
   {
+   "path": "yard/packages/shell/src/ui/card/keywords.ts",
+   "owner": "B",
+   "what": "a card's keywords, from `GameWords.keywords` (copied from the first game's client, which has the wiki's terms in its place since 2026-12-22)"
+  },
+  {
    "path": "yard/packages/shell/src/app/Title.tsx",
    "owner": "B",
    "what": "the shell's title page when a game gives none: its title and hook, CONTINUE, NEW RUN, SETTINGS"
@@ -936,18 +941,6 @@
    "hits": {
     "N": "17,23-25,107,125,137,146,155,157,170,172,230,273,274,408,446,452,453,460,462,478,481,483,484,488,490",
     "F": "425"
-   }
-  },
-  {
-   "from": "yard/packages/client/src/shared/ui/card/keywords.ts",
-   "to": "yard/packages/shell/src/ui/card/keywords.ts",
-   "owner": "B",
-   "pile": "mixed",
-   "lines": 112,
-   "cut": "the first game's keywords",
-   "by": "`GameWords.keywords`",
-   "hits": {
-    "N": "16,72"
    }
   },
   {
@@ -1998,12 +1991,6 @@
    "pile": "mixed",
    "lines": 55,
    "why": "faces cut from the first game's paintings"
-  },
-  {
-   "from": "yard/packages/client/src/shared/ui/Peek.tsx",
-   "pile": "mixed",
-   "lines": 348,
-   "why": "later: any card's upgraded face (L118)"
   },
   {
    "from": "yard/packages/client/src/shared/ui/Sym.tsx",
