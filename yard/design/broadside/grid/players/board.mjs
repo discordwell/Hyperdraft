@@ -56,8 +56,9 @@ export function placeOf(grid, seen) {
 
 const ARROW = (grid, facing) => { const [x, y] = nose(grid, facing); return '→↘↓↙←↖↑↗'[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]; };
 
-/** The board in letters: # her, her bow as an arrow; a foe by its number, its bow as an arrow; small ships by their first letter, hers large. */
-export function draw(grid, seen) {
+/** The board in letters: # her, her bow as an arrow; a foe by its number, its bow as an arrow; small ships by their first letter, hers large.
+ * `box`, [x, y, x, y], draws that part of it only. */
+export function draw(grid, seen, box) {
   const at = new Map();
   const put = (cells, ch) => { for (const c of cells) at.set(`${c}`, ch); };
   const bow = (b) => { const f = nose(grid, b.facing), on = (c) => { const p = flat(grid, c); return p[0] * f[0] + p[1] * f[1]; }, most = Math.max(...b.cells.map(on)); return b.cells.filter((c) => on(c) > most - 0.01); };
@@ -66,6 +67,6 @@ export function draw(grid, seen) {
   put(seen.me.cells, '#'); put(bow(seen.me), ARROW(grid, seen.me.facing));
   const all = [...at.keys()].map((k) => k.split(',').map(Number));
   const [w, h] = seen.size ?? [Math.max(...all.map((c) => c[0])) + 1, Math.max(...all.map((c) => c[1])) + 1];
-  const x0 = Math.min(0, ...all.map((c) => c[0]));
-  return Array.from({ length: h }, (_, y) => (grid === 'hex' ? ' '.repeat(y) : '') + Array.from({ length: w - x0 }, (_, i) => at.get(`${[x0 + i, y]}`) ?? '·').join(' ')).join('\n');
+  const [x0, y0, x1, y1] = box ?? [Math.min(0, ...all.map((c) => c[0])), 0, w - 1, h - 1];
+  return Array.from({ length: y1 - y0 + 1 }, (_, y) => (grid === 'hex' ? ' '.repeat(y) : '') + Array.from({ length: x1 - x0 + 1 }, (_, i) => at.get(`${[x0 + i, y0 + y]}`) ?? '·').join(' ')).join('\n');
 }
