@@ -16,7 +16,7 @@ import { blockAt, cellAt, type CourseBox, type FightLayout } from "./table.tsx";
 
 /** A cell of a thing's model, of a block's width: a thing is as coarse as the foe it came from. */
 const CELL = .026;
-/** A Crawler's, over a block: small enough to hang under the chips of a wall in the narrowest cell there is (1024 by 768, fourteen blocks). */
+/** A Crawler's, over a block. Under the chips of a wall in the narrowest cells (1024 by 768, thirteen blocks and more) it is as small as fits there. */
 const CRAWLER = .0165;
 /** How strongly a thing is drawn where it will be. */
 const FAINT = .42;
@@ -107,9 +107,9 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
 }
 
 /** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit };
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>> };
 
-export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}): DoneTo {
+export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: DoneTo["threw"] = {}): DoneTo {
   const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>();
   for (const { kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
@@ -122,11 +122,16 @@ export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}): DoneTo 
     if ("light" in on) gone.add(on.light);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls };
+  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw };
 }
 
+/** Two names for one motion, so that a wall that hits again heaves again. */
+const HEAVES_CSS = [0, 1].map((k) => `@keyframes delve-heaves-${k}{30%{transform:translate(7%,-9%) rotate(4deg);filter:brightness(1.5)}}`).join("");
+/** A wall as the `n`th stone of the turn leaves it for a foe, toward the foes and back. */
+const heaves = (n: number): CSSProperties => ({ animation: `delve-heaves-${n % 2} calc(var(--t-fast) * 2) ease-out` });
+
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
 // Over the blocks it goes onto: those come after its own on the page, and a wall the Mason pushed went behind the next stone (2026-12-22, seen on the page).
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out", zIndex: 1 });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
@@ -149,11 +154,12 @@ const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";
 /**
  * A wall as the foes' blows leave it (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or
  * falls there), not only read"): it jolts and splits as one lands, and goes down in a heap where it stood as one breaks
- * it. Inside what its block does (`goesBy`), so a wall the Mason has pushed is struck where it stands now.
+ * it. Inside what its block does (`goesBy`), so a wall the Mason has pushed is struck where it stands now. Before that, in
+ * her own Work, it heaves for each foe it hits (`threw`: how often so far).
  */
-export function WallStruck(props: { readonly how: "cracks" | "falls" | undefined; readonly children: ReactNode }) {
-  const { how, children } = props;
-  if (how === undefined) return children;
+export function WallStruck(props: { readonly how: "cracks" | "falls" | undefined; readonly threw?: number | undefined; readonly children: ReactNode }) {
+  const { how, threw = 0, children } = props;
+  if (how === undefined) return threw === 0 ? children : <div data-wall-hits={threw} style={{ position: "absolute", inset: 0, ...heaves(threw) }}>{children}</div>;
   return (
     <div data-wall-struck={how} style={{ position: "absolute", inset: 0, ...(how === "falls" ? GNAWN : JOLTED) }}>
       {children}
@@ -224,9 +230,10 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
       {thingsOn(props.course, props.covered, props.signs)
         .filter((t) => t.layer === props.layer && !(t.from === "hangs" && props.inRow?.has(t.block) === true))
         .map((t) => {
-          const d = foeThing(t.thing), cell = c.block * (t.cell ?? CELL);
+          const d = foeThing(t.thing), chips = t.from === "hangs" && !props.covered.has(t.block) && props.course.blocks[t.block]!.stands !== null;
+          const cell = Math.min(c.block * (t.cell ?? CELL), chips ? (c.cell - CHIPS_H) / d.h : Infinity);
           const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
-          const foot = t.from === "hangs" ? hangsAt(c, d.h * cell, !props.covered.has(t.block) && props.course.blocks[t.block]!.stands !== null) - d.y * cell : t.y * c.block;
+          const foot = t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
           const box = { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
           return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: 3 } : {}), ...(t.faint === true ? { opacity: FAINT } : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: "calc(var(--t-slow) * 2)" } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
         })}

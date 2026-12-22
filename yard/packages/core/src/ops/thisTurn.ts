@@ -3,6 +3,7 @@
 //   hand: the cards left in your hand stay there as the turn ends (zones.discardHandAtEndOfTurn).
 //   paired: each card you draw is Paired as it comes (zones.drawCards).
 //   block: your Block is not taken off as your next turn starts (turn.startPlayerTurn).
+//   wild: a card in the hand shows wilds in place of its symbols (triggers.effectiveSymbols).
 //   both: every card you play has Both (encounter.startCardPlay).
 // Text: the cards left in your hand stay when this turn ends; cards you draw this turn are Paired; every card you play this turn has Both
 
@@ -15,6 +16,7 @@ const SAYS: Readonly<Record<ThisTurnOp["rule"], string>> = {
   paired: "cards you draw this turn are Paired",
   block: "your Block stays next turn",
   both: "every card you play this turn has Both",
+  wild: "every symbol in your hand is wild this turn",
 };
 
 export const thisTurn: OpModule<"thisTurn"> = {
@@ -23,6 +25,7 @@ export const thisTurn: OpModule<"thisTurn"> = {
     if (op.rule === "hand") t.handStays = true;
     else if (op.rule === "paired") t.drawsPaired = true;
     else if (op.rule === "block") t.blockStays = true;
+    else if (op.rule === "wild") t.allWild = true;
     else t.allBoth = true;
   },
   text(op, tc) {

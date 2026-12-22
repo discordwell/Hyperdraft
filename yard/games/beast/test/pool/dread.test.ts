@@ -166,9 +166,9 @@ describe("P-dread: each word played", () => {
     playKind(r, "under_bed", 1);
     const f0 = r.fright(1);
     playKind(r, "flicker", null);
-    expect(r.fright(1) - f0).toBe((4 + 1) * 3 + 1);
+    expect(r.fright(1) - f0).toBe(4 * 3 + 1);
     expect(creepOf(r.s, 1)).toBe(0);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Give every loose thing Creeped Out 1, then turn it all into three times the Fright.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("Turn all Creeped Out into three times the Fright. What runs in puts up its push in bars. Unplayed, it stays in your hand. Loud 1.");
   });
 
   // A3 r2 (judge-bold B15): what the cash-in runs in puts up bars of all its push, so the room it runs in at once has a
@@ -179,7 +179,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "cold_spot", null);
     const bars = r.s.bars;
     playKind(r, "flicker", null);
-    // Each small thing: 5, then Cold Spot's 1 and Lights Flicker's 1, 3 times over now: past its nerve, so it runs in and puts up its push (its panic in it).
+    // Each small thing: 5, then Cold Spot's 1 three times over and Lights Flicker's Loud 1: at its nerve, so it runs in and puts up its push.
     expect(r.s.inCage).toEqual([1, 2]);
     const pushed = r.s.inCage.reduce((n, u) => n + kitOf(r.s, r.port, r.ctx).pushOf(r.port.things().find((x) => x.uid === u)!), 0);
     expect(r.s.bars - bars).toBe(pushed);
@@ -544,7 +544,7 @@ describe("P-dread: words and worth", () => {
       look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 4."],
       overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "every loose thing gains Creeped Out 1 with each of your first 2 cards each turn"],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
-      flicker: ["then turn it all into three times the Fright.", "then turn it all into four times the Fright."],
+      flicker: ["Turn all Creeped Out into three times the Fright.", "Turn all Creeped Out into four times the Fright."],
       boo: ["Frighten it by twice its Creeped Out.", "Frighten it by three times its Creeped Out."],
       ghost_story: ["Each gains Creeped Out equal to half its Fright", "Each gains Creeped Out equal to three quarters of its Fright"],
       monster_vents: ["Give a thing Creeped Out 3.", "Give a thing Creeped Out 5."],
@@ -593,7 +593,7 @@ describe("P-dread: the route's spike", () => {
     expect(r.fright(1) - f0).toBe(23);
     const f1 = r.fright(1);
     playKind(r, "flicker", null);
-    expect(r.fright(1) - f1).toBe((23 + 1) * 3 + 1);
+    expect(r.fright(1) - f1).toBe(23 * 3 + 1);
   });
 });
 

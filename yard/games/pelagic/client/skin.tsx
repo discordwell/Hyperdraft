@@ -35,10 +35,10 @@ function cost(face: CardFace) {
   for (const c of new Set(colours)) words.push(`${pips[c]} ${title(c)}`);
   if (head.free) words.push("nothing now");
   if (!words.length) return null;
-  return <span data-cost="" aria-label={`costs ${words.join(" and ")}`} style={{
+  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}`} style={{
     display: "inline-flex", flexDirection: "column", alignItems: "center", flex: "none",
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: 13, fontWeight: 800,
-    lineHeight: 1, padding: 1, gap: 1,
+    lineHeight: 1, padding: 1, gap: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
   }}>
     {(generic > 0 || head.free) && <span style={{ display: "flex", alignItems: "center", gap: 1 }}>
       {mark("generic", COST_MARK)}{generic}

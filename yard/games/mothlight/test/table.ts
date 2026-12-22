@@ -50,6 +50,11 @@ export function page(state: GameState) {
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
 }
+/** A fight laid out with this much energy in hand. */
+export function withEnergy(state: GameState, energy: number): GameState {
+  enc(state).player.energy = energy;
+  return state;
+}
 /** No foe moves this turn. */
 export function quiet(state: GameState): GameState {
   for (const e of enc(state).enemies) if (e.intent) e.intent = { ...e.intent, hesitate: true };

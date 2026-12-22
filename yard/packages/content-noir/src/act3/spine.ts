@@ -10,7 +10,7 @@ import { BURIAL_SLIP } from "../act1/fights/box-forty-one.ts";
 import { SIDS_TESTIMONY } from "../act1/fights/cuffed.ts";
 import { COYLE_PAGES, HILL_SIGNED, DROWNED_MEN, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../act2/flags.ts";
 import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
-import { BLACK_GLASS_SLAB, FELDS_NAMES, KIND_EXHIBITS, TONIC_BOTTLE } from "../exhibits.ts";
+import { BLACK_GLASS_SLAB, FELDS_NAMES, KIND_EXHIBITS, MERCHANTS_LETTERS, TONIC_BOTTLE } from "../exhibits.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT, TUESDAY_TAKEN } from "./flags.ts";
 import { LAST_WAVE_TURN, call, later, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";
@@ -36,7 +36,7 @@ const OUT_THE_SIDE_DOOR = "out_the_side_door";
  * 3 from the group (rule 141): what Act 1's and Act 2's cases give, and
  * those no case does (exhibits.ts).
  */
-export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SAL_PAGE, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES, SIDS_TESTIMONY, BURIAL_SLIP, BLACK_GLASS_SLAB, TONIC_BOTTLE, ...KIND_EXHIBITS, FELDS_NAMES];
+export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SAL_PAGE, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES, SIDS_TESTIMONY, BURIAL_SLIP, BLACK_GLASS_SLAB, MERCHANTS_LETTERS, TONIC_BOTTLE, ...KIND_EXHIBITS, FELDS_NAMES];
 
 /**
  * The Ball's portrait of the late mayor in crepe (the split's ruling 5), on the open floor between Augie and the fight:

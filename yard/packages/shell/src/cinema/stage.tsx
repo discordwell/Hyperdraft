@@ -67,6 +67,7 @@ export function makeStage(style:Cinema) {
             force = Math.max(force,effect.force ?? 0);
             jolt = Math.max(jolt,(effect.force ?? 0) * power);
           }
+          if (effect.kind === "jolt") jolt = Math.max(jolt,effect.force * power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
         const size = rig.height * UNIT;
@@ -114,7 +115,7 @@ export function makeStage(style:Cinema) {
       const stamp = driver.time.now();
       return director.placed(stamp) && (levelOf(latest.current.motion()) === "off" || told.shown(director.present(stamp)));
     });
-    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); drawn(); });
+    const unsubscribe = replay.subscribe(cue => driver.onCue(cue),drawn);
     update.current();
     latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
     clock.loop(() => {

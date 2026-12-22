@@ -44,10 +44,14 @@ describe("what a foe holds, at the leaf", () => {
   });
 
   it("a block a pick lies on costs a card's hit while he stands, as a frozen block does", () => {
-    const pick = (at: number | undefined) => worth(court(["chisel"], (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "household", ...(at === undefined ? {} : { at }) } })));
-    expect(pick(3)).toBeLessThan(pick(undefined));
-    const frozen = worth(court(["chisel"], (_es, c) => void (c.rime = { n: 1, until: 9 })));
-    expect(pick(3)).toBeCloseTo(frozen, 9);
+    // The Household Miner in the Hall Miner's place, who is worth something to the King by himself.
+    const household = (at: number | undefined, frozen: number) =>
+      worth(court(["chisel"], (es, c) => {
+        c.foes = { [es.enc.enemies[0]!.uid]: { ask: "household", ...(at === undefined ? {} : { at }) } };
+        c.rime = { n: frozen, until: 9 };
+      }));
+    expect(household(3, 0)).toBeLessThan(household(undefined, 0));
+    expect(household(3, 0)).toBeCloseTo(household(undefined, 1), 9);
   });
 
   it("a stone on a block costs the card spent on it, as a frozen block does, and nothing in a deck whose Picks break it", () => {

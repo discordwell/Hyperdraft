@@ -108,7 +108,7 @@ export type Piece = {
   readonly inTurn?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
-  /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
@@ -154,7 +154,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
-  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "hands", "guard", "twin"] },
+  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
   // The chair hides among its coats, the coats' moths in front of it (story 12).
   { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
   // In order: two moths, then the third out of the dryers.
@@ -164,7 +164,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The guard riding the front chair, the second chair beside it.
   { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
   // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
-  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
+  // 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The second hits on turn three now: on the
+  // same boards the room costs 7 health on Hard where it cost 10.
+  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], inTurn: true, then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
@@ -175,6 +177,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
+  // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
+  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["guard", "hands", "moth", "chair", "shoes"], people: [RUTH_BEHIND] },
   // A thousand crates: the moths in front, the shoes hiding in a crate behind them.
   { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
   // The hands on the mirror's frame, the moth on its glass.

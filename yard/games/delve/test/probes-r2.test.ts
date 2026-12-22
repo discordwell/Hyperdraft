@@ -47,9 +47,9 @@ describe("looker-rules F5: the narration says what the rule does", () => {
     expect(text).toMatch(/The foes behind the front are in the dark\. [^\n]*their hits get past your Guard, though walls still stop them/);
   });
 
-  it("F5 (4): the noise's bill says an arrival shows its intent unless the place's dark hides it", () => {
+  it("F5 (4): the noise's bill promises no intent that the place's dark may hide", () => {
     const bill = pack.rules.mechanics.risk!.rules!.find((r) => r.id === "noise.bill")!;
-    expect(bill.text).toMatch(/unless the place's dark hides it/);
+    expect(bill.text).not.toMatch(/intent|shows/);
   });
 });
 
