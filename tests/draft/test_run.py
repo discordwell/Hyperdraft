@@ -101,6 +101,8 @@ def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
     while page["phase"] == "pick":
         page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
     match = client.post(f"{run}/play").json()["match"]
+    while client.get(f"/api/table/{match}", params={"since": 999, "wait": 1}).json()["turn"] != "you":
+        pass        # the other side keeps or sends back its hand, and that is written down
     gone = page["deck"]["spells"][0]
     for path in (draft._folder() / f"{page['id']}.json", store.FOLDER / f"{match}.json"):
         path.write_text(path.read_text().replace(gone, "A Card of Last Month"))
