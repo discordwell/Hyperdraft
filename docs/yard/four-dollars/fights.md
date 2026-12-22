@@ -1636,7 +1636,7 @@ A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign
 #### The Headline
 June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you one."*
 - **"Name and picture":** your next three cases pay twice the gold, and everybody in them has 1 Grit as you walk in.
-- **"Keep me out of it":** nobody new comes in at your next case.
+- **"Keep me out of it":** nobody new comes in at your next case but the man you're after.
 - **"Print his rates," 30 gold:** you start your next boss with 3 filled.
 - **The doubt:** being known pays, and costs. **Wrong:** the picture, for a deck that cannot stop three small swings.
 
