@@ -39,8 +39,6 @@ type Part =
 
 const hit = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: [] });
 const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["batter"] });
-/** A hit that leaves rime on `blocks` of the course (the simulation's `rime` part, carried on the hit it came with). */
-const rimed = (n: number, blocks: number): Part => ({ k: "hit", n, times: 1, flags: [`rime:${blocks}`] });
 const guard = (n: number): Part => ({ k: "guard", n });
 const rise = (n: number): Part => ({ k: "rise", n });
 
@@ -67,8 +65,6 @@ const FOES = {
   // left of the hits turns every snap; the measures are in the run's results/T5/r2/p0/fixer.md.
   // Its double bite is "Tear", not "Snap": "snaps" is the course's word for the hit back (T5 r3 looker-screen S20).
   wolf: { name: "Starving Wolf", hp: 12, night: true, snaps: 6, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Tear", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
-  // Its name read as a stand-in ("Ice-Cave Thing"; T5 r4 looker-first-timer); the story says only that it thaws.
-  thaw: { name: "The Thaw", hp: 60, night: true, role: "elite", moves: [move("Breath of Rime", "water", rimed(5, 2)), move("Crush", "earth", hit(16)), move("Shards", "water", hit(5, 3))], weights: [3, 4, 3] },
   // T5 r3 (LN32 (1)): the meadow's boss snaps too, so it asks for the first fight's order again and a careless row
   // loses it.
   tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", hit(7, 2))] },
@@ -119,7 +115,6 @@ const DRAFT_ONE_BLOCKS: Readonly<Record<Place, number>> = { fell: 3, salt: 4, ha
  */
 export const FELL_SIZE: Readonly<Record<KeptKey, Scale>> = {
   wolf: { hp: 1, hit: 1 },
-  thaw: { hp: 0.9, hit: 1.15 },
   tor: { hp: 0.95, hit: 1.25 },
 };
 

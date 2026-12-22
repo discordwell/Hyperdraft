@@ -89,9 +89,9 @@ describe("act one's fights", () => {
 });
 
 describe("act one's new foes", () => {
-  it("each makes its moves in a fixed order but the Risen Stone, which picks as it always has, every move it names is its own, and each hit says how it is done", () => {
+  it("each makes its moves in a fixed order but the Risen Stone and the Thaw, which pick as they always have, every move it names is its own, and each hit says how it is done", () => {
     for (const e of ACT_ONE_ENEMIES) {
-      expect(e.pattern.then.kind, e.name).toBe(e.id === foeId("stone") ? "pick" : "cycle");
+      expect(e.pattern.then.kind, e.name).toBe([foeId("stone"), foeId("thaw")].includes(e.id) ? "pick" : "cycle");
       const ids = new Set(e.pattern.actions.map((a) => a.id));
       for (const id of [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]) expect(ids.has(id), `${e.name} ${id}`).toBe(true);
       for (const a of e.pattern.actions) expect(a.effect.some((op) => op.op === "attack"), `${e.name} ${a.name}`).toBe(a.how !== undefined);

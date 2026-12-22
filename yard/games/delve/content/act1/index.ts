@@ -184,7 +184,7 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.late, scene: "a1.late", role: "pool", foes: [own("stone"), own("pebble")], row: ROW.afterMiddle },
 
   // The harder fights.
-  { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [kept("thaw")], row: ROW.third },
+  { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [own("thaw")], row: ROW.third },
   { id: IDS.ring, scene: "a1.ring", role: "elite", foes: [own("ringstone"), own("ringstone"), own("ringstone")], row: ROW.third },
 
   // The boss.

@@ -100,8 +100,8 @@ export function lit(c: CourseState, data: (card: string) => CourseCardData): boo
 
 /**
  * Blocks a card may be laid in on turn `turn`, block by block (2.2): nothing built there (a flat wall's block is open
- * only under `wallFlat` "open"; a thing standing beside the course holds none), and not under rime (the rightmost
- * `rime.n` blocks otherwise free, through `rime.until`). When that leaves no block, the course is full (rule
+ * only under `wallFlat` "open"; a thing standing beside the course holds none), and not under rime (`rime.at`, then the
+ * rightmost blocks otherwise free, `rime.n` in all, through `rime.until`). When that leaves no block, the course is full (rule
  * course.full): every block a thing stands in may be laid over, and the thing goes to the discard pile as the Work
  * starts. Built things and rime once filled the course for good, and the fight never ended (T5 r3, LN32 (2), S1).
  */
@@ -110,11 +110,16 @@ export function freeBlocks(c: CourseState, turn: number, r: WorkRules): boolean[
   const free = Array.from({ length: c.len }, (_, x) => !shut.has(x) && !c.built.some((b) => holds(b, x) && !open(b, r)));
   const rimed = Array.from({ length: c.len }, (_, x) => shut.has(x));
   if (turn <= c.rime.until) {
-    let n = c.rime.n;
-    for (let x = c.len - 1; x >= 0 && n > 0; x--) {
-      if (!free[x]) continue;
+    const freezes = (x: number): void => {
       free[x] = false;
       rimed[x] = true;
+    };
+    const { at = [] } = c.rime;
+    let n = c.rime.n - at.length;
+    for (const x of at) if (free[x]) freezes(x);
+    for (let x = c.len - 1; x >= 0 && n > 0; x--) {
+      if (!free[x]) continue;
+      freezes(x);
       n--;
     }
   }

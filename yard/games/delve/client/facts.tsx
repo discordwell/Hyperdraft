@@ -884,7 +884,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-face-wall", s);
   });
 
-  // Rime: the Thaw's Breath of Rime freezes the last free blocks for Wren's next turn.
+  // Rime: the Thaw freezes the blocks that struck it for Wren's next turn.
   moment("rime", () => {
     let s = enter(fight(6), { variant });
     for (let i = 0; i < 8 && inFight(s) && courseOf(s)?.blocks.some((b) => b.rime) !== true; i++) s = press(fill(s), KEY.work);

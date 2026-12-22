@@ -51,7 +51,7 @@
     {
       "id": "course.full",
       "by": "course",
-      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen.",
+      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block.",
       "kind": "behaviour",
       "examples": [
         "full-course"
@@ -223,6 +223,15 @@
       "kind": "behaviour",
       "examples": [
         "stone"
+      ]
+    },
+    {
+      "id": "course.frozen",
+      "by": "course",
+      "text": "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
+      "kind": "behaviour",
+      "examples": [
+        "frozen"
       ]
     },
     {

@@ -154,7 +154,7 @@ function rime(es: EncSim, c: CourseState, frost: number): number {
   const n = saltedNow(c) ? 0 : frost;
   if (n <= 0) return 0;
   const until = es.enc.turn + 1;
-  c.rime = { n: c.rime.until === until ? c.rime.n + n : n, until };
+  c.rime = c.rime.until === until ? { ...c.rime, n: c.rime.n + n } : { n, until };
   return n;
 }
 
@@ -569,7 +569,7 @@ const RULES: readonly MechRule[] = [
   // A3 r1 (B1, B3): Temper and Light the Room keep their block for the fight; the sentence names what leaves it, by data.
   { id: "course.stands", text: standsRule(COURSE_TUNING) },
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
-  { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
+  { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block." },
   // A3 r1 S16 (Turf Wall's `fall`): a wall whose card says it lies flat does so as a spike that is a wall does.
   { id: "course.wall-flat", text: "A wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires. At each Work a Rebuild throws the wall just left of it at the front foe, for that wall's health. While a Rebuild stands, a wall or Cairn that breaks or is thrown down comes back to the hand next turn instead, a tier higher for the rest of the fight." },
   // Round 5 (16.0 item 7): a spike grows or counts, never both, never neither (`check` holds it).
@@ -614,6 +614,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.hand-fires", text: "A card that fires from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as fired and not as laid, and goes to the discard pile as the turn ends." },
   { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's tiers, and a wide card over two sanded blocks gains once, the more of the two." },
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one." },
+  { id: "course.frozen", text: "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.

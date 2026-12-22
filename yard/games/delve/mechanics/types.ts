@@ -529,8 +529,8 @@ export type CourseState = {
   len: number;
   /** What stands, ordered by `at`. */
   built: Built[];
-  /** The rightmost `n` free blocks are frozen through turn `until` (2.8). */
-  rime: { n: number; until: number };
+  /** `n` blocks are frozen through turn `until` (2.8): those of `at` where they are (2026-12-22, the Thaw), the rest the rightmost free ones. */
+  rime: { n: number; until: number; at?: readonly number[] };
   /** The seam (2.9): its metal, the ore left in it, and its ore at the fight's start. */
   seam: { readonly metal: Tier; ore: number; readonly start: number };
   /** The seam's ore dug this fight: what `progress` reads. */
