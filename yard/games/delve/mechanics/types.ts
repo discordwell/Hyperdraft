@@ -454,6 +454,8 @@ export type CourseCaseData = {
   readonly place: Place;
   readonly seam?: { readonly metal: Tier; readonly ore: number };
   readonly litWhen?: string;
+  /** 2026-12-22: where the fight's Crawlers start, if not over block 4 and block 2: over the last block (course/foes/crawler.ts). */
+  readonly over?: "last";
 };
 
 /** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
