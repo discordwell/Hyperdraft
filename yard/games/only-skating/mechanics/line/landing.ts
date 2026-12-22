@@ -16,9 +16,9 @@
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { computeHit, dealHit, defOf, enemyByUid, hitFactors, loseHp, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { BlessingId, Landing, LandingItem, LineState } from "../types.ts";
-import { KINDS, LINE, kindsOn } from "../types.ts";
-import { blessingSize, holds, lineTimes, mixAdds, spinTimes, spotPays } from "./bar.ts";
+import type { BlessingId, Landing, LandingItem, LineState, LineTuning, TallyStep } from "../types.ts";
+import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
+import { blessingSize, holds, lineTimes, mixAdds, spinTimes, spotPays, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -41,6 +41,34 @@ export function isVelvet(es: EncSim, uid: EnemyUid): boolean {
 }
 
 /**
+ * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
+ * once each card was in it. What decay has taken is taken from the oldest cards that put it there; what is on the bar and
+ * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
+ * own points and `times`.
+ */
+export function tallyOf(t: LineTuning, s: LineState, spins: number, times: number): readonly TallyStep[] {
+  const spot = spotPays(s, "spin");
+  const bar = { ...s.bar };
+  const puts = [...s.cards].reverse().map((c) => {
+    const put = emptyBar();
+    for (const k of KINDS) {
+      put[k] = Math.min(bar[k], c.put[k]);
+      bar[k] -= put[k];
+    }
+    return put;
+  }).reverse();
+  let tricks = 0;
+  let plain = 0;
+  return s.cards.map((c, i) => {
+    for (const k of KINDS) bar[k] += puts[i]![k];
+    if (c.plain) plain += c.points;
+    else tricks += c.points;
+    if (i === s.cards.length - 1) return { uid: c.uid, key: c.key, points: s.trickPoints, times, plain: s.plainPoints };
+    return { uid: c.uid, key: c.key, points: tricks, times: lineTimes(t, t.bargain, bar, bar.spin + (spins - s.bar.spin), spot), plain };
+  });
+}
+
+/**
  * The landing on `foe` as it stands: trick points times spin (session) or the codex arm's share and length rule, plain
  * points after, the 720, blessings (Edge, Blood In) and parts (the Wheels, Trench Wheels), then sand
  * and the mark last; the foes it fells in carry order, Velvet stopping at 1; Dead Hang's held hit it would pay.
@@ -50,6 +78,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const arm = t.bargain;
   const items: LandingItem[] = [];
   const spins = s.bar.spin + (blessingWorks(es, "edge") ? blessingSize(es, "edge", "spins", 1) : 0);
+  const parts = timesParts(t, arm, s.bar, spins, spotPays(s, "spin"));
   const times = lineTimes(t, arm, s.bar, spins, spotPays(s, "spin"));
   const seven20 = spins >= t.seven20;
   items.push({ what: "tricks", n: s.trickPoints, words: String(s.trickPoints) });
@@ -116,6 +145,8 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     trickPoints: s.trickPoints,
     plainPoints: s.plainPoints,
     times,
+    parts,
+    tally: tallyOf(t, s, spins, times),
     seven20,
     items,
     fells: carry.fells,
