@@ -18,7 +18,7 @@ import { isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
 import { TAP } from "../phone/rect.tsx";
-import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scripted, tagValue, tagsWith } from "./page-at.tsx";
+import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
@@ -230,7 +230,7 @@ describe("the pages between fights on a phone", () => {
         for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(`data-action-key="${l.key}"`);
         // No word a player reads is under the phone's least, and none is the workshop's.
         expect(smallText(markup, 11), where).toEqual([]);
-        expect(readable(markup).match(/.{0,40}\b(leads?|cases?|elites?|fence|study|relics?|gold|day off)\b.{0,40}/i)?.[0] ?? null, where).toBeNull();
+        expect(workshopWord(readable(markup)), where).toBeNull();
       }
   });
 

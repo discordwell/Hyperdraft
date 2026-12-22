@@ -33,6 +33,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { BLOCK_WORDS, KINDS } from "../words.tsx";
+import { workshopWord } from "./page-at.tsx";
 
 // ---- fixtures ------------------------------------------------------------------------------------------------------
 
@@ -78,13 +79,12 @@ function readable(html: string): string {
 
 /**
  * Every legal key drawn as a control with that key, the run's money drawn with its value, and nothing a player reads
- * in the workshop's words: the chassis's names for a fight, its stops and the shop (a lead, a case, an elite, the
- * Fence, Study, a relic, gold, a day off) are never this game's.
+ * in the workshop's words (page-at.tsx `workshopWord`).
  */
 function expectPage(m: Model, html: string): void {
   for (const l of m.legal) expect(html, l.key).toContain(`data-action-key="${l.key}"`);
   expect(html).toContain(`data-value-of="gold">${m.obs!.inner.run.gold}<`);
-  expect(readable(html).match(/.{0,50}\b(leads?|cases?|elites?|fence|study|relics?|gold|day off)\b.{0,50}/i)?.[0] ?? null).toBeNull();
+  expect(workshopWord(readable(html))).toBeNull();
 }
 
 type Seen = {

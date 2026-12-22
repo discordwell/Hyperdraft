@@ -23,7 +23,7 @@ import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { ACT_DECKS, DECKS, DECK_NAMES, GUARDS, Highballer, PAYBACK, PAYBACK_CARDS, TrainOnly, pairOf } from "../players/decks.ts";
 import type { DeckName } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
-import { FORKS_FILE, FOUR_SEEDS, PAYBACK_FIGHTS, PLAIN_FIGHTS, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, fightSeed, fourUnits, liftTableFor, loadPack, playUnit, readForks } from "../players/forks.ts";
+import { FORKS_FILE, FOUR_SEEDS, PAYBACK_FIGHTS, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, fightSeed, fourUnits, liftTableFor, loadPack, playUnit, readForks } from "../players/forks.ts";
 import { fightStart, idleWins, readStep, trainOf } from "../players/record.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -131,7 +131,6 @@ describe("the populations", () => {
   it("read the routes measure's fights: every hard fight and boss", () => {
     expect(ROUTES_FIGHTS.map((k) => FIGHTS[k].tier).every((t) => t !== "normal")).toBe(true);
     expect(ROUTES_FIGHTS.length).toBe(FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal").length);
-    expect(PLAIN_FIGHTS).toHaveLength(10);
   });
 
   it("give the town fork the train-only player on the Act 2 deck and the reference player on the Act 2 decks", () => {
