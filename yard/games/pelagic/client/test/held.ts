@@ -14,8 +14,11 @@ type Engine = GameClient<Shape>["engine"];
 
 export const fallView = (e: Engine, s: PgState): FallView => (e.observe(s).screen as unknown as { mech: { fall: FallView } }).mech.fall;
 
-/** Every card of the pack that asks for something to name, or may come young. */
-export const ASKING: readonly string[] = Object.keys(game.content.cards).filter((id) => cardOf(game, id as CardId)?.faces.some((f) => f.ask !== undefined || f.keywords.some((k) => k.kw === "young")) === true);
+const has = (id: string, kw: string): boolean => cardOf(game, id as CardId)?.faces.some((f) => f.keywords.some((k) => k.kw === kw)) === true;
+/** Every guest of the pack. */
+export const GUESTS: readonly string[] = Object.keys(game.content.cards).filter((id) => has(id, "guest"));
+/** Every card of the pack that is let go on something, or in more ways than one: it asks for something to name, may come young, or is a guest. */
+export const ASKING: readonly string[] = Object.keys(game.content.cards).filter((id) => cardOf(game, id as CardId)?.faces.some((f) => f.ask !== undefined) === true || has(id, "young") || has(id, "guest"));
 
 /** A turn with fish, kin, sources and a spent pile, the fullest that the greedy player comes to in a short while. */
 export function busyTurn(e: Engine): PgState {
@@ -51,7 +54,7 @@ export function holding(s: PgState, card: string, tier = 0): { readonly s: PgSta
   return { s: { ...s, inner: inner as unknown as PgState["inner"] }, uid };
 }
 
-/** The plays to try of a card, by `playKey` (client/play.ts): at one of what it can name, at two where it takes any number, at two foes, with none, and young. */
+/** The plays to try of a card, by `playKey` (client/play.ts): at one of what it can name, at two where it takes any number, at two foes, aboard two of hers, with none, and young. */
 export function playsToTry(e: Engine, s: PgState, h: HandView, playKey: (held: HandHeld) => string): string[] {
   const held: HandHeld = { card: h.card, way: { way: "whole" }, foe: null, things: [] };
   const things = [...h.aims.followers.map((id) => ({ t: "f", id }) as const), ...h.aims.cards.map((id) => ({ t: "c", id }) as const), ...h.aims.sources.map((id) => ({ t: "s", id }) as const)];
@@ -59,6 +62,7 @@ export function playsToTry(e: Engine, s: PgState, h: HandView, playKey: (held: H
     ...things.slice(0, 1).map((x) => playKey({ ...held, things: [x] })),
     ...(h.asks?.most === "any" && things.length > 1 ? [playKey({ ...held, things: things.slice(0, 2) })] : []),
     ...h.aims.foes.slice(-2).map((foe) => playKey({ ...held, foe })),
+    ...h.aboard.slice(0, 2).map((host) => playKey({ ...held, way: { way: "guest", host } })),
     playKey(held),
     ...(h.young === null ? [] : [playKey({ ...held, way: { way: "young" } })]),
   ];

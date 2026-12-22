@@ -35,7 +35,7 @@ import { BLOCK_WHY, eatSaid } from "../../mechanics/fall/observe.ts";
 import { putAt, sameOrder } from "../turn.tsx";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { actKeyOn } from "./act.ts";
-import type { Board, Fish, Kin, Lane } from "./board.ts";
+import type { Board, Fish, Kin, Lane, Rider } from "./board.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
@@ -43,6 +43,7 @@ import { edgeOf } from "./pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
+import { small as smaller } from "./saddle.ts";
 import type { LaneWay, Rest } from "./stand.ts";
 import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf, roomy } from "./stand.ts";
 
@@ -411,6 +412,11 @@ export function Water(props: Props) {
         <FishAnchor key={f.id} f={f} wide={roomy(f, u)} pin={pin(`fig:${f.fig}`)} k={k} phone={phone} planning={b.planning} line={[heldLine(b, f), after === null ? null : followerLine(after, f.id, foeName)].filter((x) => x !== null).join(" ")} n={i + 1} picked={pick === f.id} names={naming} on={props.over === DROP.follower(f.id)} onPoint={acting === undefined ? null : (on) => live.hold(on ? { t: "key", key: actOn(f.id) } : null)} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
+      {/* Those that ride on them, each right over its host: what it brings is read here, and a hand on it is a hand on its host. */}
+      {b.fish.flatMap((f) => f.riders.map((g) => (
+        <RiderAnchor key={g.id} g={g} host={f} wide={roomy(f, u)} pin={pin(`fig:${g.fig}`)} m={u} names={naming} over={props.over} grabs={b.planning} onDown={grab(f)} />
+      )))}
+
       {/* While an Act waits, a press on nothing it may name puts its fish back. */}
       {acting !== undefined && <div data-region="acting" onPointerDown={() => props.send({ kind: "local", msg: { t: "act", follower: null } })} style={{ position: "absolute", inset: 0, pointerEvents: "auto", zIndex: 1 }} />}
 
@@ -596,12 +602,14 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
   // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).
   const tap = props.phone ? PHONE.tap + 8 : 34;
   const named = props.names?.fish.has(f.id) === true;
-  const press = named ? (props.names?.press ?? null) : null;
+  const full = props.names?.full.has(f.id) === true;
+  const press = named || full ? (props.names?.press ?? null) : null;
   const point = (on: boolean): void => {
     live.hover(on ? f.id : null);
     if (named) props.onPoint?.(on);
   };
-  const line = [bodyLine(f.view), f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
+  const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
+  const line = [bodyLine(f.view), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const tip = besides(useTip({ title: f.name, line }, { page: followerPage(f.view.kind) }), {
     onPointerDown: (e) => {
       if (press === null) return props.onDown(e);
@@ -631,8 +639,49 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
         aria-pressed={props.picked}
         aria-label={`${f.name}, ${f.plate.power}/${f.plate.toughness}, ${ORDER[f.order.kind].word.toLowerCase()}${f.dies === null ? "" : ", dies"}. Key ${props.n}.`}
         onClick={(e) => e.detail === 0 && (press !== null ? press(f.id) : props.planning && props.onPick())}
-        style={{ ...bare, ...ring, boxSizing: "border-box", width: Math.max(tap, size.w * k), height: Math.max(tap, size.h * k), cursor: press !== null ? "pointer" : props.planning ? "grab" : "default", touchAction: "none", outline: "none" }}
+        style={{ ...bare, ...ring, boxSizing: "border-box", width: Math.max(tap, size.w * k), height: Math.max(tap, size.h * k), cursor: full ? "not-allowed" : press !== null ? "pointer" : props.planning ? "grab" : "default", touchAction: "none", outline: "none" }}
       />
+      {full && <span data-full={f.id} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><Tag size={props.phone ? 12 : 15} tone="plain">Full</Tag></span>}
+    </Pinned>
+  );
+}
+
+/** What a guest brings the one that carries it, and what becomes of it, in words. */
+export function riderLine(g: Rider, host: string): string {
+  const { power, toughness } = g.view.body;
+  return [
+    `${g.pale ? "It would ride" : "It rides"} on ${host} and adds +${power}/+${toughness}.`,
+    g.view.text.replace(/^Guest\. ?/, ""),
+    g.goes === "off" ? `${host} goes, and it swims on by itself.` : g.goes === "sinks" ? `It sinks in place of ${host}.` : "",
+  ].filter((x) => x !== "").join(" ");
+}
+
+/** A guest on its host's back: what is read of it; a press or a card on it goes to its host, but a card or an Act that names the guest itself. */
+function RiderAnchor(props: { readonly g: Rider; readonly host: Fish; readonly wide: number; readonly pin: Pin | undefined; readonly m: Measure; readonly names: Names | null; readonly over: string | null; readonly grabs: boolean; readonly onDown: (e: ReactPointer<HTMLElement>) => void }) {
+  const { g, host, m, names } = props;
+  const named = !g.pale && names?.fish.has(g.id) === true;
+  const goal = named ? g.id : host.id;
+  const press = names?.fish.has(goal) === true ? names.press : null;
+  const look = (on: boolean): void => {
+    live.look(on ? g.id : null);
+    live.hover(on ? host.id : null);
+  };
+  const tip = besides(useTip({ title: g.name, line: riderLine(g, host.name) }, { page: followerPage(g.view.kind) }), {
+    onPointerDown: (e) => {
+      if (press === null) return props.onDown(e);
+      if (e.button !== 0) return;
+      swallowReleaseClick();
+      press(goal);
+    },
+    onPointerEnter: (e) => e.pointerType === "mouse" && look(true),
+    onPointerLeave: (e) => e.pointerType === "mouse" && look(false),
+  });
+  const { w, h } = fishSize(g);
+  const k = smaller(m) * props.wide * m.k;
+  const ring: CSSProperties = named ? { ...PLATE.aimed, ...(names!.marked.has(g.id) ? { background: "rgba(201,245,101,.34)" } : {}), ...(props.over === DROP.follower(g.id) ? PLATE.landing : {}), borderRadius: "46%" } : {};
+  return (
+    <Pinned name={`fig:${g.fig}`} at={props.pin} k={m.k} style={{ zIndex: 2 }} attrs={{ "data-drop": DROP.follower(goal), "data-named": named ? (names!.marked.has(g.id) ? "marked" : "") : undefined }}>
+      <div {...tip} role="img" aria-label={`${g.name}, ${g.pale ? "would ride" : "rides"} on ${host.name}`} data-rider={g.id} data-on={host.id} data-pale={g.pale ? "" : undefined} data-goes={g.goes ?? undefined} style={{ ...bare, ...ring, boxSizing: "border-box", width: Math.max(26, w * k), height: Math.max(22, h * k), cursor: press !== null ? "pointer" : props.grabs ? "grab" : "default", touchAction: "none", ...(g.pale ? { pointerEvents: "none" } : {}) }} />
     </Pinned>
   );
 }

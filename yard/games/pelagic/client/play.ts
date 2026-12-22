@@ -145,10 +145,11 @@ export function solePlay(t: TurnView, view: HandView, can: boolean): ActionKey |
  */
 export function dropsFor(view: HandView, key: string, by: "drag" | "press"): readonly string[] {
   const [head = "", how = ""] = key.split(">");
-  if (view.young !== null) return [DROP.way(how === "young" || how.startsWith("young;") ? "young" : "whole")];
   const host = /^on=(f\d+)/.exec(how)?.[1];
   const foe = /:e(\d+)$/.exec(head);
   const named = [...(foe === null ? [] : [DROP.foe(Number(foe[1]))]), ...how.split(";").at(-1)!.split(".").filter((x) => /^[fcs]\d+$/.test(x))];
+  // One that may come young and is let go on what it names comes whole: a young one names nothing.
+  if (view.young !== null && named.length === 0) return [DROP.way(how === "young" ? "young" : "whole")];
   if (host !== undefined) return [host, ...named];
   // A card with things to name first stays up where it is dropped on open water; and a card of the hand is never dropped on,
   // only pressed: over the hand a card goes back to it.
