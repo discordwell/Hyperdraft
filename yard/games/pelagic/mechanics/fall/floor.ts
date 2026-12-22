@@ -120,11 +120,14 @@ export function borrowed(es: EncSim, s: FallState, f: Follower): ReadonlySet<Key
 /** The flag that says a follower with this keyword stood this fight. */
 export const HAD = "had ";
 
+/** What each keyword a body borrows adds to its power and its toughness. */
+const EACH_KEYWORD = 2;
+
 /** What its own words add to its power and its toughness ("+1/+1 for each other Bristlemouth"). */
 function wordsSize(es: EncSim, s: FallState, f: Follower): number {
   const st = wordsNow(es, f).statics;
   if (st === null) return 0;
-  return (st["size"] === undefined ? 0 : ownStatic(es, s, f, "size")) + (st["keywords"] === undefined ? 0 : borrowed(es, s, f).size);
+  return (st["size"] === undefined ? 0 : ownStatic(es, s, f, "size")) + (st["keywords"] === undefined ? 0 : EACH_KEYWORD * borrowed(es, s, f).size);
 }
 
 export function powerOf(es: EncSim, s: FallState, f: Follower): number {

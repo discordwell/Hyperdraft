@@ -379,11 +379,11 @@ export const GLOW: Cards = {
     name: "Siphonophore", animal: "siphonophore", rarity: "rare", step: 5, builds: ["shoal", "gulp", "sting"],
     cost: cost(2, "glow", "glow"), body: [2, 3],
     plain: {
-      text: "It has every keyword your other followers have, and +1/+1 for each.",
+      text: "It has every keyword your other followers have, and +2/+2 for each.",
       rule: ["static keywords: now"],
     },
     practised: {
-      text: "It has every keyword your other followers have or had this fight, and +1/+1 for each.",
+      text: "It has every keyword your other followers have or had this fight, and +2/+2 for each.",
       rule: ["static keywords: fight"],
     },
     fact: "One animal made of many, each with a single job. Some are longer than a whale.",

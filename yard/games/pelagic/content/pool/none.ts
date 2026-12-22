@@ -299,12 +299,12 @@ export const NONE: Cards = {
     name: "Open Arms", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4),
     plain: {
-      text: "A kin joins you.",
+      text: "A kin joins you, and every other of its kind with it.",
       rule: ["cast: turnkin(aim,0)"],
       ask: one("kin"),
     },
     practised: {
-      text: "A kin joins you, and is yours for the run.",
+      text: "A kin joins you, and every other of its kind with it. They are yours for the run.",
       rule: ["cast: turnkin(aim,1)"],
       ask: one("kin"),
     },

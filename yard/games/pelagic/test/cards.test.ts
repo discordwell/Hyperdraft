@@ -1258,21 +1258,21 @@ const CARDS: Readonly<Record<string, Rows>> = {
   },
   // ---- step 5: the rares ---------------------------------------------------------------------------------------------------
   siphonophore: {
-    // It has every keyword your other followers have, and +1/+1 for each. (Two krill have one keyword between them.)
+    // It has every keyword your other followers have, and +2/+2 for each. (Two krill have one keyword between them.)
     plain: [
-      [{ floor: ["siphonophore", "krill", "krill", "lanternfish"] }, () => 0, { floor: ["siphonophore 4/5", "krill 1/1", "krill 1/1", "lanternfish 1/1"] }],
+      [{ floor: ["siphonophore", "krill", "krill", "lanternfish"] }, () => 0, { floor: ["siphonophore 6/7", "krill 1/1", "krill 1/1", "lanternfish 1/1"] }],
       [{ floor: ["siphonophore"] }, () => 0, { floor: ["siphonophore 2/3"] }],
       // Shoal, Rise and Gulp are its own while it has them.
-      [{ floor: ["siphonophore", "krill"] }, (w) => w.end([["siphonophore", "s"], ["krill", "s"]]), { dealt: 3 + 1 + 1 + 1 }],
+      [{ floor: ["siphonophore", "krill"] }, (w) => w.end([["siphonophore", "s"], ["krill", "s"]]), { dealt: 4 + 1 + 1 + 1 }],
       [{ floor: ["siphonophore", "lanternfish"], deck: ["nip", "scraps"] }, (w) => w.end([["siphonophore", "r"]]), { floor: ["lanternfish 1/1"], hand: ["nip", "scraps", "siphonophore"] }],
-      [{ floor: ["siphonophore", "whiptail-gulper"], food: 3 }, (w) => w.end([["siphonophore", "s"]]), { dealt: 4, food: 2, floor: ["siphonophore 4/5", "whiptail-gulper 1/4"] }],
+      [{ floor: ["siphonophore", "whiptail-gulper"], food: 3 }, (w) => w.end([["siphonophore", "s"]]), { dealt: 5, food: 2, floor: ["siphonophore 5/6", "whiptail-gulper 1/4"] }],
       [{ floor: ["siphonophore", "krill"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 2/3"] }],
     ],
-    // It has every keyword your other followers have or had this fight, and +1/+1 for each.
+    // It has every keyword your other followers have or had this fight, and +2/+2 for each.
     practised: [
-      [{ floor: ["siphonophore+"], hand: ["krill", "sinking"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 3/4"] }],
+      [{ floor: ["siphonophore+"], hand: ["krill", "sinking"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 4/5"] }],
       // This fight is longer than it has stood.
-      [{ hand: ["krill", "sinking", "siphonophore+"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }).cast("siphonophore+"), { floor: ["siphonophore 3/4"] }],
+      [{ hand: ["krill", "sinking", "siphonophore+"] }, (w) => w.cast("krill").cast("sinking", { name: ["krill"] }).cast("siphonophore+"), { floor: ["siphonophore 4/5"] }],
     ],
   },
   hatching: {
@@ -1371,17 +1371,17 @@ const CARDS: Readonly<Record<string, Rows>> = {
     }, { floor: [], dealt: 6 + 9 + 12 }]],
   },
   "greenland-shark": {
-    // Win a fight with it on your floor, and it grows 1 for the rest of the run.
+    // Win a fight with it on your floor, and it grows 2 for the rest of the run.
     plain: [
-      [{ floor: ["greenland-shark"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["greenland-shark", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 1 }); }, {}],
+      [{ floor: ["greenland-shark"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["greenland-shark", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 2 }); }, {}],
       [{ floor: ["rockfish"], hand: ["greenland-shark"], health: 2 }, (w) => { w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).grown ?? {}).toEqual({}); }, {}],
     ],
-    // Win a fight with it on your floor, and it grows 1 for the rest of the run, or 3 if it struck the last blow.
+    // Win a fight with it on your floor, and it grows 2 for the rest of the run, or 4 if it struck the last blow.
     practised: [
-      [{ floor: ["greenland-shark+"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["greenland-shark", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 3 }); }, {}],
-      [{ floor: ["greenland-shark+", "rockfish"], health: 2 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 1 }); }, {}],
+      [{ floor: ["greenland-shark+"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["greenland-shark", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 4 }); }, {}],
+      [{ floor: ["greenland-shark+", "rockfish"], health: 2 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 2 }); }, {}],
       // A strike made in the middle of her turn is a blow like any other.
-      [{ floor: ["greenland-shark+"], hand: ["moray"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.cast("moray"); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 3 }); }, {}],
+      [{ floor: ["greenland-shark+"], hand: ["moray"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.cast("moray"); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 4 }); }, {}],
     ],
   },
   "whale-fall": {
@@ -1395,22 +1395,23 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["rockfish", "sinking", "whale-fall+"] }, (w) => w.cast("rockfish").cast("sinking", { name: ["rockfish"] }).cast("whale-fall+").end([["rockfish", "s"]]), { dealt: 2 }]],
   },
   "old-seep-worm": {
-    // Act: gain 1 Heat mana for each turn it has stood.
+    // Act: gain 2 Heat mana for each turn it has stood.
     plain: [
-      [{ hand: ["old-seep-worm"] }, (w) => w.cast("old-seep-worm").end().act("old-seep-worm"), { paid: -1, also: (w) => expect(w.s.mana.heat).toBe(1) }],
-      [{ hand: ["old-seep-worm"] }, (w) => w.cast("old-seep-worm").end().end().end().act("old-seep-worm"), { paid: -3, also: (w) => expect(w.s.mana.heat).toBe(3) }],
+      [{ hand: ["old-seep-worm"] }, (w) => w.cast("old-seep-worm").end().act("old-seep-worm"), { paid: -2, also: (w) => expect(w.s.mana.heat).toBe(2) }],
+      [{ hand: ["old-seep-worm"] }, (w) => w.cast("old-seep-worm").end().end().end().act("old-seep-worm"), { paid: -6, also: (w) => expect(w.s.mana.heat).toBe(6) }],
     ],
-    // Act: gain 1 mana of any colour for each turn it has stood.
-    practised: [[{ hand: ["old-seep-worm+"] }, (w) => w.cast("old-seep-worm+").end().end().act("old-seep-worm"), { paid: -2, also: (w) => expect(w.s.mana.heat).toBe(0) }]],
+    // Act: gain 2 mana of any colour for each turn it has stood.
+    practised: [[{ hand: ["old-seep-worm+"] }, (w) => w.cast("old-seep-worm+").end().end().act("old-seep-worm"), { paid: -4, also: (w) => expect(w.s.mana.heat).toBe(0) }]],
   },
   "pearl-octopus": {
-    // The first time you Vent each turn, all that your followers do as a turn starts or ends happens now.
+    // The first time you Vent each turn, all that your followers and the tricks you hold do as a turn starts or ends happens now.
     plain: [
       // Ventworm drops 1 and burns it. The second Spout is no first time.
       [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout", "spout"], food: 5 }, (w) => w.cast("spout").cast("spout"), { dealt: 6 + 3 + 6, food: 1 }],
       [{ floor: ["pearl-octopus", "bone-worm"], hand: ["spout"], spent: ["wreckfish"], food: 3 }, (w) => w.cast("spout"), { floor: ["pearl-octopus 1/4", "bone-worm 5/6"] }],
+      [{ floor: ["pearl-octopus"], hand: ["marine-snow", "spout"], food: 3 }, (w) => { w.cast("marine-snow").cast("spout"); expect(w.food).toBe(3 - 2 + 1); w.end(); }, { food: 2 + 2 }],
     ],
-    // The first time you Vent each turn, all that your followers do as a turn starts or ends happens now, twice.
+    // The first time you Vent each turn, all that your followers and the tricks you hold do as a turn starts or ends happens now, twice.
     practised: [[{ floor: ["pearl-octopus+", "bone-worm"], hand: ["spout"], spent: ["wreckfish", "moray"], food: 3 }, (w) => w.cast("spout"), { floor: ["pearl-octopus 1/4", "bone-worm 8/9"] }]],
   },
   "black-smoker": {
@@ -1429,10 +1430,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "elephant-seal": {
-    // Act: it loses what it has grown. Gain 1 mana of any colour for each.
-    plain: [[{ floor: ["elephant-seal^3", "rockfish^2"] }, (w) => w.act("elephant-seal"), { paid: -3, floor: ["elephant-seal 4/5", "rockfish 4/4"] }]],
-    // Act: all followers lose what they have grown. Gain 1 mana of any colour for each.
-    practised: [[{ floor: ["elephant-seal+^3", "rockfish^2"] }, (w) => w.act("elephant-seal"), { paid: -5, floor: ["elephant-seal 4/5", "rockfish 2/2"] }]],
+    // Act: gain 1 mana of any colour for each it has grown.
+    plain: [[{ floor: ["elephant-seal^3", "rockfish^2"] }, (w) => w.act("elephant-seal"), { paid: -3, floor: ["elephant-seal 7/8", "rockfish 4/4"] }]],
+    // Quick. Act: gain 1 mana of any colour for each your followers have grown.
+    practised: [
+      [{ floor: ["elephant-seal+^3", "rockfish^2"] }, (w) => w.act("elephant-seal"), { paid: -5, floor: ["elephant-seal 7/8", "rockfish 4/4"] }],
+      [{ floor: ["rockfish^6"], hand: ["elephant-seal+"] }, (w) => w.cast("elephant-seal+").act("elephant-seal"), { paid: 4 - 6 }],
+    ],
   },
   quake: {
     // Sink any number of your sources. For each, the hunter takes 3.
@@ -1558,10 +1562,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["rockfish"], hand: ["everything-she-knows+"], spent: ["nip", "gobble"] }, (w) => w.cast("everything-she-knows+").cast("gobble", { name: ["rockfish"] }).cast("nip", { at: "hunter" }), { paid: 4 + 0 + 1 }]],
   },
   "open-arms": {
-    // A kin joins you.
-    plain: [[{ hand: ["open-arms"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("open-arms", { at: "kin-squid-1" }), { floor: ["kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"], food: 0, paid: 4 }]],
-    // A kin joins you, and is yours for the run.
-    practised: [[{ hand: ["open-arms+"], kin: ["kin-squid-1"] }, (w) => w.cast("open-arms+", { at: "kin-squid-1" }), { floor: ["kin-squid-1 2/2"], kin: [], also: (w) => expect(Object.values(w.state.run.deck).filter((c) => c.card === "kin_squid_1").map((c) => c.lifetime)).toEqual(["run"]) }]],
+    // A kin joins you, and every other of its kind with it.
+    plain: [
+      [{ hand: ["open-arms"], kin: ["kin-squid-1", "kin-isopod-1", "kin-squid-1"] }, (w) => w.cast("open-arms", { at: "kin-squid-1" }), { floor: ["kin-squid-1 2/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"], food: 0, paid: 4 }],
+      [{ hand: ["open-arms"], kin: ["kin-squid-1", "kin-isopod-1", "kin-squid-1"] }, (w) => w.cast("open-arms", { at: "kin-isopod-1" }), { floor: ["kin-isopod-1 1/4"], kin: ["kin-squid-1 2/2", "kin-squid-1 2/2"] }],
+    ],
+    // A kin joins you, and every other of its kind with it. They are yours for the run.
+    practised: [[{ hand: ["open-arms+"], kin: ["kin-squid-1", "kin-squid-1"] }, (w) => w.cast("open-arms+", { at: "kin-squid-1" }), { floor: ["kin-squid-1 2/2", "kin-squid-1 2/2"], kin: [], also: (w) => expect(Object.values(w.state.run.deck).filter((c) => c.card === "kin_squid_1").map((c) => c.lifetime)).toEqual(["run", "run"]) }]],
   },
   "sperm-whale": {
     // Young 6. When it joins, it strikes now, and nothing blocks it.
