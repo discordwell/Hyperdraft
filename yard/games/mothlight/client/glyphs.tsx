@@ -56,7 +56,7 @@ export const glyphs: GlyphSet = {
   "foe-twin": { svg: line("M8.5 6.5a5.5 5.5 0 1 0 .01 0ZM15.5 6.5a5.5 5.5 0 1 0 .01 0Z"), title: "Twin" },
   "foe-arms": { svg: line("M2 20c3-2 5-2 8 0s6 2 12-.5M6.5 18C5 9 9 3 13 3c4 0 5 3 2.5 5.5M13 9.5h5.5v6H13Z") + fill("M15.7 10.9a1.6 1.6 0 1 0 .01 0Z"), title: "Arms up" },
   "foe-splits": { svg: line("M10 4L5 8v8l5 4V15l-2-3 2-3ZM14 4l5 4v8l-5 4V15l2-3-2-3Z"), title: "Splits" },
-  "foe-rights": { svg: line("M5 14a7 7 0 0 0 14 0ZM12 14V8M20 9a8.5 8.5 0 0 0-14-3.500M6 2v4h4") + fill("M12 3.500a2 2 0 1 0 .01 0Z"), title: "Rights itself" },
+  "foe-rights": { svg: line("M5 14a7 7 0 0 0 14 0ZM12 14V8M20 9a8.5 8.5 0 0 0-14-3.5M6 2v4h4") + fill("M12 3.5a2 2 0 1 0 .01 0Z"), title: "Rights itself" },
   "foe-falls": { svg: line("M12 2C9 6 8 8 8 9.5a4 4 0 0 0 8 0C16 8 15 6 12 2ZM5 15c-1.5 2-2 3-2 4a2 2 0 0 0 4 0c0-1-.5-2-2-4ZM19 15c-1.5 2-2 3-2 4a2 2 0 0 0 4 0c0-1-.5-2-2-4Z"), title: "Falls apart" },
   "foe-shoal": { svg: line("M3 7c3-3 6-3 8 0-2 3-5 3-8 0ZM11 7l3-2v4ZM9 17c3-3 6-3 8 0-2 3-5 3-8 0ZM17 17l3-2v4Z"), title: "Shoal" },
   "foe-cornered": { svg: line("M4 20L13 4M11 20L20 4M3 9l4 2M17 13l4 2"), title: "Cornered" },
@@ -69,6 +69,7 @@ export const glyphs: GlyphSet = {
   "foe-answers": { svg: line("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"), title: "Answers" },
   "foe-dial": { svg: line("M12 3a9 9 0 1 0 .01 0Z") + fill("M15.5 5.5l-1.3 8.2-5.7 4.8 1.3-8.2Z"), title: "Turns" },
   "foe-returns": { svg: line("M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 15V3M7.5 7.5L12 3l4.5 4.5"), title: "Comes back" },
+  "foe-next": { svg: line("M9 21c0-5 2-8 5.5-8s5.5 3 5.5 8M14.5 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M3 21c0-3.5 1-5.5 3-6.6M8 12a2.3 2.3 0 1 1 1-4.4"), title: "More to come" },
   "foe-rising": { svg: line("M12 21V9M7 14l5-5 5 5M4 4h16"), title: "Rising" },
   "foe-new": { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5V12l3 2.5"), title: "Just in" },
 };
