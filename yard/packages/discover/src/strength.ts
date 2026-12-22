@@ -32,7 +32,7 @@ import { fightSeed, fightStart } from "./lab.ts";
 import { median, rng } from "./stats.ts";
 import type { Build, FightOut, Gauntlet } from "./types.ts";
 
-/** The measure's shape. Its numbers are mirrored in `yard/harness/targets.ts` LIMITS `strength.*`. */
+/** The measure's shape. What a reading is held to is in `yard/harness/targets.ts` LIMITS `strength.*`. */
 export const STRENGTH_SHAPE = {
   /** Fights an arm in each deck context: every case of every act, shuffled again while under this many (one pass at least). */
   fights: 100,
