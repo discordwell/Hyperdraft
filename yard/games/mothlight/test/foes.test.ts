@@ -158,6 +158,10 @@ describe("what your cards do to its blow", () => {
     const s = fight("3_trench", ["spark", "flash", "fold", "fold", "fold"]);
     expect(play(s, "play:1:e1").run.hp).toBe(s.run.hp - 9);
     expect(play(s, "play:1:e2").run.hp).toBe(s.run.hp);
+    // What a habit does by itself as your turn starts draws no blood.
+    const chorus = fight("3_trench", ["chorus", ...FILL, ...FILL, ...FILL], { hp: 200 });
+    const sung = end(play(chorus, "play:1"));
+    expect(hps(sung)[0]).toBeLessThan(hps(chorus)[0]!);
   });
 
   it("Answers the last card you played with a move it shows", () => {

@@ -1,31 +1,39 @@
-import type { PointerEvent, ReactNode } from "react";
+// The fight's page. A card is played by a full drag, or picked up by a press and then put where it goes by a press there;
+// a press on the card again puts it back, and no press on a card ever plays it (LN4015, the owner on this game,
+// 2026-12-12: "sometimes I will click on a card and I don't actually want to play it"). A card with no target goes on the
+// stage; a card with one on its target (its plate or its figure), or by a drag on the stage too when one target is all it
+// can be for (LN503). While a card is held, by a drag or a press, everywhere it can go is ringed, and a picked one says
+// so in a line. Enter plays a focused card that has one play.
+
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { PlayHere, PlayRing, WhereItGoes } from "../../../packages/shell/src/ui/PlayHere.tsx";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
-import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
+import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { LanternItem, LanternStake } from "./lantern.tsx";
-import { Loss, outcomeOf, useDragged } from "./outcome.tsx";
+import { Loss, outcomeOf, useOver } from "./outcome.tsx";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
@@ -33,6 +41,33 @@ type Props = ViewProps<Shape>;
 
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly key: ActionKey; readonly target: number | null }[] {
   return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target }] : []));
+}
+
+/** Whether a card's plays are each at a target. */
+export const aims = (plays: readonly { readonly target: number | null }[]): boolean => plays.length > 0 && plays.every((x) => x.target !== null);
+
+/** A card's one play, which Enter makes at once on the card focused; null with several targets to pick from (Enter picks it up) or none. */
+export const solePlay = (plays: readonly { readonly key: ActionKey }[]): ActionKey | null => (plays.length === 1 ? plays[0]!.key : null);
+
+/**
+ * The play a card dropped on `target` (a `data-drop`) takes: a card with no target wherever on the stage it is dropped;
+ * a card with one on the target it is dropped on, or anywhere on the stage when one target is all it can be for. Null
+ * for a drop that plays nothing.
+ */
+export function playAt(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], target: string | null): ActionKey | null {
+  if (target === null) return null;
+  const on = plays.find((x) => (x.target === null ? true : enemyId(x.target) === target));
+  if (on !== undefined) return on.key;
+  return target === "stage" ? solePlay(plays) : null;
+}
+
+/** An enemy's plate while the card held can be played on it. */
+export const AIMED_LOOK = { outline: "3px solid var(--focus)", outlineOffset: 2 } as const;
+
+/** The hand card being dragged now, or null: read as its uid alone, so a move of the pointer draws nothing again. */
+function draggedFromHand(): number | null {
+  const d = drags.get();
+  return d !== null && d.from === "hand" ? d.uid : null;
 }
 
 export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }): Says | null {
@@ -88,23 +123,27 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
   );
 }
 
-function EndTurn({ enc, action, dress }: { readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
-  // The public forecast already includes effects that fire before the attack,
-  // including Block from Anchor Light and enemies defeated by Sea Wall.
-  const { afterBlock, unknown } = enc.incoming;
-  const hits = unknown.length ? "Some attacks are unknown." : `Enemy attacks deal ${afterBlock} damage after Block.`;
+/** The health ending the turn now costs, on the button that ends it. */
+function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
+  const lost = end.hits + end.bleeds;
+  const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
+  const least = unknown ? "at least " : "";
+  if (lost >= hp) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
+  return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
+}
+
+function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
+  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
   const wick = enc.energy === 1;
-  const tip = useTip({ title: "End turn", line: `${hits} ${wick ? "The wick lights. Gain 2 Flame." : "End with exactly 1 energy for 2 Flame."}` });
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : "End with exactly 1 energy for 2 Flame."}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-      {dress?.endTurn === undefined ? (
-        <span>END TURN<br /><small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : "1 energy → +2 Flame"}</small></span>
-      ) : (
-        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
-          {dress.endTurn}
-          <span>END TURN</span>
-        </span>
-      )}
+      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
+        {dress?.endTurn}
+        <span>END TURN</span>
+        <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
+        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : "1 energy → +2 Flame"}</small>}
+      </span>
     </ActionButton>
   );
 }
@@ -123,6 +162,36 @@ export function Held(props: { readonly o: Observation }) {
       ))}
     </span>
   );
+}
+
+/**
+ * A card of the hand, picked up by a press and then played where it goes, with the tooltip that says so. With one play
+ * (`one`), Enter makes it at once: its button takes the keys alone, and its slot in the hand takes a pointer's press.
+ * Regression (LN4015, 2026-12-22): a card with one play, a card with no target or any card against one foe, took no press
+ * at all, so it could only be dragged.
+ */
+function AimButton(props: { readonly card: HandCard; readonly rule: string | undefined; readonly plays: number; readonly one: ActionKey | null; readonly goes: "target" | "stage"; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const place = props.goes === "stage" ? "the sea" : "a foe";
+  const how = props.plays === 0 ? "It can't be played now." : props.aimed ? `Now press ${place}, or press the card again to put it back.` : `Drag it onto ${place}, or press it and then ${place}.`;
+  // The face shows the number the card makes now; the tooltip says the rule the number comes from.
+  const tip = useTip({ title: cardLabel(props.card), line: `${props.rule ?? props.card.text} ${how}` });
+  if (props.one !== null)
+    return (
+      <ActionButton keyboardOnly actionKey={props.one} control="aim" tip={tip} style={props.style} attrs={props.aimed ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
+        {props.children}
+      </ActionButton>
+    );
+  return (
+    <UiButton control="aim" label={props.card.name} disabled={props.plays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
+      {props.children}
+    </UiButton>
+  );
+}
+
+/** A picked-up card's play on a target by a press on its figure (its plate takes the same press, and is the keys' stop). */
+function AimAt(props: { readonly card: string; readonly target: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
+  const tip = useTip({ title: props.target, line: `Press to play ${props.card} on ${props.target}.` });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>{null}</ActionButton>;
 }
 
 const PEEK_LIFT = 44;
@@ -160,18 +229,12 @@ export function Peek(props: { readonly card: HandCard; readonly slot: { readonly
   );
 }
 
-/** A card in hand shows the number it makes now; its tooltip says the rule the number comes from, and how it is played. */
-function Ruled(props: { readonly card: HandCard; readonly rule: string | undefined; readonly onFoe: boolean; readonly children: (tip: TipProps) => ReactNode }) {
-  const { card, rule } = props;
-  const how = !card.playable ? "" : props.onFoe ? " Drag it onto a foe." : " Drag it onto the sea.";
-  return props.children(useTip({ title: cardLabel(card), line: `${rule ?? card.text}${how}` }));
-}
-
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   const [peek, setPeek] = useState<number | null>(null);
   const touched = useRef(false);
-  const dragged = useDragged();
+  const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
+  const over = useOver();
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -183,16 +246,19 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
-  const lifted = dragged ?? (peek === null ? null : { uid: peek, over: null });
-  const letGo = lifted === null ? undefined : playsOf(m.legal, lifted.uid).find((p) => p.target === null || enemyId(p.target) === lifted.over);
-  const tried = outcomeOf(m.obs, letGo?.key ?? null);
+  const aimName = aim === null ? "" : (presentedHand(m)?.hand.find((x) => x.uid === aim)?.name ?? "the card");
+  const aimStage = aimKeys.find((k) => k.target === null)?.key ?? null;
+  // The card held now, by a drag or picked up by a press: everywhere it can be played is ringed while it is.
+  const heldUid = dragged ?? aim;
+  const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
+  // What the play in hand would do: where the card is dragged now, on the stage it was picked up for, or under the pointer if it needs no foe.
+  const tried = outcomeOf(m.obs, dragged !== null ? playAt(heldFor, over) : (aimStage ?? (peek === null ? null : (playsOf(m.legal, peek).find((k) => k.target === null)?.key ?? null))));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
   const act = (key: ActionKey) => send({ kind: "act", key });
   const pick = (uid: number) => {
-    const plays = playsOf(m.legal, uid);
-    if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (playsOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -203,10 +269,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       blocked: () => m.shell.replayKind === "other",
       onDrop: (card, target) => {
         const plays = playsOf(m.legal, card);
-        const key = target === null ? null : (plays.find((play) => play.target === null || enemyId(play.target) === target)?.key ?? null);
-        if (key === null) return "none";
-        act(key);
-        return "taken";
+        const key = playAt(plays, target);
+        if (key !== null) {
+          act(key);
+          return "taken";
+        }
+        // A card with several targets to be for, let go on the open stage: picked up, its targets ringed for a press.
+        if (target === "stage" && aims(plays)) {
+          send({ kind: "local", msg: { t: "aim", card } });
+          return "taken";
+        }
+        return "none";
       },
     });
   };
@@ -215,6 +288,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
+  // Where the picked card stands, for its line: lifted where its whole face is over a fanned row.
+  const picked = aim === null ? undefined : slots[held.hand.findIndex((x) => x.uid === aim)];
+  const aimSlot = picked === undefined ? null : { ...picked, y: picked.y - (peeked?.card.uid === aim ? PEEK_LIFT : 0) };
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const rules = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c.text]));
@@ -236,20 +312,24 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
+      {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       {tried !== null && <Loss at={hero} n={tried.you} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const key = aimKeys.find((k) => k.target === e.uid)?.key ?? null;
+        const ringed = heldFor.some((k) => k.target === e.uid);
         const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
         const would = tried ?? outcomeOf(m.obs, key);
         const taken = would?.foes[e.uid];
         const next = would?.next[e.uid];
+        const dropRect: Rect = { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y };
         return (
           <div key={e.uid}>
-            <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ position: "absolute", left: f.plate.x, top: f.intent.y, width: f.plate.w, height: f.plate.y + f.plate.h - f.intent.y, pointerEvents: "none" }} />
+            <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
+            {key !== null && <AimAt card={aimName} target={e.name} actionKey={key} rect={dropRect} />}
             <IntentRow figure={plate.figure} intent={next == null ? plate.intent : intentOf(next, enc.intentsHidden)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
-            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} />
+            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={ringed ? AIMED_LOOK : undefined} />
             {taken !== undefined && <Loss at={f} n={taken.lost} falls={taken.falls} />}
           </div>
         );
@@ -279,27 +359,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={h.type === "habit"} tips selected={aim === h.uid} spine={r.spine} says={costSays(h, plays, enc)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             const fan = { "data-fan": "hand" };
+            const one = solePlay(plays);
             const control =
               choice !== null ? (
                 <ActionButton actionKey={chosen} style={style} attrs={fan}>
                   {face}
                 </ActionButton>
-              ) : plays.length === 1 ? (
-                <Ruled card={h} rule={rules.get(h.uid)} onFoe={plays.some((x) => x.target !== null)}>
-                  {(tip) => (
-                    <ActionButton keyboardOnly actionKey={plays[0]!.key} tip={tip} style={style} attrs={fan}>
-                      {face}
-                    </ActionButton>
-                  )}
-                </Ruled>
               ) : (
-                <Ruled card={h} rule={rules.get(h.uid)} onFoe={plays.some((x) => x.target !== null)}>
-                  {(tip) => (
-                    <UiButton control="aim" label={h.name} tip={tip} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style} attrs={fan}>
-                      {face}
-                    </UiButton>
-                  )}
-                </Ruled>
+                <AimButton card={h} rule={rules.get(h.uid)} plays={plays.length} one={one} goes={plays.some((x) => x.target === null) ? "stage" : "target"} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                  {face}
+                </AimButton>
               );
             return (
               <div
@@ -311,7 +380,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
-                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid) return;
+                  if (e.detail !== 0 && one !== null) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    pick(h.uid);
+                    return;
+                  }
+                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });
@@ -323,6 +398,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             );
           })}
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
+          {aimSlot !== null && <WhereItGoes card={aimSlot} room={l.hand.w} />}
         </div>
         <Reminders enc={enc} />
         {choice !== null && <ChoicePrompt choice={choice} />}
@@ -336,7 +412,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
               DONE
             </ActionButton>
-          ) : choice !== null ? null : <EndTurn enc={enc} action={end} dress={dress} />}
+          ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
         </div>
       </div>
       <DragLayer faceOf={(uid) => {

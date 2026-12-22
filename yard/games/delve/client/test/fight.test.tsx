@@ -34,7 +34,7 @@ import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NI
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -1044,6 +1044,13 @@ describe("a fight's opening", () => {
                 expect(b.x, at).toBeGreaterThanOrEqual(0);
                 expect(b.x + b.w, at).toBeLessThanOrEqual(l.rim.x);
                 expect(b.px, at).toBeGreaterThanOrEqual(18);
+                // With a line at the room's foot it stands at the top, clear of it, or the line waits for it to go
+                // (2026-12-22, 1728 by 934: the first fight's line lay over "Wolves at the Door").
+                if (openingShares(l, o)) {
+                  const over = openingBox(l, o, true);
+                  expect(over.y, at).toBe(openingRoom(l).y);
+                  expect(over.y + over.h + 120, `${at}: the line's room`).toBeLessThanOrEqual(openingRoom(l).y + openingRoom(l).h);
+                }
               }
             }
       // Where it stood: centred near the stage's top, it met the front foe's intent.

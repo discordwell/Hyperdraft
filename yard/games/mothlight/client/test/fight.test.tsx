@@ -69,7 +69,7 @@ it("forecasts Anchor Light's extra Block before the attack, then lights the Wick
   expect(enc.energy).toBe(1);
   expect(enc.block).toBeLessThan(enc.incoming.total);
   expect(html).toContain("Wick lit");
-  expect(html).toContain("Enemy attacks deal 0 damage after Block.");
+  expect(html).toContain("No attack gets past your Block.");
   const next = endTurn(state);
   expect(next.obs.run.hp).toBe(state.run.hp);
   expect(next.enc.statuses.grit).toBe(2);

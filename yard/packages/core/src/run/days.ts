@@ -294,9 +294,12 @@ export function boardAction(sim: Sim, action: Action): void {
       return openFence(sim);
     case "walkBeat":
       return walkBeat(sim);
-    case "mech":
+    case "mech": {
+      // One of the choices of the stop stood on (mechanic.ts `HubOffer.instead`) ends its day, as its rest does.
+      const chosen = choosingAt(sim.game, sim.state.run) !== null && hubOffers(sim.game, sim.state.run).some((h) => h.offer.instead === true && h.action.id === action.id && h.action.payload === action.payload);
       applyHub(sim, action.id, action.payload);
-      return goOnFromBoard(sim);
+      return chosen ? endDay(sim) : goOnFromBoard(sim);
+    }
     case "travel":
       return travel(sim, action.stop);
     default:

@@ -57,15 +57,10 @@ function tried(state: GameState, key: string): Outcome | null {
   return { you, foes, next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {} };
 }
 
-/** The hand card being dragged and what is under it, "12>e2", or "" with none. */
-export function useDragged(): { readonly uid: number; readonly over: string } | null {
-  const read = () => {
-    const s = drags.get();
-    return s === null || s.from !== "hand" || s.over === null ? "" : `${s.uid}>${s.over}`;
-  };
-  const at = useSyncExternalStore(drags.subscribe, read, read);
-  const [uid, over] = at.split(">");
-  return over === undefined ? null : { uid: Number(uid), over };
+/** What the hand card being dragged is held over, by its drop name; null with no drag, or over nothing. */
+export function useOver(): string | null {
+  const read = () => drags.get()?.over ?? null;
+  return useSyncExternalStore(drags.subscribe, read, read);
 }
 
 /** The number a play would take, over the plate it takes it from. */

@@ -63,8 +63,8 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   crust: { title: "Crust", says: () => "Takes half while it has Crust. Each hit knocks one off." },
   hide: { title: "Hide", says: (t) => (t.cracks === undefined ? `Each hit does ${t.n} less. Bleeding gets under it.` : `Each hit does ${t.n} less, until one of ${t.cracks} or more cracks it.`) },
   shut: { title: "Shut", says: (t) => `Takes half until you have played ${t.n} cards this turn.` },
-  swells: { title: "Swells", says: (t) => `Each hit on it this turn adds ${t.n} to its blow.` },
-  spines: { title: "Spines", says: (t) => `Each hit on it pricks you for ${t.n}.` },
+  swells: { title: "Swells", says: (t) => `Each hit from a card you play adds ${t.n} to its blow this turn.` },
+  spines: { title: "Spines", says: (t) => `Each hit from a card you play pricks you for ${t.n}.` },
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
   counts: { title: "Counts", says: (t) => `Every ${t.every}th card you play, it hits you for ${t.hit}.` },
   thief: { title: "Thief", says: () => "Drops what it took when it falls." },
@@ -251,7 +251,9 @@ const mechanic: Mechanic<Fight & Json> = {
     const e = enemyByUid(es, hit.foe);
     if (e === null || s.rising.includes(e.uid)) return;
     const mine = own(es, s, e);
-    mine.hits += 1;
+    // What lands by itself as a turn starts is no choice of yours, and nothing answers it.
+    const yours = es.enc.piles.resolving !== null;
+    if (yours) mine.hits += 1;
     for (const t of traitsOf(es, e.enemy)) {
       if (t.is === "crust" && mine.n > 0) mine.n -= 1;
       if (t.is === "asleep") mine.n = 1;
@@ -259,7 +261,7 @@ const mechanic: Mechanic<Fight & Json> = {
         mine.n = e.hp;
         e.hp = 0;
       }
-      if (t.is === "spines") dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
+      if (t.is === "spines" && yours) dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
     }
     show(es, s);
   },
