@@ -54,7 +54,7 @@ def _board(game: Any, seat: str) -> dict[str, Any]:
         return [show(i) for i in idents]
 
     who = {seat: "you", foe: "foe"}
-    seen = _seen(game, seat)
+    seen = P.known(game, seat)
     mull = P._cursor(game)["mull"]
     out = {
         "turn": state.turn_number,
@@ -110,16 +110,11 @@ def mana(game: Any, pid: str) -> dict[str, int]:
     return out
 
 
-def _seen(game: Any, seat: str) -> list:
-    """The hidden cards a choice has shown this seat, which are still where they were: [id, zone key, place]."""
-    return [e for e in P._cursor(game)["seen"].get(seat, []) if P._still_seen(game.state, e)]
-
-
 def in_sight(game: Any, seat: str) -> set[str]:
     """Every card whose face this seat can see."""
     state = game.state
     words = Words(game, seat)
-    out = {i for i, zone in _choice_zones(game, seat)} | {e[0] for e in _seen(game, seat)}
+    out = {i for i, zone in _choice_zones(game, seat)} | {e[0] for e in P.known(game, seat)}
     for key, zone in state.zones.items():
         if not key.startswith(("library_", "hand_")) or key == f"hand_{seat}":
             out |= {i for i in zone.objects if i in state.objects and words.sees(i)}

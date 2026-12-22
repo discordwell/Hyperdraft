@@ -4,7 +4,7 @@
     python scripts/cube/fetch.py --all      every name again
 
 ``names.txt`` is one card a line, with an optional ``|set`` for the printing whose picture is wanted; a line that
-starts with ``token:`` is a Scryfall search for a token. What the card prints (cost, types, numbers, text) is kept
+starts with ``token:`` is a Scryfall search for a token; ``bench:`` before a line keeps the card out of the packs. What the card prints (cost, types, numbers, text) is kept
 exactly; the rules that carry it out are in ``src/cards/cube/``.
 """
 from __future__ import annotations
@@ -51,7 +51,8 @@ def main() -> None:
              if line.strip() and not line.startswith("#")]
     have = {} if "--all" in sys.argv or not OUT.exists() else {c["line"]: c for c in json.loads(OUT.read_text())}
     cards = []
-    for line in lines:
+    for asked in lines:
+        line = asked.removeprefix("bench:")
         if line not in have:
             try:
                 have[line] = {"line": line, **fetch(line)}
@@ -61,7 +62,8 @@ def main() -> None:
                     break
                 continue
             time.sleep(PAUSE_S)
-        cards.append(have[line])
+        have[line].pop("bench", None)
+        cards.append(have[line] | ({"bench": True} if asked != line else {}))
     OUT.write_text(json.dumps(cards, indent=0, ensure_ascii=False) + "\n")
     print(len(cards), "cards")
 
