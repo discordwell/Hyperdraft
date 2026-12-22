@@ -603,8 +603,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}${at}`);
     }
   };
-  /** A new run, as a new player starts one. */
-  const run = (difficulty: "regular" | "hard" = "regular"): S => engine.newRun({ seed: runSeed, difficulty, variant }, engine.profiles.fresh);
+  /** A new run of a player who has started one before; `fresh`: a player's very first. */
+  const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => engine.newRun({ seed: runSeed, difficulty, variant }, fresh ? engine.profiles.fresh : engine.profiles.started(engine.profiles.fresh, engine.newRun({ seed: runSeed, difficulty, variant }, engine.profiles.fresh)));
   /** A fight a moment enters, with the deck and debts it needs. */
   const at = (id: string, setup: Omit<Setup, "variant"> = {}): S => enter(id, { variant, ...setup });
   /** A frame held at a step's moment of action: the step taken on the frame's save, held where its first blow lands. */
@@ -644,6 +644,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const land = must(lined, (k) => readEnd(k)?.t === "land", "landing");
     for (const level of ["off", "light", "lively"] as const) blow(`fight-land-${level}`, lined, land, level);
   });
+
+  // A player's very first run: the fight that teaches (guide.ts).
+  moment("a player's first fight", () => push("fight-first-run", run("regular", true)));
 
   // Hard: a new run's first hand with the Pebble in it, where the player first meets it.
   moment("the cold open on Hard", () => {
