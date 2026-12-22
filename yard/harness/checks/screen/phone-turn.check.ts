@@ -41,7 +41,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a turn that loses the run's place on a phone; the desk is drawn as before" },
+  side: { is: "advice", why: "a turn that loses the run's place on a phone; the desk is drawn as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.phone-remount"],
   reads: ["facts"],

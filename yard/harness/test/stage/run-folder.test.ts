@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { commitRunFolder } from "../../run/run-folder.ts";
 import { endStage, startStage, trunkIntoHeld } from "../../run/stage.ts";
-import { CONFIG_DIR, type Scratch, run, scratch, write } from "./scratch.ts";
+import { CONFIG_DIR, type Scratch, landed, run, scratch, write } from "./scratch.ts";
 
 const made: Scratch[] = [];
 afterAll(() => {
@@ -83,7 +83,7 @@ describe("the run's folder", () => {
     write(dir, "journal.jsonl", '{"key":"started|A3"}\n{"key":"gate|A3|r1"}\n');
     expect((await commitRunFolder({ repo: s.repo, dir, game: "demo", now: NOW })).commit).not.toBeNull();
     const e = await endStage({ ...a, runs: null });
-    expect(e.state, JSON.stringify(e.faults)).toBe("merged");
+    landed(e);
     expect(run(s.remote, ["show", "main:yard/runs/demo/journal.jsonl"])).toBe('{"key":"started|A3"}\n{"key":"gate|A3|r1"}\n');
   });
 });
