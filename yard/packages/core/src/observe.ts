@@ -549,7 +549,7 @@ export type EncounterView = {
    */
   readonly pending:
     | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly take?: 1 }
-    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: HandChoiceWords & { readonly ev: string } }
+    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string } }
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
@@ -1595,9 +1595,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
 }
 
 /** A module's choice of cards from the hand: its word, and how the module says it. */
-function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryPlace" }>): { readonly own?: HandChoiceWords & { readonly ev: string } } {
+function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryPlace" }>): { readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string } } {
   if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
-  return { own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
+  return { ...(choice.must === undefined ? {} : { must: choice.must }), own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
 }
 
 export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: RelicId; name: string; text: string } {
