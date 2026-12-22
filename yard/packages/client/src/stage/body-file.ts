@@ -12,6 +12,14 @@ export type Pose = Partial<Record<Joint, Turn>>;
 /** A blow of a person's own, where the common one does not do (cast/<id>.json `strike`): how he is wound up, and how far past the painted blow he comes before he settles in it. */
 export type Strike = { readonly wound?: Pose; readonly past?: Pose };
 
+/**
+ * A blow, a flinch or a fall that has no painting, made of the body he stands in (cast/<id>.json `acts`, by the pose's name):
+ * how he is drawn back through the wind-up, how he stands as it lands, and how far past that he comes before he settles.
+ * Every turn is from the painting of his rest. The act `move` is what he does on a turn he strikes nobody (a man claps, a
+ * woman waves), over and back `beats` times a second between `wound` and `lands` for as long as his turn lasts.
+ */
+export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number };
+
 /** What a body's file says of it, beside its mesh (bodies.py `build`). */
 export type Head = {
   readonly w: number;
@@ -31,6 +39,7 @@ export type Head = {
   /** His shadow on the sheet: where, how large, the painting's pixels in one of its own, and how far past the painting it goes. */
   readonly shade: readonly [number, number, number, number, number, number];
   readonly strike?: Strike;
+  readonly acts?: Readonly<Record<string, Act>>;
   readonly clasp?: boolean;
 };
 

@@ -4,14 +4,16 @@ Everyone who fights in Harrow is a 3D body made from his own paintings, and so i
 all you need to make one. The owner's rule (2026-12-12) is that a painting never stands in for a person in a fight.
 
 A painting is cut into parts. Each part becomes a closed, rounded solid with the painter's own pixels on its front. The
-parts hang on sixteen joints, and the stage moves the joints. Every pose has a painting, so every pose has a body, and the
-stage carries one into the next. You write one file, `<id>.json` here, and no code.
+parts hang on sixteen joints, and the stage moves the joints. Every painting is a body, and the stage carries one into the
+next. A blow, a flinch or a fall that has no painting is made of the body he stands in (*One painting*, below). You write
+one file, `<id>.json` here, and no code.
 
 ## The steps
 
 Set `WORKSHOP` to the folder with the Python environment, the readings and the models (`tools/relief/person.sh` says what is
 in it). Work from `packages/client`.
 
+0. **Read**, for a painting that is new: `tools/relief/person.sh read char.goon.idle` finds how deep it is.
 1. **Draft.** `tools/relief/person.sh draft goon` cuts every pose by itself into `src/stage/cast/goon.json`. It finds the
    head, both arms and, in `idle`, both legs. It does not find what he holds or a coat hung over his shoulders.
 2. **Look at the cuts.** `tools/relief/person.sh cuts goon` puts every pose on one sheet, `/tmp/cuts/_all.png`: the painting,
@@ -92,6 +94,35 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - `"clasp": true` says both hands hold one thing. The hand in `holds` moves it, and the other stays where it is painted on it.
   A man who has it on his shoulder in one hand has no `clasp` in that pose (the sandhog in `idle`).
 - `"strike": {"wound": …, "past": …}` is a blow of his own, where the common one does not suit (types in `../body.ts`).
+
+## One painting
+
+Who has only been painted standing fights all the same: his standing body strikes, flinches and falls by its joints. Beside
+`joints`, in `idle`:
+
+```json
+"acts": {
+  "attack": {
+    "wound": {"chest": {"z": -0.06, "y": 0.14}, "upB": {"z": 2.3}, "loB": {"z": 0.5}},
+    "lands": {"hips": {"across": -30, "up": -6}, "chest": {"z": 0.22, "y": -0.16}, "upB": {"z": 4.2, "y": 0.4}, "loB": {"z": 1.0}},
+    "past": {"chest": {"z": 0.05}, "upB": {"z": 0.2}}
+  }
+}
+```
+
+- `wound` is how he is drawn back while he winds up, `lands` how he stands as the blow lands, `past` how much further he
+  goes before he settles. Each is turns from the painting, in radians: `z` positive turns to the screen's left (against the
+  clock), `y` brings a side of him forward, and `across` and `up` are pixels of the painting.
+- The poses are the fight's: `attack` (a boss has `attack1` and `attack2`; with one of them written, both are that), `hit`,
+  `defeat`. Anyone's flinch and fall are there already, so write `hit` or `defeat` only where they do not suit him.
+- **An arm that hangs goes over his head** to strike: `z` of 4.2 to 4.5 on `upA` or `upB`, never the short way through his
+  coat, and a `y` of about 0.4 so that it passes in front of him. It comes home the short way by itself.
+- **An arm half behind his side is a strip of cloth**, and raised it is a string. Name it after `body`, cut at the edge you see,
+  and give it an `under` as wide as a sleeve is (Royce).
+- `move` is for one who strikes nobody, and is what he does on his turn: he goes between `wound` and `lands`, `beats` times a
+  second (the bandsman claps, the well-wisher waves his flag).
+- After a change to `acts`, `tools/relief/person.sh acts goon` writes it into the baked body at once. His film shows each act.
+- When a blow of his is painted later, cut and bake it like any other: a painting comes before an act of the same name.
 
 ## What makes a body good, and what made one fail
 

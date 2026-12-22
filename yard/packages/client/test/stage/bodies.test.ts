@@ -6,11 +6,12 @@ import { madeBodies } from "../../scripts/made-bodies.ts";
 import * as THREE from "three";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { paintingFile } from "../../src/stage/actors.ts";
-import { JOINTS, planted, unpack } from "../../src/stage/body.ts";
+import { canAct, JOINTS, planted, unpack } from "../../src/stage/body.ts";
 
 const FOLDER = join(import.meta.dirname, "../../public/bodies");
 const CAST = join(import.meta.dirname, "../../src/stage/cast");
 const files = madeBodies();
+const paintings = (JSON.parse(readFileSync(join(import.meta.dirname, "../../art/paintings.json"), "utf8")) as { files: object }).files;
 /** Every pose with cuts, by its painting's name. */
 const cuts = readdirSync(CAST)
   .filter((f) => f.endsWith(".json"))
@@ -22,9 +23,10 @@ describe("the bodies made from the paintings", () => {
   });
 
   // Regression: Ashworth's first blow is painted under another name (`attack`), and the stage asked for `attack1`.
-  it("are there in every pose of whoever has one at rest", () => {
+  // A pose with no painting is no fault where his standing body does it by its joints.
+  it("are there in every painted pose of whoever has one at rest", () => {
     const poses = buildCatalog(noir.content).flatMap((r) => (r.kind === "char" && r.pose !== null ? [[r.contentId, r.pose] as const] : []));
-    const missing = poses.filter(([id, pose]) => files.includes(paintingFile(id, "", "idle")) && !files.includes(paintingFile(id, "", pose)));
+    const missing = poses.filter(([id, pose]) => files.includes(paintingFile(id, "", "idle")) && !files.includes(paintingFile(id, "", pose)) && !(canAct(pose) && !(`${paintingFile(id, "", pose)}.webp` in paintings)));
     expect(missing.map((p) => p.join("."))).toEqual([]);
   });
 

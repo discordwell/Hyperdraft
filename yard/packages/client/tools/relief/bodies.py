@@ -11,6 +11,7 @@ The cuts are SAM 2.1's (hiera small, Meta, Apache 2.0, as ONNX: vision_encoder.o
 
     venv/bin/pip install onnxruntime numpy pillow scipy opencv-python-headless
     venv/bin/python bodies.py <paintings> <readings of relief.py> <SAM folder> <public/bodies> [<id> | char.<id>.<pose> ...]
+    venv/bin/python bodies.py --acts <public/bodies> <id | char.<id>.<pose>> ...
     venv/bin/python bodies.py --cuts <folder> <paintings> <readings> <SAM folder> <id | char.<id>.<pose>> ...
 """
 import glob
@@ -857,7 +858,7 @@ def build(name, spec, cutter, readings, out):
         ],
         # Where each hand (with what it holds) and the head point, and which hand holds his weapon.
         "tips": [[float(q) for q in j["A"][3]], [float(q) for q in j["B"][3]], [round(float(np.mean(xs)), 1), round(float(np.mean(ys)), 1)]],
-        "holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "clasp") if k in spec},
+        **moves(spec),
         # Where each leg cut free of him has its ankle, or null.
         "ankles": [[float(q) for q in j["leg" + side][2]] if parts.get("leg" + side) is not None and parts["leg" + side].any() else None for side in "AB"],
         # The arms that were cut free of him, and so can be moved.
@@ -865,15 +866,33 @@ def build(name, spec, cutter, readings, out):
         "soles": soles(visible, tall),
         "sheet": [sheet.shape[1], sheet.shape[0]], "tiles": places, "shade": [*spot, SHADE, pad],
     }
-    raw = pack(P, back, other, who, three, w, F)
-    text = json.dumps(head, separators=(",", ":"), default=float).encode()
-    text += b" " * ((4 - len(text) % 4) % 4)
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, name + ".bin"), "wb") as f:
-        f.write(struct.pack("<I", len(text)) + text + zlib.compress(raw, 9))
+    write(os.path.join(out, name + ".bin"), head, zlib.compress(pack(P, back, other, who, three, w, F), 9))
     Image.fromarray(sheet).save(os.path.join(out, name + ".webp"), quality=80, method=6)
     size = [os.path.getsize(os.path.join(out, name + e)) // 1024 for e in (".bin", ".webp")]
     print(name, len(P), "corners", len(F), "triangles", *size, "KB", flush=True)
+
+
+def moves(spec):
+    """What the cast's file says of how he moves, which the stage reads as it stands there."""
+    return {"holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "acts", "clasp") if k in spec}}
+
+
+def write(path, head, raw):
+    text = json.dumps(head, separators=(",", ":"), default=float).encode()
+    text += b" " * ((4 - len(text) % 4) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<I", len(text)) + text + raw)
+
+
+def move(name, spec, out):
+    """Writes how he moves into a body baked before, and leaves its mesh."""
+    path = os.path.join(out, name + ".bin")
+    with open(path, "rb") as f:
+        b = f.read()
+    size = struct.unpack("<I", b[:4])[0]
+    head = {k: v for k, v in json.loads(b[4 : 4 + size]).items() if k not in ("strike", "acts", "clasp")}
+    write(path, {**head, **moves(spec)}, b[4 + size :])
 
 
 def pack(P, back, other, who, bones, w, F):
@@ -989,6 +1008,10 @@ def main():
         to, art, _, models, *names = args[1:]
         specs = people(names)
         show_cuts(to, Cutter(art, models), specs, list(specs) or names)
+        return
+    if args[:1] == ["--acts"]:
+        for name, spec in people(args[2:]).items():
+            move(name, spec, args[1])
         return
     art, readings, models, out, *names = args
     cutter = Cutter(art, models)

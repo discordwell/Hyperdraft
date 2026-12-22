@@ -106,7 +106,7 @@ try {
         for (let i = 0; i < 160 && !struck; i++) {
           await page.evaluate(() => (globalThis as unknown as Hooks).__yard.clock.advance(50));
           const pose = (await figure(id))?.pose ?? "";
-          if (!/^(attack|contact)/.test(pose)) continue;
+          if (!/^(attack|contact|move)/.test(pose)) continue;
           // On to where the blow has gone home (a raise is over by then too).
           for (let k = 0; k < 3; k++) await page.evaluate(() => (globalThis as unknown as Hooks).__yard.clock.advance(50));
           await page.screenshot({ path: join(out, `fight-${id}-blow.png`) });
