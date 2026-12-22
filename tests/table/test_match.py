@@ -162,7 +162,8 @@ def test_every_move_says_what_it_is(game, seed):
     for _ in range(120):
         if match.ended is not None:
             break
-        moves = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        hand = match.rules.hand  # as a person holding this seat reads them
+        moves = [a for a in hand.legal(match.game, hand.decision(match.game)) if not a.disabled_reason]
         cards = match.board(seat=match.mover)["cards"]
 
         def same(ids) -> list:  # two copies of one card are one thing to a reader
@@ -176,4 +177,4 @@ def test_every_move_says_what_it_is(game, seed):
             assert any(c.isalpha() for c in a.label), a
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
             assert a.source or a.targets or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
-        match.act(rng.choice(moves).id, match.mover)
+        match.act(rng.choice(match.legal(match.mover)).id, match.mover)
