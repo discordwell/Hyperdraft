@@ -62,6 +62,7 @@ class Step:
 class Standing:
     """The match between two moves. Nothing in it ever changes."""
 
+    n: int  # each is one more than the one before it, also when a move was taken back
     game: Any
     ids: int  # how many ids it has counted
     made: int  # how many moves led here
@@ -92,6 +93,7 @@ class Match:
         self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "fault:..." and "concede:<seat>"
         self.faults: list[dict[str, str]] = []
         self.broke = False  # it ended because the game itself could not go on
+        self._published = 0
         self.turned_up = False  # whether the last move showed its mover something hidden
         self._moved = False  # whether anybody but a bot has made a move
         self._past: list[_Past] = []
@@ -511,7 +513,8 @@ class Match:
         mover = self._mover()
         refusal = self._undo_refusal if not self._past or self._ended is not None else \
             "The other side is to move" if mover in self.bots else None
-        self.now = Standing(self._game, self.ids.n, len(self.moves), mover, tuple(self._listed) if mover else (),
+        self._published += 1
+        self.now = Standing(self._published, self._game, self.ids.n, len(self.moves), mover, tuple(self._listed) if mover else (),
                             {who: list(steps) for who, steps in self._seen.items()}, self._ended, refusal)
 
     def _settle(self, skipped: list[faults.Fault]) -> bool:
@@ -642,6 +645,13 @@ class Match:
             else:
                 steps.append(Step(len(steps), None, "still", UPDATED, board=now))
         self._publish()
+
+    def replayed_unseen(self) -> None:
+        """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
+        with self._hand_on:
+            if self._ended is None:
+                self._add(None, "still", UPDATED)
+                self._publish()
 
     def same(self, kept: dict[str, Any]) -> bool:
         """Whether this is the match that was written down as ``kept``, to the last card nobody has seen."""
