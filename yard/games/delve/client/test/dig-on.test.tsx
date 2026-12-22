@@ -11,12 +11,16 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { DIG_ON_KEY, digOnWords } from "../digon.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
+import { script } from "./scripted.ts";
+
+/** What each dig at the first fight adds: the wolf's own 16 health and the first step, then the steps. */
+const [A, B, C] = COURSE_TUNING.digOnHealth[0]!.map((n, i) => n + (i === 0 ? 16 : 0)) as [number, number, number];
 
 const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 const frames = script(null).frames;
@@ -41,7 +45,10 @@ function shown(markup: string) {
     open: !/^<button[^>]* disabled/.test(m),
     dug: [...m.matchAll(/data-face-block="dug"/g)].length,
     ore: m.includes(">+1<") || m.includes("+1</span>"),
-    who: /data-wait-hp="(\d+)"(?: data-wait-to="(\d+)")?/.exec(m)!.slice(1).map((x) => (x === undefined ? null : Number(x))),
+    // The health the boss has gained so far, and what this dig adds; his own head beside them.
+    gained: Number(/data-wait-gained="(\d+)"/.exec(m)![1]),
+    adds: Number(/data-dig-adds="(\d+)"/.exec(m)?.[1] ?? 0),
+    boss: /data-boss-head="(\w+)"/.exec(m)![1],
   };
 }
 
@@ -57,18 +64,26 @@ describe("dig on's control", () => {
     const seen = [shown(page(s, form, size))];
     for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size)));
     expect(seen).toEqual([
-      { left: 3, open: true, dug: 0, ore: true, who: [16, null] },
-      { left: 2, open: true, dug: 1, ore: true, who: [16, 35] },
-      { left: 1, open: true, dug: 2, ore: true, who: [35, 54] },
-      { left: 0, open: false, dug: 3, ore: false, who: [54, null] },
+      { left: 3, open: true, dug: 0, ore: true, gained: 0, adds: A, boss: "delve_tor" },
+      { left: 2, open: true, dug: 1, ore: true, gained: A, adds: B, boss: "delve_tor" },
+      { left: 1, open: true, dug: 2, ore: true, gained: A + B, adds: C, boss: "delve_tor" },
+      { left: 0, open: false, dug: 3, ore: false, gained: A + B + C, adds: 0, boss: "delve_tor" },
     ]);
+  });
+
+  it.each(FORMS)("on a %s, the act's map shows the same sum by the boss's stop", (form, size) => {
+    const run = frame("run");
+    const dug = press(press(frame("reward")));
+    const noise = dug.inner.run.mech!["noise"]!;
+    const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise } } } };
+    expect(/data-boss-wait="".*?data-wait-hp="(\d+)"/s.exec(page(s, form, size))![1]).toBe(String(A + B));
   });
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe("Take 1 bluesilver ore. Its noise wakes a Starving Wolf with 16 health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here.");
-    expect(digOnWords(engine.observe(press(s)).face!)).toBe("Take 1 bluesilver ore. The Starving Wolf waiting with the Great Tor comes with 35 health, not 16. You can do this twice more here.");
-    expect(page(s, "desk", FORMS[0][1])).toContain('aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (16 health) goes to wait with the Great Tor"');
+    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here.`);
+    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here.`);
+    expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
   });
 
   it("is on no page but one after a fight won", () => {

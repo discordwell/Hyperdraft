@@ -67,9 +67,9 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
 
   const out = windowIn(box);
   const picture = useMemo(() => {
-    const legs = [...map.stops.filter((s) => s.row === 0).map((s) => [start, spots[s.id]!] as const), ...map.paths.map(([a, b]) => [spots[a]!, spots[b]!] as const)];
+    const legs = [...map.stops.filter((s) => s.row === 0).map((s) => [start, spots[s.id]!] as const), ...road.drawn.ways.map(([a, b]) => [spots[a]!, spots[b]!] as const)];
     const keep = [...Object.values(spots), start, ...legs.flatMap(([p, q]) => [0.25, 0.5, 0.75].map((t) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
-    const seed = hashId(Object.keys(spots).join() + map.paths.join());
+    const { seed } = road.drawn;
     // Drawn at twice the window, so its coasts and its depth lines are as fine as the marks on it.
     const on = (p: Point): Point => ({ x: (p.x - out.x) * 2, y: (p.y - out.y) * 2 });
     const beacon = spots[map.stops.at(-1)!.id]!;

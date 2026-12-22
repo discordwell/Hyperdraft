@@ -20,6 +20,13 @@ function withDefining(game: Game, more: Partial<Mechanic>): Game {
   return { ...game, rules: { ...game.rules, mechanics: { ...m, defining: { ...m.defining, ...more } } } };
 }
 
+/** The game as it is while its module states no weight, whether or not it states one by now (Delve! does since 2026-12-22). */
+function weightless(game: Game): Game {
+  const m = game.rules.mechanics;
+  const { offerWeight: _stated, ...defining } = m.defining;
+  return { ...game, rules: { ...game.rules, mechanics: { ...m, defining } } };
+}
+
 /** The scaffold with six commons and nothing else to offer, so every slot draws among the six. */
 const SIX: readonly CardId[] = ["a", "b", "c", "d", "e", "f"].map((x) => cardId(`scaffold_six_${x}`));
 const look = Object.values(scaffold.content.cards).find((c): c is ActionCardDef => c.type !== "junk" && c.rarity === "common")!;
@@ -127,6 +134,17 @@ describe("Mechanic.offerWeight in a card reward's roll", () => {
     expect(elsewhere).toBeGreaterThan(0);
   });
 
+  it("fills the place of a rarity the pool has none of with the nearest: a hard fight's rare is an uncommon, never a common", () => {
+    const [one, two, three, ...commons] = SIX;
+    const cards = { ...sixCards };
+    for (const id of [one!, two!, three!]) cards[id] = { ...cards[id]!, rarity: "uncommon" } as CardDef;
+    const noRares: Game = { ...six, content: { ...six.content, cards: cards as Game["content"]["cards"], economy: { ...six.content.economy, offerOdds: { ...six.content.economy.offerOdds, elite: { common: 0, uncommon: 0, rare: 10000 } } } } };
+    for (const n of SEEDS) {
+      const offer = rollCardOffer(noRares, newRun(noRares, { seed: seed(n), difficulty: "regular" }).run, KEY, "elite").map((o) => o.card);
+      expect(offer.filter((c) => commons.includes(c))).toEqual([]);
+    }
+  });
+
   it("gives a module rolls of the page's own, the same at every place, that move no card the page draws", () => {
     const run = newRun(six, { seed: seed(7), difficulty: "regular" }).run;
     const seen: { place: number; of: number; tier: string; roll: number }[] = [];
@@ -143,12 +161,13 @@ describe("Mechanic.offerWeight in a card reward's roll", () => {
   });
 
   it("a game whose module states no weight rolls exactly the offers it rolled before: weights of 1 roll the same offers as none", () => {
-    for (const [name, game] of [
+    for (const [name, stated] of [
       ["the scaffold", scaffold],
       ["the first game", noir],
       ["delve", delve],
       ["beast", beast],
     ] as const) {
+      const game = weightless(stated);
       const even = withDefining(game, { offerWeight: () => 1 });
       for (let n = 1; n <= 60; n++)
         for (const tier of ["normal", "elite", "rare"] as const) {

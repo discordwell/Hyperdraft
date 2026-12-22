@@ -66,7 +66,7 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, faceFor, faceOf, playedGame, sceneOf } from "./table.tsx";
+import { HAND_WIDEST, faceFor, faceOf, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -129,6 +129,8 @@ export type ForgeOffer = {
   readonly key: ActionKey;
   /** The card raised, or null when the offer names none the deck holds (it is then drawn as a button with its name). */
   readonly card: CardView | null;
+  /** The tier the raise takes it to (table.tsx `raisedTier`); 0 with no card. */
+  readonly to: number;
   readonly hub: HubView;
   /** The price as ore of a metal, or null when the module words it otherwise. */
   readonly ore: { readonly metal: number; readonly n: number } | null;
@@ -149,7 +151,7 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
     const card = uid === undefined ? null : (o.inner.run.deck.find((c) => c.uid === Number(uid)) ?? null);
     const price = /^(\d+) (.+) ore$/.exec(h.price);
     const metal = price === null ? -1 : (TIER_NAMES as readonly string[]).indexOf(price[2]!);
-    return [{ key, card, hub: h, ore: price === null || metal < 0 ? null : { metal, n: Number(price[1]) } }];
+    return [{ key, card, to: card === null ? 0 : raisedTier(card, o.inner), hub: h, ore: price === null || metal < 0 ? null : { metal, n: Number(price[1]) } }];
   });
 }
 
@@ -168,7 +170,7 @@ type TileBox = typeof TILE | typeof PHONE_TILE;
 export const TOP_TIER = TIER_NAMES.length - 1;
 
 /** What a forge tile's words read from: its card, and the forge's own name, price and words for the raise (core `HubOffer`). */
-type RaiseWords = { readonly card: CardView | null; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string } };
+type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string } };
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
@@ -178,9 +180,9 @@ export function offerWords(offer: RaiseWords): { readonly title: string; readonl
   const c = offer.card;
   const cost = `It costs ${offer.hub.price}.`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing).
-  const top = c !== null && c.tier + 1 === TOP_TIER ? ` ${metalName(TOP_TIER).replace(/^./, (a) => a.toUpperCase())} is the top of the ladder.` : "";
+  const top = c !== null && offer.to === TOP_TIER ? ` ${metalName(TOP_TIER).replace(/^./, (a) => a.toUpperCase())} is the top of the ladder.` : "";
   return {
-    title: c === null ? offer.hub.name : `Forge ${c.name} to ${metalName(c.tier + 1)}`,
+    title: c === null ? offer.hub.name : `Forge ${c.name} to ${metalName(offer.to)}`,
     line: `${offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`}${top}`,
   };
 }
@@ -274,8 +276,8 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={props.box.w} h={props.box.h} face={CARD} note={words}>
       {/* The tile has no fill of its own, so its words take the page's light ink, not the button's, which is for mustard
           (T7 r9 integrator, 2026-12-11: the voxel skin's dark button ink drew the forge's names on the dark page unread). */}
-      <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(c.tier + 1, props.box), color: "var(--paper)" }}>
-        <TileBody card={c} o={props.o} to={c.tier + 1} ore={offer.ore} price={offer.hub.price} named={props.named} box={props.box} />
+      <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(offer.to, props.box), color: "var(--paper)" }}>
+        <TileBody card={c} o={props.o} to={offer.to} ore={offer.ore} price={offer.hub.price} named={props.named} box={props.box} />
       </ActionButton>
     </Peekable>
   );
@@ -294,8 +296,8 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; re
   const tip = useSaid(said);
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={props.box.w} h={props.box.h} face={CARD} note={said}>
-      <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(c.tier + 1, props.box), opacity: 0.5, borderStyle: "dashed" }}>
-        <TileBody card={c} o={props.o.inner} to={c.tier + 1} ore={ore} price={props.raise.hub.price} named={props.named} box={props.box} />
+      <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(props.raise.to, props.box), opacity: 0.5, borderStyle: "dashed" }}>
+        <TileBody card={c} o={props.o.inner} to={props.raise.to} ore={ore} price={props.raise.hub.price} named={props.named} box={props.box} />
       </span>
     </Peekable>
   );
@@ -347,7 +349,7 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
     forgeMenu(played, run, { ore } as Json).flatMap((h): ForgeRaise[] => {
       const uid = /^raise:(\d+)$/.exec(h.payload)?.[1];
       const card = uid === undefined ? undefined : o.inner.run.deck.find((c) => c.uid === Number(uid));
-      return card === undefined ? [] : [{ card, hub: h, ore: oreOfPrice(h.price) }];
+      return card === undefined ? [] : [{ card, to: raisedTier(card, o.inner), hub: h, ore: oreOfPrice(h.price) }];
     });
   // Each card's raise in each metal alone, as the module prices it (it takes the lowest metal past the card's tier that
   // the ore held pays for, course/forge.ts `payWith`).

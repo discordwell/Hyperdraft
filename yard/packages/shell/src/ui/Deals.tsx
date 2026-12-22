@@ -124,7 +124,7 @@ export function DealWall(props: { readonly shown?: boolean } = {}) {
   if (deals === null) return null;
   const size = phone ? 34 : 44;
   return (
-    <div {...(props.shown === false ? { "aria-hidden": true, inert: true } : { "data-region": "deal-wall" })} className="row" style={{ ...(props.shown === false ? { visibility: "hidden" } : {}), gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)" }}>
+    <div {...(props.shown === false ? { "aria-hidden": true, inert: true } : { "data-region": "deal-wall" })} className="row" style={{ ...(props.shown === false ? { visibility: "hidden" } : {}), gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)", color: "var(--paper)" }}>
       <span className="display" style={{ marginRight: phone ? 2 : 6 }}>
         {words.wall}
       </span>
@@ -149,10 +149,10 @@ export function DealTag(props: { readonly deal: Deal; readonly size: number; rea
   );
 }
 
-/** The run's deal in the run bar: its mark and its name, on a phone the mark alone. */
-export function DealInBar(props: { readonly deal: Deal }) {
+/** The run's deal in the run bar: its mark and its name, on a phone or in a bar with no room for it (`named` false) the mark alone. */
+export function DealInBar(props: { readonly deal: Deal; readonly named?: boolean }) {
   const phone = useForm() === "phone";
-  return <DealTag deal={props.deal} size={phone ? 26 : 24} named={!phone} />;
+  return <DealTag deal={props.deal} size={phone ? 26 : 24} named={!phone && props.named !== false} />;
 }
 
 /** How tall `RunDeal` stands, in design px. */

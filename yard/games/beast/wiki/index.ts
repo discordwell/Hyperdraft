@@ -107,7 +107,7 @@ const PICTURES: Readonly<Record<string, string>> = {
 const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits you for N. Your Block takes the hit first." },
   cut: { title: "Cuts the bars", line: "It cuts N bars off the cage." },
-  call: { title: "Calls one in", line: "It calls one more thing into the room. Each call brings its thing in once a fight." },
+  call: { title: "Calls one in", line: "It calls one more thing into the room." },
   heal: { title: "Fright off", line: "It takes N Fright off itself." },
   hesitate: { title: "Does nothing", line: "It does nothing this turn." },
 };

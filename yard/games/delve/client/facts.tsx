@@ -209,9 +209,17 @@ function heard(log: Log<DelveEvent>, ev: string): boolean {
   return log.some((x) => ("children" in x ? heard(x.children, ev) : x.e === "mech" && (x as { readonly ev?: string }).ev === ev));
 }
 
+/** What the page shows of a state, read once: a moment asks a state many things, and no state is ever changed (2026-12-22). */
+const looked = new WeakMap<S, DelveObs>();
+function look(s: S): DelveObs {
+  const o = looked.get(s) ?? engine.observe(s);
+  looked.set(s, o);
+  return o;
+}
+
 /** The hand of a fight waiting on its row, cards laid included; empty off a fight. */
 function handOf(s: S) {
-  const e = engine.observe(s).inner.screen;
+  const e = look(s).inner.screen;
   return e.view === "encounter" ? e.hand : [];
 }
 
@@ -230,7 +238,7 @@ const lay = (s: S, name: string, at: number): S => press(s, KEY.lay(cardNamed(s,
 const layRow = (s: S, ...names: readonly string[]): S => names.reduce((x, name, at) => lay(x, name, at), s);
 
 /** The course's view of a fight waiting on its row, or null. */
-const courseOf = (s: S): CourseView | null => engine.observe(s).turn?.course ?? null;
+const courseOf = (s: S): CourseView | null => look(s).turn?.course ?? null;
 
 /**
  * Lays the hand on the course greedily, block by block from the left: on each block, the first card in the hand (hits
@@ -240,7 +248,7 @@ const courseOf = (s: S): CourseView | null => engine.observe(s).turn?.course ?? 
  */
 function fill(s: S): S {
   for (;;) {
-    const turn = engine.observe(s).turn;
+    const turn = look(s).turn;
     if (turn === null) return s;
     const laid = new Set(s.row.map((l) => l.uid));
     const hand = handOf(s).filter((h) => !laid.has(h.uid));
@@ -263,13 +271,13 @@ const inFight = (s: S): boolean => s.inner.screen.screen === "encounter";
 
 /** Whether a fight's discard pile holds a card: its drawer opens only then (fight.tsx `Pile`). */
 const discardHeld = (s: S): boolean => {
-  const o = engine.observe(s).inner.screen;
+  const o = look(s).inner.screen;
   return o.view === "encounter" && o.discard.length > 0;
 };
 
 /** The key of the first legal action of the pack's of that kind (`takeCard`, `skipCard`, the forge's `mech`). */
 function innerKey(s: S, t: string): ActionKey {
-  const l = engine.observe(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === t);
+  const l = look(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === t);
   if (l === undefined) throw new Missed(`no ${t} is offered`);
   return l.key;
 }
@@ -281,7 +289,7 @@ function innerKey(s: S, t: string): ActionKey {
  */
 function takeKeepsake(s: S): S | null {
   if (s.inner.screen.screen !== "reward") return null;
-  const relics = engine.observe(s).legal.filter((x) => x.action.t === "inner" && x.action.action.t === "takeRelic");
+  const relics = look(s).legal.filter((x) => x.action.t === "inner" && x.action.action.t === "takeRelic");
   // The least noise by its words: a ring at every Work or a fight opened louder worst, any ring or noise next.
   const loudness = (x: (typeof relics)[number]): number => {
     const a = x.action.t === "inner" ? x.action.action : null;
@@ -297,7 +305,7 @@ function skipReward(s: S): S {
   for (let i = 0; i < 6 && s.inner.screen.screen === "reward"; i++) {
     const kept = takeKeepsake(s);
     if (kept !== null) s = kept;
-    else if (engine.observe(s).legal.some((x) => x.action.t === "inner" && x.action.action.t === "skipCard")) s = press(s, innerKey(s, "skipCard"));
+    else if (look(s).legal.some((x) => x.action.t === "inner" && x.action.action.t === "skipCard")) s = press(s, innerKey(s, "skipCard"));
     else break;
   }
   return s;
@@ -308,6 +316,26 @@ function fightOut(s: S, turns: number): S {
   for (let i = 0; i < turns && inFight(s); i++) s = press(fill(s), KEY.work);
   if (inFight(s)) throw new Missed(`the fight still stands after ${turns} Works`);
   return s;
+}
+
+/** The turns a walk's fight is fought at its foes' own health; from the next on, the first hit fells each. */
+const FOUGHT = 2;
+
+/**
+ * A walk's fight fought out with Wren's health raised, as `fill` is no player, and past its first turns every foe at its
+ * last point of health: no foe's strength ends a walk, and none makes it long (2026-12-22; client/test/deep-run.ts, the same).
+ */
+function walkOut(s: S, turns: number): S {
+  for (let i = 0; i < turns && inFight(s); i++) s = press(fill(i < FOUGHT ? withHealth(s, TOUGH) : worn(withHealth(s, TOUGH))), KEY.work);
+  if (inFight(s)) throw new Missed(`the fight still stands after ${turns} Works`);
+  return s;
+}
+
+/** A fight with each foe at its last point of health. */
+function worn(s: S): S {
+  const inner = structuredClone(s.inner);
+  if (inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) e.hp = Math.min(e.hp, 1);
+  return { ...s, inner };
 }
 
 /** The game a run plays: the pack, under the run's variant. */
@@ -338,7 +366,7 @@ function withMoreKeepsakes(x: S): S {
  * gold (core `cardsForSale`; her first shelf's are for a card of the pack: 2026-12-22).
  */
 function staysAfterRemoval(s: S): number {
-  const o = engine.observe(s).inner.screen;
+  const o = look(s).inner.screen;
   if (o.view !== "fence") throw new Missed(`the trader's stop opened ${o.view}`);
   const unsold = cardsForSale(o).filter((c) => c.shelf === "second" && !c.slot.sold).map((c) => c.slot.price);
   if (unsold.length === 0) throw new Missed("the trader sells no card for gold");
@@ -367,7 +395,7 @@ const WOLF_WAITS: Wait = { kind: "delve_wolf", level: 3 };
 
 /** G2: the forge's raises legal now, each with the deck's card it raises (the course's payload `raise:<uid>`). */
 function raisesOn(s: S): readonly { readonly key: ActionKey; readonly uid: number }[] {
-  return engine.observe(s).legal.flatMap((l) => {
+  return look(s).legal.flatMap((l) => {
     const uid = l.action.t === "inner" && l.action.action.t === "mech" ? /raise:(\d+)$/.exec(l.key)?.[1] : undefined;
     return uid === undefined ? [] : [{ key: l.key, uid: Number(uid) }];
   });
@@ -408,7 +436,7 @@ type StopDoes = "fight" | "harder" | "rest" | "event" | "fence" | "boss";
 
 /** The map's stops open now (`travel`), each with what it does. */
 function stopsOn(s: S): readonly { readonly key: ActionKey; readonly does: StopDoes }[] {
-  const o = engine.observe(s);
+  const o = look(s);
   const kinds = game.content.map?.kinds ?? {};
   return o.legal.flatMap((l) => {
     if (l.action.t !== "inner" || l.action.action.t !== "travel") return [];
@@ -422,22 +450,22 @@ function stopsOn(s: S): readonly { readonly key: ActionKey; readonly does: StopD
 
 /** A stop of the map that is no fight, passed through as a player who wants on would: an event walked on, the trader left, the bunk slept in. */
 function passStop(s: S): S {
-  const ev = engine.observe(s).event;
+  const ev = look(s).event;
   if (ev !== undefined) return press(s, eventKey(s, ev.chose === null ? ev.choices.find((c) => c.walk)!.payload : GO_ON));
   if (s.inner.screen.screen === "fence") return press(s, innerKey(s, "leaveFence"));
-  const night = nightsAt(engine.observe(s));
+  const night = nightsAt(look(s));
   return night === null ? s : press(s, night.sleep);
 }
 
 /** Whether the run stands on the board at a stop that is no fight's: an event waiting on its choice or its Go on, or the bunk on its night. */
 function atStop(s: S): boolean {
-  const o = engine.observe(s);
+  const o = look(s);
   return s.inner.screen.screen !== "board" || o.event !== undefined || atBunk(o);
 }
 
 /** The legal key of an event's act by its payload (mechanics/course/events.ts), or a miss. */
 function eventKey(s: S, payload: string): ActionKey {
-  const l = engine.observe(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === "mech" && x.action.action.payload === payload);
+  const l = look(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === "mech" && x.action.action.payload === payload);
   if (l === undefined) throw new Missed(`the event offers no ${payload} here`);
   return l.key;
 }
@@ -459,8 +487,8 @@ function pageTag(s: S): string {
       return "page:fight";
     case "board":
       // An event the run stands at is a service's page (views.tsx `route`; A4 r3).
-      if (engine.observe(s).event !== undefined) return "page:service";
-      return atBunk(engine.observe(s)) ? "page:rest" : "page:run";
+      if (look(s).event !== undefined) return "page:service";
+      return atBunk(look(s)) ? "page:rest" : "page:run";
     case "reward":
       return "page:reward";
     case "over":
@@ -556,7 +584,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if ((courseOf(lit.s)?.beside.length ?? 0) === 0) throw new Missed("the Lampstone did not go beside the course");
     push("fell-lit", lit.s);
     s = press(lay(lay(lit.s, "Brace", 1), "Mattock", 2), KEY.work);
-    if ((engine.observe(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
+    if ((look(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
     if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== true) throw new Missed("the wall fell before the arrival was told");
     push("fell-told", s);
     let came = false;
@@ -567,7 +595,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     }
     if (!came || !inFight(s)) throw new Missed("the told wolf never came in");
     if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== false) throw new Missed("the drystone wall never broke");
-    const o = engine.observe(s).inner.screen;
+    const o = look(s).inner.screen;
     if (o.view !== "encounter" || !o.enemies.some((x) => x.intent?.hesitate === true)) throw new Missed("the told wolf did not shy from the light");
     push("fell-broken", s);
     s = fightOut(s, 12);
@@ -618,7 +646,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // The act's map with the harder way on offer beside plain ones (screen.harder-way: "record a frame of the run page
   // with the harder way on offer"), composed as the place it is (B5.27-run-page); and the map's stops that are no fight,
   // each the page it opens: an event's choices, the trader, the run page after a rest. From the first run page the run
-  // goes on by plain fights, each fought out with Wren's health raised (`fill` is no player) and its card left; each
+  // goes on by plain fights, each by `walkOut` and its card left; each
   // frame is drawn with the health she had.
   moment("the harder way, and the stops that are no fight", () => {
     if (board === null) throw new Missed("the run page never opened");
@@ -628,7 +656,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     let s: S = withHealth(board, TOUGH);
     for (let i = 0; i < 60 && got.size < want.length && s.inner.screen.screen !== "over"; i++) {
       if (inFight(s)) {
-        s = fightOut(s, 30);
+        s = walkOut(s, 30);
         continue;
       }
       if (s.inner.screen.screen === "reward") {
@@ -657,7 +685,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           push(FRAME.restSit, at, [`${NIGHT_TAG}:sit`]);
           push(FRAME.restBurn, at, [`${NIGHT_TAG}:burn`]);
           moment("the page after a night asleep", () => {
-            const slept = press(at, nightsAt(engine.observe(at))!.sleep);
+            const slept = press(at, nightsAt(look(at))!.sleep);
             if (slept.inner.screen.screen !== "board") throw new Missed("the night led straight on into a fight");
             push(FRAME.restSlept, slept, [`${RESTED_TAG}:${slept.inner.run.hp - at.inner.run.hp}`], { page: "page:rest" });
           });
@@ -675,7 +703,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         // gone with it.
         if (id === FRAME.bench)
           moment("an event once its choice is taken", () => {
-            const ev = engine.observe(at).event;
+            const ev = look(at).event;
             const c = ev?.choices.find((x) => !x.walk && x.short === null);
             if (c === undefined) throw new Missed("the event offers no choice to take");
             push(FRAME.cache, press(at, eventKey(at, c.payload)));
@@ -705,7 +733,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
   // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
-  // fought with Wren's health raised, as `fill` is no Hard player; each page is drawn with her own.
+  // fought by `walkOut`; each page is drawn with her own health.
   //
   // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the rewards the run meets to the act's end are frames too: the reward
   // after a harder fight, which says what it paid; and the reward of the act's last fight, at the act's end. A1 r2
@@ -724,7 +752,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     for (let i = 0; i < 200 && wanted.some((w) => !got.has(w)) && s.inner.screen.screen !== "over"; i++) {
       if (inFight(s)) {
         harder = s.inner.screen.screen === "encounter" && game.content.cases[s.inner.screen.enc.caseId]?.tier === "elite";
-        s = fightOut(withHealth(s, TOUGH), 30);
+        s = walkOut(s, 30);
         continue;
       }
       if (s.inner.screen.screen === "reward") {
@@ -742,7 +770,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           continue;
         }
         s = raiseAll(s);
-        const o = engine.observe(s);
+        const o = look(s);
         const next = o.next ?? null;
         // A reward is a frame for each thing it shows: what a harder fight paid, and the fight its choice opens.
         const ids = [...(harder && o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : FRAME.rewardOneWay])];
@@ -779,10 +807,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (lost.length > 0) throw new Missed(`the run on Hard never came to ${lost.join(", ")}`);
   });
 
-  // G2 (2026-12-12): a whole run on Regular, walked to its won end through all three acts (each fight fought out with
-  // Wren's health raised, each reward's raises taken and its card left, the plain way taken where there is one, the
-  // King brought to his last point of health as the won ending's frame brings him), for what only a run that far
-  // shows: Act 3's run bar with the kit's pieces the keepers gave (its run page that holds the most of them), the run
+  // G2 (2026-12-12): a whole run on Regular, walked to its won end through all three acts (each fight by
+  // `walkOut`, each reward's raises taken and its card left, the plain way taken where there is one), for what only a
+  // run that far shows: Act 3's run bar with the kit's pieces the keepers gave (its run page that holds the most of them), the run
   // bar holding everything it can (that page with every metal of ore and gold where it held none, as `withHealth` sets
   // health, and `MORE_KEEPSAKES` of the pack's on those it took), the forge raising a forged card to roots-metal in Act 3 (screens.json
   // Smithing: its first run page with the deck forged to lake-iron by the forge's own raises and a raise's roots-metal
@@ -798,12 +825,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     let s = withHealth(start, TOUGH);
     for (let i = 0; i < 400 && s.inner.screen.screen !== "over"; i++) {
       if (s.inner.screen.screen === "encounter") {
-        if (s.inner.run.act === last && s.inner.screen.enc.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss")) {
-          const inner = structuredClone(s.inner);
-          if (inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) e.hp = 1;
-          s = { ...s, inner };
-        }
-        s = fightOut(withHealth(s, TOUGH), 40);
+        s = walkOut(s, 40);
         continue;
       }
       if (s.inner.screen.screen === "reward") {
@@ -844,7 +866,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const ore = oreOf(kit.inner.run.mech?.["course"] ?? null);
     const rich = withOre(shown(kit), Object.fromEntries(METALS.map((m) => [String(m), Math.max(1, ore[String(m)] ?? 0)])));
     push(FRAME.barFull, withMoreKeepsakes(withGold(rich, Math.max(1, rich.inner.run.gold))));
-    const end = engine.observe(s).inner.screen;
+    const end = look(s).inner.screen;
     if (end.view !== "over" || end.result !== "won") throw new Missed(`the walked run ended ${end.view === "over" ? end.result : `on ${end.view}`}`);
     push(FRAME.summary, shown(s));
     push(FRAME.credits, shown(s), [CREDITS_TAG]);
@@ -893,7 +915,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const c = courseOf(s);
     if (c?.blocks.find((b) => b.at === face)?.stands?.wall !== true) throw new Missed("no wall stands on the face");
     if ((c?.seam.ore ?? 0) <= 0) throw new Missed("the seam under the wall is dry");
-    const after = engine.observe(s).turn?.after.walls.find((w) => w.at === face);
+    const after = look(s).turn?.after.walls.find((w) => w.at === face);
     if (after === undefined) throw new Missed("the next Work leaves the wall nothing to forecast");
     push("fell-face-wall", s);
   });
@@ -910,7 +932,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // its next move marked and the one behind it unread, its moves listed with none marked.
   moment("moves in order", () => {
     const s = press(fill(enter(fight(3), { variant })), KEY.work);
-    const e = engine.observe(s).inner.screen;
+    const e = look(s).inner.screen;
     if (e.view !== "encounter") throw new Missed("The Burrow ended in its first Work");
     if (!e.enemies.some((x) => x.intentHidden === true && x.moves !== undefined && x.moves.next === undefined)) throw new Missed("no unread foe lists its moves with none marked");
     if (!e.enemies.some((x) => x.intentHidden !== true && x.moves?.next !== undefined)) throw new Missed("no read foe marks its next move");

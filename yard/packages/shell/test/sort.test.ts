@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Gesture } from "../src/page.ts";
 import type { SortCardView } from "../src/ui/sort.ts";
-import { SORT_WORDS, keptOf, lookIn, moveTo, plainFace, sortChoiceOf, sortGesture, sortKey, sortLine, sortSel } from "../src/ui/sort.ts";
+import { SORT_WORDS, keptOf, lookIn, moveTo, plainFace, sortChoiceOf, sortGesture, sortKey, sortLine, wordsOf, sortSel } from "../src/ui/sort.ts";
 
 const card = (uid: number, name = `Card ${uid}`): SortCardView => ({ uid, card: `c${uid}`, name, type: "skill", rarity: "common", cost: 1, text: "Do a thing.", tierMark: { word: null, plus: 0 } });
 const obs = (window: SortCardView[], revealed: SortCardView[]) => ({ screen: { view: "encounter", pending: { choice: "scryPlace", window, revealed, shuffledAt: null, by: null } } });
@@ -102,5 +102,10 @@ describe("a look in a game's own observation, and its line", () => {
     expect(sortLine({}, two, null)).toBe(SORT_WORDS.line(2));
     expect(sortLine({}, one, null)).not.toMatch(/left/);
     expect(sortLine({ sort: { line: (c: { cards: readonly unknown[] }) => `own ${c.cards.length}` } } as never, two, null)).toBe("own 2");
+    // A game may word where the cards go by the look itself: Feather Star's go to the spent pile, any other's to the bottom.
+    const place = (x: string) => ({ word: "GO", marked: "GONE", place: x });
+    const byLook = { sort: { letGo: (o: string) => place(o) } } as never;
+    expect(wordsOf(byLook, "your spent pile" as never).doneTip.line).toContain("your spent pile");
+    expect(wordsOf(byLook, "the bottom of your deck" as never).doneTip.line).toContain("the bottom of your deck");
   });
 });

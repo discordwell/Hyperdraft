@@ -11,7 +11,7 @@
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
 import { mechFoeBody, modulesOf, pluralOf, relicText, relicWord, rulesOf, wordsOf } from "@yard/core";
-import { BY_DAY, foeHealth, foeOrder, foeRules } from "./behaviour.ts";
+import { foeHealth, foeOrder, foeRules, healthBy } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
@@ -64,7 +64,7 @@ function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
   const { regular, hard, byDay } = foeHealth(game, d);
   return [
     `${body ?? `${health} ${regular}${hard === null ? "" : `, ${hard} on Hard`}`}.`,
-    ...(body === null && byDay ? [BY_DAY] : []),
+    ...(body === null && byDay ? [healthBy(game, d)] : []),
     ...lines(first),
     ...(moves.length > 0 ? lines(moves) : [foeOrder(game, d, own.called), ...foeMoves(game, d).map(move)]),
     ...foeRules(game, d),
@@ -100,7 +100,7 @@ export type AskOwn = {
   /** The first act whose foes the file holds back (`foldsFrom`), and whether the last act's are in no part of it. */
   readonly foldsFrom?: number;
   readonly lastAct?: "left out";
-  /** The foes that come back as others when they fall, told of once it has happened (pack.ts `PackWikiData.comesBack`). */
+  /** The foes that come back as others when they fall, whose pages wait until they have stood (pack.ts `PackWikiData.comesBack`). */
   readonly comesBack?: ComesBack;
 };
 
@@ -122,11 +122,9 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const foes = Object.values(c.enemies).filter((d) => !spoilerFoe(game, d, from));
   const held = Object.values(c.enemies).filter((d) => spoilerFoe(game, d, from) && !(own.lastAct === "left out" && spoilerFoe(game, d)));
   // The foes met only as another falls: what one comes back as, but a foe some fight opens with.
-  const back = own.comesBack?.as ?? {};
+  const back = own.comesBack ?? {};
   const opens = new Set<string>(Object.values(c.cases).flatMap((k) => k.enemies.map((e) => e.enemy)));
   const shapes = new Set(Object.values(back).flat().filter((id) => !opens.has(id)));
-  /** A foe that comes back, as its page says it before that has happened. */
-  const before = (d: EnemyDef): EnemyDef => (back[d.id] === undefined || d.traits === undefined ? d : { ...d, traits: d.traits.filter((t) => t.id !== own.comesBack!.trait) });
   const metIn = new Map(held.map((d) => [pageOf({ kind: "foe", id: d.id }), firstMet(d)]));
   const health = cap(healthSaid(game));
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
@@ -135,7 +133,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map(cardLine).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
-    ...foes.filter((d) => !shapes.has(d.id)).map(before).map(foeDraft),
+    ...foes.filter((d) => !shapes.has(d.id)).map(foeDraft),
     ...[...input.rules, ...(input.terms.pages ?? [])].map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
@@ -192,10 +190,10 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const isShape = (page: string): boolean => shapes.has(page.slice("e:".length));
   const later = held.filter((d) => !shapes.has(d.id)).map((d): LaterPage => {
     const act = firstMet(d);
-    const page = pageFrom(foeDraft(before(d)), all, (id) => by(act)(id) && !isShape(id));
+    const page = pageFrom(foeDraft(d), all, (id) => by(act)(id) && !isShape(id));
     return { ...page, act, ...(input.terms.unsaid?.includes(page.id) === true ? { unsaid: true } : {}) };
   });
-  // Each foe one comes back as, and the whole page of the one that does, once every foe it names has stood.
+  // Each foe one comes back as once it has stood, and the page of the one that does with the ways to them, once every one has.
   const told = [...foes, ...held].filter((d) => shapes.has(d.id) || back[d.id]?.some((id) => shapes.has(id)) === true);
   const met = told.map((d): MetPage => ({ ...pageFrom(foeDraft(d), all, by(firstMet(d))), met: [...new Set(shapes.has(d.id) ? [d.id] : back[d.id]!)].map((id) => pageOf({ kind: "foe", id })) }));
   const more = { ...(later.length === 0 ? {} : { later }), ...(met.length === 0 ? {} : { met }) };

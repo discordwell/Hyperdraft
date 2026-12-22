@@ -163,10 +163,11 @@ const KNOCK_MARGIN = 3;
 /**
  * A fall's times from its start (a killing blow's pause past): when its going's look begins (`at`), how long that runs
  * (`goes`, after `beat.drainAt`), and when the figure is gone. A figure with a defeat pose that is no boss falls into it,
- * holds it and drains; a boss holds its pose before it crumples; the rest crumple at once.
+ * holds it and drains; a boss holds its pose before it crumples; the rest crumple at once. Each stands `after` longer
+ * first (game.ts `looks` `goesAfter`).
  */
-function fallTimes(falls: boolean, boss: boolean): { readonly at: number; readonly goes: number; readonly gone: number } {
-  const at = falls && !boss ? FALL_MS + FALLEN_HOLD - beat.inkAt : boss ? BOSS_FALL : 0;
+function fallTimes(falls: boolean, boss: boolean, after = 0): { readonly at: number; readonly goes: number; readonly gone: number } {
+  const at = after + (falls && !boss ? FALL_MS + FALLEN_HOLD - beat.inkAt : boss ? BOSS_FALL : 0);
   const goes = falls && !boss ? FALLEN_DRAIN : beat.gone - beat.drainAt;
   return { at, goes, gone: at + beat.drainAt + goes };
 }
@@ -2081,7 +2082,7 @@ export class Director {
     r.homing = Number.NEGATIVE_INFINITY;
     // Held in colour on the floor (or, a boss, in its pose), then gone, its going running on past the beat (it holds no
     // press, but a cut waits for it: `goingMs`).
-    const fall = fallTimes(falls, boss);
+    const fall = fallTimes(falls, boss, r.looks.goesAfter);
     const at = t0 + fall.at;
     if (falls && !boss) {
       r.pose.cut(t0, "defeat");
@@ -2180,7 +2181,7 @@ export class Director {
     if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") return (kill === null ? 0 : kill + KILL_GAP) + this.behindMs(r);
     // A figure that stays down holds the cut only until it lies still.
     if (r.looks.defeat === "stays") return (kill === null ? 0 : kill + KILL_GAP) + staysMs(this.has(r, "defeat"), r.weight === "boss");
-    return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss").gone;
+    return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss", r.looks.goesAfter).gone;
   }
 
   /**

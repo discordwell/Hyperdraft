@@ -3,8 +3,11 @@
 import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";
 
-/** The fewest bars a wall may have and hold it. */
-const TALL = { regular: 16, hard: 20 } as const;
+/**
+ * The fewest bars a wall may have and hold it. Until later the same day it was 16 and 20: a deck of the act puts up about 7
+ * bars a turn, so holding one took three turns of them, and what a thing asks is to be answered from a hand and a half.
+ */
+const TALL = { regular: 12, hard: 14 } as const;
 const tall = (hard: boolean): number => (hard ? TALL.hard : TALL.regular);
 
 export const fenceWalker: Foe = {

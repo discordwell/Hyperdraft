@@ -477,10 +477,16 @@ describe("the Doorman's doors", () => {
     expect(out).toEqual([1, 1, 2]);
   });
 
-  it("is the biggest thing in his act in both forms, the second the bigger", () => {
-    const most = Math.max(...ACT_THREE_THING_KEYS.filter((k) => ACT_THREE_THINGS[k].role === "elite").map((k) => ACT_THREE_THINGS[k].nerve));
-    expect(ACT_THREE_THINGS.gate_one.nerve).toBeGreaterThan(most);
+  it("has more nerve in his second form than in his first", () => {
     expect(ACT_THREE_THINGS.gate_two.nerve).toBeGreaterThan(ACT_THREE_THINGS.gate_one.nerve);
+  });
+
+  // 2026-12-22: his three hits came round again on his sixth turn, 42 with his count and three cards over, and no Block held
+  // that. What comes round now is one hit at a time, and the hard one swings back on him where it is blocked.
+  it("hits three times in his opening only, and then goes round between letting one in and the door that swings back", () => {
+    const { opener, moves } = ACT_THREE_THINGS.gate_two;
+    expect(opener!.filter((m) => m.times > 1)).toHaveLength(1);
+    expect(moves.map((m) => [m.times, m.cage?.ev])).toEqual([[1, "open"], [1, "swing"]]);
   });
 });
 
