@@ -23,7 +23,7 @@ const outline = (color: string): string => [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -
 
 function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   const parts: string[] = [];
-  const value = f.kind === "bystander" ? VALUE.bystander : f.kind === "waiting" ? VALUE.waiting : 1;
+  const value = f.kind === "bystander" ? VALUE.bystander : f.kind === "waiting" ? VALUE.waiting : (f.value ?? 1);
   // Past the light: printed in the ground's dark ink, as the WebGL stage tints it.
   if (f.dark) parts.push(`brightness(${(1 - DARK_K).toFixed(2)})`);
   else if (value < 1) parts.push(`brightness(${value})`);

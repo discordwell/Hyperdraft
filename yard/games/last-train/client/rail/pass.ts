@@ -62,7 +62,6 @@ export class Pass {
     this.clear();
     this.on = true;
     this.since = clock;
-    this.light(engine, clock);
     this.to = { who: engine, from: engine, at: clock };
   }
 
@@ -124,10 +123,10 @@ export class Pass {
       if (s === undefined || u < 0) continue;
       const flare = 1 - smooth(u / FLARE_MS);
       // Round the car and over it, its foot on the rail: the ground keeps its own light.
-      const h = s.h * (1.5 + 0.5 * flare);
+      const h = s.h * (1.25 + 0.35 * flare);
       l.glow.position.set(s.x, g.rail + 8 * g.scale - h / 2);
       l.glow.setSize(s.w * (1.2 + 0.3 * flare), h);
-      l.glow.alpha = (0.2 + 0.55 * flare) * (1 - gone);
+      l.glow.alpha = (0.14 + 0.4 * flare) * (1 - gone);
     }
     const go = this.to;
     const a = go === null ? undefined : at(go.from);

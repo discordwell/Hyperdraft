@@ -43,11 +43,13 @@ export const facesOf = (f: Pick<FoeSpot, "place">): StageFigure["faces"] => (f.p
  * The figures a layout stands: the train from the engine to the caboose, Daisy riding the engine, then each foe, its
  * weight by its kind, one aboard riding its car.
  */
-export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"]): StageFigure[] {
+export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: ReadonlySet<number> = new Set()): StageFigure[] {
   const kinds = new Map(foes.map((f) => [f.uid, f.kind]));
   return [
     figure(l.engine, "heavy"),
-    ...l.cars.map((c) => figure(c, "medium")),
+    // A car that sits the next run out is drawn in the dark on the train itself (Drag, a foe on it), not only on its chip
+    // (T7 r1 p1, looker-screen 6, first-timer 7): by its own value, so the shade rides with it.
+    ...l.cars.map((c) => ({ ...figure(c, "medium"), ...(sits.has(c.flatcar) ? { value: SITS } : {}) })),
     figure(l.caboose, "medium"),
     figure(l.hero, "medium", "left", FIG.engine),
     ...l.foes.map((f) => figure(f, weightOf(kinds.get(f.uid) ?? ""), facesOf(f), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined)),
@@ -61,6 +63,9 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"]): StageFigur
 export function markedOf(l: Pick<TrainLayout, "cars">, named: readonly number[]): readonly FigureId[] {
   return named.flatMap((n) => (l.cars.some((c) => c.flatcar === n) ? [FIG.car(n)] : []));
 }
+
+/** How bright a car that sits out is drawn. */
+const SITS = 0.48;
 
 /** What the scenery reads of a scene (rail/scenery.ts): numbers and names, each by its name here. */
 export type Running = {
@@ -85,7 +90,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, o.fight.train.named ?? []);
   const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day };
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: figuresOf(l, input.foes), acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
 }
 
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));

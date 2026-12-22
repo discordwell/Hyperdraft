@@ -44,8 +44,14 @@ export const beat = {
   reducedHold: 80,
   /** A slot sliding to its new place when the scene changes. */
   slide: 350,
-  /** A figure on wheels rolling to a new place, however far: every car of a train takes the same time, so none runs into another. */
+  /**
+   * A figure on wheels rolling to a new place, however far, so every car of a train takes the same time and none runs
+   * into another: to a line of its own at another height (the picture is set again), and along the line it is on; and a
+   * vehicle put down in another's place.
+   */
   roll: 700,
+  shunt: 320,
+  couple: 260,
   /** A figure left behind (DefeatLook `slides`): px a ms at 1440 wide, and the least and most it takes. */
   behindPace: 1.5,
   behindLeast: 420,
@@ -224,6 +230,8 @@ export type Rig = {
   pictured: ReadonlySet<string>;
   /** How it takes a hit and how it goes down (StageTable.looks). */
   looks: ReturnType<StageTable["looks"]>;
+  /** How bright a fighter stands (StageFigure.value). */
+  bright: number;
   /** The figure it stands on and moves with (StageFigure.rides), or null. */
   rides: FigureId | null;
   /** Each pose drawn off the ground, its height above the feet as a share of the idle height (StageFigure.lifts). */
@@ -369,6 +377,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     poses: ["idle"],
     pictured: new Set(),
     looks: { hit: "flash", defeat: "ink" },
+    bright: 1,
     rides: null,
     lifts: {},
     side,
@@ -419,6 +428,11 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
 /** Whether a figure goes to a new place on wheels rather than on its feet: one whose looks bring it in with no step. */
 function rolls(r: Pick<Rig, "looks">): boolean {
   return r.looks.enters !== undefined && r.looks.enters !== "walks";
+}
+
+/** How long a figure on wheels takes to a place on the line at `y`. */
+function rollMs(r: Pick<Rig, "feetY">, y: number): number {
+  return Math.abs(r.feetY - y) > 1 ? beat.roll : beat.shunt;
 }
 
 /** A shake that starts at its full size and settles: two swings, dying away, over u from 0 to 1. */
@@ -602,6 +616,8 @@ export class Director {
       r.slot.place(x);
       r.pool.place(f.id === this.light ? 1 : POOL_REST);
       r.rim.place(f.dark ? 1 : 0);
+      r.bright = f.value ?? 1;
+      r.value.place(r.bright);
       const arrival = this.arrivals.get(f.id);
       if (arrival !== undefined) {
         this.arrivals.delete(f.id);
@@ -617,6 +633,7 @@ export class Director {
       }
       return;
     }
+    const was = r.art;
     this.name(r, f);
     if (r.kind !== "fighter") {
       // A waiting figure (or a bystander) joins the fight: into the light and to full colour.
@@ -626,6 +643,12 @@ export class Director {
       r.pool.to(t, beat.lightOn, f.id === this.light ? 1 : POOL_REST, ease.out);
     }
     this.rimTo(r, f.dark, t);
+    if (r.bright !== (f.value ?? 1)) {
+      r.bright = f.value ?? 1;
+      if (this.reduced || this.snapped) r.value.place(r.bright);
+      else r.value.to(t, beat.brighten, r.bright, ease.inOut);
+    }
+    const swaps = r.art !== was;
     if (r.slot.final() !== x && r.leaveAt === null) {
       // It moved: a walk to the new place in strides once a fallen figure has drained away. After a snap it is
       // already where it ends; in a cut's hold it changes place unseen.
@@ -637,7 +660,7 @@ export class Director {
       // new eased slide, which restarted many times a second crept a figure along for seconds.
       else if (shift < HAIR_PX * this.scale() && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
       else if (t < r.homing && r.walk !== null && r.walk.t1 === r.homing) this.homeTo(r, x, t);
-      else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()), beat.roll, x, ease.inOut);
+      else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()), rollMs(r, y), x, ease.inOut);
       else {
         const at = Math.max(t, r.walk?.t1 ?? t, this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));
@@ -650,8 +673,12 @@ export class Director {
       }
     }
     // Drawn at another size (the camera nearer or further), it comes to it as it rolls.
-    if (rolls(r) && Math.abs(r.height - f.height) > 0.5 && !this.reduced && !this.snapped && r.leaveAt === null) r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, beat.roll, 1, ease.inOut);
-    if (Math.abs(r.feetY - y) > 0.5 && !this.reduced && !this.snapped && this.swapAt(t) === null && r.leaveAt === null) r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, rolls(r) ? beat.roll : Math.max(beat.slide, walkMs(Math.abs(r.feetY - y), this.width)), 0, ease.inOut);
+    // Another vehicle in its place (a card's car on a bare flatcar) drops onto the rail instead.
+    if (rolls(r) && !this.reduced && !this.snapped && r.leaveAt === null) {
+      if (swaps) r.grow.set(t, 0.86).to(t, beat.couple, 1, ease.snap);
+      else if (Math.abs(r.height - f.height) > 0.5) r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, rollMs(r, y), 1, ease.inOut);
+    }
+    if (Math.abs(r.feetY - y) > 0.5 && !this.reduced && !this.snapped && this.swapAt(t) === null && r.leaveAt === null) r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, rolls(r) ? rollMs(r, y) : Math.max(beat.slide, walkMs(Math.abs(r.feetY - y), this.width)), 0, ease.inOut);
     r.height = f.height;
     r.feetY = y;
   }
@@ -1938,7 +1965,7 @@ export class Director {
       }
       r.slot.place(r.slot.final());
       for (const c of [...moves(r), r.drain, r.split, r.dy, r.grow]) c.reset();
-      r.value.place(valueOf(r.kind));
+      r.value.place(valueOf(r.kind) * (r.kind === "fighter" ? r.bright : 1));
       r.rim.place(r.rim.final());
       r.alpha.place(1);
       r.approach = 0;

@@ -39,7 +39,7 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { aspectOf, figureMask, hasOwnCar } from "./art.tsx";
+import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { NUMBER, SLOT, captionRoom, crateRect } from "./layout.tsx";
 import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDone, PhoneEndTurn, PhoneHand, PhoneHighball, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
@@ -510,16 +510,9 @@ function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; re
   );
 }
 
-/**
- * A car that sits out this pass, veiled on the train as well as on its chip. Regression (T7 r1 p1, looker-screen 6,
- * first-timer 7): with Drag 2 both coupled cars sat out and only their chips dimmed, so by eye the train ran whole. The
- * veil is cut to the car's own picture (`figureMask`), a box only for a car drawn as a stand-in. Regression (G1 r2,
- * art.outline): a box over the car darkened its ground with it, and a car sitting out on Act 3's pale canyon rim lost
- * its edge (median difference 9.7 to 19.2, against 21.5), as did the boarder's feet on its car.
- */
-function SitsOut(props: { readonly flatcar: number; readonly rect: Rect; readonly art: string }) {
-  const mask = figureMask(props.art, props.rect);
-  return <span data-sits-out={props.flatcar} data-veil={mask === null ? "box" : "car"} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none", zIndex: 1, borderRadius: mask === null ? 4 : 0, background: "var(--ink)", opacity: 0.55, ...mask }} />;
+/** Marks a car that sits out this pass; the stage draws the car itself in the dark (scene.tsx `figuresOf`). */
+function SitsOut(props: { readonly flatcar: number; readonly rect: Rect }) {
+  return <span data-sits-out={props.flatcar} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none" }} />;
 }
 
 /**
@@ -760,7 +753,7 @@ export function Fight(props: Props) {
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} lit={pointed.has(f.flatcar)} />}
             {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
-            {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} art={spot.art} />}
+            {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
             {f.coupled !== null && <CoupledChip f={f} card={f.coupled} rect={spot.chip} boarder={boarders.get(f.flatcar) ?? null} />}
             {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
             {f.marked !== null && <MarkedChip f={f} card={f.marked} rect={over} />}

@@ -717,19 +717,14 @@ describe("a car that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () =>
     expect(DRAG_LINE).not.toMatch(/rearmost/);
   });
 
-  it("is veiled on the train, not only on its chip", () => {
-    const veils = elements(drawn(storeOf({ inner: oneCar, lays: [], seam: [] }), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs);
-    expect(veils.map((e) => e.attrs["data-sits-out"])).toEqual(["1"]);
+  it("is drawn in the dark on the train, not only on its chip, by the stage's own figure, so the shade rides with it", () => {
+    const store = storeOf({ inner: oneCar, lays: [], seam: [] });
+    const marked = elements(drawn(store, boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs);
+    expect(marked.map((e) => e.attrs["data-sits-out"])).toEqual(["1"]);
     expect(elements(drawn(storeOf(firstTurn), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs)).toEqual([]);
-  });
-
-  // Regression (G1 r2, art.outline): the veil was a box over the car's whole slot, which darkened its ground with it,
-  // so a car sitting out on Act 3's pale canyon rim lost its edge on the composed screens.
-  it("veils the car's own picture, cut to it, and not a box over its ground", () => {
-    const [veil] = elements(drawn(storeOf({ inner: oneCar, lays: [], seam: [] }), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs);
-    expect(veil!.attrs["data-veil"]).toBe("car");
-    expect(veil!.attrs["style"]).toMatch(/mask-image:url\([^)]*char\.car_[a-z_]+\.idle/);
-    expect(veil!.attrs["style"]).toMatch(/mask-repeat:no-repeat/);
+    const dark = (m: Model) => sceneOf(m, boxes[0]!.box, aspectOf)!.figures.filter((f) => (f.value ?? 1) < 1).map((f) => f.id);
+    expect(dark(store.getSnapshot().model as Model)).toEqual([FIG.car(1)]);
+    expect(dark(storeOf(firstTurn).getSnapshot().model as Model)).toEqual([]);
   });
 });
 

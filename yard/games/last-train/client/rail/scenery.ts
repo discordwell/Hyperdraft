@@ -23,24 +23,27 @@ import { Under } from "./under.ts";
 
 /** The camera's drawing back as a fight opens: how near it starts at most, and how long it takes, by the train's length. */
 const OPEN = { nearest: 1.9, least: 1.16, ms: 900, car: 95 } as const;
-/** How long the land takes to come to a new page's rail and scale: the shell's own roll (stage/director.ts `beat.roll`). */
+/** How long the land takes to a new page's rail and scale, and to the train's new scale on the same rail: the shell's own times (stage/director.ts `beat`). */
 const MOVE_MS = 700;
+const SHUNT_MS = 320;
 
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
-/** A number that eases to a new value over `MOVE_MS`. */
+/** A number that eases to a new value. */
 class Eased {
   private from = Number.NaN;
   private to = Number.NaN;
   private at = 0;
-  aim(v: number, clock: number, now: boolean): void {
+  private ms = MOVE_MS;
+  aim(v: number, clock: number, now: boolean, ms: number): void {
     if (v === this.to) return;
     this.from = Number.isNaN(this.to) || now ? v : this.value(clock);
     this.to = v;
     this.at = clock;
+    this.ms = ms;
   }
   value(clock: number): number {
-    return this.from + (this.to - this.from) * smooth((clock - this.at) / MOVE_MS);
+    return this.from + (this.to - this.from) * smooth((clock - this.at) / this.ms);
   }
 }
 
@@ -93,8 +96,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       view = v;
       running = s.scenery as unknown as Running;
       travel.load(running.flatcars + 1);
-      rail.aim(running.rail, travel.clock, first || !moving);
-      scale.aim(running.engine / FULL_ENGINE, travel.clock, first || !moving);
+      const ms = Math.abs(was.rail - running.rail) > 1 ? MOVE_MS : SHUNT_MS;
+      rail.aim(running.rail, travel.clock, first || !moving, ms);
+      scale.aim(running.engine / FULL_ENGINE, travel.clock, first || !moving, ms);
       if (first) heat = running.heat;
       if (running.page === "fight" && (was.page !== "fight" || first || was.fight !== running.fight) && moving) {
         const k = running.engine / FULL_ENGINE;

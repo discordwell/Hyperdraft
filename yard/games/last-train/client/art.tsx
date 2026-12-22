@@ -103,26 +103,6 @@ export function figureUrl(key: string, pose: string): string | null {
   return CARD_KINDS.has(pose) ? (FINALS[`char.${id}.attack`] ?? idle) : idle;
 }
 
-/**
- * A veil cut to a figure's own idle picture, standing in `box` as the stage stands it (its idle's alpha box spans the
- * box): the CSS mask that darkens the figure's pixels and leaves its ground as it is. Null for a figure with no final
- * (its stand-in), which the caller veils whole.
- */
-export function figureMask(key: string, box: { readonly w: number; readonly h: number }): Readonly<Record<string, string>> | null {
-  const id = paintedId(key);
-  const url = figureUrl(key, "idle");
-  const s = id === null ? undefined : SIZES[`char.${id}.idle`];
-  if (url === null || s === undefined) return null;
-  const [l, t, r, b] = s.box;
-  if (r <= l || b <= t) return null;
-  const kx = box.w / (r - l);
-  const ky = box.h / (b - t);
-  const size = `${n(s.w * kx)}px ${n(s.h * ky)}px`;
-  const at = `${n(-l * kx)}px ${n(-t * ky)}px`;
-  const image = `url("${url}")`;
-  return { maskImage: image, WebkitMaskImage: image, maskSize: size, WebkitMaskSize: size, maskPosition: at, WebkitMaskPosition: at, maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" };
-}
-
 /** The rail's row in every act's painted place, as a share of its height (packet section 3). */
 export const RAIL_ROW = 0.39;
 
