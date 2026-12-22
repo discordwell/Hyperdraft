@@ -110,7 +110,7 @@ class _Words:
         if verb == "flip":
             return f"Flip {d.name[cid]}"
         if verb == "turn":
-            return f"{d.name[cid]} to {'defence' if d.mon(cid).pos == ATK else 'attack'}"
+            return f"{self.name(cid)} to {'defence' if d.mon(cid).pos == ATK else 'attack'}"
         if verb == "guess":
             return f"Guess {self.name(cid)}: it answers {GUESS_WORDS[picks[0]]}"
         if verb == "pick":
@@ -125,7 +125,7 @@ class _Words:
                 return "A random card of their hand" if picks[0] == "hand" else "The top 2 of their deck"
             return f"{CHOICE_WORDS.get(what, what.capitalize())} {self.name(picks[0])}"
         lead = {"play": "Play", "answer": "Answer with", "use": "Use"}[verb]
-        words = f"{lead} {d.name[cid]}"
+        words = f"{lead} {self.name(cid) if verb == 'use' else d.name[cid]}"
         if not picks:
             return words
         if d.name[cid] == "Enemy Controller":
