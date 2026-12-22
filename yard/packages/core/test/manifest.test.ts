@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../src/index.ts";
-import { DEFAULT_GAME, ManifestError, clientOf, gameArg, gameIds, needPart, packUrl, parseManifest, readManifest, withoutGame } from "../node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, clientOf, gameArg, gameIds, needPart, onCore, packUrl, parseManifest, readManifest, withoutGame } from "../node/manifest.ts";
 
 const parse = (raw: unknown, exists: (p: string) => boolean = () => true) => parseManifest(raw, "toy", "yard/games/toy/game.json", "/repo", exists);
 const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };
@@ -26,6 +26,8 @@ describe("the manifests on the trunk", () => {
     for (const id of gameIds()) {
       const m = readManifest(id);
       const game = ((await import(packUrl(m))) as Record<string, Game | undefined>)[m.pack.export];
+      expect(game, id).toBeTypeOf("object");
+      if (m.rules === "own") continue;
       expect(game?.content, id).toBeTypeOf("object");
       expect(game?.rules, id).toBeTypeOf("object");
     }
@@ -68,6 +70,13 @@ describe("parseManifest", () => {
     expect(() => parse({ ...toy, formerly: ["Old Toy"] })).toThrow("formerly must be a list of other game ids");
     expect(parse({ ...toy, cover: "yard/games/toy/cover.webp" }).cover).toBe("yard/games/toy/cover.webp");
     expect(() => parse({ ...toy, cover: "yard/games/toy/gone.webp" }, (p) => !p.endsWith("gone.webp"))).toThrow("its cover yard/games/toy/gone.webp does not exist");
+  });
+
+  it("says when a game's rules are its own, and a tool that reads games on core refuses it by name", () => {
+    const own = parse({ ...toy, rules: "own" });
+    expect(() => onCore(own, "the text game")).toThrow('toy is played by its own rules (yard/games/toy/game.json: "rules": "own"), and the text game reads games on core');
+    expect(onCore(parse(toy))).toMatchObject({ id: "toy" });
+    expect(() => parse({ ...toy, rules: "core" })).toThrow('rules must be "own"');
   });
 
   it("refuses a key it does not know, so a misspelt part is never read as missing", () => {
