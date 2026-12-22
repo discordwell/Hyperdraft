@@ -18,13 +18,14 @@ import { TRAIN } from "../../mechanics/types.ts";
 /**
  * One answer's proof. `says` is the way the answer goes ("Yes." and "No." open it, or it is a fact), held against the
  * answer's own first word, so an answer turned round fails until its proof is looked at again. `shows` says in a line
- * what is played. `plays` go through core's `runExample`; `run` is for what no fight can show (a stop, the shop, the run).
+ * what is played. `plays` go through core's `runExample`; `run` is for what no example can show (a stop, the shop, the
+ * run, every card in turn, a sign on screen: helpers/signs.ts).
  */
 export type Proof = {
   readonly says: "yes" | "no" | "fact";
   readonly shows: string;
   readonly plays?: readonly Play[];
-  readonly run?: () => void;
+  readonly run?: () => void | Promise<void>;
 };
 export type Proofs = Readonly<Record<string, Proof>>;
 /** An example without the title and the rule numbers a bible's example holds: a proof has the question for its title. */
