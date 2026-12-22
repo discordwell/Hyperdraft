@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.cards.yugioh.core_decks import CARDS, DECKS
 from src.engine import yugioh_core as Y
+from src.engine.yugioh_strike import strike
 from src.wiki import yugioh as wiki
 from src.wiki.checks import proof_faults
 from tests.yugioh_scene import Scene
@@ -202,6 +203,12 @@ def test_an_attack_as_the_wiki_tells_it():
     assert s.stands("Luster Dragon") == Y.DEF and s.at("their Sangan") == "their field" and not s.moves("attack")
     s = Scene(mine=["Luster Dragon"], theirs=["Kaibaman/set"])
     assert s.can("attack", "Luster Dragon", "their Kaibaman")
+
+    s = Scene(theirs=["Luster Dragon"], hand=["Brain Control"], first=1).do("attack", "their Luster Dragon").do("end")
+    s.do("play", "Brain Control", "their Luster Dragon")
+    assert strike(s.d, 0, 0) == luster.atk
+    before = s.life[1]
+    assert s.do("attack", "their Luster Dragon").life[1] == before - luster.atk
 
 
 def test_spells_and_traps_as_the_wiki_tells_it():

@@ -91,6 +91,8 @@ MANUAL = (
         ("What if I attack a face-down monster?", "It is turned up first, and you see what you have run into. Until then its DEF is a question mark."),
         ("What if the target is gone before the blow?", "Your monster may attack again."),
         ("What if my attacker is turned to defence on the way?", "Its attack is over, and it does not get another."),
+        ("Can a monster I take attack in the same turn?", "Yes, also when it attacked you the turn before."),
+        ("What is the small number beside a life?", "The most the other side’s monsters can take from it in battle, as they stand and if nothing answers. A skull says that it is enough to win."),
     ), "test_an_attack_as_the_wiki_tells_it"),
     ("cards", "Spells and traps", (
         "Play a spell from your hand on your turn, or lay it face-down first. A trap always lies face-down first.",
