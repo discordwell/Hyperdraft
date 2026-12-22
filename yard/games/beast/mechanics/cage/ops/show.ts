@@ -95,6 +95,8 @@ function shareOf(n: number, noun: string): string {
       return `three quarters of ${noun}`;
     case 100:
       return noun;
+    case 150:
+      return `one and a half times ${noun}`;
     case 200:
       return `twice ${noun}`;
     default:
@@ -172,7 +174,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
-  const times = k === 1 ? "" : ` ${num} times`;
+  const times = k === 1 ? "" : k === 2 ? " twice" : ` ${num} times`;
   switch (ev) {
     case "onCamera":
       return `put ${who} On Camera${times}: ${ON_CAMERA_RULE}`;
@@ -244,7 +246,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "stream":
       return hype(n * F.turnsAfter);
     case "hypeByNoise":
-      return hype(share(k.noise, n));
+      return hype((k.noise * n) / 100);
     // The Hype a reader meets, as Block each turn left, up to a turn's hits.
     case "hypeBlock":
       return BLOCK * Math.min(k.hype * n, F.hits) * F.turnsAfter;

@@ -93,7 +93,8 @@ test("a right click on an offered card shows the pack's upgraded face, and a cli
   const want = upgrades[card.name];
   if (!UPGRADES) expect(shown.any).toBe(false);
   else if (want === null || want === undefined) expect(shown.none).toBe(true);
-  else expect(shown.faces).toEqual([want.replace(/\s+/g, " ").trim()]);
+  // The next tier's words first; a game with more tiers shows those after it (one with three failed this until 2026-12-22).
+  else expect(shown.faces[0]).toBe(want.replace(/\s+/g, " ").trim());
   // Closed, a plain click takes the card.
   await page.keyboard.press("Escape");
   await expect.poll(() => chain(page)).toEqual([]);
