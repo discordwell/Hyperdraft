@@ -4,7 +4,7 @@
  * Hit `?` anywhere in the app, or a page's Rules button, and the current
  * game's one-page rules reference slides in from the right. Esc or
  * click-outside to close. The game is the one the page names with
- * `usePageRulesSheet` (the Draft page, its wiki and the SCP board do), else
+ * `usePageRulesSheet` (the Draft page and its wiki do), else
  * the one in the path (`/deckbuilder/<game>`, `/game/:id/<suffix>`, `/cats`,
  * `/clankers`), else MTG. App mounts the sheet outside `<Routes>`, so it
  * reads the path itself: route params are always empty here.
@@ -112,7 +112,6 @@ const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
   [/\/game\/[^/]+\/ygo(?:\/|$)/, 'yugioh'],
   [/\/game\/[^/]+\/mc(?:\/|$)/, 'minecraft'],
   [/\/game\/[^/]+\/depths(?:\/|$)/, 'depths'],
-  [/\/game\/[^/]+\/scp(?:\/|$)/, 'scp'],
   // Cats lives on /cats and /game/:matchId/cats.
   [/\/game\/[^/]+\/cats(?:\/|$)/, 'cats'],
   [/^\/cats(?:\/|$)/, 'cats'],

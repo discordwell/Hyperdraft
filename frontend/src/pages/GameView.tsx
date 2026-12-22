@@ -41,7 +41,7 @@ import { PipelineView, type PipelineEvent, type PipelineStage } from '../compone
 import { HSGameView } from './HSGameView';
 import { PKMGameView } from './PKMGameView';
 import { YGOGameView } from './YGOGameView';
-import { SCPGameView } from './SCPGameView';
+import { SCPBoard } from '../components/game/SCPBoard';
 import { matchAPI } from '../services/api';
 import type { CardData, LegalActionData, GameLogEntry, PlayerData } from '../types';
 import { DRAFT } from '../routes';
@@ -654,7 +654,7 @@ export function GameView() {
   }
 
   if (gameState?.game_mode === 'scp') {
-    return <SCPGameView />;
+    return <SCPBoard gameState={gameState} />;
   }
 
   // Loading state

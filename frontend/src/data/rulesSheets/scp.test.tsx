@@ -1,5 +1,5 @@
 /**
- * The `?` sheet on an SCP game page teaches the game the engine runs. It used to
+ * The `?` sheet on the SCP deck builder teaches the game the engine runs. It used to
  * teach a retired SCP game: Secrecy, Breach 12, Ethics Debt, Personnel and a
  * Paperwork Queue, none of which the engine has.
  */
@@ -10,7 +10,7 @@ import { RulesSheet } from '../../components/lab/RulesSheet';
 
 function openSheetOnGamePage() {
   render(
-    <MemoryRouter initialEntries={['/game/m1/scp']}>
+    <MemoryRouter initialEntries={['/deckbuilder/scp']}>
       <RulesSheet />
     </MemoryRouter>,
   );

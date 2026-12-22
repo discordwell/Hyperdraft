@@ -38,7 +38,6 @@ export interface GameModeMeta {
     | '/ygo'
     | '/mc'
     | '/depths'
-    | '/scp'
     | '/cats'
     | '/clankers';
 }
@@ -112,7 +111,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'SCP',
     name: 'SCP: Subvert',
     title: 'SCP: Secure / Contain / Subvert',
-    gameViewSuffix: '/scp',
+    gameViewSuffix: '',
   },
 ];
 
