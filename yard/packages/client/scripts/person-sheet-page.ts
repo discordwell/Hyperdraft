@@ -29,12 +29,13 @@ await initAssets(noir.content);
 ahead.want([], []);
 
 async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide: least }: Cells): Promise<string> {
+  const person = id.startsWith("person.");
   const cols = Math.max(...rows.map((r) => r.length));
   const sheet = document.createElement("canvas");
   sheet.height = high * rows.length;
   const arts = new Map<string, PoseArt>();
   for (const pose of new Set(["idle", ...rows.flat().flatMap((s) => [s.pose, s.was ?? "idle"])])) {
-    const a = await loadPose(id, pose, 1);
+    const a = await (person ? loadPose(id.slice("person.".length), pose, 1, "person") : loadPose(id, pose, 1));
     if (a !== null) arts.set(pose, a);
   }
   const idle = arts.get("idle")!;
@@ -61,7 +62,7 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
         const art = arts.get(pose)!;
         const ax = art.placed?.anchor ?? art.feetX;
         const ay = art.placed?.baseline ?? art.bottom;
-        return { art, ax, ay, file: paintingFile(id, "", pose) };
+        return { art, ax, ay, file: person ? id : paintingFile(id, "", pose) };
       };
       const one = stands(s.pose);
       // The painting's middle in the cell's, the feet on one line; in a change both poses stand on the same spot.

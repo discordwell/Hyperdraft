@@ -72,14 +72,19 @@ export type DrunkRead = {
 /** What the refit says about the table it wrote. */
 export type TableAbout = Readonly<Record<string, unknown>>;
 
+/** The game a table was fitted on: its id (`--game`), its content's name and, where the fit wrote it, its content's hash. */
+export type FittedOn = { readonly game: string; readonly name: string; readonly content?: string };
+
 export type PolicyTable = {
   readonly version: 1;
+  /** Null in a table fitted on no game (the prior). Absent in one written before 2026-12-22. own-table.ts reads it. */
+  readonly fitted?: FittedOn | null;
   readonly about: TableAbout;
   readonly weights: RunWeights;
   readonly rates: PlayRates;
   /**
    * Its weights price a card or relic in the deck it would join (deckRates; the doubled pool's U4, 2026-12-19). A table
-   * without it was fitted on each card's face alone and is read so (the newcomer's, fitted to the players' own picks).
+   * without it was fitted on each card's face alone and is read so.
    */
   readonly readsDeck?: true;
 };

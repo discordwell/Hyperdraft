@@ -653,11 +653,11 @@ export class ActorView {
   }
 
   /** Asks once, as each painting lands, for the 3D body made from it (body.ts), which is placed by the painting's feet. */
-  askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void): void {
+  askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void, role = ""): void {
     for (const [pose, art] of this.arts) {
       if (this.asked.has(pose) || art.status !== "real") continue;
       this.asked.add(pose);
-      ask(paintingFile(this.id, "", pose), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom });
+      ask(paintingFile(this.id, role, pose), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom });
     }
   }
 
