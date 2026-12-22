@@ -20,7 +20,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { Settling, pressSettled, watchSettling } from "../ui/settle.ts";
+import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
@@ -608,7 +608,9 @@ export function App() {
       }}
       onPointerCancelCapture={() => (replayPress.current = null)}
       onClickCapture={(e) => {
-        if (!swallowClick.current) return;
+        // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
+        const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
+        if (!swallowClick.current && !early) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();
