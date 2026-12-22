@@ -101,7 +101,10 @@ function start(root: HTMLElement): void {
         head.className = "pl-bar-head";
         const b = document.createElement("b");
         b.textContent = said(seen ? end.seen : end.free);
-        head.append(`${plan.acts[act]!.name} `, b);
+        const name = document.createElement("span");
+        name.textContent = plan.acts[act]!.name;
+        head.title = plan.acts[act]!.name;
+        head.append(name, b);
         const ol = document.createElement("ol");
         ol.append(
           ...w.map((s, i) => {

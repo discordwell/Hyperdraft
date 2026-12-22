@@ -7,7 +7,7 @@ import type { Action, ActNo, CaseId, CaseTier, DayOff, Game, GameState, RunState
 import { MIDPOINT_DAY, SCHEMA, actDef, boardAction, boardActions, capitalize, createLog, eliteDays, encSim, fenceAction, finishEncounter, initialRun, lastFreeDay, leadLifespan, openFirstChoice, orList, rewardAction, seed, startDay, studyAction, wordsOf } from "@yard/core";
 import type { Laid } from "./core-acts.ts";
 import type { Tally } from "./core-acts.ts";
-import { alwaysThere, countedAct, hardShares, tally } from "./core-acts.ts";
+import { countedAct, hardShares, tally } from "./core-acts.ts";
 import { BOSS } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { numberWord } from "./core-words.ts";
@@ -211,7 +211,7 @@ export function layBoards(whole: Game): ReadonlyMap<ActNo, Laid> {
       const wayOf = (r: ReadonlyMap<ActNo, Played>): StopId[] => r.get(act)!.days.map((d) => d.took);
       const byHard = (all: typeof any) => all.map(wayOf).map((stops) => ({ n: stops.filter((s) => s === HARD).length, stops }));
       const holds = any.map((r) => ({ ...tally([...r.get(act)!.came.values()]), ...off }));
-      return [act, countedAct({ kinds, rows, holds, ways: any.map(wayOf), most: byHard(most), fewest: byHard(fewest), met, where: (shares, n) => [...alwaysThere(groups, shares), ...says(game, act, runs), ...hardShares(n, "runs", wordsOf(game).fight)] })];
+      return [act, countedAct({ kinds, rows, holds, ways: any.map(wayOf), most: byHard(most), fewest: byHard(fewest), met, where: (_, n) => [...says(game, act, runs), ...hardShares(n, "runs", wordsOf(game).fight)] })];
     }),
   );
 }

@@ -84,9 +84,6 @@ function where(game: Game, act: ActNo, groups: readonly StopGroup[], rows: reado
   ];
 }
 
-/** The stops where one kind always stands, a line each; the boss's says itself. */
-export const alwaysThere = (groups: readonly StopGroup[], rows: readonly Tally[]): string[] => rows.flatMap((r, i) => groups.flatMap((g) => (i < rows.length - 1 && r[g.id] === 1 ? [`Stop ${i + 1}: always ${g.word}.`] : [])));
-
 /** How many of the maps let him pass so many hard fights, in a line; what every one allows is no news. */
 export function hardShares(hard: readonly number[], of: string, fight: string): string[] {
   const past = [...new Set(hard)].sort((a, b) => a - b).flatMap((n) => {
