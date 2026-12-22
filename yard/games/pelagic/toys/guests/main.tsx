@@ -86,11 +86,15 @@ function shownOf(t: T): { readonly f: GuestFight; readonly was: GuestFight } {
   if (p !== null) return p.key === "end" ? { f: p.from, was: p.from } : { f: p.to, was: p.from };
   return h?.run != null ? { f: h.run.f, was: t.fight } : { f: t.fight, was: t.fight };
 }
-/** That fight with the order of the fish in the hand (table.ts `shown`): what END TURN would play now. */
+/** That fight with the order of the fish in the hand (table.ts `shown`): what END TURN would play now. Asked every frame, and worked out when the order changes. */
+let last: { readonly f: GuestFight; readonly id: number; readonly o: string; readonly then: GuestFight } | null = null;
 function asIs(t: T): GuestFight {
   const { f } = shownOf(t);
   const { hand } = live.scene ?? { hand: null };
-  return t.playing === null && t.held === null && hand !== null ? orderedNow(f, hand.id, hand.order) : f;
+  if (t.playing !== null || t.held !== null || hand === null) return f;
+  const o = `${hand.order.kind}${hand.order.guards ?? ""}`;
+  if (last === null || last.f !== f || last.id !== hand.id || last.o !== o) last = { f, id: hand.id, o, then: orderedNow(f, hand.id, hand.order) };
+  return last.then;
 }
 const aboardWay = (t: T): { readonly uid: number; readonly host: number } | null => {
   const key = t.held?.way?.key.split(":");
@@ -205,7 +209,7 @@ function view(t: T, v: View, f: GuestFight): View {
     const m = end?.more.get(x.id);
     const was = t.held === null ? undefined : before.get(x.id);
     const plate = was === undefined ? x.plate : { ...x.plate, powerIs: q.power > was.power ? ("more" as const) : x.plate.powerIs, toughnessIs: q.toughness > was.toughness ? ("more" as const) : x.plate.toughnessIs };
-    const one = { ...x, plate, past: m?.past ?? 0 };
+    const one = { ...x, plate, past: m === undefined || m.through === 0 ? 0 : m.past / m.through };
     if (q.order.kind !== "s" || !stillGuards(f, q)) return [one];
     const guards = q.order.guards ?? null;
     if (went) return [{ ...one, strike: null, order: guards === null ? { kind: "w" as const } : { kind: "g" as const, guards } }];
@@ -383,7 +387,7 @@ function figure(a: Actor, fig: Figure, s: Scene): readonly Figure[] | null {
 
 function under(g: G, s: Scene, t: T): void {
   const { clock } = s;
-  const shown = shownOf(t).f;
+  const shown = asIs(t);
   for (const x of s.board.fish) {
     const a = s.actor(x.fig);
     if (a === undefined) continue;
@@ -392,10 +396,11 @@ function under(g: G, s: Scene, t: T): void {
       if (own !== undefined) echo(g, s, a, own, now.echoes.get(x.fig) ?? 0);
       continue;
     }
-    // Each strike more than the first is a stream more.
+    // Each strike more than the first is a stream more; past a kin that held it, those that are left when the kin is dead.
     const run = s.runs.get(x.id);
     const q = shown.fish.find((y) => y.id === x.id);
-    const times = q === undefined || x.order.kind !== "s" ? 1 : strikesOf(shown, q);
+    const past = shown.over === null && x.strike !== null && x.strike.at !== "h" ? endOf(shown).more.get(x.id)?.through : undefined;
+    const times = q === undefined || x.order.kind !== "s" ? 1 : (past ?? strikesOf(shown, q));
     if (run === undefined || run.way === null || !run.free) continue;
     const w = width(run.n, 1) * 0.94;
     for (let i = 1; i < times; i++) current(g, shifted(run.way, (i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * (w + 5)), 0, run.way.len * smooth(0, 0.8, run.open), w * 0.42, w * 0.9, LOOKS[act].run, clock + x.id + i * 0.31, { alpha: clamp(run.open * 1.2), quiet: 40 });

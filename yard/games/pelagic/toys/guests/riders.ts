@@ -61,15 +61,9 @@ const ease = (x: number, to: number, w: number, dt: number): number => x + (to -
 
 export class Riders {
   readonly all = new Map<number, Rider>();
-  /** Where each that swims by itself was last, so that it goes aboard, or comes off, from there. */
-  private readonly seen = new Map<number, Pt>();
 
   clear(): void {
     this.all.clear();
-    this.seen.clear();
-  }
-  see(uid: number, p: Pt): void {
-    this.seen.set(uid, { x: p.x, y: p.y });
   }
 
   /** Everyone aboard this frame. `looked`: whose guests come forward, for their cards are laid out. `from`: where one that is new starts (its card, in the hand), or null for its place itself. */
@@ -82,7 +76,7 @@ export class Riders {
       let r = this.all.get(q.uid);
       const at = placeOn(host, q.art, q.i, q.n, m);
       if (r === undefined) {
-        const o = from(q.uid) ?? this.seen.get(q.uid) ?? null;
+        const o = from(q.uid);
         const p = o ?? at;
         const seed = (q.uid * 0.618034) % 1;
         this.all.set(q.uid, (r = { uid: q.uid, art: q.art, x: p.x, y: p.y, vx: 0, vy: 0, rot: 0, s: o === null ? 1 : 1.5, fade: o === null ? 0 : 1, f: host.f, lift: 0, pale: 0, grip: o === null ? 1 : 0, act: 0, host: q.host, mode: "sits", idle: 0, to: at, beat: seed * 9, seed: seed * TAU }));

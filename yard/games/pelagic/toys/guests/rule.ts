@@ -10,7 +10,7 @@ import { cardDef } from "../base/cards.ts";
 import type { Ended, Fates, Fight, Fish, FishFate, Held, Hunter, Kin, StrikeFate } from "../base/fight.ts";
 import { FLOOR, Run, begin, figOf, kinPower, kinTough, moveOf, paid, powerOf, strikeOf, takeOut, toughOf } from "../base/fight.ts";
 import type { Gift } from "./cards.ts";
-import { MOST, STING, bodyOf, giftOf, isGuest } from "./cards.ts";
+import { MOST, STING, bodyOf, giftOf } from "./cards.ts";
 
 /** Who rides on whom, by the host's id, in the order they came; and each foe's Sting, by its uid. */
 export type Aboard = { readonly on: Record<number, Held[]>; readonly stung: Record<number, number> };
@@ -151,7 +151,6 @@ export function board(f: GuestFight, uid: number, host: number): Water {
   if (x.order.kind === "s" && x.order.guards === undefined && stillGuards(r.f, x)) x.order = strikeAndGuard(r.f, x);
   return r;
 }
-export const boards = (f: GuestFight, key: string, host: number): boolean => isGuest(key) && hasRoom(f, host);
 
 // ---- orders ----------------------------------------------------------------------------------------------------------
 
@@ -191,8 +190,8 @@ export function guardsToo(f: GuestFight, id: number, guards: StrikeRef | null): 
 
 // ---- the end of the turn ---------------------------------------------------------------------------------------------
 
-/** What a turn does to a follower beyond the base's fates: how often it strikes, what goes on past the kin that holds it, and its numbers as the hunt's turn begins (null: it has sunk). */
-export type More = { times: number; past: number; reaches: number; fry: number; back: { readonly power: number; readonly toughness: number } | null };
+/** What a turn does to a follower beyond the base's fates: the strikes that go on past the kin that held it and what they come to, the fry that join, and its numbers as the hunt's turn begins (null: it has sunk). */
+export type More = { through: number; past: number; fry: number; back: { readonly power: number; readonly toughness: number } | null };
 export type GuestEnd = Ended<Aboard> & { readonly more: ReadonlyMap<number, More>; /** Guests that come off alive, and those that sink for their hosts, by their uids. */ readonly off: ReadonlySet<number>; readonly wards: ReadonlySet<number> };
 
 type Bout = { readonly kills: boolean; readonly lives: boolean; readonly past: number };
@@ -249,7 +248,7 @@ export function endTurn(f0: GuestFight): GuestEnd {
   const r = new Water(f0);
   const { f } = r;
   const fates: Fates = { fish: new Map(f.fish.map((x) => [x.id, { ate: 0, strike: null, takes: 0, dies: null }])), kin: new Map(f.kin.map((k) => [k.uid, { takes: 0, dies: null, holds: null }])), strikes: [] };
-  const more = new Map<number, More>(f.fish.map((x) => [x.id, { times: 0, past: 0, reaches: 0, fry: 0, back: null }]));
+  const more = new Map<number, More>(f.fish.map((x) => [x.id, { through: 0, past: 0, fry: 0, back: null }]));
   const spare: FishFate = { ate: 0, strike: null, takes: 0, dies: null };
   const fate = (x: Fish): FishFate => fates.fish.get(x.id) ?? spare;
   const kinFate = (k: Kin) => fates.kin.get(k.uid)!;
@@ -301,7 +300,6 @@ export function endTurn(f0: GuestFight): GuestEnd {
     const [k, b] = [...held].find(([, q]) => q.x === x) ?? [null, null];
     if (k !== null) kinFate(k).holds = { fish: x.id, why: b!.why };
     fate(x).strike = { n: powerOf(x), at: k === null ? "h" : k.uid, parts: [{ by: "power", n: powerOf(x) }] };
-    more.get(x.id)!.times = strikesOf(f, x);
     return { x, k };
   });
   for (const { x, k } of meets) r.say({ t: "lunge", who: figOf(x), to: figOf(k ?? f.hunter), n: powerOf(x) });
@@ -318,8 +316,10 @@ export function endTurn(f0: GuestFight): GuestEnd {
       if (at === null) {
         r.hurtHunter(n, false);
         r.say({ t: "land", who: figOf(x), to: figOf(f.hunter), n });
-        more.get(x.id)!.reaches += n;
-        if (k !== null) more.get(x.id)!.past += n;
+        if (k !== null) {
+          more.get(x.id)!.through++;
+          more.get(x.id)!.past += n;
+        }
         continue;
       }
       at.damage += n;

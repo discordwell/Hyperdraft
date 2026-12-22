@@ -58,9 +58,9 @@ function backOf(art: string): readonly number[] {
 }
 
 /** Where along each back they sit, tail to head, where a fair place is not simply before and behind its middle. */
-const ALONG: Readonly<Record<string, readonly [number, number]>> = { deep_mantis_shrimp: [-0.34, 0.02], cloak_anemone: [-0.2, 0.2] };
+const ALONG: Readonly<Record<string, readonly [number, number]>> = { deep_mantis_shrimp: [-0.38, -0.08], cloak_anemone: [-0.2, 0.2] };
 /** How far over the back, where the animal is so low that a guest set down on it would hide it. */
-const OVER: Readonly<Record<string, number>> = { deep_mantis_shrimp: 0.1 };
+const OVER: Readonly<Record<string, number>> = { deep_mantis_shrimp: 0.05 };
 
 /** The `i`th of `n` places on a back. One alone sits in the middle and moves over when a second comes. */
 export function seatOf(art: string, i: number, n: number): Seat {
