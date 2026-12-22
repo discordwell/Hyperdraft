@@ -1,0 +1,59 @@
+0.13 You end the turn
+0.25 You end the turn
+0.38 You end the turn
+0.50 You end the turn
+0.63 Bear Raid
+0.75 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+0.88 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.00 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.13 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.25 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.38 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.50 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.63 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.75 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+1.88 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.00 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.13 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.25 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.38 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.50 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.63 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.75 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+2.88 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+3.00 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+3.13 Bear Raid plays Short Sale on your Loan Shark  [held s0c12]
+3.25 Bear Raid plays Short Sale on your Loan Shark
+3.38 Bear Raid plays Short Sale on your Loan Shark
+3.50 Bear Raid lines up Hedgehog to attack
+3.63 Bear Raid attacks with Hedgehog
+3.75 Bear Raid attacks with Hedgehog
+3.88 Bear Raid attacks with Hedgehog
+4.00 Bear Raid attacks with Hedgehog
+4.13 Bear Raid attacks with Hedgehog
+4.25 Bear Raid attacks with Hedgehog
+4.38 Bear Raid attacks with Hedgehog
+4.50 Bear Raid attacks with Hedgehog
+4.63 Bear Raid borrows 1 on Hedgehog
+4.75 Bear Raid borrows 1 on Hedgehog
+4.88 Bear Raid borrows 1 on Hedgehog
+5.00 Bear Raid borrows 1 on Hedgehog
+5.13 Bear Raid borrows 1 on Hedgehog
+5.25 Bear Raid borrows 1 on Hedgehog  [held s1c26]
+5.38 Bear Raid borrows 1 on Hedgehog  [held s1c26]
+5.50 Bear Raid borrows 1 on Hedgehog  [held s1c26]
+5.63 Bear Raid borrows 1 on Hedgehog  [held s1c26]
+5.75 Bear Raid borrows 1 on Hedgehog
+5.88 Bear Raid borrows 1 on Hedgehog
+6.00 Bear Raid borrows 1 on Hedgehog
+6.13 Bear Raid borrows 1 on Hedgehog
+6.25 Bear Raid borrows 1 on Hedgehog
+6.38 Bear Raid borrows 1 on Hedgehog
+6.50 Bear Raid borrows 1 on Hedgehog
+6.63 Bear Raid borrows 1 on Hedgehog
+6.75 Your turn
+6.88 Your turn
+7.00 Your turn
+7.13 Your turn
+7.25 Your turn
+7.38 Your turn

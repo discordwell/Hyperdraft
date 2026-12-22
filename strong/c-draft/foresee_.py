@@ -45,7 +45,7 @@ def world(p,seen,picks,rng):
     return front,others,later
 def clone(d): return d.copied()
 def lead(p,me,w,pair,foes=1.0):
-    front,others,later=w; q=R.Pod.__new__(R.Pod); q.packs=later; q.others=[clone(o) for o in others]; q.take=p.take; q.size=p.size; q.pool=list(p.pool); q.round=p.round; q.number=p.number; q.front=[list(f) for f in front]
+    front,others,later=w; q=R.Pod.__new__(R.Pod); q.packs=[list(f) for f in later]; q.others=[clone(o) for o in others]; q.take=p.take; q.size=p.size; q.pool=list(p.pool); q.round=p.round; q.number=p.number; q.front=[list(f) for f in front]
     m=clone(me); names=list(pair)
     while True:
         q.pick(names)
@@ -80,7 +80,7 @@ def pod(seed,mk):
     while not p.done:
         names=me.choose(p) if isinstance(me,Fore) else me.choose(p.pack,min(p.take,len(p.pack)),p.part,p.number); p.pick(names); [me.take(n) for n in names]
     return best_deck(p.pool)[2],S.mean(best_deck(o.pool)[2] for o in p.others),getattr(me,'changed',0),p.pool,[o.pool for o in p.others]
-KINDS={'own':lambda s:Fore(s,foes=0.0,trust=20,plan=((12,6),(24,2),(24,1))),'hard':lambda s:Drafter(f'{s} me',taste=0.0,eye=HARD),'fore':lambda s:Fore(s),'fore_own':lambda s:Fore(s,foes=0.0),'quick':lambda s:Fore(s,wide=5,plan=((4,3),(8,1))),'t5':lambda s:Fore(s,trust=5),'t60':lambda s:Fore(s,trust=60),'t20':lambda s:Fore(s,trust=20),'t20b':lambda s:Fore(s,trust=20,plan=((12,8),(24,4),(48,1)))}
+KINDS={'own':lambda s:Fore(s,foes=0.0,trust=20,plan=((12,6),(24,2),(24,1))),'hard':lambda s:Drafter(f'{s} me',taste=0.0,eye=HARD),'fore':lambda s:Fore(s),'fore_own':lambda s:Fore(s,foes=0.0),'quick':lambda s:Fore(s,wide=5,plan=((4,3),(8,1))),'t5':lambda s:Fore(s,trust=5),'t60':lambda s:Fore(s,trust=60),'t20':lambda s:Fore(s,trust=20),'t0':lambda s:Fore(s,trust=0,plan=((12,8),(24,3),(24,1))),'t10b':lambda s:Fore(s,trust=10,plan=((12,8),(24,3),(24,1))),'t20b':lambda s:Fore(s,trust=20,plan=((12,8),(24,4),(48,1)))}
 def job(x): t=time.process_time(); r=pod(x[1],KINDS[x[0]]); return x,r,time.process_time()-t
 if __name__=='__main__':
     from multiprocessing import Pool

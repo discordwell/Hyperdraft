@@ -1,0 +1,103 @@
+0.13 silent
+0.25 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+0.38 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+0.50 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+0.63 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+0.75 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+0.88 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.00 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.13 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.25 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.38 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.50 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.63 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.75 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+1.88 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+2.00 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+2.13 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+2.25 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+2.38 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+2.50 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+2.63 silent launches a boat at Mid for 4 Torpedoes  [held a3]
+2.75 silent launches a boat at Mid for 4 Torpedoes
+2.88 silent looks at Mid and finds your Flagship
+3.00 silent looks at Mid and finds your Flagship
+3.13 silent looks at Mid and finds your Flagship
+3.25 silent looks at Mid and finds your Flagship
+3.38 silent looks at Mid and finds your Flagship
+3.50 silent looks at Mid and finds your Flagship
+3.63 silent looks at Mid and finds your Flagship
+3.75 silent looks at Mid and finds your Flagship
+3.88 silent raises Phantom to Mid
+4.00 silent raises Phantom to Mid
+4.13 silent raises Phantom to Mid
+4.25 silent raises Phantom to Mid
+4.38 silent raises Phantom to Mid
+4.50 silent fires Stalker at your Flagship, unseen
+4.63 silent fires Stalker at your Flagship, unseen
+4.75 silent fires Stalker at your Flagship, unseen
+4.88 silent fires Stalker at your Flagship, unseen
+5.00 silent fires Stalker at your Flagship, unseen
+5.13 silent fires Stalker at your Flagship, unseen
+5.25 silent fires Stalker at your Flagship, unseen
+5.38 silent fires Stalker at your Flagship, unseen
+5.50 silent fires Stalker at your Flagship, unseen
+5.63 silent fires Stalker at your Flagship, unseen
+5.75 silent fires Stalker at your Flagship, unseen
+5.88 silent fires Stalker at your Flagship, unseen
+6.00 silent fires Night Hunter (contact 5) at your Flagship
+6.13 silent fires Night Hunter (contact 5) at your Flagship
+6.25 silent fires Night Hunter (contact 5) at your Flagship
+6.38 silent fires Night Hunter (contact 5) at your Flagship
+6.50 silent fires Night Hunter (contact 5) at your Flagship
+6.63 silent fires Night Hunter (contact 5) at your Flagship
+6.75 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+6.88 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.00 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.13 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.25 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.38 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.50 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.63 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.75 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+7.88 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+8.00 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+8.13 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+8.25 You guard with Flagship: it takes 6 damage (18 → 12) and fires back for 2 damage (3 → 1)
+8.38 silent
+8.50 silent
+8.63 silent fires Phantom at your Flagship
+8.75 silent fires Phantom at your Flagship
+8.88 silent fires Phantom at your Flagship
+9.00 silent fires Phantom at your Flagship
+9.13 silent fires Phantom at your Flagship
+9.25 silent fires Phantom at your Flagship
+9.38 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+9.50 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+9.63 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+9.75 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+9.88 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.00 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.13 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.25 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.38 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.50 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.63 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.75 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+10.88 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.00 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.13 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.25 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.38 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.50 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.63 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.75 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+11.88 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+12.00 You guard with Hammerhead: it takes 6 damage (5 → 0, sinks) and fires back for 4 damage (4 → 0, sinks)
+12.13 silent
+12.25 Your turn
+12.38 Your turn
+12.50 Your turn
+12.63 Your turn
+12.75 Your turn
+12.88 Your turn

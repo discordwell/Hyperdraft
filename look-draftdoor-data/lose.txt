@@ -1,5 +1,0 @@
-3s ['keep', 'mulligan'] -> keep
-7s ['keep', 'mulligan'] -> keep
-10s ['keep', 'mulligan'] -> keep
-14s ['keep', 'mulligan'] -> keep
-17s ['keep', 'mulligan'] -> keep

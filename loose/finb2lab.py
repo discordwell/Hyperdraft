@@ -1,3 +1,4 @@
+import os
 """lab.py [SNAP=name] duel A B [n=..] [secs=..] [procs=..] [same] | table A [secs=..] [cards] | one line per result kept in OUT if out=
 A pilot: level[:k=v,...] where k is a field of Level, or a Weights field (w.k=v)"""
 import sys,os,random,time,json
@@ -77,6 +78,7 @@ def jobs_duel(A,B,same,s0):
 def jobs_table(A,s0,only):
     D=list(F.DECKS); P=[(a,b) for a in D for b in D if a!=b]
     if only: P=[p for p in P if set(p)&set(only)] if len(only)==1 else [p for p in P if set(p)<=set(only)]
+    no=[set(x.replace('_',' ').split('+')) for x in os.environ.get('SKIP','').split(',') if x]; P=[p for p in P if set(p) not in no]
     g=0
     while True:
         a,b=P[g%len(P)]; r=g//len(P); yield (100000+s0+g,a,b,A,A); g+=1

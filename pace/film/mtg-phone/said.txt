@@ -1,0 +1,51 @@
+0.13 azorius_simulacrum_netdeck
+0.25 azorius_simulacrum_netdeck
+0.38 azorius_simulacrum_netdeck
+0.50 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+0.63 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+0.75 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+0.88 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.00 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.13 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.25 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.38 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.50 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.63 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.75 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+1.88 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.00 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.13 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.25 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.38 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.50 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.63 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.75 azorius_simulacrum_netdeck casts Stock Up  [held c0000086]
+2.88 azorius_simulacrum_netdeck casts Stock Up
+3.00 azorius_simulacrum_netdeck casts Stock Up
+3.13 Stock Up happens
+3.25 Stock Up happens
+3.38 Stock Up happens
+3.50 Stock Up happens
+3.63 Stock Up happens
+3.75 azorius_simulacrum_netdeck chooses 2 cards: a card ×2 from the library into the hand
+3.88 azorius_simulacrum_netdeck plays Plains  [held c0000056]
+4.00 azorius_simulacrum_netdeck plays Plains  [held c0000056]
+4.13 azorius_simulacrum_netdeck plays Plains  [held c0000056]
+4.25 azorius_simulacrum_netdeck plays Plains
+4.38 azorius_simulacrum_netdeck plays Plains
+4.50 azorius_simulacrum_netdeck casts Seam Rip  [held c000006a]
+4.63 azorius_simulacrum_netdeck casts Seam Rip  [held c000006a]
+4.75 azorius_simulacrum_netdeck casts Seam Rip  [held c000006a]
+4.88 azorius_simulacrum_netdeck casts Seam Rip  [held c000006a]
+5.00 azorius_simulacrum_netdeck casts Seam Rip
+5.13 azorius_simulacrum_netdeck casts Seam Rip
+5.25 Seam Rip comes into play
+5.38 Seam Rip comes into play
+5.50 Seam Rip comes into play
+5.63 
+5.75 Your turn
+5.88 Your turn
+6.00 Your turn
+6.13 Your turn
+6.25 Your turn
+6.38 Your turn

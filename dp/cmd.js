@@ -1,2 +1,5 @@
-g.start && null; let out = []; await page.reload(); await page.waitForSelector('.t-play').catch(() => {}); await wait(3000);
-return (await g.look('m1'))
+await g.start({ seed: 9001, deck: 'carrier', foe_deck: 'deep' }); await wait(800); const h = (await g.now()).board.you.hand; const tap = async (p, n) => { await page.touchscreen.tap(p.x, p.y); await wait(700); if (n) await shot(n) }
+const left = (id) => page.evaluate((t) => { const e = [...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === t); const r = e.getBoundingClientRect(); return { x: r.left + 12, y: r.top + r.height * 0.6 } }, id);
+const free = () => page.evaluate(() => [...document.querySelectorAll('.dp-controls button')].map((b) => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return `${b.className.match(/t-(end|undo|pause)/)?.[1]} ${b.contains(e)}` }).join(', '))
+const out = []; await tap(await left(h[0]), 'p1'); out.push('first lifted: ' + await free()); await page.keyboard.press('Escape'); await wait(500); out.push('back: ' + await free()); await tap(await left(h.at(-1)), 'p2'); out.push('last lifted: ' + await free()); await page.keyboard.press('Escape'); await wait(500); await shot('p3'); out.push('back: ' + await free());
+const t = Date.now(); await g.end(); await wait(500); await g.settle(); out.push('their turn took ' + (Date.now() - t) + ' ms'); await shot('p4'); return out.join('\n')

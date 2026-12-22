@@ -1,0 +1,109 @@
+0.13 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+0.25 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+0.38 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+0.50 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+0.63 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+0.75 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+0.88 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.00 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.13 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.25 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.38 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.50 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.63 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.75 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+1.88 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+2.00 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+2.13 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+2.25 You attack with Ghost Eye: 70 to Manaphy, and Knocks Out Manaphy
+2.38 Dragapult
+2.50 Dragapult
+2.63 Dragapult sends in Drakloak
+2.75 Dragapult sends in Drakloak
+2.88 Dragapult sends in Drakloak
+3.00 Dragapult sends in Drakloak
+3.13 Dragapult sends in Drakloak
+3.25 Dragapult uses Recon Directive
+3.38 Dragapult uses Recon Directive
+3.50 Dragapult uses Recon Directive
+3.63 Dragapult
+3.75 Dragapult uses Recon Directive
+3.88 Dragapult uses Recon Directive
+4.00 Dragapult uses Recon Directive
+4.13 Dragapult
+4.25 Dragapult
+4.38 Dragapult uses Recon Directive
+4.50 Dragapult uses Recon Directive
+4.63 Dragapult uses Recon Directive
+4.75 Dragapult
+4.88 Dragapult evolves Drakloak into Dragapult ex  [held a57]
+5.00 Dragapult evolves Drakloak into Dragapult ex  [held a57]
+5.13 Dragapult evolves Drakloak into Dragapult ex  [held a57]
+5.25 Dragapult evolves Drakloak into Dragapult ex  [held a57]
+5.38 Dragapult evolves Drakloak into Dragapult ex  [held a57]
+5.50 Dragapult evolves Drakloak into Dragapult ex  [held a57]
+5.63 Dragapult plays Ultra Ball  [held a12]
+5.75 Dragapult plays Ultra Ball  [held a12]
+5.88 Dragapult plays Ultra Ball  [held a12]
+6.00 Dragapult plays Ultra Ball  [held a12]
+6.13 Dragapult plays Ultra Ball  [held a12]
+6.25 Dragapult plays Ultra Ball
+6.38 Dragapult plays Ultra Ball
+6.50 Dragapult throws away Artazon, Switch
+6.63 Dragapult throws away Artazon, Switch
+6.75 Dragapult throws away Artazon, Switch
+6.88 Dragapult throws away Artazon, Switch
+7.00 Dragapult throws away Artazon, Switch
+7.13 Dragapult throws away Artazon, Switch
+7.25 Dragapult throws away Artazon, Switch
+7.38 Dragapult takes Dragapult ex
+7.50 Dragapult takes Dragapult ex
+7.63 Dragapult takes Dragapult ex
+7.75 Dragapult takes Dragapult ex
+7.88 Dragapult takes Dragapult ex
+8.00 Dragapult takes Dragapult ex
+8.13 Dragapult evolves Drakloak into Dragapult ex  [held a01]
+8.25 Dragapult evolves Drakloak into Dragapult ex  [held a01]
+8.38 Dragapult evolves Drakloak into Dragapult ex  [held a01]
+8.50 Dragapult evolves Drakloak into Dragapult ex  [held a01]
+8.63 Dragapult evolves Drakloak into Dragapult ex
+8.75 Dragapult evolves Drakloak into Dragapult ex
+8.88 Dragapult plays Earthen Vessel  [held a28]
+9.00 Dragapult plays Earthen Vessel  [held a28]
+9.13 Dragapult plays Earthen Vessel  [held a28]
+9.25 Dragapult plays Earthen Vessel  [held a28]
+9.38 Dragapult plays Earthen Vessel  [held a28]
+9.50 Dragapult plays Earthen Vessel  [held a28]
+9.63 Dragapult plays Earthen Vessel  [held a28]
+9.75 Dragapult plays Earthen Vessel
+9.88 Dragapult takes Psychic Energy, Psychic Energy
+10.00 Dragapult takes Psychic Energy, Psychic Energy
+10.13 Dragapult takes Psychic Energy, Psychic Energy
+10.25 Dragapult takes Psychic Energy, Psychic Energy
+10.38 Dragapult takes Psychic Energy, Psychic Energy
+10.50 Dragapult takes Psychic Energy, Psychic Energy
+10.63 Dragapult attaches Psychic Energy to Dragapult ex  [held a17]
+10.75 Dragapult attaches Psychic Energy to Dragapult ex  [held a17]
+10.88 Dragapult attaches Psychic Energy to Dragapult ex  [held a17]
+11.00 Dragapult attaches Psychic Energy to Dragapult ex
+11.13 Dragapult attacks with Phantom Dive
+11.25 Dragapult attacks with Phantom Dive
+11.38 Dragapult attacks with Phantom Dive
+11.50 Dragapult attacks with Phantom Dive
+11.63 Dragapult attacks with Phantom Dive
+11.75 Dragapult attacks with Phantom Dive
+11.88 Dragapult attacks with Phantom Dive
+12.00 Dragapult attacks with Phantom Dive
+12.13 Dragapult attacks with Phantom Dive
+12.25 Dragapult
+12.38 Dragapult
+12.50 Dragapult puts 6 damage counters: 60 to Ralts
+12.63 Dragapult puts 6 damage counters: 60 to Ralts
+12.75 Dragapult puts 6 damage counters: 60 to Ralts
+12.88 Dragapult puts 6 damage counters: 60 to Ralts
+13.00 Your turn
+13.13 Your turn
+13.25 Your turn
+13.38 Your turn
+13.50 Your turn
+13.63 Your turn

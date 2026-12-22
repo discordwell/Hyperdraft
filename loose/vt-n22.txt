@@ -1,0 +1,30 @@
+   ✓ Replays (lab posture) > exposes a visible "← Lab" back-link in the masthead 466ms
+ ✓ src/table/games/scp/words.test.ts (1 test) 29ms
+ ✓ src/table/games/mtg/cloth/ground.test.ts (3 tests) 499ms
+ ✓ src/table/games/depths/shot.test.ts (1 test) 160ms
+ ✓ src/table/games/finance/Hand.test.tsx (1 test) 271ms
+ ✓ src/table/games/finance/Street.test.tsx (1 test) 360ms
+   ✓ shows today’s bill while End turn is pointed at, not the bill of the day after 359ms
+ ✓ src/table/games/cats/Stage.test.tsx (1 test) 100ms
+ ✓ src/table/kit/canvas.test.tsx (1 test) 163ms
+ ✓ src/table/games/hearthstone/Pane.test.tsx (2 tests) 164ms
+ ✓ src/table/kit/face.test.ts (1 test) 15ms
+ ✓ src/test/storage.test.ts (2 tests) 3ms
+ ✓ src/table/games/finance/rate.test.ts (2 tests) 50ms
+ ✓ src/table/games/clankers/beat.test.ts (1 test) 27ms
+ ✓ src/draft/index.test.ts (1 test) 11ms
+stderr | src/table/LoadGame.test.tsx > keeps a way back when a game trips over its own drawing
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/LoadGame.test.tsx (1 test) 464ms
+   ✓ keeps a way back when a game trips over its own drawing 458ms
+ ✓ src/table/magic/ranks.test.ts (1 test) 8ms
+ ✓ src/table/games/cats/Drawn.test.tsx (1 test) 38ms
+ ✓ src/table/games/scp/Reveal.test.tsx (1 test) 48ms
+
+ Test Files  84 passed (84)
+      Tests  834 passed | 1 skipped (835)
+   Start at  12:59:27
+   Duration  123.80s (transform 54.25s, setup 47.50s, collect 157.36s, tests 279.43s, environment 202.79s, prepare 54.31s)
+

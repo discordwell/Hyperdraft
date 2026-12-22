@@ -1,0 +1,73 @@
+0.13 UB plays Swamp  [held c24]
+0.25 UB plays Swamp  [held c24]
+0.38 UB plays Swamp  [held c24]
+0.50 UB plays Swamp
+0.63 UB plays Swamp
+0.75 UB casts Silver-Fur Master  [held c8]
+0.88 UB casts Silver-Fur Master  [held c8]
+1.00 UB casts Silver-Fur Master  [held c8]
+1.13 UB casts Silver-Fur Master  [held c8]
+1.25 UB casts Silver-Fur Master  [held c8]
+1.38 UB casts Silver-Fur Master
+1.50 UB casts Silver-Fur Master
+1.63 Silver-Fur Master enters
+1.75 Silver-Fur Master enters
+1.88 Silver-Fur Master enters
+2.00 Silver-Fur Master enters
+2.13 UB casts Slither Blade  [held c31]
+2.25 UB casts Slither Blade  [held c31]
+2.38 UB casts Slither Blade  [held c31]
+2.50 UB casts Slither Blade  [held c31]
+2.63 UB casts Slither Blade  [held c31]
+2.75 UB casts Slither Blade
+2.88 UB casts Slither Blade
+3.00 Slither Blade enters
+3.13 Slither Blade enters
+3.25 Slither Blade enters
+3.38 UB
+3.50 UB
+3.63 UB
+3.75 UB uses Fallen Shinobi  [held c33]
+3.88 UB uses Fallen Shinobi  [held c33]
+4.00 UB uses Fallen Shinobi  [held c33]
+4.13 UB uses Fallen Shinobi  [held c33]
+4.25 UB uses Fallen Shinobi  [held c33]
+4.38 UB uses Fallen Shinobi  [held c33]
+4.50 UB uses Fallen Shinobi  [held c33]
+4.63 UB uses Fallen Shinobi  [held c33]
+4.75 UB uses Fallen Shinobi  [held c33]
+4.88 UB uses Fallen Shinobi  [held c33]
+5.00 UB uses Fallen Shinobi  [held c33]
+5.13 UB uses Fallen Shinobi  [held c33]
+5.25 UB uses Fallen Shinobi  [held c33]
+5.38 UB uses Fallen Shinobi  [held c33]
+5.50 UB uses Fallen Shinobi  [held c33]
+5.63 UB uses Fallen Shinobi  [held c33]
+5.75 UB uses Fallen Shinobi  [held c33]
+5.88 UB uses Fallen Shinobi  [held c33]
+6.00 UB uses Fallen Shinobi  [held c33]
+6.13 UB uses Fallen Shinobi  [held c33]
+6.25 UB uses Fallen Shinobi
+6.38 UB uses Fallen Shinobi
+6.50 
+6.63 
+6.75 
+6.88 
+7.00 
+7.13 Combat damage: you take 6
+7.25 Combat damage: you take 6
+7.38 Combat damage: you take 6
+7.50 Combat damage: you take 6
+7.63 Combat damage: you take 6
+7.75 Combat damage: you take 6
+7.88 Combat damage: you take 6
+8.00 Fallen Shinobi's ability goes off
+8.13 Fallen Shinobi's ability goes off
+8.25 
+8.38 
+8.50 Your turn
+8.63 Your turn
+8.75 Your turn
+8.88 Your turn
+9.00 Your turn
+9.13 Your turn

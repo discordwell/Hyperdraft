@@ -11,9 +11,9 @@ while n<150:
     if "YOUR DECK" in t: say("DECK",t[-1500:][:700]); t=tool("play",code=code,moves=["begin"]); continue
     if "YOUR CARD" in t: say("CARD",t[-900:]); t=tool("play",code=code,moves=["none"]); continue
     if "YOUR MOVE" in t:
-        q=t[t.index("YOUR MOVE"):]; h=re.findall(r'^\["([^"]+)"',q,re.M)
-        mv=next((x for x in h if x in("keep","pass","end","end_turn","done")),h[-1] if h else "pass")
-        if n<6: say(h[:12],"->",mv)
+        q=t[t.index('YOUR MOVE'):].split('Lines weighed')[0]; h=re.findall(r'^(\S+)  ',q,re.M)
+        mv=next((x for x in h if x in('go:end','["keep"]')),next((x for x in h if x.startswith('go:')),h[-1] if h else 'pass'))
+        if n<12: say(h[:9],'->',mv)
         t=tool("play",code=code,moves=[mv]); continue
     if t==last: time.sleep(1)
     last=t; t=tool("wait",code=code)

@@ -1,0 +1,60 @@
+0.13 Druid
+0.25 Druid attacks Tetsu the Smith with Shape Walker
+0.38 Druid attacks Tetsu the Smith with Shape Walker
+0.50 Druid attacks Tetsu the Smith with Shape Walker
+0.63 Druid attacks Tetsu the Smith with Shape Walker
+0.75 Druid attacks Tetsu the Smith with Shape Walker
+0.88 Druid attacks Tetsu the Smith with Shape Walker
+1.00 Druid attacks Tetsu the Smith with Shape Walker
+1.13 Druid attacks Tetsu the Smith with Treant
+1.25 Druid attacks Tetsu the Smith with Treant
+1.38 Druid attacks Tetsu the Smith with Treant
+1.50 Druid attacks Tetsu the Smith with Treant
+1.63 Druid attacks Tetsu the Smith with Treant
+1.75 Druid attacks Tetsu the Smith with Treant
+1.88 Druid attacks Tetsu the Smith with Treant
+2.00 Druid burns Red Sky Dragon on Tetsu the Smith  [held 43]
+2.13 Druid burns Red Sky Dragon on Tetsu the Smith  [held 43]
+2.25 Druid burns Red Sky Dragon on Tetsu the Smith  [held 43]
+2.38 Druid burns Red Sky Dragon on Tetsu the Smith  [held 43]
+2.50 Druid burns Red Sky Dragon on Tetsu the Smith  [held 43]
+2.63 Druid burns Red Sky Dragon on Tetsu the Smith
+2.75 Druid burns Red Sky Dragon on Tetsu the Smith
+2.88 Druid burns Red Sky Dragon on Tetsu the Smith
+3.00 Druid uses Bark and Claw  [held 35]
+3.13 Druid uses Bark and Claw  [held 35]
+3.25 Druid uses Bark and Claw  [held 35]
+3.38 Druid uses Bark and Claw  [held 35]
+3.50 Druid uses Bark and Claw  [held 35]
+3.63 Druid attacks Tetsu the Smith with Old Mossbeard
+3.75 Druid attacks Tetsu the Smith with Old Mossbeard
+3.88 Druid attacks Tetsu the Smith with Old Mossbeard
+4.00 Druid attacks Tetsu the Smith with Old Mossbeard
+4.13 Druid attacks Tetsu the Smith with Old Mossbeard
+4.25 Druid attacks Tetsu the Smith with Old Mossbeard
+4.38 Druid attacks Tetsu the Smith with Old Mossbeard
+4.50 Druid attacks Tetsu the Smith with Old Mossbeard
+4.63 Druid plays Hearth Keeper  [held 36]
+4.75 Druid plays Hearth Keeper  [held 36]
+4.88 Druid plays Hearth Keeper  [held 36]
+5.00 Druid plays Hearth Keeper  [held 36]
+5.13 Druid plays Hearth Keeper
+5.25 Druid plays Hearth Keeper
+5.38 Druid burns Forest Kirin  [held 46]
+5.50 Druid burns Forest Kirin  [held 46]
+5.63 Druid burns Forest Kirin  [held 46]
+5.75 Druid burns Forest Kirin  [held 46]
+5.88 Druid burns Forest Kirin
+6.00 Druid burns Forest Kirin
+6.13 Druid plays Petal Beast  [held 38]
+6.25 Druid plays Petal Beast  [held 38]
+6.38 Druid plays Petal Beast  [held 38]
+6.50 Druid plays Petal Beast  [held 38]
+6.63 Druid plays Petal Beast
+6.75 Druid plays Petal Beast
+6.88 Your turn
+7.00 Your turn
+7.13 Your turn
+7.25 Your turn
+7.38 Your turn
+7.50 Your turn

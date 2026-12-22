@@ -1,0 +1,55 @@
+0.13 bulwark
+0.25 bulwark welds Riot Mortar on Vault Chassis  [held c62]
+0.38 bulwark welds Riot Mortar on Vault Chassis  [held c62]
+0.50 bulwark welds Riot Mortar on Vault Chassis  [held c62]
+0.63 bulwark welds Riot Mortar on Vault Chassis  [held c62]
+0.75 bulwark welds Riot Mortar on Vault Chassis  [held c62]
+0.88 bulwark welds Riot Mortar on Vault Chassis
+1.00 bulwark sets up Containment Baffle  [held c78]
+1.13 bulwark sets up Containment Baffle  [held c78]
+1.25 bulwark sets up Containment Baffle  [held c78]
+1.38 bulwark sets up Containment Baffle  [held c78]
+1.50 bulwark sets up Containment Baffle  [held c78]
+1.63 bulwark sets up Containment Baffle  [held c78]
+1.75 bulwark sets up Containment Baffle  [held c78]
+1.88 bulwark sets up Containment Baffle  [held c78]
+2.00 bulwark sets up Containment Baffle  [held c78]
+2.13 bulwark sets up Containment Baffle  [held c78]
+2.25 bulwark sets up Containment Baffle  [held c78]
+2.38 bulwark sets up Containment Baffle  [held c78]
+2.50 bulwark sets up Containment Baffle  [held c78]
+2.63 bulwark sets up Containment Baffle  [held c78]
+2.75 bulwark sets up Containment Baffle  [held c78]
+2.88 bulwark sets up Containment Baffle  [held c78]
+3.00 bulwark sets up Containment Baffle  [held c78]
+3.13 bulwark sets up Containment Baffle
+3.25 bulwark ends the turn
+3.38 bulwark ends the turn
+3.50 bulwark ends the turn
+3.63 bulwark ends the turn
+3.75 bulwark ends the turn
+3.88 bulwark ends the turn
+4.00 bulwark ends the turn
+4.13 bulwark ends the turn
+4.25 bulwark ends the turn
+4.38 bulwark ends the turn
+4.50 bulwark ends the turn
+4.63 bulwark ends the turn
+4.75 bulwark ends the turn
+4.88 bulwark ends the turn
+5.00 bulwark ends the turn
+5.13 bulwark ends the turn
+5.25 bulwark ends the turn
+5.38 bulwark ends the turn
+5.50 bulwark ends the turn
+5.63 bulwark ends the turn
+5.75 bulwark ends the turn
+5.88 bulwark ends the turn
+6.00 bulwark ends the turn
+6.13 bulwark ends the turn
+6.25 Your turn
+6.38 Your turn
+6.50 Your turn
+6.63 Your turn
+6.75 Your turn
+6.88 Your turn

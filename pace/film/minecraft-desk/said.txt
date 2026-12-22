@@ -1,0 +1,70 @@
+0.13 raider
+0.25 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+0.38 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+0.50 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+0.63 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+0.75 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+0.88 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+1.00 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+1.13 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+1.25 raider mines the cave: 1 iron, 2 redstone, 1 diamond
+1.38 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+1.50 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+1.63 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+1.75 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+1.88 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.00 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.13 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.25 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.38 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.50 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.63 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.75 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+2.88 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.00 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.13 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.25 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.38 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.50 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.63 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.75 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+3.88 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+4.00 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+4.13 raider plays Wither in the cave (your health 6 → 4)  [held b20]
+4.25 raider plays Wither in the cave (your health 6 → 4)
+4.38 raider plays Wither in the cave (your health 6 → 4)
+4.50 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+4.63 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+4.75 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+4.88 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.00 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.13 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.25 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.38 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.50 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.63 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.75 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+5.88 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+6.00 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+6.13 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+6.25 Creeper strikes you (Creeper 1 → 0; your health 4 → 1)
+6.38 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+6.50 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+6.63 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+6.75 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+6.88 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.00 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.13 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.25 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.38 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.50 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.63 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.75 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+7.88 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+8.00 Enderman strikes your base down the cave (your Enchanting Table 4 → 0)
+8.13 Your turn
+8.25 Your turn
+8.38 Your turn
+8.50 Your turn
+8.63 Your turn
+8.75 Your turn

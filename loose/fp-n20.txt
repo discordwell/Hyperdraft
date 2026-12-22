@@ -1,3 +1,10 @@
 depths desk: far: ~/lab/play/door is 947 MB, not sentnode:internal/modules/run_main:107 triggerUncaughtException( ^page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8139/draft/depthsCall log: - navigating to "http://127.0.0.1:8139/draft/depths", waiting until "load" at ~/tools/play.mjs:12:12 { log: [ ' - navigating to "http://127.0.0.1:8139/draft/depths", waiting until "load"' ], name: 'Error'}Node.js v24.24.0
 depths phone: "moves": 24, "over": { "won": false, "cause": "The Flagship was sunk by Black Sea Doctrine", "turns": 9, "broke": false }, "pressed": 54, "previews": 32, "preview_ms": { "median": 84, "worst": 176 }, "wrong": {}}
 clankers phone: "moves": 40, "over": null, "pressed": 58, "previews": 41, "preview_ms": { "median": 84, "worst": 123 }, "wrong": { "off the side: ": 3 }}
+clankers desk: "moves": 26, "over": { "won": true, "cause": "Carbon-Steel Drudge", "turns": 8, "broke": false }, "pressed": 42, "previews": 16, "preview_ms": { "median": 102, "worst": 229 }, "wrong": { "could not be made on the board: back (Call Carbon-Steel Drudge back)": 2 }}
+mtg phone: "moves": 40, "over": null, "pressed": 46, "previews": 32, "preview_ms": { "median": 118, "worst": 156 }, "wrong": { "could not be made on the board: mana (Tap Mountain for R)": 1 }}
+minecraft phone: "moves": 15, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 12, "broke": false }, "pressed": 20, "previews": 13, "preview_ms": { "median": 75, "worst": 113 }, "wrong": { "off the side: RangedReachSkeleton Archer32": 10, "off the side: TNT Blast": 6, "off the side: Enderman43": 5, "off the side: Creeper Ambush": 4 }}
+draft desk: "moves": 40, "over": null, "pressed": 49, "previews": 27, "preview_ms": { "median": 103, "worst": 195 }, "wrong": {}}
+mtg desk: "moves": 40, "over": null, "pressed": 44, "previews": 13, "preview_ms": { "median": 193, "worst": 326 }, "wrong": {}}
+$LEAD/bin/far-play: line 12: syntax error near unexpected token `done'
+$LEAD/bin/far-play: line 12: `le -t ms < <(printf '%s' "${q[$w]}"); one $w "${ms[@]}" & done; wait'

@@ -1,0 +1,89 @@
+0.13 You attack Cogbubble with Rattle for 3
+0.25 You attack Cogbubble with Rattle for 3
+0.38 You attack Cogbubble with Rattle for 3
+0.50 You attack Cogbubble with Rattle for 3
+0.63 You attack Cogbubble with Rattle for 3
+0.75 You attack Cogbubble with Rattle for 3
+0.88 You attack Cogbubble with Rattle for 3
+1.00 You attack Cogbubble with Rattle for 3
+1.13 storm
+1.25 storm
+1.38 storm feeds an enemy ghost of Sip to Cogbubble (moon)
+1.50 storm feeds an enemy ghost of Sip to Cogbubble (moon)
+1.63 storm feeds an enemy ghost of Sip to Cogbubble (moon)
+1.75 storm feeds an enemy ghost of Sip to Cogbubble (moon)
+1.88 storm feeds an enemy ghost of Sip to Cogbubble (moon)
+2.00 storm feeds an enemy ghost of Sip to Cogbubble (moon)
+2.13 storm feeds an enemy ghost of Sip to Cogbubble (moon)
+2.25 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+2.38 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+2.50 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+2.63 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+2.75 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+2.88 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.00 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.13 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.25 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.38 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.50 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.63 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.75 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+3.88 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.00 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.13 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.25 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.38 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.50 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.63 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.75 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+4.88 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)  [held b14]
+5.00 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)
+5.13 storm uses Cogbubble: pass the newest light from Cogbubble to Sparkwright on the bench (1)
+5.25 storm lays Bookdrop  [held b31]
+5.38 storm lays Bookdrop  [held b31]
+5.50 storm lays Bookdrop  [held b31]
+5.63 storm lays Bookdrop  [held b31]
+5.75 storm lays Bookdrop  [held b31]
+5.88 storm lays Bookdrop  [held b31]
+6.00 storm lays Bookdrop  [held b31]
+6.13 storm lays Bookdrop  [held b31]
+6.25 storm lays Bookdrop  [held b31]
+6.38 storm lays Bookdrop  [held b31]
+6.50 storm lays Bookdrop  [held b31]
+6.63 storm lays Bookdrop  [held b31]
+6.75 storm lays Bookdrop  [held b31]
+6.88 storm lays Bookdrop  [held b31]
+7.00 storm lays Bookdrop  [held b31]
+7.13 storm lays Bookdrop  [held b31]
+7.25 storm lays Bookdrop  [held b31]
+7.38 storm lays Bookdrop  [held b31]
+7.50 storm lays Bookdrop  [held b31]
+7.63 storm lays Bookdrop  [held b31]
+7.75 storm lays Bookdrop  [held b31]
+7.88 storm lays Bookdrop
+8.00 storm brings down Rattle with Cogbubble
+8.13 storm brings down Rattle with Cogbubble
+8.25 storm brings down Rattle with Cogbubble
+8.38 storm brings down Rattle with Cogbubble
+8.50 storm brings down Rattle with Cogbubble
+8.63 storm brings down Rattle with Cogbubble
+8.75 storm brings down Rattle with Cogbubble
+8.88 storm brings down Rattle with Cogbubble
+9.00 storm brings down Rattle with Cogbubble
+9.13 storm brings down Rattle with Cogbubble
+9.25 storm brings down Rattle with Cogbubble
+9.38 storm brings down Rattle with Cogbubble
+9.50 storm brings down Rattle with Cogbubble
+9.63 You bring Rattle to the front
+9.75 You bring Rattle to the front
+9.88 You bring Rattle to the front
+10.00 You bring Rattle to the front
+10.13 You bring Rattle to the front
+10.25 You bring Rattle to the front
+10.38 You bring Rattle to the front
+10.50 Your turn
+10.63 Your turn
+10.75 Your turn
+10.88 Your turn
+11.00 Your turn
+11.13 Your turn

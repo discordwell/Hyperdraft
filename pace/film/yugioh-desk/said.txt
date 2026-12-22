@@ -1,0 +1,69 @@
+0.13 You end the turn
+0.25 You end the turn
+0.38 You end the turn
+0.50 You end the turn
+0.63 burn
+0.75 burn summons a card
+0.88 burn summons a card
+1.00 burn chooses Warrior Lady of the Wasteland
+1.13 burn chooses Warrior Lady of the Wasteland
+1.25 burn chooses Warrior Lady of the Wasteland
+1.38 burn chooses Warrior Lady of the Wasteland
+1.50 burn chooses Warrior Lady of the Wasteland
+1.63 burn chooses Warrior Lady of the Wasteland
+1.75 burn chooses Warrior Lady of the Wasteland
+1.88 burn chooses Warrior Lady of the Wasteland
+2.00 burn chooses Warrior Lady of the Wasteland
+2.13 burn chooses Warrior Lady of the Wasteland
+2.25 burn chooses Warrior Lady of the Wasteland
+2.38 burn sets a card face-down  [held c000004d]
+2.50 burn sets a card face-down  [held c000004d]
+2.63 burn sets a card face-down  [held c000004d]
+2.75 burn sets a card face-down  [held c000004d]
+2.88 burn sets a card face-down  [held c000004d]
+3.00 burn sets a card face-down  [held c000004d]
+3.13 burn sets a card face-down  [held c000004d]
+3.25 burn sets a card face-down  [held c000004d]
+3.38 burn sets a card face-down  [held c000004d]
+3.50 burn sets a card face-down  [held c000004d]
+3.63 burn sets a card face-down  [held c000004d]
+3.75 burn sets a card face-down  [held c000004d]
+3.88 burn sets a card face-down  [held c000004d]
+4.00 burn sets a card face-down  [held c000004d]
+4.13 burn sets a card face-down  [held c000004d]
+4.25 burn sets a card face-down  [held c000004d]
+4.38 burn sets a card face-down  [held c000004d]
+4.50 burn sets a card face-down  [held c000004d]
+4.63 burn sets a card face-down  [held c000004d]
+4.75 burn sets a card face-down  [held c000004d]
+4.88 burn sets a card face-down  [held c000004d]
+5.00 burn sets a card face-down
+5.13 burn sets a card face-down
+5.25 burn sets a card face-down  [held c0000043]
+5.38 burn sets a card face-down  [held c0000043]
+5.50 burn sets a card face-down  [held c0000043]
+5.63 burn sets a card face-down  [held c0000043]
+5.75 burn sets a card face-down  [held c0000043]
+5.88 burn sets a card face-down  [held c0000043]
+6.00 burn sets a card face-down
+6.13 burn sets a card face-down
+6.25 burn sets a card face-down  [held c0000040]
+6.38 burn sets a card face-down  [held c0000040]
+6.50 burn sets a card face-down  [held c0000040]
+6.63 burn sets a card face-down  [held c0000040]
+6.75 burn sets a card face-down  [held c0000040]
+6.88 burn sets a card face-down
+7.00 burn ends the turn
+7.13 burn ends the turn
+7.25 burn ends the turn
+7.38 burn ends the turn
+7.50 burn ends the turn
+7.63 burn ends the turn
+7.75 burn ends the turn
+7.88 burn ends the turn
+8.00 Your turn
+8.13 Your turn
+8.25 Your turn
+8.38 Your turn
+8.50 Your turn
+8.63 Your turn

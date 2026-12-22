@@ -179,7 +179,7 @@ if __name__ == '__main__':
         la = lb = rest[0]; n, k = int(rest[1]), int(rest[2]); only = rest[3].split(',') if len(rest) > 3 and rest[3][0].isupper() else None
         pair = next((set(x[5:].split(',')) for x in sys.argv if x.startswith('pair=')), None)
         off = next((int(x[4:]) for x in sys.argv if x.startswith('off=')), 0)
-        jobs = [(x, y, (s + off) * 1000 + i, la, la) for s in range(n) for i, a in enumerate(C) for b in C[i + 1:] if (not only or a in only or b in only) and (not pair or {a, b} == pair) for x, y in ((a, b), (b, a))]
+        jobs = [(x, y, (s + off) * 1000 + i, la, la) for s in range(n) for i, a in enumerate(C) for b in C[i + 1:] if (not only or a in only or b in only) and ('-within' not in sys.argv or a in only and b in only) and (not pair or {a, b} == pair) for x, y in ((a, b), (b, a))]
     R = []
     limit = next((float(x[4:]) for x in sys.argv if x.startswith('max=')), 540)
     with Pool(k) as p:
