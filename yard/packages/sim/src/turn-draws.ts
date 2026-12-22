@@ -7,18 +7,16 @@ import type { Action, EncSim, Game, GameState } from "@yard/core";
 import { actionKey, cloneState, payloadsOf } from "@yard/core";
 import type { LeafContext } from "./eval.ts";
 import { evaluate } from "./eval.ts";
-import { chanceMark, determinize, metChance, mix, outcomeKey, simIn } from "./model.ts";
+import { determinize, mix, outcomeKey, simIn } from "./model.ts";
 import { canMake } from "./moves.ts";
 import type { Plan, SearchCounter, T2Params } from "./turn-search.ts";
 import { makeMove, searchWide } from "./wide-search.ts";
 
-/** The share of the draws' steps that finds lines to weigh; the others weigh them. */
-const FINDING_SHARE = 0.4;
 /** Steps the rest of a turn after a draw is given at the least: with fewer it misses kills of four moves (2026-12-22). */
 const REST_STEPS = 150;
 /** The same where a module grows the end of its turn, and one end costs tens of steps (wide-search.ts QUICK_BEAM). */
 const GROWN_REST_STEPS = 400;
-/** Lines that end in a draw taken from the turn's own search by their worth, beside the shortest to each draw and those found on samples. */
+/** Lines that end in a draw taken from the turn's own search by their worth, beside the shortest to each draw. */
 const DRAW_LINES = 12;
 /** Lines found on one sample that are tried on the others. */
 const HINTS = 4;
@@ -92,7 +90,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
     const key = outcomeKey(es);
     if (!found.has(key)) found.set(key, { plays: [...before, draw], state });
   };
-  // The shortest line to each draw is always weighed, then those the samples' best turns begin with, then the best others.
+  // The shortest line to each draw is always weighed, then the best others.
   const taken = new Set<DrawLine>();
   const drawn = new Set<string>();
   for (const d of draws.toSorted((a, b) => a.plays.length - b.plays.length)) {
@@ -103,15 +101,6 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
     take(d.plays);
   }
   const always = found.size;
-  const onSamples = left() * FINDING_SHARE;
-  const turns = Math.min(samples, Math.floor(onSamples / least));
-  for (let k = 0; k < turns; k++) {
-    const sample = determinize(game, root, mix(salt, k + 1));
-    const plan = rest(cloneState(sample), onSamples / turns);
-    hint(plan);
-    const at = firstDraw(game, sample, plan.plays, counter);
-    if (at !== null) take(plan.plays.slice(0, at + 1));
-  }
   const others = new Map(draws.filter((d) => !taken.has(d)).map((d) => [d.key, d]));
   for (const d of [...others.values()].sort((a, b) => b.at - a.at).slice(0, DRAW_LINES)) take(d.plays);
 
@@ -138,16 +127,4 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
   });
   const whole = others.size <= DRAW_LINES && lines.length === found.size && lines.every((x) => x.got.length === samples && x.got.every((g) => !g.cut));
   return { plans, whole };
-}
-
-/** The place of the first of `plays` that meets hidden information on `sample`, or null. */
-function firstDraw(game: Game, sample: GameState, plays: readonly Action[], counter: SearchCounter): number | null {
-  const es = simIn(game, sample);
-  for (const [i, m] of plays.entries()) {
-    const mark = chanceMark(es);
-    makeMove(es, m, counter);
-    if (metChance(mark, es)) return i;
-    if (es.enc.outcome !== null) return null;
-  }
-  return null;
 }

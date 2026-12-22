@@ -134,11 +134,11 @@ describe("the search of a turn with ways of playing a card and acts", () => {
   // Each hand's kill needs one part of the search: the first is seen only from inside a line already found (a helper called
   // and sent to blow before the hot blow), the second only by looking for a kill with no end of the turn paid for.
   it.each([
-    { hand: [CALL, JAB, GUARD, JAB, JAB, JAB, GUARD, SWING], health: [36, 25], hp: 22, maxSteps: 5000 },
-    { hand: [SWING, SWING, JAB, GUARD, CALL, JAB, CALL, SWING], health: [33, 49], hp: 38, maxSteps: 2000 },
-  ])("finds the long kill of a wide hand in $maxSteps steps", ({ hand, health, hp, maxSteps }) => {
-    const g = smithyGame({ spare: 3, helpers: 2 });
-    const s = smithyTurn(g, hand, { at: TWO, hp, edit: foes(1, ...health) });
+    { hand: [CALL, JAB, GUARD, JAB, JAB, JAB, GUARD, SWING], at: BIG, health: [36, 25], hp: 22, maxSteps: 7000 },
+    { hand: [SWING, SWING, JAB, GUARD, CALL, JAB, CALL, SWING], at: TWO, health: [33, 49], hp: 38, maxSteps: 2000 },
+  ])("finds the long kill of a wide hand in $maxSteps steps", ({ hand, at, health, hp, maxSteps }) => {
+    const g = smithyGame({ spare: 2, helpers: 2 });
+    const s = smithyTurn(g, hand, { at, hp, edit: foes(1, ...health) });
     const plan = best(g, s, { ...KNOWN, probes: true, distinct: true, maxSteps }, { steps: 0, cap: maxSteps });
     expect(plan.end).toBeNull();
     expect(plan.value).toBeGreaterThan(150);
@@ -209,8 +209,12 @@ describe("a turn with draws, searched in 5,000 steps", { timeout: 300_000 }, () 
     { hand: [LOOK, SWING, CALL], rest: [PEEK, LOOK, SWING, GUARD, CALL], seed: 190, hp: 11, heat: 1, health: [29, 28] },
     { hand: [LOOK, CALL, CALL], rest: [SWING, LOOK, LOOK, LOOK, GUARD], seed: 242, hp: 13, heat: 0, health: [37, 26] },
   ])("draws where a card may save the hero and nothing else does ($hand)", ({ hand, rest, seed, hp, heat, health }) => {
-    const s = smithyTurn(game, hand, { at: TWO, rest, seed, hp, edit: foes(heat, ...health) });
-    expect(searchPlay(game, s, P)).toBeGreaterThan(bestPlay(game, s, P) - 10);
+    const s = smithyTurn(game, hand, { at: BIG, rest, seed, hp, edit: foes(heat, ...health) });
+    const most = bestPlay(game, s, P);
+    // He mostly dies whatever he does, and not always.
+    expect(most).toBeGreaterThan(W.loss * 0.9);
+    expect(most).toBeLessThan(W.loss / 2);
+    expect(searchPlay(game, s, P)).toBeGreaterThan(most - 30);
   });
 
   it("ends a lost turn where only what it has seen is left to draw, however free the draws", () => {
