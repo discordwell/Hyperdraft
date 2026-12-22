@@ -442,7 +442,7 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
     const own = questionAsked(q, pages, terms);
     if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
   }
-  const held = file?.later ?? [];
+  const held = (file?.later ?? []).filter((p) => p.unsaid !== true);
   const foes = foesAsked(q, [...pages, ...held]);
   const waits = held.find((p) => foes.includes(p));
   const figure = figureAsked(q, foes);

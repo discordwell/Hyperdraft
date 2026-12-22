@@ -57,6 +57,17 @@ describe("a page the wiki holds back until its act", () => {
     expect(["what is health", "how much health does the miner have", "what does the miner do"].map(said)).toEqual(["t:health", "e:miner", "e:miner"]);
   });
 
+  // Regression (2026-12-22): "who is Rosa Quill?" was told that she waits in Act 3, where a friend of the story stands
+  // among the foes.
+  it("is told to no question where the game says so, and opens at its act all the same", () => {
+    const file = parseAskFile({ v: 1, game: "tiny", title: "Tiny", build: "z", pages: [foe("crab", "The Crab")], later: [{ ...foe("friend", "Rosa Quill", 2), unsaid: true }] })!;
+    expect(answerLocal("who is rosa quill", openPages(file), null)).toEqual({ answer: "The rules say nothing on that. Try a word from a card.", pages: [] });
+    setPagesFile(file);
+    expect(hasPage("e:friend")).toBe(false);
+    reachAct(2);
+    expect(hasPage("e:friend")).toBe(true);
+  });
+
   it("gives way to an open page the question names too", () => {
     expect(answerLocal("does the crab come before the drowned queen", openPages(FILE), null)).toMatchObject({ pages: ["e:crab"] });
   });

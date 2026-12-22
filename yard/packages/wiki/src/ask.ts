@@ -134,6 +134,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   for (const page of Object.keys(questions)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);
+  for (const page of input.terms.unsaid ?? []) if (!metIn.has(page)) throw new Error(`${input.id}: the page ${page} is to go unsaid until its act, and the file holds no such page back`);
   const terms = compileTerms(input.terms, title, [...(input.terms.names ?? []), ...moveNames(game)]);
   // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
   const foeNamed = (d: EnemyDef) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: nameMatchers(d.name, title) });
@@ -179,7 +180,8 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const all = itemsWith(held.map(foeNamed));
   const later = held.map((d): LaterPage => {
     const act = firstMet(d);
-    return { ...pageFrom(foeDraft(d), all, (id) => has(id) || (metIn.get(id) ?? Infinity) <= act), act };
+    const page = pageFrom(foeDraft(d), all, (id) => has(id) || (metIn.get(id) ?? Infinity) <= act);
+    return { ...page, act, ...(input.terms.unsaid?.includes(page.id) === true ? { unsaid: true } : {}) };
   });
   const body = { v: 1 as const, game: input.id, title, pages, ...(later.length === 0 ? {} : { later }) };
   return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages, ...(later.length === 0 ? {} : { later }) };
