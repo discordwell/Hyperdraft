@@ -15,17 +15,18 @@ export const where = (rules, v) => { const at = [rules.VOYAGE.fights[v.leg]].fla
 export const fight = (rules, v) => rules.start(v.seed * 3 + v.leg, where(rules, v), v.hard, { deck: v.deck, parts: v.parts, lights: v.lights, taken: v.taken ?? [] })
 /** The fight on this leg is won: what is left of her lights and what comes back, and what lies there to choose from. After the last fight there is nothing to choose. */
 export function beaten(rules, v, state) {
-  const { hull, hullMax } = rules.see(state).me, last = v.leg === legs(rules) - 1, { mends = 0 } = rules.VOYAGE, lights = last ? hull : Math.min(hullMax, hull + (mends[v.hard] ?? mends)), die = dice(v.seed, v.leg, 1)
+  const { hull, hullMax } = rules.see(state).me, last = v.leg === legs(rules) - 1, { mends = 0, fresh } = rules.VOYAGE, lights = last ? hull : Math.min(hullMax, hull + (mends[v.hard] ?? mends)), die = dice(v.seed, v.leg, 1)
   if (last) return { ...v, lights, back: 0, of: hullMax, offer: null, done: true }
   const moves = rules.VOYAGE.parts.filter((p) => p.moves), rest = rules.VOYAGE.parts.filter((p) => !p.moves)
+  const left = (pool) => (fresh ? pool.filter((c) => !v.had?.includes(c)) : pool)
   // the parts lie there before the last fight, and one of the three is always a new way to move (the owner, 2026-12-22: "Eventually you can gain more mobility options but you start ponderous")
   const parts = v.leg === legs(rules) - 2 ? draw([...draw(moves, 1, die), ...draw(rest, moves.length ? 2 : 3, die)], 3, die).map((p) => p.id) : null
-  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: Array.isArray(rules.VOYAGE.cards[0]) ? draw(rules.VOYAGE.cards.map((plan) => draw(plan, 1, die)[0]), 3, die) : draw(rules.VOYAGE.cards, 3, die), parts, copies: rules.VOYAGE.copies ?? 1 } }
+  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: Array.isArray(rules.VOYAGE.cards[0]) ? draw(rules.VOYAGE.cards.map((plan) => draw(left(plan), 1, die)[0]).filter(Boolean), 3, die) : draw(left(rules.VOYAGE.cards), 3, die), parts, copies: rules.VOYAGE.copies ?? 1 } }
 }
 /** What comes into the deck with a card: it, as often as VOYAGE.copies says. */
 const comes = (v, card) => (card ? Array(v.offer?.copies ?? 1).fill(card) : [])
-/** Taken, and on to the next fight. card: null for none. `taken` is what is new in the deck: a toy may put it in the first hand. */
-export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: [...v.deck, ...comes(v, card)], taken: comes(v, card), parts: part ? [...v.parts, part] : v.parts })
+/** Taken, and on to the next fight. card: null for none. `taken` is what is new in the deck: a toy may put it in the first hand. `had`: every card taken so far, which VOYAGE.fresh does not offer again. */
+export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: [...v.deck, ...comes(v, card)], taken: comes(v, card), had: card ? [...(v.had ?? []), card] : v.had, parts: part ? [...v.parts, part] : v.parts })
 
 // ------------------------------------------------ the pages
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
