@@ -38,7 +38,7 @@ export function rankedMoves(es: EncSim): RankedMove[] {
     return { move, rank };
   });
   const round = Math.max(1, new Set(plays.map((p) => (p.t === "play" ? p.card : 0))).size);
-  mechActs(es, "rest").forEach((move, i) => out.push({ move, rank: Math.floor(i / round) }));
+  mechActs(es).forEach((move, i) => out.push({ move, rank: Math.floor(i / round) }));
   return out.sort((a, b) => a.rank - b.rank);
 }
 

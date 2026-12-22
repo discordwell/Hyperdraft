@@ -32,7 +32,6 @@ import type { DeckRun, DeckScore, DeckScoreJob, DeckStartsJob } from "./deck-sco
 import { deckScore, deckStarts } from "./deck-score.ts";
 import type { CardPriceJob } from "./card-price.ts";
 import { cardPrice } from "./card-price.ts";
-import { readinessJob } from "./readiness.ts";
 
 /** Each kind's input and result. */
 export type JobMap = {
@@ -63,7 +62,6 @@ export type JobMap = {
   deckStarts: [DeckStartsJob, DeckRun];
   deckScore: [DeckScoreJob, DeckScore & { readonly seconds: number }];
   cardPrice: [CardPriceJob, Awaited<ReturnType<typeof cardPrice>>];
-  readiness: [DeckScoreJob, Awaited<ReturnType<typeof readinessJob>>];
 };
 
 export type JobKind = keyof JobMap;
@@ -126,7 +124,5 @@ export function runJob(job: Job): Promise<unknown> {
       return deckScore(job.input);
     case "cardPrice":
       return cardPrice(job.input);
-    case "readiness":
-      return readinessJob(job.input);
   }
 }
