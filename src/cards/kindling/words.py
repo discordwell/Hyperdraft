@@ -33,7 +33,7 @@ _WHEN = {
 _IF = {
     "foe hurt": "if the enemy in front is hurt", "foe bigger": "if the enemy in front is larger",
     "just came": "if it came to the front this turn", "one fell": "if one of yours fell since your last turn",
-    "unlit": "if it is on the bench and holds no light", "bench": "if it is on the bench", "front": "if it is in front",
+    "unlit": "if it is on the bench and holds no light", "bench": "if this one is on the bench", "front": "if this one is in front",
 }
 _ALWAYS = {
     "claws": "Its attacks do {n} more damage.", "free step": "It steps back for free.", "health": "It has {n} more health.",
@@ -43,7 +43,7 @@ _ALWAYS = {
     "small claws": "Small creatures' attacks do {n} more damage.", "all claws": "Your creatures' attacks do {n} more damage.",
     "all claws when new": "Whoever comes to the front does {n} more damage that turn.",
     "all hide": "Attacks do {n} less damage to your creatures.", "all free step": "Your creatures step back for free, and nothing holds them.",
-    "dear step": "Stepping back costs {n} more light.", "hold foes": "The enemy in front cannot step back.",
+    "no free blow": "No attack is free: a small creature, too, needs a light to strike.", "hold foes": "The enemy in front cannot step back.",
     "rooted": "The enemy cannot pull it off the front.", "leaves lights": "When it falls, the next one to come to the front gets its lights.",
     "dim": "When it falls, {n} candle fewer goes out.", "bench safe": "While it is in front, the enemy cannot hurt your bench.",
     "comes home": "When it falls, its card comes back to your hand and it leaves no ghost.",
@@ -94,7 +94,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str) -> str:
         "refill": lambda: f"draw until you hold {n} cards",
         "feast": lambda: "it eats every ghost on the table",
         "spend ghost": lambda: f"{_AIM[aim[0]]} goes out for good",
-        "reap": lambda: f"draw a card for each light {who} holds",
+        "gather": lambda: "each creature on your bench gives its newest light to your creature in front",
         "gulp": lambda: f"{who} is fed the next {n} cards of your deck, whatever they are",
         "seek": lambda: f"look at the top {n} cards of your deck and take {'a creature' if d.light == KIN else 'one'}; the rest go under it",
         "tuck": lambda: f"put {who} under your deck",

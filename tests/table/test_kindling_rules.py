@@ -225,3 +225,29 @@ def test_each_haunt_does_what_it_says(haunt):
 
 def test_every_rule_and_word_of_the_wiki_names_a_test_that_exists():
     assert proof_faults(wiki.build()) == []
+
+
+def test_in_the_moonless_house_no_attack_is_free():
+    st = scene("flitter", "acornguard", hand=["moonhouse", "nightstone"])
+    assert moves(st, "attack")
+    C.do(st, C.Move("play", "h0"))
+    assert not moves(st, "attack")
+    C.do(st, C.Move("feed", "h1", ("x0",)))
+    assert moves(st, "attack")
+
+
+def test_harvest_gathers_the_newest_light_of_each_on_the_bench():
+    st = scene("twinbough", "acornguard", hand=["harvest"], lights=["leaf", "sun"], bench=["petal", "twiglet", "quillkit"])
+    st.sides[0].bench[0].lights, st.sides[0].bench[1].lights = ("leaf",), ("leaf", "sun")
+    C.do(st, moves(st, "play")[0])
+    assert st.sides[0].front.lights == ("leaf", "sun", "leaf", "sun")
+    assert [b.lights for b in st.sides[0].bench] == [(), ("leaf",), ()]
+    assert "threesister" in {m.form for m in moves(st, "grow")}
+
+
+def test_the_judge_fells_whoever_is_hurt_already():
+    for hurt, falls in ((0, False), (1, True)):
+        st = scene("judge", "grandroot", lights=["sun"] * 4, foe_bench=["petal"])
+        st.sides[1].front.hurt = hurt
+        C.do(st, moves(st, "attack")[0])
+        assert (st.sides[1].front is None) is falls

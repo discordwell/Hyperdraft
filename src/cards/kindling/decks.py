@@ -32,7 +32,7 @@ DECKS = {d.id: d for d in (
     _deck("orchard", "The Old Orchard", "Many roots, much rest, and trees too big to fell.",
           "card/beyond/ravnica/trostani_selesnyas_voice_ex.png", ("leaf", "sun"),
           twiglet=4, quillkit=4, lamplighter=2, petal=2, acornguard=2,
-          secondhelping=3, harvest=1, mending=2, dew=3, relight=2, spring=3, archive=2, reliefguard=2, holdfast=2,
+          secondhelping=3, harvest=2, mending=2, dew=3, relight=2, spring=3, archive=1, reliefguard=2, holdfast=2,
           blossomstone=4, stairtree=2),
     _deck("fen", "The Fen King's Court", "Its dead are its best food.",
           "card/beyond/ravnica/jarad_golgari_lich_lord_ex.png", ("leaf", "moon"),
@@ -51,7 +51,7 @@ DECKS = {d.id: d for d in (
           showstone=4, redtent=2),
     _deck("dawn", "First Light", "Strikes on arrival, then changes places.",
           "card/beyond/ravnica/aurelia_the_warleader_ex.png", ("ember", "sun"),
-          downy=4, emberchick=4, gryphon=3, musketeer=2, halberds=2, doorstone=1,
+          downy=4, emberchick=4, gryphon=4, musketeer=2, halberds=2, doorstone=1,
           reliefguard=4, holdfast=2, mending=2, archive=3, relight=2, temper=2, firecracker=3,
-          dawnglass=4, sunfort=2),
+          dawnglass=4, sunfort=1),
 )}

@@ -302,7 +302,7 @@ def own(st: State, b: Being, what: str) -> int:
 
 
 #: what a creature gives to all of its side, or takes from the other
-AURAS = frozenset(("all claws", "all claws when new", "small claws", "all hide", "all free step", "hold foes", "dear step", "feeds", "ghost light"))
+AURAS = frozenset(("all claws", "all claws when new", "small claws", "all hide", "all free step", "hold foes", "no free blow", "feeds", "ghost light"))
 _auras: dict[Card, dict[str, int]] = {}
 
 
@@ -423,8 +423,9 @@ def _mirrored(st: State, side: int) -> int:
                default=0)
 
 
-def cost(st: State, side: int, b: Being, a: Attack) -> int:
-    return a.cost
+def cost(st: State, side: int, a: Attack) -> int:
+    """How many lights this attack asks for now."""
+    return a.cost or aura(st, side, "no free blow")
 
 
 def step_cost(st: State, side: int) -> int:
@@ -432,7 +433,7 @@ def step_cost(st: State, side: int) -> int:
     b = st.sides[side].front
     if own(st, b, "free step") or aura(st, side, "all free step"):
         return 0
-    return b.form.size - 1 + aura(st, side, "dear step")
+    return b.form.size - 1
 
 
 def feeds(st: State, side: int) -> int:
@@ -587,7 +588,7 @@ def moves(st: State) -> list[Move]:
         if st.turn > 1:
             foe = st.sides[1 - who]
             for n, a in enumerate(front.form.attacks):
-                if len(front.lights) >= a.cost:
+                if len(front.lights) >= cost(st, who, a):
                     aims: list[tuple[str, ...]] = [(t,) for t in aimed(st, who, a.aim, front)] if a.aim else []
                     out += [Move("attack", front.id, t, n=n) for t in aims or [()]]
     out.append(Move("end"))
@@ -620,7 +621,7 @@ def playable(st: State, side: int, card: Card) -> bool:
             return False
         if d.op == "refill" and (len(me.hand) - 1 >= d.n or not me.deck):
             return False
-        if d.op == "reap" and (me.front is None or not me.front.lights or me.front.asleep or not me.deck):
+        if d.op == "gather" and (me.front is None or not any(b.lights for b in me.bench)):
             return False
         if d.op == "back" and len(me.bench) >= BENCH:
             return False
@@ -960,6 +961,12 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
                 _come_forward(st, side, again)
             else:
                 me.bench.append(again)
+        elif op == "gather":  # each on the bench gives the front its newest light
+            for x in me.bench:
+                if x.lights and me.front is not None:
+                    given = x.lights[-1:]
+                    _lose_lights(st, side, x, 1)
+                    _gain_lights(st, me.front, given)
         elif op == "feast":  # b eats every ghost on the table
             for ghost in [*me.ghosts, *foe.ghosts]:
                 _eat(st, side, b, take_ghost(st, ghost[0]))
@@ -990,8 +997,6 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
         _gain_lights(st, x, (d.light,) * n)
     elif op == "unlight":
         _lose_lights(st, owner, x, n)
-    elif op == "reap":  # a card for each light it holds
-        _draw(st, owner, len(x.lights))
     elif op == "gulp":  # it is fed the next n cards of the deck
         for _ in range(min(n, len(me.deck))):
             held = me.deck.pop()
