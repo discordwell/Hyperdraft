@@ -40,15 +40,15 @@ export const CHASE_MS = 900;
 /** A card's own act, by its key (mechanics/cage/pool). */
 export const ACTS: Readonly<Record<string, CardAct>> = {
   // ---- the starter
-  surprise: { motion: "pounce" },
-  put_up_bars: { motion: "bars", hand: "bars" },
+  surprise: { motion: "pounce", fly: "pounce_flash" },
+  put_up_bars: { motion: "bars", hand: "bars", fly: "bar_clang" },
   duck: { motion: "duck" },
-  hello: { motion: "wave", stand: "end", fly: "voice" },
+  hello: { motion: "wave", stand: "end", fly: "hello_voice" },
 
   // ---- the plain finds
   found_you: { motion: "point", hand: "flashlight", stand: "front", fly: "beam" },
-  jump_scare: { motion: "pop", hand: "popper", size: 1.4, stand: "behind", fly: "confetti" },
-  steel_bars: { motion: "weld", hand: "torch" },
+  jump_scare: { motion: "pop", hand: "popper", size: 1.4, stand: "behind", fly: "pop_confetti" },
+  steel_bars: { motion: "weld", hand: "torch", fly: "weld_sparks" },
   take_cover: { motion: "duck", hand: "shield" },
   read_rules: { motion: "read", hand: "scroll" },
   previously_on: { motion: "read", hand: "television" },

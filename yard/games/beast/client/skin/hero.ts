@@ -372,7 +372,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
         holder.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], s.held[1] * place.face, s.held[2] * place.face)));
       }
       holder.scale.set(max(.001, shown * size) * (worn ? 1 : place.face), max(.001, shown * size), max(.001, shown * size));
-      if (row.hand !== undefined && ((motion.lets === 'throws' && t >= .41) || (motion.lets === 'leaves' && t >= .5))) {
+      const releaseAt = motion.releaseAt ?? (motion.lets === 'throws' ? .41 : .5);
+      if (row.hand !== undefined && motion.lets !== undefined && t >= releaseAt) {
         root.updateWorldMatrix(true, true);
         root.attach(holder);
         thrown.copy(holder.position);

@@ -8,7 +8,8 @@ import * as THREE from 'three';
 
 export type FlyName =
   | 'none' | 'bang' | 'voice' | 'rings' | 'confetti' | 'stars' | 'sparks' | 'flash' | 'beam' | 'dust' | 'dark' | 'dim' | 'flicker'
-  | 'hearts' | 'notes' | 'frost' | 'slime' | 'crumbs' | 'money' | 'parcels' | 'tap';
+  | 'hearts' | 'notes' | 'frost' | 'slime' | 'crumbs' | 'money' | 'parcels' | 'tap'
+  | 'pounce_flash' | 'bar_clang' | 'hello_voice' | 'pop_confetti' | 'weld_sparks';
 
 /** How far toward us the dark hangs, and he before it. The stage's camera is flat, so nothing grows by it. */
 const DARK_Z = 1.4;
@@ -38,8 +39,11 @@ type Burst = {
 const PARTY = [0xff38ad, 0x72ece0, 0xffc254, 0xfffdf0, 0xa56bff];
 const BURSTS: Readonly<Partial<Record<FlyName, Burst>>> = {
   confetti: { many: 44, colours: PARTY, shape: 'chip', size: .045, wide: 1.1, high: 1.15, fall: 1.5, at: 'hand', lasts: .95 },
+  pop_confetti: { many: 64, colours: [...PARTY, 0xffffff], shape: 'chip', size: .052, wide: 1.35, high: 1.35, fall: 1.65, at: 'hand', lasts: 1.05 },
   stars: { many: 14, colours: [0xffd84a, 0xfffdf0], shape: 'star', size: .075, wide: .75, high: .7, fall: .4, at: 'goal', lasts: .7 },
   sparks: { many: 30, colours: [0xffe27a, 0xffa03c, 0xfffdf0], shape: 'chip', size: .022, wide: .62, high: .55, fall: 1.1, at: 'goal', lasts: .5 },
+  bar_clang: { many: 34, colours: [0xffedbf, 0xffd84a, 0xb7d4df, 0xffffff], shape: 'chip', size: .03, wide: .76, high: .62, fall: 1.15, at: 'goal', lasts: .56 },
+  weld_sparks: { many: 42, colours: [0xfffdf0, 0xffe27a, 0xffa03c, 0x72ece0], shape: 'chip', size: .028, wide: .72, high: .7, fall: 1.25, at: 'goal', lasts: .58 },
   dust: { many: 18, colours: [0xb9c3d6, 0x9aa6bd], shape: 'ball', size: .08, wide: 1.15, high: .16, fall: .1, at: 'feet', lasts: .7 },
   hearts: { many: 9, colours: [0xff5c9e, 0xff8fc0], shape: 'heart', size: .085, wide: .5, high: 1, fall: -.05, at: 'goal', lasts: .9 },
   notes: { many: 10, colours: [0xffd84a, 0x72ece0, 0xff8fc0], shape: 'note', size: .08, wide: .9, high: 1, fall: .1, at: 'hand', lasts: .9 },
@@ -133,23 +137,41 @@ export function makeFlies(root: THREE.Object3D): Flies {
     });
   }
 
+  /** A room-sized greeting, opening from his mouth instead of stopping at the nearest thing. */
+  function roomVoice(t: number, mouth: THREE.Vector3): void {
+    const starts = .46;
+    if (t < starts || t > .92) return;
+    rings ??= Array.from({ length: 4 }, (_, k) => hide(new THREE.Mesh(new THREE.TorusGeometry(1, .06, 6, 40), plain(k % 2 === 0 ? 0xffedc5 : 0xff8fc0))));
+    rings.forEach((ring, k) => {
+      const u = (t - starts - k * .045) / .43;
+      ring.visible = u > 0 && u < 1;
+      if (!ring.visible) return;
+      ring.position.copy(mouth);
+      ring.position.z += .55;
+      ring.rotation.set(0, 1.1, 0);
+      ring.scale.setScalar(.12 + .95 * u);
+      ring.material.opacity = .88 * (1 - u) ** .65;
+    });
+  }
+
   const show: Flies['show'] = (name, t, hand, goal, feet, face) => {
     none();
     const b = BURSTS[name];
     if (b !== undefined) burst(name, b, t, hand, goal, feet.x, face);
     if (name === 'voice') waves(t, hand, goal, false);
+    if (name === 'hello_voice') roomVoice(t, hand);
     if (name === 'rings') waves(t, hand, goal, true);
-    if (name === 'bang' || name === 'flash' || name === 'tap') {
+    if (name === 'bang' || name === 'flash' || name === 'tap' || name === 'pounce_flash' || name === 'bar_clang') {
       const u = (t - .5) / (name === 'tap' ? .12 : .17);
       if (u >= 0 && u < 1) {
         star ??= hide(new THREE.Mesh(starred(11, .58), plain(0xffe9a0)));
         star.visible = true;
-        star.material.color.setHex(name === 'flash' ? 0xffffff : name === 'tap' ? 0x9ff5ea : 0xffd84a);
+        star.material.color.setHex(name === 'flash' ? 0xffffff : name === 'tap' ? 0x9ff5ea : name === 'pounce_flash' ? 0xfff0a3 : name === 'bar_clang' ? 0xffd84a : 0xffd84a);
         star.position.copy(name === 'flash' ? hand : goal);
         // Behind the thing and before him, so the burst frames what it struck.
         star.position.z = name === 'flash' ? 1.4 : -.5;
         star.rotation.z = .3 + u * .25;
-        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : .5) * (.75 + .45 * (1 - (1 - u) ** 3)));
+        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : name === 'pounce_flash' ? .42 : name === 'bar_clang' ? .34 : .5) * (.75 + .45 * (1 - (1 - u) ** 3)));
         star.material.opacity = 1 - u ** 3;
       }
     }
