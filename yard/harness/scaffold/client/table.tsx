@@ -193,8 +193,11 @@ export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number): PlateModel {
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
+/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number. */
+export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
+  const loses = Math.min(hp, enc.incoming.afterBlock);
+  const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**
