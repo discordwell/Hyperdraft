@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision
 from src.ai.minecraft.port import SEATS, SHOWS, act_id
@@ -184,13 +184,16 @@ class Level:
 LEVELS = {"hard": Level(8, 8, 2), "regular": Level(3, 0, 0)}
 
 
-def plan(world: World, seat: int, level: Level, rng: random.Random) -> list[tuple]:
+SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
+
+
+def plan(world: World, seat: int, level: Level, rng: random.Random, late: Callable[[], bool] = bool) -> list[tuple]:
     """The acts of the rest of ``seat``'s turn, "end" last."""
-    return ranked(world, seat, level, rng)[0]
+    return ranked(world, seat, level, rng, late)[0]
 
 
-def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[list[tuple]]:
-    """The lines it weighed, best first."""
+def ranked(world: World, seat: int, level: Level, rng: random.Random, late: Callable[[], bool] = bool) -> list[list[tuple]]:
+    """The lines it weighed, best first. Once it is ``late`` it goes by what it has."""
     root = world.copy()
     C.deal_hidden(root, seat, rng)
     beam = [(value(root, seat), (), root)]
@@ -218,6 +221,10 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[li
             break
         grown.sort(key=lambda t: -t[0])
         beam = grown[:level.beam]
+        if late():
+            done += [(v, line + (("end",),), w) for v, line, w in beam if ("end",) in C.legal(w)]
+            if done:
+                break
     done.sort(key=lambda t: -t[0])
     if not level.lines:
         return [list(line) for _, line, _ in done]
@@ -234,6 +241,8 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[li
                     answer(c)
             total += value(c, seat)
         weighed.append((total / len(seeds) + 0.15 * v0, line))
+        if late():
+            break
     weighed.sort(key=lambda t: -t[0])
     return [list(line) for _, line in weighed]
 
@@ -269,16 +278,21 @@ def _become(w: World, other: World) -> None:
 
 class Bot:
     """A seat's opponent for the table and the ladder. It keeps the rest of its planned turn, and plans again when
-    something was turned up or the position is not the one it planned for."""
+    something was turned up or the position is not the one it planned for. ``clock`` is set at the table."""
 
     def __init__(self, seat: str, level: str, rng: random.Random):
-        self.seat, self.level, self.rng = seat, LEVELS[level], rng
+        self.seat, self.level, self.seconds, self.rng = seat, LEVELS[level], SECONDS[level], rng
+        self.clock: Optional[Callable[[], float]] = None
         self.queue: list[tuple[tuple, tuple]] = []  # (the position's key, the act planned there)
 
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         world = game.world
         if not self.queue or self.queue[0][0] != key(world):
-            self.queue = known_part(world, plan(world, SEATS.index(self.seat), self.level, self.rng))
+            late: Callable[[], bool] = bool
+            if self.clock is not None:
+                clock, until = self.clock, self.clock() + self.seconds
+                late = lambda: clock() >= until  # noqa: E731
+            self.queue = known_part(world, plan(world, SEATS.index(self.seat), self.level, self.rng, late))
         act = act_id(self.queue.pop(0)[1])
         return next(a for a in port.legal(game, decision) if a.id == act)
 

@@ -1,6 +1,5 @@
-"""CLAN cards as data for the Clankers core (`src/engine/clankers_core.py`).
+"""The served cards of Clankers, one module for each AI: ``CARDS`` and ``DECKS``.
 
-Each module here defines `CARDS`, a tuple of `clankers_core.Card`, and is named
-in `clankers_core.DATA_MODULES`. A card is its numbers and its effects; its
-rules text is rendered from those effects, so no module holds rules text.
+A card is a ``Card`` of ``src/engine/clankers_core.py``: numbers, words, and small functions by moment. What a moment
+passes is in that file's ``fire``. A card's name is also its painting: ``art`` in ``src/table/games/clankers.py``.
 """

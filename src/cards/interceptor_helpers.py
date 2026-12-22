@@ -4,6 +4,7 @@ Interceptor Helper Functions
 Common patterns for creating interceptors across all card sets.
 """
 
+from functools import lru_cache
 from typing import Callable, Optional, Any
 from src.engine import (
     Event, EventType,
@@ -140,6 +141,14 @@ def make_etb_trigger(
         duration='while_on_battlefield'
     )
     return _mark_triggered_ability(interceptor, effect_fn, description="ETB trigger")
+
+
+def make_as_enters(source_obj: GameObject, effect_fn: Callable[[Event, GameState], list[Event]]) -> Interceptor:
+    """What happens *as* a permanent enters ("as this land enters, ...", "enters tapped unless ..."): it is no
+    triggered ability, so it never waits on the stack and nobody can answer it."""
+    interceptor = make_etb_trigger(source_obj, effect_fn)
+    interceptor.is_triggered_ability = False
+    return interceptor
 
 
 # =============================================================================
@@ -1212,7 +1221,7 @@ def make_shockland_setup(*, life_cost: int = 2):
                 heuristic_pick=heuristic,
             )
 
-        return [make_etb_trigger(obj, _etb_effect)]
+        return [make_as_enters(obj, _etb_effect)]
 
     return _setup
 
@@ -9713,10 +9722,11 @@ def becomes_creature(
     toughness: int,
     subtypes: Optional[set[str]] = None,
     keywords: Optional[list[str]] = None,
+    colors: Optional[set[Color]] = None,
     duration: str = "end_of_turn",
     keep_land: bool = True,
 ) -> list[Event]:
-    """Install QUERY interceptors that turn ``target`` into a creature.
+    """Install QUERY interceptors that turn ``target`` into a creature, of ``colors`` when they are given.
 
     Returns ``[]`` (no events to enqueue) — the helper mutates state
     directly. The interceptors are tagged with ``_becomes_creature_tag``
@@ -9790,6 +9800,17 @@ def becomes_creature(
         (abilities_filter, abilities_handler),
     ]
 
+    if colors:
+        def colors_filter(event: Event, st: GameState) -> bool:
+            return event.type == EventType.QUERY_COLORS and event.payload.get('object_id') == target_id
+
+        def colors_handler(event: Event, st: GameState) -> InterceptorResult:
+            new_event = event.copy()
+            new_event.payload['value'] = set(colors)
+            return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new_event)
+
+        pairs.append((colors_filter, colors_handler))
+
     for filt, hand in pairs:
         ic = Interceptor(
             id=new_id(),
@@ -9824,8 +9845,31 @@ def becomes_creature(
     return []
 
 
+@lru_cache(maxsize=None)
+def every_creature_type() -> frozenset[str]:
+    """The creature types our cards print, for "all creature types"."""
+    from src.cards import ALL_CARDS
+    return frozenset(s for card in ALL_CARDS.values() if card.characteristics.types == {CardType.CREATURE}
+                     for s in card.characteristics.subtypes)
+
+
+def make_animate_ability(obj: GameObject, cost: str, power: int, toughness: int, *, description: str, **how):
+    """Register "<cost>: this permanent becomes a P/T creature"; ``how`` is what else ``becomes_creature`` takes. It is
+    not offered while the permanent already is that creature."""
+    from src.engine.queries import is_creature
+
+    def animate(o: GameObject, st: GameState, targets) -> list[Event]:
+        if o.zone != ZoneType.BATTLEFIELD:
+            return []
+        return becomes_creature(o, st, power=power, toughness=toughness, **how)
+
+    return make_activated_ability(obj, cost, animate, description=description,
+                                  precondition_fn=lambda o, st: not is_creature(o, st))
+
+
 __all_sweep4__ = [
     "becomes_creature",
+    "make_animate_ability",
 ]
 
 

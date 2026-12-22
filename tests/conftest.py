@@ -37,6 +37,8 @@ os.environ.setdefault("HYPERDRAFT_STRICT", "1")
 
 GAMES = ("mtg", "hearthstone", "pokemon", "yugioh", "cats", "clankers", "depths", "finance", "minecraft", "scp")
 DOMAINS = (*GAMES, "deckbuilder", "shared")
+# Folders whose tests play through a port, the table or the server, which open Magic's priority windows themselves.
+PLAYED = ("ai", "play", "server", "table")
 
 
 def _game(game: str, *named_otherwise: str) -> tuple[tuple[str, str], ...]:
@@ -147,7 +149,7 @@ def both_players_pass(request: pytest.FixtureRequest, monkeypatch: pytest.Monkey
     """In Magic a triggered ability waits for the next priority window (``src/engine/stack.py``). A test that puts a
     card down with ``Game.emit`` and looks at what it did opens none, so here both players pass after each ``emit`` or
     answered choice, and what triggered resolves. A test about the wait itself, or one that runs the priority loop, is
-    marked ``pytest.mark.priority`` and gets the engine as it is.
+    marked ``pytest.mark.priority`` and gets the engine as it is, and so does every test in the folders of ``PLAYED``.
     """
     if request.node.get_closest_marker("mtg") is None or request.node.get_closest_marker("priority"):
         return
@@ -188,5 +190,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     """Mark each test with its file's domain, and count it, before -m, -k or --deselect drop any."""
     for item in items:
         if item.path.is_relative_to(TESTS):
-            item.add_marker(domain_of(item.path.relative_to(TESTS).as_posix()))
+            path = item.path.relative_to(TESTS)
+            item.add_marker(domain_of(path.as_posix()))
+            if path.parts[0] in PLAYED:
+                item.add_marker("priority")
     config.pluginmanager.get_plugin(SuiteCensus.name).count(items)

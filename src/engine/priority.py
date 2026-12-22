@@ -1201,6 +1201,7 @@ class PrioritySystem:
                 controller_id=action.player_id,
                 chosen_targets=action.targets,
                 resolve_fn=_resolve_activated,
+                additional_data={'text': ability.description},
             ))
             pushed_stack_item = True
         record_activation(ability, self.state)

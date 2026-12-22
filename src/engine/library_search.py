@@ -81,6 +81,12 @@ def collect_library_candidates(
 # Public: open a library-search choice
 # =============================================================================
 
+def _enough_of_each(state: GameState, found: list[str], most: int) -> list[str]:
+    """No more copies of one card than can be taken: the seventh Forest found is the first one again."""
+    names = [state.objects[oid].name for oid in found]
+    return [oid for i, oid in enumerate(found) if names[:i].count(names[i]) < most]
+
+
 def create_library_search_choice(
     state: GameState,
     player_id: str,
@@ -154,7 +160,7 @@ def create_library_search_choice(
     if library_key not in state.zones:
         return None
 
-    candidates = collect_library_candidates(state, player_id, filter_fn)
+    candidates = _enough_of_each(state, collect_library_candidates(state, player_id, filter_fn), max_count)
 
     # Normalize destination (compatibility shim for tapped=True).
     if tapped and destination == "battlefield":
