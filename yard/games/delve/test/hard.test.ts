@@ -50,6 +50,10 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
+  // Five blows at most, for the noise of her Work.
+  bear: { Swipe: (n, rise) => 5 * (n + rise) },
+  // 2 harder for each ore it carries: the meadow's four.
+  noonman: { Strike: (n, rise) => n + 8 + rise, "Two Blows": (n, rise) => 2 * (n + 8 + rise) },
   // Two of them together strike half as hard.
   hungry: {},
 };
