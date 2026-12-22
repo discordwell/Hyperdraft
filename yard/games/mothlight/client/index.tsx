@@ -18,8 +18,10 @@ import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { statusHelp, upgradesOf } from "./table.tsx";
+import { upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { KINDS, cardFace, saysOf, thingPage, why } from "./wiki.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 
@@ -40,20 +42,13 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck" },
-    keywords: {
-      ...statusHelp,
-      Block: "Absorbs damage before you lose health. Clears at the start of your turn.",
-      Pocket: "Keep this card in your hand when your turn ends.",
-      Exhaust: "Set the card aside for the rest of this fight.",
-      Exhausted: "Set aside until the fight ends.",
-    },
-    kinds: {
-      attack: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
-      skill: "After you play it, it goes to the discard pile unless it exhausts.",
-      habit: "Stays in play for the rest of this fight.",
-      junk: "Cannot be played. You can still choose it to put back or exhaust.",
-    },
+    // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
+    terms,
+    keywords: {},
+    kinds: KINDS,
+    block: { word: "Block", line: saysOf("block").line },
   },
+  wiki: { cardFace, thingPage, why },
   engine,
   skin: skins,
   art,

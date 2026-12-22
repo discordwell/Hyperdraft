@@ -1,5 +1,6 @@
 // What the cage pays, told before the choice (mechanics/cage/pays.ts, client/pay.tsx). Regression (the first player,
 // 2026-12-22): a cell pays its heads squared, and the page said so only on the reward, after every door was shut.
+// And the cards he will choose from, one more than the fullest cell held (`cageOffer`, client/offer.tsx), told the same way.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,6 +20,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
+import { OfferFan, fullestOf } from "../offer.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
 
@@ -101,5 +103,52 @@ describe("what the cage pays", () => {
     // Two chairs of one class and a guard of another: two of a kind pay 4, a chair with the guard 8.
     expect(p.rungs).toEqual([{ least: 1, most: 1 }, { least: 4, most: 8 }, { least: 18, most: 18 }]);
     expect(payTip(p).line).toContain("2 together pay 4 to 8");
+  });
+});
+
+describe("the cards a won fight gives", () => {
+  const offer = (o: BeastObs): NonNullable<CageView["offer"]> => o.turn!.cage.offer!;
+  const cardsOf = (o: BeastObs): number => o.legal.filter((l) => l.action.t === "takeCard").length;
+  const fan = (now: CageView["offer"], preview: PlayPreview | null = null): string => {
+    const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(OfferFan, { offer: now, preview, boxOf: () => ({ x: 0, y: 0, w: 300, h: 200 }) })));
+  };
+
+  it("are one more than its fullest cell held, as the fight's last fan said, and that cell is drawn over them", () => {
+    const shown = new Set<number>();
+    for (const room of ["moths", "chairs", "gym", "a2_lab"])
+      for (let seed = 1; seed <= 4; seed++) {
+        const states = played(start(room, seed));
+        const o = seen(states.at(-1)!);
+        if (o.paid === undefined || cardsOf(o) === 0) continue;
+        const heads = Math.max(...o.paid.cells.map((c) => c.heads));
+        expect([room, seed, cardsOf(o)]).toEqual([room, seed, Math.min(5, heads + 1)]);
+        expect([room, seed, offer(seen(states.at(-2)!)).cards]).toEqual([room, seed, cardsOf(o)]);
+        expect(fullestOf(o)).toHaveLength(heads);
+        shown.add(cardsOf(o));
+      }
+    expect(shown.size).toBeGreaterThan(1);
+  });
+
+  it("are three after a Hard fight and a boss, whatever the cells hold", () => {
+    for (const room of ["room_173", "monitor", "boss"]) for (const s of played(start(room, 1)).slice(0, 6)) if (s.screen.screen === "encounter") expect([room, offer(seen(s)).cards]).toEqual([room, 3]);
+  });
+
+  it("show on the open cage before the first card, two of them, and one more dashed for a card that would send a second thing in", () => {
+    const o = seen(start("moths", 1));
+    expect(offer(o)).toEqual({ cards: 2, on: "cage" });
+    expect(fan(offer(o)).match(/data-fan-card/g)).toHaveLength(2);
+    let more = 0;
+    for (const s of played(start("moths", 2))) {
+      if (s.screen.screen !== "encounter") continue;
+      const now = offer(seen(s));
+      for (const then of Object.values(seen(s).turn!.previews)) {
+        if (then.offer === undefined || then.offer.cards <= now.cards) continue;
+        more++;
+        expect(fan(now, then)).toMatch(new RegExp(`data-offer-cards="${then.offer.cards}" data-preview=""`));
+        expect(fan(now, then).match(/2px dashed/g)!.length).toBeGreaterThan(0);
+      }
+    }
+    expect(more).toBeGreaterThan(0);
   });
 });

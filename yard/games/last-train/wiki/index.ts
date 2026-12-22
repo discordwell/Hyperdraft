@@ -83,7 +83,7 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   board: { title: "Climbs aboard", line: "It climbs onto one of your carriages, which then sits out." },
   hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train." },
   light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
-  build: { title: "Builds", line: "It builds a model, or hits you and your back carriage for the number beside it if it has enough models standing." },
+  build: { title: "Builds", line: "It builds a model out of its own health. If it can't, it hits you and your back carriage for the number beside it." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 

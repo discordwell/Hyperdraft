@@ -50,7 +50,7 @@ export function handCardText(es: EncSim, uid: CardUid): string {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
-  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid });
+  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
   if (words !== null) return words;
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
@@ -71,6 +71,16 @@ export function handCardText(es: EncSim, uid: CardUid): string {
 export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
   const at = playParts(es, uid, null);
   return (part) => at(part).combat!.es;
+}
+
+/**
+ * The same as text contexts, for a module that words its cards itself: who plays, whether a number can still be told
+ * (`countsUnknown`), and the only enemy there is as the target, where there is one alone.
+ */
+export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
+  const face = faceOf(es.game, es.run, uid);
+  const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
+  return playParts(es, uid, only !== undefined && others.length === 0 ? only : null);
 }
 
 /**
