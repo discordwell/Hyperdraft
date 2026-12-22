@@ -24,7 +24,7 @@ import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import type { RunState } from "../../../packages/core/src/index.ts";
-import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
+import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { EVENTS, betOf, walksOn } from "../content/events.ts";
@@ -41,6 +41,7 @@ import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
+import { STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { course: "The course", noise: "Noise" };
@@ -76,9 +77,6 @@ const RUBBLE = game.content.cards[game.content.hardJunk as keyof typeof game.con
 /** A plain fight's noise, and a harder one's, as the act's count adds it (rule noise.act-count). */
 const CELL = NOISE.cell / NOISE.unit;
 const CELL_HARDER = NOISE.cellHarder / NOISE.unit;
-
-/** A count as a person says it, up to twelve; a larger one in digits. */
-const said = (n: number): string => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
 
 /**
  * Each place's plate, as the client draws a fight's place (client/art.tsx `PLATE`, the stage's backdrop by its key): the
@@ -181,26 +179,8 @@ const SHELF_MARKUP = (() => {
 /** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act: its ore's metal. */
 const atAct = (act: number): RunState => ({ act }) as unknown as RunState;
 
-const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
-
-/**
- * The map's stops in the glossary, each linked from the front page's basics (W1 r1 p1, looker-rules F10): what each holds,
- * from the map's kinds and the economy.
- */
-const STOPS: readonly OwnStop[] = [
-  { id: "fight", name: "Fight", line: "It holds a fight.", said: ["Fights"] },
-  {
-    id: "hard-fight",
-    name: "Hard fight",
-    line: `It holds a harder fight. Won, it pays more gold and ore than a fight, and offers ${said(ECO.eliteRelicOffer ?? 0)} keepsake beside its cards.`,
-    said: ["Hard fights"],
-  },
-  { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
-  { id: "rest", name: "Rest", line: `One night at home, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or sit up with Keld, who raises any one card a tier for no ore, as high as her forge goes in that act; or burn a card, out of your deck for good.`, said: ["Rests"] },
-  { id: "trader", name: "Trader", line: "The Trader sells cards and keepsakes for gold, and takes a card out of your deck for gold.", said: ["the Trader"] },
-];
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */
 function tierSaid(act: number): string {

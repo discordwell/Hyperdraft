@@ -37,7 +37,7 @@ describe("the King's Miner lays his pick on her course", () => {
   it("the block his pick lies in is shut, not frozen", () => {
     const v = observe(game, fight([]).s).screen;
     const { blocks } = (v.view === "encounter" ? v.mech!["course"] : null) as unknown as CourseView;
-    expect(blocks.map((b) => [b.shut === true, b.rime])).toEqual([0, 1, 2, 3, 4, 5].map((i) => [i === 3, false]));
+    expect(blocks.map((b) => [b.shut, b.rime])).toEqual([0, 1, 2, 3, 4, 5].map((i) => [i === 3 ? "King's Miner" : undefined, false]));
   });
 
   it.each([

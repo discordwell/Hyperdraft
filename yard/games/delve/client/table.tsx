@@ -1368,6 +1368,9 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
     case "foldMend": {
+      // Laid, what each wall mends more by the walls it counts this Work. Regression (a fresh player, 2026-12-22): a laid
+      // Fold still said its three steps, in words too small to read, over the chip that counts the walls.
+      if (counted !== undefined) return `${g("wall")}+${counted * magnitudeAt(t, tier)}`;
       // What each wall mends more, for the first three wall counts that pay (from its `from`th).
       const at = (w: number) => {
         const s = standingWith(op.count, w);
@@ -1438,8 +1441,8 @@ function runs(each: readonly string[]): string[] {
 /** The ops whose whole work is Guard as they fire: a laid card shows the Guard they give in one number. */
 const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardFrom", "guardIfDigs"]);
 
-/** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), and how many hits Drive Home makes (its `Scale`). */
-export type LaidCounts = Counted & { readonly times?: number };
+/** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes and how many steps the Fold mends (their `Scale`s). */
+export type LaidCounts = Counted & { readonly times?: number; readonly mends?: number };
 
 /**
  * The hits a wall deals in the Work as laid, in words: a wall hits only while a Fold stands, for the health it gains, and
@@ -1536,7 +1539,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   const lifts = data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== "next" || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
   let lifted = lifts.length < 2;
   for (const op of data.ops) {
-    const read = op.op === "hitStanding" ? counted?.times : "count" in op ? counted?.[op.count] : undefined;
+    const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.mends : "count" in op ? counted?.[op.count] : undefined;
     const line = opLine(op, tier, t, read, own);
     if (line === "") continue;
     if (lifts.length > 1 && (op.op === "tier" || op.op === "tierPer")) {
@@ -1777,7 +1780,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : [])].join(" ");
   const raised = text === null ? null : `${why} ${text}`;
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
-  const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : counted;
+  const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, mends: scale.counts ? scale.steps : 0 } : counted;
   // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
   // `CardFaceView.upgrade`): junk and a card at the top tier have none.
   const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
