@@ -113,3 +113,14 @@
 - nudge.ts (random Bones and Rise decks, the bot made to like every cast of the card by 8 more): none gets cheaper for being cast: Sinking +1.1 +-2.1, Old Bones -0.9 +-1.3, Barrel Shrimp +1.3 +-0.7, Carve the Marrow +2.3 +-0.8, Down They Go +2.1 +-1.2, Cannonball +2.3 +-1.2, The Bones Rise 0; Undertow, Follow the Light, Argonaut, Octopus Squid no better either. So the bot does not leave them in its hand by mistake; to sink or lift one of her own costs more than it pays.
 - In the code, uncommitted: Hatchetfish 2/2, Tripod Fish 1/3, tests with them. tries.ts runs on w2 now (Undertow, Sinking, Old Bones, more ways, in decks of their own build). Then rise15 goes on.
 - Cold Squid and A Little Lamp (the players' lead, on da4a68b15): on f4611f601 they end 2 of 60 and 1 of 58 fights and cost 7.2 and 4.8, Teeth 0 of 54 and 5.4: they no longer stand out. d3d614280: 10.6 and 8.8.
+
+## 15:48
+- b1482fb57 sent for the third link: Undertow costs nothing (none.ts now), Sinking brings two fry, Hatchetfish 2/2, Tripod Fish 1/3 (reasons and numbers in the message; tries.ts and lifts.ts results in /tmp/tr.jsonl, tb.jsonl, ts.jsonl: Undertow free -6.2 +-3.2; Sinking one fry -2.7 +-0.9, two fry -5.0 +-1.6; Old Bones' ways +0.6 to +1.4 +-0.8 in Bones decks: left alone).
+- On w2: swap-l (all 45 commons again on b1482fb57, seeds 5001 on, ~/results/swap-l), beside rise15 (going on again).
+- Next: Stir the Silt, Punch, Grab; Act 2 of Light Up, Change Colour, Jet, Hot Light; then step 4's 25 cards and the 29 rares by the same script (--steps 4, --rarity rare). The bot inks rares it does not understand (steps' lane, notes-steps 14:42): read them with nudge.ts too.
+
+## 16:05
+- rise15 (f4611f601, places 216 to 239): 4 of 24; fell 2, 8 of 22, 10 of 14 by act (table 22). Its floor on turn 4 of Act 3: as many bodies as a free deck (5.1), 15.5/21.6 for 20.5/26.6; mana and hand the same. So Rise's payoffs are small. In whole runs it casts Undertow 0.07, Follow the Light 0.07, Argonaut 0.11, False Bottom 0.11, Octopus Squid 0.14 a fight and inks them two or three times as often. Told to the lead.
+- Commons again on b1482fb57 (table 23): Sinking -2.2 / -8.0, Hatchetfish -2.1 / -6.9, Undertow +1.2 / -2.1, Tripod Fish +2.2 / -3.1.
+- The third link (pelagic/main) has b1482fb57. pelagic/screen has steps 4 and 5 ON (STEPS_IN 2 to 5): merge it before measuring them.
+- w2 now: job5 = ~/results/unc-a2.jsonl (uncommons of steps 2 and 3 for starter cards, Act 2, seeds 8001 on), tries-gulp.jsonl, tries-ink.jsonl (lifts of Stir the Silt, Punch, Grab, Light Up, Change Colour, Jet). drafts1 dropped (old cards).

@@ -1,0 +1,53 @@
+b1482fb57, 16:00 (four commons lifted), seeds 5001 on: 450 plain fights of Act 1, 474 of Act 2
+/tmp/sl1: 450 fights, 1 lost, cost 6.9 (sd 8.8); a fight with the starter as it is: a1-first-fangs 6.3, a1-first-stragglers 6.3, a1-first-threads 7.2
+  sending home: nip -1.2+-0.6, scraps -0.5+-0.7, wreckfish -0.0+-0.5, rockfish +0.1+-0.4, grouper +0.6+-0.6, goatfish +1.0+-0.7
+  weakest starter card: nip; a random common in its place -1.1
+/tmp/sl2: 474 fights, 23 lost, cost 22.9 (sd 19.8); a fight with the starter as it is: a2-first-cold 17.4, a2-first-lamp 20.6, a2-first-teeth 19.7
+  sending home: scraps -4.2+-1.2, nip -2.2+-0.9, grouper -1.6+-1.4, rockfish +1.4+-1.0, wreckfish +3.1+-1.1, goatfish +3.6+-1.1
+  weakest starter card: scraps; a random common in its place -3.9
+                       act 1: swap, +-, times  act 2: swap, +-, times
+grenadier                -1.8  1.1   44    -10.0  2.3   78
+reef-edge                -3.1  0.8   42     -8.5  1.5   50
+eelpout                  -2.7  0.9   32     -7.8  2.2   35
+sinking                  -2.2  0.7   54     -8.0  1.9   70
+kitefin-shark            -1.8  1.0   20     -7.9  1.5   27
+moray                    -2.1  1.0   42     -7.6  1.6   79
+snipe-eel                -2.5  0.9   48     -7.0  1.9   55
+brittle-star             -2.8  0.7   44     -6.4  1.7   82
+krill                    -2.8  0.9   40     -6.4  1.9   55
+hatchetfish              -2.1  0.9   44     -6.9  1.5   64
+spawning-run             -2.7  0.6   42     -6.0  1.7  104
+coffinfish               -2.0  0.9   36     -6.2  1.8   81
+glass-shrimp             -1.4  1.3   42     -5.7  1.6   68
+little-fry               -1.9  1.3   42     -5.2  2.1   87
+vent-shrimp              -1.5  0.9   22     -5.4  1.9   35
+boil-up                  -1.2  1.0   34     -5.4  2.1   38
+swimming-cucumber        -1.6  0.9   38     -4.9  1.6   81
+feather-star             -1.7  0.8   42     -4.8  1.8   74
+sea-cucumber             -1.2  0.9   60     -4.6  2.2   75
+bomber-worm              -1.3  0.9   52     -4.4  1.9   76
+drop-off                 -1.2  0.7   54     -4.3  2.8   42
+sea-spider               -1.1  0.8   26     -4.0  2.3   29
+bristlemouth             -0.6  0.9   44     -4.3  1.9   70
+trench-amphipod          -2.2  0.9   30     -2.6  2.5   41
+hot-seep                 -2.2  1.1   36     -2.3  2.5   44
+spout                    -2.7  1.1   26     -1.7  2.3   36
+jet-away                 +0.1  1.1   50     -4.3  1.3  107
+giant-tube-worm          +0.1  1.2   28     -4.3  2.0   38
+yeti-crab                -0.8  0.9   28     -3.1  2.0   33
+giant-larvacean          +0.8  0.8   68     -4.7  1.7   90
+scale-worm               +0.8  1.1   26     -4.1  3.0   32
+grab                     +0.7  1.1   52     -2.7  1.7   72
+carry-stones             -0.8  1.1   52     -1.1  2.1   98
+feel-around              -0.2  1.2   42     -1.7  1.6   90
+lanternfish              -0.7  1.0   38     -0.9  2.4   75
+stir-the-silt            -2.0  0.9   40     +0.5  1.8   82
+change-colour            -1.4  1.0   34     +0.5  2.2   78
+undertow                 +1.2  1.1   58     -2.1  2.0   98
+old-bones                -2.1  0.8   48     +1.3  2.4   60
+tripod-fish              +2.2  1.4   38     -3.1  2.1   78
+punch                    +3.2  2.2   24     -3.7  2.4   40
+settle                   +0.3  1.1   48     -0.2  2.7   65
+hot-light                -1.6  0.8   26     +2.0  2.3   31
+light-up                 +0.5  1.1   44     +2.3  1.9   68
+jet                      -0.5  1.4   20     +4.0  2.5   33
