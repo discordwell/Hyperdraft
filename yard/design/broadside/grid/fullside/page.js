@@ -7,6 +7,7 @@ import CSS from './page.css'
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
 const root = document.getElementById('table'), cards = WORDS.cards, kinds = WORDS.kinds
 const same = (a, b) => String(a) === String(b)
+let speaks = 0 // until when a side is firing: its guns are not called open before they have spoken
 let chips = [] // what stood in her guns when the turn ended, for as long as it plays
 
 /** The side of her deck a gun is on, in cells from her middle: for marks that stand beside her. */
@@ -36,7 +37,7 @@ function marks(t, future) {
 /** One gun: empty, open since it fired, laid and ready next turn, or ready. */
 function gun(t, g, struck, out) {
   const sc = t.scene
-  if (!g.id) { sc.high.poly(sc.poly(g.cell, 0.52), g.open ? '#ff6673' : '#0b1626', g.open ? 0.35 : 0.42, sc.UP + 0.3); if (g.open) t.tag(sc.flat(g.cell), sc.UP, 'open', 'bare'); return }
+  if (!g.id) { if (g.open && performance.now() < speaks) return; const at = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(at, '#ff6673', 0.35, sc.UP + 0.3); else at.forEach((q, i) => sc.high.line([q, at[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); if (g.open) t.tag(sc.flat(g.cell), sc.UP, 'open', 'bare'); return }
   const w = cards[g.id]
   t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`).style.setProperty('--tone', w.tone)
 }
@@ -69,8 +70,8 @@ function flies(t, line, shot, delay, each) {
 function land(what, d, t) {
   if (what === 'act') {
     if (d.do === 'side') { // d.lines gun by gun; what each meets is in d.does
-      const n = d.lines.length
-      d.lines.forEach((line, i) => { let left = d.some; const stops = d.does.filter((q) => q.t === 'hit' && Math.round(q.f * n) === i + 1).map((q) => { left = q.dmg ? Math.max(0, left - q.dmg) : 0; return { cell: q.cell, left } }); flies(t, { ...line, stops }, d.some, 300 + i * 200, 260) })
+      const n = d.lines.length, { first, span } = d.pace; speaks = performance.now() + (first + span) * 1000; t.draw()
+      d.lines.forEach((line, i) => { let left = d.some; const stops = d.does.filter((q) => q.t === 'hit' && Math.round(q.f * n) === i + 1).map((q) => { left = q.dmg ? Math.max(0, left - q.dmg) : 0; return { cell: q.cell, left } }); flies(t, { ...line, stops }, d.some, (first + i / n * span) * 1000, 260) })
     }
     if (d.do === 'turn' && d.id === 'me') { chips = []; t.root.querySelectorAll('.tag.chip,.tag.bare').forEach((e) => e.remove()) }
     return false
