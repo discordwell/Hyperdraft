@@ -1,5 +1,6 @@
 // A voyage: three fights in a row with one deck. Between them one of three cards, or none, and once one of three parts for the ship. Lights carry over, and a few come back.
 // The first half is plain functions on plain JSON and runs in node too, so that whole voyages can be counted; the second half is the pages.
+// `cards` is one pool, or a list of pools, one for each plan: then every offer holds one card of each, and a plan can be taken twice.
 // A toy brings VOYAGE = { fights, cards, parts, mends } and a `start` that also takes { deck, parts, lights } instead of a deck's name: README.md.
 
 /** Its own dice, so that the same voyage offers the same again whatever was done in the fights. */
@@ -14,12 +15,12 @@ export const where = (rules, v) => { const at = [rules.VOYAGE.fights[v.leg]].fla
 export const fight = (rules, v) => rules.start(v.seed * 3 + v.leg, where(rules, v), v.hard, { deck: v.deck, parts: v.parts, lights: v.lights })
 /** The fight on this leg is won: what is left of her lights and what comes back, and what lies there to choose from. After the last fight there is nothing to choose. */
 export function beaten(rules, v, state) {
-  const { hull, hullMax } = rules.see(state).me, last = v.leg === legs(rules) - 1, lights = last ? hull : Math.min(hullMax, hull + (rules.VOYAGE.mends ?? 0)), die = dice(v.seed, v.leg, 1)
+  const { hull, hullMax } = rules.see(state).me, last = v.leg === legs(rules) - 1, { mends = 0 } = rules.VOYAGE, lights = last ? hull : Math.min(hullMax, hull + (mends[v.hard] ?? mends)), die = dice(v.seed, v.leg, 1)
   if (last) return { ...v, lights, back: 0, of: hullMax, offer: null, done: true }
   const moves = rules.VOYAGE.parts.filter((p) => p.moves), rest = rules.VOYAGE.parts.filter((p) => !p.moves)
   // the parts lie there before the last fight, and one of the three is always a new way to move (the owner, 2026-12-22: "Eventually you can gain more mobility options but you start ponderous")
   const parts = v.leg === legs(rules) - 2 ? draw([...draw(moves, 1, die), ...draw(rest, 2, die)], 3, die).map((p) => p.id) : null
-  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: draw(rules.VOYAGE.cards, 3, die), parts } }
+  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: Array.isArray(rules.VOYAGE.cards[0]) ? draw(rules.VOYAGE.cards.map((plan) => draw(plan, 1, die)[0]), 3, die) : draw(rules.VOYAGE.cards, 3, die), parts } }
 }
 /** Taken, and on to the next fight. card: null for none. */
 export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: card ? [...v.deck, card] : v.deck, parts: part ? [...v.parts, part] : v.parts })
@@ -36,12 +37,14 @@ export function pages(rules, words) {
     const n = new Map(); for (const c of v.deck) n.set(c, (n.get(c) ?? 0) + 1)
     return `<h3>Your deck, ${v.deck.length} cards</h3><ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${esc(cards[id]?.text)}</i></li>`).join('')}${v.parts.map((id) => `<li class="part"><b></b><span>${esc(parts[id]?.name ?? id)}</span><i>${esc(parts[id]?.text)}</i></li>`).join('')}</ul>`
   }
+  /** What the card and the part are for: the fight that comes next, by its name and what it asks. */
+  const next = (v) => { const l = rules.LINEUPS.find((q) => q.id === where(rules, { ...v, leg: v.leg + 1 })); return `<p>Next: <b>${esc(l.name)}</b>. ${esc(l.about)}</p>` }
   return {
     /** chosen: { card: undefined | null for none | id, part }, step: 'card' or 'part'. */
     choice(v, chosen, step) {
       const what = step === 'card' ? 'card' : 'part', list = v.offer[`${what}s`], c = chosen[what], ready = c !== undefined
       const go = !ready ? (step === 'card' ? 'Take a card or none' : 'Take a part') : `${c ? `Take ${(step === 'card' ? cards : parts)[c]?.name ?? c}` : 'Take none'}${step === 'card' && v.offer.parts ? '' : `, on to fight ${v.leg + 2}`}`
-      return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}.</p><h3>${step === 'card' ? 'One card for your deck, or none' : 'One part for the ship'}</h3>`
+      return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}.</p>${next(v)}<h3>${step === 'card' ? 'One card for your deck, or none' : 'One part for the ship'}</h3>`
         + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id) : part(id), c === id)).join('')}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
         + `${deck(chosen.card && step === 'part' ? { ...v, deck: [...v.deck, chosen.card] } : v)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button>${step === 'part' ? '<button data-do="cards">Back to the cards</button>' : ''}<button data-do="menu">Menu</button></div>`
     },

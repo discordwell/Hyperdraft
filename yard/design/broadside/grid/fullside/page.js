@@ -56,22 +56,24 @@ function gun(t, g, struck, out) {
   const sc = t.scene, me = t.seen.me, l = g.side === 'port' ? -1 : 1, f = 3 - g.gun, tug = t.seen.small.some((q) => same(q.at, by(me, f, 2 * l))), at = sc.flat(by(me, f, l * (tug ? 2.62 : 2.1))) // with a tug between, a flat mark, so that it ends before the foe at four cells begins
   if (!g.id) { if (g.open && performance.now() < speaks) return; const q = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(q, '#ff2d62', 0.35, sc.UP + 0.3); else q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(at, 0, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
   const w = cards[g.id]; sc.high.line([sc.flat(by(me, f, l * 1.25)), at], 1.6, g.laid ? '#9fb2d2' : '#ffe39a', 0.8, { y: sc.UP * 0.6 })
-  t.tag(at, 0, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${tug ? ' flat' : ''}${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
+  t.tag(at, 0, `<i>${w.short ?? w.name}</i><b>${t.root.classList.contains('phone') ? g.n : g.calls ?? g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${tug ? ' flat' : ''}${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
 }
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
 function foe(t, q, falls) {
-  const n = q.wait, said = q.hides ? 'hides' : n === null ? '' : n === 0 ? 'now' : `in ${n}`, breaks = q.kind === 'breaker'
-  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
+  const n = q.wait, breaks = q.kind === 'breaker', said = q.hides ? (breaks ? 'waits' : 'hides') : n === null ? '' : n === 0 ? 'now' : `in ${n}`
+  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && !q.hides ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {
   const sc = t.scene, me = t.seen.me, here = new Set(t.seen.foes.map((q) => q.id)), all = []
-  future.turns.forEach((turn, i) => { for (const q of turn.after.foes) if (!here.has(q.id)) { here.add(q.id); if (i && t.seen.foes.some((o) => o.cells.some((c) => same(c, q.at)))) continue; all.push({ q, i }) } })
-  // its words stand where nothing else does: to the right of it, or to the left, or not at all; the number in its dashed ring stays
-  const full = new Set([...t.seen.foes.flatMap((q) => q.cells), ...all.map(({ q }) => q.at), ...(future.turns[0]?.shots.filter((s) => !s.mine).flatMap((s) => s.lines.flatMap((l) => l.cells)) ?? []), ...[-1, 1].flatMap((l) => [-3, -4, -5].flatMap((f) => [2, 3].map((k) => by(me, f, l * k))))].map(String))
+  future.turns.forEach((turn, i) => { for (const q of turn.after.foes) if (!here.has(q.id)) { here.add(q.id); all.push({ q, i }) } })
+  // its words stand where nothing else does: to the right of it, or to the left, or not at all; the number in its dashed ring stays. A foe's own number hangs over the space behind it, so that one is full too.
+  // One that comes where somebody stands now has its ring beside the space: the second of two Freighters is what the first is held for. (2026-12-22: its ring lay on the number of the first, and two turns ahead it was not shown.)
+  const stand = t.seen.foes.flatMap((q) => [...q.cells, by(me, from(me, q.at)[0], from(me, q.at)[1] - 1)]).map(String)
+  const full = new Set([...stand, ...all.map(({ q }) => q.at), ...(future.turns[0]?.shots.filter((s) => !s.mine).flatMap((s) => s.lines.flatMap((l) => l.cells)) ?? []), ...[-1, 1].flatMap((l) => [-3, -4, -5].flatMap((f) => [2, 3].map((k) => by(me, f, l * k))))].map(String))
   for (const { q, i } of all) {
-    const [f, l] = from(me, q.at), beside = (k) => [1, 2].map((n) => String(by(me, f + k * n, l))), k = [1, -1].find((k) => !beside(k).some((c) => full.has(c))); if (k) for (const c of beside(k)) full.add(c)
-    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : 'next turn'}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
+    const [f, l] = from(me, q.at), beside = (k) => (t.root.classList.contains('phone') ? [1, 2, 3, 4] : [1, 2]).map((n) => String(by(me, f + k * n, l))), k = [1, -1].find((k) => !beside(k).some((c) => full.has(c))); off = stand.includes(String(q.at)) ? (k ?? 1) * (t.root.classList.contains('phone') ? 1.9 : 1.2) : 0; if (k) for (const c of beside(k)) full.add(c)
+    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(off ? by(me, f + off, l) : q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : 'next turn'}${q.quiet && !t.root.classList.contains('phone') ? ', on the side you load less' : ''}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
   }
 }
 

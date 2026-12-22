@@ -152,7 +152,7 @@ function land(what, d, t) {
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove())
   if (what === 'act') { if (['move', 'turn'].includes(d.do) && d.id === 'me' && was?.chips.length) { was.chips = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'hit' && d.to === 'me' && d.card) {
-    t.fly(d.cell, d.side ? 'The whole side is out' : d.card === 'tug' ? (d.lost ? 'The Tug is gone' : 'The Tug holds') : `${short(d.card)} ${d.lost ? 'is out' : 'holds'}`, d.lost ? 'harm' : 'held')
+    t.fly(d.cell, d.doors ? 'The doors hold' : d.side ? 'The whole side is out' : d.card === 'tug' ? (d.lost ? 'The Tug is gone' : 'The Tug holds') : `${short(d.card)} ${d.lost ? 'is out' : 'holds'}`, d.lost ? 'harm' : 'held')
     if (was) { was.chips = was.chips.map((c) => (d.card === 'tug' ? (c.bay === d.bay ? { ...c, tug: c.tug - 1 } : c) : (d.side ?? [d.bay]).includes(c.bay) ? (d.lost ? { ...c, id: null } : { ...c, takes: c.takes - 1 }) : c)); clear(); t.scene.high.clear(); for (const c of was.chips) bay(t, was.me, c, t.seen); t.scene.high.done() }
     return true
   }

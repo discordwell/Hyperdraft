@@ -72,18 +72,18 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 
 **A voyage** (`voyage.js`): three fights in a row with one deck. It is the first line of the menu as soon as a toy brings two things in its `rules.mjs`:
 
-    export const VOYAGE = { fights, cards, parts, mends }
+    export const VOYAGE = { fights, cards, parts, mends } // cards: one pool, or one pool for each plan, and then an offer holds one of each
 
 | | |
 |---|---|
 | `fights` | one entry for each fight: the id of a line-up, or a list of ids of which the voyage's seed picks one. The first is played with the starting deck |
 | `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them |
 | `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
-| `mends` | how many lights come back between two fights (0 without it) |
+| `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 
 and `start(seed, lineup, difficulty, deck)` where `deck` may also be `{ deck: [ids], parts: [ids], lights }`: what she has by now. `lights` is null before the first fight. Where a part stands on her deck is
-the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is, and gives no advice. Undo ends there; closing the page ends the voyage.
+the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is and which fight comes next, by its `name` and `about` in `LINEUPS`, and gives no advice. Undo ends there; closing the page ends the voyage.
 
 `options.first?.(table)` is called over the board that stands already, before every voyage and before the first single fight begun from the menu (`table.opening(voyage)`): the first look, `../pieces/firstlook.js`. A toy that wants none gives `first: null`.
 `options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
