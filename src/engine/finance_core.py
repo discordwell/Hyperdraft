@@ -7,7 +7,7 @@ random number after the deal: libraries and the tape of Rates are dealt once, fr
 The rules
 =========
 
-1. Each seat starts with CAPITAL and HAND cards; the second seat draws one more. Before the first turn each seat may
+1. Each seat starts with CAPITAL and HAND cards; the second seat draws SECOND_MORE more. Before the first turn each seat may
    swap any of them, once: they go under its library and it draws as many. A seat at 0 Capital is out.
 2. Your turn: your Cash refills to its maximum, which grows by 1 a turn up to CASH_MOST, your Traders are ready again
    and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end the turn. Cash you do
@@ -35,6 +35,7 @@ from typing import Any, Callable, Iterable, Optional
 
 CAPITAL = 40
 HAND = 5
+SECOND_MORE = 2         # cards the second seat draws beyond that: going first is worth so much
 HAND_MOST = 9
 CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
@@ -566,7 +567,7 @@ def new_floor(seed: int, decks: tuple[list[Card], list[Card]], first: Optional[i
     f.first = rng.randrange(2) if first is None else first
     f.active = f.first
     for i in (0, 1):
-        f.draw(i, HAND + (i != f.first))
+        f.draw(i, HAND + SECOND_MORE * (i != f.first))
     return f
 
 

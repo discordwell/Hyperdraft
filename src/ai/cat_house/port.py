@@ -78,9 +78,9 @@ def action(h: E.House, move: int) -> Action:
     if move == E.PASS:
         return Action("pass", decline, "pass", chance=chance)
     cat, to = move >> 2, E.PLACES[move & 3]
-    at = h.where(cat)  # None: the winner has run off, and still has his say
+    _, place = h.where(cat)
     moves = "{to}" in choice
-    label = choice.format(cat=h.cats[cat].name, place=at and E.PLACES[at[1]], to=to)
+    label = choice.format(cat=h.cats[cat].name, place=E.PLACES[place], to=to)
     return Action(f"choose:{cat_id(cat)}" + (f":{to}" if moves else ""), label, "choose", source=cat_id(cat),
                   placement=to if moves else None, chance=chance)
 

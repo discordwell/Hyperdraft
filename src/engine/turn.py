@@ -353,15 +353,23 @@ class TurnManager:
         if self.priority_system:
             await self.priority_system.run_priority_loop()
 
-        # Cleanup Step
-        self._set_step(Step.CLEANUP)
-        events.extend(await self._do_cleanup_step())
-
-        # Normally no priority in cleanup, but if triggers happen,
-        # there's another cleanup step with priority
-        # (simplified: we don't handle recursive cleanup)
+        # Cleanup Step. Nobody has priority in it, unless something triggered: then there is a window, and
+        # another cleanup step after it (CR 514.3a).
+        while True:
+            self._set_step(Step.CLEANUP)
+            events.extend(await self._do_cleanup_step())
+            if not await self.triggered_in_cleanup():
+                break
+            await self.priority_system.run_priority_loop()
 
         return events
+
+    async def triggered_in_cleanup(self) -> bool:
+        """Whether an ability waits to go on the stack once the cleanup step's work is done."""
+        if self.state.game_mode != "mtg" or self.priority_system is None:
+            return False
+        await self.priority_system._check_state_based_actions()
+        return bool(self.state.pending_triggers) and not self.priority_system._is_game_over()
 
     async def _do_untap_step(self) -> list[Event]:
         """Perform untap step actions."""

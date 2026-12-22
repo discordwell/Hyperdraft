@@ -39,6 +39,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
+from . import faults
 from .casting_costs import CostPlan, CostStep, _parse_int, _parse_permanent_type_list, parse_cost_expression
 from .mana import ManaCost, summoning_sick
 from .types import (
@@ -560,6 +561,7 @@ def can_pay_activation(
             if not ability.precondition_fn(obj, state):
                 return False
         except Exception:
+            faults.tripped(state, obj.id, "ability")
             return False
     # Tap requirement
     if ability.requires_tap and obj.state.tapped:
@@ -1063,10 +1065,7 @@ def get_mirrored_abilities(
     mirror = _resolve_state_mirror(obj, state)
     if mirror is None:
         return []
-    try:
-        sources = mirror.predicate_fn(obj, state) or []
-    except Exception:
-        return []
+    sources = faults.effect(state, obj.id, "ability", mirror.predicate_fn, obj, state)
     out: list[ActivatedAbility] = []
     for src in sources:
         src_abilities = getattr(src.state, "activated_abilities", None) or []
@@ -1131,10 +1130,7 @@ def find_mirrored_ability(
     mirror = _resolve_state_mirror(obj, state)
     if mirror is None:
         return None
-    try:
-        sources = mirror.predicate_fn(obj, state) or []
-    except Exception:
-        return None
+    sources = faults.effect(state, obj.id, "ability", mirror.predicate_fn, obj, state)
     for src in sources:
         if src.id != source_obj_id:
             continue

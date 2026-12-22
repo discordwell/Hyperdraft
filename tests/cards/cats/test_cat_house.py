@@ -326,6 +326,16 @@ def test_the_books_agree_with_the_room(seed):
         assert len(everywhere) + len(on_the_floor) == 28 and len(set(everywhere)) == len(everywhere)
 
 
+@pytest.mark.parametrize("answer", ["sneaky:1", *sorted(k for k, c in CATS.items() if c.number < 5)])
+def test_the_earls_offer_can_be_taken(answer):
+    """It was refused every time, and the match broke when one of the two cats had run off."""
+    h = Table("earl", answer).trick("earl", "couch", answer).h
+    while h.phase == E.CHOOSE:
+        d = PORT.decision(h)
+        assert all(PORT.apply(h.copy(), a).ok for a in PORT.legal(h, d))
+        assert PORT.apply(h, PORT.legal(h, d)[-1]).ok
+
+
 def test_a_covered_lead_is_named_to_its_owner_only():
     h = Table("knives unobserved", "sleek:7 sleek:6").h
     said = {a.id: (a.label, heard(h, a)) for a in PORT.legal(h, PORT.decision(h))}
@@ -352,8 +362,7 @@ def test_every_board_and_every_look_ahead_can_be_told_in_words():
 
 
 @pytest.mark.parametrize("deck", DECKS)
-def test_every_move_a_player_is_offered_can_be_made(deck):
-    """The Bedraggled Earl offered to send both cats to their bowl, and the move was refused."""
+def test_every_move_offered_has_a_name_of_its_own_and_can_be_made(deck):
     for seed, other in enumerate(DECKS):
         a, b = DECKS[deck], DECKS[other]
         h, rng = E.deal(((a.head, a.cats), (b.head, b.cats)), seed), random.Random(seed)

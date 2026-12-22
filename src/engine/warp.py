@@ -21,6 +21,7 @@ exile on a later turn (``warp_exile_cast_allowed``).
 
 from __future__ import annotations
 
+import functools
 import re
 from typing import Optional
 
@@ -51,6 +52,7 @@ _WARP_COST_RE = re.compile(
 )
 
 
+@functools.lru_cache(maxsize=None)
 def parse_warp_cost(text: Optional[str]) -> Optional[ManaCost]:
     """Return the parsed warp cost from a card's rules text, or None.
 

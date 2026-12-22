@@ -123,10 +123,10 @@ def test_an_empty_library_costs_more_each_time():
 
 
 def test_gear_goes_to_the_discard_with_its_wearer():
-    f = table(["Fox"], hand=["Treadmill", "Forced Sale"])
-    do(f, "play", "Treadmill", "Fox")
+    f = table(["Fox"], hand=["Rocket Boots", "Forced Sale"])
+    do(f, "play", "Rocket Boots", "Fox")
     do(f, "play", "Forced Sale", "Fox")
-    assert sorted(card.name for _, card in f.seats[0].discard) == ["Forced Sale", "Fox", "Treadmill"]
+    assert sorted(card.name for _, card in f.seats[0].discard) == ["Forced Sale", "Fox", "Rocket Boots"]
 
 
 def test_swapping_the_opening_hand():
