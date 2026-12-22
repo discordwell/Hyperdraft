@@ -28,3 +28,6 @@ export const nameOf = (url: string): string => NAMED.exec(url.slice(url.lastInde
 /** The small copies (small-copy.ts): the largest window each kind's fills, in the screen's own pixels, and what its name adds to its painting's. */
 export const SMALL = { card: { w: 320, h: 160 }, bust: { w: 160, h: 160 } } as const;
 export const SMALL_NAME = "small";
+/** The face alone of a figure that has no bust (small-copy.ts): this many pixels a side, twice the face's disc across, and what its name adds. */
+export const FACE_SIDE = 192;
+export const FACE_NAME = "face";

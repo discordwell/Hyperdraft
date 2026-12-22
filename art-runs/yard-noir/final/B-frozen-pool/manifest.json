@@ -322,20 +322,20 @@
   "cap": {
    "height": 0.3526,
    "canvas": [
-    789,
+    937,
     734
    ],
    "baseline": 730,
-   "anchor": 365,
+   "anchor": 433,
    "facing": "left",
    "poses": [
     "attack",
     "idle"
    ],
    "head": [
-    0.4359,
-    0.233,
-    0.1576
+    0.44,
+    0.2332,
+    0.1569
    ]
   },
   "captain_nye": {
@@ -1051,7 +1051,7 @@
   "judge_amory": {
    "height": 0.4537,
    "canvas": [
-    897,
+    906,
     943
    ],
    "baseline": 939,
@@ -1062,7 +1062,7 @@
     "towel"
    ],
    "head": [
-    0.4557,
+    0.4512,
     0.1996,
     0.1004
    ]
@@ -1753,7 +1753,7 @@
   "soldier_dace": {
    "height": 0.5374,
    "canvas": [
-    1062,
+    1099,
     1116
    ],
    "baseline": 1112,
@@ -1764,7 +1764,7 @@
     "idle"
    ],
    "head": [
-    0.5558,
+    0.5371,
     0.1639,
     0.0709
    ]
@@ -1827,20 +1827,20 @@
   "sweets_malloy": {
    "height": 0.2858,
    "canvas": [
-    639,
+    704,
     596
    ],
    "baseline": 592,
-   "anchor": 368,
+   "anchor": 433,
    "facing": "left",
    "poses": [
     "attack",
     "idle"
    ],
    "head": [
-    0.5448,
-    0.248,
-    0.1376
+    0.5873,
+    0.2481,
+    0.1373
    ]
   },
   "tax_clerk": {

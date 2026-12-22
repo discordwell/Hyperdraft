@@ -12,7 +12,7 @@ import { artIdOf, selvesOf } from "./catalog.ts";
 import { figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
 import { castFigure, catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
-import { smallCopyOf } from "./small-copy.ts";
+import { faceCopyOf, smallCopyOf } from "./small-copy.ts";
 import { MADE } from "../../stage/made.ts";
 
 /** What of the page's state decides what comes next (shared/app/store.ts `Snapshot`). */
@@ -34,12 +34,15 @@ export type Here = {
  */
 export type Next = { readonly now: readonly string[]; readonly near: readonly string[]; readonly soon: readonly string[]; readonly far: readonly string[] };
 
-/** The painting a person's face is shown from: their bust's small copy, else the figure it is cut from. */
+/** Before a figure's key: the face alone, cut from its painting (small-copy.ts). */
+const FACE = "face/";
+
+/** What a person's face is shown from: their bust's small copy, else the face cut from their figure. */
 function face(who: string): string[] {
   const bust = `bust/${who}`;
   if (catalogRow(bust) !== null && isReal(bust)) return [`small/${bust}`];
   const from = faceFigure(who);
-  return from === null ? [] : [from.key];
+  return from === null ? [] : [`${FACE}${from.key}`];
 }
 
 /** The files of one body (stage/body.ts). */
@@ -62,18 +65,20 @@ function bodies(id: string, idle: boolean): string[] {
 
 /**
  * Who stands in a scene as it is drawn (`who`): the bystanders, Augie and the foes in their own bodies, whoever waits to
- * come in, and the faces. `light`: the reliefs a painting is lit by, which come once everybody stands.
+ * come in, and the faces. `light`: the reliefs they are lit by, which come once everybody stands.
  */
 function whoStands(enc: EncounterView): { readonly who: readonly string[]; readonly light: readonly string[] } {
   const { people, waiting } = enc.stage;
-  const painted = [
+  const stand = [
     ...people.flatMap((p) => stands("person", figureIn(enc.case.id, p))),
     ...waiting.flatMap((w) => (w.cast !== null && WAITING_FIGURES[w.cast] !== undefined ? stands("person", WAITING_FIGURES[w.cast]!.figure) : stands("char", w.enemy))),
+    ...bodies("augie", true),
+    ...enc.enemies.flatMap((e) => bodies(e.enemy, true)),
   ];
   const isLight = (k: string) => k.startsWith("relief/");
   return {
-    who: [...painted.filter((k) => !isLight(k)), ...bodies("augie", true), ...enc.enemies.flatMap((e) => bodies(e.enemy, true)), ...people.flatMap((p) => face(p.who)), ...enc.enemies.flatMap((e) => face(e.enemy))],
-    light: painted.filter(isLight),
+    who: [...stand.filter((k) => !isLight(k)), ...people.flatMap((p) => face(p.who)), ...enc.enemies.flatMap((e) => face(e.enemy))],
+    light: stand.filter(isLight),
   };
 }
 
@@ -167,7 +172,8 @@ export function filesOf(keys: readonly string[], act: number): string[] {
   const out = new Set<string>();
   for (const at of keys) {
     const small = at.startsWith("small/");
-    const k = small ? at.slice("small/".length) : at;
+    const face = at.startsWith(FACE);
+    const k = small ? at.slice("small/".length) : face ? at.slice(FACE.length) : at;
     if (k.startsWith("relief/") || k.startsWith("bodies/")) {
       const file = k.startsWith("relief/") ? `${k}.webp` : k;
       if (carries(file)) out.add(fileAt(file));
@@ -177,7 +183,7 @@ export function filesOf(keys: readonly string[], act: number): string[] {
     const key = catalogRow(k) !== null ? k : k.startsWith("bg/case/") ? plateKeyOf(k.slice("bg/case/".length), act) : null;
     if (key === null || catalogRow(key) === null) continue;
     const r = resolveAsset(key, act);
-    if (r !== null && r.status !== "drawn" && r.url !== null) out.add((small ? smallCopyOf(r.url) : null) ?? r.url);
+    if (r !== null && r.status !== "drawn" && r.url !== null) out.add((small ? smallCopyOf(r.url) : face ? faceCopyOf(r.url) : null) ?? r.url);
   }
   return [...out];
 }

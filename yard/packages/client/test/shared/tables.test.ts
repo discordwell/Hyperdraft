@@ -25,7 +25,7 @@ describe("the page's tables", () => {
   it("know the opening's pictures from the start, and the rest once the rest has come", () => {
     const { first, rest } = cut();
     for (const id of openingCases(noir.content)) {
-      const c = noir.content.cases[id as keyof typeof noir.content.cases];
+      const c = noir.content.cases[id as keyof typeof noir.content.cases]!;
       expect(first.hashes, id).toHaveProperty([`art/B/${CATALOG.find((r) => r.key === `bg/case/${id}`)!.file}.webp`]);
       for (const e of [c.enemies, ...c.waves.map((w) => w.enemies)].flat()) expect(first.hashes, `${id}: ${e.enemy}`).toHaveProperty([`art/B/${CATALOG.find((r) => r.key === `char/${e.enemy}/idle`)!.file}.webp`]);
     }
