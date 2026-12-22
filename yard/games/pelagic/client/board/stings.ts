@@ -2,6 +2,7 @@
 // a crowd on a phone the upper right one, where it hangs else, lies over the next creature's numbers or a life. In design pixels.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import type { Board, Fish, Kin } from "./board.ts";
 import type { Measure } from "./measure.ts";
 import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
@@ -30,13 +31,23 @@ export function markAt(p: Box, c: Corner, size: number): Box {
   return { l, t, r: l + w, b: t + h };
 }
 
+/** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
+const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
+
+/** How far numbers that say what comes of a card step aside, so that the water's edge does not cut them. In screen pixels. */
+export function stepAside(m: Measure, at: Pin | undefined, x: Fish | Kin): number {
+  if (x.then === null || at === undefined) return 0;
+  const half = plateWide(letter(m, 20, 13), x.plate, x.then) / 2 + 3;
+  return Math.max(0, half - at.x * m.k) - Math.max(0, at.x * m.k + half - m.W * m.k);
+}
+
 /** A creature's numbers as wide as they are written. */
 export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<FigureId, Box> {
   const px = letter(m, 20, 13);
   const half = (plateH(m) * m.k) / 2;
   return new Map([...b.fish, ...b.kin].flatMap((x: Fish | Kin): [FigureId, Box][] => {
     const p = pins.get(`plate:${x.fig}`);
-    const wide = (px * (`${x.plate.power}/${x.plate.toughness}`.length * 0.56 + 0.9)) / 2;
+    const wide = plateWide(px, x.plate, null) / 2;
     return p === undefined ? [] : [[x.fig, { l: p.x * m.k - wide, r: p.x * m.k + wide, t: p.y * m.k - half, b: p.y * m.k + half }]];
   }));
 }

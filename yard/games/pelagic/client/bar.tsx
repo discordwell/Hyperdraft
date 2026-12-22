@@ -36,11 +36,14 @@ const BAR_REST = { phone: 500, desk: 600, kit: { phone: PHONE.tap + 14, desk: 46
 /** A keepsake's room on the bar: its picture, or a tap's room round it on a phone, and the gap after it. */
 const KEEPSAKE_ROOM = { phone: PHONE.tap + 4, desk: 28 } as const;
 
+/** How wide MATH is in a phone's bar. */
+export const PHONE_MATH = 56;
+
 /**
  * The room a phone's fight gives its piles and the hand's limit in the bar's middle (fight.tsx; the slice's fixer,
- * 2026-12-20: in the rail each was under a tap): four marks of a tap each, their gaps, and the middle's own gaps.
+ * 2026-12-20: in the rail each was under a tap): four marks of a tap each, MATH, their gaps, and the middle's own gaps.
  */
-export const PILES_ROOM = 4 * (PHONE.tap + 4) + 28;
+export const PILES_ROOM = 4 * (PHONE.tap + 4) + 28 + PHONE_MATH + 4;
 
 /** The floor's own mark beside them (fight.tsx `floorMarks`): the kit's pieces that wait. */
 const floorRoom = (o: Observation): number => {

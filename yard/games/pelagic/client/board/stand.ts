@@ -87,8 +87,8 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const at = i === undefined ? undefined : SIX[i];
   if (at === undefined) return { x: m.wait.x, y: m.wait.y };
   const [col, row] = at;
-  // Under the MATH button, which is a finger high on a phone, with a guest's head clear of it.
-  const top = TOP + (m.phone ? 108 : 48);
+  // With the head of a guest under the water's top; under the MATH button on a desk.
+  const top = TOP + (m.phone ? 66 : 48);
   const high = (m.H - 5 - top) / 3;
   // A body and the numbers under it, in the middle of its share of the column.
   return { x: m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };

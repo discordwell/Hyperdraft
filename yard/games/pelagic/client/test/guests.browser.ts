@@ -2,14 +2,16 @@
 // by a press: while it is held over the place the page's numbers (each of hers, her life, the food, who would sink, who
 // would ride) are held to the engine's own step, and once let go its observation to that step and the guest to the back it
 // was put on. Then one that carries all it can: it says it is full, and a guest let go on it goes back to the hand.
-// At 1728 by 934, at 1024 by 768 with --small. On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
-//   node games/pelagic/client/test/guests.browser.ts [--url http://127.0.0.1:5301/] [--card remora] [--small] [--shots DIR]
+// At 1728 by 934, at 1024 by 768 with --small, by a finger on a phone held on its side with --phone. On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
+//   node games/pelagic/client/test/guests.browser.ts [--url http://127.0.0.1:5301/] [--card remora] [--small | --phone] [--shots DIR]
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import { still } from "../../../../packages/shell/gfx/drive.ts";
+import type { Finger } from "../../../../packages/shell/gfx/input/finger.ts";
+import { finger, tap } from "../../../../packages/shell/gfx/input/finger.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
@@ -17,13 +19,14 @@ import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { GUESTS, busyTurn, fallView, holding } from "./held.ts";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, card: { type: "string", multiple: true }, small: { type: "boolean", default: false }, shots: { type: "string" } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, card: { type: "string", multiple: true }, small: { type: "boolean", default: false }, phone: { type: "boolean", default: false }, shots: { type: "string" } } });
 const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManifest("pelagic"), join(import.meta.dirname, "../play.ts"))).client as unknown as GameClient<Shape>;
 type Win = { __yard: ShellHooks };
 type At = { readonly x: number; readonly y: number };
 
 const browser = await launch();
-const page = await (await browser.newContext({ viewport: o.small ? { width: 1024, height: 768 } : { width: 1728, height: 934 } })).newPage();
+const page = await (await browser.newContext(o.phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: o.small ? { width: 1024, height: 768 } : { width: 1728, height: 934 } })).newPage();
+const touch: Finger | null = o.phone ? await finger(page, "chromium") : null;
 let faults = 0;
 let made = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
@@ -36,7 +39,7 @@ const see = async (name: string): Promise<void> => {
   await page.screenshot({ path: join(o.shots, `${String(shot++).padStart(3, "0")}-${name.replace(/[^a-z0-9+-]+/gi, "_")}.jpg`), type: "jpeg", quality: 86 });
 };
 const open = async (s: PgState): Promise<void> => {
-  await page.mouse.move(860, 8);
+  if (touch === null) await page.mouse.move(860, 8);
   await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x as never), s as unknown);
   await still(page);
 };
@@ -57,7 +60,7 @@ async function middle(sel: string): Promise<At> {
   return was;
 }
 /** Open water: nothing lies there that a card could be for. */
-const WATER: At = o.small ? { x: 560, y: 130 } : { x: 860, y: 150 };
+const WATER: At = o.phone ? { x: 480, y: 90 } : o.small ? { x: 560, y: 130 } : { x: 860, y: 150 };
 
 /** What the page says of the turn as it stands, in the engine's words. */
 const says = (ids: readonly number[]) =>
@@ -83,19 +86,27 @@ function truth(s: PgState, ids: readonly number[]): Awaited<ReturnType<typeof sa
   };
 }
 
-/** Takes the card up from the hand and holds it over `to`: by a drag the button stays down, by a press it is up again. */
+/** Takes the card up from the hand and holds it over `to`: by a drag the button (or the finger) stays down, by a press it is up again; a finger that has pressed is over nothing. */
 async function hold(uid: number, how: "drag" | "press", to: At): Promise<void> {
-  const from = (await page.locator(`[data-slot="${uid}"]`).boundingBox())!;
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height * 0.4);
+  const box = (await page.locator(`[data-slot="${uid}"]`).boundingBox())!;
+  const from = { x: box.x + box.width / 2, y: box.y + box.height * 0.4 };
+  if (touch !== null) {
+    if (how === "press") return tap(touch, from);
+    await touch.down(from);
+    for (let i = 1; i <= 12; i++) await touch.move({ x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 });
+    return;
+  }
+  await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   if (how === "press") await page.mouse.up();
-  else await page.mouse.move(from.x + from.width / 2 + 6, from.y - 40, { steps: 4 });
+  else await page.mouse.move(from.x + 6, box.y - 40, { steps: 4 });
   await page.mouse.move(to.x, to.y, { steps: 9 });
 }
-const letGo = async (how: "drag" | "press"): Promise<void> => {
+async function letGo(how: "drag" | "press", at: At): Promise<void> {
+  if (touch !== null) return how === "press" ? tap(touch, at) : touch.up();
   if (how === "press") await page.mouse.down();
   await page.mouse.up();
-};
+}
 
 // Its animals drawn flat: with no graphics card the 3D ones take seconds a frame.
 await page.goto(`${o.url}index.html?hooks=1&nowebgl`);
@@ -119,13 +130,14 @@ for (const [i, id] of guests.entries())
         const what = `${id}${tier > 0 ? "+" : ""} by ${how} ${host === null ? "on the open water" : `on ${host}`}`;
         const want = played(s, host === null ? `play:${uid}` : `play:${uid}>on=f${host}`);
         await open(s);
-        await hold(uid, how, host === null ? WATER : await middle(`[data-control="follower:${host}"]`));
+        const to = host === null ? WATER : await middle(`[data-control="follower:${host}"]`);
+        await hold(uid, how, to);
         await page.waitForTimeout(500);
         const [before, is] = [await says(ids), truth(want, ids)];
-        for (const k of ["hp", "dies", "fish", "rides"] as const)
+        if (touch === null || how === "drag") for (const k of ["hp", "dies", "fish", "rides"] as const)
           if (JSON.stringify(before[k]) !== JSON.stringify(is[k])) fault(what, `held, ${k}: the page says`, JSON.stringify(before[k]), "and the engine does", JSON.stringify(is[k]));
         await see(`${what}-held`);
-        await letGo(how);
+        await letGo(how, to);
         await still(page);
         made++;
         if ((await seen()) !== JSON.stringify(engine.observe(want))) fault(what, "another play was made, or none");
@@ -150,13 +162,13 @@ for (const how of ["drag", "press"] as const) {
   if ((await page.locator(`[data-full="${host}"]`).textContent({ timeout: 2000 }).catch(() => null)) !== "Full") fault(how, "one that carries two does not say it is full");
   if ((await page.locator(`[data-drop="f${host}"][data-named]`).count()) > 0) fault(how, "one that carries two is lit");
   await see(`full-${how}`);
-  await letGo(how);
+  await letGo(how, at);
   const why = await page.locator('[data-region="refused"]').textContent({ timeout: 3000 }).catch(() => null);
   if (why === null || why.trim() === "") fault(how, "let go on one that is full, and no word of why");
   await see(`full-${how}-let-go`);
   await still(page);
   if ((await seen()) !== JSON.stringify(engine.observe(s))) fault(how, "a guest let go on one that is full was played");
-  await page.keyboard.press("Escape");
+  if (touch === null) await page.keyboard.press("Escape");
 }
 await browser.close();
 console.log("guests played", made, "faults", faults);
