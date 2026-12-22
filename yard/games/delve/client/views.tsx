@@ -32,7 +32,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DealOffer, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";

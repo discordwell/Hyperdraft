@@ -65,6 +65,8 @@ const economy: Economy = {
   // no hand reaches.
   handCap: HAND_CAP,
   playsPerTurn: { limit: 60, shownFrom: 50 },
+  // Nothing is kept out of a plain run: a deal names what it keeps out (deals/).
+  notOffered: [],
   // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is the bible's
   // seam heal (story section 8, `seams`: full on Regular, nine tenths on Hard; B5.14-seams "the player heals fully or
   // nearly"); A6 sets the share. It heals what is missing after an act's boss, before the next act's opening.

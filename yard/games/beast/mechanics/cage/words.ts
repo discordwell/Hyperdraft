@@ -29,6 +29,8 @@ import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, queueOf, trophiesOf } from "./data.ts";
+import { firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
+import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { boutsNow, doorBars } from "./ops/build.ts";
 import { guestNow } from "./ops/crowd.ts";
@@ -441,6 +443,10 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     const k = typeof op.n === "number" ? op.n : 0;
     const q = quantityOf(tc, op.n);
     if (op.ev === "aimed" || op.ev === "dared") continue;
+    // A card says what it does: with the whole deck in his hand it draws nothing, and under Same Again Porridge a card
+    // that would be used up on its second play is gone on its first.
+    if (DRAWS.has(op.ev) && holdsWholeDeck(game)) continue;
+    if (op.ev === "usedUpOn" && goneOncePlayed(game, card)) continue;
     if (op.ev === "loud") {
       // A3 r2 (TT-4): the Loud the run's trophies give it for good: The Bullhorn's on a card of the big noise's size as
       // printed, Second Camera's on an aimed card; Indoor Voice keeps a card of Loud 1 silent.
@@ -556,11 +562,11 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     return numbers.length === 0 ? b.text : b.text.replace(/(?=\. Do it again)|$/, ` (${numbers.map((a) => a.n).join(" and ")} now)`);
   });
   const sentences = [...lead, ...numbered].map(sentence);
-  if (face.keywords.includes("exhaust")) sentences.push("Used up.");
+  if (face.keywords.includes("exhaust")) sentences.push(goneOncePlayed(game, card) ? GONE_FOR_GOOD : "Used up.");
   // A3 r1 (synthesis 9.6): core's `pocket`, a card that stays in his hand as the turn ends (Air Horn, Wall of Sound).
   // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played; core's
   // `pocket` keeps it only where it is not played, as Sticky Note's words say of the card it keeps.
-  if (face.keywords.includes("pocket")) sentences.push("Not played, it stays in your hand as your turn ends.");
+  if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Not played, it stays in your hand as your turn ends.");
   if (loud !== null) sentences.push(sentence(loud));
   return sentences.join(" ");
 }
@@ -574,6 +580,12 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
   return said.body.flatMap((b) => numbersOf(b, read));
 }
+
+/** What a found card says under Same Again Porridge, in place of "Used up.". */
+export const GONE_FOR_GOOD = "Gone for good.";
+
+/** The cage's words that draw, or count what the card has drawn. */
+const DRAWS: ReadonlySet<string> = new Set(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByHype", "drawTraded", "barsByDrew"]);
 
 // ---- the rules, one an entry, as section 2 says them -------------------------------------------------------------
 
@@ -635,6 +647,30 @@ export const CAGE_RULES: readonly MechRule[] = [
   // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
   { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Only a thing that says so on it gets out of a cell, and it says what happens then." },
 ];
+
+/** The share of its panic, in percent, that Duck leaves each thing. */
+function keptByDuck(duck: CardDef): number {
+  const calm = duck.type === "junk" ? undefined : cageOps(duck.base.effect).find((o) => o.ev === "calm");
+  return calm?.n ?? 100;
+}
+
+/** The rules a deal changes, by id, each from the numbers the deal's file sets; null takes a rule out. */
+export function cageRulesAt(game: Game): readonly MechRule[] {
+  const said = new Map<string, string | null>();
+  if (holdsWholeDeck(game)) {
+    const plays = numberWord(game.content.economy.playsPerTurn.limit);
+    said.set("cage.hand", `Your whole deck is your hand, and it stays there as your turn ends. You can play ${plays} cards a turn. There is no energy: every card is free. What you play waits in the discard pile until nothing you hold can be played, even if that is in the next fight.`);
+    said.set("cage.first-hand", null);
+  }
+  if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
+  const keeps = keptByDuck(game.content.cards[kindId("duck")]!);
+  if (keeps !== keptByDuck(cardDefOf("duck"))) said.set("cage.panic", CAGE_RULES.find((r) => r.id === "cage.panic")!.text.replace("half its panic", shareOf(keeps, "its panic")));
+  if (said.size === 0) return CAGE_RULES;
+  return CAGE_RULES.flatMap((r) => {
+    const text = said.get(r.id);
+    return text === null ? [] : [text === undefined ? r : { ...r, text }];
+  });
+}
 
 // ---- the narration's lines ----------------------------------------------------------------------------------------
 
@@ -739,6 +775,11 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return `One part of ${who === null ? "its" : `${who}'s`} nerve is gone, and no card takes more of it this turn.`;
     case "allOne":
       return `What is shut in was part of ${who ?? "him"}: ${n} Fright.`;
+    // The deals' (deals.ts): the line that names the card gone is said there; this is the line where it cannot be.
+    case "back":
+      return n === 1 ? "The card you played is back in your hand." : `The ${numberWord(n)} cards you have played are back in your hand.`;
+    case "gone":
+      return "The card you played is gone for good.";
     case "idle":
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.

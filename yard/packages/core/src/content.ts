@@ -773,6 +773,11 @@ export type Economy = {
    * `power` grant offers rares.
    */
   readonly powers?: readonly CardId[];
+  /**
+   * Cards and relics this run never offers: no reward, shop shelf, first choice or prize shows them. A pack states it
+   * empty and a deal names in it what would be worth nothing under the deal, or would undo its catch (deals.ts).
+   */
+  readonly notOffered?: readonly string[];
   /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
   readonly eliteRelicOffer: number; // 2
   readonly daysPerAct: number; // 12 (rule 106)

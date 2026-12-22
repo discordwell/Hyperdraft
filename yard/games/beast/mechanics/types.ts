@@ -617,6 +617,8 @@ export type CageState = {
    * him in. Absent until a clear brings one.
    */
   brought?: { readonly came: readonly string[]; readonly cells: number; readonly bars: number }[];
+  /** Under Same Again Porridge: the starters still to be made better as he plays them, one for each card gone (cage/deals.ts). */
+  better?: number;
   /** The pool's families' state (`FamStates`), each made fresh where it is missing. */
   fam?: Partial<FamStates>;
 };
@@ -625,7 +627,14 @@ export type CageState = {
  * The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. `owed`: the last fight's
  * step on offer in place of its prize money (`StepOwed`), absent when there is none.
  */
-export type CageRun = { cells: Cell[]; owed?: StepOwed };
+export type CageRun = {
+  cells: Cell[];
+  owed?: StepOwed;
+  /** Under Enormous Trousers: the cards played and not yet back in his hand, by uid, as the last fight ended (cage/deals.ts). */
+  away?: CardUid[];
+  /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */
+  better?: number;
+};
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -769,6 +778,8 @@ export type CageEvent =
   | "swung" | "allOne"
   // A part of his nerve is gone, and no more of it goes this turn (`n` the Fright that took it; cage/parts.ts).
   | "part"
+  // The deals' (cage/deals.ts): what he has played is back in his hand (`n` cards), and a found card is out of the deck.
+  | "back" | "gone"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
   | PoolEvent;
 /** A pool family's event: its family's id (or the trophies' or the dares' cage side), a colon, its own name. */
@@ -779,7 +790,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
-  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "part",
+  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "part", "back", "gone",
 ];
 
 /**
