@@ -203,5 +203,15 @@ export const moveOn = (page: Page): Promise<Point | null> =>
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
 
+/** Whether the page is playing a replay (page.ts `data-busy`). */
+export const busy = (page: Page): Promise<string | null> => page.evaluate(() => document.body.getAttribute("data-busy"));
+
+/** A point on the app's page away from the run bar: a press there during a replay is a skip. */
+export const skipPoint = (page: Page): Promise<Point> =>
+  page.evaluate(() => {
+    const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+    return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
+  });
+
 /** The words open over the page, or null. */
 export const openTip = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector("[data-tip-open]")?.getAttribute("data-tip-open") ?? null);

@@ -146,8 +146,8 @@ export type GateState = { stage: GateStage; since: number; hits?: true };
  */
 export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
-/** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, or one of so many trophies, shown as he walks in. */
-export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number };
+/** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, one of so many trophies, shown as he walks in, or a second one of the last card he played there. */
+export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
 /** A rung of a one-hand room: reached by so many shut in, by shutting in the thing of this enemy id, or by one door that shuts on so much push; and what it pays. */
 export type Rung = { readonly at: number | string | { readonly push: number }; readonly pays: RungPay };
 /** A room one hand long (cage/one-hand.ts): how many of its things, the first of them, are in the cage as he walks in; the bars that stand there, over the push of those; and its rungs, all asking how many, all asking which, or all asking how much push. */
@@ -668,7 +668,7 @@ export type CageState = {
    * In a room one hand long (`CaseData.oneHand`): the trophies each rung shows, by content id, drawn as he walked in (none
    * for a rung that pays another thing), and the things a card of his has woken, by uid.
    */
-  oneHand?: { readonly trophies: readonly (readonly string[])[]; readonly woken: number[]; /** The most push one door of this room has shut on. */ pushed?: number };
+  oneHand?: { readonly trophies: readonly (readonly string[])[]; readonly woken: number[]; /** The most push one door of this room has shut on. */ pushed?: number; /** The last card of his deck he has played here, by uid. */ last?: number };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
   gate?: GateState;
   /**

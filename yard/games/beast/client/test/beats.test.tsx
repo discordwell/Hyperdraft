@@ -140,6 +140,8 @@ function shortCage(): { readonly f: Fight; readonly thing: number; readonly pric
 
 const block = (kind: string, ...children: (BeastEvent | Block<BeastEvent>)[]): Block<BeastEvent> => ({ block: kind, label: "", children });
 const fright = (uid: number, n: number, after: number): BeastEvent => ({ e: "hp", unit: { unit: "enemy", uid: uid as never }, delta: -n, after, cause: "bleeding" });
+/** Nerve it came in without (mechanics/cage/port.ts `nerveGone`). */
+const nerveGone = (uid: number, n: number, after: number): BeastEvent => ({ e: "hp", unit: { unit: "enemy", uid: uid as never }, delta: -n, after, cause: "damage" });
 const cage = (ev: string, n: number, foe?: number): BeastEvent => (foe === undefined ? { e: "mech", by: "cage", ev, n } : { e: "mech", by: "cage", ev, n, about: { foe: foe as never } });
 const moved = (card: number, from: string, to: string): BeastEvent => ({ e: "cardMoved", card: card as never, from: from as never, to: to as never, index: 0 });
 const caged = (uid: number): BeastEvent => ({ e: "defeated", enemy: uid as never, how: "killed", caged: true });
@@ -241,7 +243,7 @@ describe("beast's cue table on the cage", () => {
     const f = foeFight(["moth"]);
     const [view, obs] = [playerView(f.s), beastObs(observe(game, f.s))];
     const [a] = f.things as [number];
-    const laid = layOut(view, [block("enemyAct", cage("arrived", 1, a), fright(a, 3, 5)), block("play", fright(a, 2, 3))], obs, obs);
+    const laid = layOut(view, [block("enemyAct", cage("arrived", 1, a), nerveGone(a, 3, 5)), block("play", fright(a, 2, 3))], obs, obs);
     expect(all(laid, "hit").map((x) => [x.b.who, x.b.amount])).toEqual([[thingFigure(a), 2]]);
   });
 

@@ -121,14 +121,6 @@ function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
   return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
 }
 
-/** Whether a thing's nerve here went before it came in: it waited at the gate (index.ts `letThrough`), so nothing frightens it as it walks in. */
-function goneAlready(cue: EventCue): boolean {
-  const { list, i } = placeOf(cue);
-  const e = cue.event;
-  const before = list[i - 1];
-  return e.e === "hp" && e.unit.unit === "enemy" && before !== undefined && isCage(before, "arrived") && foeOf(before) === (e.unit.uid as number);
-}
-
 /** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
 function letOut(cue: EventCue): readonly number[] {
   const { list, i } = placeOf(cue);
@@ -879,8 +871,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta <= 0 || partOfBurst(cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
     case "hp":
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
-      // a burst is the burst's.
-      if (goneAlready(cue)) return [];
+      // a burst is the burst's; and nerve a thing came in without (mechanics/cage/port.ts `nerveGone`) is no landing.
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":

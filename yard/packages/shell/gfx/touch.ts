@@ -281,9 +281,35 @@ export class Toucher {
       return t.now().pending === null && t.answers().length > 0 && !y.errors().some((e) => !new RegExp(s, "i").test(e));
     }, PICTURES.source);
 
+  /** Presses each of the places a page names for a card that is pressed (`Way.then`), and says where; null where one is not drawn. */
+  private async pressed(then: readonly string[]): Promise<readonly string[] | null> {
+    const said: string[] = [];
+    for (const sel of then) {
+      await this.rest();
+      const p = await this.point(sel);
+      if (p === null) return null;
+      said.push(`press ${Math.round(p.x)},${Math.round(p.y)}`);
+      await this.press(p);
+    }
+    return said;
+  }
+
   /** The ways a player's hand plays `w`: the card carried to its place, and the card pressed and then its place. */
   private hands(w: Way, uid: number, card: string): readonly Hand[] {
     const sel = cardSel(uid);
+    if (w.then.length > 0) {
+      const orders = [`press ${card}`];
+      const play = async (): Promise<boolean> => {
+        const p = await this.point(sel);
+        if (p === null) return false;
+        const from = await this.revision();
+        await this.press(p);
+        const said = await this.pressed(w.then);
+        orders.splice(1, orders.length, ...(said ?? []));
+        return said !== null && this.moved(from);
+      };
+      return [{ how: "pressed, and its place pressed", orders, play }];
+    }
     const place = (): Promise<Point | null> => (w.to === "table" || w.drop === null ? this.page.evaluate(() => (window as unknown as Win).__touch.ground()) : this.page.evaluate((s) => (window as unknown as Win).__touch.drop(s), w.drop));
     const orders: string[][] = [[], []];
     const at = async (): Promise<{ readonly from: Point; readonly to: Point; readonly said: string } | null> => {
@@ -426,12 +452,13 @@ export class Toucher {
     }
 
     // Over the open table: a card that goes anywhere on it, or one with a single place to go. One with a foe and a place of
-    // its own to choose between may well go back.
+    // its own to choose between may well go back, and so may one that is pressed and then its places.
     const table = ways.filter((w) => w.to !== "spot");
-    const ground = o.placesOnly === true || !(ways.length === 1 || (table.length === 1 && table[0]!.to === "table")) ? null : (await fresh(), await this.page.evaluate(() => (window as unknown as Win).__touch.ground()));
+    const ground = o.placesOnly === true || !((ways.length === 1 && ways[0]!.then.length === 0) || (table.length === 1 && table[0]!.to === "table")) ? null : (await fresh(), await this.page.evaluate(() => (window as unknown as Win).__touch.ground()));
     if (ground !== null) {
       if (await this.lands(fresh, ground, from.revision)) played.push("let go over the open table"), await led(table[0] ?? ways[0]!);
-      else faults.push({ kind: "ground-dead", gesture: "let go over the open table", what: FAULTS["ground-dead"], orders: [`drag ${name} to table`] });
+      // One that stays picked up asks for its place or its answer, which is no going back.
+      else if (!(await this.page.evaluate((s) => (window as unknown as Win).__touch.up(s), sel))) faults.push({ kind: "ground-dead", gesture: "let go over the open table", what: FAULTS["ground-dead"], orders: [`drag ${name} to table`] });
     }
 
     // Each foe it can be played at, and the first and the last of its other places.
@@ -469,17 +496,18 @@ export class Toucher {
       if (p !== null) {
         await this.press(p);
         await this.rest();
-        const places = await this.page.evaluate((k) => (window as unknown as Win).__touch.places(k), ways.map((x) => x.key));
+        const said = await this.pressed(w.then);
+        const places = w.then.length > 0 ? [] : await this.page.evaluate((k) => (window as unknown as Win).__touch.places(k), ways.map((x) => x.key));
         const bare = w.drop === null || w.to === "table" ? await this.page.evaluate(() => (window as unknown as Win).__touch.ground()) : await this.page.evaluate((s) => (window as unknown as Win).__touch.drop(s), w.drop);
-        let took = false;
-        for (const q of [...places.slice(0, 1), ...(bare === null ? [] : [bare])]) {
+        let took = w.then.length > 0 && said !== null && (await this.moved(from.revision));
+        for (const q of w.then.length > 0 ? [] : [...places.slice(0, 1), ...(bare === null ? [] : [bare])]) {
           await this.press(q);
           took = await this.moved(from.revision);
           if (took) break;
         }
         if (took) played.push("picked up and its place pressed");
         else if (!picks) faults.push({ kind: "press-dead", gesture: "a press", what: FAULTS["press-dead"], orders: [`press ${name}`] });
-        else faults.push({ kind: "pick-dead", gesture: "a press on it and one on its place", what: FAULTS["pick-dead"], orders: [`press ${name}`, bare === null ? "picture" : `press ${Math.round(bare.x)},${Math.round(bare.y)}`] });
+        else faults.push({ kind: "pick-dead", gesture: "a press on it and one on its place", what: FAULTS["pick-dead"], orders: [`press ${name}`, ...(w.then.length > 0 ? (said ?? ["picture"]) : [bare === null ? "picture" : `press ${Math.round(bare.x)},${Math.round(bare.y)}`])] });
       }
     }
     await fresh();

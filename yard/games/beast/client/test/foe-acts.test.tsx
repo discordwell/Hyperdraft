@@ -18,7 +18,8 @@ import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
-import type { SignKind } from "../../mechanics/types.ts";
+import type { CageState, SignKind } from "../../mechanics/types.ts";
+import { CAGE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
@@ -138,6 +139,9 @@ describe("how a thing stands while its rule holds it so", () => {
     // SCP-096 sits with its back to him until a card is aimed at it.
     const shy = foeFight(["scp_096", "clerk"], ["surprise", "hello"], { bars: 0 });
     expect([shy, playIn(shy, 1), playIn(shy, 0, 1), playIn(shy, 0, 0)].map((g) => stance(g)[0])).toEqual(["sobs", "sobs", "sobs", "seen"]);
+    // The last dog of a pack sits back at its nerve while it waits for tomorrow.
+    const pack = foeFight([{ key: "kennel_dog", fright: 19 }, { key: "kennel_dog", fright: 19 }], ["hello"], { bars: 20 });
+    expect([pack, playIn(pack, 0)].map((g) => stance(g)[1])).toEqual([null, "listens"]);
     // SCP-035 lies there once whoever wore it is in.
     const worn = foeFight(["scp_035", { key: "monitor", fright: lineOf(foeFight(["monitor"]), 0).nerve - 1 }], ["surprise", "duck"], { bars: 0 });
     expect([worn, playIn(worn, 0, 1)].map((g) => stance(g)[0])).toEqual([null, "fell"]);
@@ -197,8 +201,8 @@ describe("how a thing stands while its rule holds it so", () => {
 
   // Asked for 2026-12-22: what slept in a room one hand long glared at him.
   describe("asleep in a room one hand long", () => {
-    /** The room as he walks in, and its things front to back. */
-    const roomOf = (id: (typeof ONE_HAND)[number][number]): Pick<FoeFight, "s" | "things"> & { readonly keys: readonly string[] } => {
+    /** The room as he walks in, its things front to back, and which of them are asleep: whoever stands in the cage already is not. */
+    const roomOf = (id: (typeof ONE_HAND)[number][number]): Pick<FoeFight, "s" | "things"> & { readonly keys: readonly string[]; readonly asleep: readonly boolean[] } => {
       const s = cloneState(newRun(game, { seed: seed(1), difficulty: "hard" }));
       const first = s.run.map!.stops.find((x) => x.row === 0)!;
       s.run.map!.at = first.id;
@@ -206,13 +210,14 @@ describe("how a thing stands while its rule holds it so", () => {
       s.run.act = game.content.cases[id]!.act;
       startEncounter({ game, state: s, log: createLog(false) }, { caseId: id, soured: false, street: { act: s.run.act, day: 1 } });
       if (s.screen.screen !== "encounter") throw new Error("no room");
-      const { enemies } = s.screen.enc;
-      return { s, things: enemies.map((e) => e.uid as unknown as number), keys: enemies.map((e) => keyOf(e.enemy)) };
+      const { enemies, mech } = s.screen.enc;
+      const things = enemies.map((e) => e.uid as unknown as number), { inCage } = mech![CAGE] as unknown as CageState;
+      return { s, things, keys: enemies.map((e) => keyOf(e.enemy)), asleep: things.map((uid) => !inCage.includes(uid)) };
     };
     const rooms = ONE_HAND.flat().map((id) => [id as string, roomOf(id)] as const);
 
     it.each(rooms)("%s: each sleeps, none stands ready, and the one a card frightens is up on the beat its Fright lands", (_, f) => {
-      const m = modelOf(f), all = f.things.map(() => "sleeps");
+      const m = modelOf(f), all = f.asleep.map((yes) => (yes ? "sleeps" : null));
       expect([stance(f, m), ready(f, m)]).toEqual([all, all.map(() => null)]);
       // The last in the row, too much for one card: it is awake, and the noise wakes none of the rest.
       const last = f.things.at(-1)!;
@@ -222,15 +227,17 @@ describe("how a thing stands while its rule holds it so", () => {
       });
       const after = plays.find((x) => stance(f, x).at(-1) !== "sleeps");
       if (after === undefined) throw new Error("no card of this hand frightens the last thing");
-      expect(stance(f, after).map((so) => so === "sleeps")).toEqual(all.map((_, i) => i < all.length - 1));
-      expect(ready(f, after)[0]).toBe(null);
+      expect(stance(f, after).map((so) => so === "sleeps")).toEqual(f.asleep.map((yes, i) => yes && i < all.length - 1));
+      // Whoever stands in the cage already may get ready to burst it at the noise.
+      const slept = (so: ReturnType<typeof ready>) => so.filter((_, i) => f.asleep[i]);
+      expect(slept(ready(f, after)).slice(0, -1).every((so) => so === null)).toBe(true);
       // The step played on the page: until its Fright lands the thing sleeps, though the step's own end is known.
       const replaying = { ...after, shown: m.obs, view: m.view };
       expect(stance(f, replaying)).toEqual(all);
       const enc = m.view!.encounter!, left = after.view!.encounter!.enemies.at(-1)!.hp;
       const lands = { ...replaying, view: { ...m.view!, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === all.length - 1 ? { ...e, hp: left } : e)) } } };
       const asleep = (x: typeof m): readonly boolean[] => stance(f, x).map((so) => so === "sleeps");
-      expect([asleep(lands), ready(f, lands)]).toEqual([asleep(after), ready(f, after)]);
+      expect([asleep(lands), slept(ready(f, lands))]).toEqual([asleep(after), slept(ready(f, after))]);
     });
 
     it("has every eye shut, and open again on the frame it wakes", () => {
@@ -244,6 +251,7 @@ describe("how a thing stands while its rule holds it so", () => {
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {
+          if (!room.asleep[i]) continue;
           const f = makeCast(stanced(arts[i]!, "sleeps"));
           const asleep = shut(f, 1);
           expect([asleep.length > 0, asleep.every(Boolean)], `${id} ${key}`).toEqual([!EYELESS.includes(key), true]);
