@@ -100,7 +100,7 @@ describe("text: each relic prints part 4's text", () => {
     party_line: "Whenever you spend a lips card, apply 1 Shaken to all enemies.",
     dossier: "Each time you apply any Shaken to an enemy, deal 2 damage to it for each card in your window.",
     two_headed_coin: "Whenever a card you draw becomes Paired, apply 1 Bleeding to all enemies.",
-    shiner: "If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more.",
+    shiner: "Whenever an enemy attacks you, deal 2 damage to it for each health it took.",
     ink_blotter: "Whenever you get a Hunch, apply 2 Bleeding to all enemies.",
     police_gazette: "Whenever you get a Hunch, deal 4 damage to all enemies for each card in your window.",
     shot_glass: "If your Drunk is 2 or more, whenever you scry, scry 2 more.",
@@ -518,11 +518,6 @@ describe("doubled pool: Fixer", () => {
     expect(bleeding(["x_boot", "x_lens", "x_lips", "x_key", "x_book"])).toEqual([0, 0, 0]);
   });
 
-  it("Shiner: a scry shows 2 more cards while 3 other cards in the hand are Paired, and only then", () => {
-    const scry = (paired: number[]) => revealed(play(G, setHand(begin("x_post", ["x_scry2", "x_boot", "x_boot", "x_boot", "x_lens"], ["shiner"]), [1, 2, 3, 4, 5], paired), 1));
-    expect(scry([2, 3, 4])).toBe(4);
-    expect(scry([2, 3])).toBe(2);
-  });
 });
 
 describe("doubled pool: Scholar", () => {

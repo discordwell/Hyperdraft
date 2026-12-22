@@ -60,14 +60,14 @@ const cost = (id: string, upgraded: boolean) => {
 // Text
 
 const designed: Record<string, readonly [string, string]> = {
-  stakeout: ["Gain 4 Block, plus 2 for each card in your window.", "Gain 5 Block, plus 3 for each card in your window."],
+  stakeout: ["Gain 4 Block, plus 2 for each card in your window.", "Scry 3. Gain 4 Block, plus 2 for each card in your window."],
   follow_the_trail: ["Draw 1 card for each card in your window.", "Costs 1. Draw 1 card for each card in your window."],
   long_way_round: ["Whenever you scry, draw 1 card.", "Costs 0. Whenever you scry, draw 1 card."],
   dead_to_rights: ["Whenever you scry, gain 2 Grit.", "Costs 0. Whenever you scry, gain 2 Grit."],
   crime_scene: ["Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.", "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."],
-  jimmy: ["Deal 3 damage twice, and again for each Paired card in your hand.", "Deal 4 damage twice, and again for each Paired card in your hand."],
-  inside_job: ["The next card you play this turn has Both. Draw 1 card.", "The next card you play this turn has Both. Draw 2 cards."],
-  under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards. Exhaust."],
+  jimmy: ["Deal 3 damage twice, and again for each Paired card in your hand.", "Deal 3 damage twice, and twice more for each Paired card in your hand."],
+  inside_job: ["The next card you play this turn has Both. Draw 1 card.", "Every card you play this turn has Both. Draw 1 card. Exhaust."],
+  under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Gain 2 energy. Draw 2 cards. Exhaust."],
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
   marked_bill: ["Pocket. Paired: gain 2 energy. Exhaust.", "Pocket. Gain 2 energy. Exhaust."],
   on_the_payroll: ["Each turn, after you draw your hand, draw 1 card for each Paired card in it.", "Costs 0. Each turn, after you draw your hand, draw 1 card for each Paired card in it."],
@@ -82,7 +82,7 @@ const designed: Record<string, readonly [string, string]> = {
   same_time_tomorrow: ["At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile.", "At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile. Draw 1 more card each turn."],
   palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy."],
   two_fingers: ["Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink.", "Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink. Spent: next turn, gain 1 energy."],
-  blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 5 damage. Paired: deal 5 damage 4 times instead."],
+  blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 7 damage. Paired: deal 7 damage 3 times instead."],
   connections: ["Whenever a card you draw becomes Paired, deal 3 damage to all enemies.", "Draw 1 more card each turn. Whenever a card you draw becomes Paired, deal 3 damage to all enemies."],
   cut_me_in: ["Whenever you spend a Paired card, deal 6 damage to all enemies.", "Deal 6 damage to all enemies. Whenever you spend a Paired card, deal 6 damage to all enemies."],
   hush_money: ["Gain 9 Block. Paired: make an enemy Hesitate. Exhaust.", "Gain 9 Block. Paired: make an enemy Hesitate and apply 2 Exposed. Exhaust."],
@@ -122,9 +122,16 @@ describe("bible part 4 sections 2 and 4: slots (these cards are not yet in the c
 
 describe("Legwork", () => {
 
-  it.each([[false, 0, 4], [false, 4, 12], [true, 0, 5], [true, 4, 17]])("Stakeout (upgraded %s) with a window of %i gains %i Block", (up, w, b) => {
+  it.each([[false, 0, 4], [false, 4, 12]])("Stakeout (upgraded %s) with a window of %i gains %i Block", (up, w, b) => {
     const s = play(g, withWindow(withCard("stakeout", up), w), 1);
     expect([p(s).block, p(s).energy]).toEqual([b, 2]);
+  });
+  it("Stakeout upgraded scries 3 first, so an empty window is worth 10 Block", () => {
+    let s = play(g, withCard("stakeout", true), 1);
+    const c = enc(s).pending!.choice;
+    if (c.choice !== "scryPlace") throw new Error("no scry");
+    s = act(g, s, { t: "scryPlace", window: c.revealed }).state;
+    expect(p(s).block).toBe(4 + 2 * 3);
   });
 
   it.each([[false, 2], [true, 1]])("Follow the Trail (upgraded %s, costs %i) draws the whole window, front first", (up, c) => {
@@ -211,8 +218,8 @@ describe("Fixer", () => {
   it.each([
     [false, [], [3, 3]],
     [false, [1, 3, 4], [3, 3, 3, 3]],
-    [true, [], [4, 4]],
-    [true, [1, 3, 4], [4, 4, 4, 4]],
+    [true, [], [3, 3]],
+    [true, [1, 3, 4], [3, 3, 3, 3, 3, 3]],
   ])("Jimmy (upgraded %s) with Paired %j hits %j: its own Pairing does not count", (up, paired, h) => {
     const s = setHand(withCard("jimmy", up), [1, 2, 3, 4, 5], paired);
     const r = act(g, s, { t: "play", card: cardUid(1), target: 1 as never });
@@ -220,9 +227,9 @@ describe("Fixer", () => {
     expect(p(r.state).energy).toBe(2);
   });
 
-  it.each([[false, 1], [true, 2]])("Inside Job (upgraded %s) draws %i, and the next card played has Both, its symbols spent outside the limit", (up, d) => {
-    let s = play(g, withCard("inside_job", up), 1);
-    expect(hand(s)).toEqual([2, 3, 4, 5, 6, 7].slice(0, 4 + d));
+  it("Inside Job draws 1, and the next card played has Both, its symbols spent outside the limit", () => {
+    let s = play(g, withCard("inside_job", false), 1);
+    expect(hand(s)).toEqual([2, 3, 4, 5, 6]);
     expect(enc(s).turnState.nextPlayHasBoth).toBe(true);
     s = play(g, s, 2, 1); // Jab (boot)
     expect(hp(s, 1)).toBe(194);
@@ -241,11 +248,11 @@ describe("Fixer", () => {
     expect(enc(s).turnState.nextPlayHasBoth).toBe(false);
   });
 
-  it.each([[false, 2], [true, 3]])("Under the Table (upgraded %s) nets 1 energy, draws %i and leaves one spend this turn", (up, d) => {
+  it.each([[false, 1], [true, 2]])("Under the Table (upgraded %s) nets 1 energy, draws 2 and leaves %i of the 2 spends this turn", (up, spends) => {
     const s = play(g, withCard("under_the_table", up), 1);
     expect(p(s).energy).toBe(3 - 1 + 2);
-    expect(hand(s).length).toBe(4 + d);
-    expect(widestSpend(s)).toBe(1);
+    expect(hand(s).length).toBe(4 + 2);
+    expect(widestSpend(s)).toBe(spends);
     expect(widestSpend(end(g, s))).toBe(2);
   });
 
@@ -473,8 +480,8 @@ describe("Fixer, the doubled pool", () => {
   it.each([
     [false, false, [5]],
     [false, true, [5, 5, 5]],
-    [true, false, [5]],
-    [true, true, [5, 5, 5, 5]],
+    [true, false, [7]],
+    [true, true, [7, 7, 7]],
   ])("Blackjack (upgraded %s, Paired %s) hits %j for 1 energy", (up, isPaired, h) => {
     const r = playAt(paired("blackjack", up, isPaired), 1, 1);
     expect([hits(r.events), p(r.state).energy, where(r.state, 1)]).toEqual([h, 2, "discard"]);
