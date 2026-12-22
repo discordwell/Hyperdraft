@@ -13,7 +13,7 @@ export type Blow = {
   readonly tilt: number; readonly up: number; readonly spin: number; readonly low: number; readonly stride: number;
   /** The head: back from her, up, about its neck; the jaw's gape; a long neck's bend. */
   readonly reach: number; readonly rise: number; readonly nod: number; readonly jaw: number; readonly bend: number;
-  /** The arms about the shoulder, the hand back from her, and what it holds about the hand. */
+  /** The arms about the shoulder, from hanging (0) to over the head (170); the hand back from her, and what it holds about the hand. */
   readonly arm: number; readonly hand: number; readonly wrist: number;
 };
 export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
@@ -39,13 +39,13 @@ const BLOWS = {
   /** It comes over and over, and off her back the way it came. */
   roll: { keys: [[0,STILL],[.14,{low:1,spin:14}],[.36,{up:9,spin:-210,low:0}],[.5,{up:3,spin:-360},fall],[.7,{up:8,spin:-200},out],[.88,{up:0,spin:-30}],[1,STILL]], backs: { up: 9, spin: -250 } },
   /** What it holds goes up behind its head and comes down on her. */
-  chop: { keys: [[0,STILL],[.33,{arm:104,wrist:-6,tilt:14,stride:-12},out],[.5,{arm:-14,wrist:-74,tilt:-18,stride:28,low:1},fall],[.66,{arm:-20,wrist:-78,tilt:-20}],[1,STILL]], backs: { arm: 88, tilt: 6, wrist: -10 } },
+  chop: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:62,wrist:-152,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:48,wrist:-150,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
   /** Drawn back level, and run in at her. */
   jab: { keys: [[0,STILL],[.32,{hand:6,wrist:-70,tilt:10,stride:-10,arm:8},out],[.5,{hand:-9,wrist:-90,tilt:-16,stride:32,arm:4},fall],[.62,{hand:-7}],[1,STILL]], backs: { hand: 5, tilt: 4 } },
   /** From down behind it, up into her. */
   swing: { keys: [[0,STILL],[.32,{arm:-96,tilt:10,wrist:-20,stride:-10},out],[.5,{arm:38,tilt:-14,wrist:-8,stride:26},fall],[.68,{arm:66,tilt:-8}],[1,STILL]], backs: { arm: -70, tilt: 6 } },
   /** A breath, and the horn is blown in her face. */
-  blare: { keys: [[0,STILL],[.34,{tilt:20,arm:16,hand:3,nod:10},out],[.5,{tilt:-14,arm:44,hand:-3,wrist:14,stride:18},fall],[.58,{tilt:-10,arm:40}],[.66,{tilt:-15,arm:46}],[.76,{tilt:-10,arm:40}],[1,STILL]] },
+  blare: { keys: [[0,STILL],[.34,{tilt:22,arm:86,wrist:-70,hand:2,nod:8},out],[.5,{tilt:-14,arm:112,hand:-3,wrist:-104,stride:20},fall],[.58,{tilt:-9,arm:106}],[.66,{tilt:-16,arm:114}],[.76,{tilt:-10,arm:106}],[1,STILL]], backs: { tilt: 8 } },
   /** Behind its shield, and all of it into her. */
   shove: { keys: [[0,STILL],[.3,{hand:5,tilt:12,low:2,stride:-10},out],[.5,{hand:-8,tilt:-24,stride:36,low:1},fall],[.66,{hand:-6,tilt:-20}],[1,STILL]], backs: { hand: 4, tilt: 0 } },
   /** The neck goes back like a bow, and lets go. */

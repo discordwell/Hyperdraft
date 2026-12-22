@@ -150,7 +150,9 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   });
   const gripX = (hero ? -6 : -3) + s.reach + s.hand, gripY = leg + (p.item === "horn" ? 5 : 1) + s.rise;
   swung(() => {
-    b(p.coat, -3,leg+2,1, arm,neck-leg-2,5, "weave");
+    // An arm swung over the head is straight, and a little longer than one that hangs bent.
+    const long = s.arm === 0 ? 0 : Math.min(0, s.rise);
+    b(p.coat, -3,leg+2+long,1, arm,neck-leg-2-long,5, "weave");
     b(p.coat, Math.min(gripX,-1),gripY,0, 3-Math.min(gripX,-1),4,4, "weave");
   });
   if (king || smith || id === "watch" || id === "foreman") {

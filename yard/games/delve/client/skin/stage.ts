@@ -8,9 +8,11 @@ import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { planOf, spotsOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
+import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
-import { figure, figureAspect, modelOf } from "./cast.ts";
+import { blowsOf, figure, figureAspect, modelOf } from "./cast.ts";
+import { Foes, type Blow } from "./foes.ts";
 import { contact, drawFigure, shadow, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
@@ -97,10 +99,14 @@ export class FightStage {
     }
     const { t, dur } = driver.time.of(d);
     for (const b of d.beats) {
-      const rig = "who" in b ? driver.director.rigs.get(b.who) : undefined;
-      if (rig === undefined || rig === hero) continue;
-      if (b.beat === "attack") this.foes.begin(rig.who, blowsOf(rig.art), b.hits, t, t+dur);
-      else if (b.beat === "hit") this.foes.struck(rig.who);
+      if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
+      const rig = driver.director.rigs.get(b.who);
+      if (rig === undefined) continue;
+      if (b.beat === "attack") {
+        this.foes.begin(rig.who, blowsOf(rig.art), b.hits, t, t+dur);
+        if (b.hits > 0) actor.clearWay(t);
+      }
+      else this.foes.struck(rig.who);
     }
     if (d.beats.some(b => b.beat === "hit" && b.who === HERO)) this.foes.landed(t, dur);
     actor.ground = this.ground();
