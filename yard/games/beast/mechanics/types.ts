@@ -930,6 +930,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
+  "follows",
   "cuts",
   "sits",
   "types",

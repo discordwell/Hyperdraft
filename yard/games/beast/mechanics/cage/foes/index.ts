@@ -15,8 +15,10 @@ import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
+import { hands } from "./hands.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
+import { moth } from "./moth.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
@@ -32,6 +34,8 @@ import { white } from "./white.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  moth,
+  hands,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -214,6 +218,16 @@ export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | 
 }
 export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => foeKeeps(s, port, th) !== null;
 
+/** A thing has run in: every rule that meets a run-in, and then whoever goes along with it, front to back, each a run-in of its own. */
+function foesRan(p: PointCtx & { readonly th: ThingView }): void {
+  runs.ran!(p);
+  each(p, "follows", (hook, x) => {
+    if (x.inside || foesWait(p.s, p.port, x.th) || !hook(x, p.th)) return;
+    x.sign("follows", { thing: x.uid });
+    x.kit.goIn(x.uid);
+  });
+}
+
 /** Everything that ran in together is in. */
 export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));
 
@@ -321,6 +335,7 @@ export const foes: Family = {
       foesEnter(p);
       runs.turnStart!(p);
     },
+    ran: foesRan,
     afterDraw: (p) => each(p, "starts", (hook, x) => hook(x, p.turn)),
     burst: (p) => foeFalls(p, p.th.uid, "burst"),
   },

@@ -560,6 +560,7 @@ export type SignMark = { readonly key: string; readonly glyph: GlyphName; readon
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
+  follows: "runs",
   cuts: "hit",
   sits: "lost",
   types: "loud",

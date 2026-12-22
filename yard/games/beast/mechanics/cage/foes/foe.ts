@@ -99,8 +99,10 @@ export type Foe = {
   readonly reaches?: (x: FoeCtx, card: CardInfo, at: ThingView) => readonly number[] | null;
   /** Whether it keeps `th`, itself or another, out of the cage now, whatever brings it: more Fright on one at its nerve is panic. `row`: the board, front to back. */
   readonly waits?: (x: FoeSelf & { readonly row: readonly ThingView[] }, th: ThingView) => boolean;
-  /** The cage's own points. Who goes along with what runs in does it at `ran`, with `x.kit.goIn`. */
+  /** The cage's own points. */
   readonly at?: FoePoints;
+  /** Whether it runs in right behind `th`, which has just run in, whatever its own Fright. Asked while it is loose and nothing keeps it waiting, once every thing's rule has met that run-in (`at.ran`). */
+  readonly follows?: (x: FoeCtx, th: ThingView) => boolean;
   /** Everything a card, an echo or a noise ran in is in, before the echo lands. */
   readonly ranIn?: (x: FoeCtx) => void;
   /** A card of his is done, its run-in with it: once for the whole card. */
