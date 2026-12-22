@@ -10,21 +10,22 @@ export const RULES = {
   reach: 4, orders: 2, hand: 4, keep: false, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   tugs: true, // in steam every card that is no small ship goes out as a Tug
   seen: true, // when the Anchor falls, they choose again where to go: only who cannot leave is caught
-  leaves: 1, dark: 4, creep: 2, // with so many lights or fewer she can put them out, once a fight: one bold thing is left when she is going down (a fresh player, 2026-12-22: 'slowly drowning'). creep: so far the foes get in the dark. When they stood still, whoever never steered waited for 4 lights and won the last fight 93 times of 100
+  leaves: 1, dark: 4, creep: 2, // with so many lights or fewer she can put them out, once a fight: one bold thing is left when she is going down (a fresh player, 2026-12-22: 'slowly drowning'). creep: so far the foes get in the dark. When they stood still, a player that turned the wheel blindly waited for 4 lights and won the last fight 93 times of 100
   wake: true, // a foe that fires out of her wake fires past every card: whoever stays in one place opens the ice all around her
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
 const D = B.dirs, IN = (x, y) => x >= 0 && y >= 0 && x < W && y < H
 export const ROWS = [[3, 2], [1, 0, -1], [-2, -3]], bayAt = (t) => (t >= 2 ? 0 : t >= -1 ? 1 : 2)
 
-/** size: what must reach it in one turn; less does nothing. wide: 2 by 2. go: spaces a turn. hits: lights, or a card. every: turns between its shots. worth: for the players. */
+/** chain: every so many turns something comes down where she would lie, told so many turns before, for so many lights: from one ferry's side to the other's (far), or only at her bow. apart: so long the next foe waits with its own. It asks for the wheel two turns early, and no card answers it (the lead, 2026-12-22).
+    size: what must reach it in one turn; less does nothing. wide: 2 by 2. go: spaces a turn. hits: lights, or a card. every: turns between its shots. worth: for the players. */
 export const FOES = {
   toll: { size: 1, wide: 1, go: 4, hits: 2, reach: 3, every: 2, worth: 5 },
   chaser: { size: 3, wide: 1, go: 4, hits: 3, reach: 3, every: 2, worth: 12 },
   freighter: { size: 4, wide: 2, go: 3, hits: 4, reach: 3, every: 2, worth: 25 },
-  ferry: { size: 4, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30, along: 3 }, // along: beside her on a line that runs her way it can never hit her, and such fights stood still; so far off it lays its chain anew (2026-12-22)
+  ferry: { size: 5, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30, along: 3, chain: 4, told: 3, far: 9, lands: 6, apart: 1 }, // along: beside her on a line that runs her way it can never hit her, and such fights stood still; so far off it lays its chain anew (2026-12-22)
   laden: { size: 10, wide: 2, go: 3, hits: 4, reach: 3, every: 2, worth: 40, as: 'freighter', throws: 3, load: 2, ice: 4, gives: 3 }, // gives: lights that come back when she crushes it (the lead, 2026-12-22). the same, full of ice, and that is what it throws: 2 less after each time it fires, three times, and then it is a Freighter like any other (the lead, 2026-12-22: a fight may not stand still). No card and no Tug stops the ice, or waiting costs nothing and every deck wins alike
-  depot: { size: 5, wide: 2, go: 0, hits: 3, reach: 99, every: 4, sends: 1, boats: 3, worth: 25 }, // boats: once so many are out and nobody else big is left, it breaks off with the small ones. Alone it sent them for ever, and a fight against it did not end (22 December)
+  depot: { size: 10, wide: 2, go: 0, hits: 3, reach: 99, every: 4, sends: 1, worth: 40, load: 2, throws: 3, chain: 2, told: 3, far: 1, lands: 6, apart: 1 }, // once its ice is thrown and nobody else big is left, it breaks off with the small ones: alone it stayed for ever, and a fight against it did not end (22 December)
 }
 /** count: what it brings when it goes off. No count: it never fires. */
 export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what works without a gun or a place must not come back (a deck of Bombers won without one)
@@ -93,30 +94,30 @@ export function course(s, by = s.helm?.in === 1 ? s.helm.by : 0, go = speedNow(s
 }
 
 export const clone = (s) => ({ ...s, helm: s.helm && { ...s.helm }, speeds: s.speeds && { ...s.speeds }, bays: s.bays.map((c) => c && { ...c }), tugs: s.tugs.map((c) => c && { ...c }), hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(),
-  foes: s.foes.map((f) => ({ ...f })), boats: s.boats.map((f) => ({ ...f })), torps: s.torps.map((f) => ({ ...f })), late: s.late.slice(), wake: s.wake.slice() })
+  foes: s.foes.map((f) => ({ ...f })), boats: s.boats.map((f) => ({ ...f })), torps: s.torps.map((f) => ({ ...f })), late: s.late.slice(), wake: s.wake.slice(), chains: s.chains.map((c) => ({ ...c })) })
 export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296 }
 export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push({ uid: `${s.turn}.${i}`, id: s.deck.pop() }) } }
 
 /** foes: [0, kind, x, y, face], there from the start, the seed moves each a little; or [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers]. */
-export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights }) {
+export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [] }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, speeds: null, orders: RULES.orders, helm: null, anchored: 0, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
-    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], warned: 0, healed: 0, dark: 0, low: left <= RULES.dark ? 1 : 0, tugged: 0, next: 1, over: null }
+    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], chains: [], strung: 0, warned: 0, healed: 0, dark: 0, low: left <= RULES.dark ? 1 : 0, tugged: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = 12 + Math.floor(rnd(s) * 4)
   for (const [t, kind, x, y, face] of foes) {
     const a = Math.floor(rnd(s) * 3) - 1
     if (t) s.late.push({ t, kind, from: [x, y + a, face] }); else s.foes.push(foe(s, kind, x - s.ox, y + a - s.oy, face))
   }
-  s.deck = shuffle(s, deck.slice()); draw(s, RULES.hand)
+  s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, RULES.hand) // what was just taken lies in the first hand
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s
 }
-const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, had: 0, thrown: 0, to: null })
+const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, had: 0, thrown: 0, wait: 0, to: null })
 /** What must reach it this turn. They fire before she does, so what it throws now is gone from it by then. */
 export const sizeOf = (f, soon = 0) => FOES[f.kind].size - (FOES[f.kind].load ?? 1) * Math.min(FOES[f.kind].throws ?? 0, f.thrown + soon)
-export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: sizeOf(f, f.aims ? 1 : 0), hullMax: FOES[f.kind].size, throws: !!f.aims && sizeOf(f) > sizeOf(f, 1), big: f.kind === 'laden' ? 3.5 : FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
+export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: sizeOf(f, f.aims && FOES[f.kind].ice ? 1 : 0), hullMax: FOES[f.kind].size, throws: !!f.aims && !!FOES[f.kind].ice && sizeOf(f) > sizeOf(f, 1), big: f.kind === 'laden' ? 3.5 : FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: 1, hullMax: 1, mine: !!p.mine, big: 1.4 })
 
 // ---------------------------------------------------------------- hits
@@ -127,7 +128,7 @@ function reach(s, f, n, by, at = midOf(f)) {
   say({ t: 'hit', by, to: fid(f), dmg: f.took >= size ? size : 0, stopped: 0, n, took: f.took, size, cell: at })
   if (f.took >= size) gone(s, f, 'destroyed')
 }
-function gone(s, f, why, more) { s.foes = s.foes.filter((q) => q !== f); say({ t: 'gone', id: fid(f), at: midOf(f), why, ...more }) }
+function gone(s, f, why, more) { s.foes = s.foes.filter((q) => q !== f); s.chains = s.chains.filter((c) => c.by !== f.id); say({ t: 'gone', id: fid(f), at: midOf(f), why, ...more }) }
 function sunk(s, p, why = 'destroyed') { // a small ship of hers, or a torpedo
   const list = p.kind === 'torpedo' ? 'torps' : 'boats'; s[list] = s[list].filter((q) => q !== p)
   say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why })
@@ -227,17 +228,18 @@ export function end(s) {
   if (s.over) return s
   if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) }
   if (s.speeds && !--s.speeds.in) { s.speed = s.speeds.to; s.speeds = null }
-  bombers(s); torpedoes(s)
+  bombers(s); torpedoes(s); tight(s)
   for (const f of s.foes.slice()) if (!s.over && s.foes.includes(f)) shoot(s, f)
   if (s.over) return s
   if (s.foes.length || s.late.length) { theyGo(s); sail(s); if (s.over) return s }
   come(s)
   if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = [] }
-  s.leave = !s.late.length && s.foes.length && s.foes.every((f) => FOES[f.kind].size < 4 || f.thrown >= FOES[f.kind].boats) ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
+  s.leave = !s.late.length && s.foes.length && s.foes.every((f) => FOES[f.kind].size < 4 || (!FOES[f.kind].go && f.thrown >= FOES[f.kind].throws)) ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
   won(s); if (s.over) { s.turn++; return s }
   if (s.dark) s.dark = 2
   s.anchored = 0; if (!s.healed && s.foes.some((f) => f.took)) s.healed = s.turn + 1 // the first turn on which somebody stands there whole again: it is said once
-  for (const f of s.foes) { f.had = f.took; f.took = 0; f.pulled = 0; aim(s, f) }
+  for (const f of s.foes) { f.had = f.took; f.took = 0; f.pulled = 0; aim(s, f); f.wait = Math.max(0, f.wait - 1) }
+  if (!s.helm) { const f = s.foes.find((q) => FOES[q.kind].chain && !q.held && !q.wait && q.thrown < (FOES[q.kind].throws ?? 99)); if (f) { across(s, f); f.thrown++; f.wait = FOES[f.kind].chain; for (const q of s.foes) if (q !== f && FOES[q.kind].chain) q.wait = Math.max(q.wait, FOES[q.kind].apart ?? 0) } } // never while she is swinging: then no order gets her out in time
   s.steam = s.fire === 2 ? 1 : 0; s.fire = 0; s.orders = RULES.orders; s.turn++
   for (const c of s.bays) if (c) c.waited++
   if (!RULES.keep) { s.pile.push(...s.hand.map((c) => c.id)); s.hand = [] } draw(s, RULES.hand - s.hand.length); follow(s); spot(s); settle(s)
@@ -281,9 +283,21 @@ export function lineOf(f, g, far = FOES[f.kind].reach) {
   return out
 }
 export const inWake = (s, f) => cellsOf(f).some(([x, y]) => s.wake.includes(y * W + x))
+/** A chain across her way, told three turns ahead where her bow will be: no card takes it, only the wheel gets her out, or whoever laid it is gone by then. */
+function across(s, f) {
+  const K = FOES[f.kind], c = clone(s), a = course(c), to = course({ ...c, x: a.x, y: a.y, face: a.face }, 0, c.speeds?.in === 2 ? c.speeds.to : speedNow(c)), [dx, dy] = D[to.face], cells = []
+  for (const t of [2, 3]) for (let o = -K.far; o <= K.far; o++) { const x = to.x + t * dx - o * dy, y = to.y + t * dy + o * dx; if (IN(x, y)) cells.push([x, y]) }
+  s.chains.push({ by: f.id, kind: f.kind, in: K.told, n: K.lands, cells, mid: [to.x + 3 * dx, to.y + 3 * dy] }); if (!s.strung) s.strung = s.turn
+}
+function tight(s) {
+  for (const c of s.chains.slice()) if (!--c.in) {
+    s.chains = s.chains.filter((q) => q !== c); const lies = B.nums(her(s)), at = c.cells.find(([x, y]) => lies.includes(y * W + x)); if (s.dark === 1) continue
+    say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid }); if (!at) continue
+    const { n } = c; s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false }); if (s.lights <= 0) { s.over = 'lost'; return }
+  }
+}
 function shoot(s, f) {
   const K = FOES[f.kind]; if (!f.aims) return
-  if (K.sends && f.count === 3) return launch(s, f)
   if (K.sends) { // a torpedo out of its front
     const g = grid(s), [dx, dy] = D[f.face], [mx, my] = midOf(f), at = [Math.round(mx + 1.5 * dx + (dx ? 0 : (s.x > mx ? 0.5 : -0.5))), Math.round(my + 1.5 * dy + (dy ? 0 : (s.y > my ? 0.5 : -0.5)))]
     if (IN(...at) && !g[at[1] * W + at[0]]) { const p = { id: s.next++, kind: 'torpedo', x: at[0], y: at[1], face: f.face }; s.torps.push(p); say({ t: 'new', piece: smallOf(p) }) }
@@ -303,11 +317,6 @@ function shoot(s, f) {
     else if (v >= 70) { const p = s.torps[v - 70]; if (p) sunk(s, p) } else if (v >= 40) { const p = s.boats[v - 40]; if (p) sunk(s, p) } else if (v >= 10) reach(s, s.foes[v - 10], K.hits, fid(f), [x, y])
     if (s.over) return
   }
-}
-function launch(s, f) { // a Toll Boat of its own
-  if (f.thrown >= FOES[f.kind].boats) return
-  const g = grid(s), at = [[-1, 0], [-1, 1], [0, -1], [1, -1], [2, 0], [2, 1], [0, 2], [1, 2]].map(([a, b]) => [f.x + a, f.y + b]).find(([x, y]) => IN(x, y) && !g[y * W + x])
-  if (at) { const q = foe(s, 'toll', ...at, f.face); f.thrown++; s.foes.push(q); say({ t: 'new', piece: bodyOf(q) }) }
 }
 
 /** They go where they said when the turn began. Is the place taken by now, then to the nearest free one. */
@@ -332,7 +341,7 @@ function theyGo(s) {
 export function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.forEach((f, i) => { if (f.pulled) f.count = (f.count + 1) % FOES[f.kind].every; else moves(c, f, g, to); s.foes[i].to = { x: f.x, y: f.y, face: f.face, count: f.count } }) }
 /** Turns towards her where it stands, when she has come to rest: along that line it fires at the next END. */
 function aim(s, f) {
-  const K = FOES[f.kind], fires = K.sends ? f.count % 2 === 1 : K.every === 1 || f.count === 1, was = f.face
+  const K = FOES[f.kind], fires = K.every === 1 || f.count === 1, was = f.face
   if (f.kind !== 'ferry') { const c = { ...f, held: 1 }; moves(s, c, grid(s), { ...course(s, 0), ...lying(s) }, 10 + s.foes.indexOf(f)); f.face = c.face }
   if (f.face !== was) say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by: ((f.face - was + 5) % 4) - 1 })
   f.aims = fires ? 1 : 0
@@ -443,7 +452,7 @@ function follow(s) {
   const dx = Math.abs(s.x - MIDDLE[0]) > ROOM[0] ? MIDDLE[0] - s.x : 0, dy = Math.abs(s.y - MIDDLE[1]) > ROOM[1] ? MIDDLE[1] - s.y : 0; if (!dx && !dy) return
   const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
   s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))
-  s.torps = s.torps.filter(in1).map((p) => put(p)); s.boats = s.boats.map((p) => put(p))
+  s.torps = s.torps.filter(in1).map((p) => put(p)); s.boats = s.boats.map((p) => put(p)); s.chains = s.chains.map((c) => ({ ...c, mid: [c.mid[0] + dx, c.mid[1] + dy], cells: c.cells.map(([x, y]) => [x + dx, y + dy]).filter(([x, y]) => IN(x, y)) }))
   s.wake = s.wake.map((n) => ({ x: n % W, y: Math.floor(n / W) })).filter(in1).map(({ x, y }) => (y + dy) * W + x + dx)
 }
 function come(s) { // who is due comes on; when something lies there, as near to it as there is room

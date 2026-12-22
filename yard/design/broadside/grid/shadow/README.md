@@ -22,14 +22,15 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 ## Where it differs from its design
 
 - The board has no edge. With one, a player who only hides won 23 of 100, and without it 6. The picture goes and turns with her, and her bow is always on the right.
-- Foes come up ahead of her and are told two turns before. The Depot Ship is moored, and no Winch moves it.
+- Foes come up ahead of her and are told two turns before. The Depot Ship is moored far off her line, and no Winch moves it. Its Toll Boats are gone, because small shots were called sums.
 - Fewer and larger shots: about one at her every other turn, for 2 to 6 lights. A fresh player had called the many small ones sums.
+- **What has to be answered two turns early.** A Chain Ferry lays its chain across the place where she will lie, and a Depot Ship throws its ice there. Both are told two turns before, in red, for 6 lights. No card and no Tug stops them. The wheel gets her out if she puts it over on the turn it is told, and so does breaking the ship first. Nothing is laid while she is swinging, because then no order would get her out in time.
 - Anchor, Fighters and Bombers go out once a fight. A deck of four Bombers, three Fighters and a Shutter won 28 of 100 for a player who only looks at this turn. Now it wins none.
 - Her wake is open water, and a foe that fires out of it fires past every card. Only a Tug stops it. So whoever stays in one place opens the ice around her.
 - After she fires there is steam for a turn, and every card that is no small ship goes out as a Tug.
 - A Hook goes off by itself at the first foe that comes past, with no Fire and no steam. So she can lay it and put the wheel over in the same turn, and come down on whom it holds.
 - **Lights out.** With 4 lights or fewer, once a fight, for one order: 1 light is left, no foe fires this turn, none gets further than two spaces, and the wheel answers at once. It is the one bold thing left when she is going down.
-- No fight stands still. A Laden Freighter is 10, 8, 6 and then 4: what it throws is its own ice, and empty it is a Freighter. The ice goes past every card and every Tug, for 4. Crushed, it gives 3 lights back. A Chain Ferry that runs beside her, more than three spaces off, can never hit her from there, so it lays its chain anew. A Depot Ship has three Toll Boats, and left alone it breaks off when they are out.
+- No fight stands still. A Laden Freighter is 10, 8, 6 and then 4: what it throws is its own ice, and empty it is a Freighter. The ice goes past every card and every Tug, for 4. Crushed, it gives 3 lights back. A Chain Ferry that runs beside her, more than three spaces off, can never hit her from there, so it lays its chain anew. A Depot Ship is 10, 8, 6 and then 4 in the same way, and left alone it breaks off when its ice is thrown.
 - No long tail. When nobody of size 4 or more is left or due, the small ones break off at the end of the next turn, and the page says so.
 - Long Roll, Escort and Deep Note are new. While a Deep Note stands on a bay, one crushing holds everybody else for two turns, and the cracks go across the whole picture.
 
@@ -135,7 +136,12 @@ So once a deck is built, the next card hardly matters, and to take none is as go
 
 ## Tried and left out
 
-- **Foes that stand still in the dark.** Then Lights out crushed four or five ships at once. Whoever never steered waited for 4 lights and won the last fight 93 times of 100, which is more than a player who looks three turns ahead. With one space to get away it was hardly less. With two, never steering wins about none. With no limit the dark was worth nothing.
+- **A Depot Ship that no gun breaks (size 20).** Whoever does not come down on it by chance never ends the fight: 25 of 60 for PARK.
+- **A Depot Ship that sends a Freighter every third turn until she lies on top of it.** Whoever looks one shot ahead broke the Freighters for ever: 31 of 40 fights did not end.
+- **A Depot Ship that casts off after some turns as a Laden Freighter.** Five turns or seven, it changed nothing: 98 of 100 for three turns ahead and 58 to 68 for a blind wheel.
+- **A chain in place of the ferry's own shot.** Three turns ahead still won 98 of 100. With both it is 85.
+- **Ice on her while she is already swinging.** No order gets her out then, so it is not thrown.
+- **Foes that stand still in the dark.** Then Lights out crushed four or five ships at once. A player that only loads and fires, and puts the wheel over blindly when its bays are full, waited for 4 lights and won the last fight 93 times of 100, which is more than a player who looks three turns ahead. With one space to get away it was hardly less. With two, that player wins about none. With no limit the dark was worth nothing.
 - Lights out for a turn in which nobody fires and nothing else. Players who had not ordered the wheel a turn before got nothing from it.
 - Laden Freighters of 10 with five loads, four of them in a fight. Without the dark nobody won. The fights had been made that hard because of it.
 - Davits, a part that brings two Tugs for one card. Used twice a fight, and it won no more than no part.
@@ -148,4 +154,4 @@ So once a deck is built, the next card hardly matters, and to take none is as go
 - A Deep Note that takes down whoever stands beside the foe she crushes. It won no more than a dead card.
 - Parts that won no more than none: no steam after she fires, guns that reach 6 and miss what is near, a Tug that takes three hits, doors that stop the first hit or all ice on a full side, a black place one space longer.
 - Parts that were best for every plan: a full side that counts three times, a loaded card that takes one hit more, doors that hold every turn, middle bays that count double.
-- A deck without guns, Dead Weight. PARK won 92 of 100 with it once the Winch cost no order.
+- A deck without guns, Dead Weight. PARK won 92 of 100 with it once the Winch cost no order. (Until 22 December PARK put the wheel over whenever its bays were full. It was called a player that never steers, and it was not. Now it is.)

@@ -10,7 +10,7 @@ export const U = {
   uFlashP: { value: Array.from({ length: NF }, () => new T.Vector4(0, 0, 0, 1)) }, uFlashC: { value: Array.from({ length: NF }, () => new T.Vector3()) },
   uOut: { value: new Float32Array(12) }, uGun: { value: Array.from({ length: 48 }, () => new T.Vector4()) }, uHer: { value: new T.Vector4(0, 0, 1, 0) }, uClear: { value: new Float32Array(21) }, uDawn: { value: new T.Vector4(0, 1, 0, 0) }, uSluice: { value: new T.Vector3(0, -1e6, -1e5) }, uPush: { value: new T.Vector4() }, uDrive: { value: 0 }, uLag: { value: new T.Vector2() }, uWave: { value: -1e6 }, uPx: { value: 1 }, uTrack: { value: new T.DataTexture(new Uint8Array(4), 1, 1) }, uTrackS: { value: 1400 }, uTracks: { value: 0 }, uLit: { value: 0 }, uAlive: { value: 1 },
   uSoft: First.uSoft, uDrift: First.uDrift, uClose: First.uClose, // her weather: ../organ/weather.js
-  uNight: First.uNight, uMorn: First.uMorn, uAir: First.uAir, uHouse: { value: 1 }, // the first lamp (dawn.js): 1 while it plays, where the morning is, the air between; how bright her lights burn then
+  uNight: First.uNight, uMorn: First.uMorn, uAir: First.uAir, uHouse: { value: 1 }, uLamps: { value: 1 }, // uLamps: 0 when she has put her lights out. The first lamp (dawn.js): 1 while it plays, where the morning is, the air between; how bright her lights burn then
 }
 let nf = 0
 export const dark = () => { nf = U.uLit.value = 0; for (const c of U.uFlashC.value) c.set(0, 0, 0) }
@@ -22,7 +22,7 @@ export const cellOf = (x, z) => Math.max(0, Math.min(6, Math.floor((3500 - x) / 
 export const districtOf = (x, z) => (Math.abs(z) < 500 ? 6 + Math.max(0, Math.min(5, Math.floor((2500 - x) / 1000))) : (z > 0 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((3450 - x) / 2300))))
 
 export const HEAD = /* glsl */`
-  uniform float uTime, uCast, uAlive, uFine, uWave, uOut[12], uClear[21], uTrackS, uTracks; uniform int uLit; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform float uNight, uHouse; uniform vec4 uMorn, uAir; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
+  uniform float uTime, uCast, uAlive, uFine, uWave, uOut[12], uClear[21], uTrackS, uTracks; uniform int uLit; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform float uNight, uHouse, uLamps; uniform vec4 uMorn, uAir; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
   uniform sampler2D uSoft; uniform vec4 uDrift; uniform float uClose;
   /** the shadows of clouds some kilometers wide, over the ice and over her */
   float shade(vec3 w){ if(uDrift.z <= 0.0 || uNight > 0.0 || uClose >= 1.0) return 1.0; vec2 p = w.xz + uSun.xz/uSun.y*(34.0 - w.y) - uDrift.xy; return 1.0 - uDrift.z*(1.0 - uClose)*smoothstep(0.42, 0.78, texture2D(uSoft, p/1500.0).r*0.66 + texture2D(uSoft, p/420.0 + 0.37).g*0.34); }
@@ -34,7 +34,7 @@ export const HEAD = /* glsl */`
     float to = f < 0.5 ? max(i - 1.0, 0.0) : min(i + 1.0, n), k = f < 0.5 ? 0.5 - 0.5*smoothstep(0.0, w, f) : 0.5*smoothstep(1.0 - w, 1.0, f); return mix(uOut[b + int(i)], uOut[b + int(to)], k); }
   /** the first lamp. How much of the morning has come there: in the fights it is day by her own low sun. Her lights burn cold then, so that the first warm thing is the morning, and go out where it comes */
   float morning(vec3 w){ return uNight <= 0.0 ? 1.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*0.5 - uMorn.z); }
-  vec3 low(vec3 e, float day){ return uNight <= 0.0 ? e : dot(e, vec3(0.30, 0.50, 0.20))*vec3(0.70, 0.88, 1.16)*uHouse*(1.0 - 0.97*day); }
+  vec3 low(vec3 e, float day){ e *= uLamps; return uNight <= 0.0 ? e : dot(e, vec3(0.30, 0.50, 0.20))*vec3(0.70, 0.88, 1.16)*uHouse*(1.0 - 0.97*day); }
   vec3 flashes(vec3 w, vec3 n){ vec3 s = vec3(0.0); for(int i = 0; i < ${NF}; i++){ if(i >= uLit) break; vec3 l = uFlashP[i].xyz - w; float d2 = dot(l, l); s += uFlashC[i]/(1.0 + d2*uFlashP[i].w*6.0)*(0.15 + 0.85*max(0.0, dot(n, l*inversesqrt(d2 + 0.01)))); } return s; }`
 export const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'
 export const PARS = '#include <common>\n#include <shadowmap_pars_vertex>\n', FPARS = '#include <common>\n#include <packing>\n#include <bsdfs>\n#include <lights_pars_begin>\n#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n'
