@@ -9,6 +9,7 @@
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
 import { enemyMaxHp, initialRun, modulesOf, relicText, rulesOf, seed } from "@yard/core";
+import { foeOrder, foeRules } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
@@ -33,14 +34,18 @@ export function spoilerFoe(game: Game, def: EnemyDef): boolean {
   return def.acts.length > 0 && Math.min(...def.acts) === hiddenAct(game);
 }
 
-/** A foe's page: its health, then a move a line, with Hard's of each where they are others. */
+/**
+ * A foe's page: its health, how it picks its next move (behaviour.ts `foeOrder`), a move a line, with Hard's of each where
+ * they are others, and its own rules (`foeRules`). Regression (2026-12-22): the page in the game and the ask file gave the
+ * moves alone, so nothing there said why the Grey Man has a card discarded; his hover and the hosted page did.
+ */
 function foeText(game: Game, d: EnemyDef, health: string): string {
   const hardHp = enemyMaxHp(game, initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} }), d);
   const move = (m: ReturnType<typeof foeMoves>[number]): string => {
     const said = m.text.startsWith(m.name) ? m.text : `${m.name}: ${m.text}`;
     return m.hard === null ? said : `${said} (on Hard: ${m.hard})`;
   };
-  return [`${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}.`, ...foeMoves(game, d).map(move)].join("\n");
+  return [`${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}.`, foeOrder(game, d), ...foeMoves(game, d).map(move), ...foeRules(game, d)].join("\n");
 }
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
