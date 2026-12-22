@@ -93,6 +93,13 @@ describe("the Lancetfish", () => {
     w.end([["krill", "g>h"]]);
     expect([inside(w).length, own(w).count!.n]).toEqual([1, 0]);
   });
+
+  it("has room for three: what it sinks past them sinks as ever, so that a deck is never in there whole", () => {
+    // Regression (2026-12-22): with every follower inside and nothing in hand that hurt it, the fight had no end.
+    const w = new Water({ hunt: "a1-first-fangs", health: 200, floor: ["krill", "krill", "krill", "krill"] }).end();
+    for (let i = 0; i < 4; i++) w.end([["krill", "g>h"]]);
+    expect([w.floor, inside(w).length, own(w).now, w.food]).toEqual([[], 3, "It is full. The biggest comes out first.", 1]);
+  });
 });
 
 describe("the Thresher", () => {

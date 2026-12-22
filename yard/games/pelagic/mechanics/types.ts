@@ -330,7 +330,8 @@ export type FallFoe = {
  * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
  * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
  * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
- *   while it holds any, the biggest joins again.
+ *   while it holds any, the biggest joins again. It has room for `most`; past them what it sinks has sunk, as in any hunt, so
+ *   that no deck ever lies in there whole.
  *
  * The three bosses'. Each turns its own fight once, for good:
  * - `sword`: the first guard to live through a strike of his sword keeps it, and has its power; that turns it.
@@ -349,7 +350,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "buried" }
   | { readonly word: "ribbons"; readonly of: number }
   | { readonly word: "breath"; readonly at: number }
-  | { readonly word: "keeps"; readonly each: number }
+  | { readonly word: "keeps"; readonly each: number; readonly most: number }
   | { readonly word: "sleeps"; readonly until: number; readonly turns: number }
   | { readonly word: "cap"; readonly most: number }
   | { readonly word: "tires" }

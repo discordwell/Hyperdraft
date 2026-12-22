@@ -85,8 +85,8 @@ type Word<R> = {
   readonly hides?: true;
   /** A guard hits it back, as it would a kin. */
   readonly bitten?: true;
-  /** What it sinks it swallows whole, and holds. */
-  readonly keeps?: true;
+  /** Whether it has room to swallow whole what it sinks next, and hold it. */
+  readonly keeps?: (at: At<R>) => boolean;
 } & { readonly [M in keyof Moments]?: (at: At<R>, ...x: Moments[M]) => void };
 
 /** The flag that keeps what the hunter has eaten in the fight, for a rule that counts it. */
@@ -175,11 +175,11 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   ribbons: { count: ({ es, e, own }) => ({ n: (shownAction(es, e)?.effect ?? []).filter((op) => op.op === "attack").length, of: own.of, what: "arms" }) },
   breath: { count: ({ es, own }) => ({ n: Math.max(0, own.at - es.enc.turn + 1), of: own.at, what: "breaths" }) },
   keeps: {
-    keeps: true,
+    keeps: ({ s, own }) => holdsNow(s) < own.most,
     // Nothing to hurt out of it while it holds nobody.
     count: ({ s, own }) => (holdsNow(s) === 0 ? null : { n: s.flags[LOOSE] ?? 0, of: own.each, what: "damage" }),
-    now: ({ s }) => (holdsNow(s) > 1 ? "The biggest comes out first." : null),
-    figure: ({ s }) => Math.min(3, holdsNow(s)),
+    now: ({ s, own }) => (holdsNow(s) >= own.most ? "It is full. The biggest comes out first." : holdsNow(s) > 1 ? "The biggest comes out first." : null),
+    figure: ({ s }) => holdsNow(s),
     hurt: ({ es, s, e, own }, lost) => {
       if (holdsNow(s) === 0) return;
       s.flags[LOOSE] = (s.flags[LOOSE] ?? 0) + lost;
@@ -339,7 +339,7 @@ export function ownShown(es: EncSim, s: FallState): OwnView | null {
   const turned = s.flags[TURNED] ?? null;
   const holder = s.flags[HOLDER];
   return {
-    word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null, inside: s.flags[INSIDE] ?? (r.word.keeps === true ? holdsNow(s) : 0),
+    word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null, inside: s.flags[INSIDE] ?? (r.word.keeps === undefined ? 0 : holdsNow(s)),
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: holder !== undefined && s.followers.some((f) => f.id === holder) ? holder : null,
   };
 }
@@ -360,8 +360,11 @@ export function ownForm(es: EncSim, s: FallState): string | null {
 export const ownHides = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.hides === true;
 /** Whether a guard hits the hunter back. */
 export const ownBitten = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.bitten === true;
-/** Whether it swallows whole what it sinks. */
-export const ownKeeps = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.keeps === true;
+/** Whether it swallows whole what it sinks next. */
+export function ownKeeps(es: EncSim, s: FallState): boolean {
+  const r = ownNow(es, s);
+  return r?.word.keeps?.(r.at) ?? false;
+}
 /** Whether the hunter's strikes hang on her orders now. */
 export function ownHeeds(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);

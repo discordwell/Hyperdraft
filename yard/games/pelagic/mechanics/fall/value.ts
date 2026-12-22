@@ -632,7 +632,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (own?.word === "holds" && held >= own.at) return { health: a.health - lost, turns };
     }
     for (const b of fallen) {
-      if (own?.word === "keeps") {
+      if (own?.word === "keeps" && mouth.length < own.most) {
         // It leaves no food, and comes out again.
         if (mine.includes(b)) mouth.push(...mine.splice(mine.indexOf(b), 1));
         continue;

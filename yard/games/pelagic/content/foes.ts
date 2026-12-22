@@ -146,7 +146,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(4), heavy(6)]] },
   // Who is to go down its throat, and who is to strike it out again: one big bite a turn, which any body stops.
   "a1-first-fangs": { name: "Lancetfish", health: 24,
-    own: { word: "keeps", each: 6, says: "It swallows whole what it sinks, and every 6 damage frees one." },
+    own: { word: "keeps", each: 6, most: 3, says: "It swallows whole what it sinks, and every 6 damage frees one." },
     turns: [[grow(1)], [light(5)], [heavy(6), light(3)], [light(6), light(3)], [heavy(8), light(4)], [light(7), light(4)], [heavy(9), light(5)]],
     frenzy: [[light(6), heavy(9)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
