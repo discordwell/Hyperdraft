@@ -9,6 +9,7 @@ import { Stacks, bySight } from './piles';
 import type { PartProps } from './RunPage';
 import { useOpening } from '../../../opening';
 import { Four } from './Four';
+import { Theirs } from './Theirs';
 import { Cards, useCarried, useGlide, usePhone, useRoom } from './touch';
 
 const SPELLS = 23;
@@ -36,12 +37,15 @@ const same = (a: Lists, b: Lists): boolean => [...a.spells].sort().join() === [.
 
 export function Build({ run, does, show }: PartProps<Settled>) {
   const go = useNavigate();
-  const [deck, setDeck] = useState<Lists>(run.deck);
+  const watch = run.guest !== null;
+  const [laid, setDeck] = useState<Lists>(run.deck);
+  const deck = watch ? run.deck : laid;
   const [byHand, setByHand] = useState(false);
   const { busy, open } = useOpening();
   const root = useRef<HTMLDivElement>(null);
   const phone = usePhone();
   const playing = run.phase === 'play';
+  const still = playing || watch; // nothing here is the person's to change
   const rest = run.pool.filter((n) => !deck.spells.includes(n));
   const lands = COLOURS.reduce((sum, c) => sum + (deck.lands[c] ?? 0), 0);
   const size = deck.spells.length + lands;
@@ -49,16 +53,16 @@ export function Build({ run, does, show }: PartProps<Settled>) {
 
   const kept = useRef(run.deck);
   useEffect(() => {
-    if (playing || same(deck, kept.current)) return;
+    if (still || same(deck, kept.current)) return;
     const timer = setTimeout(() => {
       void does(draft.build(run.id, deck)).then((next) => next && (kept.current = deck));
     }, 500);
     return () => clearTimeout(timer);
-  }, [deck, playing, does, run.id]);
+  }, [deck, still, does, run.id]);
 
   const spells = useCallback((next: string[]) => setDeck((was) => ({ spells: next, lands: byHand ? was.lands : landsFor(next, run.cards, run.least) })), [byHand, run.cards, run.least]);
   const move = (name: string) => {
-    if (playing) return 'read' as const;
+    if (still) return 'read' as const;
     spells(deck.spells.includes(name) ? deck.spells.filter((n) => n !== name) : [...deck.spells, name]);
   };
   const land = (c: Colour, by: number) => {
@@ -77,22 +81,22 @@ export function Build({ run, does, show }: PartProps<Settled>) {
   };
   useGlide(root, `${deck.spells.join()}|${phone}`, () => null);
   const foe = playing ? run.matches[run.matches.length - 1].name : run.next!.name;
-  const swap = !playing && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
+  const swap = !still && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
   const word = playing ? `Back to ${foe}` : short > 0 ? `${short} short of ${run.least}` : `Play ${foe}`;
 
   return (
     <Cards className="dr-build" cards={run.cards} onTap={move} onDrop={(name, place) => {
-      if (!playing && (place === 'deck') !== deck.spells.includes(name)) move(name);
+      if (!still && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>
       <div ref={root} className="dr-car dr-build-in">
         <PeopleDefs />
         <Cloth at={COLOURS.map((c) => deck.lands[c] ?? 0).join()} />
-        <Lands lands={deck.lands} phone={phone} change={playing ? undefined : land} />
+        <Lands lands={deck.lands} phone={phone} change={still ? undefined : land} />
         <Four run={run} next={foe} />
         <Deck deck={deck} cards={run.cards} phone={phone} count={
           <h2><b><Num of={size} /></b><span>cards: {deck.spells.length} spells, {lands} lands</span>
-            {!playing && !same(deck, run.suggested) && <button type="button" className="t-button" onClick={() => { setByHand(false); setDeck(run.suggested); }}>Lay it out for me</button>}
-            {!playing && deck.spells.length > SPELLS && <em>{SPELLS} spells is the usual number</em>}</h2>
+            {!still && !same(deck, run.suggested) && <button type="button" className="t-button" onClick={() => { setByHand(false); setDeck(run.suggested); }}>Lay it out for me</button>}
+            {!still && deck.spells.length > SPELLS && <em>{SPELLS} spells is the usual number</em>}</h2>
         } />
         <Rest names={rest} cards={run.cards} phone={phone} />
         {run.prize && (
@@ -106,7 +110,8 @@ export function Build({ run, does, show }: PartProps<Settled>) {
           </div>
         )}
         <div className="dr-foe">
-          <button type="button" className="dr-go" disabled={busy !== null || (!playing && short > 0)} onClick={play}><Disc green={busy === null && (playing || short <= 0)} /><span>{word}</span></button>
+          {watch ? <Theirs>Building</Theirs>
+            : <button type="button" className="dr-go" disabled={busy !== null || (!playing && short > 0)} onClick={play}><Disc green={busy === null && (playing || short <= 0)} /><span>{word}</span></button>}
           <span className="dr-bust"><Person name={foe} /></span>
         </div>
       </div>

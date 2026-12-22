@@ -4,10 +4,12 @@ from __future__ import annotations
 import importlib
 import inspect
 import json
+import os
 import random
 import threading
 import time
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -242,6 +244,44 @@ def test_a_file_that_cannot_be_read_keeps_the_others_from_nothing(tmp_path):
         (tmp_path / f"{name}.steps").write_text("")
     store.sweep(time.time() + 8 * DAY, tmp_path)
     assert not {f"{match.id}.steps" for match in (over, on)} & set(files(tmp_path))
+
+
+def test_what_was_left_alone_the_longest_goes_first_and_no_draft_ever(tmp_path, monkeypatch):
+    """One address could fill the room in two days, and then no match had a position any more (2026-12-22)."""
+    matches = [begin("cats", seed) for seed in range(4)]
+    for n, match in enumerate(matches):
+        match.id = str(n) * 16
+        store.save(match, tmp_path)
+        os.utime(tmp_path / f"{match.id}.json", (time.time() - 600 * ((n + 2) % 4),) * 2)  # 2, 3, 0, 1: the second is the oldest
+    (tmp_path / "runs").mkdir()
+    (tmp_path / "runs" / "a.json").write_text("x" * 5000)
+    assert store.sweep(folder=tmp_path) == 0
+    assert store._held == 5000 + sum(size for name, size in files(tmp_path).items() if name != "runs")
+    monkeypatch.setattr(store, "SLACK", 1.0)
+    monkeypatch.setattr(store, "HELD_MOST", store._held - 1)
+    assert store.sweep(folder=tmp_path) == 1
+    assert [f"{m.id}.steps" in files(tmp_path) for m in matches] == [True, False, True, True]
+    monkeypatch.setattr(store, "HELD_MOST", 0)
+    assert store.sweep(folder=tmp_path) == 3
+    assert store._held == 5000 and len(files(tmp_path)) == 5
+    for match in matches:
+        assert seen(store.load(match.id, tmp_path)[0]) == seen(match)
+
+
+def test_a_code_keeps_its_draft_when_the_disk_does_not_answer(tmp_path, monkeypatch):
+    """A match saved at such a moment put its own name into the file, and the AI never came back to its draft (2026-12-22)."""
+    match, code = begin("cats", 1), "ABCD-1234"
+    match.id = "1" * 16
+    store.sit(code, tmp_path, draft="2" * 16)
+    with monkeypatch.context() as now:
+        now.setattr(Path, "read_text", broken_disk)
+        with pytest.raises(OSError):
+            store.save(match, tmp_path, {"code": code})
+    assert store.sits_at(code, tmp_path) == {"draft": "2" * 16}
+
+
+def broken_disk(*_a, **_k):
+    raise OSError(24, "Too many open files")
 
 
 def test_nobody_waits_for_the_sweep(monkeypatch):

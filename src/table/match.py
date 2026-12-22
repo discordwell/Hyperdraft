@@ -39,6 +39,8 @@ UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagre
 UPDATED = "The game was updated"  # what a match says that goes on under other rules than it was played by
 PLACE = ("moves", "ids", "mover", "ended", "position", "digest")  # of what is written down, what says where a match stands
 
+PASSING = (OSError, MemoryError)  # trouble of the machine and of the moment, which says nothing about a match
+
 
 class Stale(RuntimeError):
     """The client asked at a step the match has left behind."""
@@ -618,6 +620,8 @@ class Match:
             match = cls(match_id, setup, game)
             match._stand_up(kept, seen)
             return match
+        except PASSING:
+            raise
         except Exception as why:
             raise Stale(f"{type(why).__name__}: {why}") from why
 
