@@ -42,6 +42,7 @@ import { ART_DIR, finalName } from "../pictures.ts";
 import { layAct, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
+import { changesPages } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
 import { BOSS, stopGroups } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
@@ -181,7 +182,7 @@ export function unplanned(source: PlanSource, plan: RunPlan): string[] {
 // Pools, odds and offers
 
 /** The names of core's own pools. */
-const POOL = { cards: "cards", shelf: "shelf", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstRelics: "firstRelics" } as const;
+const POOL = { cards: "cards", shelf: "shelf", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics" } as const;
 const LUCK = "rare";
 
 type Rarities = Readonly<Record<Rarity, number>>;
@@ -272,10 +273,10 @@ function comes(game: Game, draws: readonly Draw[]): Pick<Offer, "improved" | "no
     const at = Math.min(a, by.tier.length) - 1;
     const share = by.below[at]! / 10000;
     const [up, down] = [by.tier[at]!, Math.max(from, by.tier[at]! - 1)].map((t) => lower(steps[t - from]!)) as [string, string];
-    const what = share === 0 || up === down ? up : share === 1 ? down : share === 0.5 ? `${down} or ${up}, as likely` : `${up}, or ${down} ${Math.round(100 * share)} times in 100`;
-    return `Act ${a}: ${what}.`;
+    const what = share === 0 || up === down ? up : share === 1 ? down : share === 0.5 ? `${down} or ${up}, as likely,` : `${up}, or ${down} ${Math.round(100 * share)} times in 100`;
+    return `${what} in Act ${a}`;
   });
-  return { note: says.join(" ") };
+  return { note: `A card comes at ${says.join("; at ")}.` };
 }
 
 /** A page of cards by act, as the game's module has it where it weighs them. */
@@ -367,6 +368,20 @@ function shopOffers(r: Reader): Offer[] {
   return out;
 }
 
+/** Each card of the run's first choice that comes with another, and the ones it may come with, each as likely (core `FirstChoice.partners`). */
+const partnersOf = (game: Game): readonly { readonly card: string; readonly partners: readonly string[] }[] =>
+  (game.content.firstChoice?.cards ?? []).flatMap((card) => {
+    const partners = (game.content.firstChoice?.partners?.[card] ?? []).map((p) => p.card as string);
+    return partners.length === 0 ? [] : [{ card, partners }];
+  });
+/** The partners as one pool, each by how often it comes: exact where every card has as many and no two share one. Where they do not, the game's test shows how far off it is. */
+function partnerPool(game: Game): Pool {
+  const by = new Map<string, number>();
+  for (const { partners } of partnersOf(game)) for (const id of partners) by.set(id, (by.get(id) ?? 0) + 1 / partners.length);
+  const least = Math.min(...by.values());
+  return { holds: [...by].map(([id, n]) => ({ id: cardId(id), ...(n === least ? {} : { weight: n / least }) })) };
+}
+
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
 function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
@@ -383,6 +398,7 @@ function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Poo
     [POOL.sold]: ofRelics(["common", "uncommon", "rare", "fence"]),
     [POOL.boss]: ofRelics(["boss"]),
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
+    [POOL.firstPartners]: partnerPool(game),
     [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
     ...own.pools,
   };
@@ -579,8 +595,17 @@ function opensOf(r: Reader): Offer[] {
   const first = r.game.content.firstChoice;
   if (first === undefined) return [];
   const note = first.at === "firstFight" ? { note: "After your first fight." } : {};
+  const cards = first.cards ?? [];
+  const shown = first.draw ?? cards.length;
+  const pairs = partnersOf(r.game);
+  const name = (id: string): string => r.game.content.cards[id as keyof typeof r.game.content.cards]!.name;
+  const inPairs = `They come in pairs, and you take one pair. ${pairs.map((p) => `${name(p.card)} comes with ${orList(p.partners.map(name))}.`).join(" ")}`;
   return [
-    ...((first.cards ?? []).length > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstCards, first.draw ?? first.cards!.length)], ...note }] : []),
+    ...(cards.length === 0
+      ? []
+      : pairs.length === 0
+        ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstCards, shown)], ...note }]
+        : [{ how: "choose" as const, take: 2, draws: [relicDraw(POOL.firstCards, shown), relicDraw(POOL.firstPartners, shown)], note: [note.note, inPairs].filter((n) => n !== undefined).join(" ") }]),
     ...((first.relics ?? []).length > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstRelics, first.drawRelics ?? first.relics!.length)], ...note }] : []),
   ];
 }
@@ -615,6 +640,8 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const used = Object.fromEntries(Object.entries(pools).filter(([k]) => drawn.has(k)));
   const pooled = new Set(Object.values(used).flatMap((p) => p.holds.map((h) => h.id)));
   const word = relicWord(wordsOf(game));
+  const changing = Object.values(game.content.relics).filter((d) => pooled.has(relicId(d.id)) && changesPages(d)).map((d) => d.name);
+  const taken = [...(changing.length === 0 ? [] : [`What ${orList(changing)} does to a page of cards is not counted.`]), ...(own.taken === undefined ? [] : [own.taken])].join(" ");
   const steps = own.steps?.["card"] ?? cardSteps(game);
   return {
     game: game.content.name,
@@ -632,7 +659,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     stops,
     acts: plans,
     ...(opens.length > 0 ? { opens } : {}),
-    ...(own.taken === undefined ? {} : { taken: own.taken }),
+    ...(taken === "" ? {} : { taken }),
   };
 }
 
