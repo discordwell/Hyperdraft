@@ -20,6 +20,7 @@ import {
   formDrawPile,
   removeFromHand,
   shuffleDiscardIntoDraw,
+  shuffleIn,
   toDiscard,
   toDrawTop,
   toHandOrDiscard,
@@ -340,6 +341,17 @@ describe("drawing (rules 14, 18-20, 88)", () => {
     put(b, "window", ["JabA"]);
     shuffleDiscardIntoDraw(b.es);
     expect([names(b, b.es.enc.piles.window), names(b, b.es.enc.piles.unseen), b.es.enc.piles.discard]).toEqual([["JabA"], ["DuckA"], []]);
+  });
+
+  it("a module's shuffle sends the discard pile into what is left of the draw pile, below a window, and does nothing with none to send", () => {
+    const b = build(CELLAR_DECK);
+    put(b, "window", ["Snoop"]);
+    put(b, "unseen", ["JabA"]);
+    expect([shuffleIn(b.es), b.es.enc.shuffles, names(b, b.es.enc.piles.unseen)]).toEqual([0, 0, ["JabA"]]);
+    put(b, "discard", ["DuckA", "RoughUp"]);
+    expect([shuffleIn(b.es), b.es.enc.shuffles, b.es.enc.piles.discard]).toEqual([2, 1, []]);
+    expect(names(b, b.es.enc.piles.window)).toEqual(["Snoop"]);
+    expect(names(b, b.es.enc.piles.unseen).sort()).toEqual(["DuckA", "JabA", "RoughUp"]);
   });
 
   it("hooks (order): each drawn card's pair check runs before its cardDrawn hook, and its triggers finish before the next card is drawn", () => {

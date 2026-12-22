@@ -97,18 +97,28 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
  * pile that holds only those shuffles nothing.
  */
 export function shuffleDiscardIntoDraw(es: EncSim): void {
+  if (es.enc.piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
+  shuffleIn(es);
+}
+
+/**
+ * The discard pile is shuffled into whatever is left of the unseen draw pile, below the window: a module's act, where a
+ * card of its game says so. Returns the cards that went in; with none, nothing is shuffled. Under `playedStaysOut` the
+ * cards played this turn stay out of it too.
+ */
+export function shuffleIn(es: EncSim): number {
   const piles = es.enc.piles;
-  if (piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
   const out = es.enc.turnState.out ?? [];
   const kept = piles.discard.filter((uid) => out.includes(uid));
   const taken = kept.length === 0 ? piles.discard : piles.discard.filter((uid) => !out.includes(uid));
-  if (taken.length === 0) return;
+  if (taken.length === 0) return 0;
   const n = es.enc.shuffles + 1;
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), taken);
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), [...piles.unseen, ...taken]);
   es.enc.shuffles = n;
   piles.discard = kept;
   piles.unseen = order;
   es.log.emit({ e: "shuffled", from: "discard", order: [...order] });
+  return taken.length;
 }
 
 /**
