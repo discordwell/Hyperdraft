@@ -45,7 +45,7 @@ const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(c
 
 // ---------------------------------------------------------------- she herself
 export function make(kind, { side = 'you', square = S } = {}) {
-  const p = new T.Group(), b = build(); p.sway = new T.Group(); p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
+  const p = new T.Group(), b = build(); p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
   Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], lit: new Float32Array(LIGHTS).fill(1), dark: [], house: [1, 1], lamp: 1, slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.setScalar(p.u); fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }); she = p; return p
 }

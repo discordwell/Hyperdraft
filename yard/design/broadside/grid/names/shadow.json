@@ -34,7 +34,7 @@
   ],
   "notes": {
     "steam": "She has just fired, and her bays are full of steam. No card goes in this turn. Any card can go out as a Tug.",
-    "asTug": "Goes out as a Tug: takes two hits for its bay.",
+    "asTug": "Goes out as a Tug: takes the hits for its bay.",
     "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug stops it."
   },
   "cards": {
@@ -43,7 +43,7 @@
     "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "goes": "On an open bay", "piece": null },
     "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each loaded bay on her other side.", "goes": "On an open bay", "piece": null },
     "longRoll": { "was": "new", "name": "Long Roll", "text": "Counts 3. Fires only in a full side.", "goes": "On an open bay", "piece": null },
-    "escort": { "was": "new", "name": "Escort", "text": "Counts 1 for each small ship you have out.", "goes": "On an open bay", "piece": null },
+    "escort": { "was": "new", "name": "Escort", "text": "Counts 1 for each small ship out: Tug, Torpedo, Fighters.", "goes": "On an open bay", "piece": null },
     "echo": { "was": "Say Again", "name": "Echo", "text": "Copies the card on the next bay toward the bow.", "goes": "On an open bay", "piece": null },
     "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
     "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 1. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
@@ -59,8 +59,8 @@
     "telegraph": { "was": "Telegraph", "name": "Telegraph", "text": "An order, answered next turn: she goes one space more or less, from 1 to 3.", "piece": "thruster" },
     "bowTugs": { "was": "Tugs at the Bow", "name": "Bow Tugs", "text": "The wheel can answer this turn. That takes both orders.", "piece": "claw" },
     "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count double. No Shutter and no Tug can cover them.", "piece": "twin" },
-    "vent": { "was": "new", "name": "Steam Vent", "text": "No steam after she fires. So no other card goes out as a Tug.", "piece": "plating" },
-    "barrels": { "was": "new", "name": "Long Barrels", "text": "Her guns reach 6 spaces, not 4. They miss what lies right beside her.", "piece": "turret" }
+    "doors": { "was": "new", "name": "Iron Doors", "text": "The first hit on each full side breaks nothing. Once a fight.", "piece": "plating" },
+    "davits": { "was": "new", "name": "Davits", "text": "A Tug takes three hits, not two.", "piece": "hangar" }
   },
   "foes": {
     "tollBoat": { "was": "Gadfly", "name": "Toll Boat", "size": 1, "hits": 1, "text": "Goes for your small ships, then for a loaded bay. Hits for 1 every turn.", "asks": "What will you feed it?", "piece": "fighters" },
