@@ -7,6 +7,7 @@ import {
 } from "../../../packages/core/src/index.ts";
 import type { CountOf } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
+import { lightShared } from "./deals.ts";
 
 /** Who comes after a boss that falls: `held` where you still hold energy as it falls, `spent` where you hold none. */
 export type Rise = readonly EnemyId[] | { readonly held: readonly EnemyId[]; readonly spent: readonly EnemyId[] };
@@ -122,6 +123,12 @@ const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, 
 const nameOf = (es: EncSim, id: EnemyId): string => enemyDef(es.game.content, id).name;
 const rises = (r: Rise, held: boolean): readonly EnemyId[] => ("held" in r ? (held ? r.held : r.spent) : r);
 
+/** The Flame every foe of this fight starts with: what the dark gives it, or its share of a lantern that every win lights. */
+function startsWith(es: EncSim): number {
+  const { lit } = es.enc.mech?.[WICK] as { readonly lit: number };
+  return lit > 0 ? lightShared(es.game, lit) : (es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined)?.dark ?? 0;
+}
+
 /** The move its pattern chose for this turn, before anything you did. */
 function chosen(p: PatternDef, taken: number): ActionId {
   if (p.then.kind !== "cycle") throw new Error("a foe's moves go round in order");
@@ -181,6 +188,7 @@ function rise(es: EncSim, s: Fight): void {
   }
 }
 
+const RISING = "Nothing hurts it until your next turn.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
   const mark = (t: Trait, n: number | null, says?: string): Mark[] => {
@@ -239,7 +247,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       }
     }
   });
-  if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: "Nothing hurts it until your next turn." }, ...marks];
+  if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: RISING }, ...marks];
   return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn. The one it shows is for the next." }, ...marks] : marks;
 }
 
@@ -261,6 +269,8 @@ const mechanic: Mechanic<Fight & Json> = {
   },
 
   foes: {
+    /** The text page tells a foe's own traits by its kind; this one comes and goes. */
+    traits: (_es, s, uid) => (s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: RISING }] : []),
     /**
      * What a hit comes to on this foe, asked as it lands and as a card says its number. Regression (three first players,
      * 2026-12-22): the Great Bell was rising, nothing hurt it, and the cards in the hand went on promising 43 and 67.
@@ -392,8 +402,8 @@ const mechanic: Mechanic<Fight & Json> = {
 
   hooks: {
     turnStart(es, s) {
-      const room = es.enc.turn === 1 ? (es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined) : undefined;
-      if (room !== undefined && (es.enc.mech?.[WICK] as { readonly lit: number }).lit === 0) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", room.dark, { source: { src: "case" }, target: null, subject: null, paired: false });
+      const flame = es.enc.turn === 1 ? startsWith(es) : 0;
+      if (flame > 0) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
       Object.assign(s, { plays: 0, last: null, aimed: false, rising: [], over: null });
       for (const e of es.enc.enemies) {
         const mine = own(es, s, e);
