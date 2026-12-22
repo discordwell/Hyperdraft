@@ -1,17 +1,19 @@
 // Which carriage a foe means (types.ts `FoeCar`), and what it is called.
 //
-// In your turn a name reads the train as the turn's end will find it: a card laid this turn stands there already, for it
-// will have coupled by the time the foe moves. So laying a card behind your back carriage draws what is going for it.
+// In your turn a name reads the train as the turn's end will leave it: a card laid this turn stands there already, for it
+// will have coupled by the time the foe moves, and a carriage that burns up as the turn ends is gone (`metCars`). So laying
+// a card behind your back carriage draws what is going for it.
 //
 // In the foes' turn a name reads the train as that turn began (`turn.lineup`): the car so named then, wherever it stands
 // while it is still coupled, else none, and then a hit lands on Daisy. Read on the train as it stands, a second hit on
 // "your rear car" landed on the car ahead once the first knocked the rear one loose, a car no intent had bracketed (T4 r1
-// verifier, finding 7). Three are read as they stand: the carriage a foe stands on, the one it climbs onto, and one that is a
-// `decoy`, which every name but the foe's own carriage means for as long as it is there.
+// verifier, finding 7). A foe that climbs on reads the name the same way, and takes the nearest carriage to it that still
+// stands free. Two are read as they stand: the carriage a foe stands on, and one that is a `decoy`, which every name but the
+// foe's own carriage means for as long as it is there.
 
 import type { FoeCar, Paint, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
-import { reaches } from "../holds.ts";
+import { goOut, reaches } from "../holds.ts";
 import { dataOfCard, sideOf } from "../side.ts";
 import { loadedCars } from "../who.ts";
 
@@ -33,16 +35,33 @@ export const FOE_CAR: Readonly<Record<FoeCar, string>> = {
 
 export const isFoeCar = (x: string): x is FoeCar => Object.hasOwn(FOE_CAR, x);
 
-/** The flatcar a foe means by a name now, or null for none. `standing`: on the train as it stands, whatever the turn. */
-export function foesCar(ctx: TrainCtx, car: FoeCar, foe: number | null, standing = false): number | null {
-  const { s } = ctx;
+/**
+ * The train a foe meets when it moves, card by flatcar. Regression: in your turn the carriages that were about to burn up
+ * still counted, so a foe bracketed one of those and climbed onto another, and a bill said more than it took.
+ */
+export function metCars(ctx: TrainCtx): Readonly<Record<string, number>> {
   const on = loadedCars(ctx);
-  const cars = Object.keys(on).map(Number);
-  if (car === "mine") return cars.find((n) => s.boarders[at(n)] === foe) ?? null;
-  const decoy = !ctx.port.uses("decoy") ? undefined : cars.find((f) => sideOf(ctx, on[at(f)]!)?.some((a) => a.do === "while" && a.what === "decoy"));
-  if (decoy !== undefined) return decoy;
-  const card = cardNamed(ctx, car, (standing ? null : s.turn.lineup) ?? cars.map((f) => on[at(f)]!));
-  return cars.find((f) => on[at(f)] === card) ?? null;
+  const { alight, turn } = ctx.s;
+  if (turn.counted || Object.keys(alight).length === 0) return on;
+  const stay = goOut(ctx);
+  return Object.fromEntries(Object.entries(on).filter(([, card]) => (alight[String(card)] ?? 2) > 1 || stay.has(card)));
+}
+
+/** The flatcar a foe means by a name now, or null for none. */
+export function foesCar(ctx: TrainCtx, car: FoeCar, foe: number | null): number | null {
+  const on = metCars(ctx);
+  if (car === "mine") return Object.keys(on).map(Number).find((n) => ctx.s.boarders[at(n)] === foe) ?? null;
+  return flatcarOn(on, cardMeant(ctx, car));
+}
+
+/** The cards a name is read among, front to back: the train's as it stands, and in the foes' turn as that turn began. */
+const readAmong = (ctx: TrainCtx): readonly number[] => ctx.s.turn.lineup ?? Object.values(metCars(ctx));
+const flatcarOn = (on: Readonly<Record<string, number>>, card: number | undefined): number | null => Object.keys(on).map(Number).find((f) => on[at(f)] === card) ?? null;
+
+/** The card a name means: a `decoy` on the train for as long as there is one. */
+function cardMeant(ctx: TrainCtx, car: Exclude<FoeCar, "mine">): number | undefined {
+  const decoy = !ctx.port.uses("decoy") ? undefined : Object.values(metCars(ctx)).find((c) => sideOf(ctx, c)?.some((a) => a.do === "while" && a.what === "decoy"));
+  return decoy ?? cardNamed(ctx, car, readAmong(ctx));
 }
 
 /** The card a name means among those on the train, front to back. */
@@ -58,6 +77,8 @@ function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly 
     case "middle":
       return cards[Math.floor((cards.length - 1) / 2)];
     case "newest": {
+      // One a foe has knocked off in its turn is still the one that was coupled last as the turn began.
+      if (ctx.s.turn.newest !== null) return ctx.s.turn.newest;
       // Laid cards couple front to back, after every one coupled before.
       const laid = [...ctx.s.laid].sort((a, b) => a.flatcar - b.flatcar).map((l) => l.card);
       return [...ctx.s.order, ...laid].filter((c) => cards.includes(c)).at(-1);
@@ -74,18 +95,25 @@ function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly 
   }
 }
 
-/** The flatcar a foe climbs onto: the one it names, or with none there, or another boarder on it, or one that can't be boarded, the nearest coupled one it can (the one nearer the locomotive on a tie); with none at all, it waits aboard. */
+/**
+ * The flatcar a foe climbs onto: the one it names, or with none there, or another boarder on it, or one that can't be
+ * boarded, the nearest coupled one it can (the one nearer the locomotive on a tie); with none at all, it waits aboard.
+ * Regression: read on the train as it stood, "the carriage you coupled last" was another one once the foe before it had
+ * knocked that one off, and it climbed onto a carriage that wore no brackets.
+ */
 export function boardsAt(ctx: TrainCtx, car: FoeCar, foe: number | null): number | null {
-  const cars = Object.keys(loadedCars(ctx)).map(Number);
-  if (cars.length === 0) return null;
-  const named = Math.max(0, cars.indexOf(foesCar(ctx, car, foe, true) ?? 0));
-  const free = (i: number): boolean => {
-    const on = ctx.s.boarders[at(cars[i]!)];
-    return (on === undefined || on === foe) && !reaches(ctx, "safe", cars[i]!);
+  const on = metCars(ctx);
+  const cards = readAmong(ctx);
+  const named = Math.max(0, cards.indexOf((car === "mine" ? undefined : cardMeant(ctx, car)) ?? -1));
+  const free = (card: number | undefined): number | null => {
+    const f = card === undefined ? null : flatcarOn(on, card);
+    if (f === null || reaches(ctx, "safe", f)) return null;
+    const boarder = ctx.s.boarders[at(f)];
+    return boarder === undefined || boarder === foe ? f : null;
   };
-  for (let d = 0; d < cars.length; d++) {
-    if (named - d >= 0 && free(named - d)) return cars[named - d]!;
-    if (named + d < cars.length && free(named + d)) return cars[named + d]!;
+  for (let d = 0; d < cards.length; d++) {
+    const f = free(cards[named - d]) ?? free(cards[named + d]);
+    if (f !== null) return f;
   }
   return null;
 }

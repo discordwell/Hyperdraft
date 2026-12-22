@@ -110,3 +110,17 @@ export function giveBack(ctx: TrainCtx, taken: readonly string[]): void {
     for (const used of [turn.used, fight.used]) if ((used[key] ?? 0) > 0) used[key]! -= 1;
   }
 }
+
+/** The carriages whose fire goes out when their time is up, as the train stands: those that can't be destroyed or never burn up, and the next few that a `spareFires` lets off. By their cards. */
+export function goOut(ctx: TrainCtx): ReadonlySet<number> {
+  const { s } = ctx;
+  const lit = coupledFlatcars(ctx).flatMap((flatcar) => {
+    const card = s.cars[at(flatcar)]!;
+    const ends = s.alight[String(card)];
+    return ends === undefined ? [] : [{ flatcar, card, ends }];
+  });
+  const kept = lit.filter((x) => reaches(ctx, "safe", x.flatcar) || reaches(ctx, "fireproof", x.flatcar));
+  const spare = Math.max(0, holding(ctx, "spareFires", 0) - (s.fight.used["spareFires"] ?? 0));
+  const next = lit.filter((x) => !kept.includes(x)).sort((a, b) => a.ends - b.ends || a.flatcar - b.flatcar);
+  return new Set([...kept, ...next.slice(0, spare)].map((x) => x.card));
+}

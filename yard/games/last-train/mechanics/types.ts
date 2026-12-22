@@ -295,7 +295,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  * - `lineup`: the coupled cards as the foes' turn began, front to back (set as the whistle ends), or null before it. A
  *   foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the Devil's reach, a
  *   fire) reads the car so named here, so it lands on the car its intent named, wherever that car stands by then: a
- *   second hit on "your rear car" after the first knocked it loose finds no car and lands on Daisy.
+ *   second hit on "your rear car" after the first knocked it loose finds no car and lands on Daisy. `newest`: the one
+ *   coupled last, then.
  */
 export type TurnTally = {
   count: Counted;
@@ -317,6 +318,7 @@ export type TurnTally = {
   hitFoes: number[];
   reached: Record<string, number>;
   lineup: number[] | null;
+  newest: number | null;
   aimed: boolean;
   ending: EndStep | null;
   counted: boolean;

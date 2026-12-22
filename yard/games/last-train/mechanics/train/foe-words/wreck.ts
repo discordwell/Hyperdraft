@@ -7,13 +7,12 @@ import { foeOwn } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { reaches } from "../holds.ts";
 import { leave, newChain } from "../run.ts";
-import { loadedCars } from "../who.ts";
-import { boardsAt, foesCar } from "./cars.ts";
+import { boardsAt, foesCar, metCars } from "./cars.ts";
 import { FIRST_WORDS } from "./first.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
 
 /** The carriages ahead of a flatcar, the nearest first: those laid this turn too, which stand there before any foe moves. */
-const ahead = (ctx: TrainCtx, flatcar: number): number[] => Object.keys(loadedCars(ctx)).map(Number).filter((f) => f < flatcar).reverse();
+const ahead = (ctx: TrainCtx, flatcar: number): number[] => Object.keys(metCars(ctx)).map(Number).filter((f) => f < flatcar).reverse();
 
 function tip(ctx: TrainCtx, { by }: Said): void {
   const flatcar = foesCar(ctx, "mine", by);
@@ -24,7 +23,7 @@ function tip(ctx: TrainCtx, { by }: Said): void {
 const overTheCut = (ctx: TrainCtx): number | null => (ctx.s.turn.highballed > 0 ? null : foesCar(ctx, "rear", null));
 
 /** Whether the kicker, on this flatcar (null: on none), has nowhere left to go but the cab. */
-const throwsTheBrake = (ctx: TrainCtx, on: number | null): boolean => (on === null ? Object.keys(ctx.s.cars).length === 0 : ahead(ctx, on).length === 0);
+const throwsTheBrake = (ctx: TrainCtx, on: number | null): boolean => (on === null ? Object.keys(metCars(ctx)).length === 0 : ahead(ctx, on).length === 0);
 
 /**
  * It kicks the carriage it stands on off the train and steps onto the nearest ahead it can board: one no other foe stands
