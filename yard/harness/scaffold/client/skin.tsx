@@ -22,6 +22,9 @@ const INK = {
   depth: "#363c47",
 } as const;
 
+/** The letters of the words, on a page and on a card. */
+const BODY = 'Georgia, "Times New Roman", serif';
+
 export const plain: Skin = {
   id: "plain",
   title: "Plain",
@@ -42,7 +45,8 @@ export const plain: Skin = {
     stage: { keyline: INK.night, flash: INK.paper, pool: INK.amber, dark: INK.night, rim: INK.mist, shade: INK.night },
   },
   fonts: {
-    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: 'Georgia, "Times New Roman", serif', mono: 'Menlo, Consolas, monospace' },
+    // `card`: a card's rules are in the body's letters in a button too, or a reward prints them otherwise than the deck's list.
+    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: 'Menlo, Consolas, monospace' },
     load: (fonts) => loadFaces(fonts, []),
   },
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug.

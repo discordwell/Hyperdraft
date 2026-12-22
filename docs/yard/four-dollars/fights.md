@@ -920,13 +920,13 @@ Doyle and Sons, Cable Street · a room of its own, `case/the_wake_for_augie_sloa
 The Ledger had your obituary this morning. The League has paid for the flowers and hired the mourners, and Ashworth has come to pay his respects. You sit up and hand him the papers. He takes the cloth off the mirror and goes.
 
 - **Says:** "Give a mourner his symbol or beat him, and your card comes back, free. Every turn the next one stands up." Beside End Turn: "The next one stands up every turn".
-- **Who:** five Hired Mourners, 66 each, *get up*, each with one of your five dearest cards face up under his hat, the best with the last of the row, and one symbol over his head (*answer*, a different one each). They weep. From T2 the next in the row stands up every turn and hits for 14. One who has lost his card stands at once.
-- **Asks:** *Sign your own book*, book or lens 7, then *Serve the papers*, boot or lips 7; each exhibit you carry fills 1, up to 3, as at the Ball.
+- **Who:** five Hired Mourners, 90 each, *get up*, each with one of your five dearest cards face up under his hat, the best with the last of the row, and one symbol over his head (*answer*, a different one each). They weep. From T2 the next in the row stands up every turn and hits for 13. One who has lost his card stands at once.
+- **Asks:** *Sign your own book*, book or lens 6 (7 on Hard), then *Serve the papers*, boot or lips 6 (7); each exhibit you carry fills 1, up to 3, as at the Ball.
 - **Pays:** 22 to 30 gold and a card.
 - **Breaks:** a deck that waits for its one card. Tonight you have all five, in the order you choose.
 - **Best:** answer the one who will stand next anyway, and throw his card at him free. **Wrong:** all five back by T2, and five men on their feet.
 - **Cost** 10 · **Needs** takes a card; answer; gets up
-- **Built** 2026-12-22. At 40 health, 3 and 5 symbols and everybody standing on T4 it was over in two turns for nothing, whoever played. At these numbers: 12 played carefully and 12 one turn ahead (3 fights each), 39 blind (10, three of them lost), in a little over three turns, two in three by beating everybody.
+- **Built** 2026-12-22. At 40 health, 3 and 5 symbols and everybody standing on T4 it was over in two turns for nothing, whoever played. At these numbers, on the evening's lighter level table: 17 blind (6 fights, one in three by beating everybody, four or five turns). The two boards played carefully lost 0 and 3: they beat all five in two or three turns, and at 76 health they did it for nothing. Whoever hits everybody hard has an easy night here; look again with more boards.
 
 #### 51. Five Chairs
 The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
@@ -940,7 +940,7 @@ The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 - **Breaks:** guessing when you could look. The room tells you everything, and says none of it.
 - **Best:** the bishop and the gray spats on the first turn, two cards. **Wrong:** wait for him while the judge, the commissioner and the store get out of their chairs.
 - **Cost** 12 · **Needs** places dealt; silences; gets up; a picture under a towel for each
-- **Built** 2026-12-22, twice. First the chairs were a guess and the rest went home once you had him: any card found him on T1, and on Hard it cost a careful player 1. Now the shoes tell the truth (the lead's wish) and the others keep getting up: 6 played carefully or one turn ahead (4 fights), 10 blind (6), in four or five turns, always by the steps, with the razor 2 lighter than it is. The pictures under the towels are wired and wait for their bodies; Ashworth's own is asked for.
+- **Built** 2026-12-22, twice. First the chairs were a guess and the rest went home once you had him: any card found him on T1, and on Hard it cost a careful player 1. Now the shoes tell the truth (the lead's wish) and the others keep getting up: 6 played carefully or one turn ahead (4 fights, the razor 2 lighter than it is) and 6 blind (6, the razor as it is), in four or five turns, always by the steps. It is lighter than hoped, and the razor is what to turn. Every chair shows its own man's picture; Ashworth's is the judge's chair in other cloth, with spats on it, until his is painted.
 
 ### Midpoint (with The Reading Room)
 
@@ -975,7 +975,7 @@ Night session, Courtroom One · a room of its own, `case/pruitt_against_the_ashw
 - **Breaks:** racing.
 - **Best:** all act long, keep the favors whose symbols your deck lacks; witnesses first, then him. **Wrong:** race him with five windows lit.
 - **Cost** most of what you have · **Needs** favors; answer; exhibits and lit windows
-- **Built** 2026-12-22, all but the papers you kept and the windows you lit for him. 11 played carefully with two favors in hand (7 fights), 25 by the middle player and 25 blind (11 and 8), in five to seven turns, always by the witnesses; nobody died. The careful one spends the favors on the witnesses its deck cannot swear.
+- **Built** 2026-12-22. 11 played carefully with two favors in hand (7 fights), 25 by the middle player and 25 blind (11 and 8), in five to seven turns, always by the witnesses; nobody died. The careful one spends the favors on the witnesses its deck cannot swear.
 
 #### 54. The Midnight Incline
 Inside the last cable car up Crown Hill · a room of its own, `case/the_midnight_incline`
@@ -1082,7 +1082,7 @@ The old colliery office · a room of its own, `case/forty_men_at_the_pay_window`
 - **Breaks:** trying to clear the room. Fists and symbols do half each, and each makes the other cheaper.
 - **Best:** put one down, sign him at half price, next man. Money finishes the last two for 30 gold if they are down. **Wrong:** try to finish them.
 - **Cost** 10 · Comes as Evidence · **Needs** gets up; money; own rule (half price)
-- **Built** 2026-12-22. 11 played carefully (18 fights), 14 by the middle player, 11 blind, in four turns; one careful fight in five ended with everybody on the floor and nobody paid.
+- **Built** 2026-12-22; the money since the evening, two for a man standing and one for a man on his back like any other symbol. On Hard, with the money: 11 played carefully (5 fights) and 11 by the middle player (3), 19 blind (8), in four to five turns, one of the sixteen with everybody on the floor and nobody paid.
 
 #### 61. The Wrong Husband
 Supper at the Sabos' · a room of its own, `case/the_wrong_husband`
@@ -1152,7 +1152,7 @@ Caspar Lund sold his years in 1911, and enjoyed them. They come for him tonight.
 
 - **Says:** "They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you." Beside End Turn: "Do nothing, and he goes".
 - **Who:** two tall men in gray gloves, 90 each, *get up*. From T2 each comes a step nearer Lund, 6 steps between them, so they have him as T4 ends. One you hit swings at you that turn instead, for 17. Lund, 40, not yours to hit: he puts a very good drink in your hand every turn (0: 1 energy, Drink 1), and in a turn you hit anybody he shields them both, 12 Block each.
-- **Asks:** nothing. Or *Read him what he signed*, book or lips 9, and he changes his mind; then *Out by the kitchen*, boot or key 4, with both of them after you.
+- **Asks:** nothing. Or *Read him what he signed*, book or lips 9, and he changes his mind; then *Down in the elevator*, boot or key 4, with both of them after you.
 - **Pays:** they take him, 75 to 95 gold, and he stands with Ashworth at the last boss. He stays, a card, and Lund owes you one.
 - **Breaks:** doing what the lead says without reading it.
 - **Best:** whichever you are short of. **Wrong:** fight the two while he shields them.
@@ -1500,7 +1500,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 
 **Signed Statements.** Each one still in your deck makes the last boss's biggest step ask 1 more.
 
-**Lit windows.** Whoever you gave him stands with him at the last case, whichever it is, so you can see what you did. Tell the lamp about Sal and Big Sal is there in a mask (built 2026-12-22: 60 health, he hits for 12, and he comes in as the others do). Letting Caspar Lund go and drinking the tonic are still to be made, the same way.
+**Lit windows.** Whoever you gave him stands with him at the last case, whichever it is, so you can see what you did. Tell the lamp about Sal and Big Sal is there in a mask (built 2026-12-22: 60 health, he hits for 12, and he comes in as the others do). Let them take Caspar Lund and he is there the same way. Drinking the tonic is still to be made.
 
 A run that only ever took the money arrives with a full purse, every window lit, and nobody at the door.
 
@@ -1636,7 +1636,7 @@ A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign
 #### The Headline
 June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you one."*
 - **"Name and picture":** your next three cases pay twice the gold, and everybody in them has 1 Grit as you walk in.
-- **"Keep me out of it":** nobody new comes in at your next case.
+- **"Keep me out of it":** nobody new comes in at your next case but the man you're after.
 - **"Print his rates," 30 gold:** you start your next boss with 3 filled.
 - **The doubt:** being known pays, and costs. **Wrong:** the picture, for a deck that cannot stop three small swings.
 
@@ -1682,7 +1682,7 @@ He is standing very straight, and he is frightened. *"There's a man in my window
 #### The Lit Window
 Somebody is sitting in it with your hat on. *"Don't get up. I only want to see how you do it."*
 - **Watch him back:** take two cards out of your deck. 8 max health.
-- **Put your light out:** in your next case nobody new comes in, and you can't see what anybody means to do.
+- **Put your light out:** in your next case nobody new comes in but the one you came for, and you can't see what anybody means to do.
 - **Go over there:** you fight the Other Mr. Sloane now. No day used, and the full prize.
 - **The doubt:** you feel him counting. **Wrong:** going over there with a deck of thirty-damage hits.
 

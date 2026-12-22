@@ -17,7 +17,7 @@ export type ActLook = {
    * kind painted as more than one person (two hired mourners): each next one in the row is the next of them.
    */
   readonly painted?: Readonly<Record<string, string | readonly string[]>>;
-  /** The one pose of those paintings somebody is ever seen in, where he is no standing man: `towel`, in a barber's chair. Until that pose has a body he borrows another's. */
+  /** The one pose of those paintings somebody is ever seen in, where he is no standing man: `towel`, in a barber's chair. Until that pose has a body he borrows the same pose of `paintedAs`. */
   readonly keeps?: Readonly<Record<string, string>>;
   /** By case id, the name its own room is painted under, where that is not the id (`bg.case.<name>`). */
   readonly rooms?: Readonly<Record<string, string>>;

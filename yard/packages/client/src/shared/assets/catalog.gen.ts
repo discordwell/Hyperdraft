@@ -3,7 +3,7 @@
 
 import type { CatalogRow } from "./catalog.ts";
 
-const PART_0: readonly CatalogRow[] = [
+const CHAR_ROWS: readonly CatalogRow[] = [
   {"key":"char/augie/idle","kind":"char","contentId":"augie","pose":"idle","file":"char.augie.idle","standin":"detective_idle","facing":"right","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"right"},
   {"key":"char/augie/boot","kind":"char","contentId":"augie","pose":"boot","file":"char.augie.boot","standin":"detective_punch","facing":"right","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"right"},
   {"key":"char/augie/lens","kind":"char","contentId":"augie","pose":"lens","file":"char.augie.lens","standin":"detective_examine","facing":"right","poseScale":0.86,"role":null,"act":null,"parent":null,"standinFacing":"right"},
@@ -279,12 +279,12 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/judge_birdsall/idle","kind":"char","contentId":"judge_birdsall","pose":"idle","file":"char.judge_amory.idle","parent":"char/judge_amory/idle","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":2,"standinFacing":"left"},
   {"key":"char/judge_birdsall/attack","kind":"char","contentId":"judge_birdsall","pose":"attack","file":"char.judge_amory.attack","parent":"char/judge_amory/attack","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":2,"standinFacing":"left"},
   {"key":"char/judge_birdsall/hit","kind":"char","contentId":"judge_birdsall","pose":"hit","file":"char.judge_amory.hit","parent":"char/judge_amory/hit","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":2,"standinFacing":"left"},
-  {"key":"char/judges_nephew_1/idle","kind":"char","contentId":"judges_nephew_1","pose":"idle","file":"char.bouncer.idle","parent":"char/bouncer/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
-  {"key":"char/judges_nephew_1/attack","kind":"char","contentId":"judges_nephew_1","pose":"attack","file":"char.bouncer.attack","parent":"char/bouncer/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
-  {"key":"char/judges_nephew_1/hit","kind":"char","contentId":"judges_nephew_1","pose":"hit","file":"char.bouncer.hit","parent":"char/bouncer/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
-  {"key":"char/judges_nephew_2/idle","kind":"char","contentId":"judges_nephew_2","pose":"idle","file":"char.goon.idle","parent":"char/goon/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
-  {"key":"char/judges_nephew_2/attack","kind":"char","contentId":"judges_nephew_2","pose":"attack","file":"char.goon.attack","parent":"char/goon/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
-  {"key":"char/judges_nephew_2/hit","kind":"char","contentId":"judges_nephew_2","pose":"hit","file":"char.goon.hit","parent":"char/goon/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_1/idle","kind":"char","contentId":"judges_nephew_1","pose":"idle","file":"char.judges_nephew_1.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_1/attack","kind":"char","contentId":"judges_nephew_1","pose":"attack","file":"char.judges_nephew_1.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_1/hit","kind":"char","contentId":"judges_nephew_1","pose":"hit","file":"char.judges_nephew_1.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_2/idle","kind":"char","contentId":"judges_nephew_2","pose":"idle","file":"char.judges_nephew_2.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_2/attack","kind":"char","contentId":"judges_nephew_2","pose":"attack","file":"char.judges_nephew_2.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_2/hit","kind":"char","contentId":"judges_nephew_2","pose":"hit","file":"char.judges_nephew_2.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/julian_voorhees/idle","kind":"char","contentId":"julian_voorhees","pose":"idle","file":"char.torpedo.idle","parent":"char/torpedo/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/julian_voorhees/attack","kind":"char","contentId":"julian_voorhees","pose":"attack","file":"char.torpedo.attack","parent":"char/torpedo/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/julian_voorhees/hit","kind":"char","contentId":"julian_voorhees","pose":"hit","file":"char.torpedo.hit","parent":"char/torpedo/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
@@ -300,9 +300,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/lamplighter_after_tuesday/idle","kind":"char","contentId":"lamplighter_after_tuesday","pose":"idle","file":"char.lamplighter.idle","parent":"char/lamplighter/idle","standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
   {"key":"char/lamplighter_after_tuesday/attack","kind":"char","contentId":"lamplighter_after_tuesday","pose":"attack","file":"char.lamplighter.attack","parent":"char/lamplighter/attack","standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
   {"key":"char/lamplighter_after_tuesday/hit","kind":"char","contentId":"lamplighter_after_tuesday","pose":"hit","file":"char.lamplighter.hit","parent":"char/lamplighter/hit","standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
-  {"key":"char/lester/idle","kind":"char","contentId":"lester","pose":"idle","file":"char.debtor.idle","parent":"char/debtor/idle","standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
-  {"key":"char/lester/attack","kind":"char","contentId":"lester","pose":"attack","file":"char.debtor.attack","parent":"char/debtor/attack","standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
-  {"key":"char/lester/hit","kind":"char","contentId":"lester","pose":"hit","file":"char.debtor.hit","parent":"char/debtor/hit","standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
+  {"key":"char/lester/idle","kind":"char","contentId":"lester","pose":"idle","file":"char.lester.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
+  {"key":"char/lester/attack","kind":"char","contentId":"lester","pose":"attack","file":"char.lester.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
+  {"key":"char/lester/hit","kind":"char","contentId":"lester","pose":"hit","file":"char.lester.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
   {"key":"char/little_pat/idle","kind":"char","contentId":"little_pat","pose":"idle","file":"char.little_pat.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
   {"key":"char/little_pat/attack","kind":"char","contentId":"little_pat","pose":"attack","file":"char.little_pat.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
   {"key":"char/little_pat/hit","kind":"char","contentId":"little_pat","pose":"hit","file":"char.little_pat.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
@@ -327,9 +327,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/man_on_the_lid/idle","kind":"char","contentId":"man_on_the_lid","pose":"idle","file":"char.usher.idle","parent":"char/usher/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":3,"standinFacing":"left"},
   {"key":"char/man_on_the_lid/attack","kind":"char","contentId":"man_on_the_lid","pose":"attack","file":"char.usher.attack","parent":"char/usher/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":3,"standinFacing":"left"},
   {"key":"char/man_on_the_lid/hit","kind":"char","contentId":"man_on_the_lid","pose":"hit","file":"char.usher.hit","parent":"char/usher/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":3,"standinFacing":"left"},
-  {"key":"char/man_under_a_towel/idle","kind":"char","contentId":"man_under_a_towel","pose":"idle","file":"char.masked_guest.idle","parent":"char/masked_guest/idle","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
-  {"key":"char/man_under_a_towel/attack","kind":"char","contentId":"man_under_a_towel","pose":"attack","file":"char.masked_guest.attack","parent":"char/masked_guest/attack","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
-  {"key":"char/man_under_a_towel/hit","kind":"char","contentId":"man_under_a_towel","pose":"hit","file":"char.masked_guest.hit","parent":"char/masked_guest/hit","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
+  {"key":"char/man_under_a_towel/idle","kind":"char","contentId":"man_under_a_towel","pose":"idle","file":"char.gray_spats.towel","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
+  {"key":"char/man_under_a_towel/attack","kind":"char","contentId":"man_under_a_towel","pose":"attack","file":"char.gray_spats.towel","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
+  {"key":"char/man_under_a_towel/hit","kind":"char","contentId":"man_under_a_towel","pose":"hit","file":"char.gray_spats.towel","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
   {"key":"char/man_with_a_bag/idle","kind":"char","contentId":"man_with_a_bag","pose":"idle","file":"char.bookkeeper.idle","parent":"char/bookkeeper/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/man_with_a_bag/attack","kind":"char","contentId":"man_with_a_bag","pose":"attack","file":"char.bookkeeper.attack","parent":"char/bookkeeper/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/man_with_a_bag/hit","kind":"char","contentId":"man_with_a_bag","pose":"hit","file":"char.bookkeeper.hit","parent":"char/bookkeeper/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
@@ -504,9 +504,6 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/special_deputy/idle","kind":"char","contentId":"special_deputy","pose":"idle","file":"char.special.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":2,"standinFacing":"left"},
   {"key":"char/special_deputy/attack","kind":"char","contentId":"special_deputy","pose":"attack","file":"char.special.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":2,"standinFacing":"left"},
   {"key":"char/special_deputy/hit","kind":"char","contentId":"special_deputy","pose":"hit","file":"char.special.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":2,"standinFacing":"left"},
-];
-
-const PART_1: readonly CatalogRow[] = [
   {"key":"char/stitch/idle","kind":"char","contentId":"stitch","pose":"idle","file":"char.torpedo.idle","parent":"char/torpedo/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/stitch/attack","kind":"char","contentId":"stitch","pose":"attack","file":"char.torpedo.attack","parent":"char/torpedo/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/stitch/hit","kind":"char","contentId":"stitch","pose":"hit","file":"char.torpedo.hit","parent":"char/torpedo/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
@@ -603,6 +600,39 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"char/yard_bull/idle","kind":"char","contentId":"yard_bull","pose":"idle","file":"char.yard_bull.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/yard_bull/attack","kind":"char","contentId":"yard_bull","pose":"attack","file":"char.yard_bull.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/yard_bull/hit","kind":"char","contentId":"yard_bull","pose":"hit","file":"char.yard_bull.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
+  {"key":"char/dominic/idle","kind":"char","contentId":"dominic","pose":"idle","file":"char.dominic.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/dominic/attack","kind":"char","contentId":"dominic","pose":"attack","file":"char.dominic.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/dominic/hit","kind":"char","contentId":"dominic","pose":"hit","file":"char.dominic.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/cap/idle","kind":"char","contentId":"cap","pose":"idle","file":"char.cap.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/cap/attack","kind":"char","contentId":"cap","pose":"attack","file":"char.cap.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/cap/hit","kind":"char","contentId":"cap","pose":"hit","file":"char.cap.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/visitor_1/idle","kind":"char","contentId":"visitor_1","pose":"idle","file":"char.visitor_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/visitor_1/attack","kind":"char","contentId":"visitor_1","pose":"attack","file":"char.visitor_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/visitor_1/hit","kind":"char","contentId":"visitor_1","pose":"hit","file":"char.visitor_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/visitor_2/idle","kind":"char","contentId":"visitor_2","pose":"idle","file":"char.visitor_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/visitor_2/attack","kind":"char","contentId":"visitor_2","pose":"attack","file":"char.visitor_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/visitor_2/hit","kind":"char","contentId":"visitor_2","pose":"hit","file":"char.visitor_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/window_dummy_1/idle","kind":"char","contentId":"window_dummy_1","pose":"idle","file":"char.window_dummy_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/window_dummy_1/attack","kind":"char","contentId":"window_dummy_1","pose":"attack","file":"char.window_dummy_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/window_dummy_1/hit","kind":"char","contentId":"window_dummy_1","pose":"hit","file":"char.window_dummy_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/window_dummy_2/idle","kind":"char","contentId":"window_dummy_2","pose":"idle","file":"char.window_dummy_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/window_dummy_2/attack","kind":"char","contentId":"window_dummy_2","pose":"attack","file":"char.window_dummy_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/window_dummy_2/hit","kind":"char","contentId":"window_dummy_2","pose":"hit","file":"char.window_dummy_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/hired_mourner_1/idle","kind":"char","contentId":"hired_mourner_1","pose":"idle","file":"char.hired_mourner_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/hired_mourner_1/attack","kind":"char","contentId":"hired_mourner_1","pose":"attack","file":"char.hired_mourner_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/hired_mourner_1/hit","kind":"char","contentId":"hired_mourner_1","pose":"hit","file":"char.hired_mourner_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/hired_mourner_2/idle","kind":"char","contentId":"hired_mourner_2","pose":"idle","file":"char.hired_mourner_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/hired_mourner_2/attack","kind":"char","contentId":"hired_mourner_2","pose":"attack","file":"char.hired_mourner_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/hired_mourner_2/hit","kind":"char","contentId":"hired_mourner_2","pose":"hit","file":"char.hired_mourner_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/gray_glove_1/idle","kind":"char","contentId":"gray_glove_1","pose":"idle","file":"char.gray_glove_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/gray_glove_1/attack","kind":"char","contentId":"gray_glove_1","pose":"attack","file":"char.gray_glove_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/gray_glove_1/hit","kind":"char","contentId":"gray_glove_1","pose":"hit","file":"char.gray_glove_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/gray_glove_2/idle","kind":"char","contentId":"gray_glove_2","pose":"idle","file":"char.gray_glove_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/gray_glove_2/attack","kind":"char","contentId":"gray_glove_2","pose":"attack","file":"char.gray_glove_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+  {"key":"char/gray_glove_2/hit","kind":"char","contentId":"gray_glove_2","pose":"hit","file":"char.gray_glove_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
+];
+
+const PERSON_ROWS: readonly CatalogRow[] = [
   {"key":"person/bridget","kind":"person","contentId":"bridget","file":"person.bridget","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/landlady","kind":"person","contentId":"landlady","file":"person.landlady","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/lottie","kind":"person","contentId":"lottie","file":"person.lottie","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
@@ -646,7 +676,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"person/housekeeper","kind":"person","contentId":"housekeeper","file":"person.housekeeper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/motorman","kind":"person","contentId":"motorman","file":"person.motorman","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"person/super","kind":"person","contentId":"super","file":"person.super","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"person/sparrow_quinn","kind":"person","contentId":"sparrow_quinn","file":"char.runner.idle","parent":"char/runner/idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"left"},
+  {"key":"person/sparrow_quinn","kind":"person","contentId":"sparrow_quinn","file":"person.sparrow_quinn","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"person/colonel_bixby","kind":"person","contentId":"colonel_bixby","file":"person.colonel_bixby","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"person/sid_pomeroy","kind":"person","contentId":"sid_pomeroy","file":"person.sid_pomeroy","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"person/eddie_marsh","kind":"person","contentId":"eddie_marsh","file":"person.eddie_kane","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
@@ -657,9 +687,9 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"person/cleo","kind":"person","contentId":"cleo","file":"person.cleo","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/ninth_ward_voters","kind":"person","contentId":"ninth_ward_voters","file":"person.ninth_ward_voters","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mrs_urban","kind":"person","contentId":"mrs_urban","file":"person.young_wife","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"person/captain_toomey","kind":"person","contentId":"captain_toomey","file":"person.landlady","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"person/captain_toomey","kind":"person","contentId":"captain_toomey","file":"person.captain_toomey","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/opal_finch","kind":"person","contentId":"opal_finch","file":"person.opal_finch","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"person/company_doctor","kind":"person","contentId":"company_doctor","file":"person.professor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"person/company_doctor","kind":"person","contentId":"company_doctor","file":"person.company_doctor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mr_pryce","kind":"person","contentId":"mr_pryce","file":"person.mr_pryce","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mrs_sabo","kind":"person","contentId":"mrs_sabo","file":"person.mrs_sabo","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mrs_sabo_supper","kind":"person","contentId":"mrs_sabo_supper","file":"person.mrs_sabo_supper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -667,36 +697,6 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"person/frankie","kind":"person","contentId":"frankie","file":"person.frankie","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/madame_zofia","kind":"person","contentId":"madame_zofia","file":"person.madame_zofia","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mr_laszlo","kind":"person","contentId":"mr_laszlo","file":"person.mr_laszlo","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"char/dominic/idle","kind":"char","contentId":"dominic","pose":"idle","file":"char.dominic.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/dominic/attack","kind":"char","contentId":"dominic","pose":"attack","file":"char.dominic.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/dominic/hit","kind":"char","contentId":"dominic","pose":"hit","file":"char.dominic.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/cap/idle","kind":"char","contentId":"cap","pose":"idle","file":"char.cap.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/cap/attack","kind":"char","contentId":"cap","pose":"attack","file":"char.cap.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/cap/hit","kind":"char","contentId":"cap","pose":"hit","file":"char.cap.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/visitor_1/idle","kind":"char","contentId":"visitor_1","pose":"idle","file":"char.visitor_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/visitor_1/attack","kind":"char","contentId":"visitor_1","pose":"attack","file":"char.visitor_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/visitor_1/hit","kind":"char","contentId":"visitor_1","pose":"hit","file":"char.visitor_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/visitor_2/idle","kind":"char","contentId":"visitor_2","pose":"idle","file":"char.visitor_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/visitor_2/attack","kind":"char","contentId":"visitor_2","pose":"attack","file":"char.visitor_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/visitor_2/hit","kind":"char","contentId":"visitor_2","pose":"hit","file":"char.visitor_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/window_dummy_1/idle","kind":"char","contentId":"window_dummy_1","pose":"idle","file":"char.window_dummy_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/window_dummy_1/attack","kind":"char","contentId":"window_dummy_1","pose":"attack","file":"char.window_dummy_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/window_dummy_1/hit","kind":"char","contentId":"window_dummy_1","pose":"hit","file":"char.window_dummy_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/window_dummy_2/idle","kind":"char","contentId":"window_dummy_2","pose":"idle","file":"char.window_dummy_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/window_dummy_2/attack","kind":"char","contentId":"window_dummy_2","pose":"attack","file":"char.window_dummy_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/window_dummy_2/hit","kind":"char","contentId":"window_dummy_2","pose":"hit","file":"char.window_dummy_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/hired_mourner_1/idle","kind":"char","contentId":"hired_mourner_1","pose":"idle","file":"char.hired_mourner_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/hired_mourner_1/attack","kind":"char","contentId":"hired_mourner_1","pose":"attack","file":"char.hired_mourner_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/hired_mourner_1/hit","kind":"char","contentId":"hired_mourner_1","pose":"hit","file":"char.hired_mourner_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/hired_mourner_2/idle","kind":"char","contentId":"hired_mourner_2","pose":"idle","file":"char.hired_mourner_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/hired_mourner_2/attack","kind":"char","contentId":"hired_mourner_2","pose":"attack","file":"char.hired_mourner_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/hired_mourner_2/hit","kind":"char","contentId":"hired_mourner_2","pose":"hit","file":"char.hired_mourner_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/gray_glove_1/idle","kind":"char","contentId":"gray_glove_1","pose":"idle","file":"char.gray_glove_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/gray_glove_1/attack","kind":"char","contentId":"gray_glove_1","pose":"attack","file":"char.gray_glove_1.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/gray_glove_1/hit","kind":"char","contentId":"gray_glove_1","pose":"hit","file":"char.gray_glove_1.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/gray_glove_2/idle","kind":"char","contentId":"gray_glove_2","pose":"idle","file":"char.gray_glove_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/gray_glove_2/attack","kind":"char","contentId":"gray_glove_2","pose":"attack","file":"char.gray_glove_2.attack","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
-  {"key":"char/gray_glove_2/hit","kind":"char","contentId":"gray_glove_2","pose":"hit","file":"char.gray_glove_2.hit","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"parent":null,"standinFacing":"left"},
   {"key":"own/agnes_bloor","kind":"person","contentId":"agnes_bloor","file":"char.agnes_bloor.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/alden_rooke","kind":"person","contentId":"alden_rooke","file":"char.counselor_rooke.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/alderman_fitch","kind":"person","contentId":"alderman_fitch","file":"char.alderman_fitch.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
@@ -829,6 +829,9 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"own/hired_mourner_2","kind":"person","contentId":"hired_mourner_2","file":"char.hired_mourner_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/gray_glove_1","kind":"person","contentId":"gray_glove_1","file":"char.gray_glove_1.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"own/gray_glove_2","kind":"person","contentId":"gray_glove_2","file":"char.gray_glove_2.idle","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
+];
+
+const BUST_ROWS: readonly CatalogRow[] = [
   {"key":"bust/augie","kind":"bust","contentId":"augie","file":"bust.augie","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/dot","kind":"bust","contentId":"dot","file":"bust.dot","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/ida","kind":"bust","contentId":"ida","file":"bust.ida","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1007,9 +1010,6 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bust/sawyer_1","kind":"bust","contentId":"sawyer_1","file":"bust.sawyer_1","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/sawyer_2","kind":"bust","contentId":"sawyer_2","file":"bust.sawyer_2","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/window_dummy_1","kind":"bust","contentId":"window_dummy_1","file":"bust.window_dummy_1","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"bust/window_dummy_2","kind":"bust","contentId":"window_dummy_2","file":"bust.window_dummy_2","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/hired_mourner_1","kind":"bust","contentId":"hired_mourner_1","file":"bust.hired_mourner_1","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/hired_mourner_2","kind":"bust","contentId":"hired_mourner_2","file":"bust.hired_mourner_2","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1018,11 +1018,26 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"bust/inspector","kind":"bust","contentId":"inspector","file":"bust.ostrow","parent":"bust/ostrow","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bust/man_on_the_hose","kind":"bust","contentId":"man_on_the_hose","file":"bust.stevedore","parent":"bust/stevedore","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bust/old_sandhog","kind":"bust","contentId":"old_sandhog","file":"bust.pit_miner","parent":"bust/pit_miner","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
+  {"key":"bust/augie_paper","kind":"bust","contentId":"augie_paper","file":"bust.augie_paper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/benny_jaw","kind":"bust","contentId":"benny_jaw","file":"bust.benny_jaw","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/cobbler","kind":"bust","contentId":"cobbler","file":"bust.cobbler","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/daly","kind":"bust","contentId":"daly","file":"bust.daly","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/kowalczyk","kind":"bust","contentId":"kowalczyk","file":"bust.kowalczyk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/neighbor","kind":"bust","contentId":"neighbor","file":"bust.neighbor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/nell","kind":"bust","contentId":"nell","file":"bust.nell","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/professor","kind":"bust","contentId":"professor","file":"bust.professor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/sal_boy","kind":"bust","contentId":"sal_boy","file":"bust.sal_boy","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const BGDISTRICT_ROWS: readonly CatalogRow[] = [
   {"key":"bg/district/flats","kind":"bgDistrict","contentId":"flats","file":"bg.district.flats","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/narrows","kind":"bgDistrict","contentId":"narrows","file":"bg.district.narrows","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/lantern_row","kind":"bgDistrict","contentId":"lantern_row","file":"bg.district.lantern_row","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/cut","kind":"bgDistrict","contentId":"cut","file":"bg.district.cut","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/crown_hill","kind":"bgDistrict","contentId":"crown_hill","file":"bg.district.crown_hill","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const BGCASE_ROWS: readonly CatalogRow[] = [
   {"key":"bg/case/a_clean_pair_of_hands","kind":"bgCase","contentId":"a_clean_pair_of_hands","file":"bg.case.a_clean_pair_of_hands","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/a_truck_off_pier_nine_act1","kind":"bgCase","contentId":"a_truck_off_pier_nine_act1","file":"bg.case.a_truck_off_pier_nine_act1","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/a_truck_off_pier_nine_act3","kind":"bgCase","contentId":"a_truck_off_pier_nine_act3","file":"bg.case.a_truck_off_pier_nine_act3","parent":"bg/case/a_truck_off_pier_nine_act1","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
@@ -1170,9 +1185,15 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"bg/case/ashworths_gate","kind":"bgCase","contentId":"ashworths_gate","file":"bg.case.ashworths_gate","parent":"bg/act/3","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/under_crown_hill","kind":"bgCase","contentId":"under_crown_hill","file":"bg.case.under_crown_hill","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/union_hall_thursday_night","kind":"bgCase","contentId":"union_hall_thursday_night","file":"bg.case.union_hall_thursday_night","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
+];
+
+const BGACT_ROWS: readonly CatalogRow[] = [
   {"key":"bg/act/1","kind":"bgAct","contentId":"1","file":"bg.act.1","standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/act/2","kind":"bgAct","contentId":"2","file":"bg.act.2","standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/act/3","kind":"bgAct","contentId":"3","file":"bg.act.3","standin":"bg_lodge","facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const SCENE_ROWS: readonly CatalogRow[] = [
   {"key":"scene/a_clean_pair_of_hands","kind":"scene","contentId":"a_clean_pair_of_hands","file":"scene.a_clean_pair_of_hands","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/a_truck_off_pier_nine_act1","kind":"scene","contentId":"a_truck_off_pier_nine_act1","file":"scene.a_truck_off_pier_nine_act1","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/a_truck_off_pier_nine_act3","kind":"scene","contentId":"a_truck_off_pier_nine_act3","file":"scene.a_truck_off_pier_nine_act3","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1317,9 +1338,15 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"scene/walk_tuesday_home","kind":"scene","contentId":"walk_tuesday_home","file":"scene.walk_tuesday_home","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/wine_cellar","kind":"scene","contentId":"wine_cellar","file":"scene.wine_cellar","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/yes_or_no","kind":"scene","contentId":"yes_or_no","file":"scene.yes_or_no","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
-  {"key":"fx/mirror_door","kind":"fx","contentId":"mirror_door","file":"fx.mirror_door","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"scene/landlord","kind":"scene","contentId":"landlord","file":"scene.landlord","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const FX_ROWS: readonly CatalogRow[] = [
+  {"key":"fx/mirror_door","kind":"fx","contentId":"mirror_door","file":"fx.mirror_door","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"fx/dunnes_hat","kind":"fx","contentId":"dunnes_hat","file":"fx.dunnes_hat","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const CARD_ROWS: readonly CatalogRow[] = [
   {"key":"card/a_little_pressure","kind":"card","contentId":"a_little_pressure","file":"card.a_little_pressure","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/a_very_good_drink","kind":"card","contentId":"a_very_good_drink","file":"card.a_very_good_drink","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/absinthe","kind":"card","contentId":"absinthe","file":"card.absinthe","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1510,9 +1537,6 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"card/see_through_him","kind":"card","contentId":"see_through_him","file":"card.see_through_him","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/settle_the_score","kind":"card","contentId":"settle_the_score","file":"card.settle_the_score","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/shake_him_down","kind":"card","contentId":"shake_him_down","file":"card.shake_him_down","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_3: readonly CatalogRow[] = [
   {"key":"card/shoe_leather","kind":"card","contentId":"shoe_leather","file":"card.shoe_leather","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/short_fuse","kind":"card","contentId":"short_fuse","file":"card.short_fuse","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/shorthand","kind":"card","contentId":"shorthand","file":"card.shorthand","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1563,6 +1587,9 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"card/weed_out","kind":"card","contentId":"weed_out","file":"card.weed_out","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/word_gets_around","kind":"card","contentId":"word_gets_around","file":"card.word_gets_around","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/working_stiff","kind":"card","contentId":"working_stiff","file":"card.working_stiff","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const RELIC_ROWS: readonly CatalogRow[] = [
   {"key":"relic/a_broken_mirror","kind":"relic","contentId":"a_broken_mirror","file":"relic.a_broken_mirror","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/a_careful_man","kind":"relic","contentId":"a_careful_man","file":"relic.a_careful_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/a_dark_window","kind":"relic","contentId":"a_dark_window","file":"relic.a_dark_window","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1660,6 +1687,9 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"relic/wanted_poster","kind":"relic","contentId":"wanted_poster","file":"relic.wanted_poster","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/ward_bosss_card","kind":"relic","contentId":"ward_bosss_card","file":"relic.ward_bosss_card","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/your_picture_in_the_ledger","kind":"relic","contentId":"your_picture_in_the_ledger","file":"relic.your_picture_in_the_ledger","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const PANEL_ROWS: readonly CatalogRow[] = [
   {"key":"panel/room9","kind":"panel","contentId":"room9","file":"panel.room9","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/ball","kind":"panel","contentId":"ball","file":"panel.ball","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/ending","kind":"panel","contentId":"ending","file":"panel.ending","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1689,7 +1719,13 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"panel/room9.face_down","kind":"panel","contentId":"room9.face_down","file":"panel.room9.face_down","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/room9.last_page","kind":"panel","contentId":"room9.last_page","file":"panel.room9.last_page","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/mirror_open","kind":"panel","contentId":"mirror_open","file":"panel.mirror_open","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const DUTY_ROWS: readonly CatalogRow[] = [
   {"key":"duty/study","kind":"duty","contentId":"study","file":"duty.study","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const HUB_ROWS: readonly CatalogRow[] = [
   {"key":"map/harrow","kind":"hub","contentId":"map/harrow","file":"map.harrow","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"map/lights.1","kind":"hub","contentId":"map/lights.1","file":"map.lights.1","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"map/lights.2","kind":"hub","contentId":"map/lights.2","file":"map.lights.2","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1746,15 +1782,6 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"piece/taper","kind":"hub","contentId":"piece/taper","file":"piece.taper","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"piece/trolley_bell","kind":"hub","contentId":"piece/trolley_bell","file":"piece.trolley_bell","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"piece/tuesday_chalk","kind":"hub","contentId":"piece/tuesday_chalk","file":"piece.tuesday_chalk","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/augie_paper","kind":"bust","contentId":"augie_paper","file":"bust.augie_paper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/benny_jaw","kind":"bust","contentId":"benny_jaw","file":"bust.benny_jaw","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/cobbler","kind":"bust","contentId":"cobbler","file":"bust.cobbler","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/daly","kind":"bust","contentId":"daly","file":"bust.daly","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/kowalczyk","kind":"bust","contentId":"kowalczyk","file":"bust.kowalczyk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/neighbor","kind":"bust","contentId":"neighbor","file":"bust.neighbor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/nell","kind":"bust","contentId":"nell","file":"bust.nell","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/professor","kind":"bust","contentId":"professor","file":"bust.professor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/sal_boy","kind":"bust","contentId":"sal_boy","file":"bust.sal_boy","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/anchor","kind":"hub","contentId":"close/anchor","file":"close.anchor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/ashworth_house","kind":"hub","contentId":"close/ashworth_house","file":"close.ashworth_house","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/ashworths_mirrors","kind":"hub","contentId":"close/ashworths_mirrors","file":"close.ashworths_mirrors","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1838,4 +1865,4 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"lead/two_drunks","kind":"hub","contentId":"lead/two_drunks","file":"lead.two_drunks","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
 ];
 
-export const CATALOG: readonly CatalogRow[] = [...PART_0, ...PART_1, ...PART_2, ...PART_3];
+export const CATALOG: readonly CatalogRow[] = [...CHAR_ROWS, ...PERSON_ROWS, ...BUST_ROWS, ...BGDISTRICT_ROWS, ...BGCASE_ROWS, ...BGACT_ROWS, ...SCENE_ROWS, ...FX_ROWS, ...CARD_ROWS, ...RELIC_ROWS, ...PANEL_ROWS, ...DUTY_ROWS, ...HUB_ROWS];
