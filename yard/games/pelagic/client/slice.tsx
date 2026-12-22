@@ -43,6 +43,10 @@ export const slice: Slice<Shape> = {
         return { ...local, ...LET_GO };
       case "pick":
         return { ...local, ...LET_GO, pick: msg.follower };
+      case "act":
+        return { ...local, ...LET_GO, act: msg.follower };
+      case "arms":
+        return { ...local, ...LET_GO, arms: msg.arms };
       case "scene":
         return { ...local, scene: local.scene + 1 };
       case "removal":
@@ -53,7 +57,7 @@ export const slice: Slice<Shape> = {
   onStep: (c, local) => ({ ...NONE, kept: keptAfter(local.kept ?? null, keptBy(c.action, c.shown as unknown as readonly LogEntry[])) }),
   onSettle: (obs, local) => {
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
-    return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms: local.arms.filter((c) => held.includes(c)) };
+    return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms: local.arms.filter((x) => held.includes(x.card)) };
   },
   cancel,
 };
