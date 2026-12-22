@@ -44,7 +44,7 @@ import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges
 import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
-import { falls, gain as gainHealth } from "./ops/walls.ts";
+import { falls, gain as gainHealth, strikesOff } from "./ops/walls.ts";
 import { idleAt, magnitudeAt, sizeAt, standingTier, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
@@ -533,11 +533,14 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (s.data.usedUp === true) port.usedUp(s.uid);
   };
 
+  /** The cards whose last fire hit a foe (ops/walls.ts `strikesOff`); a card of the hand may fire within another's. */
+  const struck = new Set<number>();
   /** One fire of the slot in block `b` at `tier`, its `times`th this Work; `b` is -1 for a thing beside the course, `FROM_HAND` for a card of the hand. */
   const fire = (s: Slot, b: number, tier: Tier, times: number, over?: readonly [number, number]): void => {
     const end = b === FROM_HAND ? FROM_HAND : b + s.width - 1;
     const aim = over ?? ([b, end] as const);
     w.stopped.clear();
+    struck.delete(s.uid);
     /** This fire as the pool's families see it (ops/family.ts `FireCtx`); a block after Cast the Light strikes every foe. */
     const front = (by?: Placed): FoeRef | undefined => (by === undefined ? frontFrom(...aim) : x.front(by));
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
@@ -556,7 +559,10 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       tier,
       self: built,
       fresh,
-      hit: (foes, amount, how) => strike(s.uid, foes, amount, { ...how, block: b, edge: edgeAt(x, s, b) }),
+      hit: (foes, amount, how) => {
+        struck.add(s.uid);
+        strike(s.uid, foes, amount, { ...how, block: b, edge: edgeAt(x, s, b) });
+      },
       reach: (where, from) => (b === FROM_HAND ? [] : x.reach(where, from)),
       later: (act) => void later.push({ at: b, card: s.uid, tier, times, act }),
       fireFromHand,
@@ -750,6 +756,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       fire(s, b, tier, k);
       honeAfter(x, s, b);
       if (s.laid) liftWalls(b, b + s.width - 1);
+      if (s.laid && struck.has(s.uid)) strikesOff({ ...x, foes: (who, by) => x.foes(spreadAt(b, who), by) }, b, b + s.width - 1);
     }
     if (firings === 0) continue;
     if (s.laid && !port.over()) port.foesAsk?.fired(atBlock(b, s));

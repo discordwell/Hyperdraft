@@ -29,7 +29,7 @@ import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standin
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, feedWeight, freeBeside, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
@@ -327,10 +327,6 @@ function magnitudeBetween(t: CourseTuning, tier: number): number {
 function givenAt(r: Reading): number {
   return FOLD_LAID * r.c.built.filter((x) => onCourse(x) && r.data(x.card).wall !== undefined).reduce((n, w) => n + freeBeside(r.c, w), 0);
 }
-
-/** The free blocks next to a thing on the course: none, one or two. */
-const freeBeside = (c: CourseState, w: Built): number =>
-  [w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width)).length;
 
 /**
  * HP a standing Fold yields at one Work (2.4): what the cards laid next to the walls give them (`foldGives` times its M),
