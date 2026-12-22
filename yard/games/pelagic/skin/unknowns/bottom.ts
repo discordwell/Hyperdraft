@@ -1,4 +1,4 @@
-import { actor, at, bubbles, coat, cos, define, faint, fine, food, glow, gradient, ledge, lid, lit, octopus, oval, p, path, PI, ring, round, sequence, shape, sin, stroke, trail, use, water, type Picture } from './kit.ts'
+import { actor, asleep, bubbles, coat, cos, define, faint, fine, food, glow, gradient, ledge, lit, octopus, oval, p, path, PI, ring, round, sequence, shape, sin, stroke, trail, use, water, type Picture } from './kit.ts'
 
 /** What falls here, small and slow, over everything. */
 function snow(n: number, seed: number) {
@@ -51,8 +51,8 @@ export const bottom: Readonly<Record<string,Picture>> = {
     const bosun = [830,290,500] as const
     return lit(water('bottom',{ pool: [830,420,800,520], far: ['fight',.85], foot: .3, top: 1, shine: .75, light: warm }) + snow(34,8) +
       define('shrimp',actor('vent_shrimp','bottom',0,0,150)) + glow(830,300,330,330,'#ffe9c0',.8) + shimmer(830,420,460,46,8,26) + actor('tube_worms','bottom',1120,760,190) + vent + shimmer(1173,706,250,20,3,14) + chimney + ledge('bottom',[[-20,830],[420,846],[900,850],[1400,836],[1990,820]]) +
-      actor('bosun','bottom',...bosun,{ flip: true, angle: 180 }) + lid('bosun','bottom',...bosun,'#6f8a80',1,{ flip: true, angle: 180 }) + use('shrimp',800,176,.8,-4) + use('shrimp',918,196,.62,8,true) + use('shrimp',700,196,.56,10,true) + bubbles([1096,214,15],[1122,160,22],[1108,92,30]) +
-      crust + actor('eelpout','bottom',1010,892,330,{ flip: true }) + lid('eelpout','bottom',1010,892,330,'#7a7186',1,{ flip: true }) +
+      actor('bosun','bottom',...bosun,{ flip: true, angle: 180 }) + asleep('bosun','bottom',...bosun,'#87a196',{ flip: true, angle: 180 }) + use('shrimp',800,176,.8,-4) + use('shrimp',918,196,.62,8,true) + use('shrimp',700,196,.56,10,true) + bubbles([1096,214,15],[1122,160,22],[1108,92,30]) +
+      crust + actor('eelpout','bottom',1010,892,330,{ flip: true }) + asleep('eelpout','bottom',1010,892,330,'#837a8f',{ flip: true }) +
       octopus('bottom',480,600,430,{ arms: { 5: { to: [[610,610],[740,560],[870,560],[950,600]], front: true }, 6: { to: [[600,720],[740,740],[880,720],[976,740]], front: true }, 2: { to: [[400,470],[360,400],[384,340]] } } }) + use('shrimp',400,316,.9,-30) +
       actor('whisk','bottom',1260,560,250,{ flip: true, angle: -30, recoil: .8 }))
   },

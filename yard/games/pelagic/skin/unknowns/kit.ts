@@ -54,11 +54,10 @@ export function actor(id: Animal, act: Act, x: number, y: number, width: number,
   const art = profile(id,act,false,held)
   return `<g transform="${placement(art,x,y,width,9999,flip,angle)}">${outlined(art.body,width/art.w/art.scale)}</g>`
 }
-/** A lid over the eye of one drawn so by `actor`: `shut` from open to asleep. */
-export function lid(id: Animal, act: Act, x: number, y: number, width: number, color: string, shut = 1, { flip = false, angle = 0 }: Stand = {}) {
-  const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = see.r*h*1.2, low = round(r*(1.6*shut-.8)), half = round(Math.sqrt(r*r-low*low))
-  const skin = path(`M${-half} ${low}A${round(r)} ${round(r)} 0 ${low > 0 ? 1 : 0} 1 ${half} ${low}Q0 ${round(low+r*.4)} ${-half} ${low}Z`,color,line(),4)
-  return at(x,y,at(round(see.x*width),round(see.y*h),skin),angle,1,flip)
+/** The eye of one drawn so by `actor`, shut in sleep: a lid of its own colour with the lashes' line across it. */
+export function asleep(id: Animal, act: Act, x: number, y: number, width: number, color: string, { flip = false, angle = 0 }: Stand = {}) {
+  const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = round(see.r*h*1.2)
+  return at(x,y,at(round(see.x*width),round(see.y*h),oval(0,0,r,r,color) + stroke(`M${-r} 0Q0 ${round(r*1.1)} ${r} 0`,line(),round(r*.28))),angle,1,flip)
 }
 /** Its outline alone, in one colour. */
 export function shade(id: Animal, act: Act, x: number, y: number, width: number, color: string, { flip = false, angle = 0, ...held }: Held & Stand = {}) {
