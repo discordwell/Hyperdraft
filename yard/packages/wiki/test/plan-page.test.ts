@@ -99,6 +99,9 @@ describe("what changed from one step to the next", () => {
     expect(as("gone", "Deal 5 damage. Draw a card.", "Deal 8 damage. Draw a card.")).toEqual([]);
     expect(as("gone", "Deal 5 damage. Exhaust.", "Deal 5 damage.")).toEqual(["Exhaust."]);
   });
+  it("marks one phrase as one piece, whatever words it took the place of", () => {
+    expect(as("new", "2 damage to a foe. If that sinks it, drop 1 more food.", "2 damage to a foe, and 1 more for each trick you played before it this turn.")).toEqual([", and 1 more for each trick you played before it this turn"]);
+  });
   it("leaves the new words whole", () => {
     const to = "Deal 8 damage twice, then draw 2 cards.";
     expect(changed("Deal 5 damage. Draw a card.", to).filter((x) => x.as !== "gone").map((x) => x.text).join("")).toBe(to);

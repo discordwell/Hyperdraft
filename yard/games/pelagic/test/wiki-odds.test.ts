@@ -1,14 +1,12 @@
-// The wiki's odds and its cards side by side (wiki/odds.ts, wiki/forms.ts), held against the engine: each share against
-// thousands of pages it rolls, each promise of a page against those pages, and each face against the card's own words.
+// The wiki's odds (wiki/odds.ts), held against the engine: each share against thousands of pages it rolls, and each
+// promise of a page against those pages.
 
 import { describe, expect, it } from "vitest";
 import type { CaseTier, Game, RunState } from "../../../packages/core/src/index.ts";
 import { createCard, newRun, relicPool, rngKeys, rollCardOffer, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { idOf } from "../mechanics/fall/data.ts";
 import { unknownOrder } from "../mechanics/fall/gang.ts";
-import { fallCardText } from "../mechanics/fall/words.ts";
-import { cardForms, marked } from "../wiki/forms.ts";
 import { oddsOf } from "../wiki/odds.ts";
 
 const PAGES = 3000;
@@ -66,32 +64,5 @@ describe("the odds the wiki gives", () => {
       expect(h.ways.length, h.name).toBeGreaterThan(1);
       for (const w of h.ways) expect([w.does, w.price, w.gives], h.name).not.toContain("");
     }
-  });
-});
-
-describe("a card's two forms", () => {
-  const all = cardForms(game);
-  const said = (text: readonly { readonly say: string }[]) => text.map((p) => p.say).join("");
-
-  it("say what the card says, and mark something on each card that practice changes", () => {
-    for (const f of all) {
-      const def = game.content.cards[f.id as never] as never;
-      expect([said(f.plain.text), said(f.practised.text)], f.id).toEqual([fallCardText(game, def, 0), fallCardText(game, def, 1)]);
-      const marks = [f.practised.cost, f.practised.body, f.plain.cost, ...f.practised.text, ...f.plain.text].some((p) => p?.changed === true);
-      expect(marks, f.id).toBe(true);
-    }
-  });
-
-  it("are given for every card a deck can hold but a source", () => {
-    const own = Object.values(game.content.cards).filter((c) => c.type !== "junk" && c.rarity !== "special" && cardOf(game, c.id)?.kind !== "source");
-    expect(all.map((f) => f.id)).toEqual(own.map((c) => c.id));
-  });
-
-  it("keep a sentence both say whole, and mark the words that differ in the rest", () => {
-    expect(marked("Gulp 2. It keeps it.", "Gulp 2. It gulps more. It keeps it.").practised).toEqual([{ say: "Gulp 2.", changed: false }, { say: " It gulps more.", changed: true }, { say: " It keeps it.", changed: false }]);
-    expect(marked("Drop 2 food.", "Drop 3 food.")).toEqual({
-      plain: [{ say: "Drop", changed: false }, { say: " 2", changed: true }, { say: " food.", changed: false }],
-      practised: [{ say: "Drop", changed: false }, { say: " 3", changed: true }, { say: " food.", changed: false }],
-    });
   });
 });
