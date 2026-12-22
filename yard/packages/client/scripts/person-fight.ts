@@ -1,8 +1,9 @@
 // A real fight with a person in it, at the owner's window, to judge his body where a player meets it:
 //
-//   node packages/client/scripts/person-fight.ts <out folder> mugger [runner ...]
+//   node packages/client/scripts/person-fight.ts <out folder> mugger [runner person.lottie ...]
 //
-//   fight-<id>.png       the first case he fights in, at rest: he is there from the start, comes with a later wave, or is called
+//   fight-<id>.png       the first case he fights in, at rest: he is there from the start, comes with a later wave, or is
+//                        called. For someone who only stands by (`person.<id>`), the first case that is drawn with that painting
 //   fight-<id>-blow.png  only with BLOW=yes, for it takes minutes: the moment his blow lands, or his own move where he strikes nobody
 //
 // SIZE=844x390 draws another window. The client must have been built (pnpm client:build --game four-dollars).
@@ -14,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { noir } from "@yard/content-noir";
 import { artIdOf } from "../src/shared/assets/catalog.ts";
+import { figureIn } from "../src/shared/assets/figure-in.ts";
 
 type Figure = { readonly id: string; readonly kind: string; readonly pose: string };
 type Hooks = {
@@ -56,6 +58,18 @@ try {
   };
   const endTurn = () => page.evaluate(() => { const keys = (globalThis as unknown as Hooks).__yard.legal().map((l) => l.key); return keys.find((k) => k === "endTurn:") ?? keys.find((k) => k.startsWith("endTurn")) ?? null; });
   for (const id of ids) {
+    if (id.startsWith("person.")) {
+      const c = Object.values(noir.content.cases).find((c) => c.people?.some((p) => `person.${figureIn(String(c.id), p)}` === id));
+      if (c === undefined) {
+        console.log(`${id}: stands in no fight`);
+        continue;
+      }
+      await load(String(c.id));
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: join(out, `fight-${id.slice(7)}.png`) });
+      console.log(join(out, `fight-${id.slice(7)}.png`), c.id);
+      continue;
+    }
     let found = false;
     for (const c of casesOf(id)) {
       await load(c);
