@@ -1,4 +1,4 @@
-import { actor, at, blob, coat, cos, define, faint, fine, food, glow, ledge, line, lit, octopus, oval, p, path, PI, round, sequence, shade, shape, sin, stroke, trail, use, water, type Picture } from './kit.ts'
+import { actor, alight, at, blob, coat, cos, define, faint, fine, food, glow, ledge, line, lit, octopus, oval, p, path, PI, round, sequence, shade, shape, sin, stroke, trail, use, water, type Picture } from './kit.ts'
 
 /** Three flakes of what falls: loose, soft and none of them round. */
 const flakes = define('fleck',path('M-20 2Q-16 -14 -4 -10Q4 -20 14 -10Q24 -2 14 8Q6 18 -6 12Q-18 14 -20 2Z',p.pearl) + oval(-3,-3,7,5,p.foam)) +
@@ -66,7 +66,7 @@ export const sparks: Readonly<Record<string,Picture>> = {
     const wake = trail([[600,660],[650,610],[690,530],[700,450]],34).map((s,i) => { const k = 3+6*r(); return oval(s.x+(r()-.5)*70,s.y+(r()-.5)*70,k,k,i%5 < 3 ? p.glow : p.foam,.95) }).join('')
     const puff = Array.from({ length: 9 },(_,n) => { const k = 4+4*r(); return oval(430+34*cos(n*2.4)*r(),262+30*sin(n*2.4)*r(),k,k,n%2 ? p.glow : p.foam) }).join('')
     // The cloud keeps her shape, her folds and her great eye.
-    const cloud = shade('agnes','sparks',790,400,540,p.foam,{ flip: true, angle: 8 }) + faint(actor('agnes','sparks',790,400,540,{ flip: true, angle: 8 }),.42) + faint(shade('agnes','sparks',790,400,540,'#f3ffd9',{ flip: true, angle: 8 }),.5)
+    const cloud = faint(alight('agnes','sparks',790,400,540,'#8fe4c2','#fdfff2',{ flip: true, angle: 8 }),.94)
     return lit(water('sparks',{ pool: [820,400,900,520], far: ['passage',.9], foot: .9, top: .45, shine: .4, light: '#a8f0dc' }) + glow(800,390,600,480,'#a8f0dc',.95) + glow(800,390,400,320,p.core,.9) +
       cloud + burst + wake +
       actor('viperfish','sparks',1130,310,600,{ flip: true, strike: 1, angle: 4 }) +

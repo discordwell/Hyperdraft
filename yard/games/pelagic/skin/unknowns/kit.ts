@@ -56,6 +56,15 @@ export function asleep(id: Animal, act: Act, x: number, y: number, width: number
   const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = round(see.r*h*1.2)
   return at(x,y,at(round(see.x*width),round(see.y*h),oval(0,0,r,r,color) + stroke(`M${-r} 0Q0 ${round(r*1.1)} ${r} 0`,line(),round(r*.28))),angle,1,flip)
 }
+/** The same made of light: every colour of its figure by how bright it is, from `deep` to `bright`. */
+export function alight(id: Animal, act: Act, x: number, y: number, width: number, deep: string, bright: string, stand: Held & Stand = {}) {
+  const part = (c: string, i: number) => parseInt(c.slice(i,i+2),16)
+  const lightened = (c: string) => {
+    const t = (.3*part(c,0)+.6*part(c,2)+.1*part(c,4))/255
+    return [1,3,5].map(i => round(part(deep,i)*(1-t)+part(bright,i)*t).toString(16).padStart(2,'0')).join('')
+  }
+  return actor(id,act,x,y,width,stand).replace(/(#|coat)([\da-f]{6})([\da-f]{6})?/gi,(_,name: string, back: string, belly?: string) => name+lightened(back)+(belly ? lightened(belly) : ''))
+}
 /** Its outline alone, in one colour. */
 export function shade(id: Animal, act: Act, x: number, y: number, width: number, color: string, { flip = false, angle = 0, ...held }: Held & Stand = {}) {
   const art = profile(id,act,false,held)
