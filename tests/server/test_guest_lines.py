@@ -111,3 +111,58 @@ def test_a_line_that_begins_with_a_refused_move_is_told_why_and_costs_no_answer(
         said = await guests.think(chair.guest.code, [[refused.id]])
         assert f"Your line 1: {refused.disabled_reason}" in said and "WINS" in said
     asyncio.run(visit())
+
+
+def test_a_line_that_wins_much_less_often_is_asked_about_once_before_it_is_played(tmp_path, monkeypatch):
+    """A small model lost most of what it lost by lines of its own that nobody had weighed (2026-12-22)."""
+    from src.table.thinking import Weighed
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    monkeypatch.setattr(guests, "WAIT_S", 0.0)
+    wins = {}
+
+    def thought(chair, seconds, own=()):
+        lines = {line[0].id: line for line in [*own, *((m,) for m in chair.match.legal(chair.seat))]}
+        chair.weighed = len(chair.match.log), sorted((Weighed(line, 100, 100 * wins[i]) for i, line in lines.items() if i in wins), key=lambda w: -w.mean)
+        return ""
+    monkeypatch.setattr(guests, "think_it_over", thought)
+
+    async def visit():
+        seated = await _seated()
+        code, match = seated.guest.guest.code, seated.match
+        good, fair, bad = [m for m in match.legal(seated.guest.seat) if not m.disabled_reason][:3]
+        wins.update({good.id: 0.7, fair.id: 0.65, bad.id: 0.2})
+        before = list(match.log)
+        said = await guests.play(code, [bad.id])
+        assert match.log == before and "20%" in said and good.label in said
+        await guests.play(code, [bad.id])
+        assert match.log[len(before)] == bad.id
+        seated = await _seated()
+        good, fair, *_ = [m for m in seated.match.legal(seated.guest.seat) if not m.disabled_reason]
+        await guests.play(seated.guest.guest.code, [fair.id])
+        assert fair.id in seated.match.log
+    asyncio.run(visit())
+
+
+def test_a_move_is_played_in_seconds_however_many_lines_of_others_are_looked_at(tmp_path, monkeypatch):
+    """With 150 guests trying lines, the move of another waited 46 seconds for a look at it before it was made (2026-12-22)."""
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    monkeypatch.setattr(guests, "GLANCE_S", 0.5)
+    monkeypatch.setattr(guests, "WAIT_S", 0.0)
+    monkeypatch.setattr(guests, "CALL_S", 12.0)
+    let_go = threading.Event()
+    monkeypatch.setattr(Seat, "attempt", lambda self, moves: str(let_go.wait(30)))
+
+    async def visit():
+        seats = [await _seated() for _ in range(6)]
+        *others, mine = seats
+        trying = [asyncio.create_task(guests.try_moves(s.guest.guest.code, ["any"])) for s in others]
+        try:
+            await asyncio.sleep(0.3)
+            before = len(mine.match.log)
+            playing = asyncio.create_task(guests.play(mine.guest.guest.code, [mine.match.legal(mine.guest.seat)[0].id]))
+            await asyncio.sleep(4)
+            assert len(mine.match.log) > before
+        finally:
+            let_go.set()
+            await asyncio.gather(*trying, playing)
+    asyncio.run(visit())

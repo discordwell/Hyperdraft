@@ -2,6 +2,7 @@ import { defineGame } from '../../module';
 import { Table } from './Board';
 import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
+import { Story } from './Story';
 import { TERMS, aboutCard, beat, cause, tell } from './words';
 import type { Scp } from './types';
 import './scp.css';
@@ -26,6 +27,7 @@ export default defineGame<Scp>({
   },
   Board: Table,
   Face,
+  Story,
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
@@ -41,6 +43,7 @@ export default defineGame<Scp>({
   cause,
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
+  pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
   modeName: (m, board) => { // the last card left to take is a card too, not a line of words
     const id = m.kind === 'pick' ? m.targets[0] : undefined;

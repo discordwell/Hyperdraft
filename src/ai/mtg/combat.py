@@ -726,9 +726,9 @@ class _BlockSolver:
         # drops a branch whose best possible end scores below the best found.
         search = n > 1 and math.prod(len(c) for c in canon) > _SMALL_SEARCH
         if search or ranked:
-            ranked = [self._ranked(a, t, allowed, t in chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
+            groups = [self._ranked(a, t, allowed, t in chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
         else:
-            ranked = [list(enumerate(c)) for c in canon]
+            groups = [list(enumerate(c)) for c in canon]
 
         best: list = []          # [score, blockers used, enumeration key, blocks, outcome]
         chosen: list = [None] * n
@@ -786,7 +786,7 @@ class _BlockSolver:
                 return
             if search and i and best and hopeless(i):
                 return
-            for j, g in ranked[i]:
+            for j, g in groups[i]:
                 if twin[i] and j < chosen[i - 1][0]:
                     continue
                 if any(remaining.get(k, 0) < c for k, c in g.counts):
@@ -802,7 +802,7 @@ class _BlockSolver:
 
         dfs(0)
         return BlockPlan(blocks=best[3], outcome=best[4], score=best[0], cut=cut, leaves=counts["leaves"],
-                         stopped=counts["stopped"], out_of_work=counts["out"])
+                         stopped=bool(counts["stopped"]), out_of_work=bool(counts["out"]))
 
     def _open(self, attacker: str, target: str) -> tuple:
         """``attacker`` unblocked, as ``_compose`` takes a fight."""
@@ -1000,8 +1000,8 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
     able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack]
     held: tuple = ()
     if len(able) > MAX_ATTACKERS:
-        order = {u.id: i for i, u in enumerate(able)}
-        keep = {u.id for u in sorted(able, key=lambda u: (-u.power, order[u.id]))[:MAX_ATTACKERS]}
+        place = {u.id: i for i, u in enumerate(able)}
+        keep = {u.id for u in sorted(able, key=lambda u: (-u.power, place[u.id]))[:MAX_ATTACKERS]}
         held = tuple(u.id for u in able if u.id not in keep)
         able = [u for u in able if u.id in keep]
     budget = _Work(work)
@@ -1051,13 +1051,18 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
         crack = None
         if not reply.outcome.lost:
             crack_backs += 1
-            found = _crack_back(_next_turn(snapshot, attacks, reply.outcome), score, cannot, value, budget)
+            found = _aftermath(snapshot, attacks, reply.outcome, score, cannot, budget)
+            if type(found) is tuple:
+                value, crack = found
+                if reply.blocks and not unblocked[index].lost:      # or they keep everything for the strike back
+                    crack_backs += 1
+                    found = _aftermath(snapshot, attacks, unblocked[index], score, cannot, budget)
+                    if type(found) is tuple:
+                        value = min(value, found[0])
             if found is _OUT:
                 break
-            if found is _PRUNED:
+            if found is _PRUNED or cannot is not None and cannot(value):
                 continue
-            if found is not None:
-                value, crack = found[0], found[1:]
         value += extra
         if best is None:
             stay = value
@@ -1150,7 +1155,7 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     attack lowers it; ``_PRUNED`` as soon as one gives a value ``prune`` takes; ``_OUT`` when the work
     budget ran out first. A creature no
     blocker can stop always attacks, one with no power never does, and the rest are tried in every
-    subset (the 8 with the most power), the biggest first. Each attacks the player, or, when the old
+    subset (the 8 with the most power; with a score that ``sorts`` fewer: all, all but one, none), the biggest first. Each attacks the player, or, when the old
     attacker has planeswalkers, at most ``CRACK_AT_WALKERS`` of them attack its planeswalkers
     (``_crack_assignments``). A score that does not look so far (``strikes_back`` false) sees none."""
     if not getattr(score, "strikes_back", True):
@@ -1168,7 +1173,8 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     solver = _BlockSolver(snapshot, score, work)
     walkers = snapshot.defender_walkers
     best = None
-    for size in range(len(contested), -1, -1):
+    sizes = list(range(len(contested), -1, -1))
+    for size in sizes if len(contested) <= getattr(score, "sorts", MAX_ATTACKERS) else [*sizes[:2], 0]:
         for subset in itertools.combinations(contested, size):
             chosen = free | {u.id for u in subset}
             sent = [u.id for u in snapshot.units if u.id in chosen]
@@ -1185,6 +1191,37 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
                 if snapshot.defender in reply.outcome.lost:
                     return best         # nothing scores lower than losing
     return best
+
+
+def _aftermath(snapshot: Snapshot, attacks: Attack, outcome: Outcome, score: Score, prune: Optional[Callable[[float], bool]],
+               work: _Work):
+    """``(value, crack)`` of one reply to an attack: what the next attack back leaves the attacker, and that attack as
+    ``AttackPlan.crack_back`` has it; or ``_PRUNED`` or ``_OUT`` as ``_crack_back`` has them."""
+    after, value = _next_turn(snapshot, attacks, outcome), score(outcome, snapshot.attacker)
+    found = _crack_back(after, score, prune, value, work)
+    if found is _OUT or found is _PRUNED:
+        return found
+    if found is not None and snapshot.attacker in found[-1].lost:
+        return found[0], found[1:]
+    return (value if found is None else found[0]) - _margin(after, score), found and found[1:]
+
+
+def _margin(snapshot: Snapshot, score: Score) -> float:
+    """``score.thin`` for each blocker the old attacker could not do without in the next attack: one removal spell on it
+    and the match is lost. For an attacker who lives through it with all of them. Only an attack that kills counts, so
+    each is dropped at the first blocks that hold it: asked for the worst they could do instead, one full board took minutes."""
+    thin = getattr(score, "thin", 0.0)
+    power = sum(u.power * (2 if "double_strike" in u.keywords else 1) + u.ping
+                for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack)
+    if not thin or power < dict(snapshot.life)[snapshot.defender]:
+        return 0.0
+    needed = 0
+    for blocker in snapshot.units:
+        if blocker.seat == snapshot.defender and blocker.can_block:
+            short = replace(snapshot, units=tuple(u for u in snapshot.units if u.id != blocker.id))
+            found = _crack_back(short, score, None, score.lost)
+            needed += found is not None and snapshot.defender in found[-1].lost
+    return thin * needed
 
 
 def _crack_assignments(sent: list, player: str, walkers: tuple) -> Iterator[Attack]:

@@ -94,7 +94,7 @@
 .mx-backs { position: absolute; top: -26px; right: calc(var(--right) + 4px); display: flex; align-items: flex-start; z-index: 2; pointer-events: none; }
 .mx-backs > .mx-back { width: 52px; margin: 0 -8px; }
 .mx-backs > .t-thing { pointer-events: auto; } .mx-backs > .t-thing:has([data-won]) { width: 74px; margin: 6px 0 0; }
-.mx-won { position: absolute; right: -4%; top: 26%; padding: .2em .6em .2em 1.1em; border-radius: 3px; background: #ffe08a; color: var(--mx-ink); font: 700 15px/1.15 var(--t-font); box-shadow: 0 2px 5px rgb(0 0 0 / .4); clip-path: polygon(.5em 0, 100% 0, 100% 100%, .5em 100%, 0 50%); }
+.mx-won { position: absolute; left: -4%; top: 26%; padding: .2em 1.1em .2em .6em; border-radius: 3px; background: #ffe08a; color: var(--mx-ink); font: 700 15px/1.15 var(--t-font); box-shadow: 0 2px 5px rgb(0 0 0 / .4); clip-path: polygon(0 0, calc(100% - .5em) 0, 100% 50%, calc(100% - .5em) 100%, 0 100%); } /* at the edge that the next card in the hand leaves free */
 
 /* ---- rows and creatures */
 /* A crowd stands in one, two or three lines (`ranks.ts`), whichever leaves each creature largest. */

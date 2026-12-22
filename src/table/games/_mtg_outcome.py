@@ -53,6 +53,8 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
                 say(f"{n if n > 1 else 'a'} {p['counter_type']} counter{'s' * (n > 1)} on {{}}", thing)
             case EventType.PT_MODIFICATION:
                 say(f"{p.get('power_mod', 0):+d}/{p.get('toughness_mod', 0):+d} for {{}}", thing)
+            case EventType.GRANT_KEYWORD if p.get("keyword") == "cant_be_blocked":
+                say("{} can't be blocked", thing)
             case EventType.GRANT_KEYWORD if isinstance(p.get("keyword"), str):
                 say(f"{p['keyword'].replace('_', ' ')} for {{}}", thing)
             case EventType.EXPLORE:
@@ -61,7 +63,7 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
                 was, to = _place(p, "from"), _place(p, "to")
                 what = _moved(was, to)
                 if what and thing != own:
-                    say(what, thing, known=thing in shown or was not in _HIDDEN or to not in _HIDDEN)
+                    say(what, thing, known=thing in shown or was not in _HIDDEN or (to not in _HIDDEN and not (thing in state.objects and state.objects[thing].state.face_down)))
     return ", ".join(what.replace("{}", _together(of)) for what, of in said.items() if of or "{}" not in what)
 
 
@@ -69,7 +71,7 @@ def _together(of: list[tuple[str, str]]) -> str:
     """"your Elk and Bear ×2 and their Wolf"."""
     out = []
     for whose in dict.fromkeys(w for w, _ in of):
-        names = listed([name if n == 1 else f"{name} ×{n}" for name, n in Counter(name for w, name in of if w == whose).items()])
+        names = listed([name if n == 1 else f"{n} cards" if name == "a card" else f"{name} ×{n}" for name, n in Counter(name for w, name in of if w == whose).items()])
         out.append(f"{whose} {names}".strip())
     return listed(out)
 

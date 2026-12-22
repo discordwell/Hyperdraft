@@ -487,6 +487,7 @@ def make_attack_trigger(
 #   controlled by `obj.controller`. Fires at most once per `obj` per turn.
 # * make_expend_trigger(obj, n, effect_fn) — REACTs to EventType.EXPEND_4_REACHED
 #   or EXPEND_8_REACHED for `obj.controller`. `n` must be 4 or 8.
+from src.engine.rooms import cast_as, cost_of, doors
 from src.engine.blb_keywords import (
     make_valiant_trigger,
     make_expend_trigger,
@@ -1038,7 +1039,7 @@ def counter_unless_paid(
     target = state.objects.get(spell_id)
     return create_choice_and_resolve(
         state, choice_type="counter_unless_paid", player_id=payer,
-        prompt=f"Pay {price}, or {target.name if target else 'your spell'} is countered?",
+        prompt=f"Pay {price}? Otherwise {target.name if target else 'your spell'} is countered",
         options=[{"id": "pay", "label": f"Pay {price}"}, {"id": "decline", "label": "Don't pay"}],
         source_id=source_id, handler=answered,
         heuristic_pick=["pay" if player.life > life or not life else "decline"],
@@ -1218,6 +1219,8 @@ def make_shockland_setup(*, life_cost: int = 2):
             pc_player = land.controller if land is not None else controller_id
             player = st.players.get(pc_player) if pc_player else None
             life = getattr(player, 'life', 20) if player is not None else 20
+            if life < cost:  # nobody pays life they do not have (CR 119.4)
+                return [Event(type=EventType.TAP, payload={'object_id': source_id}, source=source_id)]
 
             # Heuristic: pay when comfortably above the tap-loss threshold.
             # We require life > cost + 3 so the AI doesn't drop itself into
@@ -1234,6 +1237,7 @@ def make_shockland_setup(*, life_cost: int = 2):
                 player_id=pc_player,
                 prompt=f"Pay {cost} life to keep this land untapped?",
                 options=[True, False],
+                says=(f"Pay {cost} life", "Tapped"),
                 source_id=source_id,
                 min_choices=1,
                 max_choices=1,
@@ -6408,10 +6412,10 @@ def resolving(state: GameState, name: str) -> Optional[GameObject]:
 
 
 def mana_value(obj: GameObject) -> int:
-    """The mana value of ``obj``'s printed mana cost ({X} counts 0)."""
+    """The mana value of ``obj``'s mana cost ({X} counts 0), of a room's by its doors."""
     import re
     total = 0
-    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+    for symbol in re.findall(r"\{([^}]+)\}", cost_of(obj)):
         total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
     return total
 
@@ -11580,6 +11584,18 @@ def is_door_unlocked(obj: GameObject, door_name: str) -> bool:
     return door_name in doors
 
 
+def _register_first_door(obj: GameObject, door: Any) -> None:
+    """The first door of a room that was cast as its second."""
+    from src.engine.activated import register_activated_ability
+
+    def unlock(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.UNLOCK_DOOR, payload={"object_id": o.id, "door_name": door.name}, source=o.id,
+                      controller=o.controller)]
+
+    register_activated_ability(obj, cost=door.cost, effect_fn=unlock, description=f"{door.cost}: Unlock {door.name}",
+                               sorcery_speed=True, precondition_fn=lambda o, st: not is_door_unlocked(o, door.name)).special = True
+
+
 def make_room_setup(
     *,
     door1_name: str,
@@ -11593,12 +11609,12 @@ def make_room_setup(
 
     On ETB the setup:
       1. Initializes ``obj.state.unlocked_doors = []``.
-      2. Fires an UNLOCK_DOOR event for ``door1_name`` (Door 1 enters
-         unlocked by default — cast-time door selection is engine gap).
+      2. Fires an UNLOCK_DOOR event for the door it was cast as
+         (``rooms.cast_as``), the first one when nobody cast it.
       3. Registers an UNLOCK_DOOR REACT interceptor that emits the door's
          unlock effect events whenever the matching door is unlocked.
-      4. Registers a sorcery-speed activated ability for door2_cost that
-         emits UNLOCK_DOOR for door2.
+      4. Registers, for each door, that its controller may unlock it for its
+         cost as a sorcery could be cast (a special action: no stack).
       5. Calls ``extra_setup`` for any extra interceptors (continuous
          statics, attack triggers, etc. — the second-half "passive" parts
          that aren't gated on unlock).
@@ -11679,9 +11695,12 @@ def make_room_setup(
             sorcery_speed=True,
             once_per_turn=False,
             precondition_fn=lambda o, st: not is_door_unlocked(o, door2_name),
-        )
+        ).special = True
+        first = next(iter(doors(obj)), None)
+        if first is not None:
+            _register_first_door(obj, first)
 
-        # As it enters, Door 1 is unlocked (no trigger: a door's own "When you unlock this door" is one).
+        # As it enters, the door it was cast as is unlocked (a door's own "When you unlock this door" triggers on that).
         def _etb_filter(event: Event, st: GameState) -> bool:
             if event.type != EventType.ZONE_CHANGE:
                 return False
@@ -11699,7 +11718,7 @@ def make_room_setup(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
                     type=EventType.UNLOCK_DOOR,
-                    payload={"object_id": obj.id, "door_name": door1_name},
+                    payload={"object_id": obj.id, "door_name": as_cast.name if (as_cast := cast_as(obj)) else door1_name},
                     source=obj.id,
                     controller=obj.controller,
                 )],
@@ -11755,12 +11774,7 @@ def collect_evidence(player_id: str, n: int, state: GameState,
         obj = state.objects.get(cid)
         if obj is None or obj.card_def is None:
             continue
-        # Use mana_cost CMC if available; lands and 0-cost cards count as 0.
-        try:
-            mv = obj.card_def.characteristics.mana_cost_value()
-        except AttributeError:
-            mv = _approx_mana_value(obj.card_def.mana_cost or "")
-        candidates.append((mv, cid))
+        candidates.append((mana_value(obj), cid))
 
     candidates.sort(key=lambda x: -x[0])
     total = 0
@@ -11782,28 +11796,6 @@ def collect_evidence(player_id: str, n: int, state: GameState,
         )
         for cid in chosen
     ]
-
-
-def _approx_mana_value(mana_cost: str) -> int:
-    """Approximate the mana value of a cost string. Treats X as 0."""
-    if not mana_cost:
-        return 0
-    import re as _re
-    total = 0
-    for sym in _re.findall(r'\{([^}]+)\}', mana_cost):
-        s = sym.upper()
-        if s.isdigit():
-            total += int(s)
-        elif s in ('W', 'U', 'B', 'R', 'G', 'C', 'S'):
-            total += 1
-        elif s == 'X' or s == 'Y' or s == 'Z':
-            total += 0
-        elif '/' in s:
-            # Hybrid mana — counts as 1
-            total += 1
-        elif 'P' in s:
-            total += 1
-    return total
 
 
 # =============================================================================

@@ -1,5 +1,6 @@
 /** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
 import type { ComponentType, ReactNode } from 'react';
+import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 
@@ -110,6 +111,8 @@ export interface GameModule<B extends Board = Board> {
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** Why the match ended, in words: "Warrior's hero fell". `whose` names a side: "Your", "Warrior's". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
+  /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
+  ends?: (steps: readonly Step<B>[]) => number;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
@@ -125,6 +128,10 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
+   * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
+   * button then says ("Put back 2"). */
+  gathers?: { kind: string; word: (n: number) => string };
   /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
   asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
@@ -152,5 +159,5 @@ export function hasModule(id: string): boolean {
 
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await load()).default : null;
+  return load ? (await late(load)()).default : null;
 }

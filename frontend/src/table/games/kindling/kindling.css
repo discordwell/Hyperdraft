@@ -75,6 +75,7 @@
 .kin-form:is([data-aimed], [data-grows]) .kin-shade { opacity: 1; filter: drop-shadow(0 0 12px #fff2c0); }
 
 .t-place.kin-frame { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: conic-gradient(from 210deg, #8a5f2a, #ffe9a8, #b98a43, #7d5520, #dda84a, #8a5f2a); box-shadow: 0 6px 14px #1c26304d; padding: calc(9 * var(--u)); }
+.t-place.kin-frame { transform-origin: 50% -30%; } /* it hangs */
 .kin-frame[data-empty] { background: none; box-shadow: none; }
 .kin-frame[data-empty] .kin-cord { display: none; }
 .kin-frame[data-empty][data-can=spot] { box-shadow: inset 0 0 0 calc(4 * var(--u)) #fff6e0aa; }
@@ -237,6 +238,9 @@
 .kin-asks { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); display: grid; justify-items: center; gap: calc(18 * var(--u)); z-index: 12; }
 .kin-asks > b { padding: .3em 1.1em .38em; border-radius: 4px; background: #fbf3df; color: #2b2f4a; font: 400 calc(28 * var(--u))/1.1 var(--t-display); box-shadow: 0 6px 18px #2a224055; white-space: nowrap; }
 .kin-asks[data-holding] { opacity: .5; pointer-events: none; }
+.kin-asks:is([data-of=open], [data-of=promote]) { transform: translate(-50%, -60%); pointer-events: none; text-align: center; }
+.kin-asks:is([data-of=open], [data-of=promote])[data-holding] { opacity: 0; }
+.kin-asks small { display: block; padding-top: .3em; font: 500 .68em/1.1 var(--t-font); }
 .kin-spread { display: flex; gap: calc(16 * var(--u)); }
 .kin-take.t-button { display: block; width: calc(170 * var(--u)); height: calc(228 * var(--u)); padding: 0; background: none; }
 .kin-take[data-aimed] { transform: translateY(-3%) scale(1.05); }
@@ -366,6 +370,7 @@
   .kin-bell { width: calc(50 * var(--u)); }
   .kin-asks { top: 37%; }
   .kin-asks > b { font-size: calc(18 * var(--u)); }
+  .kin-asks:is([data-of=open], [data-of=promote]) > b { width: calc(174 * var(--u)); padding-inline: .5em; white-space: normal; text-wrap: balance; }
   .kin-take.t-button { width: calc(84 * var(--u)); height: calc(113 * var(--u)); }
   .kin-spread { gap: calc(8 * var(--u)); }
   .kin-ghost-gives { --b: calc(12 * var(--u)); --s: calc(14 * var(--u)); gap: 2px; }

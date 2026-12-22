@@ -18,7 +18,7 @@ A move's id is the core's act with colons: ``strike:a07:base``. How a hand makes
 | ``choose``  | the card that asks             | a piece, or ``sq0..8``                                          |
 | ``end``     |                                |                                                                 |
 
-``sq`` and ``foe`` are as the mover sees them.
+``sq`` and ``foe`` are as the mover sees them. A monster refused for the light of torches names them as its ``targets``.
 """
 from __future__ import annotations
 
@@ -235,7 +235,8 @@ class MinecraftPort:
             spec = w.card(cid)
             if cid in able:
                 continue
-            out.append(Action(f"no:{cid}", f"Play {spec.name}", "play", source=cid, disabled_reason=why_not(w, seat, spec)))
+            why, torches = why_not(w, seat, spec)
+            out.append(Action(f"no:{cid}", f"Play {spec.name}", "play", source=cid, targets=torches, disabled_reason=why))
         for m in C.mobs(w, seat):
             if m.id not in able:
                 why = "It came this turn" if m.fresh else "It is tired" if m.tired else "It has stepped this turn" if m.moved else "Nothing to do here"
@@ -298,9 +299,20 @@ class MinecraftPort:
         }
 
 
-def why_not(w: C.World, seat: int, spec: C.Card) -> str:
-    """Why this card cannot be played now."""
+def why_not(w: C.World, seat: int, spec: C.Card) -> tuple[str, tuple[str, ...]]:
+    """Why this card cannot be played now, and the torches (``torch0..2``) that alone keep it out."""
     s = w.seats[seat]
+    if spec.kind == C.MONSTER and C.affords(s, spec.cost):
+        torches = [n for n in range(3) if C.torchlit(w, n) and C.room(w, seat, n)]
+        if torches:
+            guarded = not any("torch" in C.lane_targets(w, seat, n) for n in torches)
+            it = "a torch" if torches[1:] else "the torch"
+            why = f"Too bright: their guard keeps {it}" if guarded else f"Too bright: strike {it} out"
+            return why, tuple(f"torch{n}" for n in torches)
+    return _why_not(s, spec), ()
+
+
+def _why_not(s: C.Seat, spec: C.Card) -> str:
     if not C.affords(s, spec.cost):
         short = [max(0, n - have) for n, have in zip(spec.cost, s.mats)]
         return f"You need {materials(short)} more"

@@ -123,7 +123,7 @@ def _():
 @card("Hero of Bladehold")
 def _():
     s = Scene(mine=["Hero of Bladehold"]).attack("Hero of Bladehold")
-    assert s.life[1] in (15, 13) and s.count("Soldier") == 2
+    assert s.life[1] == 13 and s.count("Soldier") == 2
 
 
 @card("Cloudgoat Ranger")
