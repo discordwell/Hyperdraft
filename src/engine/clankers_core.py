@@ -77,7 +77,8 @@ class Card:
     needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
 
     def __post_init__(self) -> None:
-        faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, dodges=False, needs=(), targets=())
+        faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, their_prices=0, dodges=False, needs=(),
+                     targets=())
 
     def __reduce__(self):
         return card, (self.name,)
@@ -411,15 +412,25 @@ def why_no_attack(s: State, r: Robot) -> Optional[str]:
     return None
 
 
+def why_no_block(b: Robot) -> Optional[str]:
+    """Why it can stand in nobody's way."""
+    if shut(b):
+        return f"{shut(b)} is on it"
+    return None if b.ready or flag_on(b, "always_blocks") else "Exhausted"
+
+
 def can_block(s: State, i: int, b: Robot, a: Robot) -> bool:
     """Whether ``b`` of seat ``i`` may stand in the way of ``a``."""
-    if not b.ready and not flag_on(b, "always_blocks") or shut(b):
-        return False
-    for c in (a.card, *(p.card for p in a.parts)):
+    return why_no_block(b) is None and dodges(s, b, a) is None
+
+
+def dodges(s: State, b: Robot, a: Robot) -> Optional[Card]:
+    """The card of ``a`` that lets it past ``b``."""
+    for c in _cards(a):
         dodge = c.on.get("dodges")
         if dodge and dodge(s, a, b):
-            return False
-    return True
+            return c
+    return None
 
 
 def flag_on(r: Robot, key: str) -> bool:
@@ -428,7 +439,12 @@ def flag_on(r: Robot, key: str) -> bool:
 
 def _cuts(s: State, i: int) -> list[tuple[Callable, Optional[Robot]]]:
     """What changes a seat's prices, and the robot it is on."""
-    return [(c.on["prices"], r) for c, r, _ in sources(s, i) if "prices" in c.on]
+    out = [(c.on["prices"], r) for c, r, _ in sources(s, i) if "prices" in c.on]
+    for r in s.seats[1 - i].floor:
+        if r.ready and "their_prices" in r.card.on:
+            out.append((r.card.on["their_prices"], r))
+            break  # the second one adds nothing
+    return out
 
 
 def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = False, alone: bool = False,
@@ -452,9 +468,9 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     ``ally_breaks``, and ``part_off`` (a part came off any robot). To the cards of one robot (``fire_on``):
     ``welded_here``, ``attacks``, ``blocks``, ``clashes`` (it traded hits), ``through`` (n went on into the workshop),
     ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
-    ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``mounts``, ``shuts``, ``dodges``,
-    ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``doubles``, ``twice``, ``cap``,
-    ``guards``."""
+    ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``their_prices``, ``mounts``,
+    ``shuts``, ``dodges``, ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``,
+    ``doubles``, ``twice``, ``cap``, ``guards``."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
         if fn:
@@ -575,8 +591,9 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
 def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None:
     """A workshop loses ``n`` to ``cause``, a card's name or "overtime". ``by``: the robot that got through to it."""
     if n > 0:
+        if 0 < s.seats[i].life <= n:
+            s.cause = cause
         s.seats[i].life -= n
-        s.cause = cause
         note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause)
 
 
@@ -623,6 +640,8 @@ def settle(s: State) -> None:
                 to_hand(s, i, fresh(p))
             elif by is not None and flag_on(by[1], "takes_parts"):
                 to_hand(s, by[0], fresh(p))
+            elif p.card.keeps == "yard" and s.active != i and _read(s, i, "melts"):
+                s.seats[i].bonus += 1
             elif p.card.keeps == "yard":
                 to_yard(s, p)
             if p.id != r.id:
@@ -923,11 +942,24 @@ def _act_refused(s: State, i: int, r: Optional[Robot], p: Optional[Piece], act: 
 def refused(s: State) -> list[tuple[Move, str]]:
     """What the seat to move has but cannot use now, and why."""
     who = to_move(s)
-    if who is None or who[1] != "main":
+    if who is None or who[1] not in ("main", "block"):
         return []
     i = who[0]
     seat = s.seats[i]
     out: list[tuple[Move, str]] = []
+    if who[1] == "block":
+        for b in seat.floor:
+            if b.id in s.blocks.values():
+                continue
+            why = why_no_block(b)
+            if why:
+                out.append((("block", b.id), why))
+                continue
+            for x in s.sent:
+                by = None if x in s.blocks else dodges(s, b, find(s, x)[1])
+                if by:
+                    out.append((("block", b.id, x), by.text.rstrip(".")))
+        return out
 
     def dear(n: int) -> Optional[str]:
         return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
@@ -1170,7 +1202,7 @@ def label(s: State, m: Move) -> str:
     if kind == "fight":
         return "Attack with " + " and ".join(named(s, x) for x in s.sent)
     if kind == "block":
-        return f"Block their {named(s, m[2])} with {named(s, m[1])}"
+        return f"Block their {named(s, m[2])} with {named(s, m[1])}" if len(m) > 2 else f"Block with {named(s, m[1])}"
     if kind == "hold":
         return "Fight it out with these blocks" if s.blocks else "Block nothing"
     if kind == "back under":

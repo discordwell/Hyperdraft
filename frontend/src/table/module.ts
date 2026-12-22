@@ -128,6 +128,10 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
+   * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
+   * button then says ("Put back 2"). */
+  gathers?: { kind: string; word: (n: number) => string };
   /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
   asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */

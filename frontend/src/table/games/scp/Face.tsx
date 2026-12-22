@@ -24,7 +24,7 @@ export const focusOf = (card: Card): string => (card.kind === 'boss' || card.kin
 /** The signs and numbers of a card, by its kind. */
 export function Numbers({ card }: { card: Card }): ReactNode {
   if (card.kind === 'monster') return <><span className="scp-n-heat"><Sign is="heat" />{card.need}</span><span><Sign is="lock" />{card.worth}</span></>;
-  if (card.door) return <><span><Sign is={card.door} />{card.strength}</span>{!!card.bite && <span className="scp-n-heat"><Sign is={card.door === 'shot' ? 'burn' : 'heat'} />{card.bite}</span>}</>;
+  if (card.door) return <><span><Sign is={card.door} />{card.strength}</span>{!!card.bite && (card.door === 'shot' ? <span className="scp-n-burn"><Sign is="burn" />{card.bite}</span> : <span className="scp-n-heat"><Sign is="heat" />{card.bite}</span>)}</>;
   if (card.kind === 'crew') return <span>{(card.breaks ?? []).map((b) => <Sign key={b} is={b} />)}{card.power}</span>;
   return null;
 }
