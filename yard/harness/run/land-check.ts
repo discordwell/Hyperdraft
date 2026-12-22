@@ -103,6 +103,14 @@ async function check(a: Ask): Promise<Checked> {
       going.delete(part);
     }
   };
+  // Each part is in a process group of its own, which a stopped landing would leave behind.
+  process.stdout.on("error", () => undefined);
+  for (const s of ["SIGINT", "SIGTERM"] as const)
+    process.on(s, () => {
+      everything.abort();
+      theTests.abort();
+      setTimeout(() => process.exit(1), 3000);
+    });
   const beat = setInterval(() => {
     const held = going.has("run") ? browserHolders() : [];
     console.log(`  still going after ${Math.round((performance.now() - began) / MINUTE)} min: ${[...going].join(", ")}${held.length === 0 ? "" : ` (the machine's browser: ${held.map((h) => h.what).join(", ")})`}`);

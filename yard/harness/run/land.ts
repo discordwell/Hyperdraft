@@ -29,6 +29,8 @@ const REMOTE = "origin";
 /** Seconds a fetch or a push may take; and how often a landing somebody else was faster than is joined again. */
 const GIT_S = 300;
 const TRIES = 5;
+/** A lock this old is of a landing that is gone, whatever process has its number now. */
+const LOCK_MS = 60 * 60_000;
 const NAMED = 6;
 
 export type Landing = {
@@ -164,7 +166,7 @@ async function holdFolder(root: string, home: string, say: (line: string) => voi
     try {
       pid = Number(readFileSync(lock, "utf8"));
       // Another landing may have made it this instant and not yet written its number.
-      if (pid === 0 ? Date.now() - statSync(lock).mtimeMs > 5000 : !alive(pid)) rmSync(lock, { force: true });
+      if (Date.now() - statSync(lock).mtimeMs > (pid === 0 ? 5000 : LOCK_MS) || (pid !== 0 && !alive(pid))) rmSync(lock, { force: true });
     } catch {
       continue;
     }
