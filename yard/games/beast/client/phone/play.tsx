@@ -821,6 +821,13 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
         <Glyph name="health" size={12} />−<span data-value-of={VALUE.takes(o.payload)}>{o.takes}</span>
       </span>,
     );
+  if (o.does === "none" && o.barsLeft > 0)
+    parts.push(
+      <span key="stay" data-bars-stay="" style={{ display: "inline-flex", alignItems: "center" }}>
+        <Glyph name="bars" size={12} />
+        <span data-value-of={VALUE.stays(o.payload)}>{o.barsLeft}</span>
+      </span>,
+    );
   if (o.does === "burst")
     parts.push(
       <span key="burst" data-door-does="burst" style={{ display: "inline-flex", alignItems: "center" }}>

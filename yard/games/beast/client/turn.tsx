@@ -47,6 +47,22 @@ export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload):
 }
 
 /**
+ * The bars an end leaves standing on his next turn where no door is shut and nothing gets out: its press stepped on a
+ * copy, so a guard's Cut the Bars has taken its own. A move he cannot see is not told: the bars are then those of now
+ * less the cuts he is shown.
+ */
+function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean): number {
+  const now = cageStateOf(state)?.bars ?? 0;
+  if (now === 0) return 0;
+  if (unknown) {
+    const shown = o.screen.view === "encounter" ? o.screen.enemies.flatMap((e) => e.intent?.parts ?? []) : [];
+    return Math.max(0, now - shown.reduce((a, p) => a + (p.part === "mech" && p.ev === "cut" ? p.n : 0), 0));
+  }
+  const r = step(game, state, l.action, { events: false });
+  return r.ok ? Math.min(now, cageStateOf(r.state)?.bars ?? 0) : now;
+}
+
+/**
  * Whether an end takes the last of his health, so the run ends: its press stepped on a copy and the run lost there. A
  * part of the hits that cannot be known (a hidden move, a card not seen) never says so: the known part must end it.
  * Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN said "they hit you for 8, and 3 gets
@@ -91,7 +107,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total: p.total, bars, afterBlock: p.afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cageStateOf(state)?.bars ?? 0) - bars) : 0,
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cageStateOf(state)?.bars ?? 0) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },

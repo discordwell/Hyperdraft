@@ -308,6 +308,16 @@ export function DrawnBox(props: { readonly svg: string; readonly w: number; read
   return <span {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: props.w, height: props.h, lineHeight: 0, flex: "none", pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: props.svg }} />;
 }
 
+/** His camera on the floor, and in a line what it is and that no rule reads it. */
+function Camera(props: { readonly r: Rect }) {
+  const tip = useTip({ title: "Your camera", line: "It films you for your video. It does nothing in the fight." }, { focusable: false });
+  return (
+    <div {...tip} role="img" aria-label="Your camera" style={{ ...at(props.r) }}>
+      <DrawnBox svg={look.camera({ w: props.r.w, h: props.r.h })} w={props.r.w} h={props.r.h} attrs={{ "data-camera": "" }} />
+    </div>
+  );
+}
+
 /**
  * A count's glyph name written under it while the NAMES setting is on, as the shell's intent and status chips do: the
  * piles, the cards played, a hand card's numbers. Regression (round 1's looker-screen and first-timer, 2026-12-11): with
@@ -1794,7 +1804,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* SCP-3125 on his lens, from the control room on: a picture, never a control (`lensSpot`). */}
       {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h })} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
-      {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
+      {l.camera.w > 24 && <Camera r={l.camera} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
       <FallenSpots fallen={fallenOf(m)} placed={l.fallen} />
       <FigureTip box={figureBox(hero, "")} id={HERO} title={freeAim === null ? "The Beast" : `Play ${freeAim.name}`} line={freeAim === null ? "You. Get every one of them back in a cage." : "Click to play it."} actionKey={freeAim?.key ?? null} />
