@@ -5,6 +5,7 @@ import { Controls, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
 import { FIRST, LATER, bake } from './bake';
 import { whyWon, type CatBeat } from './beats';
+import { Blow } from './Blow';
 import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
 import { useStirring } from './idle';
 import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout';
@@ -169,7 +170,7 @@ function Head({ who, house, board, s, mine }: { who: Who; house: HouseAt; board:
 function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard; over: PlaceName | null; bout: CatBeat | null; stands: Set<string> }) {
   const { hold, table } = usePlay<CatsBoard>(), { trick, phase } = board, held = hold?.source ? board.cards[hold.source] : undefined;
   const mine = table.yours, leads = phase === 'lead' && hold !== null, place = trick ? trick.place : leads ? over : null;
-  const size = (at.phone ? 58 : 92) * at.s;
+  const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board);
   let head: string | null = null, line: string | null = null;
   if (bout && trick) line = whyWon(trick, board);
   else if (trick && phase === 'answer') line = trick.smaller_wins === null ? null : trick.smaller_wins ? 'Smaller number wins' : 'Bigger number wins';
@@ -177,8 +178,7 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
   else if (leads && held) line = over ? `${numberOf(board.marks[hold!.source!], held, over)}: ${held.breed === 'scrappy' ? 'smaller number wins' : 'bigger number wins'}` : 'Couch, sunbeam or bowl?';
   else if (phase === 'place' && mine) [head, line] = ['You pick', 'Where do they lie down?'];
   else if (phase === 'choose' && trick) {
-    const best = trick.winner === trick.by ? trick.lead : trick.answer;
-    [head, line] = [best ? board.cards[best]?.name ?? null : null, best ? board.cards[best]?.text ?? null : null];
+    [head, line] = [best?.name ?? null, best?.text ?? null];
   } else if (phase === 'lead' && !table.over) head = board.leader === 'you' ? null : 'Their lead';
   return (
     <>
@@ -187,8 +187,11 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
         {head && <b>{head}</b>}
         {line && <span>{line}</span>}
       </span>
-      {bout && trick && bestBreed(trick, board) === 'scrappy' && (
+      {bout && best?.breed === 'scrappy' && (
         <Drawing name="dust" u={at.standU * at.s * 0.86} className="cats-dust" style={{ left: (at.stand.you.x + at.stand.foe.x) / 2, top: at.stand.you.y - 60 * at.standU * at.s, zIndex: Z.stand + 1 }} />
+      )}
+      {bout && trick?.winner && best && (
+        <Blow of={best.key} u={at.standU * at.s * 0.78} over={Z.curtain} style={{ left: at.stand[trick.winner === 'you' ? 'foe' : 'you'].x, top: at.stand.you.y - 66 * at.standU * at.s }} />
       )}
       {trick?.covered && !trick.lead && <span className="cats-under"><Drawing name="blanket" u={at.standU * at.s} style={{ left: at.stand[trick.by].x, top: at.stand[trick.by].y, zIndex: Z.stand }} /></span>}
       {trick && phase === 'answer' && (['foe', 'you'] as const).filter((who) => { const id = who === trick.by ? trick.lead : trick.answer; return id == null || stands.has(id); }).map((who) => <Words key={who} who={who} at={at} board={board} trick={trick} />)}
@@ -199,10 +202,8 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
   );
 }
 
-const bestBreed = (trick: Trick, board: CatsBoard) => {
-  const best = trick.winner === trick.by ? trick.lead : trick.answer;
-  return best ? board.cards[best]?.breed : undefined;
-};
+/** The cat that won. */
+const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.cards[(trick.winner === trick.by ? trick.lead : trick.answer) ?? ''];
 
 const PARTS: Record<string, string> = { power: 'power', breed: 'leads', couch: 'couch', house: 'house', next: 'gift' };
 

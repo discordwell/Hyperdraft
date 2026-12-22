@@ -162,6 +162,13 @@
 @keyframes cats-under { from { transform: translateY(-60px) scale(.8); opacity: 0; } }
 @keyframes cats-dust { 0%, 16% { transform: scale(.2); opacity: 0; } 26% { transform: scale(1.1); opacity: 1; } 40% { transform: scale(1) rotate(-9deg); } 54% { transform: scale(1.08) rotate(8deg); } 66% { transform: scale(1) rotate(-4deg); opacity: 1; } 86%, 100% { transform: scale(1.5); opacity: 0; } }
 
+.cats-blow { position: absolute; width: 0; height: 0; display: grid; place-items: center; place-content: center; pointer-events: none; }
+.cats-blow > svg { grid-area: 1 / 1; filter: drop-shadow(0 2px 0 rgb(42 34 54 / .55)); animation: cats-blow 1.15s both; }
+.cats-blow > b { grid-area: 1 / 1; font-family: var(--t-display); font-weight: 800; font-style: italic; line-height: 1; white-space: nowrap; color: #fff; -webkit-text-stroke: .2em #2a2236; paint-order: stroke fill; animation: cats-blow-word 1.15s both; }
+.cats-blow[data-mark=dark] > svg { filter: drop-shadow(0 0 6px #fff6d8); }
+@keyframes cats-blow { 0%, 40% { transform: scale(.3) rotate(-12deg); opacity: 0; } 47% { transform: scale(1.12); opacity: 1; } 56%, 74% { transform: scale(1); opacity: .95; } 92%, 100% { transform: scale(1.14); opacity: 0; } }
+@keyframes cats-blow-word { 0%, 43% { transform: translateY(20%) scale(.4) rotate(-8deg); opacity: 0; } 52% { transform: translateY(-150%) scale(1.15) rotate(-6deg); opacity: 1; } 60%, 88% { transform: translateY(-140%) rotate(-5deg); opacity: 1; } 100% { transform: translateY(-170%) rotate(-5deg); opacity: 0; } }
+
 /* ---- a cat held up */
 .cats-card { position: relative; display: block; width: calc(var(--u) * 148px); height: calc(var(--u) * 150px); margin: 0 auto; overflow: hidden; border-radius: calc(var(--u) * 9px); background: #2f716c radial-gradient(120% 90% at 70% 0, #5aa596, transparent 70%); }
 .cats-card-floor { position: absolute; inset: 74% 0 0; background: linear-gradient(#ffe58f, #f5cf6d); }
