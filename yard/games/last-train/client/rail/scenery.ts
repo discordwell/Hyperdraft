@@ -42,6 +42,10 @@ class Eased {
     this.at = clock;
     this.ms = ms;
   }
+  /** There now. */
+  land(): void {
+    this.from = this.to;
+  }
   value(clock: number): number {
     return this.from + (this.to - this.from) * smooth((clock - this.at) / this.ms);
   }
@@ -65,6 +69,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   let view: SceneryView = { left: 0, right: 1440, height: 900 };
   let going: Going | null = null;
   let moving = false;
+  let snapped = false;
   const rail = new Eased();
   const scale = new Eased();
   let heat = 0;
@@ -92,15 +97,17 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     place(s, v) {
       const was = running;
       const first = scene === null;
+      const now = first || !moving || snapped;
+      snapped = false;
       scene = s;
       view = v;
       running = s.scenery as unknown as Running;
       travel.load(running.flatcars + 1);
       const ms = Math.abs(was.rail - running.rail) > 1 ? MOVE_MS : SHUNT_MS;
-      rail.aim(running.rail, travel.clock, first || !moving, ms);
-      scale.aim(running.engine / FULL_ENGINE, travel.clock, first || !moving, ms);
+      rail.aim(running.rail, travel.clock, now, ms);
+      scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);
       if (first) heat = running.heat;
-      if (running.page === "fight" && (was.page !== "fight" || first || was.fight !== running.fight) && moving) {
+      if (running.page === "fight" && (was.page !== "fight" || first || was.fight !== running.fight) && !now) {
         const k = running.engine / FULL_ENGINE;
         opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
         travel.open(2.3);
@@ -128,6 +135,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
     },
     snap() {
+      // As the shell's figures are (director.ts `snap`): there now, and where the next scene puts it with no roll.
+      snapped = true;
+      rail.land();
+      scale.land();
       opening = null;
       travel.stop();
       pass.ran(travel.clock);

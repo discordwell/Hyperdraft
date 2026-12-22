@@ -206,7 +206,10 @@ export class StageApp {
     this.driver.place(scene, level === "off", this.deps.replay.progress() !== null);
     // A frozen page shows every placement at its end, unless a step is held at its moment of action; so does a stage
     // shown again, whose figures nobody saw move.
-    if (wasHidden || (this.deps.frozen && !(this.deps.holding?.() ?? false))) this.driver.director.snap();
+    if (wasHidden || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
+      this.driver.director.snap();
+      this.scenery?.snap();
+    }
     this.fitBackdrop();
     this.fitShade();
     this.placeScenery();
