@@ -298,6 +298,13 @@ describe("the ending", () => {
     expect(ENDING_SAID.lost).toMatch(/health ran out/);
   });
 
+  it("has Old Hollis say his line of Carmine in the won run's picture, where the window shows him", () => {
+    const hollis = (m: typeof won, box: typeof DESK) => drawn(box, createElement(views.ending!, { model: m, box, send })).includes('data-region="hollis"');
+    expect(hollis(won, { ...DESK, size: { w: 1728, h: 934 } })).toBe(true);
+    expect(hollis(lost, { ...DESK, size: { w: 1728, h: 934 } })).toBe(false);
+    expect(hollis(won, { ...DESK, size: { w: 1024, h: 768 } })).toBe(false);
+  });
+
   it("plays the won run's ending pictures over its page first, where the content gives them", () => {
     const o = won.obs!;
     const n = o.screen.view === "over" ? o.screen.ending.length : 0;
