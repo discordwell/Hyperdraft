@@ -124,6 +124,8 @@ delete process.env["VITE_YARD_COMMIT"];
  */
 const library = (name: string, test: RegExp) => ({ name, test, entriesAware: true, entriesAwareMergeThreshold: 8_000 });
 const LIBRARIES = [
+  // Vite's own fetching of a later part, which pixi uses too: apart, or the page's first script asks pixi's file for it.
+  { name: "later", test: /vite[\\/]preload-helper/, priority: 1 },
   library("react", /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/),
   library("pixi", /[\\/]node_modules[\\/]pixi\.js[\\/]/),
   library("three", /[\\/]node_modules[\\/]three[\\/]/),
