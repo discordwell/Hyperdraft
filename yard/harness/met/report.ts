@@ -111,15 +111,19 @@ export function pictureFates(w: Written, p: Played): PictureFate {
   }
   const shows = new Set([...met.keys(), ...p.standingPictures].map(folderOf));
   const rest = w.pictures.all.filter((x) => x.here).map((x) => x.name).filter((x) => !unused.has(x) && !met.has(x) && !p.standingPictures.has(x));
-  // A thing's pose by its folder and its last piece, `char/.attack`. Where the rules name many things of a kind whose
-  // picture no page held, a canvas draws that kind, by whatever name the client gives the others.
-  const kindOf = (x: string): string => folderOf(x) + /[.-][^.-]*$|$/.exec(x.slice(x.lastIndexOf("/") + 1).replace(/\.\w+$/, ""))![0];
-  const kinds = new Map<string, { all: number; canvas: number }>();
-  for (const { name } of w.pictures.all) {
-    const k = kinds.get(kindOf(name)) ?? { all: 0, canvas: 0 };
-    kinds.set(kindOf(name), { all: k.all + 1, canvas: k.canvas + (named.has(name) && rest.includes(name) ? 1 : 0) });
-  }
-  const canvas = (x: string): boolean => named.has(x) || !shows.has(folderOf(x)) || kinds.get(kindOf(x))!.canvas >= kinds.get(kindOf(x))!.all * LIKELY;
+  // A picture's kinds: what its name begins with and what it ends in (`char/.attack`), in its folder. Where the rules name
+  // many of a kind that no page held, a canvas draws that kind, by whatever name the client gives the others.
+  const kindsOf = (x: string): readonly string[] => {
+    const id = x.slice(x.lastIndexOf("/") + 1).replace(/\.\w+$/, "");
+    return /[.-]/.test(id) ? [`${folderOf(x)}${/^[^.-]*[.-]/.exec(id)![0]}`, `${folderOf(x)}${/[.-][^.-]*$/.exec(id)![0]}`] : [folderOf(x)];
+  };
+  const kinds = new Map<string, { all: number; named: number }>();
+  for (const x of rest)
+    for (const kind of kindsOf(x)) {
+      const k = kinds.get(kind) ?? { all: 0, named: 0 };
+      kinds.set(kind, { all: k.all + 1, named: k.named + (named.has(x) ? 1 : 0) });
+    }
+  const canvas = (x: string): boolean => named.has(x) || !shows.has(folderOf(x)) || kindsOf(x).some((k) => kinds.get(k)!.named >= kinds.get(k)!.all * LIKELY);
   return { unused: [...unused], noRun: rest.filter((x) => !canvas(x)), unseen: rest.filter(canvas), met, standing: p.standingPictures, away: w.pictures.all.filter((x) => !x.here).length };
 }
 

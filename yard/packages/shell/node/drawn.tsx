@@ -233,15 +233,18 @@ export class Drawing implements Drawer {
       store.settleNow();
       const step = store.lastStep();
       if (step === null) return null;
-      see([...step.lines, ...strings(step.shown)].join(" \n "), "the log");
+      see([...step.lines, ...strings(step.shown), ...(fight ? strings((store as unknown as { local: GameShape["local"] }).local) : [])].join(" \n "), "the log");
       // A fight stands still while a turn is played, but for its cards: it is drawn as each turn begins.
       if (!fight || endsTurn(step.action) || this.kindOf(store) !== "fight") show();
       return step.ended;
     };
     show();
+    let turned = true;
     for (;;) {
-      const alone = o.alone?.fight(state) === true ? o.alone : null;
+      const alone = o.alone?.fight(state) === true && !o.alone.shown(state) ? o.alone : null;
       if (alone !== null) state = alone.arm(state) ?? state;
+      else if (o.alone?.fight(state) === true && turned) open(o.alone.arm(state) ?? state);
+      turned = false;
       const keys = o.next(state);
       if (keys.length === 0) return { end: "cut", actions, pages, fights };
       for (const key of keys) {
@@ -260,7 +263,9 @@ export class Drawing implements Drawer {
           }
           open(state);
         }
+        const inFight = fighting;
         const ended = press(key);
+        turned = !inFight || endsTurn(store.lastStep()?.action);
         if (ended === null) continue;
         this.profile = engine.profiles.afterRun(this.profile, state, ended);
         return { end: ended, actions, pages, fights };

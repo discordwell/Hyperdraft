@@ -23,6 +23,8 @@ export type Run = {
    */
   readonly alone?: {
     readonly fight: (s: State) => boolean;
+    /** A fight the page plays all the same, a step at a time: what is said in the middle of one is the page's to say. */
+    readonly shown: (s: State) => boolean;
     /** What is made of a fight's state before the player acts on it. */
     readonly arm: (s: State) => State;
     /** Whether the page is drawn as each turn begins, and what each step tells is heard. */

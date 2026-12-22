@@ -13,7 +13,7 @@ import type { E, S } from "../../loops/own-player.ts";
 import { anyPick, doorOf, doorPick } from "../../loops/own-player.ts";
 import type { Pilot } from "../../loops/own-walk.ts";
 import type { Game, GameState } from "../../packages/core/src/index.ts";
-import { gameForRun, legalActions } from "../../packages/core/src/index.ts";
+import { caseDef, gameForRun, legalActions } from "../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../packages/sim/src/index.ts";
 import { finder, picturesFrom, saidIn } from "./seen.ts";
 
@@ -80,6 +80,7 @@ export function corePlayer(e: E, pack: Game): Player {
       const r = rand(seed);
       const any = anyPick(e, seed);
       const fights = (s: S): boolean => inner(s).screen.screen === "encounter";
+      const boss = (p: GameState): boolean => p.screen.screen === "encounter" && caseDef(gameForRun(pack, p.run).content, p.screen.enc.caseId).tier === "boss";
       return {
         next(s) {
           if (!fights(s)) return any(s);
@@ -90,6 +91,7 @@ export function corePlayer(e: E, pack: Game): Player {
         },
         alone: {
           fight: fights,
+          shown: (s) => who !== "plain" && boss(inner(s)),
           arm: (s) => outer(armed(inner(s), who)),
           turns: who !== "whole",
         },
