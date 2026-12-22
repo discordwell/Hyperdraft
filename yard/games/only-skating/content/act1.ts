@@ -234,6 +234,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
 export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   // Act 1: firsts Hands 8, grind 8, flip 3, spin 2; worn in all, Hands 10, grind 10, spin 8, flip 8.
   "a1-first-boots": ["hands", "spin"],
+  "a1-new-boots": ["hands", "spin"],
   "a1-first-shrine": ["hands", "flip"],
   "a1-first-bell": ["hands", "spin"],
   "a1-sacks": ["grind", "spin"],
@@ -403,7 +404,7 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
   const told = s.close?.by === "player" && s.close.text !== "" ? s.close.text : null;
-  const slot = (k: FoeKey): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null });
+  const slot = (k: FoeKey): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(f.newcomer === true ? { late: true as const } : {}) });
   return {
     id,
     name: s.title,
@@ -444,7 +445,7 @@ export function leadTo(key: string, kind: LeadKind): LeadDef {
  * An act's fights, foes, leads and act. The run travels the act on its map (content/map.ts), which reads none of its
  * leads, but core's act still names a board's parts: the act's first fights are its cold opens, its boss is the act's
  * boss, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
- * first cold open. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
+ * first cold open; the fight a new player's first run opens on is `firstRun`, in no pool. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
 export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string): ActPack {
   const keys = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
@@ -454,13 +455,15 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   const opens = keys.filter((k) => FIGHTS[k]!.first);
   const boss = keys.find((k) => FIGHTS[k]!.tier === "boss");
   const hard = keys.filter((k) => FIGHTS[k]!.tier === "elite");
-  const pool = keys.filter((k) => !FIGHTS[k]!.first && FIGHTS[k]!.tier === "normal" && k !== midpoint);
+  const newcomer = keys.find((k) => FIGHTS[k]!.newcomer === true);
+  const pool = keys.filter((k) => !FIGHTS[k]!.first && FIGHTS[k]!.tier === "normal" && k !== midpoint && k !== newcomer);
   if (boss === undefined || opens.length === 0 || hard.length === 0 || !keys.includes(midpoint)) throw new Error(`content/act${act}.ts: an act needs a cold open, a boss, a hard fight and its midpoint`);
   const leads = [leadTo(opens[0]!, "street"), leadTo(midpoint, "midpoint"), ...hard.map((k) => leadTo(k, "elite")), ...pool.map((k) => leadTo(k, "pool"))];
   const actDef: ActDef = {
     act,
     name,
     coldOpens: opens.map((k) => fight(k)) as unknown as NonEmpty<CaseId>,
+    ...(newcomer === undefined ? {} : { firstRun: fight(newcomer) }),
     boss: { variants: [], fallback: fight(boss) },
     midpoint: leadOf(midpoint),
     elites: hard.map(leadOf) as unknown as NonEmpty<ReturnType<typeof leadOf>>,
@@ -479,6 +482,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
 /** The foes of each of Act 1's fights: `sim7.py` `CASES` for the fight, or the nearest of its party and spot. */
 export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-first-boots": ["trooper", "trooper", "trooper"], // boots
+  "a1-new-boots": ["trooper", "trooper"], // boots, one fewer, and a turn late
   "a1-first-shrine": ["wright", "wright"], // wrights_bottom
   "a1-first-bell": ["sister", "sister"], // morning_bell
   "a1-sacks": ["trooper", "trooper", "sergeant"], // pressed_men

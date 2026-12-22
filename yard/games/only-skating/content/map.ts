@@ -63,14 +63,14 @@ const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "boss").map((k) => ({ 
 export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(PAGE.flatMap((p) => (p.scene.follows === undefined ? [] : [[fight(p.key), fight(p.scene.follows)] as const])));
 
 /** Each piece's own row (the story's row for it, the lowest it can stand on), by case; the first fights stand on row 0. */
-export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(PAGE.filter((p) => !p.spec.first).map((p) => [fight(p.key), rowOfDay(p.scene.day)] as const));
+export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(PAGE.filter((p) => !p.spec.first && p.spec.newcomer !== true).map((p) => [fight(p.key), rowOfDay(p.scene.day)] as const));
 
 const isFollowUp = (key: string): boolean => FOLLOWS[fight(key)] !== undefined;
 
 /** The first fights of every act; the core deals each act's own from these. */
 export const FIRSTS: readonly CaseId[] = PAGE.filter((p) => p.spec.first).map((p) => fight(p.key));
 /** The plain pieces dealt as the map is made, the follow-ups aside. */
-export const PLAIN: readonly CaseId[] = PAGE.filter((p) => !p.spec.first && p.spec.tier === "normal" && !isFollowUp(p.key)).map((p) => fight(p.key));
+export const PLAIN: readonly CaseId[] = PAGE.filter((p) => !p.spec.first && p.spec.newcomer !== true && p.spec.tier === "normal" && !isFollowUp(p.key)).map((p) => fight(p.key));
 /** The follow-ups. */
 export const AGAIN: readonly CaseId[] = PAGE.filter((p) => isFollowUp(p.key)).map((p) => fight(p.key));
 /** The hard fights. */
