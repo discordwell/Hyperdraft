@@ -134,9 +134,9 @@ describe("the course says what happened, through the pack", () => {
   it("the caves' dark: each hit of an unlit night thing deals 3 more, as the simulation's Ravenous", () => {
     let seen = 0;
     for (const runSeed of [1, 2, 3, 4, 5]) {
-      // Crawlers: the Lake Eels' Shock reads the row, and this one lays none (2026-12-22).
+      // Crawlers: the Lake Eels' Shock reads the row, and this one lays none (2026-12-22). The second sits turn one out.
       const s = fight(TWO_CRAWLERS, deckOf(...BRACES, "brace"), runSeed);
-      const due = enc(s).enemies.reduce((sum, e) => {
+      const due = enc(s).enemies.filter((e) => e.justIn !== true).reduce((sum, e) => {
         const move = game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent?.action);
         return sum + (move?.effect ?? []).reduce((n, op) => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? n + (op.amount + 3) * op.times : n), 0);
       }, 0);
