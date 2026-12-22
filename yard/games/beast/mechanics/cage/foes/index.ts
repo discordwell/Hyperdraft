@@ -9,10 +9,12 @@ import { stubFamily } from "../ops/family.ts";
 import type { CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { specimen } from "./specimen.ts";
+import { vents } from "./vents.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   specimen,
+  vents,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */

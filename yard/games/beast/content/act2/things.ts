@@ -120,9 +120,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), cuts("Burn the Bars", "flame", 6, 3)] },
   // The thing at the head of the table calls one more to the meeting, then minutes it and tables it.
   head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
-  // The last one from Lab Four, still growing: each move bigger than the last, then full grown.
+  // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Every card that frightens
+  // it adds to its push (mechanics/cage/foes/vents.ts), so its own is 12, from 14 (2026-12-22).
   vents: {
-    name: "The One from the Vents", role: "regular", nerve: 40, push: 14, cls: "euclid",
+    name: "The One from the Vents", role: "regular", nerve: 40, push: 12, cls: "euclid",
     opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 8), hit("Bigger Bite", "bite", 11)],
     moves: [hit("Full Grown", "bite", 14)],
   },
