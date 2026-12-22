@@ -58,15 +58,19 @@ function pilotfish({ body: j, moves }: Rig) {
   const coat = p.pearl, band = blend('#637996', p.pupil, .55)
   const body = hull([[-46, 3.4, 3], [-36, 4.6, 3.8], [-20, 10.4, 7.4], [0, 15.4, 11], [16, 16.4, 12], [30, 13.6, 10.6], [40, 8.6, 7.4], [46, 3.6, 3.6], [47.4, .1, .1]])
   // Where the coat changes, from the gill to the tail: each length of one colour is a link of its back.
-  const cuts = [24, 15, 6, -5, -13, -23, -29, -36, -41]
-  const sail = (x: number) => x < -35 ? 0 : 9.5 * (1 - ease(x, 5, 15)) * (.4 + .6 * ease(x, -30, 5))
+  const cuts = [24, 15, 6, -5, -13, -23, -29, -39]
+  const sail = (x: number) => x < -35 ? 0 : 6.5 * (1 - ease(x, 5, 15)) * (.4 + .6 * ease(x, -30, 5))
   const head = j.joint()
-  head.tube(coat, body(47.4, 23, 24, 8), 0, p.foam, 2)
+  // Each length is tucked into the next at both ends, so that no colour shows through another.
+  const tuck = (knots: Knot[], at: number, x: number) => { const [, y, z, high, deep] = knots.at(at)!; return [x, y, z, high * .93, deep! * .93] as Knot }
+  const nape = body(47.4, 24, 24, 8)
+  head.tube(coat, [...nape, tuck(nape, -1, -1.6)], 0, p.foam, 2)
   eye(head, 9, 3, 8.4, 6, p.core)
   head.tube(band, [[22, -3.6, 2, .2], [17, -5.4, 6, .9], [12, -5.4, 8.4, .2]])
   const links = cuts.slice(1).map((to, i) => {
     const from = cuts[i]!, color = i % 2 ? coat : band, link = j.joint(), high = body(from, to, from, 1)
-    link.tube(color, body(from + 1.2, to - 1.2, from), 0, i % 2 ? p.foam : undefined, 2)
+    const own = body(from, to, from)
+    link.tube(color, [tuck(own, 0, 1.6), ...own, tuck(own, -1, to - from - 1.6)], 0, i % 2 ? p.foam : undefined, 2)
     // The bands run on over the long low fins.
     for (const s of [-1, 1]) {
       const a = sail(from + (s < 0 ? 9 : 0)), b = sail(to + (s < 0 ? 9 : 0))
@@ -74,9 +78,12 @@ function pilotfish({ body: j, moves }: Rig) {
     }
     return link
   })
+  // Above and below stands a sickle, and before the upper one four short spines that nothing joins.
+  for (const [i, s] of [[2, 1], [3, -1]] as const) links[i]!.fin(band, soft([[1, s * 11], [-4, s * 24], [-13, s * 34], [-19, s * 37], [-17, s * 30], [-14, s * 21], [-13, s * 11]]), 0, 1.6)
+  for (let k = 0; k < 4; k++) links[k >> 1]!.tube(band, [[-1.6 - 4.4 * (k % 2), 13.4, 0, 2.2], [-5 - 4.4 * (k % 2), 18, 0, 1.6], [-9 - 4.4 * (k % 2), 21.4, 0, .2]], 0, undefined, 2)
   const oar = links[0]!.joint(-3, -6, 10)
   oar.fin(band, soft([[2, 2], [-8, 2], [-18, -5], [-15, -9], [-4, -5]]), 0, 1.6)
-  const tail = links.at(-1)!.joint(-4)
+  const tail = links.at(-1)!.joint(-9)
   for (const s of [-1, 1]) {
     tail.fin(band, soft([[5, s], [-4, s * 8], [-12, s * 18], [-19, s * 24], [-21, s * 18], [-15, s * 8], [-12, 0], [-2, -s]]), 0, 1.8)
     tail.fin(p.foam, soft([[-12.4, s * 17], [-19, s * 26], [-28, s * 32], [-27, s * 26], [-20.4, s * 16]]), .4, 2.2)
@@ -95,7 +102,7 @@ function pilotfish({ body: j, moves }: Rig) {
     // It bends like a bow, tail to chin, and lets itself go.
     lay(links, x, y, i => (cuts[i + 1]! - cuts[i]!) * (1 + .12 * a), u => tilt + (1.6 * c - 1.6 * h + .5 * sink) * u + .05 * sin(t * 5 - 3 * u) * live * u)
     links.forEach((link, i) => {
-      link.rotation.y = (.1 + .3 * i / 7) * sin(t * 5 - i * .5) * live
+      link.rotation.y = (.1 + .3 * i / 6) * sin(t * 5 - i * .5) * live
       link.scale.x = 1 + .12 * a
     })
     tail.rotation.y = .45 * sin(t * 5 - 4.4) * live
@@ -174,8 +181,8 @@ function anglersMate({ body: j, moves }: Rig) {
   const coat = blend(p.plum, p.dusk, .3), pale = p.rose, nose = blend(p.pink, p.rose, .15)
   // It turns about its mouth, and hangs from it.
   const fish = j.joint(), jaw = fish.joint(-17, -3), rear = fish.joint(-38, 8), tail = rear.joint(-15)
-  fish.tube(coat, plump([[-47, 8, 0, 11, 9.4], [-38, 9, 0, 16, 13], [-26, 10, 0, 19.4, 16], [-13, 9, 0, 16.4, 15], [-4, 6, 0, 9, 10], [0, 4, 0, .1]]), 0, pale, 2)
-  rear.tube(coat, plump([[5, 1, 0, 14, 11], [-6, 0, 0, 9, 7], [-16, 0, 0, 4.6, 3.8], [-21, 0, 0, 2.6]], 6), 0, pale, 2)
+  fish.tube(coat, plump([[-51, 8, 0, 5, 4], [-46, 8, 0, 11.4, 9.4], [-38, 9, 0, 16, 13], [-26, 10, 0, 19.4, 16], [-13, 9, 0, 16.4, 15], [-4, 6, 0, 9, 10], [0, 4, 0, .1]]), 0, pale, 2)
+  rear.tube(coat, plump([[4, 1, 0, 13, 10.4], [-6, 0, 0, 9.4, 7.4], [-16, 0, 0, 4.6, 3.8], [-21, 0, 0, 2.6]], 6), 0, pale, 2)
   tail.fin(pale, soft([[4, 3], [-6, 8], [-17, 14], [-22, 11], [-19, 5], [-23, 0], [-19, -5], [-22, -11], [-17, -14], [-6, -8], [4, -3]]), 0, 1.6)
   for (let i = -2; i <= 2; i++) tail.tube(coat, [[0, i * 1.4, 1.2, 1.3], [-17, i * 4.4, 1.2, .5]], 0, undefined, 1)
   for (const s of [-1, 1]) rear.fin(pale, soft([[0, s * 9], [-6, s * 18], [-14, s * 15], [-14, s * 4]]), 0, 1.4)
@@ -188,11 +195,9 @@ function anglersMate({ body: j, moves }: Rig) {
   snout.oval(p.pupil, 6.8, -.8, 10.8, 3.1, 4.1, 3.2, .2)
   eye(fish, -22, 19, 12, 9, p.core)
   jaw.tube(coat, plump([[-9, 0, 0, 6, 9], [1, -4, 0, 7, 9.4], [12, -4, 0, 5, 7], [19, -1, 0, .1]], 6), 0, pale, 2)
-  // Four hooks that cross like pincers.
-  for (const z of [6.4, -5]) {
-    fish.tube(p.foam, [[-6, 1, z, 3], [1, -2, z + 1, 2.6], [1.6, -9, z + 1, 1.6], [-4, -14, z, .1]], 0, undefined, 3)
-    jaw.tube(p.foam, [[6, -3, z - 2, 3], [13.4, -2, z - 2, 2.4], [16, 4, z - 2, 1.6], [12, 10, z - 2, .1]], 0, undefined, 3)
-  }
+  // Hooks that cross like pincers.
+  for (const [x, z] of [[1, 6.6], [-8, 9], [0, -5]] as const) fish.tube(p.foam, [[x - 5, 2, z - 1, 2.4], [x, -2, z, 2.5], [x + 1, -8, z, 1.6], [x - 3, -13, z, .1]], 0, undefined, 4)
+  for (const [x, z] of [[14, 4], [6, 6.6], [13, -4]] as const) jaw.tube(p.foam, [[x - 5, -4, z, 2.4], [x, -2, z, 2.5], [x + 2, 3, z, 1.6], [x - 1, 8, z, .1]], 0, undefined, 4)
   moves.push(({ t, breath: b, strike: a, coil: c, recoil: h, sink }) => {
     const live = 1 - sink, wag = sin(t * 3.4) * live
     const gape = .95 * c + .75 * sin(PI * min(1, a)) + .5 * sink
@@ -328,7 +333,8 @@ function fireUrchin({ body: j, moves }: Rig) {
       sector.quaternion.setFromAxisAngle(hinge, .12 * ripple + .45 * c + .2 * h - .2 * sink).premultiply(turn.setFromAxisAngle(upright, off * .42 * a))
       sector.scale.set(1 + .6 * a * near - .16 * h, puff, 1 - .16 * h)
     }
-    j.position.set(10 * a - 6 * c - 6 * h, .8 * b + 4 * a - 33 * sink, 0)
+    // It stands forward, for the still pictures draw their ink over what is far behind.
+    j.position.set(10 * a - 6 * c - 6 * h, .8 * b + 4 * a - 33 * sink, 36)
     j.rotation.set(.5 + .06 * b, 0, .05 * b - .42 * a + .3 * c + .3 * h - .3 * sink)
     j.scale.setScalar(1)
   })
@@ -422,7 +428,7 @@ function cloakAnemone({ body: j, moves }: Rig) {
     const n = 9 * fine, wide = r / (26 * sin(min(1, 1.35 * v) * PI / 2) ** .85 + 14 * ease(v, .42, .9))
     return {
       at: [...Array.from({ length: n }, (_, i): XY => [angle * PI + wide * cos(i * TAU / n), v + r / 36 * sin(i * TAU / n)]), [angle * PI, v]],
-      faces: Array.from({ length: n }, (_, i) => [i, (i + 1) % n, n]).flat(), proud: .7, color: spot,
+      faces: Array.from({ length: n }, (_, i) => [i, (i + 1) % n, n]).flat(), proud: 1.1, color: spot,
     }
   }
   // The far side closes it for the ink round it. The flat drawing leaves out a piece whose first corner is not its first point.
@@ -446,7 +452,7 @@ function cloakAnemone({ body: j, moves }: Rig) {
       show(thread, out)
       thread.rotation.z = .1 + .3 * (1 - out)
     })
-    j.position.set(4 - 10 * a - 4 * h, 6 + .6 * b - 33 * sink, 0)
+    j.position.set(4 - 10 * a - 4 * h, 6 + .6 * b - 33 * sink, 30)
     j.rotation.set(.1, -.1, .03 * b + .16 * a + .12 * h - .3 * sink)
     j.scale.setScalar(1)
   })
