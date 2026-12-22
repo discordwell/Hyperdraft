@@ -205,7 +205,7 @@ export function Chart(props: ChartProps): ReactNode {
           <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
         </header>
         <Key map={map} />
-        <Light road={road} lit={props.lantern.lit} all={road.row >= map.stops.at(-1)!.row - 1} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
+        <Light road={road} lit={props.lantern.lit} act={props.act} all={road.row >= map.stops.at(-1)!.row - 1} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
       </div>
     </Place>
   );
@@ -281,15 +281,21 @@ function Key({ map }: { readonly map: MapView }) {
   );
 }
 
+/** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
+export function lightSaid({ lit, act, road: { reach, never }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
+  if (lit > 0) return !dark ? null : all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`;
+  if (never) return act > 1 ? "Your lantern never stays lit, so foes start with Flame." : null;
+  const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
+  return act > 1 ? `Your lantern is out, so foes start with Flame. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
+}
+
 /** What the lantern shows, and what waits in the fights ahead. */
-function Light(props: { readonly road: RoadView; readonly lit: number; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }) {
-  const { road, lit } = props;
+function Light(props: { readonly road: RoadView; readonly lit: number; readonly act: number; readonly dark: boolean; readonly all: boolean }) {
+  const { road, lit } = props, said = lightSaid(props);
   return (
     <div style={{ position: "absolute", right: 54, bottom: 40, width: 470, textAlign: "right", fontSize: 17, lineHeight: 1.35, textShadow: shadowText }}>
       {road.omens.map(o => <p key={o} style={{ margin: "0 0 6px", color: "var(--pale)" }}>{sentence(o)}</p>)}
-      {props.dark && <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>
-        {lit > 0 ? (props.all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${road.reach} rows.`) : "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."}
-      </p>}
+      {said !== null && <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>{said}</p>}
     </div>
   );
 }

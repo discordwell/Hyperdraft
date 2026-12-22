@@ -280,6 +280,14 @@ describe("a turn that ends on orders to its helpers, searched in 5,000 steps", {
     expect(plans[0]!.plays.map(actionKey)).toContain("play:2");
     expect(plans.some((p) => p.chance)).toBe(true);
   });
+
+  // Regression (2026-12-22), from a new game's own fights: a look's card was chosen by a search cut short where the steps ran
+  // out, so a line made again near its last step was given another card, and its next play was of a card not in the hand.
+  it("is given the same card by a look however few steps are left", () => {
+    const pair = smithyGame({ orders: true, helpers: 2 });
+    const s = smithyTurn(pair, [LOOK], { at: BIG, rest: [PICK, PICK, PICK, PEEK, SWING, CALL, CALL, CALL], seed: 8470, hp: 36 });
+    for (const cap of [5201, 5238, 5571]) expect(searchTurn(pair, s, { ...T2_DEFAULTS, maxSteps: cap }, { steps: 0, cap }).plans[0]!.plays.map(actionKey)).toEqual(["play:1"]);
+  });
 });
 
 describe("positions in a game whose module keeps things of its own", () => {

@@ -35,14 +35,14 @@ export function HandTagWords(props: { readonly tag: HandTag; readonly small?: bo
   );
 }
 
-/** What he holds, in a row over his plate: each card its cost and its name; pointing at one reads it whole. */
+/** What he holds, in a row over his plate: each card its cost and its name; pointing at one reads it whole. On a phone one stands over another, no wider than his plate, for the next man's are beside them. */
 export function Holds(props: { readonly m: EncounterModel; readonly uid: number }) {
   const { m } = props;
   const cards = m.enc.enemies.find((e) => e.uid === props.uid)?.holds ?? [];
   if (cards.length === 0) return null;
   const phone = m.layout.phone === true;
   return (
-    <span data-holds={cards.length} role="group" aria-label="Cards of yours he holds" className="enc-holds" style={{ gap: phone ? 2 : 4 }}>
+    <span data-holds={cards.length} role="group" aria-label="Cards of yours he holds" className="enc-holds" style={phone ? { gap: 2, flexDirection: "column-reverse", flexWrap: "nowrap", alignItems: "flex-start", maxWidth: "100%" } : { gap: 4 }}>
       {cards.map((c) => (
         <Held key={c.uid} face={c} size={phone ? 12 : Math.max(13, 16 * m.layout.u)} />
       ))}
@@ -57,7 +57,7 @@ function Held(props: { readonly face: CardFaceView; readonly size: number }) {
   return (
     <span {...tip} data-held={face.card} role="img" aria-label={`${name}, cost ${face.cost ?? "none"}. ${face.text}`} className="enc-held display" style={{ fontSize: size, borderTopColor: BAR[face.type].background }}>
       <span className="enc-held-cost" style={{ fontSize: size * 0.85 }}>{face.cost ?? "\u2013"}</span>
-      {name}
+      <span className="enc-held-name">{name}</span>
     </span>
   );
 }

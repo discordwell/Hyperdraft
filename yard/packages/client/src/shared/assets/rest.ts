@@ -1,11 +1,6 @@
-// The places and outlines of every scene a new run does not open on (scripts/first-scene.ts cuts them), handed to the
-// modules that show them once this part has come (app/parts.ts REST).
+// The rest of the page's tables (tables.ts), a script of its own behind the first scene. A build writes them in here
+// (scripts/carry.ts); in a checkout known.ts has them all, and there is no rest.
 
-import { addOutlines } from "../../stage/outline.ts";
-import { addTiny } from "./tiny.ts";
+import type { Tables } from "./tables.ts";
 
-declare const __MORE_OUTLINES__: Readonly<Record<string, string>> | undefined;
-declare const __MORE_TINY__: Readonly<Record<string, string>> | undefined;
-
-if (typeof __MORE_OUTLINES__ !== "undefined") addOutlines(__MORE_OUTLINES__);
-if (typeof __MORE_TINY__ !== "undefined") addTiny(__MORE_TINY__);
+export const REST: Tables | null = null;

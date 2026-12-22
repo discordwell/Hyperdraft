@@ -63,7 +63,7 @@ describe.skipIf(!COMMITTED)("reading", () => {
     const stays = readFileSync(join(dir, "e-page/stub-map.md"), "utf8").split("\n");
     expect(stays[2]).toMatch(new RegExp(`^- The build \\w{9}, hosted after this one, is not read: there was time for ${few.length} runs? only, too few to say anything of it\\. So this page stays\\.$`));
     expect(stays.toSpliced(2, 1).join("\n")).toBe(page);
-  }, 120_000);
+  });
 
   it("a run that was given up is played once more with its search bounded, and counts", async () => {
     expect(await reading("d", 0.25)).toMatchObject({ code: 0 });
@@ -81,12 +81,12 @@ describe.skipIf(!COMMITTED)("reading", () => {
     const facts = JSON.parse(readFileSync(join(dir, "d-page/stub-map.json"), "utf8")) as Facts;
     expect(facts.players.map((p) => p.unfinished)).toEqual(facts.players.map(() => 0));
     expect(facts.seeds!.flatMap((s) => s.runs.map((r) => r[0]))).toEqual(expect.arrayContaining(gone));
-  }, 120_000);
+  });
 
   it("writes no page where no run was played, and says so", async () => {
     const r = await reading("b", 0);
     expect(r.code).toBe(1);
     expect(r.said).toContain("no run was played in the time");
     expect(existsSync(join(dir, "b-page/stub-map.md"))).toBe(false);
-  }, 60_000);
+  });
 });

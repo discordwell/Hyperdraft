@@ -96,6 +96,14 @@ export function settle(es: EncSim): void {
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
+  if (ruleOf(es)?.holds?.(es, mechState(es, caseModule)) === true) return;
+  es.enc.outcome = "victory";
+}
+
+/** The rest of the case is not needed: what is open is over, and it closes as it does with every step filled. */
+export function closeNow(es: EncSim): void {
+  if (es.enc.outcome !== null) return;
+  for (const s of progressSteps(es.enc.progress)) if (!s.filled) s.filled = s.over = true;
   es.enc.outcome = "victory";
 }
 

@@ -15,8 +15,13 @@ type Fight = { readonly tier: CaseDef["tier"]; readonly key: string; readonly ti
 const of = (tier: CaseDef["tier"]) => (key: string, title: string, foes: readonly EnemyId[], more = 0): Fight => ({ tier, key, title, foes, more });
 const plain = of("normal"), hard = of("elite"), boss = of("boss");
 
-/** Flame an ordinary foe starts with where it stands alone: a whole hand meets it, and it meets that hand alone. */
-const ALONE: Readonly<Partial<Record<ActNo, number>>> = { 2: 4, 3: 6 };
+/**
+ * Flame each foe starts with while the lantern is dark (mechanics/wick.ts `darkRule`), by act: an ordinary one that
+ * stands alone, whom a whole hand meets, one in company, one of a hard fight, a boss.
+ */
+const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly normal: number; readonly elite: number; readonly boss: number }>>> = {
+  2: { alone: 5, normal: 3, elite: 3, boss: 3 }, 3: { alone: 9, normal: 5, elite: 4, boss: 4 },
+};
 
 /** A coast and its fights: the road (content/road.ts) deals them by act and tier, the heavier half of the plain ones later. */
 function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
@@ -24,13 +29,13 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   for (const f of list) {
     const id = caseId(`moth_${act}_${f.key}`);
     cases.set(f, id);
-    const alone = f.tier === "normal" && f.foes.length === 1 ? (ALONE[act] ?? 0) : 0;
+    const dark = DARK[act]?.[f.tier === "normal" && f.foes.length === 1 ? "alone" : f.tier as "normal" | "elite" | "boss"] ?? 0;
     fights.push({
       id, name: f.title, act, tier: f.tier, street: false,
       place: { plate: `bg/district/moth_${act}_coast`, mirror: false, ways: [] }, opening: null, people: [],
       enemies: f.foes.map((enemy) => ({ enemy, cast: null, ownStep: null })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
       onClose: [], followUps: [],
-      ...(alone === 0 ? {} : { mech: { foes: { flame: alone } satisfies Room } }),
+      ...(dark === 0 ? {} : { mech: { foes: { dark } satisfies Room } }),
       ...(f.more === 0 ? {} : { grows: { days: [1, 1], healthBps: [10_000 + 100 * f.more, 10_000 + 100 * f.more] } }),
     });
   }
@@ -65,7 +70,8 @@ export const acts = [
     hard("deep", "Deep Channel", [a.ray]),
     hard("lamps", "Harbour Mouth", [a.port, a.starboard]),
     hard("cellar", "Lamp Store", [a.snuffer]),
-    boss("beacon", "Strike the Match", [a.king])),
+    boss("beacon", "Strike the Match", [a.king]),
+    boss("quay", "Hand Them Over", [a.master])),
   coast(2, "The Drowned Choir",
     plain("shore", "The Drowned Choir", [b.barnacle], 100),
     plain("porch", "The Porch", [b.gargoyle], 110),

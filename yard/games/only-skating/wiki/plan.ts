@@ -31,7 +31,7 @@ function asks(god: God): string {
   return `What pays the debt: ${[...by].map(([says, acts]) => `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}, ${lower(says)}`).join(" ")}`;
 }
 
-const BLESSINGS: readonly Thing[] = blessingsOf(t.bargain, t).map((b) => ({
+const BLESSINGS: readonly Thing[] = blessingsOf(t).map((b) => ({
   id: blessing(b.id),
   kind: "blessing",
   name: b.name,
@@ -57,7 +57,7 @@ const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atTheP
 
 const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => ({ id })) });
 const EVERY = BLESSINGS.map((b) => b.id);
-const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. You owe its god for each, and it works once the debt is paid. None you hold comes again.`;
+const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. Each works from the moment you take it, and you owe its god for it. None you hold comes again.`;
 const offer = (from: string, more: Partial<Offer> = {}): Offer => ({ how: "choose", take: t.shown, draws: [{ pool: from, times: t.shown }], note, ...more });
 const atRests: readonly Offer[] =
   AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `The same ones every run, or the next in line where you hold one. ${note}` })];
@@ -89,8 +89,8 @@ export const own: OwnPlan = {
         "Until a debt is paid, its god's Bailiff comes to every fight.",
         `His health is ${inActs((a) => size(a).hp)}.`,
         `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and each blessing you hold as you take one adds ${shareWords(Math.round(t.bailiff.perBlessing * 10000))}.`,
-        `Each fight you win takes ${t.cut.maxHp} of your most health for every debt unpaid.`,
-        "A blessing not yet paid for can be handed back here, and the debt goes with it.",
+        "Land what he wants while he stands and the debt is paid. From then on he comes to every fight on your side.",
+        `Each time you land he hits too, for ${inActs((a) => t.yours.per[a - 1]!)}, for each trick of his god's kind you've landed in that fight.`,
       ],
     },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },

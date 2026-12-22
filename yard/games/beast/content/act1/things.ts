@@ -74,9 +74,9 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   twin: { name: "The Same Thing", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 6), move("Both Doorways", "reach", 3, 2), move("Lean Through", "reach", 9)], winds: ["Look Round the Door", "Out of Both Doorways"] },
   // Long arms, then grey fingers: 6, 9. Alone in its room.
   old_wing: { name: "The Thing in the Old Wing", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Grey Fingers", "reach", 3, 3)], winds: ["Uncurl", "Every Finger It Has"] },
-  // SCP-173 (LN703, LN716): a scrape closer, then the snap. 6, 14, from turn two; the last card of a turn aimed at it keeps
-  // it still (mechanics/cage/foes/scp_173.ts; 2026-12-22).
-  scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", moves: [move("Scrape Closer", "reach", 6), move("Snap", "reach", 14)], waits: STANDS },
+  // SCP-173 (LN703, LN716): the snap, then a scrape closer. 14, 6, from turn two; the last card of a turn aimed at it keeps
+  // it still (mechanics/cage/foes/scp_173.ts; 2026-12-22). The snap was second, and it was in the cage before it came to it.
+  scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", moves: [move("Snap", "reach", 14), move("Scrape Closer", "reach", 6)], waits: STANDS },
   // SCP-096 (LN703): it sobs into its hands, wails, then runs at whoever looked. 4, 7, 12, each 2 more for every look.
   scp_096: { name: "SCP-096", role: "elite", nerve: 34, push: 13, cls: "euclid", shy: 2, moves: [move("Sob", "reach", 4), move("Wail", "reach", 7), move("Run at You", "reach", 12)] },
   // SCP-1048 (LN703): it builds a bear, hugs, builds another, then waves and hugs round and round. 0, 8, 0, then 3x2, 8.

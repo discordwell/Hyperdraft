@@ -406,8 +406,8 @@ describe("cards from the random third", () => {
   it("Follow the Trail with no window draws nothing", () => {
     expect(hand(play(begin("v4_post", ["follow_the_trail"], { pad: PAD12 }), 1)).length).toBe(4);
   });
-  it.each(["haymaker", up("haymaker")])("Haymaker 15", (card) => {
-    expect(hp(play(begin("v4_post", [card]), 1, 1), 1)).toBe(185);
+  it.each([["haymaker", 185], [up("haymaker"), 182]] as const)("Haymaker %o leaves %i", (card, left) => {
+    expect(hp(play(begin("v4_post", [card]), 1, 1), 1)).toBe(left);
   });
   it("Inside Man: 7 Block; Paired also 1 energy back", () => {
     expect([block(play(begin("v4_post", ["inside_man"]), 1)), energy(play(begin("v4_post", ["inside_man"]), 1))]).toEqual([7, 2]);

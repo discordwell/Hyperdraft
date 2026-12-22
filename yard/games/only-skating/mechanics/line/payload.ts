@@ -17,6 +17,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
+import { stamps, takesLeft } from "./company.ts";
 import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
@@ -69,8 +70,7 @@ const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && f
  * blessings, and no debt left owed once this landing's feats have paid theirs.
  */
 function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
-  const held = blessingsHeld(es);
-  if (held.length < debtTuning(es.game).perRun) return false;
+  if (blessingsHeld(es).length < debtTuning(es.game).perRun) return false;
   const gone = new Set(settle(featsInput(es, bar)).letGo.map((x) => x.debt));
   return debtsOwed(es).every((d) => gone.has(d.id));
 }
@@ -217,6 +217,7 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const reached = all ? es.enc.enemies.filter((e) => e.hp > 0).length : 1;
   landOn(es, s, foe, { all });
   if (es.enc.outcome === null) weigh(es, s);
+  else if (es.enc.outcome === "victory") takesLeft(es, s);
   return reached;
 }
 
@@ -265,6 +266,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
+  stamps(es, s, landing.deals);
   const thrown = hatCoin(es, landing);
   if (thrown > 0 && es.enc.outcome === "victory") {
     gainGold(es, thrown);
@@ -283,8 +285,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
   if (es.enc.outcome === null) {
-    // Silk (the codex arm's): Block as she lands, for their turn after it.
-    if (blessingWorks(es, "silk")) addBlock(es, { unit: "player" }, blessingSize(es, "silk", "block", 0));
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
     const kinds = kindsOn(bar).length;
@@ -366,6 +366,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
+  if (es.enc.outcome !== "loss") takesLeft(es, s);
   if (es.enc.outcome === null) breakAims(es, s);
   if (es.enc.outcome === null) armOut(es);
   if (es.enc.outcome === null) weigh(es, s);
