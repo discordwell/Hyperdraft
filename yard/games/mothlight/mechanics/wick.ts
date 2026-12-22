@@ -211,9 +211,9 @@ const foes = (es: EncSim): EnemyUid[] => es.enc.enemies.map((e) => e.uid);
 
 const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: EffectCtx) => void } = {
   catch: (es, s, n) => catches(es, s, n),
-  spend(es, s) {
+  spend(es, s, n) {
     if (s.play.again) return;
-    const spent = s.play.spent = Math.max(0, es.enc.player.energy - 1);
+    const spent = s.play.spent = Math.max(0, es.enc.player.energy - n);
     if (spent > 0) emitMech(es, WICK, "spent", spent, () => `Spent ${spent} energy.`);
     changeEnergy(es, -spent);
   },
@@ -296,6 +296,7 @@ function copyPower(es: EncSim, card: CardUid): void {
 const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) => number } = {
   spark: (es) => (countsAsOne(es) ? 1 : 0),
   near: (es) => (countsAsOne(es) || es.enc.player.energy === 2 ? 1 : 0),
+  wins: (es, s) => (countsAsOne(es, energyAtWin(es, s)) ? 1 : 0),
   caught: (_es, s) => s.caught,
   spent: (_es, s) => s.play.spent,
   burnt: (_es, s) => s.play.burnt,
@@ -336,10 +337,10 @@ function energyAtWin(es: EncSim, s: Fight): number {
   return playing ? player.energy : s.ended ?? player.energy;
 }
 
-/** What a win now leaves of the lantern: its lights in the next fight, how they came, and the gold it takes. */
 /** What the beacon you fight for gives for each light: the last one ends the run, and takes nothing. */
 const beaconGives = (es: EncSim): number => (atBeacon(es) && es.run.act < es.game.content.acts.at(-1)!.act ? tuned(es.game).beacon : 0);
 
+/** What a win now leaves of the lantern: its lights in the next fight, how they came, and the gold it takes. */
 type After = { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number };
 
 /** The lantern after this fight, won on so much energy. A beacon takes the lights that a win would have kept. */

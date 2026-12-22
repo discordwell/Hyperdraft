@@ -38,7 +38,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "energy-after", q: "Is “with 1 energy left” counted before or after I pay for the card?", a: `After. ${card("pilot")} costs ${cost("pilot")}, so you have 1 left if you play it with ${cost("pilot") + 1}.`, also: ["what does with 1 energy left mean", "when does a card check my energy", `how much energy do I need for ${card("pilot")} to give Flame`] },
   ],
   "t:spend-all-but-1": [
-    { id: "spend-one", q: `Why can't I play ${card("pour")}?`, a: "It spends all but 1 energy, so you need 2 or more to play it.", also: [`can I play ${card("pour")} with 1 energy`, `why can't I play ${card("cupped")}`, `why can't I play ${card("sluice")}`] },
+    { id: "spend-one", q: `Why can't I play ${card("pour")}?`, a: "It spends all but 1 energy, so you need 2 or more to play it.", also: [`can I play ${card("pour")} with 1 energy`, `why can't I play ${card("cupped")}`] },
   ],
   // ---- the lantern ------------------------------------------------------------------------------------------------------
   "t:lantern": [

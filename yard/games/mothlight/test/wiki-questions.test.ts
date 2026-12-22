@@ -87,10 +87,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "spend-one": {
-    says: "fact", shows: "the three cards that spend all but 1, with 1 energy and with 2",
+    says: "fact", shows: "the two cards that spend all but 1, with 1 energy and with 2",
     run: () => {
-      const may = (energy: number) => legal(withEnergy(fight(["pour", "cupped", "sluice", "fold"]), energy)).filter((k) => /^play:[123]/.test(k)).length;
-      expect([may(1), may(2)]).toEqual([0, 3]);
+      const may = (energy: number) => legal(withEnergy(fight(["pour", "cupped", "fold"]), energy)).filter((k) => /^play:[12]/.test(k)).length;
+      expect([may(1), may(2)]).toEqual([0, 2]);
     },
   },
   // ---- the lantern ------------------------------------------------------------------------------------------------------

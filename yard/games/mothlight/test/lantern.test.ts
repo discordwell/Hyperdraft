@@ -118,7 +118,10 @@ it("a beacon takes the lights a win would have kept, for max health, and the nex
   expect(won.run.maxHp - one.run.maxHp).toBe(8);
   expect(won.run.hp).toBeGreaterThanOrEqual(48);
   expect(observe(game, won).run.carried).toBeUndefined();
-  const missed = play(at(1, 3), "play:1:e1");
+  // The Buoy King gets up again from a blow that leaves other than 1.
+  const up = play(at(1, 3), "play:1:e1");
+  if (up.screen.screen === "encounter") up.screen.enc.enemies[0]!.hp = 1;
+  const missed = play(up, "play:4", "play:2:e2");
   expect(lanternOf(missed.run)).toMatchObject({ lit: 0, last: "out" });
   expect(missed.run.maxHp).toBe(one.run.maxHp);
 });
