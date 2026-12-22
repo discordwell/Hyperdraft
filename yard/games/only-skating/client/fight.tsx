@@ -40,6 +40,7 @@ import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
+import { awayWords } from "../mechanics/debt/away.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
@@ -392,6 +393,8 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       return [{ by: GODS, text: OWNER_LINE }];
     case "seen":
       return [{ by: GODS, text: SEEN_LINE }];
+    case "away":
+      return [{ by: null, text: awayWords(KINDS[said.n]!) }];
     case "bailiff": {
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
       return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];

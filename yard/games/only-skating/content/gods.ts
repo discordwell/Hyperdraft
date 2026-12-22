@@ -35,6 +35,9 @@ export const MANNER: Readonly<Record<Kind, string>> = {
   hands: "If his hook gets through, you lose 1 Grip.",
 };
 
+/** What every Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn. */
+export const DOUBLES = "His hook doubles each turn he stands.";
+
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** A god's Bailiff's name, by the god's (story `gods`): "The Carver's Bailiff". */
@@ -52,7 +55,7 @@ export function bailiffDefs(): readonly EnemyDef[] {
         name: bailiffName(k),
         hp: DEBT_TUNING.bailiff.hp[0],
         cycle: [move("Hook", "hook", hit(faceHit(k), dueFlag(k)))],
-        traits: [{ id: `collects_${k}`, name: cap(gods[k].name), says: MANNER[k] }],
+        traits: [{ id: `collects_${k}`, name: cap(gods[k].name), says: `${MANNER[k]} ${DOUBLES}` }],
       },
       { debt: { god: k } },
     ),

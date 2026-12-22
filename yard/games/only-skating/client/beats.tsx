@@ -85,6 +85,8 @@ export const HOLD = {
   letGo: 1000 + 60 * OWNER_LINE.length,
   /** A feat the gods have seen lets nothing go: their line (LN569; bible `gods/seen`), read as theirs is. */
   seen: 1000 + 60 * SEEN_LINE.length,
+  /** A god's feat landed while his Bailiff was away: why it paid nothing, which stands on after it until she acts. */
+  away: 1500,
   /** The golden hand with motion off: the two hands together, long enough to be seen. */
   handStill: 1000,
   /** Velvet stopped at 1, hanging (LN620). */
@@ -610,6 +612,8 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
       return [{ beat: "hold", ms: HOLD.letGo }];
     case DEBT_EV.seen:
       return [{ beat: "hold", ms: HOLD.seen }];
+    case DEBT_EV.away:
+      return [{ beat: "hold", ms: HOLD.away }];
     default:
       // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
       return [];

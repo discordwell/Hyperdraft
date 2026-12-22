@@ -593,6 +593,8 @@ export const DEBT_EV = {
   helps: "helps",
   /** "We've seen that" (LN569): a feat seen let nothing go; n: 1. */
   seen: "seen",
+  /** A landing held a god's feat with his Bailiff away, so it paid nothing; n: the god's place in `KINDS`. */
+  away: "away",
   /** Walk on at an offer: the gods' answer by act (`gods/refused/act-N`); n: 1. */
   refused: "refused",
 } as const;
@@ -696,6 +698,8 @@ export type LineView = {
    * cards that cost nothing, by uid; how many are put by for the next fight, and the one that is if her turn ends now.
    */
   readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly best: number; readonly free: readonly number[]; readonly put: number; readonly takes: number | null };
+  /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, and whether that is every turn or each time the move comes round. */
+  readonly grows: readonly { readonly uid: number; readonly to: number; readonly every: boolean }[];
   /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */
   readonly sent: readonly { readonly from: number; readonly to: number }[];
 };

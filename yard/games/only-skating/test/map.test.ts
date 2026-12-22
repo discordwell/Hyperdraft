@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Game, MapRules, MapState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, dealOnEntry, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, aheadOf, dealOnEntry, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import mapMade, { leastChoice, mapCensus, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
@@ -141,8 +141,32 @@ describe("the page as the story writes it (6.3)", () => {
     }
   });
 
-  it("puts a row of Rests before the boss, every one reached", () => {
-    for (const [n, a, map] of MAPS) expect(new Set(rowOf(map, 8).map((s) => s.kind)), `seed ${n} act ${a}`).toEqual(new Set(["rest"]));
+  // 2026-12-22: an act ended in four Rests alike, a choice of nothing.
+  it("ends on Rests and Shops: every road can rest before the boss, and a fork there is never between Rests alone", () => {
+    for (const [n, a, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      for (const s of rowOf(map, 7).filter((x) => x.detour !== true)) {
+        const ends = s.to.map((t) => byId.get(t)!.kind);
+        expect(ends, `seed ${n} act ${a} ${s.id}`).toContain("rest");
+        if (ends.length > 1) expect(ends, `seed ${n} act ${a} ${s.id}`).toContain("shop");
+      }
+    }
+  });
+
+  // 2026-12-22: a run with 400 coin in hand met no Shop in the whole of Act 2.
+  it("keeps a Shop ahead of every stop of the first four rows, whichever side of the page she is on", () => {
+    for (const [n, a, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      for (const s of map.stops.filter((x) => x.row <= 3)) expect([...aheadOf(map, s.id)].some((t) => byId.get(t)!.kind === "shop"), `seed ${n} act ${a} ${s.id}`).toBe(true);
+    }
+  });
+
+  it("break: a page that asks for no Shop ahead has sides with none, which the page's own rule names", () => {
+    const { shop: _, ...counts } = MAP.counts!;
+    const { lastFork: __, ...spacing } = MAP.spacing!;
+    const bare = onPage({ ...MAP, counts, spacing: { ...spacing, beforeLast: ["rest"] } });
+    const faults = SEEDS.flatMap((n) => ACTS.flatMap((a) => mapFaults(game, mapOf(bare, n, a)))).filter((f) => f.includes("has no shop on any way on"));
+    expect(faults.length).toBeGreaterThan(0);
   });
 
   it("never puts two hard fights, Stashes, Rests or Shops in a row along a road", () => {

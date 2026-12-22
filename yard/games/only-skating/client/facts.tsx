@@ -185,11 +185,11 @@ export const facts: FactsTable<Shape> = {
 
 /**
  * A new run's seed. For a player who has started a run before, it opens on the Levy's cold open, Boots on the Stair (three troopers on
- * the stair), with a first hand of a Boneless and four Ollies, so a line of three is the first turn's (`compose:fight`).
+ * the stair), with tricks and plain cards in the first hand, so a line of three is the first turn's (`compose:fight`).
  * Its first row of the map offers a Rest, a fight, a Stash and the Shop side by side, and its Act 1 offers a hard fight
  * beside a plain one further on.
  */
-export const RUN_SEED = 22;
+export const RUN_SEED = 40;
 
 /** The seed of every fight a moment enters (`enter`). A moment's deck of five is dealt whole by the first hand on any seed. */
 export const ENTER_SEED = 1000;

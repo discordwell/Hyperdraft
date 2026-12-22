@@ -34,7 +34,7 @@ import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
-import { stopPay } from "./map.ts";
+import { shopAhead, stopPay } from "./map.ts";
 import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -237,9 +237,23 @@ const offerable = (game: Game, run: RunState, r: RelicDef): boolean => !run.reli
 
 /** Relics of these rarities the player does not own that are dealt anywhere (no `RelicPlace`, or one of a fight's that says `too`), in content order. */
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
-  return Object.values(game.content.relics)
+  const pool = Object.values(game.content.relics)
     .filter((r) => rarities.includes(r.rarity) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
     .map((r) => r.id);
+  return run.shown?.act === run.act ? unseen(game, pool, run.shown.relics) : pool;
+}
+
+/** `pool` without the relics seen already, or all of it where that leaves too few for an offer. */
+function unseen(game: Game, pool: RelicId[], seen: readonly RelicId[]): RelicId[] {
+  const left = pool.filter((r) => !seen.includes(r));
+  return left.length >= game.content.economy.offerSize ? left : pool;
+}
+
+/** Keeps what a relic choice or a shop has just shown, in a game that offers them `fresh` (content `offersRelics`). */
+export function showRelics(game: Game, run: RunState, relics: readonly RelicId[], first = false): void {
+  if (game.content.offersRelics !== "fresh" || relics.length === 0) return;
+  const was = run.shown ?? { act: run.act, relics: [], first: [] };
+  run.shown = { act: run.act, relics: [...new Set([...(was.act === run.act ? was.relics : []), ...relics])], first: first ? [...relics] : was.first };
 }
 
 /** The relics a fight's own relic choice always has (content `RelicPlace` case), or a prize stop's draws one from (prize), in content order. */
@@ -558,7 +572,8 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   const held = relics.filter((r) => !run.relics.includes(r) && isOffered(game, r));
-  return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, held, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
+  const pool = unseen(game, held, run.deal?.relics ?? []);
+  return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, pool, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
 }
 
 /** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
@@ -580,9 +595,9 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
   return listed.filter((c) => drawn.has(c));
 }
 
-/** What a prize stop holds: `shows` different things of its list, none that would do nothing for the deck, its card dealt. */
+/** What a prize stop holds: `shows` different things of its list, none that would do nothing for the deck or could be spent nowhere, its card dealt. */
 function rollThings(game: Game, run: RunState, roll: Extract<RewardRoll, { choice: "thing" }>): ThingOffer[] {
-  const useful = roll.of.filter((t) => t.gives !== "deck" || workable(game, run, t.does).length > 0);
+  const useful = roll.of.filter((t) => (t.gives === "deck" ? workable(game, run, t.does).length > 0 : t.gives !== "gold" || shopAhead(game, run)));
   const name = (t: PrizeThing): string => (t.gives === "deck" ? t.does : t.gives);
   return drawnOf(run, useful.map(name), roll.shows, roll.key).flatMap((n): ThingOffer[] => {
     const thing = useful.find((t) => name(t) === n)!;
@@ -644,7 +659,9 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
       return;
     }
     const choice = rollChoice(sim.game, sim.state.run, roll!);
-    if (choice.options.length > 0) screen.queue = [choice];
+    if (choice.options.length === 0) continue;
+    if (choice.choice !== "card" && choice.choice !== "thing") showRelics(sim.game, sim.state.run, choice.options, roll!.choice === "opening");
+    screen.queue = [choice];
   }
   if (screen.queue.length === 0) finishRewards(sim);
 }

@@ -16,7 +16,7 @@ import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard, RewardRarity } from "./rewards.ts";
-import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
+import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards, showRelics } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
@@ -165,7 +165,9 @@ export function openFence(sim: Sim): void {
   const run = sim.state.run;
   spendOffDuty(run);
   run.fenceVisits += 1;
-  sim.state.screen = { screen: "fence", stock: rollFenceStock(sim.game, run) };
+  const stock = rollFenceStock(sim.game, run);
+  showRelics(sim.game, run, stock.relics.map((r) => r.relic));
+  sim.state.screen = { screen: "fence", stock };
 }
 
 /** Rule 135: a Junk card that never leaves cannot be removed. */

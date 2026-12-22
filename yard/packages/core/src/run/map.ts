@@ -498,6 +498,14 @@ export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: n
   return { routes: after.reduce((t, x) => t + x.routes, 0), forks: w.fork + Math.min(...after.map((x) => x.forks)), kindForks: w.kind + Math.min(...after.map((x) => x.kindForks)) };
 }
 
+/** Every stop some way on from this one meets, itself aside. */
+export function aheadOf(map: Pick<MapState, "stops">, from: StopId): ReadonlySet<StopId> {
+  const on = new Set<StopId>([from]);
+  for (const s of [...map.stops].sort((a, b) => a.row - b.row)) if (on.has(s.id)) for (const t of s.to) on.add(t);
+  on.delete(from);
+  return on;
+}
+
 /** What a map breaks of the generator's promises and the game's spacing, one line each; empty when it keeps them all. */
 export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pick<MapState, "act">>): string[] {
   const act = map.act ?? game.content.acts[0].act;
@@ -576,6 +584,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       if (n.least !== undefined && of.length < n.least) out.push(`the map holds ${of.length} ${k}, fewer than ${n.least}`);
       if (n.most !== undefined && of.length > n.most) out.push(`the map holds ${of.length} ${k}, more than ${n.most}`);
       if (n.chosen === true) for (const s of map.stops) if (s.to.length > 0 && s.to.every((t) => byId.get(t)?.kind === k)) out.push(`${s.id} leads to a ${k} and nowhere else`);
+      if (n.ahead !== undefined) for (const s of rowOf(page, n.ahead)) if (![...aheadOf(map, s.id)].some((t) => byId.get(t)?.kind === k)) out.push(`${s.id} has no ${k} on any way on`);
       const b = n.before;
       const early = b === undefined ? 0 : of.filter((s) => s.row < b.row).length;
       if (b?.least !== undefined && early < b.least) out.push(`the map holds ${early} ${k} before row ${b.row + 1}, fewer than ${b.least}`);
@@ -1088,6 +1097,23 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
       return { says, ...(offers.length === 0 ? {} : { offers }) };
     }
   }
+}
+
+/** Whether gold can still be spent on this run's road: some way on from here meets a shop, or a later act has one. True where no map is walked. */
+export function shopAhead(game: Game, run: RunState): boolean {
+  if (run.map === undefined) return true;
+  const sells = (rules: MapRules | null, k: StopKind): boolean => {
+    const does = rules?.kinds[k]?.does;
+    return does?.does === "fence" || (does?.does === "either" && does.of.includes("fence"));
+  };
+  const here = actRulesOf(game, run.act);
+  const on = reachable(run.map, anyStop(game, run));
+  if (run.map.stops.some((s) => on.has(s.id) && sells(here, s.kind))) return true;
+  return game.content.acts.some((a) => {
+    if (a.act <= run.act) return false;
+    const rules = actRulesOf(game, a.act);
+    return rules !== null && (roadOf(game, a.act) ?? Object.keys(rules.kinds)).some((k) => sells(rules, k) && kindInAct(rules.kinds[k]!, a.act));
+  });
 }
 
 /** What a rest, a study or a shop offers, in the map's words (saysOf's), for a stop of one or the other. */

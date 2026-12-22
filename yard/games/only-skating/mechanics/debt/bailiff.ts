@@ -13,7 +13,7 @@ import type { EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, Game, RunState, S
 import { addEnemy, arrivalOrigin, changeStacks, defeatEnemies, emitMech, opsIn } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { caseLineOf, foeLineOf } from "../line/data.ts";
-import { bailiffsYours, debtRunOf, landedNow } from "../state.ts";
+import { bailiffsYours, debtOf, debtRunOf, landedNow } from "../state.ts";
 import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
 import { debtTuning } from "./tuning.ts";
@@ -133,20 +133,29 @@ export function sizePlaced(es: EncSim): void {
   es.enc.enemies = es.enc.enemies.map((e) => (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null ? { ...e, hp, maxHp: hp } : e));
 }
 
+/** What a Bailiff hits for `more` turns after the hit he shows, doubled for each turn he has hit since he came; null for a foe the debt does not size. */
+function hitIn(es: EncSim, s: DebtState, e: EnemyState, more: number): number | null {
+  const first = firstHitOf(es, s, e);
+  const doubled = Math.max(0, Math.max(1, es.enc.turn) - cameIn(e) - 1) + more;
+  return first === null ? null : Math.round(first * debtTuning(es.game).bailiff.times ** doubled);
+}
+
+/** What a Bailiff who is still standing hits for the turn after the hit he shows; null for any other foe. */
+export function hitAfter(es: EncSim, e: EnemyState): number | null {
+  const s = debtOf(es);
+  return s === null ? null : hitIn(es, s, e, 1);
+}
+
 /**
  * Sets every Bailiff's hit for this turn (promise 45): his first hit, doubled for each turn he has hit since he came. A
  * foe that came in before the first turn first hits in their first turn; one that came in during a turn sits that
  * turn out (core rule 54) and first hits in the next. Idempotent: it sets the Dues the turn asks, whatever they were.
  */
 export function sizeHits(es: EncSim, s: DebtState): void {
-  const turn = Math.max(1, es.enc.turn);
-  const times = debtTuning(es.game).bailiff.times;
   for (const e of es.enc.enemies) {
     if (e.hp <= 0) continue;
-    const first = firstHitOf(es, s, e);
-    if (first === null) continue;
-    const doubled = Math.max(0, turn - cameIn(e) - 1);
-    const want = Math.round(first * times ** doubled);
+    const want = hitIn(es, s, e, 0);
+    if (want === null) continue;
     const dues = Math.max(0, want - faceHit(es.game, e.enemy));
     const has = (e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0;
     if (has !== dues) changeStacks(es, { unit: "enemy", uid: e.uid }, DUES, dues - has);

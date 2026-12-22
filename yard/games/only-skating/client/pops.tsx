@@ -129,7 +129,7 @@ export function OfferNotes(props: { readonly run: Observation["run"]; readonly a
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
       {all && <PartNote part="shopping_cart" {...note} />}
       <PartNote part="dumpster_key" {...note} />
-      <PartNote part="no_skating_sign" says={`Only ${KIND_WORD[only].many} here.`} {...note} />
+      <PartNote part="no_skating_sign" says={`Only ${KIND_WORD[only].many} and cards of no kind.`} {...note} />
     </div>
   );
 }
