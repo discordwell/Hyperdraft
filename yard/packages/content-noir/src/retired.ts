@@ -19,4 +19,5 @@ export const retired: readonly RetiredTuning[] = [
   { name: null, contentHash: "4212ffca37cc7226" },
   { name: null, contentHash: "20155c758bc85603" },
   { name: null, contentHash: "98a3cefde202af9e" },
+  { name: null, contentHash: "38d6daea18b6af41" },
 ];

@@ -17,7 +17,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    id: ZUCKER, name: "Honest Abe Zucker", acts: [2], role: "caller", hp: 34, one: true, triggers: [],
+    id: ZUCKER, name: "Honest Abe Zucker", acts: [2], role: "caller", hp: 34, named: true, triggers: [],
     pattern: cycle([], [
       action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: 1 }]),
       action("votes_a_dead_man", "Votes a Dead Man", [summon(REPEATER, 1, 1)]),
@@ -51,7 +51,7 @@ export const oneOfEach: Fight = {
         step("past_the_heeler", "Walk them out past Zucker", [symbols(3, "boot", "lips")], { at: 0.36, pose: "lips" }),
       ),
     ],
-    optional: null, rival: null, onClose: [], followUps: [],
+    optional: null, rival: null, onClose: [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }], followUps: [],
   },
   enemies: people,
   people: [{ id: VOTERS, name: "The Ninth Ward" }],

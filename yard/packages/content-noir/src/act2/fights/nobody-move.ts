@@ -26,7 +26,7 @@ const people: readonly EnemyDef[] = [
     ]),
   },
   {
-    id: AGNES, name: "Agnes Bloor", acts: [2], role: "hostage", hp: 20, one: true, triggers: [],
+    id: AGNES, name: "Agnes Bloor", acts: [2], role: "hostage", hp: 20, named: true, triggers: [],
     traits: [{ id: "keep_her_alive", name: "Keep her alive", says: "If she goes down, this case pays no relic." }],
     pattern: always("hands_up", "Keeps Her Hands Up", []),
   },

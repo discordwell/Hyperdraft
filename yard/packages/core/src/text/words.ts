@@ -23,8 +23,8 @@ export type Words = {
   readonly fightWon: string;
   /** The log's line as one is won by fighting through, the second way's other end (rule 181). */
   readonly fightPassed: string;
-  /** A fight somebody else finished first, which pays nothing (ops/forfeit.ts). */
-  readonly fightForfeit?: string;
+  /** A fight that ended and pays nothing (`getOut`, or a rival who got there first). */
+  readonly fightUnpaid?: string;
   /** Winning one by clearing the room, as a verb and after "the fight is": "win", "won" (X4c; the first game: "pass", "passed"). */
   readonly pass: string;
   readonly passed: string;

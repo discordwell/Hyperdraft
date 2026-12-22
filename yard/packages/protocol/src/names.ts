@@ -35,7 +35,11 @@ function lookupOf(obs: Observation): Lookup {
   const cards = new Map<number, string>();
   for (const c of obs.run.deck) cards.set(c.uid, `${cardLabel(c)} #${c.uid}`);
   const enemies = new Map<number, string>();
-  if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+  if (obs.screen.view === "encounter") {
+    for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+    for (const e of obs.screen.down ?? []) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid} (down)`);
+    for (const f of obs.screen.rack ?? []) cards.set(f.card.uid, f.card.name);
+  }
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy: (uid) => enemies.get(uid) ?? `enemy ${uid}`,
@@ -47,7 +51,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
   const a = legal.action;
   switch (a.t) {
     case "play":
-      return `play ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
+      return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
     case "answer": {
       const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.intent?.answer?.gold : undefined;
       return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
@@ -112,6 +116,10 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return w.leaveShop;
     case "upgrade":
       return `upgrade ${look.card(a.card)}`;
+    case "copyCard":
+      return `make a second ${look.card(a.card)}`;
+    case "letGo":
+      return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;

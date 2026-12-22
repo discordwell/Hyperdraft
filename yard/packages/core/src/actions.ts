@@ -3,7 +3,7 @@
 // the hand is re-ordered and a fast-check command can be an index into
 // legalActions without going stale.
 
-import type { Brand, CardId, CardUid, EnemyUid, LeadId, RelicId } from "./ids.ts";
+import type { Brand, CardId, CardUid, EnemyUid, FavorId, LeadId, RelicId } from "./ids.ts";
 
 export type Action =
   // Encounter (rules 15, 21, 86)
@@ -51,6 +51,10 @@ export type Action =
   | { readonly t: "leaveFence" }
   // Study (rule 110)
   | { readonly t: "upgrade"; readonly card: CardUid }
+  /** Work a case paid (`RewardGrant` deck): one more of a card you hold. */
+  | { readonly t: "copyCard"; readonly card: CardUid }
+  /** The rack is full: this one no longer owes you. */
+  | { readonly t: "letGo"; readonly favor: FavorId }
   | { readonly t: "finishStudy" }
   /**
    * A module's act between fights (mechanic.ts HubActs, X4b): on the board, with the module's own payload, so the key

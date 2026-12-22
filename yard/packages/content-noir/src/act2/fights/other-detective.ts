@@ -19,7 +19,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    id: VERA, name: "Miss Vera Toole", acts: [2], role: "rival", hp: 60, one: true, triggers: [], untouchable: true,
+    id: VERA, name: "Miss Vera Toole", acts: [2], role: "rival", hp: 60, named: true, triggers: [], untouchable: true,
     traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "No card of yours touches her." }],
     pattern: cycle([stoppedBy(PRICE, action("asks_around", "Asks Around", [advance(1)]))], [stoppedBy(PRICE, action("gets_an_answer", "Gets an Answer", [advance(2)]))]),
   },
@@ -42,7 +42,7 @@ export const otherDetective: Fight = {
       ),
     ],
     optional: null,
-    rival: { name: "Miss Toole", meter: 5, advancedBy: [VERA], result: [{ op: "forfeit" }] },
+    rival: { name: "Miss Toole", meter: 5, advancedBy: [VERA], result: [{ op: "getOut" }] },
     onClose: [{ op: "reward", grant: { grant: "gold", amount: EXTRA } }], followUps: [],
   },
   enemies: people,

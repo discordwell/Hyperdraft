@@ -31,6 +31,8 @@ export * from "./engine/log.ts";
 export * from "./engine/lookup.ts";
 export * from "./engine/encounter.ts";
 export * from "./engine/answer.ts";
+export * from "./engine/down.ts";
+export * from "./engine/favors.ts";
 export * from "./engine/turn.ts";
 export * from "./engine/enemy-turn.ts";
 export * from "./engine/damage.ts";
@@ -51,6 +53,7 @@ export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
 
 export { coreOps } from "./ops/index.ts";
 export { hesitate } from "./ops/changeIntent.ts";
+export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
 export { partsNow } from "./text/hand.ts";

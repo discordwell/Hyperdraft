@@ -16,6 +16,8 @@ import { gainBlock } from "./gainBlock.ts";
 import { mend } from "./mend.ts";
 import { summon } from "./summon.ts";
 import { flee } from "./flee.ts";
+import { takeAway } from "./takeAway.ts";
+import { getOut } from "./getOut.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
 import { setFlag } from "./setFlag.ts";
@@ -24,7 +26,6 @@ import { heal } from "./heal.ts";
 import { swapAction } from "./swapAction.ts";
 import { call } from "./call.ts";
 import { tip } from "./tip.ts";
-import { forfeit } from "./forfeit.ts";
 import { ifOp } from "./if.ts";
 import { delay } from "./delay.ts";
 import { topdeck } from "./topdeck.ts";
@@ -47,6 +48,8 @@ export const coreOps: CoreOps = {
   mend,
   summon,
   flee,
+  takeAway,
+  getOut,
   addJunk,
   addCard,
   setFlag,
@@ -55,7 +58,6 @@ export const coreOps: CoreOps = {
   swapAction,
   call,
   tip,
-  forfeit,
   if: ifOp,
   delay,
   topdeck,

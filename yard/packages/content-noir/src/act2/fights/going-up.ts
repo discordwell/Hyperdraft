@@ -18,7 +18,7 @@ const HOLDS = 3;
 
 const people: readonly EnemyDef[] = [
   { id: CLERK, name: "Tax Clerk", acts: [2], role: "no trouble", hp: 14, triggers: [], pattern: always("treads_on_your_foot", "Treads on Your Foot", [attack(3)], "fist") },
-  { id: FITCH, name: "Alderman Fitch", acts: [2], role: "nuisance", hp: 30, one: true, triggers: [], pattern: always("cigar_smoke", "Cigar Smoke", [apply("shaken", 1, player)]) },
+  { id: FITCH, name: "Alderman Fitch", acts: [2], role: "nuisance", hp: 30, named: true, triggers: [], pattern: always("cigar_smoke", "Cigar Smoke", [apply("shaken", 1, player)]) },
 ];
 
 const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({ enemy, cast: null, ownStep: own });

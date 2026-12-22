@@ -86,6 +86,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   cardGained: () => one("card.slide"),
   cardRemoved: () => one("card.rip"),
   cardUpgraded: () => one("ui.stamp"),
+  favor: (e) => one(e.how === "used" ? "step.foot" : "ui.stamp"),
   hit: (e) => {
     const through = e.amount - e.absorbed;
     const blocked = e.absorbed > 0 ? one("hit.blocked") : none;
@@ -125,6 +126,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   ending: "silent",
   beatOpened: "silent",
   stepWorked: "silent",
+  stoodUp: () => one("step.foot"),
   defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
   triggered: (e) => (e.by.src === "relic" ? one("relic.tick") : e.by.src === "habit" ? one("card.pin") : none),
   // Every bubble flips together at the end of an enemy turn; the 40 ms rule plays that once per group.

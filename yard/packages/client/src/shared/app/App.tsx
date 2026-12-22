@@ -35,6 +35,7 @@ import { NewRun } from "../../run/NewRun.tsx";
 import { Over } from "../../run/Over.tsx";
 import { Reward } from "../../run/Reward.tsx";
 import { Room9 } from "../../run/Room9.tsx";
+import { PaidWork } from "../../run/PaidWork.tsx";
 import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
 import { hubKey, runKey } from "../../run/keys.ts";
@@ -115,7 +116,7 @@ function screenNode(snap: Snapshot, frame: Frame) {
     case "fence":
       return <Fence frame={frame} />;
     case "study":
-      return <Study frame={frame} />;
+      return snap.shown?.screen.view === "study" && snap.shown.screen.paid === true ? <PaidWork frame={frame} /> : <Study frame={frame} />;
     case "room9":
       return <Room9 />;
     case "over":

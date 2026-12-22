@@ -46,7 +46,7 @@ describe("The Other Detective", () => {
     expect(enc(t).progress.meter?.filled).toBe(3);
     const over = end(noir, t);
     expect(over.screen.screen).not.toBe("encounter");
-    expect(over.run.lastEncounter?.way).toBe("forfeit");
+    expect(over.run.lastEncounter?.way).toBe("unpaid");
     expect(over.run.gold).toBe(40);
   });
 

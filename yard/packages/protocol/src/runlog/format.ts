@@ -133,8 +133,8 @@ export type CaseLine = {
   readonly tier: string;
   readonly act: number;
   readonly day: number;
-  /** "cracked": its last step filled; "passed": fought through (rule 181); "forfeit": somebody else closed it, for nothing; "lost": the run ended in it; "open": the run stopped in it. */
-  readonly how: "cracked" | "passed" | "forfeit" | "lost" | "open";
+  /** "cracked": its last step filled; "passed": fought through (rule 181); "unpaid": closed, for nothing; "lost": the run ended in it; "open": the run stopped in it. */
+  readonly how: "cracked" | "passed" | "unpaid" | "lost" | "open";
   readonly turns: number;
   /** HP as the case started less HP as it ended, before its rewards healed. */
   readonly hpLost: number;

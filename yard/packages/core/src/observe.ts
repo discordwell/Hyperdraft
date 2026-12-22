@@ -3,7 +3,7 @@
 // players see only this, never GameState. Plain JSON; protocol renders it as
 // text. Unit: protocol (U7).
 
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
@@ -14,13 +14,15 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
-import type { ActorRef, Effect, Op } from "./ops.ts";
+import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, touchable } from "./engine/encounter.ts";
+import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
+import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
@@ -276,6 +278,19 @@ export type StepView = {
   readonly startedBy?: readonly string[];
 };
 
+/** Somebody who owes you one: his name, what he says as he does it, what it does in this act, and the card he is thrown as. */
+export type FavorView = { readonly favor: FavorId; readonly name: string; readonly says: string; readonly text: string; readonly card: CardFaceView };
+
+/** One on the rack of a fight: what he does, as the card he is thrown as (`play:<uid>`), with why he cannot be asked now, if he cannot. */
+export type RackView = { readonly favor: FavorId; readonly says: string; readonly card: HandCardView };
+
+function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
+  const def = favorDef(game.content, favor);
+  const card = cardDef(game.content, favorCard(game.content, favor, run.act));
+  const tc = { game, combat: null };
+  return { favor, name: def.name, says: def.says, text: cardTextAt(tc, card, 0), card: faceViewOf(tc, card, 0, []) };
+}
+
 /** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
 export type KitPieceView = Omit<KitPiece, "picture"> & { readonly picture: string };
 
@@ -396,6 +411,9 @@ export type DrinkingView = {
 /** An enemy a module caged (ask T3-caged): its uid, its type, its name and its cast name, as an enemy's view gives them. */
 export type CagedView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null };
 
+/** Somebody lying beaten who will get up (engine/down.ts): who, the turn he stands on, and the health he stands with. */
+export type DownView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly up: number; readonly hp: number; readonly maxHp: number };
+
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
@@ -416,6 +434,8 @@ export type EncounterView = {
   readonly block: number;
   readonly statuses: Statuses;
   readonly hand: readonly HandCardView[];
+  /** Who owes you one and has not been asked yet in this fight; absent when nobody. */
+  readonly rack?: readonly RackView[];
   /** Rule 85: always visible. */
   readonly window: readonly CardView[];
   readonly unseenCount: number;
@@ -433,6 +453,8 @@ export type EncounterView = {
    * cages for the rest of it, so a screen drawn from a save draws them too. Absent when none is.
    */
   readonly caged?: readonly CagedView[];
+  /** Those lying beaten who will get up (engine/down.ts), left to right in the row. Absent when none is. */
+  readonly down?: readonly DownView[];
   /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
   readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
@@ -663,7 +685,7 @@ export type RewardView = {
      * card choice. `pass`: what passing it pays if pressed now (rewards.ts `passPay`), exactly; absent where it gains
      * nothing.
      */
-    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; readonly pass?: PassPay }
+    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; /** How many of them go in the deck, where a case paid more than one. */ readonly picks?: number; readonly pass?: PassPay }
     /**
      * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
      * (content `StopDoes` prize), which may be left (`leaveRelic`).
@@ -697,8 +719,12 @@ export type FenceView = {
 };
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
+/**
+ * `does`: what a pick does in place of an upgrade, and then `upgrades` lists the cards it can be done to as they are;
+ * "letGo": which of those who owe you one goes (RunView.favors). `paid`: a case paid the work, so it takes no day.
+ */
 /** `back`: finishing before a card is made better goes back to the stop's choices (StudyScreen.back); absent otherwise. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true };
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
@@ -730,6 +756,8 @@ export type RunView = {
    * where the player stands and may go, on every screen. Absent on the lead board.
    */
   readonly map?: MapView;
+  /** Who owes you one, the oldest first, and what each does tonight; absent when nobody does. */
+  readonly favors?: readonly FavorView[];
   /** Rule 189: the kit, in the order its pieces went in; present, possibly empty, in the act that keeps one, from its day 1; absent before. */
   readonly kit?: readonly KitPieceView[];
 };
@@ -1064,6 +1092,21 @@ function cagedView(es: EncSim): CagedView[] {
   return es.enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [{ uid: d.caged, enemy: d.enemy, name: enemyDef(es.game.content, d.enemy).name, cast: d.cast }]));
 }
 
+/** Those lying beaten who will get up (engine/down.ts), in the order of the row. */
+function downView(es: EncSim): DownView[] {
+  return lying(es)
+    .map(({ enemy: e, up }) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
+    .sort((a, b) => a.uid - b.uid);
+}
+
+/** What an enemy who gets up again says of it where his traits stand, while a beating would not keep him down; none once it would. */
+function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
+  if (staysDown(es, e)) return [];
+  const def = enemyDef(es.game.content, e.enemy);
+  const until = progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? " Once every other step is done, beaten is beaten." : "";
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${def.getsUp!.after} turns, then stands with ${standingHealth(es, e)} health.${until}` }];
+}
+
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
 function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
@@ -1188,7 +1231,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
     // Rule 188: its kind's traits, from turn 1, with no count.
-    const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
+    const own = [...(def.traits ?? []).map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })), ...getsUpTrait(es, e)];
+    const traits = own.length === 0 ? {} : { traits: own };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const front = inFrontOf(es, { unit: "enemy", uid: e.uid });
@@ -1302,6 +1346,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         why: cannotPlay(es, h.uid),
       };
     }),
+    ...((rack) => (rack.length === 0 ? {} : { rack }))(
+      (enc.rack ?? []).map(({ favor, card }): RackView => {
+        const why = cannotPlay(es, card);
+        return { favor, says: favorDef(game.content, favor).says, card: { ...combatCardView(es, card, "hand"), cost: 0, symbols: [], paired: false, miss: null, deadSymbols: [], refused: false, playable: playable.has(card), why } };
+      }),
+    ),
     window: enc.piles.window.map(cview),
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
@@ -1310,6 +1360,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
+    ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,
@@ -1446,7 +1497,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
         const pass = choice === undefined ? null : passPay(game, run, choice);
-        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(pass === null ? {} : { pass }) }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
+        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(pass === null ? {} : { pass }) }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
@@ -1466,13 +1517,13 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     }
     case "study": {
       const upgrades = legal.flatMap((l) => {
-        if (l.action.t !== "upgrade") return [];
+        if (l.action.t !== "upgrade" && l.action.t !== "removeCard" && l.action.t !== "copyCard") return [];
         const uid = l.action.card;
         const def = defOf(game, run, uid);
         const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
-        return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, run.deck[uid]!.tier + 1, symbols)];
+        return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, run.deck[uid]!.tier + (l.action.t === "upgrade" ? 1 : 0), symbols)];
       });
-      return screen.back === true ? { view: "study", left: screen.left, upgrades, back: true } : { view: "study", left: screen.left, upgrades };
+      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }) };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };
@@ -1515,6 +1566,7 @@ export function observe(game: Game, state: GameState): Observation {
         const map = mapView(game, run);
         return map === null ? {} : { map };
       })(),
+      ...(favorsOf(run).length === 0 ? {} : { favors: favorsOf(run).map((f) => favorView(game, run, f)) }),
       // Rule 189: the kit, from the day 1 of the act that keeps it; a save from before the kit reads as empty.
       ...(actKeepsKit(game, run) ? { kit: (run.kit ?? []).map(kitPieceView) } : {}),
     },

@@ -2,6 +2,7 @@
 // phrases every operation's text shares: amounts, counts and units.
 // Unit: operations and text (U2).
 
+import type { EnemyDef } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
 import type { Game, TextCtx } from "../rules.ts";
 import type { StatusKey } from "../statuses.ts";
@@ -104,14 +105,14 @@ export function enemyNames(tc: TextCtx, id: EnemyId): string {
   return `${enemyName(tc, id)}s`;
 }
 
-/** One of a kind, so called by name: an elite, a boss, or anybody the content says there is only one of. */
-const isOne = (def: ReturnType<typeof enemyDef>): boolean => def.role === "elite" || def.role === "boss" || def.one === true;
+/** Whether an enemy goes by his name alone: an elite, a boss, or anyone whose name is his own (EnemyDef `named`). */
+export const goesByName = (def: EnemyDef): boolean => def.named === true || def.role === "elite" || def.role === "boss";
 
 /** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat", and one of a kind (an elite or a boss) by name alone: "Big Sal". */
 export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
   const def = enemyDef(tc.game.content, id);
   const name = def.name;
-  if (n === 1) return name.startsWith("The ") ? midSentence(name) : isOne(def) ? name : `1 ${name}`;
+  if (n === 1) return name.startsWith("The ") ? midSentence(name) : goesByName(def) ? name : `1 ${name}`;
   return `${n} ${enemyNames(tc, id)}`;
 }
 
@@ -121,7 +122,7 @@ export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
  */
 export function namedPhrase(tc: TextCtx, sel: { readonly enemy: EnemyId; readonly cast?: string }, each: "each" | "every"): string {
   if (sel.cast !== undefined) return sel.cast;
-  return isOne(enemyDef(tc.game.content, sel.enemy)) ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
+  return goesByName(enemyDef(tc.game.content, sel.enemy)) ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
 }
 
 /** How a unit selector reads as an object: "the target", "it", "you", "itself", "all enemies", "each Goon". */
