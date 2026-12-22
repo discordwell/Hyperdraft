@@ -23,7 +23,7 @@ import { game } from "../content/index.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, heroGodsOf } from "./shape.tsx";
-import { Theatre } from "./skin/theatre.tsx";
+import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
 import { FIGURE_POSES, figureId, mapPage, posesOf, standIn, standInOrMissing } from "./standins.tsx";
 
@@ -158,7 +158,9 @@ export const art: ArtTable = {
     // The act's map page is drawn at the page's own shape, so its skyline is never cut or flattened (standins.tsx `mapPage`).
     const map = /^map\/act([0-9]+)$/.exec(key);
     if (map !== null) return (size) => sized(mapPage(Number(map[1]), Math.max(1, Math.round(size.w)), Math.max(1, Math.round(size.h))), size);
-    return (size) => sized(standInOrMissing(key, "idle"), size);
+    // The title's picture of her, by its file's name, is her drawing until it is here.
+    const figure = key.startsWith(`char/${HERO_ART}/`) ? "hero" : key;
+    return (size) => sized(standInOrMissing(figure, "idle"), size);
   },
 };
 
