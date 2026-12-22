@@ -109,7 +109,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
   if (!card) return null;
   const meets = (table.beat as { what?: string } | null)?.what === 'clash' && !!fight;
   const down = card.stands === 'set', now = table.beat as { what?: string; card?: string } | null;
-  const done = side === 'you' && board.active === 'you' && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
+  const done = side === board.active && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
   return (
     <Thing
       id={id} ghost={ghost} className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
@@ -184,7 +184,7 @@ function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: n
   const court = useCourt(), { aim } = usePlay<DuelBoard>(), monster = card.kind === 'monster';
   const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
   const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
-  const sign = way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'back';
+  const sign = way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'waits';
   const own = {
     className: 'yg-pad', 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
     style: { left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top },
@@ -204,7 +204,7 @@ function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>(), { row, ways, slots } = pads, monsters = row === 'monsters';
   const mid = monsters ? court.monster('you', 0, NOBODY, 'atk', 0) : court.back('you', 0, NOBODY, true), pits = slots && court.pits('you', row, board.you[row]);
   // Without a hollow for each they lie over the row: on a phone always.
-  const step = court.phone ? 340 : monsters ? 480 : 300, w = court.phone ? 320 : monsters ? 440 : 280, shift = !monsters && ways.length === 1 ? 0.5 : (ways.length - 1) / 2;
+  const step = court.phone ? 330 : monsters ? 480 : 300, w = court.phone ? 304 : monsters ? 440 : 280, shift = !monsters && ways.length === 1 ? 0.5 : (ways.length - 1) / 2;
   return ways.map((way, i) => (
     <Pad key={way} way={way} card={card} wide={court.phone ? (monsters ? 176 : 116) : monsters ? 222 : 132}
       at={pits && slots ? pits[slots[i]] : { x: (!monsters && ways.length === 1 ? shift : i - shift) * step, y: 0, z: mid.z, w, h: 0, d: monsters && !court.phone ? 226 : mid.d }} />
@@ -212,18 +212,19 @@ function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
 }
 
 /** What a monster of yours that you hold can do without aiming at a card: strike at the other player, whose whole side is the
- * place for it, or turn to the other stance, on a small slab at its foot. */
+ * place for it, or turn to the other stance, on a small slab beside it. */
 function Acts() {
   const court = useCourt(), { board, hold, open, card } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
   const block = useBlock()(id ?? ''), own = id ? card(id) : undefined;
   if (!id || !own || !block) return null;
-  const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, foot = flat(court, block, block.h)[2], left = flat(court, block, block.h)[3], guards = own.stands === 'atk';
+  const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, top = flat(court, block, block.h), guards = own.stands === 'atk';
+  const [from, to] = court.phone ? [top[0], top[1]] : [top[3], top[2]]; // at its foot; on a phone at its head: below lie Undo and the big button
   return (
     <>
       {open('place:foe') && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
       {open('place:turn') && (
-        <Place name="turn" className="yg-stance" label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (left[0] + foot[0]) / 2, top: foot[1] }}>
-          <span className="yg-chip" data-tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}</span>
+        <Place name="turn" className="yg-stance" label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (from[0] + to[0]) / 2, top: from[1] }}>
+          <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}</Chip>
           <small>{guards ? 'To defence' : 'To attack'}</small>
         </Place>
       )}

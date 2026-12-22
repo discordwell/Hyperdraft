@@ -1,6 +1,6 @@
 ## The plan
 
-You see their whole hand all match; of yours, most lead under a blanket. So never guess: before you lead, look at the best answer they have, and lead what beats it, or lead what they will waste it on. You win three leads in four in the matches you win. Win many tricks by one: a good match for you is 15 to 10.
+You see their whole hand all match; of yours, most lead under a blanket. So never guess: before you lead, look at the best answer they have, and lead what beats it, or lead what they will waste it on. You win three leads in four in the matches you win. Win many tricks by one: a good match for you is 14 to 12.
 
 ## What to keep
 
@@ -25,7 +25,7 @@ Loud Kevin, One-Tooth Eduardo, Princess Mayhem the Fourth and The Alley Phantom 
 ## Against the other houses
 
 - Couch Empire: Princess Mayhem the Fourth for the couch, once two or more lie there. Until then lead for the bowl; they win too much to stay well.
-- Naptime Tyrants: the same for their sunbeam. Their bowl gets sick in four matches of ten, so lead for it.
-- Snack Rush: their bowl holds 7, feeding it does nothing. Couch and sunbeam.
-- Greg's Diary: he leads after each loss, so seeing his hand is worth less. Your hardest match; let him win what is worth nothing.
+- Naptime Tyrants: the same for their sunbeam. Their bowl gets sick in one match of three, so lead for it.
+- Snack Rush: your hardest match, they win two of three. Their bowl holds 7, so feeding it does nothing. Lead for the couch and the sunbeam, and beat what they lead for the bowl.
+- Greg's Diary: he leads after each loss, so seeing his hand is worth less. A hard match; let him win what is worth nothing.
 - Naptime Denial: your sunbeam pays 1. Couch first, then the bowl.

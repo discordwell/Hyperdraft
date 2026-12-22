@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
@@ -14,6 +13,7 @@ from src.table.games.mtg import MagicTable
 from src.table.match import Match
 from src.wiki import mtg as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.mtg_table import Passer, do, foe_moves, labels, lay, names, table
 
 ELVES, SENTINEL, CUB, WALL = "Llanowar Elves", "Sentinel of the Nameless City", "Badgermole Cub", "Demon Wall"  # 1/1; 3/3 vigilance; 2/2; 3/3
@@ -258,7 +258,7 @@ def test_winning_as_the_wiki_tells_it():
 
 def test_the_words_as_the_wiki_tells_them():
     page = wiki.build()
-    terms = json.loads((Path(__file__).parents[2] / "frontend/src/table/magic/terms.json").read_text(encoding="utf-8"))
+    terms = json.loads(client_source("magic/terms.json"))
     own = {render for render in ("Tap", "Token", "Exile", "Graveyard", "Sacrifice", "Counter target spell", "+1/+1 counter", "Mana value")}
     said = {g.term: g.sentence for g in page.glossary if g.term not in own}
     assert said == {t: terms[t] for t in said}, "a word means the same on the card and in the wiki"
