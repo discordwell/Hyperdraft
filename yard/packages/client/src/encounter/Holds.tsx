@@ -23,7 +23,7 @@ export function WantedTag(props: { readonly m: EncounterModel; readonly by: numb
   const { m } = props;
   return (
     <span data-wanted-by={props.by} className="enc-wanted" style={{ fontSize: props.small === true ? 11 : 18 }}>
-      {props.small === true ? "Takes" : `${m.enemyName(props.by)} takes this`}
+      {props.small === true ? "He takes it" : `${m.enemyName(props.by)} takes this`}
     </span>
   );
 }

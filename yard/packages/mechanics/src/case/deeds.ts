@@ -2,11 +2,11 @@
 // has been done of it, seen here for every fight: a blow, a man left with little, a man down on his turn, a busy turn.
 // A room's own rule counts its own with `didDeed`.
 
-import type { Deed, DeedGoal, EncSim, EnemyId, Goal, StepState } from "@yard/core";
+import type { Deed, DeedGoal, EncSim, EnemyId, StepState } from "@yard/core";
 import { openSteps } from "@yard/core";
 import { settle } from "./steps.ts";
 
-export const deedOf = (s: StepState): DeedGoal | undefined => (s.def.goals as readonly Goal[]).find((g): g is DeedGoal => g.goal === "deed");
+export const deedOf = (s: StepState): DeedGoal | undefined => s.def.goals.find((g): g is DeedGoal => g.goal === "deed");
 
 /** Marks a deed done once more on every open step that asks for one like it; `last` is what it came to. Then the case reads itself again. */
 function did(es: EncSim, asks: (d: Deed) => boolean, last: number): void {

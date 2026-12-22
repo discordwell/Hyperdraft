@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, Goal, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 
@@ -84,7 +84,7 @@ export const MECHANICAL_SPOT = 0.17;
  * read from the symbol spent, so a hand-staged step names its own.
  */
 export function mechanicalPose(goals: StepGoals): AugiePose {
-  const way = (goals as readonly Goal[]).find((g): g is SymbolsGoal => g.goal === "symbols");
+  const way = goals.find((g): g is SymbolsGoal => g.goal === "symbols");
   return way === undefined ? "boot" : way.accepts[0];
 }
 

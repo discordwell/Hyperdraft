@@ -198,7 +198,7 @@ export const caseModule: Mechanic = {
       if (es.enc.outcome !== null) return;
       ruleOf(es)?.pitched?.(es, s, symbols);
       ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
-        sawTurn(es);
+      sawTurn(es);
     },
   },
   observe: caseView,

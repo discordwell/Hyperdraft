@@ -323,7 +323,7 @@ export type Goal = SymbolsGoal | DefeatGoal | DeedGoal;
  * Rule 37: one goal, or a Defeat way (or a deed) beside a symbol way, either of which
  * fills the step. So a step's symbol progress is one number.
  */
-export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal | DeedGoal] | readonly [DefeatGoal, SymbolsGoal];
+export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal | DeedGoal] | readonly [DefeatGoal | DeedGoal, SymbolsGoal];
 
 // ---------------------------------------------------------------------------
 // The kit (rules 189-193): the last act's ritual pieces.
