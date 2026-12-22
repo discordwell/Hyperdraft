@@ -273,12 +273,12 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
 
   /** Something enormous has come down on something: the clock drags for a moment. The picture never shakes: she does not notice. k: 1 for the biggest there is. */
-  let drag = 0
+  let drag = 0, owed = 0 // owed: the seconds a guest has not been shown yet
   const jolt = (k = 1) => { if (!calm) drag = Math.max(drag, 0.55 * k) }
   /** One step of dt seconds, and the picture of it. show: false for a step nobody sees, on a machine too slow to draw them all (pulse.js) */
   function tick(dt, show = true) {
     if (!B) return false
-    if (guest) { clock += dt; if (show) guest.frame(dt, clock); return false }
+    if (guest) { clock += dt; owed += dt; if (show) { guest.frame(owed, clock); owed = 0 } return false }
     const real = dt; if (drag > 0) { drag -= dt; dt *= 0.3 }
     clock += dt
     for (const w of [...waits]) if (clock >= w.t) { waits.delete(w); w.go() }
