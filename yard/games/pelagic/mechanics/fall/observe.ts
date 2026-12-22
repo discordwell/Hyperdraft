@@ -14,10 +14,10 @@ import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
-import { canBlock, foeRead, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, foeRead, foodNeeded, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { fallIntentHidden } from "./foes.ts";
 import { handLimit } from "./hand.ts";
-import { costNow, manaNow } from "./mana.ts";
+import { costFree, costNow, manaNow } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { cloudsOf, fallActs, fallPlays, inkTakes } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -73,7 +73,7 @@ type Creature = {
   readonly tier: number;
   /** Its card's words; "" for one with none, and for a young one, which has none yet. */
   readonly text: string;
-  /** Food it still needs to be grown, or null. */
+  /** The pieces of food it still has to eat to be grown, or null. */
   readonly young: number | null;
   /** What its lines count, as it stands now. */
   readonly counts: readonly CountNow[];
@@ -287,7 +287,7 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
     card: f.card,
     tier: f.tier,
     text: face?.text ?? "",
-    young: f.young,
+    young: foodNeeded(es, s, f),
     counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule, (when) => !AS_IT_CAME.has(when)), f.card, f),
   };
 }
@@ -589,7 +589,10 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);
   return [
     `  ${f.name} ${f.id}, ${bodyWord(f.plate)}${marks.length === 0 ? "" : ` (${marks.join("; ")})`}${f.text === "" ? "" : `: ${f.text}`}`,
-    ...f.guests.map((g) => `    aboard, ${g.name} ${g.id}, ${bodyWord(g.body)}${g.counts.length === 0 ? "" : ` (${countWords(g.counts)})`}${g.text === "" ? "" : `: ${g.text}`}`),
+    ...f.guests.map((g) => {
+      const is = [g.young === null ? "" : `young, needs ${g.young} more food`, countWords(g.counts)].filter((x) => x !== "").join("; ");
+      return `    aboard, ${g.name} ${g.id}, ${bodyWord(g.body)}${is === "" ? "" : ` (${is})`}${g.text === "" ? "" : `: ${g.text}`}`;
+    }),
   ];
 }
 
@@ -665,7 +668,6 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   return lines;
 }
 
-const costFree = (c: ManaCost): boolean => c.generic === 0 && COLOURS.every((k) => (c.pips[k] ?? 0) === 0);
 const sameCost = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic && COLOURS.every((c) => (a.pips[c] ?? 0) === (b.pips[c] ?? 0));
 
 /** What only this moment tells of a card in her hand: its cost now, what it counts, who would make room for it. */

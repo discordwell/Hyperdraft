@@ -14,9 +14,9 @@
 
 import type { Game } from "../rules.ts";
 import type { EncSim } from "../rules.ts";
-import type { GameState, PatternCursor, ShownIntent } from "../state.ts";
+import type { CardInstance, GameState, PatternCursor, ShownIntent } from "../state.ts";
 import type { PatternDef } from "../content.ts";
-import type { ActionId, Brand, EnemyUid, Seed } from "../ids.ts";
+import type { ActionId, Brand, CardUid, EnemyUid, Seed } from "../ids.ts";
 import { seed } from "../ids.ts";
 import type { EventBlock, GameEvent, LogEntry } from "../events.ts";
 import type { Observation } from "../observe.ts";
@@ -187,4 +187,55 @@ export function redrawPiles(s: GameState, sampleSeed: Seed): void {
   if (s.screen.screen !== "encounter") return;
   const piles = s.screen.enc.piles;
   piles.unseen = shuffled(sampleSeed, rngKeys.sampleUnseen(), [...piles.unseen].sort((a, b) => a - b));
+}
+
+/** What makes two cards nobody has seen alike, for `redrawOtherwise`: by default the card and its tier. */
+export type UnseenKind = (card: CardInstance) => string;
+const byCard: UnseenKind = (c) => `${c.card} ${c.tier}`;
+
+/** The kinds of card among those nobody has seen, in an order that says nothing of how they lie. A pile that is empty is dealt again from the spent one. */
+function kindsUnseen(s: GameState, kind: UnseenKind): readonly (readonly CardUid[])[] {
+  if (s.screen.screen !== "encounter") return [];
+  const { unseen, discard } = s.screen.enc.piles;
+  const of = new Map<string, CardUid[]>();
+  for (const uid of [...(unseen.length > 0 ? unseen : discard)].sort((a, b) => a - b)) {
+    const k = kind(s.run.deck[uid]!);
+    of.set(k, [...(of.get(k) ?? []), uid]);
+  }
+  return [...of].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, uids]) => uids);
+}
+
+/** How many ways `redrawOtherwise` can deal the unseen cards: with each kind of them on top once, and never fewer than three. */
+export const waysUnseen = (s: GameState, kind: UnseenKind = byCard): number => Math.max(3, kindsUnseen(s, kind).length);
+
+/**
+ * `redrawPiles`, with the unseen cards as unlike the other ways as they can lie: the `way`th kind of them on top, then one
+ * of each kind after it in turn. What comes the same in every way does not hang on a card nobody has seen, so it may be
+ * told; what a seeded shuffle or two have in common may only be likely.
+ */
+export function redrawOtherwise(s: GameState, way: number, kind: UnseenKind = byCard): void {
+  const kinds = kindsUnseen(s, kind);
+  redrawPiles(s, seed(way + 1));
+  if (s.screen.screen !== "encounter" || s.screen.enc.piles.unseen.length === 0) return;
+  const out: CardUid[] = [];
+  for (let k = 0; out.length < s.screen.enc.piles.unseen.length; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
+  // With one kind alone the cards themselves take turns on top.
+  s.screen.enc.piles.unseen = kinds.length > 1 ? out : [...out.slice(way % out.length), ...out.slice(0, way % out.length)];
+}
+
+/** What several ways it could go have in common, in order: what is sure of them all. */
+export function inCommon(ways: readonly (readonly string[])[]): readonly string[] {
+  return ways.reduce((a, b) => {
+    const n = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) n[i]![j] = a[i] === b[j] ? n[i + 1]![j + 1]! + 1 : Math.max(n[i + 1]![j]!, n[i]![j + 1]!);
+    const out: string[] = [];
+    for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+      if (a[i] === b[j]) {
+        out.push(a[i++]!);
+        j++;
+      } else if (n[i + 1]![j]! >= n[i]![j + 1]!) i++;
+      else j++;
+    }
+    return out;
+  });
 }

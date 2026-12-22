@@ -55,9 +55,10 @@ function setsOut(es: EncSim, s: FallState, f: Follower, cause: Cause): boolean {
 
 /**
  * Its strike lands: on the kin that blocks it, and past it with Through, or on the hunter. Both blows are read before
- * either lands, and all it sets off is finished before this returns.
+ * either lands, and all it sets off is finished before this returns. Returns what it took off the hunter.
  */
-function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonly kin: EnemyUid | null; readonly unhurt?: boolean }): void {
+function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonly kin: EnemyUid | null; readonly unhurt?: boolean }): number {
+  let took = 0;
   const power = strikePower(es, s, f);
   const met = o.kin === null ? null : enemyByUid(es, o.kin);
   const kin = met === null || met.hp <= 0 ? null : met;
@@ -84,6 +85,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     if (past > 0 && hunter !== null) {
       const own = { who, foe: { e: hunter }, cause } as const;
       const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
+      took = lost;
       if (lost > 0 && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
       if (lost > 0) heard.push({ what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
     }
@@ -91,6 +93,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     if (kin !== null && o.unhurt !== true) shellBack(es, s, f, kin.uid, Math.min(kinPower(es, s, kin), staticOf(es, s, f, "shell")));
     if (kin !== null && foe?.threads !== undefined && o.unhurt !== true) sting(es, s, f, foe.threads, foeCause(es, kin.uid), { e: kin.uid });
   });
+  return took;
 }
 
 /** The kin blocks: it is told, and has blocked this turn. */
@@ -101,11 +104,12 @@ function blocks(es: EncSim, s: FallState, kin: EnemyUid, f: Follower): void {
 
 /**
  * It strikes now, once: new or tapped, and is not tapped by it. `clear`: nothing blocks it. `unhurt`: it is not struck back.
- * `at`: this kin and no other, whether or not it could block. `together`: how many strike now, one after another.
+ * `at`: this kin and no other, whether or not it could block. `together`: how many strike now, one after another. Returns
+ * what it took off the hunter.
  */
-export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause, o: { readonly clear?: boolean; readonly unhurt?: boolean; readonly at?: EnemyUid; readonly together?: number } = {}): void {
+export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause, o: { readonly clear?: boolean; readonly unhurt?: boolean; readonly at?: EnemyUid; readonly together?: number } = {}): number {
   const f = topOf(s, who);
-  if (!fit(es, s, f) || !setsOut(es, s, f, cause)) return;
+  if (!fit(es, s, f) || !setsOut(es, s, f, cause)) return 0;
   let kin: EnemyUid | null = o.at ?? null;
   if (o.at === undefined && o.clear !== true) {
     const block = blocksNow(es, s, [f], { together: o.together ?? 1, times: 1 })[0];
@@ -114,7 +118,7 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
       blocks(es, s, kin, f);
     }
   }
-  lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  return lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
 }
 
 // ---- the round ---------------------------------------------------------------------------------------------------------------

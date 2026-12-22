@@ -438,11 +438,11 @@ export const DRIFT: Cards = {
     name: "Giant Oarfish", animal: "giant oarfish", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4, "drift", "drift"), body: [6, 9], keywords: ["Young 4"],
     plain: {
-      text: "Young 4. When it sinks, it joins again at once with 3 less toughness, until it has none left.",
+      text: "Young 4. When it sinks, it joins again at once as a 6/6, and the next time as a 6/3.",
       rule: ["sinks if printed_th(me)>3: rejoin(me,0,-3)"],
     },
     practised: {
-      text: "Young 4. When it sinks, it joins again at once with 3 less toughness and 3 more power, until it has no toughness left.",
+      text: "Young 4. When it sinks, it joins again at once as a 9/6, and the next time as a 12/3.",
       rule: ["sinks if printed_th(me)>3: rejoin(me,3,-3)"],
     },
     fact: "Eleven metres long. Drops pieces of its own tail, and lives.",
@@ -466,11 +466,11 @@ export const DRIFT: Cards = {
     name: "Whale Fall", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4, "drift", "drift"),
     plain: {
-      text: "Every follower that sank this fight joins again.",
+      text: "Every follower that sank this fight joins again, from your hand and your deck too.",
       rule: ["cast: raise_sunk(0)"],
     },
     practised: {
-      text: "Every follower that sank this fight joins again, and is Quick.",
+      text: "Every follower that sank this fight joins again, from your hand and your deck too, and is Quick.",
       rule: ["cast: raise_sunk(1)"],
     },
   }),
