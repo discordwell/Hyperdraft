@@ -632,13 +632,17 @@ describe("what makes more of itself", () => {
       brace: { coupled: [{ do: "heat", n: 4, per: "heat" }] },
       bellows: { coupled: [{ do: "multiply", what: "heat", by: 2 }] },
       headbutt: { cost: 0, played: [{ do: "hit", n: 1, doubles: "heat" }] },
+      powder_car: { cost: 0, played: [{ do: "hit", n: 3, per: "laid", doubles: "heat", to: "all" }] },
     });
-    const f = fightWith(game, { hand: ["stokers_pride", "headbutt"], cars: ["brace", "bellows"], energy: 3 });
+    const f = fightWith(game, { hand: ["stokers_pride", "headbutt", "powder_car"], cars: ["brace", "bellows"], energy: 3 });
     const grown = playsAsSaid(game, heated(game, f.s, 500), `play:${f.hand[0]!}`);
     // Once for each Heat is 99 passes at the most, each adding 9,999 twice at the most.
     expect(trainIn(grown, game).heat).toBeLessThanOrEqual(500 + 99 * 2 * 9_999);
     const foe = read(grown, game).enc.enemies[0]!.uid as number;
     const hits = flat(play(grown, f.hand[1]!, foe, game).events).flatMap((e) => (e.e === "hit" ? [e.amount] : []));
     expect(hits).toEqual([9_999]);
+    // Nothing, doubled as often, is still nothing.
+    const none = play(grown, f.hand[2]!, null, game).state;
+    expect(read(none, game).enc.enemies[0]!.hp).toBe(read(grown, game).enc.enemies[0]!.hp);
   });
 });
