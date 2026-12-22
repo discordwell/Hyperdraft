@@ -14,7 +14,7 @@ const SLEEPER = enemyId("ward_sleeper");
 /** Cards a turn that wake nobody, and what one who is woken hits for, once, before he lies down again. */
 const QUIET = 3;
 const WOKEN = 7;
-const WOKEN_ON_HARD = 11;
+const WOKEN_ON_HARD = 8;
 const BEDS = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
