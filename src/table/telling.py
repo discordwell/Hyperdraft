@@ -198,24 +198,27 @@ def find(moves: Iterable[Any], said: str) -> Optional[Any]:
         hits = [m for m in able if match(m)]
         if hits:
             return next((m for m in hits if not m.disabled_reason), hits[0])
-    hits = _near(able, said)
+    hits = _near([m for m in able if not m.disabled_reason], said)
     return hits[0] if len(hits) == 1 else None
 
 
 def _near(moves: list[Any], said: str) -> list[Any]:
-    """The moves one can make that ``said`` may mean though it names none."""
-    words, able = _words(said), [m for m in moves if not m.disabled_reason]
+    """Which of the ``moves`` ``said`` may mean though it names none."""
+    words = _words(said)
     if not words:
         return []
     for match in (lambda m: words in (_words(m.id), _words(short(m.id))),
                   lambda m: len(words) > 1 and words in (_words(m.id)[:len(words)], _words(short(m.id))[:len(words)]),
                   lambda m: len(said) > 3 and f" {' '.join(words)} " in f" {' '.join(_words(m.label))} "):
-        if hits := [m for m in able if match(m)]:
+        if hits := [m for m in moves if match(m)]:
             return hits
     return []
 
 
 def no_move(moves: Iterable[Any], said: str) -> str:
-    """What to tell a reader whose ``said`` is no move: which ones it may have meant."""
-    near = "; ".join(f"{short(m.id)} ({m.label})" for m in _near(list(moves), said.strip().strip("`"))[:6])
-    return "is not a move now" + (f": it could be {near}" if near else "")
+    """What to tell a reader whose ``said`` is no move: which ones it may have meant, or why that one cannot be made."""
+    said, moves = said.strip().strip("`"), list(moves)
+    if near := _near([m for m in moves if not m.disabled_reason], said):
+        return "is not a move now: it could be " + "; ".join(f"{short(m.id)} ({m.label})" for m in near[:6])
+    refused = {m.disabled_reason: m for m in _near(moves, said)}
+    return "is not a move now" + "".join(f"; {m.label}: {why}" for why, m in list(refused.items())[:3])
