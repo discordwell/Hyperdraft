@@ -77,6 +77,62 @@ def _():
     assert s.atk("Breaker the Magical Warrior") == 1600
 
 
+@plays("Elemental HERO Wildheart")
+def _():
+    him = "Elemental HERO Wildheart"
+    s = Scene(mine=[him, "Luster Dragon"], theirs=["Sangan"], up=["their Gravity Bind"], their_backs=["Mirror Force", "Ring of Destruction"])
+    assert not s.can("attack", "Luster Dragon")
+    s.do("attack", him, "their Sangan")
+    assert not s.can("answer", "their Ring of Destruction", him)
+    s.do("answer", "their Mirror Force").let()
+    assert s.at(him) == "field" and s.at("Luster Dragon") == "grave" and s.life == (8000, 7500)
+
+
+@plays("Amazoness Swords Woman")
+def _():
+    s = Scene(mine=["Amazoness Swords Woman"], theirs=["Luster Dragon"])
+    s.do("attack", "Amazoness Swords Woman", "their Luster Dragon")
+    assert s.life == (8000, 7600) and s.at("Amazoness Swords Woman") == "grave"
+
+
+@plays("My Body as a Shield")
+def _():
+    s = Scene(mine=["Luster Dragon"], theirs=["Sangan"], backs=["My Body as a Shield"], their_backs=["Mirror Force"])
+    s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Mirror Force")
+    assert s.asked == (0, "respond")
+    s.do("answer", "My Body as a Shield")
+    assert s.at("Luster Dragon") == "field" and s.at("their Sangan") == "grave" and s.life == (6500, 7100)
+    s = Scene(mine=["Luster Dragon"], theirs=["Sangan"], backs=["My Body as a Shield"], their_backs=["Compulsory Evacuation Device"])
+    s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Compulsory Evacuation Device", "Luster Dragon")
+    assert s.at("Luster Dragon") == "hand"  # nothing would be destroyed, so it is not asked
+
+
+@plays("Black Dragon's Chick", "Kaibaman")
+def _():
+    for small, big in (("Black Dragon's Chick", "Red-Eyes Black Dragon"), ("Kaibaman", "Blue-Eyes White Dragon")):
+        assert not Scene(mine=[small]).moves("use")
+        s = Scene(mine=[small], hand=[big]).do("use", small)
+        assert s.at(small) == "grave" and s.at(big) == "field" and s.can("attack", big)
+
+
+@plays("Dragon's Mirror", "Five-Headed Dragon")
+def _():
+    dead = ["Luster Dragon", "Spear Dragon", "Masked Dragon", "Cave Dragon"]
+    five = "Five-Headed Dragon"
+    assert not Scene(hand=["Dragon's Mirror"], grave=dead, extra=[five]).moves("play")
+    s = Scene(hand=["Dragon's Mirror"], mine=["Red-Eyes Black Dragon"], grave=dead, extra=[five], theirs=["Luster Dragon"])
+    s.do("play", "Dragon's Mirror")
+    assert s.at(five) == "field" and {s.at(c) for c in dead + ["Red-Eyes Black Dragon"]} == {"banished"}
+    s.do("attack", five, "their Luster Dragon")
+    assert s.life == (8000, 8000 - 3100)
+    s = Scene(hand=["Dragon's Mirror"], mine=["Red-Eyes Black Dragon"], grave=dead + ["Luster Dragon"], extra=[five])
+    s.do("play", "Dragon's Mirror")
+    for name in dead + ["Luster Dragon 2"]:  # six to choose from: Red-Eyes is kept
+        if s.asked == (0, "choice"):
+            s.pick(name)
+    assert s.at("Red-Eyes Black Dragon") == "field" and s.at(five) == "field"
+
+
 @plays("D.D. Warrior Lady")
 def _():
     for yes in (True, False):

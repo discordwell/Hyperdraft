@@ -62,7 +62,7 @@ class Card:
     discard: Optional[Callable[..., list]] = None  # the hand cards of which one must be discarded to play it
     hits: Optional[Callable[..., tuple]] = None  # the cards it is about to hit, when they are not its targets
     # Answering. Moments: attack, summon, end, spell, trap, stays (a card that stays is played), hit (it is about to be
-    # hit itself), chain (any card is being played).
+    # hit itself), saves (its owner's monsters are about to be destroyed), chain (any card is being played).
     answers: frozenset = frozenset()
     from_hand: bool = False  # a monster that answers from the hand
     own_turn: bool = True  # a trap that may also be turned up on its owner's own turn
@@ -287,15 +287,29 @@ def clash_of(d: Duel, a: Mon, t: Optional[Mon]) -> Clash:
                 theirs = atk - val
         elif atk < val:
             mine = val - atk
-    if t_falls and ("tough" in t.card.tags or d.flag("safe", foe)):
+    if t_falls and (d.flag("safe", foe) or _stands_firm(t, a)):
         t_falls = False
-    if a_falls and ("tough" in a.card.tags or d.flag("safe", seat)):
+    if a_falls and (d.flag("safe", seat) or _stands_firm(a, t)):
         a_falls = False
+    if "turns_pain" in a.card.tags:
+        mine, theirs = 0, theirs + mine
+    if "turns_pain" in t.card.tags:
+        mine, theirs = mine + theirs, 0
     if d.flag("unhurt", foe):
         theirs = 0
     if d.flag("unhurt", seat):
         mine = 0
     return Clash(atk, val, a_falls, t_falls, mine, theirs)
+
+
+def _stands_firm(m: Mon, other: Mon) -> bool:
+    """Battle with ``other`` cannot destroy it."""
+    return "tough" in m.card.tags or ("fears_light" in m.card.tags and other.card.attribute != "LIGHT")
+
+
+def past_traps(d: Duel, m: Mon) -> bool:
+    """Whether traps do nothing to this monster."""
+    return "past_traps" in m.card.tags and m.pos != SET
 
 
 def coming(d: Duel) -> Optional[Clash]:
@@ -856,6 +870,9 @@ def fits(d: Duel, seat: int, cid: str, card: Card) -> bool:
                 return True
             if "stays" in on and top[2] == "do" and of.kind != MONSTER and of.sub in STAYS:
                 return True
+        if "saves" in on and top[1] != seat and top[4] and _kills(d, top) and any(
+                d.side(c) == seat and d.mon(c) is not None for c in top[5]):
+            return True
         if "hit" in on and any(l[1] != seat and l[4] and cid in l[5] for l in d.chain):
             return True
         if "chain" in on and not any(d.name[l[0]] == card.name for l in d.chain):
@@ -865,6 +882,11 @@ def fits(d: Duel, seat: int, cid: str, card: Card) -> bool:
         if kind in on and actor != seat:
             return kind != "attack" or d.attack is not None and _attack_on(d)
     return False
+
+
+def _kills(d: Duel, link: list) -> bool:
+    """Whether this link of the chain is about to destroy what it hits."""
+    return link[2] == "destroy_picks" or link[2] == "do" and "kills" in CARDS[d.name[link[0]]].tags
 
 
 def answers(d: Duel, seat: int) -> list[Move]:
@@ -912,7 +934,10 @@ def playable(d: Duel, seat: int, cid: str, card: Card) -> list[tuple]:
         return []
     if card.discard is not None and not [c for c in card.discard(d, seat) if c != cid]:
         return []
-    return card.picks(d, seat, cid) if card.picks is not None else [()]
+    listed = card.picks(d, seat, cid) if card.picks is not None else [()]
+    if card.kind == TRAP and listed and listed[0]:
+        listed = [p for p in listed if (m := d.mon(p[0])) is None or not past_traps(d, m)]
+    return listed
 
 
 def _begin(d: Duel, seat: int, cid: str, picks: tuple, how: str) -> None:

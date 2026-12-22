@@ -39,7 +39,8 @@ _EXTRA = {"Thousand-Eyes Restrict": 0.9, "Command Knight": 0.35, "Breaker the Ma
           "Masked Dragon": 0.4, "Spirit Reaper": 0.55, "Marshmallon": 0.6, "Exiled Force": 0.3, "Treeborn Frog": 0.1,
           "Tribe-Infecting Virus": 0.4, "Mataza the Zapper": 0.4, "Don Zaloog": 0.25, "Twin-Headed Behemoth": 0.3,
           "Lava Golem": -2.3, "Ojama Token": -0.45, "Goblin Attack Force": -0.1, "D.D. Warrior Lady": 0.3,
-          "Black Luster Soldier - Envoy of the Beginning": 0.8, "Stealth Bird": 0.6}
+          "Black Luster Soldier - Envoy of the Beginning": 0.8, "Stealth Bird": 0.6, "Elemental HERO Wildheart": 0.2,
+          "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2}
 _STANDING = {"Wave-Motion Cannon": 0.7, "Gravity Bind": 1.3, "Messenger of Peace": 1.0, "Level Limit - Area B": 1.0,
              "Swords of Revealing Light": 0.9, "The A. Forces": 0.7, "Mountain": 0.2, "Snatch Steal": 0.3,
              "Call of the Haunted": 0.0, "Premature Burial": 0.0, "Axe of Despair": 0.0}
@@ -91,7 +92,8 @@ _KEEP = {"Sinister Serpent": 0.05, "Treeborn Frog": 0.1, "Pot of Greed": 2.0, "G
          "Torrential Tribute": 1.2, "Metamorphosis": 1.0, "Scapegoat": 1.1, "Raiza the Storm Monarch": 1.2,
          "Caius the Shadow Monarch": 1.3, "Mobius the Frost Monarch": 1.0, "Thestalos the Firestorm Monarch": 1.1,
          "Lava Golem": 1.0, "Armed Dragon LV7": 0.2, "Blue-Eyes White Dragon": 0.55, "Red-Eyes Black Dragon": 0.55,
-         "Red-Eyes Darkness Dragon": 0.4, "Giant Germ": 0.8, "Magician of Faith": 1.0, "Trade-In": 0.8}
+         "Red-Eyes Darkness Dragon": 0.4, "Giant Germ": 0.8, "Kaibaman": 0.9, "Black Dragon's Chick": 0.9,
+         "Dragon's Mirror": 1.1, "Magician of Faith": 1.0, "Trade-In": 0.8}
 
 
 def keep(d: Duel, seat: int, cid: str) -> float:
@@ -323,6 +325,10 @@ def _summoned(d: Duel, me: int) -> float:
     return sum(body(d, m) for m in (d.mon(c) for c in d.moment[2]) if m is not None) if d.moment else 0.0
 
 
+def _body_shield(d: Duel, me: int, cid: str, p: tuple) -> float:
+    return sum(_hit(d, 1 - me, c) for c in d.chain[-1][5] if d.side(c) == me) + 0.1 - pain(d.lp[me], 1500)
+
+
 def _solemn(d: Duel, me: int, cid: str, p: tuple) -> float:
     cost = pain(d.lp[me], d.lp[me] // 2) * 0.8
     if d.chain:
@@ -361,7 +367,7 @@ PLAY: dict[str, Worth] = {
     "Bottomless Trap Hole": lambda d, me, cid, p: _summoned(d, me) - 0.75, "Ring of Destruction": _ring,
     "Call of the Haunted": lambda d, me, cid, p: _raise(d, me, cid, p) + (0.1 if d.active != me else 0) +
     (_saved(d, me) if d.attack and not d.attack[1] else 0),
-    "Solemn Judgment": _solemn,
+    "Solemn Judgment": _solemn, "My Body as a Shield": _body_shield, "Dragon's Mirror": lambda *a: 1.9,
     "Seven Tools of the Bandit": lambda d, me, cid, p: _LINK.get(d.name[d.chain[-1][0]], 0.9) - pain(d.lp[me], 1000) - 0.4,
     "Compulsory Evacuation Device": _evacuate, "Raigeki Break": _break,
     "Burst Breath": lambda d, me, cid, p: sum(
@@ -396,6 +402,8 @@ def _use(d: Duel, me: int, cid: str, p: tuple) -> float:
         return _hit(d, me, p[0]) - 1.1
     if name == "Stealth Bird":
         return 0.7
+    if name in ("Kaibaman", "Black Dragon's Chick"):
+        return 1.3 + (0.4 if d.phase == "main" and d.turn > 1 else 0)
     return _hit(d, me, p[0]) - 0.7  # Black Luster Soldier
 
 

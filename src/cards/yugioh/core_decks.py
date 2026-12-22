@@ -35,16 +35,18 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Command Knight
         2 Goblin Attack Force
         2 Mataza the Zapper
-        2 Blade Knight
+        1 Blade Knight
         2 D.D. Warrior Lady
-        1 Zombyra the Dark
+        2 Elemental HERO Wildheart
+        1 Amazoness Swords Woman
         1 Exiled Force
         1 Don Zaloog
         1 Mystic Swordsman LV2
         3 Reinforcement of the Army
         1 The Warrior Returning Alive
         2 The A. Forces
-        2 Rush Recklessly
+        1 Rush Recklessly
+        2 My Body as a Shield
         1 Axe of Despair
         1 Pot of Greed
         1 Heavy Storm
@@ -54,10 +56,9 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Premature Burial
         1 Mirror Force
         2 Sakuretsu Armor
-        1 Torrential Tribute
         1 Ring of Destruction
         1 Call of the Haunted
-        2 Waboku
+        1 Waboku
     """)),
     DuelDeck("goat", "Goat Control", "Four sheep hold the line while every trade leaves you a card ahead.",
              "Black Luster Soldier - Envoy of the Beginning", _cards("""
@@ -150,18 +151,19 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
              "Blue-Eyes White Dragon", _cards("""
         2 Blue-Eyes White Dragon
         2 Red-Eyes Black Dragon
-        1 Red-Eyes Darkness Dragon
+        2 Kaibaman
+        2 Black Dragon's Chick
         2 Armed Dragon LV3
-        2 Armed Dragon LV5
+        1 Armed Dragon LV5
         1 Armed Dragon LV7
         3 Luster Dragon
         2 Spear Dragon
-        2 Cave Dragon
         3 Masked Dragon
         1 Twin-Headed Behemoth
+        2 Dragon's Mirror
         2 Stamping Destruction
         1 Mountain
-        2 Trade-In
+        1 Trade-In
         1 Pot of Greed
         1 Graceful Charity
         1 Heavy Storm
@@ -172,7 +174,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Mirror Force
         1 Torrential Tribute
         1 Ring of Destruction
-        2 Burst Breath
+        1 Burst Breath
         2 Call of the Haunted
-    """)),
+    """), ("Five-Headed Dragon",)),
 )}
