@@ -22,7 +22,7 @@ export function Ghosts({ who }: { who: Who }) {
         return (
           <span key={id} className="kin-ghost-at" style={at(plan, [from + step * i, y + (i % 2) * h * 0.24])}>
             <Thing id={id} ghost={ghost} className="kin-ghost" data-who={who} style={{ width: u(tall * measure(c.form).ghost), height: u(tall), '--i': i } as CSSProperties}>
-              <img src={smoke(c.form)} alt="" draggable={false} data-turned={turned(c.form, plan.half[who].faces) ? '' : undefined} />
+              <span className="kin-drifts"><img src={smoke(c.form)} alt="" draggable={false} data-turned={turned(c.form, plan.half[who].faces) ? '' : undefined} /></span>
               <span className="kin-ghost-gives">
                 {(c.gives ?? c.ghost?.gives ?? []).map((l, k) => <Bead key={k} of={l} />)}
                 {(c.haunt ?? undefined) && <HauntSign name={c.haunt!.name} words={c.haunt!.text} />}

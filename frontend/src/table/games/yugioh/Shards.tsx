@@ -21,15 +21,17 @@ function pieces(): { cut: string; at: [number, number] }[] {
   return out;
 }
 
-function fall(node: HTMLElement) {
-  const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top'), paint = top?.querySelector<HTMLElement>('.yg-paint, .yg-spiral');
+function fall(copy: HTMLElement) {
+  const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
+  const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof top.animate !== 'function') return;
-  for (const a of node.getAnimations()) a.cancel();
+  delete node.dataset.gone;
+  copy.style.visibility = 'hidden';
+  copy.after(node);
   body.style.transition = 'none';
   const whole = top.cloneNode(true) as HTMLElement;
   whole.querySelector('.yg-crack')?.remove();
   top.remove();
-  if (!paint) return;
   for (const { cut, at: [x, y] } of pieces()) {
     const bit = whole.cloneNode(true) as HTMLElement, lay = bit.style.transform;
     bit.style.clipPath = cut;
