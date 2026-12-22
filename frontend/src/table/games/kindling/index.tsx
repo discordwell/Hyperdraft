@@ -2,6 +2,7 @@
 import { defineGame } from '../../module';
 import { beat } from './beat';
 import { Lights, Shadows } from './Screens';
+import { signs } from './signs';
 import { Slip } from './Slip';
 import { KinTable } from './Table';
 import type { KinBoard } from './types';
@@ -25,6 +26,9 @@ export default defineGame<KinBoard>({
     { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
   ],
   terms: TERMS,
+  signs,
+  emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
+  wiki: true,
   about,
   beat,
   tell,

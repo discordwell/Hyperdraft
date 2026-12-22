@@ -80,6 +80,7 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
         "name": c.name, "types": [t for t in order if t in c.types], "line": c.type_line, "text": c.text,
         "cost": c.printed_cost or None, "value": c.mv, "colors": sorted(c.colors, key=D.COLORS.index), "rarity": c.rarity,
         "art": picture(c), "face": picture(c, "face"), "artist": c.artist, "token": o.token,
+        "prize": o.zone == "hand" and o.id in g.prize,
     }
     if o.zone == "hand" and o.owner == me and not c.land:
         now = D.cost_of(g, me, o.id)
@@ -146,7 +147,8 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         targets = tuple(t[0] for t in g.stack[-1].tg if t is not None)
         label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind]
     elif kind == "resolve":
-        label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name} happens"
+        label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name}{'' if facts['spell'] else "'s ability"} happens"
+        beats = ({"kind": "falls", "source": source, "targets": list(facts["at"])},) if facts["at"] else ()  # on what still stands
     elif kind == "turn":
         label = "Your turn" if g.active == me else "Their turn"
     elif kind == "attack":

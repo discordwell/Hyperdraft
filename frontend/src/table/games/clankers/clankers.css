@@ -54,6 +54,10 @@
 .clk-part[data-lost] > .clk-cut { filter: drop-shadow(0 0 1px #fffdf4) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); opacity: .82; }
 .clk-chains { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
+.clk-tags { z-index: var(--row); }
+.clk-tags[data-quiet] { opacity: 0; }
+.clk-robot:is([data-aimed], [data-held]) .clk-tags { opacity: 1; }
+@media (hover: hover) { .clk-robot:has(.clk-whole:hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover) .clk-tags { z-index: 1001; opacity: 1; } .clk-robot:has(.clk-whole:hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
 .clk-sums { position: absolute; left: 50%; display: flex; align-items: center; justify-content: center; width: 0; height: 0; line-height: 0; }
 .clk-sums > .clk-live { position: absolute; top: -1.2em; pointer-events: auto; }
 .clk-sums > .clk-live:first-child { left: calc(-1 * var(--spread) - 1.2em); }
@@ -82,19 +86,26 @@
 
 /* the way each weapon goes at the other */
 .clk-robot[data-style] .clk-fig { z-index: 990; }
-.clk-robot[data-style=ram] .clk-fig, .clk-robot[data-style=buzz] .clk-fig { animation: clk-ram .52s cubic-bezier(.5, 0, .4, 1); }
-.clk-robot[data-style=saw] .clk-fig { animation: clk-saw .54s linear; }
-.clk-robot[data-style=lance] .clk-fig { animation: clk-lance .5s cubic-bezier(.4, 0, .3, 1); }
-.clk-robot[data-style=gun] .clk-fig { animation: clk-gun .5s ease-out; }
-.clk-robot[data-style=lob] .clk-fig { animation: clk-lob .5s ease-out; }
+.clk-robot[data-style] .clk-fig { animation: clk-ram var(--t) cubic-bezier(.45, 0, .3, 1); }
+.clk-robot[data-style=buzz] .clk-fig { animation-name: clk-buzz; animation-timing-function: linear; }
+.clk-robot[data-style=saw] .clk-fig { animation-name: clk-saw; animation-timing-function: linear; }
+.clk-robot[data-style=lance] .clk-fig { animation-name: clk-lance; }
+.clk-robot[data-style=gun] .clk-fig { animation-name: clk-gun; animation-timing-function: ease-out; }
+.clk-robot[data-style=lob] .clk-fig { animation-name: clk-lob; animation-timing-function: ease-out; }
 .clk-robot[data-style] .clk-marks { opacity: 0; }
-.clk-robot[data-hit] .clk-fig { animation: clk-hit .42s .14s ease-out both; }
-@keyframes clk-ram { 0% { translate: 0 0; } 14% { translate: calc(var(--way) * -16px) 0; } 34%, 44% { translate: var(--go) var(--go-y); } 100% { translate: 0 0; } }
-@keyframes clk-lance { 0% { translate: 0 0; rotate: 0deg; } 22% { translate: calc(var(--way) * -26px) 0; } 34%, 52% { translate: calc(var(--go) * .92) var(--go-y); } 100% { translate: 0 0; } }
-@keyframes clk-saw { 0% { translate: 0 0; } 24% { translate: var(--go) var(--go-y); } 32% { translate: calc(var(--go) + 7px) calc(var(--go-y) - 4px); } 40% { translate: calc(var(--go) - 6px) calc(var(--go-y) + 3px); } 48% { translate: calc(var(--go) + 7px) calc(var(--go-y) + 3px); } 56% { translate: calc(var(--go) - 5px) calc(var(--go-y) - 3px); } 64% { translate: var(--go) var(--go-y); } 100% { translate: 0 0; } }
-@keyframes clk-gun { 0% { translate: 0 0; } 10% { translate: calc(var(--way) * -30px) 0; rotate: calc(var(--way) * -3deg); } 100% { translate: 0 0; rotate: 0deg; } }
-@keyframes clk-lob { 0% { translate: 0 0; } 12% { translate: calc(var(--way) * -10px) 9px; rotate: calc(var(--way) * -5deg); } 100% { translate: 0 0; rotate: 0deg; } }
-@keyframes clk-hit { 0% { translate: 0 0; } 18% { translate: calc(var(--way) * -20px) 0; rotate: calc(var(--way) * -4deg); } 34% { translate: calc(var(--way) * -8px) 3px; } 46% { translate: calc(var(--way) * -14px) -2px; } 100% { translate: 0 0; rotate: 0deg; } }
+.clk-robot[data-hit] .clk-fig { animation: clk-hit var(--t) ease-out; }
+/* back on its heels, then its whole weight */
+@keyframes clk-ram { 0% { translate: 0 0; } 20% { translate: calc(var(--way) * -54 * var(--u)) 0; rotate: calc(var(--way) * -5deg); } 32%, 42% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 6deg); } 100% { translate: 0 0; rotate: 0deg; } }
+/* drawn back far, thrust in, held there */
+@keyframes clk-lance { 0% { translate: 0 0; } 24% { translate: calc(var(--way) * -78 * var(--u)) 0; } 32%, 58% { translate: calc(var(--go) * 1.1) var(--go-y); } 100% { translate: 0 0; } }
+/* leaned on, and shaken by its own blade */
+@keyframes clk-saw { 0% { translate: 0 0; } 24% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 8deg); } 32% { translate: calc(var(--go) + 9 * var(--u)) calc(var(--go-y) - 6 * var(--u)); } 40% { translate: calc(var(--go) - 8 * var(--u)) calc(var(--go-y) + 4 * var(--u)); } 48% { translate: calc(var(--go) + 9 * var(--u)) calc(var(--go-y) + 4 * var(--u)); } 56% { translate: calc(var(--go) - 7 * var(--u)) calc(var(--go-y) - 4 * var(--u)); } 66% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 8deg); } 100% { translate: 0 0; rotate: 0deg; } }
+/* a hop onto the other and a shiver of current */
+@keyframes clk-buzz { 0% { translate: 0 0; } 14% { translate: calc(var(--go) * .5) calc(var(--go-y) - 60 * var(--u)); } 28% { translate: var(--go) var(--go-y); } 34%, 46%, 58% { translate: calc(var(--go) + 5 * var(--u)) var(--go-y); } 40%, 52%, 64% { translate: calc(var(--go) - 5 * var(--u)) var(--go-y); } 100% { translate: 0 0; } }
+/* the recoil of a gun */
+@keyframes clk-gun { 0% { translate: 0 0; } 9% { translate: calc(var(--way) * -46 * var(--u)) 0; rotate: calc(var(--way) * -5deg); } 100% { translate: 0 0; rotate: 0deg; } }
+@keyframes clk-lob { 0% { translate: 0 0; } 12% { translate: calc(var(--way) * -14 * var(--u)) calc(14 * var(--u)); rotate: calc(var(--way) * -9deg); } 100% { translate: 0 0; rotate: 0deg; } }
+@keyframes clk-hit { 0%, 26% { translate: 0 0; } 38% { translate: calc(var(--way) * -34 * var(--u)) 0; rotate: calc(var(--way) * -7deg); } 52% { translate: calc(var(--way) * -14 * var(--u)) calc(4 * var(--u)); } 64% { translate: calc(var(--way) * -22 * var(--u)) calc(-3 * var(--u)); } 100% { translate: 0 0; rotate: 0deg; } }
 .t-moving [data-gone=dies].clk-robot { display: none; }
 
 /* ---- the yard */
@@ -123,9 +134,12 @@
 .clk-shop > .clk-live { position: absolute; left: -1.2em; top: -1.2em; }
 .clk-core { z-index: auto; }
 .clk-core .clk-shop { z-index: 1900; }
+.clk-core .clk-shop:has(.clk-if) { z-index: 1990; }
 .clk-core > .clk-box, .clk-core > .clk-ai, .clk-core > .clk-front-box { z-index: 5; }
-.clk-core[data-hit] { animation: clk-hit .4s; }
-.clk-if { position: absolute; top: 1.95em; z-index: 2; left: 0; translate: -50% 0; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.clk-core[data-hit] .clk-ai { animation: clk-shake .34s .16s; }
+@keyframes clk-shake { 20% { translate: 9px 3px; rotate: 2.5deg; } 45% { translate: -7px 0; rotate: -2deg; } 70% { translate: 4px 1px; rotate: 1deg; } }
+.clk-if { position: absolute; top: 1.3em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
+.clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
 .clk-core[data-aimed] .clk-ai { filter: drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 12px #fffdf4); }
 .clk-store { z-index: 6; display: flex; gap: .5em; transform: translate(0, -50%); line-height: 0; }
@@ -156,13 +170,14 @@
 .clk-chalk path[stroke-dasharray] { animation: clk-dash 1.4s linear infinite; }
 
 /* ---- the crane */
-.clk-crane { inset: 0; z-index: 2080; pointer-events: none; }
+.clk-crane { inset: 0; pointer-events: none; }
+.clk-crane > .clk-chain { z-index: 990; } /* before the figures, behind their numbers */
 .clk-crane > * { position: absolute; left: 0; top: 0; will-change: transform; }
-.clk-trolley { width: 0; height: 0; }
+.clk-trolley { width: 0; height: 0; z-index: 9; }
 .clk-trolley svg { position: absolute; width: 2.3em; height: 1.6em; left: -1.15em; bottom: -.35em; overflow: visible; }
-.clk-hook { width: 0; height: 0; z-index: 2; }
+.clk-hook { width: 0; height: 0; z-index: 2081; }
 .clk-hook svg { position: absolute; width: 40em; height: 44em; left: -20em; top: -16em; }
-.clk-load { width: 0; height: 0; z-index: 1; }
+.clk-load { width: 0; height: 0; z-index: 2080; }
 .clk-load > div { position: relative; transition: width .14s, height .14s, margin .14s; filter: drop-shadow(0 calc(var(--s) * 14px) calc(var(--s) * 9px) rgb(30 24 32 / .4)); }
 .clk-load[data-over] > div { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-load .clk-photo { width: 100%; height: 100%; border: calc(var(--s) * 6px) solid #fbf4e0; }
@@ -218,6 +233,7 @@
 
 /* ---- the sheet of a card */
 .clk-sheet { container-type: inline-size; width: 100%; aspect-ratio: 5 / 7; }
+.t-choice-one .clk-sheet { width: clamp(84px, 24vw, 132px); }
 .clk-sheet-in { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 3cqw; border: 1.4cqw solid #6f6247; background: linear-gradient(#efe9d8 0 62%, #cfc7b0 62% 63%, #d9d2bd 63%); color: #2a2624; }
 .clk-sheet-back { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #b98a4e 0 8cqw, #a97a3e 8cqw 16cqw); }
 .clk-sheet-back span { font: 800 44cqw/1 var(--t-display); color: #fff3d8; }
@@ -242,10 +258,41 @@
 .clk-screen { display: flex; }
 .clk-shown { position: absolute; bottom: 7cqh; }
 .clk-shown > * { position: absolute; }
-.clk-comes { bottom: auto; top: 14cqh; animation: clk-comes 3.4s ease-in-out infinite; }
-.clk-comes .clk-chain { left: 50%; bottom: 80%; height: 60cqh; }
-.clk-flies { bottom: 60cqh; animation: clk-flies 2.6s ease-out infinite; }
-.clk-screen .clk-chalk { position: absolute; inset: 0; width: 100%; height: 100%; }
+.clk-shown > .clk-sign { position: relative; margin: 0 .1em; }
+.clk-shown:has(> .clk-sign) { translate: -50% 0; z-index: 4; white-space: nowrap; line-height: 0; }
+.clk-star { position: absolute; z-index: 5; width: 44cqh; height: 44cqh; margin: 0 0 -22cqh -22cqh; opacity: 0; }
+/* Without movement the pictures stand at the moment that says it: the gun is on, the workshop is hit. */
+.clk-1-less, .clk-1-hit, .clk-2-on, .clk-2-full { opacity: 0; }
+.clk-1-gun .clk-chain { left: 50%; bottom: 82%; height: 90cqh; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .clk-1-gun { animation: clk-1-gun 6.4s infinite; }
+  .clk-1-gun .clk-chain { animation: clk-1-chain 6.4s infinite; }
+  .clk-1-more { animation: clk-1-more 6.4s steps(1) infinite; }
+  .clk-1-less { animation: clk-1-less 6.4s steps(1) infinite; }
+  .clk-1-hit { animation: clk-1-hit 6.4s linear infinite; }
+  .clk-1-star { animation: clk-1-star 6.4s infinite; }
+  .clk-2-me { animation: clk-2-me 5.6s infinite; }
+  .clk-2-bot { animation: clk-2-bot 5.6s infinite; }
+  .clk-2-saw { animation: clk-2-saw 5.6s infinite; }
+  .clk-2-star { animation: clk-2-star 5.6s infinite; }
+  .clk-2-on { animation: clk-2-on 5.6s linear infinite; }
+  .clk-2-full { animation: clk-2-full 5.6s steps(1) infinite; }
+  .clk-2-less { animation: clk-2-less 5.6s steps(1) infinite; }
+}
+@keyframes clk-1-gun { 0% { translate: 0 -70cqh; } 16%, 56% { translate: 0 0; rotate: 0deg; opacity: 1; } 68% { translate: 46cqh -8cqh; rotate: 130deg; opacity: 1; } 76%, 100% { translate: 60cqh 44cqh; rotate: 200deg; opacity: 0; } }
+@keyframes clk-1-chain { 0%, 18% { opacity: 1; } 24%, 100% { opacity: 0; } }
+@keyframes clk-1-more { 0% { opacity: 0; } 17%, 56% { opacity: 1; } 57%, 100% { opacity: 0; } }
+@keyframes clk-1-less { 0% { opacity: 1; } 17%, 56% { opacity: 0; } 57%, 100% { opacity: 1; } }
+@keyframes clk-1-hit { 0%, 44% { translate: -110cqh 0; opacity: 1; } 56% { translate: -50% 0; opacity: 1; } 57%, 100% { translate: -50% 0; opacity: 0; } }
+@keyframes clk-1-star { 0%, 55% { opacity: 0; scale: .2; } 58% { opacity: 1; scale: 1; } 64% { opacity: 1; scale: 1.05; } 70%, 100% { opacity: 0; scale: 1.1; } }
+@keyframes clk-2-me { 0%, 14%, 100% { translate: var(--home, 0) 0; } 22% { translate: calc(var(--home, 0px) + 8cqh) 0; } 28%, 34% { translate: calc(var(--home, 0px) - 34cqh) 0; } 46% { translate: var(--home, 0) 0; } }
+.clk-2-me:has(> .clk-sign) { --home: -50%; }
+@keyframes clk-2-bot { 0%, 30% { opacity: 1; } 34%, 92% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes clk-2-saw { 0%, 29% { opacity: 0; translate: -16cqh -40cqh; } 32% { opacity: 1; translate: -16cqh -44cqh; rotate: 40deg; } 44%, 94% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; } }
+@keyframes clk-2-star { 0%, 27% { opacity: 0; scale: .2; } 30% { opacity: 1; scale: 1.1; } 37% { opacity: 1; scale: 1.15; } 44%, 100% { opacity: 0; scale: 1.2; } }
+@keyframes clk-2-on { 0%, 31% { opacity: 0; translate: 36cqh 36cqh; } 34% { opacity: 1; translate: 36cqh 36cqh; } 47% { opacity: 1; translate: -50% 0; } 48%, 100% { opacity: 0; translate: -50% 0; } }
+@keyframes clk-2-full { 0% { opacity: 1; } 47%, 98% { opacity: 0; } }
+@keyframes clk-2-less { 0% { opacity: 0; } 47%, 98% { opacity: 1; } }
 .clk-door { display: flex; }
 .clk-door > i { background-size: auto 168%; background-position: 50% 92%; }
 .clk-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(240 233 214 / .93), rgb(240 233 214 / .8) 45%, rgb(240 233 214 / .62)); }
@@ -255,8 +302,6 @@
 @keyframes clk-ring { from { transform: scale(1.5); opacity: 0; } }
 @keyframes clk-dash { to { stroke-dashoffset: -35; } }
 @keyframes clk-swing { 0% { rotate: -3deg; } 50% { rotate: 2deg; } }
-@keyframes clk-comes { 0%, 100% { translate: 0 -6cqh; } 50% { translate: 0 6cqh; } }
-@keyframes clk-flies { 0% { translate: 6cqh 24cqh; rotate: 0deg; } 60%, 100% { translate: -6cqh 0; rotate: -20deg; } }
 
 @media (max-width: 700px) {
   .clk-bench .clk-hand { right: 0; left: 0; bottom: calc(var(--s) * 92px); }
@@ -276,4 +321,4 @@
   .clk-box-of-buttons .t-button.clk-all { flex: 0 0 62px; height: 100%; font-size: 14px; order: 1; }
   .clk-box-of-buttons .t-end { order: 2; }
 }
-@media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path, .clk-comes, .clk-flies { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }

@@ -87,17 +87,23 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere =
   return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
 }
 
-/** What to ask of one who holds a thing with more uses than one can be aimed at. `aimless`: and nothing else is open to it. */
-export function waysOf(moves: readonly Move[], hold: Hold, asked: Question): { ways: Move[]; aimless: boolean } | null {
+/**
+ * What to ask of one who holds a thing with uses that cannot be aimed. `aimless`: and nothing else is open to it. A card of
+ * the hand with one such use goes to the table for it; a thing that lies there already has it listed, even when it is the only one.
+ */
+export function waysOf(moves: readonly Move[], hold: Hold, asked: Question, inHand = true): { ways: Move[]; aimless: boolean } | null {
   const { spots, whole } = asked;
   if (hold.source === null || !whole.length) return null;
   const board = spots.get(TABLE) === whole; // the open board does it
   const aimless = board && spots.size === 1;
   if (hold.picked.length) return !board && whole.length > 1 ? { ways: whole, aimless } : null;
   const off = moves.filter((m) => m.source === hold.source && !can(m) && !m.targets.length && !whole.some((o) => o.label === m.label));
-  if (board && whole.length + (aimless ? off.length : 0) === 1) return null;
+  if (inHand && board && whole.length + (aimless ? off.length : 0) === 1) return null;
   return { ways: [...whole, ...off], aimless };
 }
+
+/** A move that only marks a card and can be made the other way again: a click makes it at once. Every other needs a second act. */
+export const marksOnly = (m: Move): boolean => /^(toss|mark|stop)$/.test(m.kind);
 
 /** What a thing on the board can be to the hand now. */
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;

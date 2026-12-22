@@ -91,12 +91,16 @@ WORDS = frozenset(("flying", "reach", "first strike", "double strike", "deathtou
                    "flash", "protection"))
 
 
-def chance(g: D.Game, seat: int) -> float:
-    """How likely ``seat`` wins from the start of a turn."""
+def odds(g: D.Game, seat: int) -> float:
+    """How likely ``seat`` wins from the start of a turn, as the logarithm of the odds: 0 is even, 2 is seven to one."""
     if g.over is not None:
-        return 1.0 if g.over == seat else 0.0 if g.over == 1 - seat else 0.5
+        return 30.0 if g.over == seat else -30.0 if g.over == 1 - seat else 0.0
     get, z = WEIGHTS.get, 0.0
     for name, x in features(g).items():
         z += get(name, 0.0) * x
-    p = 1 / (1 + math.exp(-max(-30.0, min(30.0, z))))
-    return p if seat == g.active else 1.0 - p
+    return z if seat == g.active else -z
+
+
+def chance(g: D.Game, seat: int) -> float:
+    """The same as a chance: 1.0 won, 0.0 lost."""
+    return 1 / (1 + math.exp(-max(-30.0, min(30.0, odds(g, seat)))))

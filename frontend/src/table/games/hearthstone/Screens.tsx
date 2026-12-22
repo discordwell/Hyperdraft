@@ -18,7 +18,7 @@ export function BurnScreen() {
   return (
     <Scale.Provider value={K}>
       <div className="hs-screen hs-burn" data-lit="">
-        <span className="hs-burn-kiln" data-fire="burns"><span className="hs-mouth"><Fire /></span><Picture of={brick?.on} className="hs-kiln-brick" /></span>
+        <span className="hs-burn-kiln" data-fire="burns">{brick !== undefined && <span className="hs-mouth"><Fire /></span>}<Picture of={brick?.on} className="hs-kiln-brick" /></span>
         <span className="hs-burn-card"><Pane art={pictureOf(CARD)} shape="pane" /></span>
         <span className="hs-burn-trough">
           <Lit className="hs-trough-glass" job={{ what: 'trough', whose: 'you', w: TROUGH.w, h: TROUGH.h, k: K, beds: places, bed: TROUGH.bed }} />

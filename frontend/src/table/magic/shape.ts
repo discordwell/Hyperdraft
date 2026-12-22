@@ -19,6 +19,8 @@ export interface Card {
   face: string;
   artist?: string;
   token?: boolean;
+  /** Lay in the first hand from outside the deck: taken from somebody who was beaten. */
+  prize?: boolean;
   power?: number;
   toughness?: number;
   base?: [number, number];
@@ -27,6 +29,8 @@ export interface Card {
   keywords?: string[];
   tapped?: boolean;
   sick?: boolean;
+  /** Of a Class, or how many doors of a room are open: 2 or more. */
+  level?: number;
   /** What it is attached to. */
   on?: string;
   /** Cards it keeps in exile. */
@@ -50,6 +54,8 @@ export interface Side {
   exile: string[];
   mana: { total: number } & Partial<Record<Colour, number>>;
   land_drop: boolean;
+  /** 0 for none, 4 at most. */
+  speed?: number;
   [key: string]: unknown;
 }
 

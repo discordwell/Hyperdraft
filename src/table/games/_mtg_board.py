@@ -86,7 +86,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
     hand = zones[f"hand_{pid}"].objects
     exile = [i for i in zones["exile"].objects if state.objects[i].owner == pid]
     return {
-        "id": pid, "life": state.players[pid].life,
+        "id": pid, "life": state.players[pid].life, "speed": getattr(state.players[pid], "speed", None) or 0,
         "hand": shown(hand if pid == seat else [i for i, zone, _ in seen if zone == f"hand_{pid}"]),
         "hand_size": len(hand), "library": len(library), "top": shown(top),
         "creatures": shown(creatures), "lands": shown(lands),
@@ -142,12 +142,13 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     subtypes = sorted(get_subtypes(obj, state))
     token = bool(obj.state.is_token)
     look = name.removesuffix(" Token") if token else name
+    drawn = "token-" if token and not printed.mana_cost else ""  # a copy of a card looks like the card
     cost = ManaCost.parse(printed.mana_cost or "")
     out: dict[str, Any] = {
         "name": name, "types": kinds, "line": f"{line} — {_kinds(subtypes)}" if subtypes else line, "text": text,
         "cost": printed.mana_cost or None, "value": cost.mana_value if printed.mana_cost else 0,
         "colors": sorted(c.value for c in get_colors(obj, state)),
-        "art": picture("token-art" if token else "art", look), "face": picture("token-face" if token else "face", look),
+        "art": picture(f"{drawn}art", look), "face": picture(f"{drawn}face", look),
         "token": token,
     }
     if obj.zone == ZoneType.HAND and printed.mana_cost and obj.owner == seat:
@@ -162,12 +163,19 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
             keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
+            level=_level(obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+def _level(obj: Any) -> Optional[int]:
+    """How far a Class has come, or how many doors of a room are open, once it is more than one."""
+    level = max(getattr(obj.state, "class_level", 1), len(getattr(obj.state, "unlocked_doors", None) or ()))
+    return level if level > 1 else None
 
 
 def _kinds(subtypes: list[str]) -> str:

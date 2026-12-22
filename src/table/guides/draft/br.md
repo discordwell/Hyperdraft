@@ -1,19 +1,29 @@
 ## The plan
 
-Your own creatures are the price. Something to throw them on (Goblin Bombardment, Carrion Feeder, Village Rites), something that is paid for each death (Mayhem Devil, Judith, Blood Artist), and many small bodies to throw. With one of each on the table they can neither attack nor block well.
+Your own creatures are the price. Something to throw them on (Goblin Bombardment, Carrion Feeder, Falkenrath Aristocrat), something that is paid for each death (Mayhem Devil, Judith, Blood Artist), and many small bodies to throw. And the two best cards of the deck: Zealous Conscripts and Flametongue Kavu.
 
 ## What to keep
 
-Lands and two early bodies that leave something behind. The engine comes by itself in a deck full of it.
+Three lands and any one cheap card. The hand need not have a cheap creature. Five lands lose two times in three.
+
+## The turns that decide it
+
+The third to the fifth. Bombardment and Mayhem Devil on the table together win almost every match. Falkenrath Aristocrat on the fourth turn or the fifth wins eight in ten, late little more than half.
 
 ## Lines
 
-Claim the Firstborn: borrow it, hit with it, throw it on the fire. They lose the creature for one red mana.
+Borrow a creature (Claim the Firstborn, Zealous Conscripts), hit with it, throw it away: they lose it for good.
 
-Before a creature of yours dies anyway (blocked, or aimed at) throw it: the damage or the card is free.
+Before a creature of yours dies anyway (blocked, or aimed at) throw it: the damage or the counter is free.
 
-Mayhem Devil sees every permanent anybody sacrifices, a Clue or a Treasure too. Two of them clear a table of small creatures.
+Mayhem Devil sees every permanent anybody sacrifices, a Clue or a Treasure too.
+
+Gatekeeper of Malakir with its kicker when they have one creature, not three.
+
+## What to fear
+
+Spells burns the engine before it runs. Counters: Healer's Hawk and Abzan Falconer fly over your small bodies. Swords and Doom Blade on Aristocrat: throw a creature for Doom Blade; against Swords it does not help.
 
 ## Traps
 
-Do not throw creatures away for one damage while the race is open: a body that blocks each turn is worth more. Midnight Reaper hurts you at every death, and it can kill you.
+Mogg Fanatic on the first turn is worth little; kept until a creature with one toughness or a dying body is there it wins twice as often. Lightning Bolt too is better late. Midnight Reaper hurts you at every death of a card, and it can kill you. Young Pyromancer has few spells here: it is a body to throw.

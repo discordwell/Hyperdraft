@@ -1,10 +1,11 @@
 """Compile the games' plain-data cores and the players on them with mypyc: the same source, some four times as fast.
 
-    python scripts/compile_cores.py OUT [GAME...]      leaves the compiled modules under OUT, laid out as the source is
+    python scripts/compile_cores.py OUT [GAME...]     leaves the compiled modules under OUT, laid out as the source is
+    python scripts/compile_cores.py --try             plays a match with those laid into this tree, and takes them out if it fails
 
 The image is built with them (Dockerfile); where they are missing the same files run as plain Python. Python takes a compiled
 module before the source beside it, so in a tree you edit they would hide what you change.
-Needs mypy, setuptools and a C compiler.
+Needs mypy, setuptools and a C compiler; ``--try`` does not.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CORES = {
     "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py",
                     "src/ai/hearthstone/master.py"],
-    "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick", "player"))],
+    "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick"))],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
 LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",
@@ -44,7 +45,40 @@ def compiled(modules: list[str], out: Path) -> None:
             shutil.copy(made, to)
 
 
+MATCH = """
+import importlib, sys
+from collections import defaultdict
+from src.ai.core import bench
+from src.table.game import Setup, table_game
+r = importlib.import_module(f"src.ai.{sys.argv[1]}.registry")
+a, b = r.pairings()[0]
+# A visiting AI's look at its turn: the match is copied, dealt again and played on.
+rules = table_game(sys.argv[1])
+dealt = rules.deal(Setup(sys.argv[1], (a, b), None, "regular", 1))
+seat = rules.port.decision(dealt.game).seat
+for line in rules.lines(dealt.game, seat, a, 1.0, 1):
+    rules.try_line(dealt.game, seat, line, 1)
+print(sys.argv[1], "plays:", r.play(r.build_match(1, a, b, r.BOTS["regular"](1, a), r.BOTS["regular"](2, b)), r.CAPS, bench.Meter("ab", defaultdict(list))).winner)
+"""
+
+
+def tried() -> None:
+    """The files beside a core change too: what compiled may still not run with them (2026-12-22: no card could be made)."""
+    for name, modules in CORES.items():
+        if subprocess.run([sys.executable, "-c", MATCH, name], cwd=ROOT).returncode:
+            print(name, "does not run compiled: plain Python it is")
+            for module in modules:
+                for made in (ROOT / module).parent.glob(f"{Path(module).stem}.*.so"):
+                    made.unlink()
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--try":
+        tried()
+        sys.exit()
     for name in sys.argv[2:] or CORES:
-        compiled(CORES[name], Path(sys.argv[1]).resolve())
-        print(name, "compiled")
+        try:
+            compiled(CORES[name], Path(sys.argv[1]).resolve())
+            print(name, "compiled")
+        except subprocess.CalledProcessError:
+            print(name, "does not compile: plain Python it is")

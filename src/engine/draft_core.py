@@ -1448,7 +1448,7 @@ def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> N
         g.ask.logged = len(g.log) if g.log is not None else 0
     else:
         if kind == "resolve":
-            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell")
+            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell", at=tuple(t[0] for t in thing.tg if t is not None))
         else:
             tell(g, kind, thing[1], by=what[2])
 

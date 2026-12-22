@@ -266,7 +266,7 @@ class Mind:
     def answer(self, moves: list[tuple]) -> tuple:
         """An answer now, if it beats letting the thing happen and answering afterwards just as well."""
         g = self.root
-        let = self.after(g, PASS)
+        let = self.settled(self.after(g, PASS))
         best, best_v = PASS, self.outcome(let)
         for move in moves:
             now = self.outcome(self.after(g, move)) - 0.35
@@ -278,6 +278,15 @@ class Mind:
             if self.clock() > self.stop_at:
                 break
         return best
+
+    def settled(self, h: D.Game) -> D.Game:
+        """``h`` once everything on the stack has happened, what a creature does as it enters too; nobody answers."""
+        for _ in range(20):
+            a = h.ask
+            if a is None or not h.stack or h.turn != self.turn:
+                break
+            D.apply(h, PASS if a.kind in ("main", "respond") else ("pick", self.quick(h, a)))
+        return h
 
     def later(self, let: D.Game, move: tuple) -> float:
         """The same answer once the thing has happened, if it can still be given."""

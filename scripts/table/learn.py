@@ -48,24 +48,7 @@ def draft(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
             yield rows, g.over if g.over in (0, 1) else None
 
 
-def kindling(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
-    from src.ai.kindling.judge import features
-    from src.ai.kindling.quick import pick
-    from src.cards.kindling import BOOK, DECKS
-    from src.engine import kindling_core as C
-    decks = [d.cards for d in DECKS.values()]
-    while True:
-        st, day, rows = C.new_state(BOOK, (rng.choice(decks), rng.choice(decks)), rng.getrandbits(40)), -1, []
-        while st.winner is None and st.turn < 120:
-            if st.turn != day and C.to_move(st)[1] == "main":
-                day = st.turn
-                if rng.random() < KEEP:
-                    rows.append((st.active, features(st)))
-            C.do(st, pick(st, rng))
-        yield rows, st.winner if st.winner in (0, 1) else None
-
-
-GAMES = {"draft": draft, "kindling": kindling}
+GAMES = {"draft": draft}
 
 
 def _play(job: tuple[int, argparse.Namespace]) -> tuple[int, int]:

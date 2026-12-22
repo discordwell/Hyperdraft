@@ -1,5 +1,6 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, Move, Page, Preview, Step } from './types';
@@ -121,6 +122,31 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
   });
 
+  // It picked up what it was let go over, which then stood ready to attack (2026-12-22).
+  it('a card that cannot be used, dragged onto one of yours, leaves that one alone', async () => {
+    const cards = { ...board().cards, cub: { name: 'Cub' } };
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['cub'] }, cards }))], { moves: [...MOVES, move('cub-imp', { source: 'cub', targets: ['imp'] })] });
+    await sit();
+    under(screen.getByLabelText('Cub'));
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    expect(screen.getByLabelText('Cub').dataset.held).toBeUndefined();
+  });
+
+  // The cards to put back stood before you, and the frame asked for one of them in a panel of its own as well (2026-12-22).
+  it('a board that measures itself before it draws is not asked for in a panel', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Late() {
+      const [ready, setReady] = useState(false);
+      useLayoutEffect(() => setReady(true), []);
+      return ready ? <Small /> : null;
+    } });
+    first = page([step(0, board())], { moves: [move('toss-rock', { kind: 'toss', targets: ['rock'] }), ...MOVES] });
+    await sit();
+    await act(() => new Promise((done) => { setTimeout(done, 60); }));
+    expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull();
+  });
+
   it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
     await sit();
     under(screen.getByLabelText('Rock'));
@@ -130,6 +156,71 @@ describe('a match in the page', () => {
     point('pointerup', window, 400, 400);
     expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined();
     expect(moves()).toEqual([]);
+  });
+
+  // The owner: "If I pick a card I should be able to drop it back in my hand unless I've moved it into the play area".
+  describe('a click or a tap never spends a card', () => {
+    const cards = { ...board().cards, cub: { name: 'Cub', health: 2 }, owl: { name: 'Owl' } };
+    const all = [
+      move('bolt-imp', { source: 'bolt', targets: ['imp'] }), move('rock', { source: 'rock' }), move('owl', { source: 'owl', placement: 'field' }),
+      move('roar', { source: 'cub', kind: 'power' }), move('cub-imp', { source: 'cub', targets: ['imp'] }),
+      move('dig', { source: 'cub', placement: 'field' }), move('end', { kind: 'end_turn' }),
+    ];
+    const press = (el: Element, type: string, x = 30, y = 200) => { under(el); point('pointerdown', el, x, y, type); point('pointerup', window, x, y, type); };
+    const table = () => document.querySelector('.t-board')!;
+    beforeEach(() => { first = page([step(0, board({ cards, you: { hand: ['bolt', 'rock', 'owl'], units: ['cub'] } }))], { moves: all }); });
+
+    it.each(['mouse', 'touch'])('whatever is pressed, once or again and again: %s', async (type) => {
+      await sit();
+      const things = [...document.querySelectorAll('[data-thing]')];
+      expect(things).toHaveLength(5);
+      for (const el of things.filter((t) => t.getAttribute('data-thing') !== 'imp')) {
+        for (let i = 0; i < 3; i++) press(el, type);
+        press(el, type, 33, 203);
+        fireEvent.keyDown(window, { key: 'Escape' });
+      }
+      expect(moves()).toEqual([]);
+    });
+
+    it('nor when it is a thing asked for: the first click points it out, the button or a second one gives it', async () => {
+      first = page([step(0, board())], { moves: [move('take-imp', { kind: 'pick', targets: ['imp'] }), move('take-rock', { kind: 'pick', targets: ['rock'] })] });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      await waitFor(() => expect(screen.getByLabelText('Imp').dataset.can).toBe('spot'));
+      press(screen.getByLabelText('Rock'), 'mouse');
+      press(screen.getByLabelText('Imp'), 'mouse');
+      expect(moves()).toEqual([]);
+      fireEvent.click(await screen.findByText('take-imp'));
+      await waitFor(() => expect(moves()).toEqual(['take-imp']));
+    });
+
+    it.each(['Rock', 'Owl'])('%s let go over the hand or where it was goes back; on the table it is played', async (name) => {
+      await sit();
+      const card = screen.getByLabelText(name);
+      const drag = (to: Element, x: number, y: number) => {
+        under(card);
+        point('pointerdown', card, 30, 300);
+        under(to);
+        point('pointermove', window, x, y);
+        point('pointerup', window, x, y);
+      };
+      const hand = screen.getByLabelText('Your hand');
+      hand.getBoundingClientRect = () => new DOMRect(0, 250, 600, 100);
+      for (const [to, x, y] of [[hand, 300, 300], [table(), 40, 285], [table(), 300, 260]] as const) {
+        drag(to, x, y);
+        expect(card.dataset.held).toBeUndefined();
+      }
+      expect(moves()).toEqual([]);
+      drag(table(), 300, 100);
+      await waitFor(() => expect(moves()).toEqual([name.toLowerCase()]));
+    });
+
+    it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
+      await sit();
+      press(screen.getByLabelText('Rock'), type, 30, 300);
+      expect(moves()).toEqual([]);
+      press(table(), type, 200, 80);
+      await waitFor(() => expect(moves()).toEqual(['rock']));
+    });
   });
 
   it('a unit put down that asks for a target stands where it was put, nothing else moves, and a click beside keeps it in hand', async () => {
@@ -241,8 +332,20 @@ describe('a match in the page', () => {
   it('offers a move the board has nothing for, so that nobody is stuck', async () => {
     first = page([step(0, board())], { moves: [...MOVES, move('Say yes', { kind: 'choice' })] });
     await sit();
-    fireEvent.click(await screen.findByText('Say yes'));
+    fireEvent.click(await screen.findByText('Say yes', undefined, { timeout: 3000 }));
     await waitFor(() => expect(moves()).toEqual(['Say yes']));
+  });
+
+  it('does not ask for moves whose cards only come up a moment later', async () => {
+    const Late = () => {
+      const [up, setUp] = useState(false);
+      useEffect(() => { const timer = setTimeout(() => setUp(true), 600); return () => clearTimeout(timer); }, []);
+      return up ? <Small /> : null;
+    };
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Late } as typeof small);
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    await screen.findByLabelText('Your hand', undefined, { timeout: 3000 });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull());
   });
 
   it('tells in the log what happened inside a move: the trap that sprang, who is gone, whose deck ran out', async () => {

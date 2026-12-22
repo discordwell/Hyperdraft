@@ -1,13 +1,6 @@
-"""What a position of Kindling is worth to a side.
-
-``judge`` says it by rule, for the choices within a turn: candles first, then what has gone into its creatures, then what the
-next blow of each side would do. ``chance`` says how likely a side wins, learned from thousands of quick matches:
-``features`` names what a position holds, and ``scripts/table/learn.py`` finds the numbers in ``judge.json``."""
+"""What a position of Kindling is worth to a side: candles first, then what has gone into its creatures, then what the next
+blow of each side would do."""
 from __future__ import annotations
-
-import json
-from math import exp
-from pathlib import Path
 
 from src.engine import kindling_core as C
 from src.engine.kindling_core import Being, State
@@ -85,75 +78,3 @@ def _blow(st: State, side: int, n: int, sure: float) -> float:
     if out >= s.candles:
         return sure * 400.0
     return sure * (CANDLES[s.candles] - CANDLES[s.candles - out] + worth(st, side, b) - 2.0)
-
-
-# ── Learned ──────────────────────────────────────────────────────────────────
-FILE = Path(__file__).with_name("judge.json")
-WEIGHTS: dict[str, float] = json.loads(FILE.read_text()) if FILE.exists() else {}
-LATE = 24.0  # the turn, counting both sides', from which the late weights hold whole
-
-
-def features(st: State) -> dict[str, float]:
-    """The position at the start of a turn, as the side whose turn it is has it over the other. Both hands count by their
-    cards: only for a dealt world, never for a match with a hand somebody must not see."""
-    me, late = st.active, min(1.0, st.turn / LATE)
-    out: dict[str, float] = {"turn": 1.0, "late.turn": late}
-
-    def add(name: str, x: float = 1.0, both: bool = False) -> None:
-        out[name] = out.get(name, 0.0) + x
-        if both:
-            out["late." + name] = out.get("late." + name, 0.0) + x * late
-
-    for i, sign in ((me, 1.0), (1 - me, -1.0)):
-        s, foe = st.sides[i], st.sides[1 - i]
-        add(f"candles.{max(0, s.candles)}", sign, True)
-        add(f"hand.{min(len(s.hand), 9)}", sign)
-        add("hand", sign * len(s.hand) / 5, True)
-        add(f"deck.{min(len(s.deck), 8)}", sign)
-        add("ghosts", sign * min(len(s.ghosts), 5))
-        add(f"bench.{len(s.bench)}", sign)
-        for _, card in s.hand:
-            add(f"hold.{card.id}", sign)
-        for b in s.beings():
-            where = "front" if b is s.front else "bench"
-            now, lights = C.left(st, b), len(b.lights)
-            add(f"form.{b.form.id}", sign)
-            add(f"{where}.size.{b.form.size}", sign, True)
-            add(f"{where}.left", sign * now / 5, True)
-            add(f"{where}.lights.{min(lights, 6)}", sign)
-            add("lights", sign * lights / 3, True)
-            add("worth", sign * worth(st, i, b) / 10, True)
-            add("whole", sign * now / max(1, C.health(st, b)))
-            grows = C.forms(st, b)
-            if grows:
-                add(f"{where}.lacks.{min(4, min(C.missing(b.lights, f.needs) for f in grows))}", sign)
-            for gift in b.gifts:
-                add(f"gift.{gift}", sign)
-            add("burn", sign * min(b.burn, 4))
-            add("guard", sign * b.guard)
-            if b.asleep:
-                add(f"{where}.asleep", sign)
-        who = "me" if i == me else "foe"  # the next blow of either side, which does not weigh the same for both
-        blow = reach(st, i, 1)
-        if foe.front is not None:
-            now, goes = C.left(st, foe.front), min(max(foe.candles, 0), foe.front.form.size)
-            add(f"{who}.blow", min(1.0, blow / max(1, now)))
-            if blow >= now:
-                add(f"{who}.fells.{foe.front.form.size}")
-                add(f"{who}.wins", float(goes >= foe.candles))
-        else:
-            add(f"{who}.free", float(blow > 0))
-    if st.place is not None:
-        add(f"place.{st.place[1].id}", 1.0 if st.place[0] == me else -1.0)
-    return out
-
-
-def chance(st: State, me: int) -> float:
-    """How likely ``me`` wins, from the start of a turn."""
-    if st.winner is not None:
-        return 1.0 if st.winner == me else 0.0
-    get, z = WEIGHTS.get, 0.0
-    for name, x in features(st).items():
-        z += get(name, 0.0) * x
-    p = 1.0 / (1.0 + exp(-max(-30.0, min(30.0, z))))
-    return p if st.active == me else 1.0 - p
