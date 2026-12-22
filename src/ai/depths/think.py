@@ -15,8 +15,8 @@ import random
 from typing import Any, Callable, NamedTuple, Optional
 
 from src.ai.depths.judge import JUDGE, chance
-from src.ai.depths.win import END, Win, different, doomed, place
-from src.engine.depths_core import BOAT, MINE, Held, Move, Sea, do, moves, to_move
+from src.ai.depths.win import END, Win, different, doomed, is_now, may_be, place, shapes_of
+from src.engine.depths_core import Boat, Card, Held, Move, Sea, do, moves, to_move
 
 WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
@@ -103,38 +103,40 @@ def shots_back(sea: Sea, limit: int = 6) -> Sea:
     return sea
 
 
+def _assigned(shapes: list[Boat], pool: list[Card]) -> Optional[list[Card]]:
+    """A card of the ``pool`` for each shape, taken out of it: the first that leaves one for all the others."""
+    if not shapes:
+        return []
+    tried = set()
+    for i, card in enumerate(pool):
+        if card.name in tried or not may_be(card, shapes[0]):
+            continue
+        tried.add(card.name)
+        left = pool[:i] + pool[i + 1:]
+        rest = _assigned(shapes[1:], left)
+        if rest is not None:
+            pool[:] = left
+            return [card] + rest
+    return None
+
+
 def redeal(sea: Sea, seat: int, rng: random.Random) -> None:
     """Deal everything ``seat`` cannot see again, in place: the enemy's hand, library and unknown boats (each gets a
-    card that could have been launched there at the price that was paid), and the order of its own library."""
+    card that it may be), and the order of its own library. Nothing of the true cards stays where it was but by chance."""
     theirs = sea.sides[1 - seat]
-    shapes = sorted((b for b in sea.boats.values() if b.side != seat and not b.known), key=lambda b: (-b.depth, b.contact))
-    hidden = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
-    hidden.sort(key=lambda c: c.name)
-    for _ in range(20):
-        pool = hidden[:]
-        rng.shuffle(pool)
-        dealt = []
-        for shape in shapes:
-            paid = shape.card.torpedoes, shape.card.sonar
-            card = next((c for c in pool if c.kind in (BOAT, MINE) and (c.torpedoes, c.sonar) == paid
-                         and c.floor >= shape.depth >= c.top and not c.shows), None)
-            if card is None:
-                break
-            pool.remove(card)
-            dealt.append(card)
-        else:
-            for shape, card in zip(shapes, dealt):
-                shape.card = card
-                # A shape has been dark since its launch, so it has grown at the end of each turn of its side since.
-                shape.extra = (sea.turn - shape.since + 1) // 2 if card.kind == BOAT and "secret" in card.keys else 0
-            break
-    else:  # nothing else fits these shapes together
-        pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand]
-        rng.shuffle(pool)
+    shapes = shapes_of(sea, 1 - seat)
+    pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
+    pool.sort(key=lambda c: c.name)
+    rng.shuffle(pool)
+    dealt = _assigned(shapes, pool)
+    if dealt is None:  # what lies there fits, so this is a mistake in ``may_be``: even then it is not told
+        dealt = [pool.pop() for _ in shapes]
+    for shape, card in zip(shapes, dealt):
+        is_now(shape, card, sea.turn)
     theirs.library = [Held(h.id, card) for h, card in zip(theirs.library, pool)]
     theirs.hand = [Held(h.id, card) for h, card in zip(theirs.hand, pool[len(theirs.library):])]
     mine = sea.sides[seat]
-    cards = [h.card for h in mine.library]
+    cards = sorted([h.card for h in mine.library], key=lambda c: c.name)
     rng.shuffle(cards)
     mine.library = [Held(h.id, card) for h, card in zip(mine.library, cards)]
     sea._gather_auras()
@@ -182,7 +184,7 @@ class Thinker:
         root = self.world(sea)
         kept = sorted(self._beam(root, late), key=lambda e: -e[0])
         ends = kept[:self.effort.ends]
-        if ends[0][2].winner == self.seat:
+        if n == 1 and ends[0][2].winner == self.seat:  # in this deal: who asks for more lines weighs it against them
             return [ends[0][1]]
         others = [self.world(sea) for _ in range(self.effort.worlds - 1)]
         judged = []

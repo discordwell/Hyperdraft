@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.pokemon import registry
+from src.ai.pokemon import registry, win
 from src.ai.pokemon.bot import Bot
 from src.ai.pokemon.port import PORT
 from src.engine import pokemon_core as C
@@ -13,9 +13,9 @@ from src.table.games.pokemon import GAME
 from tests.cards.pokemon.test_printed_cards import position
 
 
-def turn(g: C.Game, level: str = "hard") -> list[tuple[str, ...]]:
+def turn(g: C.Game, level: str = "hard", seed: int = 1) -> list[tuple[str, ...]]:
     """What the bot in seat 0 does with its turn."""
-    bot, made, begun = Bot("p1", level, random.Random(1)), [], g.turn
+    bot, made, begun = Bot("p1", level, random.Random(seed)), [], g.turn
     while not g.over and g.turn == begun and C.mover(g) == 0:
         made.append(bot.move(g))
         C.make(g, made[-1])
@@ -90,3 +90,66 @@ def test_a_dealt_match_is_played_out_from_any_point():
         if n % 13 == 0:
             assert GAME.play_out(g.copied(), "p1", 1) in (0.0, 0.5, 1.0)
         PORT.apply(g, match.bots[d.seat].decide(g, d, PORT))
+
+
+def left_open(g: C.Game) -> bool:
+    """Whether the other side, whose turn has begun, wins in it with nothing but what lies in play."""
+    assert not g.over and g.mover == 1
+    g.seats[1].hand.clear()
+    bot = Bot("p2", "hard", random.Random(1))
+    while not g.over and C.mover(g) is not None and g.mover == 1:
+        C.make(g, bot.move(g) if C.mover(g) == 1 else C.moves(g)[0])
+    return g.over and g.winner == 1
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_a_win_of_two_moves_goes_before_a_strong_attack(seed):
+    """Dusknoir takes the one in front, the attack the last one they have (Hard against Hard, 2026-12-22): it evolved Duskull
+    and only took the first, eight times out of eight."""
+    g = position([("Charizard ex", "RR", 200), ("Charmeleon", "RR"), "Charmander", "Dusknoir", "Duskull", "Fezandipiti ex"],
+                 ["Goldeen", "Applin"], hand=("Boss's Orders", "Dusclops", "Fire Energy", "Pidgeot ex"), prizes=(3, 6), turn=9)
+    turn(g, seed=seed)
+    assert g.over and g.winner == 0
+
+
+def test_a_hurt_one_in_front_falls_to_the_counters_once_it_is_sent_back():
+    """Boss's Orders sends Goldeen, 40 HP left, to the Bench: Phantom Dive takes the new one in front and its counters take
+    Goldeen, the last two Prize cards (Hard against Hard, 2026-12-22): it hit Goldeen where it stood and took one."""
+    g = position(["Drakloak", ("Drakloak", "PR"), ("Dragapult ex", "PR", 0, "Sparkling Crystal"), "Manaphy", "Drakloak"],
+                 [("Goldeen", "", 10), "Grookey", "Grookey", "Grookey"], turn=9, prizes=(2, 6), hand=(
+                     "Boss's Orders", "Buddy-Buddy Poffin", "Crispin", "Fire Energy", "Iono", "Night Stretcher", "Psychic Energy",
+                     "Psychic Energy", "Rare Candy", "Ultra Ball"))
+    turn(g)
+    assert g.over and g.winner == 0
+
+
+@pytest.mark.parametrize("mine, theirs, hand", [
+    # Miraidon ex took two Prize cards and stood there with 90 HP before the next Charizard ex.
+    ([("Miraidon ex", "LLL", 180, "Bravery Charm"), "Latias ex", ("Iron Hands ex", "L", 0, "Bravery Charm"), "Iron Hands ex", "Fezandipiti ex"],
+     [("Charizard ex", "RR", 280), ("Charizard ex", "RR"), ("Charizard ex", "R")], ("Battle Cage", "Lightning Energy")),
+    # A second small one on the Bench is the Prize card that Phantom Dive's six counters still want.
+    (["Manaphy"], [("Dragapult ex", "PR"), "Bloodmoon Ursaluna ex", ("Drakloak", "R"), "Manaphy"],
+     ("Dipplin", "Grass Energy", "Grookey", "Goldeen")),
+])
+def test_it_does_not_end_its_turn_open_to_a_win_in_plain_sight(mine, theirs, hand):
+    """Both from Hard against Hard (2026-12-22): it lost there in their next turn, eight times out of eight."""
+    g = position(mine, theirs, hand=hand, deck=("Grass Energy",) * 20, prizes=(5, 2), turn=9)
+    turn(g)
+    assert not left_open(g)
+
+
+def test_a_win_that_hangs_on_a_coin_or_on_a_hidden_card_is_not_sure():
+    confused = position([("Charizard ex", "RR")], ["Applin"], prizes=(1, 6))
+    assert win.winning(confused, 0, 500) == (("attack", "0"),)
+    confused.seats[0].active.status = ("confused",)
+    assert win.winning(confused, 0, 500) is None
+
+    def drawn(looked: bool) -> bool:
+        """The one Energy it lacks is in the deck or a Prize card."""
+        g = position([("Charizard ex", "R"), "Pidgey"], ["Applin"], hand=("Earthen Vessel", "Iono"), prizes=(1, 6),
+                     deck=("Pidgey",) * 5 + ("Fire Energy",))
+        g.cards[g.seats[0].prizes[0]] = g.cards[g.seats[0].hand[1]]
+        g.seats[0].looked = looked
+        return win.winning(g, 0, 500) is not None
+
+    assert drawn(True) and not drawn(False)

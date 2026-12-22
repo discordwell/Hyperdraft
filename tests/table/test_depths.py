@@ -3,18 +3,21 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 
 import pytest
 
 from src.ai.depths.bot import Bot
 from src.ai.depths.port import PORT, DepthsGame, heard, move_id
-from src.ai.depths.think import Effort, Thinker, answered, redeal
+from src.ai.depths.think import Effort, Thinker, answered, redeal, shapes_of
 from src.ai.depths.win import Win, doomed, most
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Held, Move
 from src.table.games.depths import GAME, board, tell
-from src.table.match import agreed
+from src.table.game import Setup
+from src.table.guest import Guest, Seat
+from src.table.match import Match, agreed
 
 
 def sea(mine: dict[str, int] = {}, theirs: dict[str, int] = {}, hand: tuple[str, ...] = (), torpedoes=10, sonar=10) -> C.Sea:
@@ -576,3 +579,135 @@ def test_damage_is_seen_to_come_from_somewhere():
 def test_the_board_is_plain_data():
     for game, d in _walk(3, 50):
         assert json.loads(json.dumps(board(game, d.seat))) == board(game, d.seat)
+
+
+def _reads(match: Match, game: DepthsGame) -> list:
+    """Everything a guest can be told where the match stands, if ``game`` were the true one."""
+    d = PORT.decision(game)
+    match.now = replace(match.now, game=game, moves=PORT.legal(game, d))
+    chair = Seat(match, Guest("BCDF-2345"))
+    lines = GAME.lines(game, chair.seat, chair.deck, 60.0, 5)
+    return [chair.report(whole=True), chair.hidden(), [[a.id for a in line] + GAME.line(line) for line in lines],
+            [GAME.try_line(game, chair.seat, line, 3) for line in lines],
+            [chair.attempt([m.id]) for m in match.legal(chair.seat) if not m.disabled_reason]]
+
+
+@pytest.mark.parametrize("seed, decks", list(enumerate((("wolfpack", "silent"), ("deep", "silent"), ("carrier", "deep"), ("wolfpack", "deep")))))
+def test_a_guest_reads_the_same_whatever_is_hidden(seed, decks):
+    """Its position, its moves, what the shapes may be, the lines weighed for it and what a move would do: all as if the hidden
+    cards were others."""
+    rng = random.Random(seed)
+    match = Match("0" * 16, Setup("depths", decks if seed % 2 == 0 else decks[::-1], None, "regular", seed, guest=seed % 2))
+    looked = 0
+    while match.ended is None and match.game.sea.turn < 16 and looked < 8:
+        if match.mover != match.guest:
+            match.foe_step()
+            continue
+        if shapes_of(match.game.sea, 1 - seed % 2) and rng.random() < 0.4:
+            truth, looked = match.now, looked + 1
+            told = _reads(match, truth.game)
+            for n in range(2):
+                other = truth.game.copied()
+                redeal(other.sea, seed % 2, random.Random(n))
+                assert _reads(match, other) == told
+            match.now = truth
+        listed = [m for m in match.legal(match.guest) if not m.disabled_reason]
+        moves = [m for m in listed if m.kind != "end"]
+        assert match.act(rng.choice(moves if moves and rng.random() < 0.7 else listed).id, match.guest) is None
+    assert looked > 2
+
+
+def test_a_dark_shape_is_never_dealt_as_what_it_cannot_be():
+    s = sea({}, {"Bathyscaphe": DEEP, "Pressure Probe": DEEP, "Deep Lurker": MID, "Salvage Diver": MID})
+    s.boats["Deep Lurker"].damage = 1
+    for boat in s.boats.values():
+        boat.known = boat.is_flag
+    s.sides[1].library, s.sides[1].hand = [], []
+    for seed in range(50):
+        world = s.copy()
+        redeal(world, 0, random.Random(seed))
+        assert {i: world.boats[i].card.name for i in ("Bathyscaphe", "Pressure Probe")} == {i: i for i in ("Bathyscaphe", "Pressure Probe")}
+        assert {world.boats[i].card.name for i in ("Deep Lurker", "Salvage Diver")} == {"Deep Lurker", "Salvage Diver"}
+    s = sea({}, {"Stalker": MID, "Magnetic Mine": MID})
+    s.boats["f1"].card = FLEETS["silent"].flagship
+    s.sides[1].hand = []
+    s.sides[1].library = [Held(f"b{n}", card) for n, card in enumerate(FLEETS["silent"].cards)]
+    s.boats["Stalker"].loaded = False  # it fired and stayed dark
+    guesses = GAME.worlds(DepthsGame(s), "p1")
+    assert {w.sea.boats["Stalker"].card.name for w in guesses} == {"Stalker"}
+    assert {w.sea.boats["Magnetic Mine"].card.name for w in guesses} == {"Magnetic Mine", "Rubber Decoy"}
+    s.boats["Magnetic Mine"].moved = True
+    assert {w.sea.boats["Magnetic Mine"].card.name for w in GAME.worlds(DepthsGame(s), "p1")} == {"Rubber Decoy"}
+
+
+def test_what_a_look_may_turn_up_is_told_as_open():
+    """Three deals agreed that a shape for 2 Torpedoes is a 2/3 boat, and an AI read that as a fact."""
+    match = Match("0" * 16, Setup("depths", ("wolfpack", "silent"), None, "hard", 10000, guest=0))
+    s = match.game.sea
+    s.put(1, CARDS["Snorkel Boat"], MID, "b90")
+    s.sides[0].sonar = 9
+    match.now = replace(match.now, moves=PORT.legal(match.game, PORT.decision(match.game)))
+    told = Seat(match, Guest("BCDF-2345")).attempt(["look:b90", "fire:f0:b90"])
+    assert "their ?: it is ?/" in told and "Snorkel" not in told, told
+    assert "; fire:f0:b90" in told, told
+
+
+def test_a_line_goes_on_after_they_let_a_shot_hit_and_stops_when_somebody_guards():
+    def seated(guards: bool) -> Seat:
+        match = Match("0" * 16, Setup("depths", ("wolfpack", "silent"), None, "hard", 3, guest=0))
+        s = match.game.sea
+        s.put(0, CARDS["Hammerhead"], MID, "a90").fresh = False
+        s.put(1, CARDS["Stalker"], MID, "b90")
+        for boat in s.boats.values():
+            boat.found = boat.known = True
+        match.now = replace(match.now, moves=PORT.legal(match.game, PORT.decision(match.game)))
+        match.bots[match.seats[1]].decide = lambda game, d, port: next(a for a in port.legal(game, d) if a.kind == ("guard" if guards else "let"))
+        chair = Seat(match, Guest("BCDF-2345"))
+        played, stopped = chair.make(["fire:f0:f1", "fire:a90:f1", "dive:f0"])
+        assert len(played) == 1 and stopped is None and chair.rest == ["fire:a90:f1", "dive:f0"]
+        assert chair.answered() == ([], None) and chair.rest  # they have not answered yet
+        match.foe_step()
+        return chair
+
+    chair = seated(guards=False)
+    played, stopped = chair.answered()
+    assert len(played) == 1 and stopped is None and chair.rest == ["dive:f0"]
+    played, stopped = seated(guards=True).answered()
+    assert not played and "look again" in stopped
+
+
+def test_a_line_is_weighed_to_its_end_though_somebody_may_guard_its_first_shot(monkeypatch):
+    """A turn of four shots was weighed as its first one: the port asks the other side in between."""
+    s = sea({"Hammerhead": MID, "Long Hunter": MID}, {"Bathyscaphe": MID})
+    for boat in s.boats.values():
+        boat.found = boat.known = True
+    game, ends = DepthsGame(s), []
+    monkeypatch.setattr("src.table.games.depths.carry_on", lambda sea, me, turns: ends.append(sea) or 0.5)
+    line = [next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("fire:Hammerhead:f1", "fire:Long Hunter:f1", "end")]
+    GAME.try_line(game, "p1", line, 1)
+    assert ends[0].active == 1 and not ends[0].boats["Hammerhead"].loaded and not ends[0].boats["Long Hunter"].loaded
+
+
+def test_a_dark_shape_stays_in_the_list_of_what_is_unseen_and_is_named_when_only_one_card_fits():
+    """The odds were read off one deal, which left its guess at the shape out of the list: "x3" became "x1"."""
+    s = sea()
+    s.boats["f1"].card = FLEETS["silent"].flagship
+    s.sides[1].library = [Held(f"b{n}", card) for n, card in enumerate(FLEETS["silent"].cards)]
+    s.sides[1].hand = [s.sides[1].library.pop() for _ in range(5)]
+    for id_, name in (("b90", "Phantom"), ("b91", "Stalker")):
+        s.put(1, CARDS[name], MID, id_)
+    told = GAME.hidden(DepthsGame(s), "p1", "p2")
+    assert "[b90] Contact 1 can only be Phantom" in told
+    assert all(name in told.splitlines()[1] for name in ("[b91] Contact 2 may be", "Stalker", "Snorkel Boat", "Diesel Whisper"))
+    assert "Jammer Boat" not in told.splitlines()[1]  # everybody always sees that it is one
+
+
+def test_a_line_that_stops_at_a_look_is_judged_after_their_answer_too():
+    """It was judged at the end of the own turn, the others after the enemy's: before the blow, not after it."""
+    s = sea({}, {"Hammerhead": MID, "Stalker": DEEP, "Triton": MID}, torpedoes=0, sonar=1)
+    s.boats["f0"].damage = s.boats["f0"].card.hull - 1
+    for i in ("f0", "f1", "Hammerhead", "Triton"):
+        s.boats[i].found = s.boats[i].known = True
+    game = DepthsGame(s)
+    look, end = (next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("look:Stalker", "end"))
+    assert GAME.try_line(game, "p1", [end], 1) == GAME.try_line(game, "p1", [look], 1) == 0
