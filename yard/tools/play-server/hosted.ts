@@ -1,9 +1,10 @@
 // The hosted site's run log service (docs/yard/site/DESIGN.md 4): handler.ts's store, unchanged, behind the guards a
 // public address needs. The site's server forwards `POST /roguelike/<id>/runlog` here (src/server/roguelike.py); the
-// site's build bundles this file for the Node in its image (bundle.ts, scripts/roguelike/build-yard.sh).
+// site's build bundles this file for the Node in its image (bundle.ts, scripts/roguelike/build-runlog.sh).
 //
 // What it keeps, under RUNLOG_DIR: runlogs/<runId>.jsonl, each run's lines exactly as sent, every file starting with
-// the header that names its build; builds.jsonl, each build the site served (from games.json, at start); today.json,
+// the header that names its build; builds.jsonl, each build the site served (from the shelf's live.json, read again
+// whenever a publish changed it: publishing a game restarts nothing); today.json,
 // the day's totals (date, new runs, bytes). What it never keeps: an address, a user agent, a cookie, a name. A source
 // (the rightmost X-Forwarded-For entry, the one the site's proxy adds) is held only as an HMAC under a random key that
 // lives in memory and is replaced each UTC day, for the rate limits; no request is logged.
@@ -65,6 +66,9 @@ export function limitsFrom(env: NodeJS.ProcessEnv): Limits {
   }
   return out as Limits;
 }
+
+/** A build the site serves, as the shelf's list names it. */
+export type ServedBuild = { readonly id: string; readonly game?: string; readonly commit?: string; readonly date?: string; readonly contentHash?: string };
 
 export type Deps = {
   readonly now: () => number;
@@ -221,7 +225,7 @@ export class Hosted {
   }
 
   /** Adds each build the site serves to builds.jsonl, once: id, content name, commit, date and content hash. */
-  async noteBuilds(games: readonly { readonly id: string; readonly game?: string; readonly commit?: string; readonly date?: string; readonly contentHash?: string }[]): Promise<void> {
+  async noteBuilds(games: readonly ServedBuild[]): Promise<void> {
     const file = join(this.dir, "builds.jsonl");
     let held = "";
     try {
@@ -315,12 +319,36 @@ export class Hosted {
   }
 }
 
+/**
+ * Notes the builds the shelf's list at `file` names, each time it changed since the last call. A game's earlier builds
+ * (`was`) are the site's too: a page opened before a publish goes on, and its runs name the build it came from.
+ */
+export function buildsNoter(h: Hosted, file: string): () => Promise<void> {
+  let seen = "";
+  let told = "";
+  return async () => {
+    try {
+      const s = await stat(file);
+      const at = `${s.ino} ${s.mtimeMs} ${s.size}`;
+      if (at === seen) return;
+      seen = at;
+      const { games } = JSON.parse(await readFile(file, "utf8")) as { games: readonly (ServedBuild & { readonly was?: readonly ServedBuild[] })[] };
+      await h.noteBuilds(games.flatMap((g) => [g, ...(g.was ?? [])]));
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      if (why !== told) console.error(`runlog: could not read the games' list ${file}: ${why}`);
+      told = why;
+    }
+  };
+}
+
 /** The node:http side: the body read up to MAX_BODY (the rest drained), the answer written. Nothing is logged. */
-export function hostedHandler(h: Hosted): (req: IncomingMessage, res: ServerResponse) => void {
+export function hostedHandler(h: Hosted, note: () => Promise<void> = async () => undefined): (req: IncomingMessage, res: ServerResponse) => void {
   return (req, res) => {
     void (async () => {
       const path = new URL(req.url ?? "/", "http://x").pathname;
       const body = req.method === "POST" && isRunlogPath(path) ? await readBody(req, MAX_BODY) : (req.resume(), "");
+      await note();
       const xff = req.headers["x-forwarded-for"];
       const a = await h.take({ method: req.method ?? "GET", path, forwardedFor: Array.isArray(xff) ? xff.join(",") : xff, body });
       res.writeHead(a.status, { "content-type": "application/json", ...(a.status === 405 ? { allow: "POST" } : {}), ...(a.retryAfter === undefined ? {} : { "retry-after": String(a.retryAfter) }) });
@@ -336,15 +364,9 @@ export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise
   const dir = env["RUNLOG_DIR"] ?? "/app/runs";
   const h = await Hosted.open(dir, limitsFrom(env));
   const games = env["RUNLOG_GAMES"];
-  if (games !== undefined && games !== "") {
-    try {
-      const list = JSON.parse(await readFile(games, "utf8")) as { games?: unknown };
-      if (Array.isArray(list.games)) await h.noteBuilds(list.games as never);
-    } catch (e) {
-      console.error(`runlog: could not read the games' list ${games}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }
-  const server = createServer(hostedHandler(h));
+  const note = games === undefined || games === "" ? undefined : buildsNoter(h, games);
+  await note?.();
+  const server = createServer(hostedHandler(h, note));
   const port = Number(env["RUNLOG_PORT"] ?? 8031);
   await new Promise<void>((done) => server.listen(port, env["RUNLOG_HOST"] ?? "0.0.0.0", done));
   const a = server.address();

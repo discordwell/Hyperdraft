@@ -10,14 +10,14 @@ import random
 from typing import Optional, TYPE_CHECKING
 
 from src.engine.types import (
-    GameState, Event, EventType, ZoneType, CardType, PokemonType,
+    GameState, Event, ZoneType, CardType, PokemonType,
 )
 from src.engine.pokemon_energy import PokemonEnergySystem
 from src.engine.pokemon_combat import PokemonCombatManager
+from src.engine.pokemon_legal_actions import apply_pokemon_action, with_a_discard_named
 from src.engine.pokemon_status import can_attack, can_retreat
 
 from src.ai.pokemon.context import TurnContext, EnergyPlan
-from src.ai.pokemon.trainers import TRAINER_SCORERS
 import src.ai.pokemon.lethal as _lethal_mod
 import src.ai.pokemon.scoring as _scoring_mod
 
@@ -167,18 +167,35 @@ class PokemonAIAdapter:
     # ── PendingChoice integration (Phase 1a) ─────────────────────
 
     def make_choice(self, player_id: str, choice, state) -> list:
-        """Resolve a PendingChoice for an AI-controlled player.
+        """Answer a PendingChoice for a bot seat with the selected option ids.
 
-        Returns the selected option indices / target IDs, matching MTG's
-        ``ai.make_choice`` contract (see ``src/server/session.py`` and
-        ``src/engine/game.py::_process_choice``).
-
-        Real dispatch lives in ``src/ai/pokemon/choices.py``; this method
-        is the integration point for the engine. Phase 2's bias-aware
-        TRAINER_SCORERS will plug into the same dispatch path.
+        A Pokémon choice (``src/engine/pokemon_choices.py``) goes by its kind
+        to this bot's chooser, given the option ids where the chooser takes
+        them. Its pick is the answer when it is one of the options; otherwise,
+        and for a kind with no chooser, the answer is the choice's default,
+        which may be no option for a pick that allows none. Any other choice
+        (Beyond Ravnica's) goes to ``choices.dispatch_choice``.
         """
-        from .choices import dispatch_choice
-        return dispatch_choice(player_id, choice, state)
+        from src.engine.pokemon_choices import PokemonChoice, choice_kind
+
+        kind = choice_kind(choice)
+        if kind is None:
+            from .choices import dispatch_choice
+            return dispatch_choice(player_id, choice, state)
+        ids = [option["id"] for option in choice.options]
+        choosers = {
+            PokemonChoice.OPENING_ACTIVE: lambda: self.choose_setup_active(player_id, state, ids),
+            PokemonChoice.PROMOTE: lambda: self.choose_promote(player_id, state),
+            PokemonChoice.SWITCH: lambda: self.choose_promote(player_id, state),
+            PokemonChoice.BOSS_ORDERS: lambda: self.choose_boss_target(player_id, state, ids),
+            PokemonChoice.POTION: lambda: self.choose_potion_target(player_id, state, ids),
+            PokemonChoice.NEST_BALL: lambda: self.choose_nest_ball_target(player_id, state, ids),
+        }
+        chooser = choosers.get(kind)
+        picked = chooser() if chooser else None
+        if picked in ids:
+            return [picked]
+        return list(choice.callback_data.get("heuristic_pick") or [])
 
     # ── Helpers ──────────────────────────────────────────────────
 
@@ -511,9 +528,6 @@ class PokemonAIAdapter:
     def _score_trainer_text_fallback(self, card: 'GameObject', state: GameState,
                                      player_id: str) -> float:
         return _scoring_mod._score_trainer_text_fallback(self, card, state, player_id)
-
-    def _evaluate_board(self, player_id: str, state: GameState) -> float:
-        return _scoring_mod._evaluate_board(self, player_id, state)
 
     def _compute_retreat_urgency(self, active_id: str, ctx: TurnContext,
                                  state: GameState) -> float:
@@ -904,11 +918,9 @@ class PokemonAIAdapter:
                 if not self._should_use_ability(pkm, state, player_id):
                     continue
 
-            if turn_mgr and hasattr(turn_mgr, '_use_ability'):
-                ability_events = turn_mgr._use_ability(player_id, pkm_id)
-                events.extend(ability_events)
-                # Mark used to prevent infinite loops
-                pkm.state.ability_used_this_turn = True
+            _ok, _reason, ability_events = apply_pokemon_action(
+                state._game, player_id, {"action_type": "PKM_USE_ABILITY", "pokemon_id": pkm_id})
+            events.extend(ability_events)
 
         return events
 
@@ -985,9 +997,8 @@ class PokemonAIAdapter:
                     and supporters[0][1] <= 0):
                 return []
 
-        if turn_mgr and hasattr(turn_mgr, '_play_trainer'):
-            return turn_mgr._play_trainer(player_id, chosen_id, 'supporter')
-        return []
+        return apply_pokemon_action(
+            state._game, player_id, {"action_type": "PKM_PLAY_SUPPORTER", "card_id": chosen_id})[2]
 
     # ── 3. Play Basics ───────────────────────────────────────────
 
@@ -1029,9 +1040,8 @@ class PokemonAIAdapter:
             if ((settings.get('use_prize_strategy') or settings.get('use_resource_conservation'))
                     and score <= 0):
                 continue
-            if turn_mgr and hasattr(turn_mgr, '_play_basic'):
-                play_events = turn_mgr._play_basic(player_id, card_id)
-                events.extend(play_events)
+            events.extend(apply_pokemon_action(
+                state._game, player_id, {"action_type": "PKM_PLAY_BASIC", "card_id": card_id})[2])
 
         return events
 
@@ -1090,9 +1100,10 @@ class PokemonAIAdapter:
                     best_score = score
                     best_target = pkm_id
 
-            if best_target and turn_mgr and hasattr(turn_mgr, 'evolve_pokemon'):
-                evo_events = turn_mgr.evolve_pokemon(best_target, evo_id)
-                events.extend(evo_events)
+            if best_target:
+                events.extend(apply_pokemon_action(
+                    state._game, player_id,
+                    {"action_type": "PKM_EVOLVE", "card_id": evo_id, "target_id": best_target})[2])
                 # Refresh in_play since the evolved Pokemon changed
                 in_play = self._get_all_in_play(state, player_id)
 
@@ -1133,9 +1144,10 @@ class PokemonAIAdapter:
             if target_id:
                 best_energy = self._pick_best_energy_for_target(
                     target_id, energy_cards, state)
-                if best_energy and turn_mgr and hasattr(turn_mgr, '_attach_energy'):
-                    return turn_mgr._attach_energy(
-                        player_id, best_energy, target_id)
+                if best_energy:
+                    return apply_pokemon_action(
+                        state._game, player_id,
+                        {"action_type": "PKM_ATTACH_ENERGY", "energy_id": best_energy, "target_id": target_id})[2]
 
         # Greedy fallback: score each (energy, target) pair
         best_pair: Optional[tuple[str, str]] = None
@@ -1160,9 +1172,9 @@ class PokemonAIAdapter:
         if not best_pair:
             return []
 
-        if turn_mgr and hasattr(turn_mgr, '_attach_energy'):
-            return turn_mgr._attach_energy(player_id, best_pair[0], best_pair[1])
-        return []
+        return apply_pokemon_action(
+            state._game, player_id,
+            {"action_type": "PKM_ATTACH_ENERGY", "energy_id": best_pair[0], "target_id": best_pair[1]})[2]
 
     def _select_energy_target(self, ctx: TurnContext, state: GameState,
                               player_id: str, energy_cards: list[str]) -> Optional[str]:
@@ -1533,9 +1545,8 @@ class PokemonAIAdapter:
             # Mistake chance: skip some items
             if random.random() < settings['mistake_chance']:
                 continue
-            if turn_mgr and hasattr(turn_mgr, '_play_trainer'):
-                item_events = turn_mgr._play_trainer(player_id, card_id, 'item')
-                events.extend(item_events)
+            events.extend(apply_pokemon_action(
+                state._game, player_id, {"action_type": "PKM_PLAY_ITEM", "card_id": card_id})[2])
 
         return events
 
@@ -1631,8 +1642,8 @@ class PokemonAIAdapter:
             # Urgency >= 50 forces retreat regardless
             if (urgency >= 50 or
                     replacement_score > active_score + phase_threshold + energy_penalty - urgency):
-                if turn_mgr and hasattr(turn_mgr, '_retreat'):
-                    return turn_mgr._retreat(player_id, replacement_id)
+                return apply_pokemon_action(state._game, player_id, with_a_discard_named(
+                    state._game, player_id, {"action_type": "PKM_RETREAT", "bench_pokemon_id": replacement_id}))[2]
             return []
 
         # Fallback: original retreat logic
@@ -1682,8 +1693,8 @@ class PokemonAIAdapter:
                     forced = True
 
         if forced or best_bench_score > active_score + threshold:
-            if turn_mgr and hasattr(turn_mgr, '_retreat'):
-                return turn_mgr._retreat(player_id, best_bench_id)
+            return apply_pokemon_action(state._game, player_id, with_a_discard_named(
+                state._game, player_id, {"action_type": "PKM_RETREAT", "bench_pokemon_id": best_bench_id}))[2]
 
         return []
 
@@ -1768,12 +1779,8 @@ class PokemonAIAdapter:
 
         attack_index = chosen.get('_index', 0)
 
-        # Execute attack via turn manager (async) or combat manager (sync fallback)
-        turn_mgr = getattr(game, 'turn_manager', None)
-        if turn_mgr and hasattr(turn_mgr, '_execute_attack'):
-            return await turn_mgr._execute_attack(player_id, attack_index)
-
-        return combat_mgr.declare_attack(active_id, attack_index)
+        return apply_pokemon_action(game, player_id, with_a_discard_named(
+            game, player_id, {"action_type": "PKM_ATTACK", "attack_index": attack_index, "targets": []}))[2]
 
     # ── Promote Active (after KO) ───────────────────────────────
 
