@@ -4,11 +4,11 @@
 // column that holds the control is 156 wide, and on one line the money ran off the page's edge. The two lines take the
 // control's own padding (its margin), so they stand in the middle of a finger's height.
 
-import type { PassPay } from "../../../core/src/index.ts";
 import { useForm } from "../app/box.ts";
 import { Glyph } from "./Glyph.tsx";
 
-export function PassPays(props: { readonly label: string; readonly pay: PassPay; readonly health: string; readonly money: string }) {
+/** `pay`: what the press pays now, as the game's engine says it (core `PassPay`). `health` and `money` are the glyphs' names. */
+export function PassPays(props: { readonly label: string; readonly pay: { readonly health: number; readonly gold: number }; readonly health: string; readonly money: string }) {
   const phone = useForm() === "phone";
   const size = phone ? 16 : 18;
   const sign = (glyph: string, n: number) =>
@@ -25,7 +25,7 @@ export function PassPays(props: { readonly label: string; readonly pay: PassPay;
     </span>
   );
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", ...(phone ? { flexDirection: "column", margin: "-6px 0", fontSize: 14, lineHeight: "17px" } : { gap: 7 }) }}>
+    <span style={{ alignItems: "center", whiteSpace: "nowrap", ...(phone ? { display: "flex", flexDirection: "column", margin: "-6px 0", fontSize: 14, lineHeight: "17px" } : { display: "inline-flex", gap: 7 }) }}>
       <span>{props.label}</span>
       {signs}
     </span>
