@@ -241,8 +241,8 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
       does: signsIn(r.events),
       signs: next.signs,
-      typed: next.typed,
       takes: takenIn(r.events),
+      typed: next.typed,
       things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
     };
   }
@@ -258,8 +258,8 @@ export function turnFrom(game: Game, state: GameState, o: Observation): CageTurn
   return {
     cage,
     signs: now.signs,
-    typed: now.typed,
     field: fieldAhead(encSim({ game, state, log: createLog(false) })),
+    typed: now.typed,
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
     ends: endsOf(game, state, o, cage),
     previews: previewsOf(game, state, o.legal, now),

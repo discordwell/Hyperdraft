@@ -66,7 +66,7 @@ import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { CutStamp, FiledTab, TypedKey, cutOf, endsHeld, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
-import { CHALK, Loud } from "./skin.tsx";
+import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
@@ -960,7 +960,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
   // Where the face's picture window stands once drawn: the chip sits at its foot, and a face whose words took the whole
   // window wears none, its Loud number in its words (round 1's fixer, 2026-12-12).
   const [spot, setSpot] = useState<number | null>(Math.round(props.h * LOUD_OFF_TOP));
-  useLayoutEffect(() => {
+  const place = (): void => {
     const el = box.current;
     const win = el?.querySelector<HTMLElement>(".card-window");
     if (el === null || el === undefined || win === null || win === undefined) return;
@@ -971,7 +971,17 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     const hgt = r.height / k;
     const next = hgt >= LOUD_CHIP_H + 4 ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - 2) : null;
     setSpot((was) => (was === next ? was : next));
-  });
+  };
+  useLayoutEffect(place);
+  // The face fits its own words, and may take more draws of its own to do it, which do not come by here: its bar and its
+  // window say when they have changed. Regression (2026-12-22): Thumbnail Face+ in a hand of ten kept the chip of its
+  // first draw, over the end of its name.
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const o = new ResizeObserver(place);
+    for (const x of box.current?.querySelectorAll(".card-bar, .card-window") ?? []) o.observe(x);
+    return () => o.disconnect();
+  }, [props.face.uid, props.w, props.h, lf.cost === null]);
   if (props.face.cost !== null || lf.cost === null) return <>{props.children}</>;
   return (
     <span ref={box} data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
@@ -1046,14 +1056,15 @@ const leftWords = (left: number): string => (left <= 0 ? "Nothing is left in the
 
 /**
  * A dare card in the hand whose bet the room can no longer meet, marked on its corner with why behind a hover: playing it
- * takes a dare that cannot be won (round 1's first-timer, 2026-12-12).
+ * takes a dare that cannot be won (round 1's first-timer, 2026-12-12). It stands above the card, as the punched tag does at
+ * its other end. Regression (the fresh player, 2026-12-22): on the card it lay over the Loud number, or the name.
  */
 function DareNoWin(props: { readonly bet: number; readonly left: number }) {
   const tip = useTip({ title: "This dare can't be won", line: `It bets on shutting the door on ${numberWord(props.bet)}. ${leftWords(props.left)}.` }, { focusable: false });
   return (
-    <span {...tip} data-dare-no-win={String(props.bet)} role="img" aria-label="This dare can't be won" style={{ position: "absolute", left: 4, top: 30, display: "inline-flex", alignItems: "center", gap: 2, height: 22, borderRadius: 11, padding: "0 5px", background: "var(--hot)", color: "var(--on-hot)", pointerEvents: "auto", zIndex: 1 }}>
-      <Glyph name="dare" size={16} />
-      <Glyph name="forfeit" size={14} />
+    <span {...tip} data-dare-no-win={String(props.bet)} role="img" aria-label="This dare can't be won" style={{ position: "absolute", left: 8, top: -TAG_ABOVE, display: "inline-flex", alignItems: "center", gap: 2, height: TAG_ABOVE + TAG_OVER, borderRadius: 9, padding: "0 6px", background: "var(--hot)", color: "var(--on-hot)", pointerEvents: "auto", zIndex: 1 }}>
+      <Glyph name="dare" size={14} />
+      <Glyph name="forfeit" size={13} />
     </span>
   );
 }
