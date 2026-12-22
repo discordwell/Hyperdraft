@@ -4,8 +4,8 @@
 // Each card is the button that takes it, at reading size; pointing at one adds
 // its symbols to the deck strip as ghosts; SKIP takes none. A relic choice
 // lays out its one, two or three relics (a boss offers three; the retuning
-// run's elites, two), each the button that takes it, and no SKIP, because no
-// skip action is legal. The old screen headed "TAKE ONE CARD FOR THE DECK, OR
+// run's elites, two), each the button that takes it; LEAVE stands where
+// SKIP does and takes none (`leaveRelic`). The old screen headed "TAKE ONE CARD FOR THE DECK, OR
 // SKIP." and a note under it said it again: 33 to 55 words (screen look 3).
 // BUILD-WORDS W6 (2026-12-09): no heading over the cards; an elite's or a boss's
 // portrait heads the receipt and says whose take they are.

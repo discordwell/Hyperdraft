@@ -72,6 +72,6 @@ describe("a flag's meaning reads as a clause inside a condition", () => {
 });
 
 // More than one of a kind reads as a person says it: the line of who comes in read "2 Window Dummys".
-it.each([["window_dummy", "2 Window Dummies"], ["hollow_man", "2 Dead Men"], ["goon", "2 Goons"]])("two of %s read %s", (id, says) => {
+it.each([["committee_lady", "2 Committee Ladies"], ["hollow_man", "2 Dead Men"], ["goon", "2 Goons"]])("two of %s read %s", (id, says) => {
   expect(enemyCount(tc, enemyId(id), 2)).toBe(says);
 });
