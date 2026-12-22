@@ -193,6 +193,7 @@ export const caseModule: Mechanic = {
     afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
+    blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);

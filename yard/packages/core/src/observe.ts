@@ -830,6 +830,8 @@ export type RunView = {
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly off?: true }[];
   readonly deck: readonly CardView[];
   readonly flags: readonly FlagId[];
+  /** How many ordinary cases the run has closed with its fists (RunState `byFists`); absent for none. */
+  readonly byFists?: number;
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
   /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
@@ -1348,7 +1350,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const traits = own.length === 0 ? {} : { traits: own };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
-    const reach = { ...(def.untouchable === true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
+    const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
     const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
@@ -1698,6 +1700,7 @@ export function observe(game: Game, state: GameState): Observation {
       relics: run.relics.map((r) => ({ ...relicView(game, r), ...(state.screen.screen === "encounter" && state.screen.enc.tagged?.includes(r) === true ? { off: true as const } : {}) })),
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
+      ...(run.byFists === undefined ? {} : { byFists: run.byFists }),
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
       ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
         const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));

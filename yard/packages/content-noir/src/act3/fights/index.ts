@@ -15,6 +15,7 @@ import { fiveChairs } from "./five-chairs.ts";
 import { fortyMen } from "./forty-men.ts";
 import { freeClinic } from "./free-clinic.ts";
 import { funhouse } from "./funhouse.ts";
+import { grudgeNight } from "./grudge-night.ts";
 import { incline } from "./incline.ts";
 import { lindauers } from "./lindauers.ts";
 import { lotThirtyOne } from "./lot.ts";
@@ -26,9 +27,10 @@ import { tenCards } from "./ten-cards.ts";
 import { toll } from "./toll.ts";
 import { undertaker } from "./undertaker.ts";
 import { wake } from "./wake.ts";
+import { walkTuesdayHome } from "./walk-tuesday-home.ts";
 import { wrongHusband } from "./wrong-husband.ts";
 
-export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen, courtroom, incline, quietHouse, croupier, otherSloane, bailiff, deadLetterOffice, lindauers, funhouse, freeClinic, aroundTheBlock, tenCards, wake, lotThirtyOne, fiveChairs, midnightReading, clientWantsToGo, toll];
+export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen, courtroom, incline, quietHouse, croupier, otherSloane, bailiff, deadLetterOffice, lindauers, funhouse, freeClinic, aroundTheBlock, tenCards, wake, lotThirtyOne, fiveChairs, midnightReading, clientWantsToGo, toll, walkTuesdayHome, grudgeNight];
 
 const leads: readonly FightLead[] = act3Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>

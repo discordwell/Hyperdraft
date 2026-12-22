@@ -147,6 +147,8 @@ export type RunState = {
   tip?: LeadId;
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
+  /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
+  byFists?: number;
   /** Rule 109. */
   offDutyLeft: number;
   /**

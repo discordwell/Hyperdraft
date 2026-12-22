@@ -893,7 +893,7 @@ const hounded = (es: EncSim): boolean => {
 };
 /** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). */
 function paysNothing(es: EncSim): boolean {
-  const pays = (w: PayWay): boolean => w.card || w.gold !== 0;
+  const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.each !== undefined;
   const way = wayPaid(es);
   return way !== null && !pays(way) && caseDef(es.game.content, es.enc.caseId).pays!.some(pays);
 }

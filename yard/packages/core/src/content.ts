@@ -274,6 +274,8 @@ export type EnemyDef = {
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
   readonly untouchable?: true;
+  /** Not yours to hit, and somebody else's to: his health shows on the screens. */
+  readonly healthShows?: true;
   /**
    * As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from`
    * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
@@ -629,7 +631,10 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** So much gold more for each case the run has closed with its fists (`Grudges`). */ readonly each?: { readonly gold: number; readonly of: Grudges } };
+
+/** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
+export type Grudges = { readonly atLeast: number; readonly atMost: number };
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
