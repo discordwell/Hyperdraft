@@ -76,6 +76,12 @@ describe("a run's sounds", () => {
     expect(caught).toBeGreaterThan(20);
   });
 
+  it("a card is heard laid once, whether or not its play waits on a choice", () => {
+    const chosen = steps.filter((s) => s.key.startsWith("chooseCard:"));
+    expect(chosen.length).toBeGreaterThan(0);
+    for (const s of steps) expect([s.key, sounds(s).filter((x) => x === "card.lay").length]).toEqual([s.key, s.key.startsWith("play:") ? 1 : 0]);
+  });
+
   it("the lantern says which way it went at each fight won", () => {
     const said = { lit: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
     for (const s of steps) {

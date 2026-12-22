@@ -25,7 +25,8 @@ type Within = readonly Block<GameEvent>[];
 
 const plans = { wick: glowCards, wall: guardCards, ash: ashCards, brine: brineCards, tide: tideCards, wing: wingCards } as const;
 type Plan = keyof typeof plans | "first";
-const PLAN: ReadonlyMap<string, Plan> = new Map((Object.keys(plans) as (keyof typeof plans)[]).flatMap((p) => plans[p].map((c) => [c.id as string, p] as const)));
+/** Each card's plan, by the name its play is labelled with. */
+const PLAN: ReadonlyMap<string, Plan> = new Map((Object.keys(plans) as (keyof typeof plans)[]).flatMap((p) => plans[p].map((c) => [c.name, p] as const)));
 
 const JUNK: ReadonlySet<string> = new Set(cards.filter((c) => c.type === "junk").map((c) => c.id));
 
@@ -42,12 +43,6 @@ const share = (n: number, at: At): number => n / Math.max(1, (at.obs ?? at.befor
 /** Under this share of it the heart is heard. */
 const LOW = 0.25;
 
-/** Which card a play is of: the one that left the hand first. */
-function cardOf(play: Block<GameEvent>, at: At): string | null {
-  const left = flat(play).find((e): e is Event<"cardMoved"> => e.e === "cardMoved" && e.to === "resolving");
-  return fightOf(at.before)?.hand.find((c) => c.uid === left?.card)?.card ?? null;
-}
-
 /** How many cards the turn has played, this one with them. */
 const playNumber = (at: At): number => (fightOf(at.before)?.mech?.["wick"] as { readonly played?: number } | undefined)?.played ?? 0;
 
@@ -61,7 +56,7 @@ function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const hits = (play === null ? [e] : flat(play)).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
   const k = Math.max(0, hits.indexOf(e));
   const last = k === hits.length - 1;
-  const plan = byCard ? (PLAN.get(cardOf(play, at) ?? "") ?? "first") : "stray";
+  const plan = byCard ? (PLAN.get(play.label) ?? "first") : "stray";
   const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, 0.7 * k);
   const rate = Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8)));
   const through = e.amount - e.absorbed;
@@ -198,7 +193,11 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") return ofEvent(cue.event, cue.within, at);
   if (cue.t !== "block" || cue.edge !== "start") return [];
-  if (cue.block.block === "play") return [{ sound: "card.lay" }, ...climb(playNumber(at) + 1)];
+  if (cue.block.block === "play") {
+    // A play that waits on a choice goes on in a second block of its own; the card is laid once.
+    const laid = flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving");
+    return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1)] : [];
+  }
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who)?.enemy;
