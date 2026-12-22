@@ -29,7 +29,7 @@ import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
 import { pageObs } from "./table.tsx";
 import { BAR, Leftover, ON_SLAB, leftOver } from "./views.tsx";
-import { WaitFigure } from "./waits.tsx";
+import { WaitFigure, nextWords } from "./waits.tsx";
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
 
@@ -172,7 +172,7 @@ function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place;
 /** Who has gone on to the next fight. */
 function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h: number }) {
   const { who } = props;
-  const words = { title: `${who.name} in your next fight`, line: `It comes in on turn ${NOISE_TUNING.waitTurn}, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+  const words = nextWords(who);
   const tip = useTip(words, { focusable: false });
   return (
     <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-next-wait="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -236,13 +236,19 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const [stage] = useState(() => new DigStage());
   // The way up a shaft is seen before the page turns: the press starts it, and its act goes when she is out. A second press goes at once.
   const [climbing, climb] = useState(false);
-  const going = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (going.current !== null) clearTimeout(going.current); }, []);
+  const going = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => going.current.forEach(clearTimeout), []);
+  // Each block of it is heard as she passes it.
+  const [rung, hear] = useState(0);
+  const sum = v.noise.heard + rung;
+  const noise = sum < v.noise.of ? { ...v.noise, heard: sum } : { ...v.out.after, heard: sum - v.noise.of };
   const climbs = (e: MouseEvent) => {
     if (!v.out.climb || level === "off" || out === null || climbing) return;
     e.stopPropagation();
     climb(true);
-    going.current = setTimeout(() => store.send({ kind: "act", key: out }), stage.climb(performance.now()));
+    const ms = stage.climb(performance.now());
+    for (let n = 1; n <= v.out.noise; n++) going.current.push(setTimeout(() => hear(n), (ms * n) / (v.out.noise + 1)));
+    going.current.push(setTimeout(() => store.send({ kind: "act", key: out }), ms));
   };
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, right: 0, top: phone ? l.room.y : 0, bottom: 0, overflow: "hidden" }}>
@@ -264,7 +270,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         <p data-words="story" style={{ margin: 0, fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.32 }}>
           {props.story}
         </p>
-        <Noise noise={v.noise} place={place} size={mark} />
+        <Noise noise={noise} place={place} size={mark} />
         {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
         {got !== undefined && <Found got={got} size={phone ? 34 : 56} />}
         <span style={{ flex: "1 1 0" }} />

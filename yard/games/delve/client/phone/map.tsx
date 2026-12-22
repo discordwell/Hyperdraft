@@ -12,7 +12,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
-import type { AtBoss } from "../shape.tsx";
+import type { AtBoss, AtNext } from "../shape.tsx";
 import { WaitMark } from "../waits.tsx";
 import { HARDER_KINDS, harderWords, mapGlyphs } from "../grid.tsx";
 import { RUN } from "../skin.tsx";
@@ -89,7 +89,7 @@ function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: 
 }
 
 /** The act's map across in `box` (page coordinates), its key under it on the act's shut rock. */
-export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string; readonly atBoss?: AtBoss | undefined }) {
+export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined }) {
   const { map, box } = props;
   const c = acrossCentres(map, box);
   // One entry a word: kinds the game words alike ("Fight") are one in the key.
@@ -113,6 +113,10 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
         return <StopMark key={s.id} s={s} word={map.kinds[s.kind] ?? s.kind} k={props.open[s.id]} c={at} size={c.stop} here={map.at === s.id} />;
       })}
       {props.atBoss !== undefined && foot !== undefined && <WaitMark at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: foot.x, top: foot.y + c.stop / 2 + 6, transform: "translateX(-50%)" }} />}
+      {props.atNext?.stops.map((id) => {
+        const at = c.at.get(id);
+        return at === undefined ? null : <WaitMark key={id} at={props.atNext!} h={WAIT_H} beside style={{ position: "absolute", left: at.x, top: at.y - c.stop / 2 - WAIT_H - 2, transform: "translateX(-50%)" }} />;
+      })}
       <div data-map-key="" style={{ position: "absolute", left: props.keyBox.x, top: props.keyBox.y, width: props.keyBox.w, height: props.keyBox.h, boxSizing: "border-box", padding: "4px 8px", display: "flex", flexWrap: "wrap", alignContent: "center", columnGap: 12, rowGap: 2, fontSize: 12, lineHeight: `${lineH(12)}px`, background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", borderRadius: 8 }}>
         {kinds.map((k) => (
           <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>

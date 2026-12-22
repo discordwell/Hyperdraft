@@ -32,7 +32,7 @@ import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
-import type { AtBoss, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OpenFace, OrePay, RowEvent, Shape } from "./shape.tsx";
+import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OpenFace, OrePay, RowEvent, Shape } from "./shape.tsx";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
@@ -328,6 +328,24 @@ function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
   return who === null ? {} : { atBoss: { boss: bossName(g, state.run), who } };
 }
 
+/** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
+function atNextOf(g: Game, state: GameState): { readonly atNext?: AtNext } {
+  if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
+  const who = waitsView(g, state.run, "next");
+  const map = state.run.map;
+  if (who === null || map === undefined) return {};
+  const kinds = g.content.map?.kinds;
+  const at = new Map(map.stops.map((s) => [s.id, s] as const));
+  const stops = new Set<string>();
+  let row = map.stops.filter((s) => (map.at === null ? s.row === 0 : at.get(map.at)?.to.includes(s.id) === true));
+  while (row.length > 0) {
+    const on = new Set<string>();
+    for (const s of row) if (kinds?.[s.kind]?.does.does === "fight") stops.add(s.id); else s.to.forEach((x) => on.add(x));
+    row = map.stops.filter((s) => on.has(s.id));
+  }
+  return { atNext: { who, stops: [...stops] } };
+}
+
 /** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */
 function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
@@ -580,7 +598,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...faceOf(g, s.inner) };
+    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...faceOf(g, s.inner) };
     if (turn !== null) seen.set(o, { state: s, ifs: new Map() });
     return o;
   },

@@ -101,6 +101,8 @@ export const ROW_BLOCK = "row";
 
 /** Who waits with the act's boss, and the boss's name as his fight says it. */
 export type AtBoss = { readonly boss: string; readonly who: ArrivalView };
+/** Who waits in the next fight (2026-12-22; an event that is dug woke him), and the stops of the map that fight may be. */
+export type AtNext = { readonly who: ArrivalView; readonly stops: readonly string[] };
 
 /**
  * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
@@ -134,6 +136,8 @@ export type DelveObs = {
   readonly paid?: OrePay | null;
   /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
   readonly atBoss?: AtBoss;
+  /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
+  readonly atNext?: AtNext;
   /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
   readonly face?: OpenFace;
   /**

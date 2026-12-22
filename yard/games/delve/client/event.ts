@@ -10,7 +10,7 @@ import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
 import { awake, eyes, nextRoom, openAt, outPayload, reach, shows, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import { choicePayload, digOf, eventHere, getsWords, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
 import type { ActCount } from "../mechanics/noise/act.ts";
-import { actCount } from "../mechanics/noise/act.ts";
+import { actCount, hearInAct } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
 import { waitsView } from "../mechanics/noise/index.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -63,8 +63,8 @@ export type DigView = {
   readonly noise: ActCount;
   /** Who waits in the next fight, or null. */
   readonly next: ArrivalView | null;
-  /** The way out: its act, and what it costs now. */
-  readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number };
+  /** The way out: its act, what it costs now, and the act's count once she is out. */
+  readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number; readonly after: ActCount };
   /** What one that wakes does: he goes ahead (`who`: he who waits in the next room once one more has woken), or bites for so much. */
   readonly woken: { readonly k: "waits"; readonly who: ArrivalView } | { readonly k: "bites"; readonly hp: number };
 };
@@ -93,6 +93,9 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
   const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x));
   const { woken } = d.def;
   const who = nextRoom(game, run, d);
+  const way = wayOut(run, d);
+  const left = { ...run };
+  hearInAct(game, left, way.noise);
   return {
     key: d.key,
     w: d.site.w,
@@ -110,7 +113,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
     first,
     noise: actCount(game, run),
     next: waitsView(game, run, "next"),
-    out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...wayOut(run, d) },
+    out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...way, after: actCount(game, left) },
     woken: woken.k === "bites" || who === null ? { k: "bites", hp: woken.k === "bites" ? woken.hp[run.act - 1]! : 0 } : { k: "waits", who },
   };
 }
