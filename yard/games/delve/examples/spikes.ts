@@ -506,7 +506,8 @@ const RAVENOUS: ModuleExample = {
 };
 
 // light.hall, promise 14: in the Old Country no foe's intent shows until a light stands, but for the front Miner's pick
-// (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order).
+// (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order); the
+// second closes ranks on turn one (content/turn-one.ts), so the light then shows his strike.
 const HALL_DARK: ModuleExample = {
   id: "hall-dark",
   title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the course",

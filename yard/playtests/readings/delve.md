@@ -1,9 +1,12 @@
-# Delve!: the build of 22 December 2026, 13:40 (53ce9b604), read by 13:42
+# Delve!: the build of 22 December 2026, 16:41 (95f91ba08), read by 16:44
 
-- **On Hard the strongest test player won 26 of 60 runs, so 32 to 56 in 100**; on e416678ac, the build before, 25 of the same 60. The lost ones ended in Act 1 (1), Act 2 (19) and Act 3 (14).
-- **The player with a person's habits won 14 of 60, so 14 to 35 in 100; on the build before, 26.** The new digging does it: this player takes every gift, so it digs on every time, and The Great Tor, Act 1's boss, then ended 18 of its 60 runs (2 before).
-- **Digging on costs runs, and most in Act 1.** The strongest player, 40 runs each way: never digging on won 14, digging once after each fight 12, digging each time it may 7. What The Great Tor took from it: 5, 18 and 32 of 70 health; the runs it ended there: 1, 6 and 16. Left to choose, the strongest never dug in Acts 1 and 2, and dug in Act 3 only (15 of 40 won).
-- So a strong person learns to leave the dig alone before Act 3, and one who takes what is offered often loses the run at the first boss.
-- **The Keystone is mended:** it took 13 of 70 health (22 before) and ended none of the 38 runs that met it (7 before).
-- **The Mason, Act 2's boss, ends the most runs now:** 13 of the 53 that met it (8 of 54 before), for 30 health (22 before). In Act 3 it is The Shield-bearer still, 6 of 22, for 29 health.
-- How: 280 runs on Hard by test players that see only what a player sees, in their quick form (they do not play ahead between fights). Cards at random and Regular were not played again.
+- **On Hard the strongest test player won 19 of 44 runs, so 30 to 58 in 100**; on 2a30fb78f, the build before, 16 of the same 44. The lost ones ended in Act 1 (1), Act 2 (11) and Act 3 (13).
+- **The player with a person's habits won 15 of 44, so 22 to 49 in 100;** 13 on the build before. It digs on at every stop, ten times an act, which hardly a person would.
+- **Six kinds of deck, each forced, 44 runs each:** Light 23, Ore 14, Cracks 8, Walls 6, Cairns 5, Edges 3. Before: 21, 12, 8, 7, 1, 5.
+- **Digging on has a fair price now.** The player digs twice before the Great Tor, where it dug six times, and does about as well as with nobody digging (73 and 80 of the same 297 starts, no sure difference).
+- **The Great Tor ends far fewer runs for it:** 52 of the 256 that a forced deck brought to him (97 of 257 before), for 24 health.
+- **The King, Act 3's boss, ends the most runs of those who reach him,** 64 of 157, for 34 of 70 health. He is hardest on decks that grow a long row: Edges lose 18 of 21 to him, Cracks 9 of 17, Cairns 7 of 12, Walls 6 of 12; Light 5 of 28.
+- **Edges need only that:** they pass the Great Tor nearly always now (2 of 44 end there, 11 before), and then fall to The King.
+- The Mason ends 42 of 229, for 27 health; the Shield-bearer 4 of 85.
+- Its maker has The King in hand for the next build.
+- How: 352 runs on Hard, and 299 with nobody digging, by test players that see only what a player sees, in their quick form (they do not play ahead between fights). Regular and cards at random were not played.

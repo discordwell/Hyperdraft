@@ -10,7 +10,7 @@
 // words; while a card is picked, a hold does.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Game, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -513,7 +513,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const c = b.caged.find((x) => x.uid === t.uid);
     const next = b.coming.find((x) => x.uid === t.uid);
     if (next !== undefined) {
-      cols.push({ id: t.figure, r: col, words: { title: `Next: ${next.name}`, line: figureLine("coming", null) }, key: free?.key ?? null, drop: null, why: null, page: foePage(next.enemy) });
+      cols.push({ id: t.figure, r: col, words: { title: `Next: ${next.name}`, line: figureLine("coming", null, next.name) }, key: free?.key ?? null, drop: null, why: null, page: foePage(next.enemy) });
       continue;
     }
     // A thing the page has not shown yet (a fight just entered, its things still coming in) has no column yet, as the
@@ -526,7 +526,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     // thing's trait follows its moves, as in the desk's hover: SCP-173's look, SCP-096's face (2026-12-22).
     const traits = e === undefined ? null : traitsLine(e.enemy as string, b.played);
     const aside = x === null ? traits : null;
-    const line = c !== undefined || e === undefined ? figureLine("shut", null) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
+    const line = c !== undefined || e === undefined ? figureLine("shut", null, name) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
     const key = free?.key ?? (t.stand === "loose" ? (aims.find((k) => k.target === t.uid)?.key ?? null) : null);
     const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
@@ -617,6 +617,9 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const tabs = phoneHandSlots(l, order.map(([, name]) => name));
   // How many tabs stand past the row's right edge (coordinator's choice c: a "+N" mark there says a swipe shows them).
   const [past, setPast] = useState(0);
+  // A card dragged is under the finger, so its place stands empty, as on the desk.
+  const uidDragged = () => drags.get()?.uid ?? null;
+  const dragged = useSyncExternalStore(drags.subscribe, uidDragged, uidDragged);
   const scroller = useRef<HTMLDivElement | null>(null);
   const count = () => {
     const el = scroller.current;
@@ -635,7 +638,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
           const chosen = b.choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === h.uid)?.key ?? null);
           const plays = b.choice === null ? playsOf(m.legal, h.uid) : [];
           const says = b.choice === null ? playSays(h, plays, enc, m.obs?.turn ?? null) : choiceSays(h.uid, chosen);
-          return <Tab key={uid} h={h} stays={keeps.includes(uid) ? keeper : null} better={b.cage?.better?.includes(uid) === true} o={o} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} hold={() => props.hold(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
+          return <Tab key={uid} h={h} away={dragged === uid} stays={keeps.includes(uid) ? keeper : null} better={b.cage?.better?.includes(uid) === true} o={o} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} hold={() => props.hold(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
         })}
       </div>
       </div>
@@ -667,7 +670,7 @@ const tabFaceAt = (r: Rect): number => {
 };
 
 /** How long a finger holds a tab before its sheet opens, and how far it may move: the shell's tooltips' own. */
-function Tab(props: { readonly h: HandCard; readonly stays: ReturnType<typeof keeperOf>; readonly better: boolean; readonly o: BeastObs; readonly r: Rect; readonly px: number; readonly lines: number; readonly picked: boolean; readonly can: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly hold: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
+function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; readonly stays: ReturnType<typeof keeperOf>; readonly better: boolean; readonly o: BeastObs; readonly r: Rect; readonly px: number; readonly lines: number; readonly picked: boolean; readonly can: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly hold: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { h, r } = props;
   // The hold under way (phone/press.ts): read from the window's pointer events, as a drag takes the tab's own.
   const holding = useRef<(() => void) | null>(null);
@@ -692,7 +695,7 @@ function Tab(props: { readonly h: HandCard; readonly stays: ReturnType<typeof ke
     border: `2px solid ${props.picked ? "var(--focus)" : "var(--card-frame, var(--line))"}`,
     background: paper,
     color: "var(--on-card, var(--ink))",
-    opacity: props.can || props.chosen !== null ? 1 : 0.6,
+    opacity: props.away ? 0 : props.can || props.chosen !== null ? 1 : 0.6,
     transform: props.picked ? "translateY(-4px)" : undefined,
     transition: "transform var(--t-fast)",
     // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the

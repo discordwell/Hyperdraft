@@ -101,7 +101,7 @@ describe("a card's preview (LN675)", () => {
       }
     expect(held).toBeGreaterThan(KIND_KEYS.length);
     expect(hype.length, "a card of the pool raises Hype in a deck that reads none").toBeGreaterThan(0);
-  });
+  }, 900_000); // Every card of the pool at both faces: 450 s on a full machine.
 
   // 2026-12-21 (LN743): Duck's calm leaves half and a found one pays by what it takes off, so each is held with a thing in
   // the cage: at its nerve, one step past it, and a long way past it, with a loose one a point from its nerve beside it.

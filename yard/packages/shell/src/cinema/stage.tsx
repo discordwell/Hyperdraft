@@ -25,7 +25,8 @@ export function makeStage(style:Cinema) {
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
-      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; }});
+      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
+      renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
     let scene:ReturnType<typeof world>;

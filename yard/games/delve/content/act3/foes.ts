@@ -8,9 +8,12 @@
 // Names are this world's (story section 12; LN48): none is on research.md's list "Belongs to one game".
 //
 // The King (asks T5-king-idles; LN45, LN54, LN74, B5.24-boss-acts). With the whole kit his opener and his call did
-// nothing and his first hit was his fourth move. Now every one of his turns hits, and Rise each cycle ramps him:
-// - he starts at once: the opener strikes twice, unless the shield-bearer's shield takes it ("his first blow lands on
-//   it", story 7.4), and puts Rise on him;
+// nothing and his first hit was his fourth move. Now each of his turns does something, and Rise each cycle ramps him:
+// - he starts at once, and his blows climb (2026-12-22, as asked: "He can give you time to get set up and then he just
+//   starts ramping up the damage"): he calls the rows, rises and takes a card, and only his front Miner strikes; then one
+//   blow in the dark, which the shield-bearer's shield takes ("his first blow lands on it", story 7.4), then two, then the
+//   Great Blow. He struck twice on turn one and with the Great Blow on turn two, 54 and 58 of Wren's 70 health on Hard with
+//   his Miner's, and 14 of the 23 decks he ended were dead by turn four with no row yet;
 // - each turn he takes the card that hurt most and its block, and a Hall Miner carries them off (2026-12-22, the foes'
 //   design; mechanics/course/foes/stowe.ts). One more comes when none has empty arms;
 // - half of the Great Blow passes walls, so a wall laid on the first turn never holds him for good. It was one hit of 48
@@ -82,8 +85,8 @@ type Foe = {
   readonly opensApart?: true;
   /** Odds for a foe that picks at random, one a move; absent: it cycles. */
   readonly weights?: readonly number[];
-  /** A move made once, before the cycle starts. */
-  readonly opener?: Move;
+  /** Moves made once each, in order, before the cycle starts. */
+  readonly opener?: readonly Move[];
   /** What it mends itself at each move, unless the kit holds the menders' bucket (story 7.4). */
   readonly mends?: number;
   /** The acts it is met in, where it is not the Old Country alone. */
@@ -105,6 +108,7 @@ export const KING = {
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";
+const IN_THE_DARK = "Stand in the Dark";
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
 export const THIEF = { opens: 3, snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
@@ -183,12 +187,13 @@ const FOES = {
   // takes, and who comes to carry it, is his rule's and no move's (mechanics/course/foes/stowe.ts).
   stowe: {
     name: "The King", hp: KING.hp, role: "boss", mends: KING.mends,
-    opener: move(CALL_THE_ROWS, "fist", unless("warmth", hit([12, 17], 2)), rise([3, 5])),
+    // 2026-12-22, as asked: never a blow of his on turn one. If he gets too easy his blows climb faster from turn five.
+    opener: [move(CALL_THE_ROWS, null, rise([3, 5])), move(IN_THE_DARK, "reach", unless("warmth", reach([10, 14])), guard(30), rise([3, 4]))],
     moves: [
-      move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
-      move("Stand in the Dark", "reach", reach([10, 14]), guard(30), rise([3, 4])),
       move("Blow", "fist", batter([13, 19], 2)),
+      move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
       move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise([3, 5])),
+      move(IN_THE_DARK, "reach", reach([10, 14]), guard(30), rise([3, 4])),
     ],
   },
 } as const satisfies Record<Act3Key, Foe>;
@@ -241,7 +246,8 @@ function defOf(key: Act3Key): EnemyDef {
   const f: Foe = FOES[key];
   const actions = f.moves.map((m, i) => actionOf(key, m, i + 1));
   const asides = (f.asides ?? []).map((m, i) => actionOf(key, m, f.moves.length + i + 1));
-  const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0)];
+  // The first is `<key>_0`, as when there was one; the rest are numbered after everything else.
+  const opener = (f.opener ?? []).map((m, i) => actionOf(key, m, i === 0 ? 0 : actions.length + asides.length + i));
   const order = actions.map((a) => a.id) as [ActionDef["id"], ...ActionDef["id"][]];
   const then =
     f.weights === undefined

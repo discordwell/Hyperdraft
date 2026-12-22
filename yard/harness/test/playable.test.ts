@@ -11,6 +11,7 @@ import type { Touched } from "../../loops/touch-lines.ts";
 import type { FirstPages } from "../run/first-pages.ts";
 import { type Playable, playable, runsOf, typeFindings } from "../run/playable.ts";
 import type { Timed } from "../run/push.ts";
+import type { SiteBuilt } from "../run/site-copy.ts";
 
 const stub = readManifest("stub");
 const timed = (over: Partial<Timed> = {}): Timed => ({ code: 0, out: "", err: "", hung: false, ms: 1, ...over });
@@ -77,6 +78,21 @@ describe("whether a game can be played through", () => {
     const p = await ask({ build: () => timed({ code: 1, err: "Could not resolve ./gone.ts" }) });
     expect(p.findings).toEqual([{ kind: "no-build", where: stub.client, what: "the client does not build: Could not resolve ./gone.ts", again: "pnpm client:build --game stub" }]);
     expect(calls.filter((c) => c === "pages" || c === "run" || c === "touch")).toEqual([]);
+  });
+
+  // The site builds from a copy that is in no git (2026-12-22): what only this tree can build is played, and said first.
+  it("plays the site's own build; where the site cannot build it, plays the tree's and says so", async () => {
+    const told = (built: SiteBuilt) => (a: readonly string[]): Timed => (writeFileSync(a[a.indexOf("--report") + 1]!, JSON.stringify(built)), timed());
+    const ran: (readonly string[])[] = [];
+    const run = (a: readonly string[]): Timed => (ran.push(a), good.run(a, 1));
+    const p = await ask({ build: told({ site: "/a/site", why: null, lacking: ["yard/games/stub/art/one.png"] }), run });
+    expect(p.findings).toEqual([]);
+    expect(ran[0]!.join(" ")).toContain("--site /a/site");
+    expect(p.advice).toEqual([{ code: "site.lacks", path: "yard/games/stub", message: "git ignores files of the game, so the site never has them: no commit holds yard/games/stub/art/one.png" }]);
+    const q = await ask({ build: told({ site: null, why: "shelf:build: Could not resolve ./art/one.png", lacking: [] }), run });
+    expect(q.findings).toEqual([]);
+    expect(ran[1]).not.toContain("--site");
+    expect(q.advice[0]!.message).toMatch(/^THE SITE CANNOT BUILD IT, though this tree can: shelf:build: Could not resolve/);
   });
 
   it("is no for a page that throws or draws nothing with a card on it; a card left out is advice", async () => {

@@ -227,7 +227,6 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.op === "tierPer") return before.at === "next" ? `, and ${n} more` : `. The next card gains ${n} more`;
     if (before.op === "twice") return before.at === "next" ? ` and gains ${tiers(n)}` : `, and the next one gains ${tiers(n)}`;
     if (before.op === "spread") return `, and it gains ${tiers(n)}`;
-    if (before.op === "timesPer") return `. Edge or not, it gains ${tiers(n)}`;
     if (before.op === "liftEdges") return `. The next card gains ${tiers(n)}, edge or not`;
     if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
   }
@@ -266,6 +265,12 @@ function sentences(ops: readonly CourseOp[], tier: number, t: CourseTuning, say:
     before = op;
   }
   return out;
+}
+
+/** What a card does at a tier, with nothing of where it stands or of its width: what the page says of a thing beside the course. */
+export function doesText(data: CourseCardData, tier: number, t: CourseTuning): string {
+  const say: Say = { spike: data.kind === "spike", grows: data.spike?.grows ?? 0, beside: goesBeside(data, t), edges: "card that hits", starter: STONE, tier, own: tier, t, n: (s) => amountAt(t, s, tier, tier), ring: ONE_NOISE.ring };
+  return sentences(data.ops, tier, t, say).map((x) => `${x}.`).join(" ");
 }
 
 /**
@@ -448,6 +453,20 @@ export const tiered = (data: CourseCardData, t: CourseTuning): boolean => course
 
 /** Whether a raise from `tier` changes the card's words, and so one of its numbers: the forge makes no other. */
 export const raiseTells = (data: CourseCardData, tier: number, t: CourseTuning): boolean => courseText(data, tier + 1, t) !== courseText(data, tier, t);
+
+const toldOf = new WeakMap<Game, Map<string, boolean>>();
+/** `raiseTells` for a card of the game, worked out once a card and tier: the forge asks it of the whole deck at every menu. */
+export function raiseTold(game: Game, card: string, tier: number): boolean {
+  let known = toldOf.get(game);
+  if (known === undefined) toldOf.set(game, (known = new Map()));
+  const key = `${card}@${tier}`;
+  let told = known.get(key);
+  if (told === undefined) {
+    const data = cardData(game, card);
+    known.set(key, (told = data !== null && raiseTells(data, tier, courseTuning(game))));
+  }
+  return told;
+}
 
 const neverOf = new WeakMap<object, Map<string, boolean>>();
 /** Whether no raise changes the card at any tier (Struck Lode, Temper), worked out once a content's card. */

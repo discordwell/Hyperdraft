@@ -33,12 +33,25 @@ function withMet(r: Json | null, m: EventMet): CourseRun {
 
 /** The seed an act's events are drawn by: a hash of its map, every stop's place, kind and fight, as the run's seed laid them. */
 function mapSeed(map: MapState): Seed {
+  return hashOf(map, (s) => `${s.id}:${s.kind}:${s.case ?? ""};`);
+}
+
+function hashOf(map: MapState, say: (s: MapState["stops"][number]) => string): Seed {
   let h = 0x811c9dc5;
   for (const s of map.stops) {
-    const text = `${s.id}:${s.kind}:${s.case ?? ""};`;
+    const text = say(s);
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   }
   return seed(h);
+}
+
+/**
+ * The seed a site's face and gold are drawn by: a hash of its act's map as the map shows it, every stop's place, kind and
+ * ways on, never its fight. A sample that a player looks ahead on has another run seed and other fights at the stops the
+ * map does not name (packages/sim, honest-sample.ts), and must find the site as the page shows it (2026-12-22).
+ */
+function shownSeed(map: MapState): Seed {
+  return hashOf(map, (s) => `${s.id}:${s.kind}:${s.to.join()};`);
 }
 
 /** Whether the run can pay a change of a choice's price in full; health is paid only while some is left after it. */
@@ -108,7 +121,7 @@ export function eventHere(game: Game, run: RunState, r: Json | null): EventHere 
 /** The site at an event that is dug, as the run left it; null at one that is not, and at one a run saved before it was dug has chosen at. */
 export function digOf(run: RunState, here: EventHere): Dig | null {
   const map = run.map;
-  return here.def.dig === undefined || map === undefined || here.met?.choice !== undefined ? null : digAt(run, mapSeed(map), here.stop, here.def.dig, here.met?.dug ?? [], here.met?.drew);
+  return here.def.dig === undefined || map === undefined || here.met?.choice !== undefined ? null : digAt(run, shownSeed(map), here.stop, here.def.dig, here.met?.dug ?? [], here.met?.drew);
 }
 
 // ---- words -----------------------------------------------------------------------------------------------------------

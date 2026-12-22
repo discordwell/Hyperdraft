@@ -93,9 +93,11 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).
-  { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], sends: "eel" },
+  // 2026-12-22 (the first turn): it uncoils on turn one, a small bite that raises it, and Snaps from turn two, here and in
+  // the fight below. Its Snap at once was 33 on Hard with nothing laid.
+  { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, sends: "eel" },
   // In order: the shell-beast, then an eel (the probe pack's fight 12, where they came together until 2026-12-22).
-  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], then: ["eel"], after: true, sends: "eel" },
+  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, then: ["eel"], after: true, sends: "eel" },
   // In order: two eels, then what moves under the water comes up when they fall.
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.

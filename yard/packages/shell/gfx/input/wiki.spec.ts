@@ -15,6 +15,9 @@ import { ACT_MS, fightWhere, moveOn, opened, openTip, revision } from "./finger.
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
+// A fight on the 3D stage takes 10 to 20 s to load without a graphics card, and a test may try three before one fits.
+test.beforeEach(() => test.setTimeout(150_000));
+
 type Term = Point & { readonly id: string; readonly name: string; readonly card: string | null };
 
 /** A term in sight on the fight, not in a control's label, at its centre; a hand card's first when there is one. */
