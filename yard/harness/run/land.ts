@@ -329,7 +329,7 @@ async function landing(l: Landing, folder: () => Promise<string>): Promise<Lande
   for (const x of checked.loud) say(`!! THE PAGE SAID: ${x}`);
   if (checked.unanswered !== null) say(`!! NOT TRIED, the machine did not let it: ${checked.unanswered}`);
   if (checked.picture !== null) say(`look at ${checked.picture.file}: ${checked.picture.of}`);
-  for (const x of checked.notRun) say(`tests not run: ${x}`);
+  if (checked.stops.length === 0) for (const x of checked.notRun) say(`tests not run: ${x}`);
   for (const x of checked.advice) say(`advice: ${x}`);
   const lacking = lackingIn(root, l.game);
   if (lacking.length > 0) say(`advice: git ignores files of the game, so nobody else gets them: ${some(lacking)}`);
@@ -361,6 +361,6 @@ async function landing(l: Landing, folder: () => Promise<string>): Promise<Lande
   const lag = Number(git(root, ["rev-list", "--count", "--no-merges", joined.commit, "--not", "HEAD"]).trim());
   const s = Math.round((Date.now() - began) / 1000);
   say(`LANDED ${short(joined.commit)} on ${to} at ${new Date().toISOString().slice(11, 16)} UTC, in ${s >= 60 ? `${Math.floor(s / 60)} min ` : ""}${s % 60} s${l.quick ? " (--quick: nobody has played it)" : ""}`);
-  if (lag > 0 && left === null) say(`${REMOTE}/${to} has ${lag} commit${lag === 1 ? "" : "s"} of others that this checkout has not: \`git merge ${REMOTE}/${to}\` when it suits you`);
+  if (lag > 0 && left === null) say(`${REMOTE}/${to} has ${lag} commit${lag === 1 ? "" : "s"} of others that this checkout has not: \`git merge --ff-only ${REMOTE}/${to}\` when it suits you`);
   return { landed: joined.commit, why: null };
 }
