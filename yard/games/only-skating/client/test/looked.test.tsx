@@ -270,7 +270,7 @@ describe("a foe's intent", () => {
 
 describe("the debt's price", () => {
   // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of what a debt does.
-  // T7 r2 (looker-rules 4 and 14): the price is said once in each tooltip, never at rest beyond "+1 debt".
+  // The price is written on the blessing: the feat its god asks, drawn at rest for this act, and said once in its tooltip.
   it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
     const arm = engine.observe(owing()).gods.arm;
     const means = debtMeans(arm);
@@ -280,18 +280,16 @@ describe("the debt's price", () => {
       expect(shown.length, id).toBeGreaterThan(0);
       for (const g of shown) {
         const tag = unescape(g.tag);
-        expect(tag.split(means).length - 1, `${id} ${g.value}'s tooltip`).toBe(1);
+        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("Until then his Bailiff comes").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
         const at = m.indexOf(g.tag);
         const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
         const rest = words(inner);
         expect(rest, `${id} ${g.value} at rest`).not.toContain(means);
-        // T7 r5 (LN577; packet-vigil.md section 7): no word at rest names the price; it is her board with one crack more.
-        expect(rest, `${id} ${g.value} at rest`).not.toContain("+1 debt");
-        expect(inner, `${id} ${g.value}'s price`).toMatch(/data-price=""[^>]*>[\s\S]*?data-board="/);
+        expect(inner, `${id} ${g.value}'s price`).toMatch(/data-price=""[^>]*>[\s\S]*?data-price-act="1"/);
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "" }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
   });
 });
 

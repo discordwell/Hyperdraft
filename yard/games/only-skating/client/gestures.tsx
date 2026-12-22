@@ -12,6 +12,8 @@
 //                                                                                    foe's landing mark, too)
 //   endTurn:ride                 a click on the kicktail sticker                     line.tsx `Sticker` (the E key too)
 //   endTurn:skate:<uid>          a click on Skate with her                           line.tsx `SkateMark`
+//   removeCard:<uid>             a click on the cart's tile, on the card in the      shop.tsx, the shell's TakeOut
+//                                deck it opens, then on the button that takes it
 //   every other action           a click on the control that carries its key        the gods' offer, the map, the reward,
 //                                (mech:debt:*, travel, take, skip, buy, rest ...)    the Rest, the Shop, the ending
 //
@@ -19,6 +21,7 @@
 // kicktail's click, which carries the ride; Skate with her is its own control.
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, SEL, readEnd } from "./shape.tsx";
 
@@ -28,5 +31,6 @@ export const gestures: Gestures<Shape> = (l) => {
   const end = a.t === "endTurn" ? readEnd(l.key as string) : null;
   if (end?.t === "land") return { kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(end.foe)) };
   if (end?.t === "ride") return { kind: "click", at: SEL.control(CONTROL.endTurn) };
+  if (a.t === "removeCard") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(TAKE_OUT.open), SEL.control(TAKE_OUT.pick(a.card as number))] };
   return { kind: "click", at: SEL.action(l.key as string) };
 };

@@ -614,7 +614,8 @@ export type RewardRoll =
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
 /** A card for sale at the Fence: what it is, its price, and whether it is sold this visit. */
-export type FenceCard = { readonly offer: CardOffer; readonly price: number; sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. */
+export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; sold: boolean };
 
 export type FenceStock = {
   cards: FenceCard[];
