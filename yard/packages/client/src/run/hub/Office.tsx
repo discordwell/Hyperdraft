@@ -39,7 +39,7 @@ import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { fingerRects, pinsOf, placeRect } from "./places.ts";
 import type { WayOn } from "./way-on.ts";
-import { dayWayOn } from "./way-on.ts";
+import { dayWayOn, mustToday } from "./way-on.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -277,6 +277,23 @@ function wayLabel(way: WayOn): string {
   return way.to === "walk" ? "GO OUT" : way.name;
 }
 
+/** The press that takes the day on, on the door and in the file alike. */
+function WayPress(props: { readonly way: WayOn; readonly className: string; readonly style: React.CSSProperties; readonly children: ReactNode }) {
+  const store = useStore();
+  const { way, className, style, children } = props;
+  if (way.to === "own")
+    return (
+      <button type="button" className={className} style={style} data-control="day-case" data-move-on="follow" onClick={() => store.toDayCase()}>
+        {children}
+      </button>
+    );
+  return (
+    <ActionButton actionKey={way.key} className={className} moveOn={way.to === "walk" ? "walk" : "follow"} style={style}>
+      {children}
+    </ActionButton>
+  );
+}
+
 /**
  * The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. On a day the office's door
  * takes on (a forced day's lead: hub/way-on.ts) every card reads as on any day, the forced one ringed, and none carries
@@ -293,7 +310,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const wide = spare(props.frame) / WIDE.w;
   const w = Math.min(250 * (1 + wide), (W - 48 - (n - 1) * 12) / n);
   const must = props.board.mustFollow?.lead ?? null;
-  const way = dayWayOn(props.obs, store.game.content);
+  const way = dayWayOn(props.obs, store.game.content, snap.dayCase);
   // On a phone the cards stand from under the run bar down to the foot's row (or the day's way on over it), and the
   // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
   const phone = isPhone(props.frame);
@@ -315,6 +332,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
             content={store.game.content}
             must={must === lead.lead}
             follow={way === null}
+            shut={must === lead.lead ? null : mustToday(props.board)}
             arrived={props.arrived.has(lead.lead)}
             lifting={following === lead.lead && snap.busy}
             onFollow={() => setFollowing(lead.lead)}
@@ -330,9 +348,9 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           gives the file its key while the file is open, so one control carries it. It stands above the foot's row: Act
           3's four scene thumbnails reach x 644 beside THE OFFICE, under a long case name at 1024. */}
       {way !== null && (
-        <ActionButton actionKey={way.key} className="back btn-big file-way-on" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ right: 24, bottom: 84 }}>
-          <span data-file-way-on={way.to === "walk" ? "walk" : way.lead}>{wayLabel(way)}</span>
-        </ActionButton>
+        <WayPress way={way} className="back btn-big file-way-on" style={{ right: 24, bottom: 84 }}>
+          <span data-file-way-on={way.to === "case" ? way.lead : way.to}>{wayLabel(way)}</span>
+        </WayPress>
       )}
       <Scenes left={200} bottom={20} />
     </div>
@@ -448,7 +466,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const layout = floorSeen(floorLaid(officeNow(), today.props), pic, props.frame.size.h);
   const city = noirCity.acts[act];
   // The day's one way on, when it has one (walking the beat, a forced day's lead): the door takes it, lit.
-  const way = dayWayOn(obs, store.game.content);
+  const way = dayWayOn(obs, store.game.content, snap.dayCase);
   const lamp = today.props.includes("landing_lamp");
   const papers = papersToday(act, obs.run.day, today);
   return (
@@ -494,12 +512,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
-          <ActionButton actionKey={way.key} className="hot hot-lit" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
-            <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.lead })} />
+          <WayPress way={way} className="hot hot-lit" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+            <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.to === "case" ? way.lead : way.to })} />
             <span className="hot-label" style={{ opacity: 1 }}>
               {wayLabel(way)}
             </span>
-          </ActionButton>
+          </WayPress>
         ) : (
           <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" onClick={() => store.goHub({ at: "map" })} />
         )}
