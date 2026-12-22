@@ -51,7 +51,7 @@
     "safeSwing": { "was": "Swing Wide", "name": "Safe Swing", "text": "What she runs over on that swing costs no lights.", "goes": "To the wheel", "piece": null },
     "spotter": { "was": "Pizza Bike", "name": "Spotter", "small": true, "text": "Now: sits on the biggest foe. Each side counts 2 more there.", "goes": "On the biggest foe", "piece": "bomber" },
     "beacon": { "was": "Ice Cream Van", "name": "Beacon", "small": true, "text": "Stays 3 turns where you put it. Foes of size 1 and 2 go to it.", "goes": "On an empty space", "piece": "carrier" },
-    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Stop one torpedo by themselves, or send them at a Toll Boat.", "goes": "On a Toll Boat", "piece": "fighters" },
+    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Stop one torpedo by themselves, or hit any foe for 1 this turn.", "goes": "On a foe", "piece": "fighters" },
     "tug": { "was": "Tug", "name": "Tug", "small": true, "text": "Takes all hits of the next foe on its side. Then it is gone.", "goes": "On a side", "piece": "tugs" }
   },
   "parts": {
