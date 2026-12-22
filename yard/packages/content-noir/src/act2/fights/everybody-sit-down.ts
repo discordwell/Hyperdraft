@@ -37,8 +37,8 @@ export const everybodySitDown: Fight = {
     mech: says(`Name him, and he fires before it's over: ${SHOT}, and ${TALK} more for each turn you've talked.`, `He fires for ${SHOT}, and ${TALK} a turn`, {
       rule: { id: "last_word", who: JULIAN, fires: fires.id, shot: SHOT, talk: TALK },
     }),
-    // Until the drawing room is painted: the best room on Crown Hill.
-    place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
+    // Turned round: the glass stands on Augie's side.
+    place: { plate: "bg/case/everybody_sit_down", mirror: true, ways: [] },
     opening: { who: { by: "enemy", enemy: MOTHER }, says: "Do be quick, Mr. Sloane. Dinner is at eight." },
     people: [],
     enemies: [slot(DOCTOR), slot(COUSIN_1), slot(MOTHER), slot(COUSIN_2), slot(JULIAN)],
@@ -46,7 +46,7 @@ export const everybodySitDown: Fight = {
     scene: { name: "The Drawing Room", pattern: null },
     beats: [
       together(
-        step("the_glass", "The glass", [symbols(3, "lens", "key")], { at: 0.26, pose: "lens" }),
+        step("the_glass", "The glass", [symbols(3, "lens", "key")], { at: 0.2, pose: "lens", subject: { thing: "the glass on the little table", at: 0.265 } }),
         step("the_alibi", "The alibi", [symbols(3, "lips", "book")], { at: 0.32, pose: "lips" }),
       ),
       together(step(NAMED, "It was you, Julian", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.36, pose: "lips", names: JULIAN })),
