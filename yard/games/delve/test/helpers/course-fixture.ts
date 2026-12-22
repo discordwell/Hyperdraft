@@ -59,7 +59,7 @@ const ENEMIES = [
   foe("bear", FOE.bear.name, FOE.bear.hp, true, [move("Maul", { amount: FOE.bear.hit, flags: ["batter"] })]),
   foe("tender", FOE.tender.name, FOE.tender.hp, false, [move("Bar", { amount: FOE.tender.hit, flags: ["batter"] })]),
   foe("watch", FOE.watch.name, FOE.watch.hp, false, [move("Spear", { amount: FOE.watch.hit, flags: ["reach"] })]),
-  foe("thaw", FOE.thaw.name, FOE.thaw.hp, true, [move("Frost Breath", { amount: FOE.thaw.hit, flags: ["rime:2"] })]),
+  foe("thaw", FOE.thaw.name, FOE.thaw.hp, true, [move("Breath", { amount: FOE.thaw.hit })]),
   foe("eel", FOE.eel.name, FOE.eel.hp, true, [move("Snap", { amount: FOE.eel.hit })]),
   foe("tor", FOE.tor.name, FOE.tor.hp, true, [move("Lean", { amount: FOE.tor.hit })]),
   // A foe that picks its move: two intents a twin can tell apart only by its pick.

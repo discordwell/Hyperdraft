@@ -5,6 +5,7 @@
 // for the dare's words (the dare words its own bet; its test is the dare unit's). The gate's own readers are used where
 // a gate reads the words: `cardWords` (content.card-words) and `wordsAlike` (page.look-alike).
 
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, seed, step, topTier } from "../../../packages/core/src/index.ts";
@@ -15,6 +16,7 @@ import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts
 import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { game as pack } from "../content/index.ts";
+import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import type { KindKey, KindOp } from "../mechanics/cage/cards.ts";
@@ -26,7 +28,7 @@ import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
-import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
+import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, FAMILY_IDS, TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 import { foeFight } from "./helpers/foe-fight.ts";
 
@@ -406,7 +408,7 @@ describe("the narration's lines and the end-turn control's names", () => {
 const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
 const ctx = (r: Partial<Trophies> = {}): RuleCtx => ({ t: CAGE_TUNING, r: { ...NO_TROPHIES, ...r } });
 
-const thing = (o: Partial<ThingView> & Pick<ThingView, "uid">): ThingView => ({ enemy: "beast_moth", nerve: 8, left: 8, push: 4, cls: "safe", hides: false, counts: 0, hit: 4, times: 1, blow: 4, bonus: 0, star: false, stars: 0, ...o });
+const thing = (o: Partial<ThingView> & Pick<ThingView, "uid">): ThingView => ({ enemy: "beast_moth", nerve: 8, left: 8, push: 4, cls: "safe", hides: false, counts: 0, hit: 4, times: 1, blow: () => 4, bonus: 0, star: false, stars: 0, ...o });
 
 /** A board the view reads through the rules: its things, and a port that writes nothing. */
 function board(things: readonly ThingView[], health = 70): CagePort {
@@ -441,6 +443,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     useUpHand: () => 0,
     useUpTop: () => 0,
     askHand: () => {},
+    handToBox: () => {},
     fromBox: () => {},
     showMove: () => {},
     cardName: () => "",
@@ -590,9 +593,9 @@ describe("the cage's words at the chassis's every face", () => {
 
 // ---- on the probe pack, through the engine (the reading every screen and the text game make) ---------------------
 
-/** A fight of the cold open (three hall moths) on the pack, with a deck of these kinds in this order. */
-function fightOn(deck: readonly KindKey[]): GameState {
-  return encounterState(pack, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
+/** A fight of the pack with a deck of these kinds in this order: three Hall Moths, or the room named. */
+function fightOn(deck: readonly KindKey[], room = fightId("moths")): GameState {
+  return encounterState(pack, { caseId: room, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
 }
 
 /** Play the first card of this kind in hand, on the first loose thing where it is aimed. */
@@ -617,8 +620,8 @@ describe("on the probe pack, through the engine", () => {
     expect(wordsAlike(seen(pack, 1, PROBE))).toEqual([]);
   });
 
-  it("a moth frightened into an empty cage: the control's names are payloadName's, and say the burst and the held door's price", () => {
-    let s = fightOn(["surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise"]);
+  it("a thing frightened into an empty cage: the control's names are payloadName's, and say the burst and the held door's price", () => {
+    let s = fightOn(["surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise"], pieceCaseId({ key: "a2_lab" }));
     s = playKind(s, "surprise");
     s = playKind(s, "surprise");
     const es = encSim({ game: pack, state: s, log: createLog(false) });
@@ -633,7 +636,7 @@ describe("on the probe pack, through the engine", () => {
     for (const l of keys) expect([l.key, names[l.key]]).toEqual([l.key, payloadName((l.action as { readonly payload: string }).payload, es)]);
     expect(Object.values(names)).toContain("End turn: the cage bursts (1 gets out)");
     if (v.door.hold !== null) expect(Object.values(names)).toContain(`End turn: hold the door (take ${v.door.hold})`);
-    expect(screen.mechLines?.[0]).toMatch(/^Cage: Hall Moth \d, pushing \d+ against 0 bars: \d+ short\.$/);
+    expect(screen.mechLines?.[0]).toMatch(/^Cage: Lab Specimen \d, pushing \d+ against 0 bars: \d+ short\.$/);
   });
 
   it("the cage's events reach the log in its own words, each a sentence and never a code", () => {
@@ -656,6 +659,20 @@ describe("on the probe pack, through the engine", () => {
     for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
     // The port tells each event with the board in hand: the thing by its name, and a count with its new total.
     expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^Hall Moth( \d)? runs into the cage\.$/);
+  });
+
+  // Regression (the fresh player, 2026-12-22): as below, for every event the rules can send and not only those a card's play
+  // meets: the names are read from the rules' own files.
+  it("every event of the cage has words, or is written down as one that says nothing", () => {
+    const dir = new URL("../mechanics/", import.meta.url);
+    const sent = readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".ts"))
+      .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(new RegExp(`"((?:${[...FAMILY_IDS, "trophies", "dares"].join("|")}):[A-Za-z_]+)"`, "g"))].map((m) => m[1]!));
+    const names = [...new Set([...CAGE_EVENTS, ...sent])];
+    expect(names).toContain("aims:again");
+    expect(names.length).toBeGreaterThan(CAGE_EVENTS.length + 50);
+    expect(names.filter((ev) => [0, 1, 2].some((n) => cageLine(ev, n, ["Hall Moth"]) === null))).toEqual([]);
+    for (const ev of names) for (const n of [0, 1, 2]) expect(cageLine(ev, n, ["Hall Moth"]), ev).not.toMatch(/[a-z]:[a-z]/i);
   });
 
   // Regression (the fresh player, 2026-12-22): Over Your Shoulder's second hit was read aloud as "Cage: aims:again 0."

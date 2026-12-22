@@ -25,26 +25,28 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import type { Tray } from "../trays.tsx";
+import { MiniThing, SHORT, TrophyFace, thingName, trayCards, trayName } from "../trays.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
 import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
-import { CHALK } from "../skin.tsx";
+import { CHALK, PALETTE } from "../skin.tsx";
 import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import type { Offer, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, TROPHY_PIC } from "./pages.tsx";
+import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY, TROPHY_PIC } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -105,7 +107,7 @@ export function PhoneBar(props: Dressed) {
           <>
             <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
             <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
-            {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
+            {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
           </>
         }
         variant={folds.includes("variant") ? null : (o.run.tuning?.name ?? null)}
@@ -223,11 +225,11 @@ function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: strin
 }
 
 /** The words of a sheet's button that takes a card: TAKE or BUY, and under it what the card does to the bag. */
-function SheetTake(props: { readonly words: ReactNode; readonly o: BeastObs }) {
+function SheetTake(props: { readonly words: ReactNode; readonly o: BeastObs; readonly by?: number }) {
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{props.words}</span>
-      <BagInButton o={props.o} />
+      <BagInButton o={props.o} by={props.by ?? 1} />
     </span>
   );
 }
@@ -364,7 +366,8 @@ export function PhoneReward(props: Dressed) {
       )}
       {rectOf(l, "cell") !== null && <CardsCell kinds={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
-        <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
+        <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
+          {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}
           {parts.cards.map((c, i) => {
             const r = rectOf(l, `card ${i + 1}`);
             const area = rectOf(l, "offer")!;
@@ -518,18 +521,14 @@ const rectPx = (r: Rect): number => (r.h >= 2 * lineH(13) ? 13 : 12);
 // ---- Nan's hatch ----------------------------------------------------------------------------------------------------------
 
 /**
- * Nan's hatch on a phone: her face, "The Shop" and her line over the shelf of cards (a tap opens one's sheet with BUY);
- * in the column her trophies (a tap opens one's words with BUY), TAKE A CARD OUT (which opens his deck over the page) and
- * LEAVE.
+ * Nan's hatch on a phone: her face, "The Shop" and her line over the trays of her lift (a tap raises one's two things
+ * whole, with BUY); in the column TAKE A CARD OUT (which opens his deck over the page) and LEAVE.
  */
 export function PhoneShop(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = shopParts(m);
-  // Her first shelf's cards and then her own (LN538: cards only she sells), one row on a phone.
-  const goods = [...parts.cards, ...parts.own];
-  const [sheet, setSheet] = useSheet<number>(m.obs);
-  const [trophy, setTrophy] = useSheet<string>(m.obs);
+  const [sheet, setSheet] = useSheet<string>(m.obs);
   const [gone, setGone] = useState<string | null>(null);
   if (o === null || o.screen.view !== "fence")
     return (
@@ -539,43 +538,29 @@ export function PhoneShop(props: Dressed) {
     );
   const f = o.screen;
   const nan = nanSays(o);
-  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: goods.length, trophies: parts.trophies.length, removal: true, story: nan !== null });
-  // A card or a trophy bought takes its sheet with it.
-  const shown = goods.find((c) => c.uid === sheet && !c.sold) ?? null;
-  const t = parts.trophies.find((x) => x.relic === trophy && !x.sold) ?? null;
+  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), trays: parts.trays.length, removal: true, story: nan === null ? null : `${nan.by} ${nan.text}` });
+  // A tray bought takes its sheet with it.
+  const shown = parts.trays.find((t) => t.id === sheet && !t.sold) ?? null;
   const ends = removalEnds(f, o.run.gold, gameAt(o));
   const offer = takeOutOffer(f, parts, o.run.gold);
   const opened = m.removing === true && offer === "open";
   const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
+  const lift = rectOf(l, "lift")!;
   return (
     <PhonePage {...props} region="fence">
       {/* His deck over the hatch puts it out of reach, as on the desk. */}
       <div inert={opened} style={{ display: "contents" }}>
         {rectOf(l, "nan") !== null && <NanFace r={rectOf(l, "nan")!} />}
-        <PhoneHeading glyph="shop" words="The Shop" r={rectOf(l, "heading")!} />
-        <BagLine o={o} by={1} style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />
+        {rectOf(l, "heading") !== null && <PhoneHeading glyph="shop" words="The Shop" r={rectOf(l, "heading")!} />}
+        <BagLine o={o} by={0} style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />
         {nan !== null && rectOf(l, "story") !== null && <PhoneStory line={nan} r={rectOf(l, "story")!} />}
+        <span aria-hidden="true" style={{ ...box({ x: lift.x - 4, y: lift.y - 3, w: lift.w + 8, h: lift.h + 6 }), background: PALETTE.night, borderRadius: "4px 4px 18px 18px" }} />
         <div data-zone="shop" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-          {goods.map((c, i) => {
-            const r = rectOf(l, `card ${i + 1}`);
-            const pr = rectOf(l, `price ${i + 1}`);
-            if (r === null) return null;
-            return (
-              <span key={c.uid} style={{ pointerEvents: "auto" }}>
-                {c.sold ? <Sold r={r} what={c.card.name} /> : <FaceTap card={c.card} uid={c.uid} o={o} r={r} zone="shop" open={() => setSheet(c.uid)} faded={c.k === null} label={`Read ${faceOf(c.card, c.uid, o).title}${i < parts.cards.length ? "" : `, ${OWN_SHELF.title}`}`} />}
-                {pr !== null && !c.sold && (
-                  <span style={{ ...box(pr), display: "flex", justifyContent: "center", alignItems: "center", fontSize: 12 }}>
-                    <Price n={c.price} full={c.full} />
-                  </span>
-                )}
-              </span>
-            );
+          {parts.trays.map((t, i) => {
+            const r = rectOf(l, `tray ${i + 1}`);
+            return r === null ? null : <TrayTap key={t.id} t={t} o={o} r={r} thing={l.thing} open={() => setSheet(t.id)} />;
           })}
         </div>
-        {parts.trophies.map((x, i) => {
-          const r = rectOf(l, `trophy ${i + 1}`);
-          return r === null ? null : x.sold ? <Sold key={x.relic} r={r} what={x.name} /> : <TrophyShelf key={x.relic} t={x} r={r} open={() => setTrophy(x.relic)} />;
-        })}
         {rectOf(l, "take out") !== null &&
           (f.removalUsed ? (
             <span data-taken-out="" className="display" style={{ ...box(rectOf(l, "take out")!), ...SLAB, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 13 }}>
@@ -586,24 +571,84 @@ export function PhoneShop(props: Dressed) {
             <TakeOutOpen r={rectOf(l, "take out")!} n={f.removalPrice} offer={offer} gold={o.run.gold} ends={ends} open={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} />
           ))}
         <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
-        {shown !== null && (
-          <PhoneSheet
-            room={room}
-            card={shown.card}
-            uid={shown.uid}
-            o={o}
-            close={() => setSheet(null)}
-            act={
-              <SheetAct k={shown.k} reason={notNow(shown.sold, shown.price, o.run.gold)} control={`buy-${shown.uid}`} moveOn="card">
-                <SheetTake words={<>BUY <Price n={shown.price} full={shown.full} /></>} o={o} />
-              </SheetAct>
-            }
-          />
-        )}
-        {t !== null && <TrophySheet t={t} gold={o.run.gold} room={room} close={() => setTrophy(null)} />}
+        {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
       </div>
       {opened && <NanTakeOut o={o} parts={parts} ends={ends} top={PHONE.bar} send={props.send} onTaken={setGone} />}
     </PhonePage>
+  );
+}
+
+/** A tray on the lift: its two things small, by picture and name, its tag on the rim; a tap raises them whole. */
+function TrayTap(props: { readonly t: Tray; readonly o: BeastObs; readonly r: Rect; readonly thing: { readonly w: number; readonly h: number }; readonly open: () => void }) {
+  const { t, r, thing } = props;
+  const name = trayName(t);
+  const tip = useSaid({ title: name, line: `Both for ${t.price} prize money. Click it to read them whole.` });
+  const soldTip = useTip({ title: `${name}: sold`, line: "You bought the tray. Both are yours now." });
+  const steel: CSSProperties = { boxSizing: "border-box", borderRadius: 8, background: PALETTE.steelDark, border: `2px solid ${PALETTE.ink}` };
+  if (t.sold)
+    return (
+      <span {...soldTip} data-sold="" role="img" aria-label={`${name}: sold`} className="display" style={{ ...box(r), ...steel, pointerEvents: "auto", display: "grid", placeItems: "center", color: CHALK, fontSize: 15 }}>
+        Sold
+      </span>
+    );
+  const off = t.k === null;
+  return (
+    <UiButton control={`tray-${t.id}`} label={`${name}, for ${t.price}`} tip={tip} attrs={{ "data-tray": t.id, ...(off ? { "data-short": "" } : {}), ...t.things.reduce((a, x) => (x.on === "trophy" ? { ...a, ...trophyThing(x.relic) } : a), {}) }} onClick={props.open} style={{ ...box(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", pointerEvents: "auto" }}>
+      <span style={{ ...steel, position: "absolute", inset: 0, ...(off ? SHORT : {}) }}>
+        <span style={{ position: "absolute", left: TRAY.pad - 2, top: TRAY.pad - 2, display: "flex", gap: TRAY.gap, pointerEvents: "none" }}>
+          {t.things.map((x) => (
+            <MiniThing key={thingName(x)} t={x} o={props.o} w={thing.w} h={thing.h} />
+          ))}
+        </span>
+      </span>
+      <span data-tag="" style={{ position: "absolute", left: "50%", bottom: 2, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", height: TRAY.rim - 3, padding: "0 8px", boxSizing: "border-box", borderRadius: 9, background: PALETTE.paper, color: PALETTE.ink, border: `1.5px ${off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap", fontSize: 12 }}>
+        <Price n={t.price} full={t.full} />
+      </span>
+    </UiButton>
+  );
+}
+
+/** A tray raised over the hatch: its two things whole, side by side, and BUY, which buys both. A tap on a card reads it, made better too; a trophy has its way to the wiki. */
+function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly room: Rect; readonly close: () => void }) {
+  const { t, o, room } = props;
+  const [read, setRead] = useState<number | null>(null);
+  const s = phoneTraySheet(room, t.things.length);
+  const rel = (r: Rect): Rect => ({ ...r, x: r.x - room.x, y: r.y - room.y });
+  const card = t.things.flatMap((x) => (x.on === "card" && x.uid === read ? [x] : []))[0] ?? null;
+  const trophy = t.things.flatMap((x) => (x.on === "trophy" ? [x] : []))[0] ?? null;
+  const page = trophy === null ? null : trophyPage(trophy.relic);
+  const pageTip = useTip({ title: `${trophy?.name ?? ""}: wiki`, line: "" });
+  if (card !== null) return <PhoneSheet room={room} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
+  return (
+    <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
+      {t.things.map((x, i) => {
+        const r = rel(s.faces[i]!);
+        return x.on === "trophy" ? (
+          <span key={x.relic} style={box(r)}>
+            <TrophyFace t={x} w={r.w} h={r.h} />
+          </span>
+        ) : (
+          <span key={x.uid} style={box(r)} data-tray-card={x.uid} role="button" aria-label={`Read ${thingName(x)}`} onClick={() => setRead(x.uid)}>
+            <Card face={faceOf(x.card, x.uid, o)} w={r.w} h={r.h} zone="sheet" tips={false} />
+          </span>
+        );
+      })}
+      {page !== null && trophy !== null && (
+        <div style={{ ...box({ ...rel(s.act), y: rel(s.act).y - TAP - 8, h: TAP }), display: "flex" }}>
+          <UiButton control="sheet-wiki" label={`${trophy.name}: wiki`} tip={pageTip} attrs={trophyThing(trophy.relic)} onClick={() => (props.close(), openWiki(page))} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
+            {TO_WIKI}
+          </UiButton>
+        </div>
+      )}
+      <div data-sheet-act="" style={{ ...box(rel(s.act)), display: "flex", alignItems: "stretch" }}>
+        <SheetAct k={t.k} reason={notNow(t.sold, t.price, o.run.gold)} control={`buy-${t.id}`} moveOn="card">
+          <SheetTake words={<>BUY <Price n={t.price} full={t.full} /></>} o={o} by={trayCards(t)} />
+        </SheetAct>
+      </div>
+      <button type="button" data-control="sheet-close" aria-label="Close" onClick={props.close} style={{ ...box(rel(s.close)), minWidth: TAP, minHeight: TAP, padding: 0, fontSize: 22 }}>
+        ×
+      </button>
+    </div>
   );
 }
 
@@ -614,81 +659,6 @@ function NanFace(props: { readonly r: Rect }) {
     <span {...tip} role="img" aria-label={NAN_TIP.title} data-nan="" style={{ ...box(props.r), borderRadius: "var(--radius)", overflow: "hidden" }}>
       <Art artKey={ART.nan} w={props.r.w} h={props.r.h} fit="cover" />
     </span>
-  );
-}
-
-/** A thing sold: its place on the shelf left empty with SOLD in it, so it never reads as one he cannot afford. */
-function Sold(props: { readonly r: Rect; readonly what: string }) {
-  const tip = useTip({ title: `${props.what}: sold`, line: "You bought it. It's yours now." });
-  return (
-    <span {...tip} data-sold="" role="img" aria-label={`${props.what}: sold`} className="display" style={{ ...box(props.r), display: "grid", placeItems: "center", boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: "var(--radius-card)", color: CHALK, fontSize: 15 }}>
-      Sold
-    </span>
-  );
-}
-
-/** A trophy on her shelf, a row of the column: its picture, its name, its price; a tap opens its words and BUY. */
-function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly r: Rect; readonly open: () => void }) {
-  const t = props.t;
-  const tip = useSaid({ title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` });
-  return (
-    <UiButton control={`trophy-${t.relic}`} label={`${t.name}, for ${t.price}`} tip={tip} attrs={trophyThing(t.relic)} onClick={props.open} style={{ ...box(props.r), display: "flex", alignItems: "center", gap: 6, padding: "0 6px", minHeight: TAP, textTransform: "none", textAlign: "left", ...(t.k === null ? { opacity: 0.6 } : {}) }}>
-      <span aria-hidden="true" style={{ width: 40, height: 40, flex: "none" }}>
-        <Art artKey={`relic/${t.relic}`} w={40} h={40} fit="contain" />
-      </span>
-      <span style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-        <span className="display" style={{ fontSize: 12, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {t.name}
-        </span>
-        <span style={{ fontSize: 12 }}>
-          <Price n={t.price} />
-        </span>
-      </span>
-    </UiButton>
-  );
-}
-
-/** The width of a trophy sheet's WIKI, under its picture. */
-const SHEET_WIKI_W = 96;
-
-/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and WIKI to its page. */
-function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly gold: number; readonly room: Rect; readonly close: () => void }) {
-  const t = props.t;
-  const page = trophyPage(t.relic);
-  const pageTip = useTip({ title: `${t.name}: wiki`, line: "" });
-  const w = Math.min(420, props.room.w - 24);
-  const x = props.room.x + Math.round((props.room.w - w) / 2);
-  return (
-    <div data-region="sheet" data-sheet-of={t.relic} role="dialog" aria-label={t.name} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(props.room), zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
-      <div style={{ position: "absolute", left: x - props.room.x, top: 12, width: w, display: "flex", gap: 12 }}>
-        <span aria-hidden="true" style={{ width: 72, height: 72, flex: "none" }}>
-          <Art artKey={`relic/${t.relic}`} w={72} h={72} fit="contain" />
-        </span>
-        <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <span className="display" style={{ fontSize: 16 }}>
-            {t.name}
-          </span>
-          <span data-words="rules" style={{ fontSize: 13, lineHeight: 1.32 }}>
-            <RulesText text={t.text} size={13} tips />
-          </span>
-        </span>
-      </div>
-      {page !== null && (
-        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_WIKI_W, height: TAP, display: "flex" }}>
-          <UiButton control="sheet-wiki" label={`${t.name}: wiki`} tip={pageTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), openWiki(page))} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
-            {TO_WIKI}
-          </UiButton>
-        </div>
-      )}
-      <div data-sheet-act="" style={{ position: "absolute", left: x - props.room.x + w - 160, top: 12 + 72 + 40, width: 160, height: TAP, display: "flex" }}>
-        <SheetAct k={t.k} reason={notNow(t.sold, t.price, props.gold)} control={`buy-${t.relic}`} moveOn="relic">
-          BUY <Price n={t.price} />
-        </SheetAct>
-      </div>
-      <button type="button" data-control="sheet-close" aria-label="Close" onClick={props.close} style={{ position: "absolute", right: 12, top: 2, minWidth: TAP, minHeight: TAP, padding: 0, fontSize: 22 }}>
-        ×
-      </button>
-    </div>
   );
 }
 

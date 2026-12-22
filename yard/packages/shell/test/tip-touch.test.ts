@@ -10,6 +10,7 @@ import type { TipProps } from "../src/ui/Tip.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { swallowAgain } from "../src/ui/click.ts";
 import { tagsWith } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
@@ -46,6 +47,20 @@ describe("a finger on a tooltip's anchor", () => {
     expect(open(tips)).toBe("Weak");
     expect(tips.get()?.pinned).toBe(true);
     expect(chip.took.n).toBe(1);
+  });
+
+  // Regression (the Beast's shop on a phone, 2026-12-22): BACK tapped twice shut the opened deck, and the second tap opened
+  // the words of the count that stood under it; the next tap, on the offer that opens the deck, only closed them.
+  it("opens no words with the second of two quick taps whose first put another page under it, and does with a later one", () => {
+    const { tips } = page();
+    const count = anchor(tips, "Your deck", false);
+    const tap = (when: number) => (tips.touchDown(count.press, { ...at(), timeStamp: when }), tips.touchUp({ ...at(), timeStamp: when + 5 }));
+    swallowAgain({ x: 100, y: 100, at: 5_000 }, new EventTarget());
+    tap(5_070);
+    expect(open(tips)).toBeNull();
+    expect(count.took.n).toBe(0);
+    tap(5_600);
+    expect(open(tips)).toBe("Your deck");
   });
 
   it("leaves a control's tap its own, and opens its words on a hold of 400 ms", () => {
@@ -172,6 +187,11 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const e = tap(doc, (sel) => (sel === "[data-tip]" ? guard : null));
     expect(open(tips)).toBeNull();
     expect(e.defaultPrevented).toBe(false);
+    // So does a tap on a card the game lets through (`data-tip-through`), which lifts it or begins its drag.
+    tips.touchDown(weak.press, at());
+    tips.touchUp(at());
+    expect(tap(doc, (sel) => (sel === "[data-tip-through]" ? {} : null)).defaultPrevented).toBe(false);
+    expect(open(tips)).toBeNull();
     // A control under the next tap is swallowed as any tap elsewhere is.
     tips.touchDown(weak.press, at());
     tips.touchUp(at());

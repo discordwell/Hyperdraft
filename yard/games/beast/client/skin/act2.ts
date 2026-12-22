@@ -908,13 +908,15 @@ function headOfTable(kit: Kit) {
   clutch.rotation.z = .65;
   clutch.scale.y = .8;
   move((time, attack, hit) => {
-    const breath = sin(time * 2.2), tap = (.5 + .5 * cos(time * 7)) ** 2;
+    // Its gavel is up for as long as it waits for the others (foe-acts.ts `STANCES`).
+    const up = kit.stands('waits', time) * (1 - attack);
+    const breath = sin(time * 2.2), tap = (.5 + .5 * cos(time * 7)) ** 2 * (1 - up);
     chair.position.set(-6 * attack + 6 * hit, .7 * breath - 1.6 * attack, 0);
     chair.rotation.z = .135 * attack - .105 * hit;
     stare.scale.y = .73 - .11 * attack;
-    fist.position.set(-48 - 10 * attack, -6 + 1.5 * tap - 14.5 * attack + 7 * hit, 27 + 5 * attack);
+    fist.position.set(-48 - 10 * attack - 7 * up, -6 + 1.5 * tap - 14.5 * attack + 7 * hit + (50 + 1.4 * sin(time * 2.4)) * up, 27 + 5 * attack - 9 * up);
     fist.rotation.z = .08 + .83 * attack - .26 * hit;
-    gavel.rotation.z = .31 + .17 * tap * (1 - attack) + .14 * attack;
+    gavel.rotation.z = .31 + .17 * tap * (1 - attack) + .14 * attack - .16 * up;
     gavel.position.y = 3.8 * tap * (1 - attack);
     minutes.position.set(49 + 3 * attack, -6 + breath + 2 * attack, 25);
     minutes.rotation.z = -.24 + .06 * breath - .37 * attack - .29 * hit;

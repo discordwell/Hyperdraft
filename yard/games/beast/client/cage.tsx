@@ -50,7 +50,7 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy } from "./table.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, FoeSign, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 
@@ -258,7 +258,7 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
     const spare = "spare" in asked;
     const key = spare ? `spare-${asked.spare}` : `wall-${asked.wall}`;
     const now = spare ? `${Math.max(0, bars - push)} to spare` : `${bars} up`;
-    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, tip: { title: x.name, line: `${x.foe!.says} There ${bars === 1 && !spare ? "is" : "are"} ${now} now.` } });
+    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
   }
   return [...out.values()];
 }
@@ -335,8 +335,9 @@ function frightStands(x: CageThing): string {
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
   const own = x.push - x.panic;
-  // A halved push (There, There) is no sum of its own and its panic, so it says the half alone.
-  const why = x.marks.some((m) => m.id === "halved") ? " It pushes half as hard this turn." : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
+  // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
+  const half = x.marks.find((m) => m.id === "halved");
+  const why = half !== undefined ? ` ${half.tip}` : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
@@ -348,14 +349,18 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
+/** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for. */
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds"];
+
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
- * card held, as it is played, and as he ends the turn after it; with none, as he ends the turn now.
+ * card held, as it is played, and as he ends the turn after it; with none, as he ends the turn now. `but`: the kinds
+ * said elsewhere on the page.
  */
-export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): readonly SignMark[] {
+export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string, but: readonly FoeSign["kind"][] = []): readonly SignMark[] {
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
-  return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
 }
 
 /** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
@@ -511,6 +516,8 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
     return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
   }
+  // It goes in on another's heels, short of its own nerve (Hall Moth, 2026-12-22).
+  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It goes into your cage right behind another, with no panic, and pushes on the bars with ${pv.push}.` };
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
     return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and ${runsIn || x.inCage ? "pushes" : "will push"} on the bars with ${pv.push}.` };
@@ -553,6 +560,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
           {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
         </>
       )}
+      {mark === "runs" && <Glyph name="runs" size={18} />}
       {mark === "panic" && (
         <span style={{ display: "inline-flex", alignItems: "center" }}>
           <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{outcome.added}</span>

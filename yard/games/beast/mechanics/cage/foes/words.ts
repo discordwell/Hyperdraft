@@ -10,6 +10,8 @@ export const SIGN = "sign";
 const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: string; readonly n: number }) => string>> = {
   slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
+  follows: ({ who }) => `${who} flies in right behind.`,
+  cutsBars: ({ who, n }) => `${who} cuts ${n} ${n === 1 ? "bar" : "bars"} off the cage.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
   rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
@@ -20,7 +22,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   rolls: ({ who, on, n }) => `${who} rolls ${n} Fright on to ${on}.`,
   handsBack: ({ who, on }) => `${who} hands ${on} back to you.`,
   harder: ({ on, n }) => `${on} hits ${n} harder from now on.`,
-  misses: ({ on }) => `Your card misses ${on}, up in the air.`,
+  misses: ({ on }) => `Your card misses ${on}, up out of its reach.`,
   forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
   caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
@@ -30,7 +32,10 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   burns: ({ who }) => `${who} burns open the last cell you shut.`,
   eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
-  stepsIn: ({ who, on }) => `${who} steps in front of ${on}, and the card lands on him.`,
+  stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
+  swells: ({ on, n }) => `${on} swells: in the cage it pushes ${n} harder.`,
+  copies: ({ who, n }) => `${who} copies your scare: half of it is ${n}, and that is its hit.`,
+  winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
 };
 

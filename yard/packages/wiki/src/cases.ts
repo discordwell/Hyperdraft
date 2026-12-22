@@ -13,6 +13,7 @@ import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
 import { flagsSaid } from "./flag-words.ts";
+import { healsBetween } from "./heals.ts";
 import type { WikiOwn } from "./own.ts";
 
 export type StepFacts = {
@@ -452,7 +453,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       enemies,
       waves: describeWaves(game, c).map((w) => asCited(game, w)),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern, c) },
-      optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(clauses(you(game), c.optional.reward, { orders: true })) },
+      optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(c.optional.does ?? clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
         rival === null
           ? null
@@ -638,7 +639,7 @@ export function paysText(game: Game, c: CaseDef): string {
   const rule = earned === undefined || span === undefined || span.least === span.most ? "" : ` (${earned.says.replace(/\.$/, "").replace(/^A/, "a")})`;
   const skip = `or skip${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, w)}`}`;
   if (c.tier === "boss") {
-    const missing = eco.bossHealMissing;
+    const missing = healsBetween(game)[game.content.acts.findIndex((a) => a.act === c.act)]!.share;
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
     // A game with no boss relic is offered none (core `nextChoice` passes over an empty choice).
     const bossRelics = Object.values(game.content.relics).filter((r) => r.rarity === "boss").length;

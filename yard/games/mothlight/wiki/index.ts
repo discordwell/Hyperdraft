@@ -2,7 +2,19 @@
 //
 // - `foldsFrom`: what waits in Act 2 is a surprise too, since its boss comes back as something else when it falls. Its
 //   foes and fights stand folded away until a reader asks, as Act 3's do in every wiki.
+// - `comesBack`: and each shape one of those bosses rises as. The boss's own page says that it comes back from the start,
+//   as its plate does; a shape's page, with its health and moves, opens once it has stood in front of the player.
+// - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
-import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
+import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
+import { game } from "../content/index.ts";
+import type { Trait } from "../mechanics/foes.ts";
+import { enemyParts } from "./foes.ts";
 
-export const wikiData: PackWikiData = { foldsFrom: 2 };
+const comesBack: ComesBack = Object.fromEntries(
+  Object.values(game.content.enemies).flatMap((foe) =>
+    ((foe.mech?.["foes"] as unknown as readonly Trait[] | undefined) ?? []).flatMap((t) => (t.is === "returns" ? [[foe.id, t.then.flatMap((rise) => ("held" in rise ? [...rise.held, ...rise.spent] : rise))]] : [])),
+  ),
+);
+
+export const wikiData: PackWikiData = { foldsFrom: 2, comesBack, own: { enemyParts } };

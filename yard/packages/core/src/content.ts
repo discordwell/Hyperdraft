@@ -17,7 +17,11 @@ export type Difficulty = "regular" | "hard";
 // Cards (rules 1-11)
 
 /** Rules 6-8. Drink is an operation (DrinkOp), not a keyword, because its place in the text matters. */
-export type Keyword = "exhaust" | "both" | "pocket";
+/**
+ * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
+ * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -108,14 +112,17 @@ export type HabitCardDef = CardCommon & {
 /**
  * Rule 9: Junk cannot be played or spent, shows no symbols, and says when it
  * leaves your deck. It has no upgrade, so it has no faces.
- * `encounter` = Bruise; `act` = Chalked Palm (rule 145); `never` = Hangover (rule 135, never removable).
+ * `encounter` = Bruise; `act` = Chalked Palm (rule 145); `never` = Hangover (rule 135, never removable); `shop` = Signed
+ * Statement: yours until the shop takes it out.
  */
 export type JunkCardDef = {
   readonly type: "junk";
   readonly id: CardId;
   readonly name: string;
   readonly rarity: "special";
-  readonly leaves: "encounter" | "act" | "never";
+  readonly leaves: "encounter" | "act" | "never" | "shop";
+  /** Each one in your deck at the last boss makes his largest symbol step ask this many more (run/difficulty.ts). */
+  readonly lastBossAsks?: number;
   /**
    * What the card is for, in a sentence a person would say ("The hard setting deals you this: a dead card in every
    * hand you draw it."), said on its face after its rule (ask beast T7-junk-words: the hard setting's junk said only
@@ -196,7 +203,12 @@ export type ActionDef = {
   readonly how?: HowDone;
   /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
   readonly answer?: Answer;
+  /** Another of his pattern's actions, which he does instead this turn once you do what he minds (engine/second.ts). */
+  readonly second?: SecondMove;
 };
+
+/** `hit`: you hit him; `anyHit`: you hit anybody; `reach`: you put a symbol on one of these steps. */
+export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: NonEmpty<StepKey> }; readonly to: ActionId };
 
 /**
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
@@ -238,7 +250,7 @@ export type PatternDef = {
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
-export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string; readonly while?: "covered" };
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string; readonly while?: "covered" | "still" };
 
 export type EnemyDef = {
   readonly id: EnemyId;
@@ -264,8 +276,11 @@ export type EnemyDef = {
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
   readonly untouchable?: true;
-  /** As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from` on (engine/deals.ts). A trait of his says so. */
-  readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number } };
+  /**
+   * As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from`
+   * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
+   */
+  readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number }; readonly beside?: readonly ActionId[] };
   /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
   readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
 };
@@ -522,6 +537,8 @@ export type OptionalStepDef = {
   readonly name: string;
   readonly goal: SymbolsGoal;
   readonly reward: Effect;
+  /** What filling it does by the case's own rule, a clause; its tile is named then, since it is no bonus on the side. */
+  readonly does?: string;
 };
 
 /** Rules 60-62. */
@@ -557,6 +574,8 @@ export type EnemySlot = {
   readonly opensOn?: ActionId;
   /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
   readonly skip?: number;
+  /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
+  readonly opensWith?: readonly ActionId[];
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -657,6 +676,8 @@ export type CaseDef = {
   readonly onClose: Effect;
   /** The lit windows somebody here lives on, one for each of these steps, which goes dark as it fills: what the `litWindows` count reads, and what stands lit in the picture. */
   readonly windows?: NonEmpty<StepKey>;
+  /** So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp). Absent: only what you scry. */
+  readonly faceUp?: number;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -744,6 +765,8 @@ export type ActDef = {
   readonly pool: readonly LeadId[];
   /** What this act's fights pay by their tier, in place of the economy's (`goldRange`). Absent, or a tier left out: the economy's. */
   readonly gold?: { readonly [T in CaseTier]?: Gold };
+  /** The share of her missing health given back as this act begins, in place of the economy's `bossHealMissing`. Absent: the economy's. */
+  readonly healsIn?: Economy["bossHealMissing"];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
   /**
@@ -844,7 +867,7 @@ export type SecondShelf = {
 
 /**
  * The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf
- * where the game gives one. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
+ * where the game gives one. `trays`: nothing is sold alone. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
  * until the player leaves it (delve ADDENDUM-15 item 3, 2026-12-20). Absent: such a step leaves it, on a map always and on
  * the lead board where the content says `oneWay` (run/fence.ts `leaveIfOneWay`).
  */
@@ -855,6 +878,13 @@ export type FenceDef = {
   readonly ownRelics?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
+  /**
+   * The shop sells trays, two things on each, bought whole or not at all: every relic and every card of the second shelf
+   * with one of the first shelf's `cards` beside it, which is then sold no other way. A tray costs what the dearer of its
+   * two would, and `halfPrice` counts trays. `kinds`: the kind of a card that has one, for no tray holds two cards of one
+   * kind (stated here and not read off `Game.deckKinds`, which moves no content hash: what a shop sells must).
+   */
+  readonly trays?: { readonly kinds: Readonly<Record<string, string>> };
   readonly stays?: "open";
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
   readonly removal?: "none";

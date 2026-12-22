@@ -9,10 +9,13 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
-import type { Amount } from "./ops.ts";
+import type { Amount, Effect } from "./ops.ts";
+import type { UnitRef } from "./events.ts";
+import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
+import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
+import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -61,6 +64,9 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
+/** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
+export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string };
+
 /**
  * A module's rules for single foes (delve, 2026-12-22: "a rule for each thing"), each asked for every foe; a module
  * answers for the ones it knows. Defining then risk, the risk module's under the L62 comparison.
@@ -82,6 +88,16 @@ export type FoeRules<S = Json> = {
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
    */
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
+  /** A hit has taken health from it and it still stands. Bleeding is no hit: it comes as the foe is about to act, too late to be shown. */
+  readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
+  readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
+  /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
+  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
+  /** One of your hits has met it, its Block or its health. */
+  readonly struck?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
+  readonly traits?: (es: EncSim, s: S, foe: EnemyUid) => readonly FoeTrait[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
@@ -96,8 +112,17 @@ export type FoePut = { readonly move: ActionId; readonly says: string; readonly 
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
 
-/** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
-export type HitAnswer = { readonly pass: number; readonly block: boolean };
+/** A hit on the player once it has landed: how much of it Block stopped, and the health it took. */
+export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly lost?: number };
+
+/**
+ * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
+ * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
+ */
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid };
+
+/** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
+export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
 
 /** One hit on a foe before its Block, `amount` as the statuses leave it (`Mechanic.foeHit`). */
 export type FoeHit = { readonly foe: EnemyUid; readonly amount: number; readonly attack: boolean; readonly source: EffectSource };
@@ -226,8 +251,8 @@ export type EndTurnPayloads = {
  */
 export type PayloadFire = { readonly at: number; readonly card: CardUid; readonly tier: number; readonly times: number };
 
-/** What a step between fights did as `Mechanic.run.settle` is asked: the deck changed, a card reward was passed, or a day starts. */
-export type RunStep = "card" | "pass" | "day";
+/** What a step between fights did as `Mechanic.run.settle` is asked: the deck changed, a card reward was passed, a day starts, or one was rested away. */
+export type RunStep = "card" | "pass" | "day" | "rest";
 
 /**
  * The place of a card reward being filled, as `Mechanic.offerWeight` reads it: `place` of `of`, counted from 0, on the page
@@ -251,8 +276,11 @@ export type OfferPlace = {
  * `instead`: one of the choices of the stop the run stands on (content `StopDoes` either, its `acts`), listed only while
  * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
  * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
+ * `leave`: this one may be left, in a module whose other offers are only to be taken (`HubActs.leave` says it of them
+ * all): delve's dig on stands beside its forge. `worth`: its price for the sim's players, as `HubActs.leave.worth` is,
+ * read on the run it is offered on. 0 or less: the cheap policy leaves it.
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number } };
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening
@@ -489,7 +517,18 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
-    readonly blockGained?: (es: EncSim, s: S, n: number) => void;
+    readonly blockGained?: (es: EncSim, s: S, n: number, by?: EffectSource) => void;
+    /**
+     * As the player's energy changes during the turn, by a cost or an effect (engine/energy.ts). The energy a turn starts
+     * with, and what is lost as it ends, are no such change.
+     */
+    readonly energyChanged?: (es: EncSim, s: S, before: number, after: number) => void;
+    /** As a card reaches the exhausted pile, from anywhere: played, chosen, or taken by a module. */
+    readonly cardExhausted?: (es: EncSim, s: S, card: CardUid) => void;
+    /** As a status is put on a figure, whatever put it there, with how much came. */
+    readonly statusApplied?: (es: EncSim, s: S, put: StatusPut) => void;
+    /** Block the hero is about to gain, and how much of it becomes Block: a module that turns it into something else keeps the rest, and nothing hears what never came. Absent: all of it. */
+    readonly blockComing?: (es: EncSim, s: S, n: number) => number;
     /**
      * As a card is played, once it has left the hand and is paid for, before what it says happens: `next` is the card that
      * stood on its right in the hand, or null (a room rule: the card beside the one you play is pitched with it).
@@ -562,12 +601,23 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly deckWorth?: (game: Game, deck: readonly DeckCard[]) => number;
   /**
+   * What a relic is worth to a deck, in the same unit, where one card's relic is another's waste. Read in place of its
+   * passives' features and `relicWorth`. Absent: those.
+   */
+  readonly relicInDeck?: (game: Game, relic: RelicId, deck: readonly DeckCard[]) => number;
+  /**
    * What a Habit in hand is worth in play for the rest of the fight after this turn, in the leaf's unit, by what this
    * module makes it do. The search tries a Habit for one turn and counts turns by the case's steps, which sees nothing of
    * a fight won on its foes' health alone; it takes the higher of the two. 0 for a Habit the module does not fire. Absent:
    * none.
    */
   readonly habitWorth?: (es: EncSim, card: CardUid) => number;
+  /**
+   * How many turns the fight is taken to last from here, this one included, for a game whose fights have no steps to fill
+   * and end with their foes: the sim's players count a Habit's worth over them. Absent: none, so there they see what a
+   * Habit does in the turn it is played and no more.
+   */
+  readonly turnsLeft?: (es: EncSim) => number;
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
@@ -588,6 +638,34 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
   };
   /** How a card of the hand may be played (`Plays`). Absent: at the foe its face aims at, or at none. */
+  /**
+   * This module's own operations from any source: a card, a card in play, a relic, a line set for next turn. `ctx` says
+   * which, and whom it was aimed at. A module that states it is asked in place of `cardOp` and `enemyOp`; false hands the
+   * operation on to them. `text`: its words where core words an effect, a clause.
+   */
+  readonly ownOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, ctx: EffectCtx) => boolean; readonly text: (ev: string, n: Amount) => string };
+  /** A number this module keeps or works out, for an amount or a condition that reads `{ count: "mech", id, of }`. It changes nothing. */
+  readonly counter?: (es: EncSim, s: S, of: string, ctx: EffectCtx) => number;
+  /**
+   * As a card is played, once its cost is paid (`cost`, 0 for a card that was free): what the play then does, `effect`
+   * being the card's own.
+   */
+  readonly playing?: (es: EncSim, s: S, card: CardUid, cost: number, effect: Effect) => Effect;
+  /** What a card of this run does, where something the run holds changes it. Defining only; it reads the run alone. */
+  readonly face?: (run: RunState, card: CardId, face: CardFace) => CardFace;
+  /** What the module adds to each hit of the player's attack on `foe`, before the statuses that raise or lower it. */
+  readonly hitBonus?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => number;
+  /**
+   * What is set for next turn (V11). `set`: a line as it goes on the list, as the module leaves it. `times`: how many
+   * times each line happens when it is due. `text`: a line's words on the page.
+   */
+  readonly lines?: {
+    readonly set?: (es: EncSim, s: S, line: DelayedEffect) => DelayedEffect;
+    readonly times?: (es: EncSim, s: S) => number;
+    readonly text: (es: EncSim, line: DelayedEffect) => string;
+  };
+  /** The tier a card found or sold now arrives at, from the tier the chassis gives it. */
+  readonly offerTier?: (game: Game, run: RunState, r: R, tier: number) => number;
   readonly plays?: Plays<S>;
   /** What the player may do in the turn that is no card's play (`Acts`). Absent: nothing. */
   readonly acts?: Acts<S>;
@@ -656,7 +734,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * fight settles: what the step decided that the hit caused, said after the hit (only-skating T5 r2, looker-screen S2:
    * a bail and a spent Hold were told before the hit that caused them).
    */
-  readonly afterHit?: (es: EncSim, s: S, hit: IncomingHit) => void;
+  readonly afterHit?: (es: EncSim, s: S, hit: LandedOnYou) => void;
   /** What of a hit on a foe reaches its Block and health (a shell, a hide): the hit's shown number is what this leaves. */
   readonly foeHit?: (es: EncSim, s: S, hit: FoeHit) => number;
   /** After a hit on a foe has landed, `lost` its health, before the fight settles: the foe is still on the board, at 0 too. */
@@ -683,6 +761,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * statics (delve's Set Aside, 2026-12-22: a card stays for tomorrow). A card not in the hand is passed over.
    */
   readonly keepsHand?: (es: EncSim, s: S) => readonly CardUid[];
+  /** The symbols a card shows where it is in play for the turn (engine/triggers.ts `effectiveSymbols`): `shows` are its own, dead ones and Junk's left out. A room's tune makes one of them two. */
+  readonly symbolsOf?: (es: EncSim, s: S, card: CardUid, shows: readonly CardSymbol[]) => readonly CardSymbol[];
   /**
    * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
    * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
@@ -1164,16 +1244,105 @@ export function runShuffled(es: EncSim): void {
   }
 }
 
+/** How much of the Block coming to the hero becomes hers (`hooks.blockComing`), each module's in turn. */
+export function blockComing(es: EncSim, n: number): number {
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return n;
+  let left = n;
+  for (const m of modulesOf(es.game)) {
+    const hook = m.hooks.blockComing;
+    if (hook !== undefined && left > 0) left = guarded(es, m, "blockComing", () => hook(es, mechState(es, m), left));
+  }
+  return left;
+}
+
 /** As the hero gains Block (`hooks.blockGained`): each module's, defining then risk, the risk module's under the L62 comparison. */
-export function runBlockGained(es: EncSim, n: number): void {
+export function runBlockGained(es: EncSim, n: number, by?: EffectSource): void {
   // The engine's own rule tests play on a game built by hand with no modules, and a fight may give Block before its modules' state is made.
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return;
   for (const m of modulesOf(es.game)) {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.blockGained;
-    if (hook !== undefined) guarded(es, m, "blockGained", () => hook(es, mechState(es, m), n));
+    if (hook !== undefined) guarded(es, m, "blockGained", () => hook(es, mechState(es, m), n, by));
   }
 }
+
+export function runEnergyChanged(es: EncSim, before: number, after: number): void {
+  for (const m of modulesIn(es)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.energyChanged;
+    if (hook !== undefined) guarded(es, m, "energyChanged", () => hook(es, mechState(es, m), before, after));
+  }
+}
+
+export function runCardExhausted(es: EncSim, card: CardUid): void {
+  for (const m of modulesIn(es)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.cardExhausted;
+    if (hook !== undefined) guarded(es, m, "cardExhausted", () => hook(es, mechState(es, m), card));
+  }
+}
+
+export function runStatusApplied(es: EncSim, put: StatusPut): void {
+  for (const m of modulesIn(es)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.statusApplied;
+    if (hook !== undefined) guarded(es, m, "statusApplied", () => hook(es, mechState(es, m), put));
+  }
+}
+
+/** Whether the module `op` names has done it as its own operation (`Mechanic.ownOp`). */
+export function mechOwnOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, ctx: EffectCtx): boolean {
+  const m = modulesOf(es.game).find((x) => x.id === op.id);
+  const own = m?.ownOp;
+  return m !== undefined && own !== undefined && guarded(es, m, "ownOp", () => own.apply(es, mechState(es, m), op.ev, n, ctx));
+}
+
+export const mechOwnOpText = (game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }): string | null =>
+  modulesOf(game).find((m) => m.id === op.id)?.ownOp?.text(op.ev, op.n) ?? null;
+
+export function mechCount(es: EncSim, id: MechanicId, of: string, ctx: EffectCtx): number {
+  const m = modulesIn(es).find((x) => x.id === id);
+  if (m?.counter === undefined) throw new Error(`no module ${id} keeps a count`);
+  return m.counter(es, mechState(es, m), of, ctx);
+}
+
+export function mechPlaying(es: EncSim, card: CardUid, cost: number, effect: Effect): Effect {
+  let out = effect;
+  for (const m of modulesIn(es)) {
+    const playing = m.playing;
+    if (playing !== undefined) out = guarded(es, m, "playing", () => playing(es, mechState(es, m), card, cost, out));
+  }
+  return out;
+}
+
+export function mechHitBonus(es: EncSim, foe: EnemyUid, source: EffectSource): number {
+  let n = 0;
+  for (const m of modulesIn(es)) if (m.hitBonus !== undefined) n += m.hitBonus(es, mechState(es, m), foe, source);
+  return n;
+}
+
+export function mechLineSet(es: EncSim, line: DelayedEffect): DelayedEffect {
+  let out = line;
+  for (const m of modulesIn(es)) {
+    const set = m.lines?.set;
+    if (set !== undefined) out = guarded(es, m, "lines.set", () => set(es, mechState(es, m), out));
+  }
+  return out;
+}
+
+export function mechLineTimes(es: EncSim): number {
+  let n = 1;
+  for (const m of modulesIn(es)) n = Math.max(n, m.lines?.times?.(es, mechState(es, m)) ?? 1);
+  return n;
+}
+
+export function mechLineText(es: EncSim, line: DelayedEffect): string | null {
+  for (const m of modulesIn(es)) if (m.lines !== undefined) return m.lines.text(es, line);
+  return null;
+}
+
+export const mechOfferTier = (game: Game, run: RunState, tier: number): number =>
+  modulesOf(game).reduce((n, m) => m.offerTier?.(game, run, mechRunState(run, m), n) ?? n, tier);
 
 /** The defining module's public events of the turn end or the card's operation running now; null outside one. */
 let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = null;
@@ -1223,6 +1392,12 @@ export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by
 export function mechHabitWorth(es: EncSim, card: CardUid): number {
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return 0;
   return modulesOf(es.game).reduce((n, m) => n + (m.habitWorth?.(es, card) ?? 0), 0);
+}
+
+/** The turns a fight without steps has left, by the module that says so (`turnsLeft`); 0 where none does. */
+export function mechTurnsLeft(es: EncSim): number {
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return 0;
+  return modulesOf(es.game).reduce((n, m) => Math.max(n, m.turnsLeft?.(es) ?? 0), 0);
 }
 
 /** The cost on this hand card before anything comes off it (`costs`), or its face's. */
@@ -1304,6 +1479,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
     const a = guarded(es, m, "beforeBlock", () => step(es, mechState(es, m), { ...hit, amount: pass }));
+    if (a.to !== undefined) return { pass: Math.max(0, Math.min(pass, a.pass)), block, to: a.to };
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
   }
@@ -1311,7 +1487,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. */
-export function runAfterHit(es: EncSim, hit: IncomingHit): void {
+export function runAfterHit(es: EncSim, hit: LandedOnYou): void {
   for (const m of modulesOf(es.game)) {
     const after = m.afterHit;
     if (after !== undefined) guarded(es, m, "afterHit", () => after(es, mechState(es, m), hit));
@@ -1383,6 +1559,18 @@ export function mechKeptHand(es: EncSim): ReadonlySet<CardUid> {
     if (keeps !== undefined) for (const uid of guarded(es, m, "keepsHand", () => keeps(es, mechState(es, m)))) out.add(uid);
   }
   return out;
+}
+
+/** A card's symbols after the modules (`symbolsOf`). */
+export function mechSymbols(es: EncSim, card: CardUid, shows: CardSymbol[]): CardSymbol[] {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if (shows.length === 0 || (es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return shows;
+  let out: readonly CardSymbol[] = shows;
+  for (const m of modulesOf(es.game)) {
+    const of = m.symbolsOf;
+    if (of !== undefined) out = guarded(es, m, "symbolsOf", () => of(es, mechState(es, m), card, out));
+  }
+  return out as CardSymbol[];
 }
 
 /** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */
@@ -1492,6 +1680,33 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
   let instead = false;
   foeRule(es, "acts", (rule, s) => void (instead = rule(es, s, foe) || instead));
   return instead;
+}
+
+/** A hit has taken a foe's health and it still stands (`FoeRules.hurt`). */
+export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
+
+/** Whether your hands can reach this foe (`FoeRules.reach`), for all the modules know. */
+export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {
+  let open = true;
+  foeRule(es, "reach", (rule, s) => void (open = open && rule(es, s, foe)));
+  return open;
+}
+
+/** What one of your hits comes to on this foe (`FoeRules.takes`), never below 0. */
+export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number): number {
+  let n = amount;
+  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n))));
+  return n;
+}
+
+/** One of your hits has met this foe (`FoeRules.struck`). */
+export const runFoeStruck = (es: EncSim, foe: EnemyUid): void => foeRule(es, "struck", (rule, s) => rule(es, s, foe));
+
+/** What stands on this foe by the modules' rules now (`FoeRules.traits`). */
+export function mechFoeTraits(es: EncSim, foe: EnemyUid): readonly FoeTrait[] {
+  const out: FoeTrait[] = [];
+  foeRule(es, "traits", (rule, s) => void out.push(...rule(es, s, foe)));
+  return out;
 }
 
 /** What a foe does after its move (`FoeRules.acted`). */

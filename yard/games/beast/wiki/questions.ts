@@ -34,7 +34,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ran-in-alone",
       q: "Why did a thing run into the cage when I didn't aim at it?",
-      a: "A thing you didn't aim at runs into the cage when other Fright fills its nerve: a card's Loud, a card that frightens every loose thing, or its Creeped Out.",
+      a: "A thing you didn't aim at runs into the cage when other Fright fills its nerve: a card's Loud, a card that frightens every loose thing, or its Creeped Out. A few things run in with another, and each says so on it.",
       also: ["Why did it run in on its own?", "Why did the other one go in the cage?"],
     },
   ],
@@ -213,9 +213,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What are the signs over their heads?", "What does the spiky mark mean?"],
     },
     {
+      id: "winds-up",
+      q: "What does the hourglass over a thing mean?",
+      a: "The thing is winding up. It hits nobody this turn, and the number beside the hourglass is what it hits for next turn. Use this turn to get it into the cage, or put up Block before the hit lands.",
+      also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
+    },
+    {
       id: "move-order",
       q: "How does a thing choose its next move?",
-      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and a thing's rule may put in a move of its own. Its hover and its page say the order, and the sign over it shows the next one.",
+      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and in Act 1 many spend turn one winding up and hit harder on the next. A thing's rule may put in a move of its own. Its hover and its page say the order, and the sign over it shows the next one.",
       also: ["Do they attack at random?", "What will it do after this?", "Is there a pattern to their moves?"],
     },
     {
