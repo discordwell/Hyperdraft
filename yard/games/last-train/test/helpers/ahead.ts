@@ -67,7 +67,9 @@ export function done(game: Game, before: GameState, payload: string) {
     }
   }
   const after = encOf(r.state);
-  return { events: r.events, state: r.state, hp, felled, came, daisy, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: end >= 0 && r.state.screen.screen !== "over" };
+  const ended = all[end];
+  const result = ended?.e === "encounterEnded" ? ended.result : null;
+  return { events: r.events, state: r.state, hp, felled, came, daisy, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -87,7 +89,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.map((x) => [x.foe, x.hp]))}`);
   if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}`).toBe(`${where}: Daisy ${a.daisy.n}`);
   else expect(d.daisy, `${where}: Daisy at most ${a.daisy.n}`).toBeLessThanOrEqual(a.daisy.n);
-  expect(`${where}: falls ${d.state.screen.screen === "over"}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.state.screen.screen === "over"}`);
+  expect(`${where}: falls ${d.falls}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.falls}`);
   if (a.daisy.sure) expect(`${where}: won ${d.won}`).toBe(`${where}: won ${a.won || (d.won && !sure)}`);
   if (d.heat !== null && !d.won) {
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
