@@ -1,8 +1,8 @@
 // The reading command (bin/reading.ts) run whole on this tree with a fixture game, as the watch over hosted builds runs it:
 // it plays for the time it is given, writes the page and its facts, and ends; read again, it plays no more.
 
-import { spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
@@ -12,8 +12,8 @@ const YARD = join(import.meta.dirname, "../../..");
 const dir = testDir("yard-reading-");
 const { YARD_LOCK_COVER: _cover, YARD_LOCK_KIND: _kind, ...rest } = process.env;
 
-const reading = (rows: string, minutes: number): Promise<{ readonly code: number | null; readonly said: string }> => {
-  const flags = ["--game", "stub-map", "--tree", "--minutes", String(minutes), "--workers", "2", "--rows", join(dir, rows), "--to", join(dir, `${rows}-page`)];
+const reading = (rows: string, minutes: number, ...more: string[]): Promise<{ readonly code: number | null; readonly said: string }> => {
+  const flags = ["--game", "stub-map", "--tree", "--minutes", String(minutes), "--workers", "2", "--rows", join(dir, rows), "--to", join(dir, `${rows}-page`), ...more];
   const child = spawn(process.execPath, [join(YARD, "packages/sim/bin/reading.ts"), ...flags], { cwd: YARD, env: { ...rest, YARD_LOCK_DIR: join(dir, "lock") }, stdio: ["ignore", "ignore", "pipe", "ipc"] });
   let said = "";
   child.stderr!.on("data", (b: Buffer) => void (said += b.toString("utf8")));
@@ -33,6 +33,20 @@ describe("reading", () => {
     expect(await reading("a", 0)).toMatchObject({ code: 0 });
     expect(readdirSync(join(dir, "a"))).toEqual(files);
     expect(readFileSync(join(dir, "a-page/stub-map.md"), "utf8")).toBe(page);
+
+    // The build after it plays the same: a few runs tell that, its page stands with the words a person put there, and
+    // neither build's plain runs are played on.
+    const before = execFileSync("git", ["rev-parse", "HEAD~1"], { cwd: YARD, encoding: "utf8" }).trim();
+    writeFileSync(join(dir, "last.json"), JSON.stringify({ ...facts, commit: before }));
+    writeFileSync(join(dir, "last.md"), page.replace("\n- How:", "\n- A person wrote this.\n- How:"));
+    expect(await reading("c", 0.25, "--before", before, "--last", join(dir, "last.json"))).toMatchObject({ code: 0 });
+    const [first, ...its] = readFileSync(join(dir, "c-page/stub-map.md"), "utf8").split("\n").filter((l) => l.startsWith("- "));
+    expect(first).toMatch(new RegExp(`^- The same game as ${before.slice(0, 9)}, .*: \\d+ runs of both on the same seeds came out alike`));
+    expect(its).toContain("- A person wrote this.");
+    expect(its).toContain(page.split("\n").find((l) => l.startsWith("- How:")));
+    const same = JSON.parse(readFileSync(join(dir, "c-page/stub-map.json"), "utf8")) as Facts;
+    expect(same.same?.runs).toBeLessThan(facts.runs);
+    expect(readdirSync(join(dir, "c")).filter((f) => f.startsWith("before-"))).toEqual([]);
   }, 120_000);
 
   it("writes no page where no run was played, and says so", async () => {

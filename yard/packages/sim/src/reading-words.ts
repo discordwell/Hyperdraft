@@ -300,8 +300,11 @@ const noLongerBroken = (now: Facts, was: Before): string => (was.broke > 0 && no
 
 // ---- what the fights take ------------------------------------------------------------------------------------------
 
-/** The fewest runs that met a fight, or a sort of fight, for its cost to be told. */
+/** The fewest runs that met a fight for its cost to be told, and that met a sort of fight: a reader sets those beside the build before, sure or not. */
 const MET = 5;
+const MET_SORT = 10;
+/** Health a hard fight may take more than an ordinary one, for all these runs can tell, and still be called no harder. */
+const NO_HARDER = 5;
 const whole100 = (x: number): number => Math.round(100 * x);
 const health = (t: Took): number => Math.max(0, Math.round(t.takes));
 const SORT: Readonly<Record<string, string>> = { normal: "ordinary fights", elite: "hard fights", boss: "boss" };
@@ -320,16 +323,16 @@ function freshLine(f: Fights): string | null {
 }
 const fromTo = (xs: readonly number[]): string => (Math.min(...xs) === Math.max(...xs) ? `${xs[0]!}` : `${Math.min(...xs)} to ${Math.max(...xs)}`);
 
-const acts = (f: Fights): number[] => [...new Set(f.tolls.filter((t) => t.runs >= MET).map((t) => t.act))].sort((a, b) => a - b);
-const tollOf = (f: Fights, act: number, tier: string): Beside<Toll> | undefined => f.tolls.find((t) => t.act === act && t.tier === tier && t.runs >= MET);
+const acts = (f: Fights): number[] => [...new Set(f.tolls.filter((t) => t.runs >= MET_SORT).map((t) => t.act))].sort((a, b) => a - b);
+const tollOf = (f: Fights, act: number, tier: string): Beside<Toll> | undefined => f.tolls.find((t) => t.act === act && t.tier === tier && t.runs >= MET_SORT);
 
 /** Numbers of this build, and of the build before where it has them all: "6 and 17 (was 3 and 5)". */
-const beside = (ts: readonly Beside<Took>[], of: (t: Took) => number): string => `${list(ts.map((t) => `${of(t)}`))}${ts.every((t) => t.then !== null && t.then.runs >= MET) ? ` (was ${list(ts.map((t) => `${of(t.then!)}`))})` : ""}`;
+const beside = (ts: readonly Beside<Took>[], of: (t: Took) => number): string => `${list(ts.map((t) => `${of(t)}`))}${ts.every((t) => t.then !== null && t.then.runs >= MET_SORT) ? ` (was ${list(ts.map((t) => `${of(t.then!)}`))})` : ""}`;
 
 /** The sorts of fight, by act, and the single fights the build before had too, that take more or less than they did: each more than luck does, for as many as were looked at. */
 function movedIn(f: Fights): { readonly sorts: readonly { readonly t: Beside<Toll>; readonly p: number }[]; readonly foes: readonly { readonly x: Beside<Foe>; readonly p: number }[] } {
   const felt = (t: Beside<Took>): boolean => t.then !== null && Math.abs(t.takes - t.then.takes) >= FELT;
-  const sorts = f.tolls.filter((t) => t.tier !== "" && t.runs >= MET);
+  const sorts = f.tolls.filter((t) => t.tier !== "" && Math.min(t.runs, t.then?.runs ?? 0) >= MET_SORT);
   const ps = holm(sorts.map((t) => t.pTakes));
   const known = f.foes.filter((x) => x.then !== null && Math.min(x.runs, x.then.runs) >= MET);
   const own = holm(known.flatMap((x) => [x.pTakes, x.pEnds]));
@@ -372,6 +375,7 @@ function softLine(f: Fights): string | null {
   const flat = acts(f).flatMap((act): string[] => {
     const [normal, elite] = [tollOf(f, act, "normal"), tollOf(f, act, "elite")];
     if (normal === undefined || elite === undefined || elite.takes >= normal.takes + FELT) return [];
+    if (elite.takes - normal.takes + 1.96 * Math.hypot(elite.se, normal.se) > NO_HARDER) return [];
     const names = f.foes.filter((x) => x.act === act && x.tier === "elite" && x.runs >= MET).sort((a, b) => a.takes - b.takes);
     return [`Act ${act}'s hard fights are no harder than its ordinary ones: ${list(names.map((x) => `${x.name} takes ${health(x)}`))}, an ordinary fight ${health(normal)}.`];
   });

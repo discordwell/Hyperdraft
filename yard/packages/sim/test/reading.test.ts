@@ -463,7 +463,10 @@ describe("what the fights take", () => {
     const free = now.flatMap((p) => p.row.fights).filter((f) => f.hpOut >= f.hpIn).length;
     expect(line).toBe(`Act 1's hard fights are no harder than its ordinary ones: The Thief takes 3, an ordinary fight 3. Of 100 fights, those that take no health, and those won within two turns: Act 1: ${Math.round((100 * free) / 80)} and 13.`);
     const harder = all((i) => met(i, [{ act: 1, case: "Rat", takes: 2 }, { act: 1, case: "Thief", tier: "elite", takes: 12 }]));
-    expect(with_(harder, null).join("\n")).not.toContain("no harder");
+    // Twelve runs whose hard fight took anything from none to 36 cannot tell, and nor do nine runs of the build before.
+    const unclear = harder.slice(0, 12).map((_, i) => met(i, [{ act: 1, case: "Rat", takes: 6 }, { act: 1, case: "Thief", tier: "elite", takes: i % 6 === 0 ? 36 : 0 }]));
+    for (const runs of [harder, unclear]) expect(with_(runs, null).join("\n")).not.toContain("no harder");
+    expect(with_(harder, harder.slice(0, 9)).join("\n")).toContain("Act 1: 2 and 12.");
   });
 
   it("the same build twice, or one whose fights differ by nothing anyone would feel, has no fight called more or less", () => {

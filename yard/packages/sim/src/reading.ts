@@ -4,12 +4,13 @@
 // Five kinds of run are played (reading-plan.ts says how many, and in what order):
 //
 // - plain: a player as it is. Where its runs end, and how often it wins.
-// - before: the same on the build hosted before this one, on the same seeds: what the last change did, told run by run
-//   (`Since`). Runs its own page kept are not played again. Where the game's
-//   own list of what its cards are worth to a test player changed too, the player chooses otherwise, and what it wins more
-//   may be its choosing and not the game: then both builds are played with cards drawn, as below, and those compared.
+// - before: the same on the build before, on the same seeds: what the last change did, told run by run (`Since`). Runs its
+//   own page kept are not played again. Where the game's own list of what its cards are worth to a test player changed
+//   too, the player chooses otherwise, and what it wins more may be its choosing and not the game: then both builds are
+//   played with cards drawn, as below, and those compared.
 // - deck: one kind of deck forced: its cards always taken, the other kinds' never. On the plain runs' seeds, whose own
-//   choice of deck it is set beside.
+//   choice of deck it is set beside. The best of several is partly luck, so the kind that did best is played again on
+//   seeds no kind was picked on, and what it wins there is what is said of it.
 // - drawn: the card taken at each reward is drawn at random from the offer and "nothing". Whether a run held a card is
 //   then luck, not judgement, so what the runs that drew it did afterwards is the card's doing. These runs only NAME the
 //   few cards that look best and worst of the whole pool. No card is claimed from them: the best looking of a hundred
