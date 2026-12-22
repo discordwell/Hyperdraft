@@ -65,7 +65,7 @@ const lit = (o) => new T.ShaderMaterial({ lights: true, toneMapped: false, ...o,
 // ---------------------------------------------------------------- her
 export const M = { ivory: 0, gilt: 1, lacquer: 2, boxes: 3, street: 4, water: 5, lamp: 6, throat: 7, house: 8, slate: 9, green: 10, velvet: 11, light: 12 }
 export const bodyMat = (kind) => lit({
-  defines: Object.fromEntries(kind.split(' ').filter(Boolean).map((k) => [k, 1])), side: kind === 'BLOCK' || kind === 'TREE' ? T.FrontSide : T.DoubleSide, shadowSide: T.DoubleSide, // nobody sees a house from inside
+  defines: Object.fromEntries(kind.split(' ').filter(Boolean).map((k) => [k, 1])), side: kind === 'BLOCK' || kind === 'TREE' ? T.FrontSide : kind === 'PIPE' || kind === 'GUN' ? T.BackSide : T.DoubleSide, shadowSide: T.DoubleSide, // nobody sees a house from inside, nor the far half of a pipe; what is turned (body.js: turn) is wound the other way round
   vertexShader: /* glsl */`attribute float mat, occ;
 #if defined(PIPE) || defined(GUN)
  attribute vec2 air; /* how full it is, 0 open, half loaded, 1 ready; the seconds since it fired */
@@ -99,6 +99,13 @@ export const bodyMat = (kind) => lit({
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
   fragmentShader: /* glsl */`varying vec2 vAir; varying vec3 vL, vN, vP; varying vec2 vUV, vAt; varying vec4 vI; varying float vOcc; flat varying float vMat; ${LIT_F}${COMMON}
+    // the shadow on her: from the board a point of it is half as large as a house, and four of them do where from close by sixteen are asked
+    float sunOn(){
+      #if NUM_DIR_LIGHT_SHADOWS > 0
+        if(uClose <= 0.0 && uNight <= 0.0){ vec4 c = vDirectionalShadowCoord[0]; vec2 n = directionalLightShadows[0].shadowMapSize, g = c.xy/c.w*n - 0.5, f = fract(g), a = (floor(g) + 0.5)/n, d = 1.0/n; float z = c.z/c.w + directionalLightShadows[0].shadowBias;
+          return mix(mix(texture2DCompare(directionalShadowMap[0], a, z), texture2DCompare(directionalShadowMap[0], a + vec2(d.x, 0.0), z), f.x), mix(texture2DCompare(directionalShadowMap[0], a + vec2(0.0, d.y), z), texture2DCompare(directionalShadowMap[0], a + d, z), f.x), f.y); }
+      #endif
+      return getShadowMask(); }
     // rows of windows. Too small to be seen one by one they become the light they give together
     vec2 pane(vec2 g, float some){ vec2 f = fract(g); return vec2(smoothstep(0.16, 0.30, f.x)*smoothstep(0.16, 0.30, 1.0 - f.x)*smoothstep(0.18, 0.32, f.y)*smoothstep(0.10, 0.24, 1.0 - f.y)*step(1.0 - some, hash(floor(g)))*(0.6 + 0.8*hash(floor(g) + 7.0)), 0.0); }
     // from close by they are as small as they are, and far along her one light stands for many: never a gray wall
@@ -149,7 +156,7 @@ export const bodyMat = (kind) => lit({
         al = vec3(1.0, 0.68, 0.28); metal = 1.0; gloss = 0.7; float age = vAir.y, air = smoothstep(0.80, 1.0, vAir.x); em = al*lamp*(0.16*h + 0.35*air*uHush);
         if(m > 6.5){ al = vec3(0.09, 0.02, 0.03); metal = 0.0; em = vec3(1.0, 0.48, 0.16)*(0.15 + 2.4*air*(0.75 + 0.25*sin(uT*0.9 + vAt.x*0.03)))*(1.0 - 0.88*uNight); } if(age >= 0.0) em += (m > 6.5 ? vec3(1.0, 0.62, 0.26)*8.0 : vec3(1.0, 0.45, 0.15)*0.9*(1.0 - 0.7*uNight))*exp(-age*1.4);
       #endif
-      float day = morning(vP), nl = max(dot(N, uSun), 0.0), sun = nl <= 0.0 || (uNight > 0.0 && day <= 0.0) ? 0.0 : getShadowMask(); /* what looks away from the sun, and all of her before the morning has come, does not ask for it */ em = low(em)*(1.0 - 0.97*day); vec3 S = mix(vec3(1.0, 0.74, 0.48)*3.4*(1.0 - 0.72*uHush)*(0.30 + 0.70*shade(vP)), vec3(1.0, 0.79, 0.54)*5.6*day, uNight)*sun, sky = mix(vec3(0.17, 0.23, 0.42), mix(vec3(0.010, 0.016, 0.032), mix(vec3(0.105, 0.160, 0.370), vec3(0.27, 0.33, 0.55), day), uGlow), uNight), ice = mix(vec3(0.10, 0.14, 0.27), mix(vec3(0.004, 0.006, 0.014), mix(vec3(0.080, 0.100, 0.235), vec3(0.42, 0.33, 0.33), day), uGlow), uNight), amb = mix(ice, sky, N.y*0.5 + 0.5)*ao*shut*(1.0 - 0.35*uHush);
+      float day = morning(vP), nl = max(dot(N, uSun), 0.0), sun = nl <= 0.0 || (uNight > 0.0 && day <= 0.0) ? 0.0 : sunOn(); /* what looks away from the sun, and all of her before the morning has come, does not ask for it */ em = low(em)*(1.0 - 0.97*day); vec3 S = mix(vec3(1.0, 0.74, 0.48)*3.4*(1.0 - 0.72*uHush)*(0.30 + 0.70*shade(vP)), vec3(1.0, 0.79, 0.54)*5.6*day, uNight)*sun, sky = mix(vec3(0.17, 0.23, 0.42), mix(vec3(0.010, 0.016, 0.032), mix(vec3(0.105, 0.160, 0.370), vec3(0.27, 0.33, 0.55), day), uGlow), uNight), ice = mix(vec3(0.10, 0.14, 0.27), mix(vec3(0.004, 0.006, 0.014), mix(vec3(0.080, 0.100, 0.235), vec3(0.42, 0.33, 0.33), day), uGlow), uNight), amb = mix(ice, sky, N.y*0.5 + 0.5)*ao*shut*(1.0 - 0.35*uHush);
       amb += vec3(0.80, 0.66, 0.62)*0.62*max(dot(N, normalize(seat(vec3(0.42, 0.45, 0.79)))), 0.0)*ao*shut*(1.0 - uNight); // the lit edge of the world, on the side the table is looked at from
       vec3 q = vL; float fl = full(q, 26.0); vec3 F = vec3(1.0, 0.62, 0.28)*fl*3.2;
       vec3 R = reflect(-V, N), env = mix(vec3(0.10, 0.14, 0.30), vec3(0.30, 0.38, 0.62), smoothstep(-0.5, 0.9, R.y))*mix(0.35, 1.0, ao*shut); env += vec3(0.95, 0.70, 0.52)*pow(max(dot(R, normalize(seat(vec3(0.42, 0.50, 0.76)))), 0.0), 7.0)*0.9*shut; if(uNight > 0.0){ vec3 dark = mix(vec3(0.004, 0.006, 0.014), vec3(0.020, 0.030, 0.060), smoothstep(-0.3, 0.6, R.y)), day1 = mix(mix(vec3(0.24, 0.28, 0.48), vec3(1.05, 0.62, 0.44), pow(0.5 + 0.5*dot(normalize(R.xz + 1e-4), uMorn.xy), 2.0)), vec3(0.16, 0.24, 0.52), smoothstep(0.05, 0.7, R.y))*mix(0.80, 1.0, smoothstep(-0.25, 0.05, R.y)) + vec3(1.0, 0.82, 0.60)*2.4*day*sun*pow(max(dot(R, uSun), 0.0), 6.0); env = mix(env, mix(dark, day1, uGlow)*mix(0.35, 1.0, ao*shut), uNight); } env *= 1.0 - 0.72*uClose*(1.0 - uNight); /* the board's sky is brighter than a night is */ env += low(lamp)*0.25*h*(1.0 - 0.6*uClose*(1.0 - uNight))*(1.0 - smoothstep(-0.2, 0.4, R.y))*(1.0 - day);
