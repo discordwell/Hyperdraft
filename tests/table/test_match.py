@@ -6,6 +6,7 @@ import re
 
 import pytest
 
+from src.ai.core.fork import fork
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
 
@@ -111,6 +112,7 @@ def test_steps_only_grow_and_each_has_a_board(game):
 
 
 def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("hearthstone", 17)
     rng = random.Random(0)
     while True:
@@ -120,9 +122,9 @@ def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
             break
         match.act(rng.choice(enabled(match)).id)
     move, was = enabled(match)[0], match.board()
-    real = match.rules.port.apply
-    monkeypatch.setattr(match.rules.port, "apply",
-                        lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
+    hand = match.rules.hand  # the way a person's own moves are made, which need not be the bots'
+    real = hand.apply
+    monkeypatch.setattr(hand, "apply", lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
     assert "broke" in match.act(move.id)
     assert match.board() == was and match.steps[-1].kind == "fault" and match.faults
     assert next(a for a in match.legal() if a.id == move.id).disabled_reason
@@ -131,6 +133,7 @@ def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
 
 
 def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match = begin("cats", 17)
     while match.foe_step():
         pass
@@ -154,6 +157,22 @@ def test_the_opponent_is_on_the_clock(game):
 
 
 @pytest.mark.parametrize("game", GAMES)
+@pytest.mark.parametrize("seed", [41, 42, 43])
+def test_every_move_offered_can_be_made(game, seed):
+    """In Cats one cat's offer was refused whenever it was taken."""
+    match, rng = begin(game, seed), random.Random(seed)
+    for _ in range(80):
+        if match.ended is not None:
+            break
+        moves = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        port = match._port(match.mover)
+        for move in rng.sample(moves, min(4, len(moves))):
+            result = port.apply(fork(match.game), move)
+            assert result.ok, f"{game}: {move.label}: {result.reason}"
+        match.act(rng.choice(moves).id, match.mover)
+
+
+@pytest.mark.parametrize("game", GAMES)
 @pytest.mark.parametrize("seed", [31, 32])
 def test_every_move_says_what_it_is(game, seed):
     """The person's list, the log of the other side's turn and an AI that sees no board read a move by its words, and
@@ -172,6 +191,9 @@ def test_every_move_says_what_it_is(game, seed):
         def same(ids) -> list:  # two copies of one card are one thing to a reader
             return [(cards.get(i) or {}).get("name", "a card of the deck") if isinstance(i, str) else i for i in ids]
 
+        def touches(a) -> bool:
+            return bool(a.source or a.targets or a.placement)
+
         told: dict[str, list] = {}
         for a in moves:
             does = [a.kind, a.placement, a.x, *a.modes, *same([a.source, *a.targets])]
@@ -179,5 +201,5 @@ def test_every_move_says_what_it_is(game, seed):
         for a in moves:
             assert any(c.isalpha() for c in a.label), a
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
-            assert a.source or a.targets or a.placement or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
+            assert touches(a) or len([b for b in moves if b.kind == a.kind and not touches(b)]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)

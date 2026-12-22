@@ -15,7 +15,7 @@ import time
 from math import exp, log, sqrt
 from typing import Any, Optional
 
-from src.ai.cat_house.port import SEATS, action
+from src.ai.cat_house.port import SEATS, action, covered
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import cat_house as E
 
@@ -88,9 +88,9 @@ def search(h: E.House, me: int, looks: int, rng: random.Random, deadline: Option
             uncovers = None
             if w.phase is E.LEAD:
                 cat = move >> 2
-                if E.unseen(w, cat, side):
+                if E.unseen(w, cat) and not w.seen[other] >> cat & 1:
                     seen_as = ("u", 3 if w.cats[cat].power.hides_place else move & 3)
-            elif w.phase is E.ANSWER and E.unseen(w, w.trick.lead, other):
+            elif w.phase is E.ANSWER and covered(w, side):
                 uncovers = ("l", 4 * w.trick.lead + w.trick.place)
             play(w, move)
             if node is not None:

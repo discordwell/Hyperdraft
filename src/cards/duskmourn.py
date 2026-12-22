@@ -1165,7 +1165,7 @@ def threats_around_every_corner_setup(obj: GameObject, state: GameState) -> list
         top_card_def = None
         top_obj_id = None
         if lib_zone and lib_zone.objects:
-            top_obj_id = lib_zone.objects[-1]  # top of library
+            top_obj_id = lib_zone.objects[0]
             top_obj = state.objects.get(top_obj_id)
             if top_obj is not None:
                 top_card_def = top_obj.card_def
@@ -9175,7 +9175,7 @@ def _manifest_dread_resolve(event: Event, state: GameState) -> list[Event]:
     lib_zone = state.zones.get(lib_key)
     top_card_def = None
     if lib_zone and lib_zone.objects:
-        top_obj_id = lib_zone.objects[-1]
+        top_obj_id = lib_zone.objects[0]
         top_obj = state.objects.get(top_obj_id)
         if top_obj is not None:
             top_card_def = top_obj.card_def

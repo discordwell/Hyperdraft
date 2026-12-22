@@ -26,6 +26,7 @@ class Level:
     worlds: int         # deals of the hidden cards the answers are read in
     finals: int = 0     # the best lines that are then played on to the end of the match (0: none) ...
     matches: int = 0    # ... and how often each of the last two is
+    turns: int = 24     # ... for so many turns
 
 
 STEP = 0.04             # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
@@ -236,12 +237,12 @@ def answered(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS) -> float:
     return worth(g, seat, w)
 
 
-PASSING = Level(width=1, nodes=14, answers=0, answer_nodes=0, worlds=1)
+PASSING = Level(width=1, nodes=90, answers=0, answer_nodes=0, worlds=1)      # enough for each step of a whole turn
 
 
 def play_out(f: Floor, seat: int, turns: int = 24, w: Weights = WEIGHTS) -> float:
     """Play on from ``f``, both sides taking the first good line they see: 1.0 when ``seat`` wins, 0.0 when it loses,
-    and a guess at its chance when nobody has after ``turns`` turns. A few milliseconds a match."""
+    and a guess at its chance when nobody has after ``turns`` turns. Some fifty milliseconds a match."""
     last = f.turn + turns
     while f.winner is None and f.turn < last:
         if f.ask is not None:

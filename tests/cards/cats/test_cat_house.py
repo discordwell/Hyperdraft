@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.cat_house.port import PORT, cat_id, heard
+from src.ai.cat_house.port import PORT, cat_id, covered, heard
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
@@ -163,10 +163,11 @@ def test_karens_couch_helps_twice():
     assert fight("sneaky:5", "sneaky:9", lies="sneaky:1@couch sneaky:2@couch") == 1
 
 
-def test_sir_reginalds_cats_get_up_for_the_sunbeam():
-    more = HEADS["reginald"].better_for[E.SUNBEAM]
-    assert fight("sneaky:5", f"sneaky:{5 + more}", "sunbeam", heads=("reginald", "nobody")) == 0
-    assert fight("sneaky:5", f"sneaky:{5 + more}", "bowl", heads=("reginald", "nobody")) == 1
+def test_nothing_goes_wrong_in_the_sunbeam_of_reginald():
+    t = Table("sneaky:5", "sneaky:9", heads=("reginald", "nobody")).trick("sneaky:5", "sunbeam", "sneaky:9")
+    assert t.at(0, "sunbeam") == {"sneaky:5"} and t.at(1, "sunbeam") == {"sneaky:9"}
+    t = Table("sneaky:5", "sneaky:9", heads=("reginald", "nobody")).trick("sneaky:5", "bowl", "sneaky:9")
+    assert t.at(1, "bowl") == {"sneaky:5", "sneaky:9"}
 
 
 def test_princess_mayhems_bowl_holds_more():
@@ -176,17 +177,20 @@ def test_princess_mayhems_bowl_holds_more():
     assert Table("sneaky:5", "sneaky:4", lies=bowl).scores[0] < 0
 
 
-def test_garys_cats_all_lead_unseen():
-    t = Table("fluffy:9", "sneaky:4", heads=("gary", "nobody"))
-    E.play(t.h, 4 * t.cat("fluffy:9", 0))
-    assert PORT.view(t.h, "p2").data["covered"]
+def test_gary_sees_their_hand_and_who_is_under_the_blanket():
+    decks = tuple((HEADS[head], DECKS["Shadow Cats"].cats) for head in ("greg", "gary"))
+    h = E.deal(decks, 3)
+    assert all(h.seen[1] >> c & 1 for c in h.hand[0]) and not h.seen[0]
+    lead = next(c for c in h.hand[0] if E.unseen(h, c))
+    E.play(h, 4 * lead + PLACE["bowl"])
+    assert not covered(h, 1)
 
 
-def test_greg_is_better_after_a_loss():
-    t = Table("sneaky:6 sneaky:1", "sneaky:4 sneaky:2", heads=("nobody", "greg")).trick("sneaky:6", "couch", "sneaky:4")
-    assert t.h.next == [0, HEADS["greg"].after_loss]
-    t.trick("sneaky:2", "couch", "sneaky:1")
-    assert t.h.next == [0, 0]
+def test_greg_leads_after_a_lost_trick_and_better():
+    t = Table("sneaky:6 sneaky:1", "sneaky:4 sneaky:2", heads=("greg", "nobody")).trick("sneaky:6", "couch", "sneaky:4")
+    assert t.h.leader == 1 and t.h.next == [0, 0]
+    t = Table("sneaky:1 sneaky:6", "sneaky:4 sneaky:2", heads=("greg", "nobody")).trick("sneaky:1", "couch", "sneaky:4")
+    assert t.h.leader == 0 and t.h.next == [HEADS["greg"].after_loss, 0]
 
 
 def test_nobody_naps_next_to_the_zoomies():
@@ -224,7 +228,7 @@ def test_powers_that_pay():
     t = Table("pomf", "sneaky:1", lies="sneaky:2@sunbeam sneaky:3@sunbeam").trick("pomf", "sunbeam", "sneaky:1")
     assert t.h.bonus[0] == 2
     assert Table("sneaky:6", "sneaky:1", lies="landlord@bowl", their_lies="sneaky:2@couch sneaky:3@couch").scores[0] == 3 + 2
-    assert Table("sneaky:6", "sneaky:1", lies="mittens@couch sneaky:2@couch").scores[0] == 2
+    assert Table("sneaky:6", "sneaky:1", lies="mittens@couch sneaky:2@couch").scores[0] == 4
     three = "loafington@sunbeam sneaky:2@sunbeam sneaky:3@sunbeam"
     assert Table("sneaky:6", "sneaky:1", lies=three).scores[0] == 6
     assert Table("sneaky:6", "sneaky:1", lies=three + " sneaky:4@sunbeam").scores[0] == 12
@@ -281,7 +285,7 @@ def test_powers_that_ask_leave_the_choice_to_the_winner():
     t.trick("sneaky:2", "couch", "sneaky:1")  # a cat from their deck fights for the hand that holds it
     assert t.at(1, "couch") == {"sneaky:1", "sneaky:2"}
     fed = Table("earl", "sneaky:9", their_lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl").trick("earl", "couch", "sneaky:9")
-    assert fed.choose("earl", "bowl").scores == (0, -5) and fed.at(0, "couch") == set()
+    assert fed.choose("earl").scores == (0, -5) and fed.at(0, "couch") == set()
 
 
 def test_the_prima_donna_leads_again():
@@ -322,6 +326,16 @@ def test_the_books_agree_with_the_room(seed):
         assert len(everywhere) + len(on_the_floor) == 28 and len(set(everywhere)) == len(everywhere)
 
 
+@pytest.mark.parametrize("answer", ["sneaky:1", *sorted(k for k, c in CATS.items() if c.number < 5)])
+def test_the_earls_offer_can_be_taken(answer):
+    """It was refused every time, and the match broke when one of the two cats had run off."""
+    h = Table("earl", answer).trick("earl", "couch", answer).h
+    while h.phase == E.CHOOSE:
+        d = PORT.decision(h)
+        assert all(PORT.apply(h.copy(), a).ok for a in PORT.legal(h, d))
+        assert PORT.apply(h, PORT.legal(h, d)[-1]).ok
+
+
 def test_a_covered_lead_is_named_to_its_owner_only():
     h = Table("knives unobserved", "sleek:7 sleek:6").h
     said = {a.id: (a.label, heard(h, a)) for a in PORT.legal(h, PORT.decision(h))}
@@ -333,7 +347,7 @@ def test_a_covered_lead_is_named_to_its_owner_only():
 
 def test_every_board_and_every_look_ahead_can_be_told_in_words():
     """In a look ahead, whatever something hidden decides is an "unsure" in place of the value."""
-    match, rng, unsure = Match("0" * 16, Setup("cats", ("Shadow Cats", "Greg's Diary"), 0, "regular", 4)), random.Random(4), 0
+    match, rng, unsure = Match("0" * 16, Setup("cats", ("Greg's Diary", "Shadow Cats"), 0, "regular", 4)), random.Random(4), 0
     while match.ended is None:
         while match.foe_step():
             pass

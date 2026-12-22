@@ -2,7 +2,7 @@
 
 Two sides (0 and 1), each with a house of three places, a deck and a cat at the head of the house. Ten rounds. In each
 round one side LEADS a cat and names the PLACE at stake, the other ANSWERS with a cat, and the winner takes both cats
-home to that place on its own side. The lead alternates. Five cats to a hand; the second five come after round 5.
+home to that place on its own side. The lead alternates, unless a cat or a head says otherwise. Five cats to a hand; the second five come after round 5.
 
     couch     every cat on it makes your cats 1 better
     sunbeam   2 points a cat
@@ -139,10 +139,10 @@ class Head:
     room = 0  # the bowl holds this many more
     couch_gives = 1  # how much better each cat on the couch makes the others
     their_sun = 0  # the other side's sunbeam pays this much more a cat
-    their_room = 0  # the other side's bowl holds this many more
     after_loss = 0  # after a lost trick, the next cat is this much better
-    unseen = False  # every cat of this side leads unseen
-    better_for = (0, 0, 0)  # how much better its cats are, by the place at stake
+    hits_back = False  # after a lost trick, it leads the next round
+    keeps: Optional[int] = None  # its cats lie down at this place on their own side even when they lose
+    eyes = False  # it sees their hand
 
     def __init__(self, key: str, name: str, flavor: str = ""):
         self.key, self.name, self.flavor = key, name, flavor
@@ -282,7 +282,7 @@ def sun_each(h: House, side: int) -> int:
 
 
 def holds(h: House, side: int) -> int:
-    n = BOWL_HOLDS + h.totals[side][ROOM] + h.heads[side].room + h.heads[1 - side].their_room
+    n = BOWL_HOLDS + h.totals[side][ROOM] + h.heads[side].room
     return n if n > 0 else 0
 
 
@@ -311,25 +311,24 @@ def score(h: House, side: int) -> int:
 # ── The trick ───────────────────────────────────────────────────────────────
 
 
-def unseen(h: House, cat: int, side: int) -> bool:
-    """Whether this cat leads under the blanket for ``side``: the other sees the place, not the cat, until it answers."""
-    return h.cats[cat].breed == SNEAKY or h.heads[side].unseen
+def unseen(h: House, cat: int) -> bool:
+    """Whether this cat leads under the blanket: the other side sees the place, not the cat, until it answers."""
+    return h.cats[cat].breed == SNEAKY
 
 
 def number(h: House, cat: int, side: int, place: int, leads: bool, other: Optional[int] = None,
            why: Optional[list[tuple[str, int]]] = None) -> int:
     """How good the cat is for ``side`` in a trick for ``place``, against ``other`` when that is known. ``why`` collects
     the parts."""
-    spec, head = h.cats[cat], h.heads[side]
+    spec = h.cats[cat]
     base, breed = spec.number, SLEEK_LEADS if leads and spec.breed == SLEEK else 0
     own = 0
     if spec.power.better is not None and not (other is not None and h.cats[other].power.quiets):
         own = spec.power.better(h, cat, side, place, leads, other)
     if why is not None:
         why += [(k, n) for k, n in (("number", base), ("power", own), ("breed", breed), ("couch", couch(h, side)),
-                                    ("house", h.totals[side][BETTER]), ("head", head.better_for[place]),
-                                    ("next", h.next[side])) if n]
-    return base + own + breed + couch(h, side) + h.totals[side][BETTER] + head.better_for[place] + h.next[side]
+                                    ("house", h.totals[side][BETTER]), ("next", h.next[side])) if n]
+    return base + own + breed + couch(h, side) + h.totals[side][BETTER] + h.next[side]
 
 
 def low_wins(h: House, lead: int) -> bool:
@@ -359,7 +358,7 @@ def _answered(h: House) -> None:
     t.best, t.other = (t.lead, t.answer) if leads else (t.answer, t.lead)
     if h.events is not None:
         h.tell("fight", lead=t.lead, answer=t.answer, place=t.place, numbers=t.numbers, why=t.why, winner=t.winner,
-               low=low_wins(h, t.lead), unseen=unseen(h, t.lead, h.leader))
+               low=low_wins(h, t.lead), unseen=unseen(h, t.lead))
     if h.cats[t.best].power.picks and not h.cats[t.other].power.quiets:
         h.phase = PLACE
     else:
@@ -379,7 +378,7 @@ def _home(h: House) -> None:
     if op.lost is not None and not o_quiet:
         op.lost(h, t, loser)
     lain = []
-    side = loser if h.cats[other].breed == FLUFFY else winner
+    side = loser if h.cats[other].breed == FLUFFY or h.heads[loser].keeps == place else winner
     at: Any = (side, place)
     if op.goes is not None and not o_quiet:
         at = op.goes(h, t, side, place, False)
@@ -427,7 +426,7 @@ def _tell_sick(h: House, before: tuple[bool, bool]) -> None:
 
 def _look(h: House) -> None:
     for side in (0, 1):
-        if h.totals[side][EYES]:
+        if h.totals[side][EYES] or h.heads[side].eyes:
             for cat in h.hand[1 - side]:
                 h.seen[side] |= 1 << cat
 
@@ -444,12 +443,14 @@ def _round_over(h: House) -> None:
     if h.round == HAND:
         draw(h, 0, HAND)
         draw(h, 1, HAND)
-    if h.totals[0][EYES] or h.totals[1][EYES]:
-        _look(h)
+    _look(h)
     h.round += 1
+    winner = h.trick.winner
     if h.again:
         h.again = False
-        h.leader = h.trick.winner
+        h.leader = winner
+    elif h.heads[1 - winner].hits_back:
+        h.leader = 1 - winner
     else:
         h.leader = 1 - h.leader
     if h.round > ROUNDS:
@@ -497,7 +498,7 @@ def play(h: House, move: int) -> None:
         t.lead, t.place = cat, move & 3
         h.phase = ANSWER
         if h.events is not None:
-            h.tell("leads", cat=cat, side=h.leader, place=t.place, unseen=unseen(h, cat, h.leader))
+            h.tell("leads", cat=cat, side=h.leader, place=t.place, unseen=unseen(h, cat))
         if h.plays is not None:
             h.plays[h.leader].append(h.cats[cat].name)
     elif phase == ANSWER:
@@ -541,6 +542,7 @@ def deal(decks: tuple[tuple[Head, tuple[Cat, ...]], tuple[Head, tuple[Cat, ...]]
     h.events, h.plays = None, [[], []]
     for side in (0, 1):
         draw(h, side, HAND)
+    _look(h)
     return h
 
 
@@ -548,7 +550,7 @@ def redeal(h: House, side: int, rng: random.Random) -> None:
     """Everything ``side`` cannot see dealt again, in place: their hand but for the cats it has seen, both libraries,
     and a cat that leads unseen (with its place, when that is a secret too)."""
     them, seen, t = 1 - side, h.seen[side], h.trick
-    covered = h.phase == ANSWER and h.leader == them and unseen(h, t.lead, them) and not seen >> t.lead & 1
+    covered = h.phase == ANSWER and h.leader == them and unseen(h, t.lead) and not seen >> t.lead & 1
     known = [c for c in h.hand[them] if seen >> c & 1]
     pool = [c for c in h.hand[them] if not seen >> c & 1] + h.library[them]
     if covered:
@@ -557,7 +559,7 @@ def redeal(h: House, side: int, rng: random.Random) -> None:
     rng.shuffle(pool)
     if covered:
         secret = h.cats[t.lead].power.hides_place
-        t.lead = next(c for c in pool if unseen(h, c, them) and h.cats[c].power.hides_place == secret)
+        t.lead = next(c for c in pool if unseen(h, c) and h.cats[c].power.hides_place == secret)
         pool.remove(t.lead)
         if secret:
             t.place = rng.randrange(3)

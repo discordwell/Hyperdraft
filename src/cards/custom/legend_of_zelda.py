@@ -7848,8 +7848,6 @@ LEGEND_OF_ZELDA_CARDS = {
     "Princess Ruto, Sage of Water": PRINCESS_RUTO_SAGE_OF_WATER,
 }
 
-print(f"Loaded {len(LEGEND_OF_ZELDA_CARDS)} Legend of Zelda: Hyrule Chronicles cards")
-
 
 # =============================================================================
 # CARDS EXPORT

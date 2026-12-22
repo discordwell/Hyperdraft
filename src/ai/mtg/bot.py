@@ -29,6 +29,7 @@ from src.ai.core.port import Action, Decision, GamePort
 from src.ai.mtg import combat, opening
 from src.ai.mtg import port as P
 from src.ai.mtg import worth as W
+from src.engine.mana import ManaCost
 from src.engine.planeswalker import get_loyalty
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.turn import Phase, Step
@@ -49,9 +50,10 @@ class Tier:
 
 TIERS = {
     "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, blur=0.0, seconds=4.0),
-    "regular": Tier(nodes=14, width=1, depth=4, aims=1, picks=6, attack=600, blur=1.5, seconds=1.5),
+    "regular": Tier(nodes=16, width=1, depth=4, aims=1, picks=6, attack=800, blur=2.5, seconds=2.0),
 }
 WORTHWHILE = 0.15       # what one more action must add
+PER_MANA = 1.2          # what a mana put to use this turn is worth
 ANSWER_FOR = 0.4        # what an answer must gain over letting it happen
 
 
@@ -63,6 +65,7 @@ class _Node:
     done: tuple = ()        # what was done, in any order
     eye: Any = None
     drew: tuple = ()        # which steps of the line turned up a card
+    asked: tuple = ()       # and which asked for a choice on the way
 
 
 class Bot:
@@ -73,13 +76,14 @@ class Bot:
         self.plan: list[tuple[Any, Action]] = []
         self.coming: tuple = ()     # creatures it means to play after this combat
         self.done_with: Any = None  # the position it last chose to leave as it is
-        self.spent = 0
+        self.spent, self.nodes = 0, self.tier.nodes
         self.until: Optional[float] = None
 
     # -- one decision --------------------------------------------------------
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
-        self.spent, self.until = 0, None if self.clock is None else self.clock() + self.tier.seconds
+        self.spent, self.nodes = 0, self.tier.nodes
+        self.until = None if self.clock is None else self.clock() + self.tier.seconds
         kind = decision.kind
         if kind == "mulligan":
             return opening.mulligan_action(game, decision, port, self._own_deck(game))
@@ -96,7 +100,7 @@ class Bot:
         return self._choose(game, decision, port)
 
     def _spent_up(self) -> bool:
-        return self.spent >= self.tier.nodes or (self.until is not None and self.clock() > self.until)
+        return self.spent >= self.nodes or (self.until is not None and self.clock() > self.until)
 
     def _own_deck(self, game: Any) -> Optional[str]:
         if self.deck is None:
@@ -158,7 +162,19 @@ class Bot:
         self.coming += tuple(replace(u, can_attack=False, can_block=True) for u in snapshot.units if u.id == step.source)
         return True
 
-    def _search(self, world: Any, eye: W.Eye) -> _Node:
+    def ways(self, game: Any, most: int) -> list[tuple[Action, ...]]:
+        """The best ways to play its main phase that begin differently, best first, each as far as its first draw or
+        choice."""
+        tried: list[_Node] = []
+        self._search(self._world(game), W.Eye.of(game, self.seat), tried)
+        first: dict[str, _Node] = {}
+        for node in sorted(tried, key=lambda n: -n.value):
+            first.setdefault(node.line[0][1].id, node)
+        return [tuple(a for _, a in node.line[:min(node.drew + node.asked, default=len(node.line)) + 1])
+                for node in list(first.values())[:most]]
+
+    def _search(self, world: Any, eye: W.Eye, tried: Optional[list] = None) -> _Node:
+        """The best line from here; every other it looked at goes into ``tried``."""
         root = best = _Node(world, self._value(world, eye), eye=eye)
         front, seen = [root], {()}
         for _ in range(self.tier.depth):
@@ -177,12 +193,16 @@ class Bot:
                     held = _hand(child, self.seat)
                     if not P.PORT.apply(child, action).ok:
                         continue
+                    d, at = P.PORT.decision(child), (len(node.line),)
+                    asks = d is not None and d.kind in ("choice", "target")
                     child, eye_now = self._settle(child, node.eye)
                     drew = any(c not in eye_now.known for c in _hand(child, self.seat) if c not in held)
                     grown.append(_Node(child, self._value(child, eye_now), (*node.line, (shape, action)), done, eye_now,
-                                       (*node.drew, len(node.line)) if drew else node.drew))
+                                       node.drew + at if drew else node.drew, node.asked + at if asks else node.asked))
             if not grown:
                 break
+            if tried is not None:
+                tried += grown
             grown.sort(key=lambda n: -n.value)
             front = grown[:self.tier.width]
             if front[0].value > best.value + WORTHWHILE:
@@ -203,7 +223,7 @@ class Bot:
             hidden = [i for i in _ids(choice) if i in world.state.objects and world.state.objects[i].zone == ZoneType.LIBRARY]
             if hidden:
                 eye = eye.finds(hidden) if choice.choice_type == "library_search" else eye.looks_at(hidden)
-            options = self._selections(world, choice, eye, 3 if self.tier.width > 1 else 1)
+            options = self._pays(world, choice) or self._selections(world, choice, eye, 3 if self.tier.width > 1 else 1)
             if len(options) == 1 or self._spent_up():
                 P.PORT.apply(world, options[0])
                 continue
@@ -398,6 +418,8 @@ class Bot:
             return when == "answer"
         if moment == "end":
             return when != "fight"
+        if moment == "blocked" and CardType.LAND in obj.characteristics.types:
+            return False        # a land that becomes a creature now is in nobody's way
         return when not in ("answer", "late")
 
     # -- choices -------------------------------------------------------------
@@ -414,12 +436,36 @@ class Bot:
                 if not P.PORT.apply(child, option).ok:
                     continue
                 child, seen = self._settle(child, eye)
-                value = self._value(child, seen)
+                self.nodes = self.spent + max(4, self.tier.nodes // len(options))
+                value = self._search(child, seen).value     # with what it lets the seat do this turn
                 if best is None or value > best[0] + 1e-6:
                     best = (value, option)
             if best is not None:
                 options = [best[1]]
         return next((a for a in port.legal(game, decision) if a.id == options[0].id), options[0])
+
+    def _pays(self, world: Any, choice: Any) -> list[Action]:
+        """Life for a land that comes in untapped: worth it when its mana is used this turn. Nothing for another choice."""
+        land, life = world.state.objects.get(choice.source_id), world.state.players[self.seat].life
+        if choice.choice_type != "shockland" or land is None or CardType.LAND not in land.characteristics.types:
+            return []
+        now = self._usable(world)
+        land.state.tapped = True
+        gain = now - self._usable(world)
+        land.state.tapped = False
+        return [Action(P.chosen([PER_MANA * gain > W.life_value(life) - W.life_value(life - 2)]), "", "choose")]
+
+    def _usable(self, world: Any) -> int:
+        """The most mana the hand can put to use now."""
+        state, system = world.state, world.mana_system
+        sums = {0}
+        for oid in _hand(world, self.seat):
+            obj = state.objects[oid]
+            cost = ManaCost.parse(obj.characteristics.mana_cost or "")
+            if CardType.LAND not in obj.characteristics.types and system.can_cast(self.seat, cost, for_card=obj):
+                sums |= {n + cost.mana_value for n in sums}
+        have = len(system.get_untapped_mana_sources(self.seat))
+        return max(n for n in sums if n <= have)
 
     def _selections(self, game: Any, choice: Any, eye: W.Eye, most: int) -> list[Action]:
         """The selections worth trying, the likeliest first."""
@@ -465,6 +511,8 @@ class Bot:
         if obj.zone == ZoneType.BATTLEFIELD:
             worth = _thing(game, obj)
             return worth if obj.controller != seat else -worth if kind in ("sacrifice", "discard") else 0.3 * worth
+        if obj.zone == ZoneType.GRAVEYARD and any(i in state.objects and state.objects[i].owner != seat for i in _ids(choice)):
+            return worth if obj.owner != seat else -worth       # either graveyard: it is to be exiled
         if obj.zone == ZoneType.HAND and obj.owner == seat and kind not in ("hand_to_battlefield", "cast"):
             return -worth
         return worth
@@ -537,7 +585,7 @@ def _state_of(obj: Any) -> tuple:
 def _shape(game: Any, seat: str) -> tuple:
     """What a line foresaw, near enough: the seat's cards, everything in play and how it lies, and both lives."""
     state = game.state
-    table = tuple((o, state.objects[o].state.tapped, tuple(sorted(state.objects[o].state.counters.items())))
-                  for o in state.zones["battlefield"].objects)
-    return (game.turn_manager.phase, state.turn_number, tuple(sorted(_hand(game, seat))), table,
+    table = sorted((obj.controller, obj.name, bool(obj.state.tapped), sorted(obj.state.counters.items()))
+                   for obj in map(state.objects.get, state.zones["battlefield"].objects))
+    return (game.turn_manager.phase, state.turn_number, sorted(state.objects[o].name for o in _hand(game, seat)), table,
             tuple(p.life for p in state.players.values()), len(state.zones[f"hand_{P._other(game, seat)}"].objects))
