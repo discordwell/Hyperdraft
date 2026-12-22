@@ -68,7 +68,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
-    return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
+    return mode ?? (move.x !== null ? `X = ${move.x}${move.label.includes('tapping a creature') ? ', tapping a creature' : ''}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
   },
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
   dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),

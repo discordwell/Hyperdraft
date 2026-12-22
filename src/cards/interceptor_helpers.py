@@ -38,6 +38,14 @@ def _mark_triggered_ability(
     return interceptor
 
 
+def aimed(interceptor: Interceptor) -> Interceptor:
+    """A triggered ability whose effect asks for its targets and does nothing else but act on them: they are chosen as it
+    goes on the stack (CR 603.3d), so ward sees them and the other side can answer; what is no target any more as it
+    resolves is left alone."""
+    interceptor.aims = True
+    return interceptor
+
+
 # =============================================================================
 # FILTER FACTORY FUNCTIONS
 # =============================================================================
@@ -959,6 +967,12 @@ def make_cost_reduction(
 # is not offered, so it counters outright.
 # =============================================================================
 
+def _ability_on_stack(state: GameState, named: str):
+    """The ability on the stack that TARGET_CHOSEN names: a triggered one by its own id, an activated one by its source."""
+    game = getattr(state, '_game', None)
+    return next((i for i in game.stack.items if not i.card_id and named in (i.id, i.source_id if i.resolve_fn else None)), None) if game else None
+
+
 def counter_unless_paid(
     state: GameState,
     *,
@@ -1001,7 +1015,9 @@ def counter_unless_paid(
             for item in game.stack.items:
                 if getattr(item, 'card_id', None) == spell_id and item.can_be_countered:
                     item.additional_data['exile_on_leave_stack'] = True
-        return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
+        ability = _ability_on_stack(state, spell_id)
+        return [Event(type=EventType.COUNTER_SPELL,
+                      payload={'spell_id': spell_id, 'reason': reason, **({'ability_of': ability.source_id} if ability else {})},
                       source=source_id, controller=source.controller if source else None)]
 
     player = state.players.get(payer)
@@ -1037,9 +1053,12 @@ def counter_unless_paid(
 
     price = " and ".join(part for part in (mana_cost or "", f"{life} life" if life else "") if part)
     target = state.objects.get(spell_id)
+    ability = _ability_on_stack(state, spell_id)
+    aiming = state.objects.get(ability.source_id) if ability else None
+    what = f"{aiming.name}'s ability" if aiming else target.name if target else "your spell"
     return create_choice_and_resolve(
         state, choice_type="counter_unless_paid", player_id=payer,
-        prompt=f"Pay {price}? Otherwise {target.name if target else 'your spell'} is countered",
+        prompt=f"Pay {price}? Otherwise {what} is countered",
         options=[{"id": "pay", "label": f"Pay {price}"}, {"id": "decline", "label": "Don't pay"}],
         source_id=source_id, handler=answered,
         heuristic_pick=["pay" if player.life > life or not life else "decline"],
@@ -1219,6 +1238,8 @@ def make_shockland_setup(*, life_cost: int = 2):
             pc_player = land.controller if land is not None else controller_id
             player = st.players.get(pc_player) if pc_player else None
             life = getattr(player, 'life', 20) if player is not None else 20
+            if life < cost:  # nobody pays life they do not have (CR 119.4)
+                return [Event(type=EventType.TAP, payload={'object_id': source_id}, source=source_id)]
 
             # Heuristic: pay when comfortably above the tap-loss threshold.
             # We require life > cost + 3 so the AI doesn't drop itself into
@@ -2221,6 +2242,7 @@ def create_modal_choice(
 # as part of the cast.
 
 
+from src.engine.targeting import legal_target_ids, target_id_groups  # noqa: E402  (re-export)
 from src.engine.spree import (
     SpreeMode,
     make_spree_setup as _engine_make_spree_setup,
@@ -6427,34 +6449,6 @@ def target_ids(targets) -> list[str]:
     return [getattr(t, 'id', t) for t in flat if t is not None]
 
 
-def target_id_groups(targets) -> list[list[str]]:
-    """The ids chosen for a spell's targets, one list per target requirement."""
-    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
-
-
-def legal_target_ids(state: GameState, spell: Optional[GameObject], targets) -> list[str]:
-    """The ids of ``spell``'s chosen targets that its card's own
-    ``target_requirements`` still accept as it resolves (CR 608.2b), in order.
-
-    The stack makes this check only for an item that carries the
-    requirements, and a cast spell's item carries none
-    (``StackManager.cast_spell``, src/engine/stack.py), so a resolve that acts
-    on its targets reads them through this: a target that has left the
-    battlefield or the stack, or become illegal, is not in the list."""
-    from src.engine.targeting import Target, TargetingSystem, resolve_target_requirement_spec
-    if spell is None or spell.card_def is None:
-        return []
-    system = TargetingSystem(state)
-    legal: list[str] = []
-    prior: list[list[str]] = []
-    for spec, group in zip(spell.card_def.target_requirements or [], target_id_groups(targets)):
-        requirement = resolve_target_requirement_spec(spec, state, spell.controller, prior)
-        legal.extend(oid for oid in group if system.is_target_legal(
-            Target(id=oid, is_player=oid in state.players), requirement, spell, spell.controller))
-        prior.append(group)
-    return legal
-
-
 def left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
     """Whether ``event`` took ``obj`` off the battlefield: a zone change from
     it, or a destroy or sacrifice (which move the card with no zone change)."""
@@ -6513,7 +6507,7 @@ def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
                                     source=obj.id))
         return events
 
-    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
+    return [aimed(make_etb_trigger(obj, enters)), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
 
 
 def discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:

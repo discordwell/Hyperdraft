@@ -66,7 +66,7 @@ import random
 import threading
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
@@ -75,6 +75,7 @@ from src.engine.abilities import enter_hand
 from src.engine.combat import AttackDeclaration, BlockDeclaration
 from src.engine.mana import ManaCost
 from src.engine.priority import ActionType, PlayerAction
+from src.engine.stack import StackItemType
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.spree import castable_spree_modes, get_spree_minmax, is_spree_card, spree_mode_targets
 from src.engine.spree import total_with_modes
@@ -292,6 +293,19 @@ def _settle_state(game: Any) -> None:
     run_sync(ps._put_triggers_on_stack())
     for item in stack.items[held:]:
         _happened("stack", item.source_id, item=item.id)
+
+
+def _answer(game: Any, choice: Any, selected: list) -> tuple[bool, str]:
+    """``choice`` answered; an ability that has its targets now goes on the stack."""
+    held = len(game.stack.items)
+    ok, reason, _events = game.submit_choice(choice.id, choice.player, selected)
+    if ok:
+        _decided(game)
+        _did(game)
+        for item in game.stack.items[held:]:
+            if item.type is StackItemType.TRIGGERED_ABILITY:
+                _happened("stack", item.source_id, item=item.id)
+    return ok, reason
 
 
 def _source_of(item: Any) -> str:
@@ -596,11 +610,11 @@ def _window_step(game: Any) -> None:
         return
     choice, script, rushed = state.pending_choice, cur["script"], cur["rush"]
     if rushed is not None and choice is not None and choice.player != rushed:
-        ps.game.submit_choice(choice.id, choice.player, _their_choice(game, choice))
+        _answer(game, choice, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
         pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
-        ps.game.submit_choice(choice.id, choice.player, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
+        _answer(game, choice, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:
         _decide_choice(game, choice)
@@ -931,8 +945,8 @@ def _cast_variants(game: Any, seat: str, card: Any, la: Any) -> list[tuple[Optio
         return [(None, modes, groups) for modes, groups in _spree_variants(game, seat, card)]
     requirements = list(getattr(card.card_def, "target_requirements", None) or [])
     groups_list = _target_choices(game, card, seat, requirements) if requirements else [()]
-    top = _max_x(game, seat, card, la.mana_cost)
-    xs = [None] if top is None else list(range(top + 1))
+    top = la.most_x or _max_x(game, seat, card, la.mana_cost)
+    xs = [None] if top is None else list(range(1 if la.most_x else 0, top + 1))
     return [(x, (), groups) for x in xs for groups in groups_list][:MAX_LISTED]
 
 
@@ -1222,11 +1236,7 @@ def _apply_choice(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     choice = game.state.pending_choice
     if choice is None or choice.player != d.seat:
         return False, "No choice is open"
-    ok, reason, _events = game.submit_choice(choice.id, d.seat, selected)
-    if ok:
-        _decided(game)
-        _did(game)
-    return ok, reason
+    return _answer(game, choice, selected)
 
 
 def _apply_mulligan(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
@@ -1261,16 +1271,18 @@ _LOOKS = "You may look at the top card of your library any time."
 
 
 def _note_seen(game: Any, choice: Any) -> None:
-    """Record the cards a choice shows its chooser from a library or another player's hand:
-    [object id, zone key, place] (the place counts in a library only; a hand's order is open)."""
+    """Record the cards a choice shows its chooser from a library or another player's hand."""
+    _note(game, choice.player, [i for option in choice.options or [] if isinstance(i := option_id(option), str) and i in game.state.objects])
+
+
+def _note(game: Any, seat: str, idents: Iterable[str]) -> None:
+    """Record hidden cards ``seat`` is shown: [object id, zone key, place] (the place counts in a library only; a
+    hand's order is open)."""
     state, cur = game.state, _cursor(game)
-    seen = cur["seen"].setdefault(choice.player, [])
-    for option in choice.options or []:
-        ident = option_id(option)
-        if not isinstance(ident, str) or ident not in state.objects:
-            continue
+    seen = cur["seen"].setdefault(seat, [])
+    for ident in idents:
         where = _place(state, ident)
-        if where is None or where[0] == f"hand_{choice.player}" or not where[0].startswith(("library_", "hand_")):
+        if where is None or where[0] == f"hand_{seat}" or not where[0].startswith(("library_", "hand_")):
             continue
         entry = [ident, *where]
         if entry not in seen:
@@ -1411,6 +1423,9 @@ class MTGPort:
         if d.kind in ("main", "respond"):
             _decided(game)
         _advance(game)
+        for e in game.state.event_log[before:]:
+            if e.type == EventType.LOOK_AT_HAND:
+                _note(game, e.payload["player"], game.state.zones[f"hand_{e.payload['target']}"].objects)
         if cur["rush"] is None:
             _forget_moved(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
@@ -1434,7 +1449,7 @@ class MTGPort:
         lists: dict[str, list[str]] = {pid: [] for pid in game.state.players}
         for obj in game.state.objects.values():
             if obj.owner in lists and not obj.state.is_token and obj.card_def is not None:
-                lists[obj.owner].append(obj.name)
+                lists[obj.owner].append(obj.card_def.name)
         return {pid: sorted(names) for pid, names in lists.items()}
 
     def redeal(self, fork: Any, seat: str, rng: random.Random) -> None:

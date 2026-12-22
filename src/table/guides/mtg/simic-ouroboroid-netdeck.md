@@ -12,6 +12,7 @@ A mana creature and two lands with green. Better still with Ouroboroid or Nature
 
 - Cast Ouroboroid before combat, always: its trigger comes at the start of combat, and also makes creatures that arrived this turn bigger.
 - Badgermole Cub adds one green each time you tap a creature for mana. The land it wakes is a creature too: with Llanowar Elves on turn one and the Cub on turn two, turn three has six mana.
+- Nature's Rhythm comes once more from the graveyard for {X}{G}{G}{G}{G}. Tap one creature for it and its power comes off the cost: with Ouroboroid grown to 4, four lands find a creature of mana value 4.
 - Quantum Riddler for its warp price of two draws a card now and returns for six later. With one card or none left in hand it draws two.
 - Formidable Speaker turns a spare card into any creature, and untaps a land or a mana creature each turn.
 - Spider Manifestation untaps when you cast something that costs four or more.
@@ -24,7 +25,7 @@ A mana creature and two lands with green. Better still with Ouroboroid or Nature
 
 ## Against Mono-Red Aggro
 
-They burn every mana creature. Play the lands, Spider Manifestation and Riddler as blockers, and Ouroboroid when it can grow the same turn.
+They burn every mana creature. Play the lands, Spider Manifestation and Riddler as blockers, and Ouroboroid when it can grow the same turn. At twelve life or less keep two more blockers beside it: burn takes it at once, and the attack behind that was the match.
 
 ## Against Golgari Midrange
 
