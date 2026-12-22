@@ -1020,6 +1020,9 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   return d === null || !d.foes.includes(uid) ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: drawsWords(d) } }];
 }
 
+/** The Lake Serpent's coils, as its health bar is cut into them. */
+export const cutOf = (f: CourseView["foes"][number] | undefined): { readonly part?: number } => (f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : {});
+
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
 

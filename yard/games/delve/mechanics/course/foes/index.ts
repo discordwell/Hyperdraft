@@ -10,16 +10,24 @@ import { RISE } from "../../../content/statuses.ts";
 import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { dataFn, workRules } from "../data.ts";
-import { cardName, foeName, stateOf } from "../port.ts";
+import { oreWonBy } from "../ops/dig.ts";
+import { falls } from "../ops/walls.ts";
+import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
 import { bearer } from "./bearer.ts";
+import { climber } from "./climber.ts";
 import { crawler } from "./crawler.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { foreman } from "./foreman.ts";
 import { hallminer } from "./hallminer.ts";
+import { hod } from "./hod.ts";
+import { hornblower } from "./hornblower.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
 import { hungry } from "./hungry.ts";
+import { maren } from "./maren.ts";
+import { serpent } from "./serpent.ts";
 import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
@@ -30,12 +38,18 @@ import { signText } from "./words.ts";
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
 export const FOES: { readonly [key: string]: Foe } = {
   bearer,
+  climber,
   crawler,
   eel,
+  foreman,
   hallminer,
+  hod,
+  hornblower,
   hound,
   household,
   hungry,
+  maren,
+  serpent,
   shell,
   stowe,
   thief,
@@ -53,8 +67,11 @@ export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
   return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card)) ?? null);
 }
 
-/** Whether a kind of foe's move is counted from her row (foe.ts `blow`) or is chosen by it (`shows`), so its head changes with every card laid. */
-export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined || FOES[keyOf(enemy)]?.shows !== undefined;
+/** Whether a kind of foe's move is read from her row (foe.ts `blow`, `shows`, `turns`), so what is over its head changes with every card laid. */
+export function countsRow(enemy: string): boolean {
+  const foe = FOES[keyOf(enemy)];
+  return foe?.blow !== undefined || foe?.shows !== undefined || foe?.turns === true;
+}
 
 /** A kind of foe's whole rule, as its wiki page says it: its question at each difficulty where the number differs, then the rest. */
 export function ruleOf(enemy: string): readonly string[] {
@@ -131,6 +148,13 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, stood = fa
     sign,
     strike: (amount, flags) => {
       if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+    },
+    throwDown: (uid) => {
+      const at = c.built.findIndex((b) => b.uid === uid);
+      if (at < 0) return;
+      const [thing] = c.built.splice(at, 1);
+      sign("throws", { card: uid });
+      falls(c, dataFn(es.game), coursePort(es), thing!);
     },
     lands: (amount) => {
       if (amount !== undefined) return lands(amount);
@@ -274,6 +298,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       const a = on(foe);
       return a?.foe.lets === undefined ? hit.amount : a.foe.lets(a.x, hit);
     },
+    most: (foe, hit) => {
+      const a = on(foe);
+      return a?.foe.most?.(a.x, hit) ?? Infinity;
+    },
     landed: (foe, hit, dealt) => {
       if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });
       const a = enemyByUid(es, foe as EnemyUid) === null ? null : on(foe);
@@ -294,7 +322,8 @@ export function getsIn(es: EncSim, c: CourseState, foe: FoeRef, hit: FoeHit): nu
 /** The Work has ended: every foe with a move to make reads the row, the noise and the tally. */
 export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[], heard: readonly MechEvent[], tally: readonly Tallied[]): void {
   const t = noiseTuning(es.game);
-  const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
+  const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && oreWonBy(ev.ev, ev.n) > 0 ? [ev.about?.card as number | undefined] : [])));
+  const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width, dug: dug.has(l.uid) })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
   each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
 }
 

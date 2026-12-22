@@ -931,6 +931,8 @@ export type PlateModel = {
    * draws that part striped. Absent: none.
    */
   readonly soon?: { readonly hp: number; readonly loses: number };
+  /** The health in each part its bar is cut into, counted from none (delve's Lake Serpent and its coils). Absent: one bar, uncut. */
+  readonly part?: number;
 };
 
 // ---------------------------------------------------------------------------

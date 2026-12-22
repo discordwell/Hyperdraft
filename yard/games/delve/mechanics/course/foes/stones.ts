@@ -1,5 +1,5 @@
-// A stone a foe leaves on a block (2026-12-22, the foes' rule 4): the Great Digger's, the Hod-carrier's and the Mason's
-// step. It outlasts its foe, so it is the course's (`CourseState.stones`). A card may be laid on it: one that digs breaks
+// A stone a foe leaves on a block (2026-12-22, the foes' rule 4): the Great Digger's and the Hod-carrier's. It
+// outlasts its foe, so it is the course's (`CourseState.stones`). A card may be laid on it: one that digs breaks
 // it and fires, any other breaks it and is spent without firing (work.ts). It is no thing of hers.
 
 import type { CourseState } from "../../types.ts";
