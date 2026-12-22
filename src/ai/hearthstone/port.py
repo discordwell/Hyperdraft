@@ -54,15 +54,18 @@ def redeal(g: Game, me: int, rng: random.Random) -> None:
     pool = [foe.hearth[i].card for i in down] + [foe.hand[i] for i in hand] + foe.deck
     pool.sort(key=by_name)
     rng.shuffle(pool)
+    # A stone and a held card keep their ids, which the seat can see: only what they are is dealt again.
+    kept = [foe.hearth[i].card.id for i in down] + [foe.hand[i].id for i in hand]
+    ids = sorted({c.id for c in pool} - set(kept), reverse=True)
     if down:
         traps = [c for c in pool if CARDS[c.key].is_trap]
         for i in down:
             card = traps.pop()
             pool.remove(card)
-            foe.hearth[i] = Stone(card, True)
+            foe.hearth[i] = Stone(card._replace(id=foe.hearth[i].card.id), True)
     for i in hand:
-        foe.hand[i] = pool.pop()
-    foe.deck = pool
+        foe.hand[i] = pool.pop()._replace(id=foe.hand[i].id)
+    foe.deck = [c._replace(id=ids.pop()) for c in pool]
     if g.phase == "mulligan" and g.active != me:
         g.tossed = ()
     g.rng = rng.getrandbits(63)

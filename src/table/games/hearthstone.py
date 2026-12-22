@@ -8,7 +8,7 @@ from src.ai.core.port import Action
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
-                                         Minion, words)
+                                         Game, Minion, words)
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
@@ -71,7 +71,11 @@ class Hearthstone(TableGame):
                 return id
 
             def stone(x: Any) -> str:
-                return str(x.card.id) if x.down and not own else card(x.card)
+                if x.down and not own:
+                    return str(x.card.id)
+                id = card(x.card)
+                cards[id]["cost"] = _taken_back(g, i, x.card)
+                return id
 
             def unit(m: Minion) -> str:
                 d = CARDS[m.key]
@@ -140,14 +144,15 @@ class Hearthstone(TableGame):
             more = [k for k, bit in KEYWORDS.items() if m.kw & bit] + (["frozen"] if m.frozen else [])
             if i == g.active and g.ready(i, m) is None and g.prey(i, m):
                 more.append("can attack")
-            text = _plain(d, g.spell_damage(i))
+            text = words(d, g.spell_damage(i))
             return f"{d.name} {g.attack_of(i, m)}/{m.hp}" + (f" [{', '.join(more)}]" if more else "") + \
                 (f" ({text})" if text else "")
 
         def side(i: int) -> list[str]:
             s, own = g.sides[i], i == me
             who = "You" if own else "They"
-            burning = [("a face-down trap" if x.down and not own else x.card.d.name + (" (face down)" if x.down else ""))
+            burning = ["a face-down trap" if x.down and not own else x.card.d.name + (
+                " (face down)" if x.down else "" if x.card.d.is_trap else f" ({_taken_back(g, i, x.card)} mana if taken back)")
                        for x in s.hearth]
             line = (f"{who}: {s.cls}, {s.life} life" + (f" and {s.armor} Armor" if s.armor else "")
                     + (f", {s.mana} mana left" if i == g.active else f", {FIRE + len(s.hearth)} mana a turn")
@@ -163,7 +168,7 @@ class Hearthstone(TableGame):
         out.append("Your hand: " + ("; ".join(
             f"{c.d.name}" + (f" ({g.cost(me, c)} mana" if not c.d.is_trap else " (burn it to set it")
             + (f", {c.d.atk + c.atk}/{c.d.hp + c.hp}" if c.d.kind in (MINION, WEAPON) and not c.d.size else "")
-            + f"): {_plain(c.d, g.spell_damage(me))}" for c in s.hand) or "empty"))
+            + f"): {words(c.d, g.spell_damage(me))}" for c in s.hand) or "empty"))
         power = CARDS[s.cls]
         out.append(f"Your hero power: {power.name} ({g.power_cost(me)} mana): {power.text}"
                    + (" Used this turn." if s.power_used else ""))
@@ -175,8 +180,11 @@ class Hearthstone(TableGame):
         return "\n".join(out)
 
 
-def _plain(d: Def, bonus: int) -> str:
-    return words(d, bonus)
+def _taken_back(g: Game, seat: int, card: Card) -> int:
+    """What a stone's card would cost in its owner's hand now."""
+    look = g.clone()
+    look.take_back(seat, card.id)
+    return look.cost(seat, next((c for c in look.sides[seat].hand if c.id == card.id), card))
 
 
 GAME = Hearthstone()

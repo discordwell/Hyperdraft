@@ -31,7 +31,7 @@ def _fed(g, me, ask, id):
     g.hit(ask.note, card.d.cost + g.spell_damage(me), id, me)
 
 
-spell(W, "feed_the_fire", "Feed the Fire", 1, "Burn a card. Deal damage equal to its cost to a minion.",
+spell(W, "feed_the_fire", "Feed the Fire", 1, "Burn a card. Deal damage equal to its printed cost to a minion.",
       "kamigawa/honden_of_cleansing_fire",
       lambda g, me, src, t: g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t),
       "any:minion", chosen=_fed, playable=lambda g, me: None if len(g.sides[me].hand) > 1 else "You have no other card")

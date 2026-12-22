@@ -24,9 +24,6 @@ BOARD_MAX = 6
 HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
-COOK = 0  # how much less a stone's card costs for each turn of its owner's that begins
-COOK_MAX = 9
-EXTRA_BURN = 0
 OPENING = (4, 5)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
@@ -74,6 +71,7 @@ class Def:
     glow_aura: Optional[Callable] = None  # the same while it is a stone
     trap: Optional[tuple[str, Callable]] = None  # (event, fn -> True when it sprang)
     chosen: Optional[Callable] = None  # (g, me, ask, id): the answer to an ``Ask`` it raised; 0 for "none"
+    mellow: int = 1  # how much cheaper it gets with each turn it lies in a hearth
     spell_damage: int = 0  # its owner's spells deal this much more while it is in play
     worth: float = 0.0  # what the bot adds for what the numbers do not show, while it is in play
     aim: str = ""  # for the bot: "foe", "own" or "both": whom it is worth aiming at
@@ -119,7 +117,6 @@ class Card(NamedTuple):
     atk: int = 0  # what it gained in the hand
     hp: int = 0
     seen: bool = False  # the other seat knows it is there
-    back: bool = False  # it has been a stone and was taken back
 
     @property
     def d(self) -> Def:
@@ -127,7 +124,7 @@ class Card(NamedTuple):
 
 
 class Stone(NamedTuple):
-    """A card in the hearth: one mana a turn."""
+    """A card in the hearth: one mana a turn, and a turn's wait makes it cheaper."""
 
     card: Card
     down: bool = False  # face down: a trap that has not sprung
@@ -659,7 +656,7 @@ class Game:
                 s.mana = min(s.mana, FIRE + len(s.hearth))
                 s.taken += 1
                 self.note("take", card=id, seat=seat)
-                self.give(seat, stone.card._replace(less=stone.card.less + less, back=True), seen=not stone.down)
+                self.give(seat, stone.card._replace(less=stone.card.less + less), seen=not stone.down)
                 self.fire("taken", seat, card=stone.card)
                 return stone.card
         return None
@@ -804,10 +801,10 @@ class Game:
             m.sick, m.swings = False, 0
             m.frozen = 1 if m.frozen else 0
         s.hero_frozen = 1 if s.hero_frozen else 0
-        if COOK:
-            s.hearth = [x._replace(card=x.card._replace(less=min(x.card.less + COOK, COOK_MAX, CARDS[x.card.key].cost))) for x in s.hearth]
-        if EXTRA_BURN and self.turn == 2:
-            s.free_burns = EXTRA_BURN
+        for i, stone in enumerate(s.hearth):
+            card, d = stone.card, CARDS[stone.card.key]
+            if card.less < d.cost:
+                s.hearth[i] = Stone(card._replace(less=min(card.less + d.mellow, d.cost)), stone.down)
         self.note("turn", seat=seat)
         self.fire("start", seat)
         self.settle()

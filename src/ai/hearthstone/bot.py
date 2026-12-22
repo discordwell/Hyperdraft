@@ -14,12 +14,20 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, HAND_MAX, HEARTH_MAX, LIFESTEAL, MINION, POISON, RUSH,
-                                         SHIELD, STEALTH, TAUNT, WINDFURY, Card, Game, Minion, Move, Stone)
+from src.engine.hearthstone_core import (CARDS, HAND_MAX, HEARTH_MAX, LIFESTEAL, POISON, SHIELD, STEALTH, TAUNT, WINDFURY,
+                                         Card, Game, Minion, Move)
 
 WIN = 10_000.0
 AVERAGE_CARD = 2.7  # a card not yet seen
-STONE = (4.6, 4.5, 4.2, 3.8, 3.3, 2.8, 2.3, 1.8, 1.4, 1.0)  # what the first, second, ... stone is worth
+BODY, ATTACK, HEALTH = 0.7, 1.05, 0.95  # a minion, each point of its Attack, each of its health
+CARD, CARD_COST = 1.9, 0.28  # a card in the hand, each mana of its printed cost
+FAR = 0.8  # how much of that is left for each mana it is out of reach
+LIVES = 1.0  # life, against everything else
+TRAP_SET, GLOWING = 2.2, 1.6
+STONES = 1.0
+INVEST = 0.12  # each mana of a stone's printed cost: it gets cheaper there and can come back
+MANA_LEFT = 0.55  # mana still to be spent after something was turned up
+STONE = (4.6, 4.5, 4.2, 3.8, 3.3, 2.8, 2.3, 1.8, 1.4, 1.0)  # the first stone, the second, ...
 
 
 @dataclass(frozen=True)
@@ -45,7 +53,7 @@ def minion_value(g: Game, seat: int, m: Minion) -> float:
     atk, hp, kw = m.atk, m.hp, m.kw
     if hp <= 0:
         return 0.0
-    v = 0.7 + 1.05 * atk + 0.95 * hp + d.worth
+    v = BODY + ATTACK * atk + HEALTH * hp + d.worth
     if kw:
         if kw & SHIELD:
             v += 0.9 + 0.35 * atk
@@ -90,10 +98,10 @@ def card_value(g: Game, seat: int, card: Card, stones: int) -> float:
     cost = max(0, d.cost - card.less)
     if d.price is not None:
         cost = max(0, cost - d.price(g, seat, card))
-    v = 1.9 + 0.28 * min(d.cost, 9) + 0.25 * (card.atk + card.hp)
+    v = CARD + CARD_COST * min(d.cost, 9) + 0.25 * (card.atk + card.hp)
     late = cost - stones - 2
     if late > 0:
-        v *= 0.8 ** late
+        v *= FAR ** late
     if card.less > 0:
         v += 0.5 * card.less
     return v
@@ -102,17 +110,17 @@ def card_value(g: Game, seat: int, card: Card, stones: int) -> float:
 def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
     """``known``: the ids whose names count; any other card in the hand counts as an average one."""
     s = g.sides[seat]
-    v = life_value(s.life + s.armor)
+    v = LIVES * life_value(s.life + s.armor)
     for m in s.board:
         v += minion_value(g, seat, m)
     n = len(s.hearth)
-    v += _STONES[n]
+    v += STONES * _STONES[n]
     for stone in s.hearth:
         d = CARDS[stone.card.key]
         if stone.down:
-            v += 2.2
+            v += TRAP_SET
         elif d.glow is not None or d.glow_aura is not None:
-            v += 1.6
+            v += GLOWING
         v += INVEST * d.cost
     hand = s.hand
     if known is None:
@@ -131,7 +139,6 @@ def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
     return v
 
 
-INVEST = 0.0  # what each mana of a stone's printed cost is worth: it can come back
 _STONES = [sum(STONE[:i]) for i in range(len(STONE) + 1)]
 
 
@@ -276,7 +283,7 @@ def _search(root: Game, me: int, width: int, nodes: int, known: Optional[frozens
                 if g.blind:  # what comes next hangs on what was turned up: the mana left is worth something
                     s = g.sides[me]
                     if g.active == me:
-                        score += 0.55 * min(s.mana, 1 + 2 * len(s.hand))
+                        score += MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand))
                     done.append(_Line(g, more, score, False))
                     continue
                 if g.ask is None and g.active == me:
@@ -297,7 +304,7 @@ def _finish(g: Game, me: int, level: Level, known: Optional[frozenset], rng: ran
     if not level.answer or g.ask is not None:
         return value(g, me, known)
     s = g.sides[me]
-    bonus = 0.55 * min(s.mana, 1 + 2 * len(s.hand)) if g.blind and g.active == me else 0.0
+    bonus = MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand)) if g.blind and g.active == me else 0.0
     g = g.clone()
     if g.active == me and g.phase == "main":
         g.end_turn()

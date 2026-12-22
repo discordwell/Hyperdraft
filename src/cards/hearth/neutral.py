@@ -82,5 +82,5 @@ minion(N, "red_sky_dragon", "Red Sky Dragon", 8, 7, 7,
        "kamigawa/atsushi_the_blazing_sky", play=_blaze, ember=lambda g, me, card, t: g.hit(t, 2, card.id, me),
        ember_target="any:character")
 
-minion(N, "old_river", "The Old River", 10, 9, 9, "Taunt. Costs 5 less if you took it back from your hearth.",
-       "kamigawa/o_kagachi_vengeful_kami", "Taunt", price=lambda g, me, card: 5 if card.back else 0)
+minion(N, "old_river", "The Old River", 10, 9, 9, "Taunt. Gets 2 cheaper with each turn in your hearth, not 1.",
+       "kamigawa/o_kagachi_vengeful_kami", "Taunt", mellow=2)

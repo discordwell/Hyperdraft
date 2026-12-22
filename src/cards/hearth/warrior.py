@@ -13,7 +13,7 @@ def _smelt(g, me, src, t):
     g.draw(me, 1)
 
 
-spell(W, "smelt", "Smelt", 1, "Melt one of your stones. Gain Armor equal to its card's cost and draw a card.",
+spell(W, "smelt", "Smelt", 1, "Melt one of your stones. Gain Armor equal to its printed cost and draw a card.",
       "kamigawa/goblin_welder", _smelt, "own:stone")
 
 spell(W, "finishing_cut", "Finishing Cut", 1, "Destroy an enemy minion that is hurt.", "kamigawa/glistening_katana",
@@ -51,7 +51,7 @@ def _anvil(g, me, m, t):
         m.kw |= 2  # Rush
 
 
-minion(W, "anvil_brute", "Anvil Brute", 4, 2, 6, "When played: You may melt a stone. Gain Rush and Attack equal to its card's cost.",
+minion(W, "anvil_brute", "Anvil Brute", 4, 2, 6, "When played: You may melt a stone. Gain Rush and Attack equal to its printed cost.",
        "kamigawa/greaves_bearer", target="own:stone", may=True, play=_anvil)
 
 
@@ -64,7 +64,7 @@ def _poured(g, me, ask, id):
     g.hit(ask.note, card.d.cost + g.spell_damage(me), id, me)
 
 
-spell(W, "pour", "Molten Steel", 2, "Melt one of your stones. Deal damage equal to its card's cost to any target.",
+spell(W, "pour", "Molten Steel", 2, "Melt one of your stones. Deal damage equal to its printed cost to any target.",
       "kamigawa/heroic_sacrifice", _pour, "any:character", chosen=_poured,
       playable=lambda g, me: None if g.sides[me].hearth else "You have no stones")
 

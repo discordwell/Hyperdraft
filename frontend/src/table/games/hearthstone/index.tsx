@@ -90,8 +90,11 @@ function Marks({ card }: { card: Card }) {
   return <span className="hs-marks">{MARKS.filter((m) => card[m] !== null).map((m) => <i key={m} data-mark={m} title={m}>{m}</i>)}</span>;
 }
 
+/** Whether this card can be known: a preview that turns something up may only say that it is there. */
+const known = (card: Card | undefined): card is Card => typeof card?.name === 'string';
+
 function Face({ card, size }: FaceProps<Card>) {
-  if (!card) return <CardBack className="hs-card" />;
+  if (!known(card)) return <CardBack className="hs-card" />;
   const body = size === 'unit' ? false : card.attack !== undefined;
   return (
     <div className="hs-card">
@@ -119,9 +122,11 @@ function Minion({ id, ghost }: { id: string; ghost: boolean }) {
 
 /** The cards somebody burned, nine places for them. The last ones are dark while they are dimmed. */
 function Hearth({ who, side }: { who: Who; side: Side }) {
-  const { zone, card, preview } = usePlay<HearthstoneBoard>();
+  const { zone, card: find, preview } = usePlay<HearthstoneBoard>();
+  const card = (id: string) => (known(find(id)) ? find(id) : undefined);
   const stones = zone(`${who}.hearth`);
-  const down = [...side.face_down, ...((preview?.board as HearthstoneBoard | undefined)?.[who].face_down ?? [])];
+  const then = (preview?.board as HearthstoneBoard | undefined)?.[who].face_down;
+  const down = [...side.face_down, ...(Array.isArray(then) ? then : [])];
   const inside = (
     <>
       <div className="hs-fire" aria-label={`${side.mana} mana left`}>
