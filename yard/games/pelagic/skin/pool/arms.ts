@@ -316,7 +316,7 @@ function octopusSquid({ body: j, moves }: Rig) {
 
 const paper = { shell: p.paper, rib: p.opal, knob: p.dusk, coat: mix(p.lure, p.rose, .35), belly: p.pearl, sail: p.drift, rim: p.rose }
 
-// She sits in the boat of her own making with two arms up for sails.
+// She sits in the boat of her own making with two arms up for sails. They stream back over it when she lunges.
 function argonaut({ body: j, moves }: Rig) {
   const coil: Shell = { end: TAU * .985, reach: 47, grow: 4.2, wide: .24 }, { end } = coil
   const boat = j.joint()
@@ -337,12 +337,13 @@ function argonaut({ body: j, moves }: Rig) {
   eye(her, 7, 7, 8.4, 6.6, p.cream)
   for (const s of [-1, 1]) {
     const sail = her.joint(-2, 12, s * 5)
-    sail.tube(paper.coat, [[0, -4, 0, 4], [-1, 8, s * 2, 3.2], [-3, 20, s * 4, 2.6]], 0, paper.belly)
+    sail.oval(paper.coat, 0, 0, 0, 5, 5, 4.6, 0, 0, paper.belly)
+    sail.tube(paper.coat, [[0, 0, 0, 4], [-1, 8, s * 2, 3.2], [-3, 20, s * 4, 2.6]], 0, paper.belly)
     sail.fin(paper.sail, soft(sail, [[-2, 10], [13, 23], [15, 42], [1, 54], [-15, 48], [-20, 31], [-12, 17]]), s * 4, 2, 3)
     for (const k of [-1, 1]) sail.tube(paper.rim, [[-3, 24, s * 4 + 1.1, 1.1], [-3 + 8 * k, 34, s * 4 + 1.1, .9], [-2 + 11 * k, 42, s * 4 + 1.1, .2]], 0, undefined, 3)
     sail.tube(paper.rim, [[-3, 18, s * 4 + 1, 2], [-2, 32, s * 4 + 1.6, 1.5], [-3, 45, s * 4 + 1, .2]])
     moves.push(({ t, coil, strike, recoil, sink }) => {
-      sail.rotation.z = (s > 0 ? -.5 : .62) + .1 * sin(t * 1.8 + s) + .4 * coil - 1.1 * strike + (s > 0 ? 1.5 : 1.1) * recoil + .7 * sink
+      sail.rotation.z = (s > 0 ? -.5 : .62) + .1 * sin(t * 1.8 + s) - .3 * coil + (s > 0 ? .75 : .55) * strike + (s > 0 ? 1.5 : 1.1) * recoil + .7 * sink
       sail.rotation.y = s * (.2 + .2 * sin(t * 1.8))
     })
   }
@@ -518,8 +519,13 @@ function strawberry({ body: j, moves }: Rig) {
   eye(j, 22, -9, 12.8, 5.2, blue)
   for (let i = 0; i < 8; i++) {
     const w = i * PI / 4 + .3, y = sin(w), z = cos(w), len = 1 + .14 * sin(i * 2.2)
-    const arm = limb(j, i % 2 ? berry.coat : berry.dark, [[23, y * 9, z * 8, 5], [38, y * 14, z * 12, 4], [56 * len, y * 15, z * 14, 2.9], [70 * len, y * 21, z * 14, 1.9], [78 * len, y * 29, z * 12, .1]], berry.belly)
-    for (let k = 0; k < 3; k++) arm.oval(berry.seed, 9 + 13 * k, y * (3.6 + 1.5 * k), z * (3 + 1.8 * k) + 4.2 - k * .5, 1.7, 1.3, 1, 0, 1)
+    const path: Knot[] = [[23, y * 9, z * 8, 5], [38, y * 14, z * 12, 4], [56 * len, y * 15, z * 14, 2.9], [70 * len, y * 21, z * 14, 1.9], [78 * len, y * 29, z * 12, .1]]
+    const arm = limb(j, i % 2 ? berry.coat : berry.dark, path, berry.belly)
+    // Each seed sits on the skin of the side towards us.
+    for (const k of [2, 4, 6]) {
+      const [a, b, c, r] = plump(path)[k]!
+      arm.oval(berry.seed, a - 23, b - y * 9, c - z * 8 + .9 * r, 1.7, 1.3, .8, 0, 1)
+    }
     moves.push(({ t, coil, strike, recoil, sink }) => {
       const jab = strike * (i % 2 ? 1 : .55)
       arm.rotation.z = .1 * sin(t * 2 + i * 1.7) - y * (.24 * coil - .4 * recoil) - .3 * sink * (1 - y)
@@ -532,7 +538,7 @@ function strawberry({ body: j, moves }: Rig) {
     const shut = max(h, s)
     lid.visible = shut > .02
     lid.scale.setScalar(lerp(.86, 1.08, shut))
-    lamps.scale.setScalar(1 + .014 * sin(t * 4) + .04 * a - .09 * shut)
+    show(lamps, shut < .6, 1 + .014 * sin(t * 4) + .02 * a - .09 * shut)
     big.rotation.set(-.42 + .1 * sin(t * .8), .24 + .16 * sin(t * .55) + .3 * a, 0)
     j.rotation.set(.1 + .04 * b - .5 * a + .3 * c, -.3 + .06 * b, -.62 + .06 * b + .34 * a - .16 * c + .7 * h - .4 * s)
     j.position.set(18 * a - 10 * c - 12 * h, 3 * b + 2 * a + 7 * h - 30 * s, 28)
