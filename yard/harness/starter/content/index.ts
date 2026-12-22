@@ -1,8 +1,10 @@
-// Snow Post: a postman carries the last letters over a winter pass. Twelve cards, three foes, a map of five stops.
+// Snow Post: a postman carries the last letters over a winter pass. Twelve cards, three foes, three events
+// (events.ts), two relics, a map of six stops.
 
-import type { ActionCardDef, ActionDef, CardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, HabitCardDef, LeadDef, MapRules, Mechanic, Op, Passives, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, actionId, cardId, caseId, enemyId, indexById, leadId } from "../../../packages/core/src/index.ts";
-import { rules } from "../../../packages/mechanics/src/index.ts";
+import type { ActionCardDef, ActionDef, CardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, HabitCardDef, LeadDef, MapRules, Mechanic, Op, Passives, RelicDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, actionId, cardId, caseId, enemyId, indexById, leadId, relicId } from "../../../packages/core/src/index.ts";
+import { eventFaults, eventHub, rules } from "../../../packages/mechanics/src/index.ts";
+import { EVENTS } from "./events.ts";
 
 // ---- cards ----------------------------------------------------------------------------------------------------------
 
@@ -36,6 +38,14 @@ const CARDS: CardDef[] = [
   power("walk", "Keep Walking", "rare", 2, eachTurn({ op: "gainGrit", n: 1 }), eachTurn({ op: "gainGrit", n: 2 })),
   { type: "junk", id: cardId("slip"), name: "Unpaid Toll", rarity: "special", leaves: "encounter" },
   { type: "junk", id: cardId("blister"), name: "Blister", rarity: "special", leaves: "never" },
+];
+
+// ---- relics: kept for the whole run. The events give these two; the shop sells them too once `fence.relics` is above 0 -
+
+const relic = (id: string, name: string, rarity: RelicDef["rarity"], says: string, ...atFightStart: Op[]): RelicDef => ({ id: relicId(id), name, rarity, says, passives: { triggers: [{ on: "encounterStart", when: null, effect: atFightStart }], statics: [] } });
+const RELICS = [
+  relic("boots", "Fur Boots", "common", "You start each fight with 10 Block.", block(10)),
+  relic("lantern", "Storm Lantern", "uncommon", "You start each fight with 2 more cards.", { op: "draw", n: 2 }),
 ];
 
 // ---- foes -----------------------------------------------------------------------------------------------------------
@@ -75,7 +85,7 @@ const FIGHTS = [
 const lead = (kind: LeadDef["kind"], target: string): LeadDef => ({ id: leadId(kind), act: 1, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(target) }, reads: [] });
 const LEADS = [lead("midpoint", "trees"), lead("elite", "den"), lead("pool", "bridge"), lead("street", "hut")];
 
-// ---- the map: four rows and the gate --------------------------------------------------------------------------------
+// ---- the map: five rows and the gate --------------------------------------------------------------------------------
 
 const MAP: MapRules = {
   kinds: {
@@ -83,10 +93,13 @@ const MAP: MapRules = {
     rest: { does: { does: "rest" }, word: "Rest", weight: 2 },
     shop: { does: { does: "fence" }, word: "Shop", weight: 2 },
     study: { does: { does: "study" }, word: "Upgrade", weight: 2 },
+    event: { does: { does: "event", says: "Something on the road, and a choice with a price." }, word: "Event", weight: 2 },
   },
   last: { word: "The Toll Gate" },
-  rows: 4,
+  rows: 5,
   width: [2, 3],
+  // Every map has a shop and two events, and enough fights left over that most roads meet a second one.
+  counts: { shop: { least: 1, most: 1 }, event: { least: 2, most: 2 }, study: { most: 1 } },
   // The map is shown before each stop, the last fight too.
   waits: ["rooms", "last"],
   // One wolf first: the other fights stand from the second row on.
@@ -120,7 +133,7 @@ const words: Words = { ...CHASSIS_WORDS, hero: "The postman", health: "health", 
 
 const content: Content = {
   name: "first-door", economy, tuning,
-  cards: indexById(CARDS), relics: {}, enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
+  cards: indexById(CARDS), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
   acts: [{ act: 1, name: "The Pass", coldOpens: [caseId("trees")], boss: { variants: [], fallback: caseId("tollgate") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
   starterDeck: ["stick", "stick", "stick", "stick", "coat", "coat", "coat", "coat", "sort", "ice"].map((k) => cardId(k)),
   hardJunk: cardId("blister"),
@@ -131,10 +144,11 @@ const content: Content = {
   },
 };
 
-/** A turn that just ends: the engine asks every game for a module that owns the end of the turn, and has no plain one. */
+/** The game's own module: what a rule of its own would hang on. For now a turn that just ends, and the events. */
 const ends = () => [""];
 const plain: Mechanic = {
-  id: "plain", role: "defining", secondWay: false, writes: [], tuning: {}, rules: [], check: () => [], hooks: {},
+  id: "plain", role: "defining", secondWay: false, writes: [], tuning: {}, rules: [], check: (g) => eventFaults(g, EVENTS), hooks: {},
+  hub: eventHub(EVENTS),
   endTurn: { none: () => "", menu: ends, cards: () => [], search: { seeds: ends }, problem: (_, payload) => (payload === "" ? null : "Nothing is spent as a turn ends."), name: () => "end turn" },
 };
 
