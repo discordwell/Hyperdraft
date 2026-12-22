@@ -11,7 +11,7 @@ import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame } from "./task.ts";
 import { seededSet, unfinished, unpackState } from "./deck-score.ts";
 import type { PilotName } from "./deck-score.ts";
-import { mix, unit } from "./model.ts";
+import { mix, mixString, unit } from "./model.ts";
 import { est } from "./score-read.ts";
 import type { Pilot, TrialResult, TrialRole } from "./trials.ts";
 import { TrialCache, runTrials, t2Pilot, trialsOf } from "./trials.ts";
@@ -36,8 +36,14 @@ export function withCard(state: GameState, card: CardId, tier: number): GameStat
 
 const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length);
 
-/** The price of the game's dead card and of every card its rewards draw from, each at the tier the act offers it at, on the trials of `seed`. */
-export function cardPrices(game: Game, state: GameState, pilot: Pilot, samples: number, seed: number): CardPrice[] {
+/** At most `most` cards of the reward pool, spread over it by their ids: the same ones for every deck. */
+function poolCards(game: Game, most: number): ReturnType<typeof rewardCards> {
+  const kept = new Set([...rewardCards(game)].sort((a, b) => mix(mixString(a.id)) - mix(mixString(b.id))).slice(0, most).map((c) => c.id));
+  return rewardCards(game).filter((c) => kept.has(c.id));
+}
+
+/** The price of the game's dead card and of the cards its rewards draw from (`most` of them), each at the tier the act offers it at, on the trials of `seed`. */
+export function cardPrices(game: Game, state: GameState, pilot: Pilot, samples: number, seed: number, most = Infinity): CardPrice[] {
   const set = seededSet(game, state, seed);
   const fought = set.trials.filter((t) => t.role !== "ready");
   const trials = trialsOf(game, { ...set, trials: fought }, pilot, { cache: new TrialCache() });
@@ -50,18 +56,18 @@ export function cardPrices(game: Game, state: GameState, pilot: Pilot, samples: 
       mean(plus.flatMap((rs, k) => rs.flatMap((r, i) => (fought[i]!.role === role ? [f(r) - f(without[k]![i]!)] : []))));
     return { card, tier, dead, roles: roles.map((role) => ({ role, lost: gap(role, (r) => r.hpLost), asked: gap(role, unfinished) })) };
   };
-  return [priced(game.content.hardJunk, 0, true), ...rewardCards(game).map((c) => priced(c.id, offerTier(game, state.run, c.rarity, () => 9999), false))];
+  return [priced(game.content.hardJunk, 0, true), ...poolCards(game, most).map((c) => priced(c.id, offerTier(game, state.run, c.rarity, () => 9999), false))];
 }
 
 /** `state`: a kept state (deck-score.ts `packState`), or null for the start of the run on `seed`. */
-export type CardPriceJob = { readonly game: GameRef; readonly spec: BotSpec; readonly overrides: Overrides; readonly difficulty: Difficulty; readonly seed: number; readonly state: string | null; readonly pilot: PilotName; readonly samples: number };
+export type CardPriceJob = { readonly game: GameRef; readonly spec: BotSpec; readonly overrides: Overrides; readonly difficulty: Difficulty; readonly seed: number; readonly state: string | null; readonly pilot: PilotName; readonly samples: number; readonly most: number };
 
 export async function cardPrice(job: CardPriceJob): Promise<{ readonly act: number; readonly cards: number; readonly prices: readonly CardPrice[]; readonly seconds: number }> {
   const from = performance.now();
   const game = applyOverrides(await loadGame(job.game), job.overrides);
   const o = botOptions(job.spec);
   const state = job.state === null ? newRun(game, { seed: seed(job.seed), difficulty: job.difficulty }) : unpackState(job.state);
-  const prices = cardPrices(game, state, job.pilot === "own" ? t2Pilot(game, o, {}) : t2Pilot(game, o), job.samples, job.seed);
+  const prices = cardPrices(game, state, job.pilot === "own" ? t2Pilot(game, o, {}) : t2Pilot(game, o), job.samples, job.seed, job.most);
   return { act: state.run.act, cards: Object.keys(state.run.deck).length, prices, seconds: Math.round((performance.now() - from) / 100) / 10 };
 }
 

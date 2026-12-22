@@ -44,6 +44,11 @@ describe("a card's price", () => {
     expect(dead.map((p) => p.card)).toEqual([game.content.hardJunk]);
     expect(plain(dead[0]!)).toBeGreaterThan(0);
     expect(prices.filter((p) => !p.dead).map((p) => p.card)).toEqual(rewardCards(game).map((c) => c.id));
+
+    // Fewer cards of the pool are some of those, priced alike.
+    const some = cardPrices(game, state, t2Pilot(game, BOT_DEFAULTS, {}), 8, 5, 2);
+    expect(some).toHaveLength(3);
+    expect(prices).toEqual(expect.arrayContaining(some));
   });
 });
 

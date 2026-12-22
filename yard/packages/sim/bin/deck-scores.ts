@@ -4,15 +4,15 @@
 //   node packages/sim/bin/deck-scores.ts play  --dir DIR --way NAME --game ID --hard --seeds confirm --from K --runs N [--workers W] <player flags>
 //   node packages/sim/bin/deck-scores.ts score --dir DIR --pilot cheap|own --k 8 [--ways a,b] [--acts 2,3] [--from K --runs N] [--workers W] --game ID <flags of the one player the trials are fought by>
 //   node packages/sim/bin/deck-scores.ts read  --dir DIR [--pilot cheap|own] [--from K --runs N]
-//   node packages/sim/bin/deck-scores.ts price --dir DIR --way NAME --pilot cheap|own --k 2 [--acts 1,2,3] --decks N [--workers W] --game ID --hard --seeds confirm --from K --runs N <as score>
+//   node packages/sim/bin/deck-scores.ts price --dir DIR --way NAME --pilot cheap|own --k 2 [--acts 1,2,3] --decks N [--cards N] [--workers W] --game ID --hard --seeds confirm --from K --runs N <as score>
 //
 // play: whole runs of the way on the seeds, one row a run in DIR/NAME.runs.jsonl, with the state each act after the first
 //   began in. score: every such state scored by trials and the route chain, one row a state in DIR/NAME.PILOT.jsonl; it
 //   reads the states and never a run's end. read: wins of each way, its scores, and every pair of ways, wins against
 //   scores. price: what the game's dead card and each card of its reward pool cost the way's decks to add, in health a
 //   fight, act by act (src/card-price.ts), on the first N decks of each act: a fresh run's deck in act 1, the kept states
-//   after it; rows in DIR/NAME.PILOT.prices.jsonl. A row that is there is not made again, so a stopped command goes on where it was; rows of two commits in one
-//   file are refused.
+//   after it; --cards: on so many cards of the pool; rows in DIR/NAME.PILOT.prices.jsonl. A row that is there is not made again, so a stopped command goes on where it was; rows of two commits in one
+//   file are refused. --minutes M (play, score, price): stops when the time is up, and says how much of it was made.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -36,7 +36,7 @@ const own = new Map<string, string>();
 const rest: string[] = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]!;
-  if (["--dir", "--way", "--pilot", "--k", "--ways", "--acts", "--decks"].includes(a)) own.set(a.slice(2), argv[++i] ?? "");
+  if (["--dir", "--way", "--pilot", "--k", "--ways", "--acts", "--decks", "--cards", "--minutes"].includes(a)) own.set(a.slice(2), argv[++i] ?? "");
   else rest.push(a);
 }
 const need = (k: string): string => {
@@ -74,6 +74,22 @@ function sameBuild(file: string, rows: readonly { readonly commit: string }[], c
   if (other !== undefined) throw new Error(`${file} holds rows of ${other.commit}, and this tree is ${commit}: give another folder`);
 }
 
+/** `work` over `n` rows, stopped after --minutes; `made` is called for each row, and the last line says how many there were time for. */
+async function timed(n: number, work: (made: () => void) => Promise<unknown>, end: () => void): Promise<void> {
+  let rows = 0;
+  const say = (): void => {
+    end();
+    console.log(`${rows} of ${n} rows asked for were made${rows < n ? ": the time was up" : ""}`);
+  };
+  const minutes = Number(own.get("minutes") ?? Infinity);
+  if (!(minutes > 0)) throw new Error("--minutes needs a number above 0");
+  // Every row is on disk as it comes, so the jobs under way are all that is lost.
+  const clock = Number.isFinite(minutes) ? setTimeout(() => { say(); process.exit(0); }, minutes * 60_000) : undefined;
+  await work(() => void rows++);
+  clearTimeout(clock);
+  say();
+}
+
 function pilotName(): PilotName {
   const pilot = need("pilot");
   if (pilot !== "cheap" && pilot !== "own") throw new Error("--pilot takes cheap or own");
@@ -92,9 +108,11 @@ if (command === "play") {
   if (had.some((r) => r.plays !== plays)) throw new Error(`${file} holds runs of "${had[0]!.plays}", not of "${plays}"`);
   const done = new Set(had.map((r) => r.seed));
   const seeds = seedsOf(flags.pool, flags.runs, flags.from).filter((s) => !done.has(s));
-  await runJobs("deckStarts", seeds.map((seed) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, seed, difficulty: flags.difficulty })), flags.workers, (_, r) => append(file, { way, commit, plays, ...r }));
-  const all = rowsOf<RunLine>(file);
-  console.log(`${way}: ${all.filter((r) => r.result === "won").length} won of ${all.length}; ${(all.reduce((a, r) => a + r.seconds, 0) / Math.max(1, all.length)).toFixed(1)} s a run`);
+  const jobs = seeds.map((seed) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, seed, difficulty: flags.difficulty }));
+  await timed(seeds.length, (made) => runJobs("deckStarts", jobs, flags.workers, (_, r) => { append(file, { way, commit, plays, ...r }); made(); }), () => {
+    const all = rowsOf<RunLine>(file);
+    console.log(`${way}: ${all.filter((r) => r.result === "won").length} won of ${all.length}; ${(all.reduce((a, r) => a + r.seconds, 0) / Math.max(1, all.length)).toFixed(1)} s a run`);
+  });
 } else if (command === "score") {
   const pilot = pilotName();
   const samples = Number(own.get("k") ?? 8);
@@ -115,10 +133,12 @@ if (command === "play") {
   // Seed by seed over every way, so a command stopped early leaves whole pairs.
   todo.sort((a, b) => a.seed - b.seed || a.act - b.act || (a.way < b.way ? -1 : 1));
   console.error(`${todo.length} states to score`);
-  await runJobs("deckScore", todo.map((t) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, seed: t.seed, state: t.state, pilot, samples })), flags.workers, (i, r) => {
+  const jobs = todo.map((t) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, seed: t.seed, state: t.state, pilot, samples }));
+  await timed(todo.length, (made) => runJobs("deckScore", jobs, flags.workers, (i, r) => {
     const { way, seed } = todo[i]!;
     append(scoresFile(way, pilot), { way, seed, commit, pilot, ...r });
-  });
+    made();
+  }), () => {});
 } else if (command === "read") {
   const pilot = own.get("pilot") ?? "cheap";
   const flags = parseFlags(rest);
@@ -132,24 +152,23 @@ if (command === "play") {
   const pilot = pilotName();
   const samples = Number(own.get("k") ?? 2);
   const decks = Number(need("decks"));
+  const most = Number(own.get("cards") ?? 1000);
   const flags = parseFlags(rest);
   const commit = treeBuild(REPO);
   const file = join(DIR, `${way}.${pilot}.prices.jsonl`);
   mend(file);
-  type Line = PriceRow & { readonly commit: string; readonly samples: number };
+  type Line = PriceRow & { readonly commit: string; readonly samples: number; readonly most: number };
   const had = rowsOf<Line>(file);
   sameBuild(file, had, commit);
-  if (had.some((r) => r.samples !== samples)) throw new Error(`${file} holds prices of ${had[0]!.samples} samples, not ${samples}`);
+  if (had.some((r) => r.samples !== samples || r.most !== most)) throw new Error(`${file} holds prices of ${had[0]!.most} cards on ${had[0]!.samples} samples, not ${most} on ${samples}`);
   const done = new Set(had.map((r) => `${r.seed}|${r.act}`));
   const kept = new Map(rowsOf<RunLine>(runsFile(way)).map((r) => [r.seed, r.starts]));
   const seeds = seedsOf(flags.pool, flags.runs, flags.from);
   type Deck = { readonly seed: number; readonly act: number; readonly state: string | null };
   const decksOf = (act: number): Deck[] => seeds.flatMap((seed): Deck[] => (act === 1 ? [{ seed, act, state: null }] : (kept.get(seed) ?? []).flatMap((s) => (s.act === act ? [{ seed, act, state: s.state }] : []))));
   const todo = (own.get("acts") ?? "1,2,3").split(",").flatMap((act) => decksOf(Number(act)).slice(0, decks).filter((t) => !done.has(`${t.seed}|${t.act}`)));
-  await runJobs("cardPrice", todo.map((t) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, difficulty: flags.difficulty, seed: t.seed, state: t.state, pilot, samples })), flags.workers, (i, r) =>
-    append(file, { way, seed: todo[i]!.seed, commit, pilot, samples, ...r }),
-  );
-  console.log(priceReport(rowsOf<Line>(file)));
+  const jobs = todo.map((t) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, difficulty: flags.difficulty, seed: t.seed, state: t.state, pilot, samples, most }));
+  await timed(todo.length, (made) => runJobs("cardPrice", jobs, flags.workers, (i, r) => { append(file, { way, seed: todo[i]!.seed, commit, pilot, samples, most, ...r }); made(); }), () => console.log(priceReport(rowsOf<Line>(file))));
 } else {
   console.error(readFileSync(import.meta.filename, "utf8").split("\n\nimport ")[0]!.replace(/^\/\/ ?/gm, ""));
   process.exitCode = 1;
