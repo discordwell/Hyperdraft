@@ -12,6 +12,7 @@ import { noir } from "@yard/content-noir";
 import { knownVariant } from "@yard/core";
 import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
+import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
 import { Store } from "./shared/app/store.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
 import { installHooks } from "./shared/hooks/test-hooks.ts";
@@ -109,10 +110,11 @@ if (params.has("hooks")) installHooks(store, clock, ready);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
-void ready.then(() =>
+void ready.then(() => {
   createRoot(root).render(
     <StoreContext.Provider value={store}>
       <App />
     </StoreContext.Provider>,
-  ),
-);
+  );
+  installFetchAhead(store);
+});
