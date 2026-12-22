@@ -56,6 +56,25 @@ describe("a finding goes to whoever can mend it", () => {
     expect(to(at(), seen("defect", { kind: "defect", what: "the fourth bird repeats the first" }))).toBe("A3");
   });
 
+  // Regression (the gates verifier, 2026-12-21): the grants in the game's own manifest were not read, so every failing test
+  // under games/<id>/test/ (155 files of four games) was filed as nobody's, with no late note, though later stages remained.
+  it("a failing test's to the lane the game's manifest grants its file to; a file no lane holds, to the stage's own lane", () => {
+    const repo = join(root, "granted");
+    git(root, ["init", "-q", repo]);
+    write(repo, "yard/games/x/game.json", JSON.stringify({ id: "x", lanes: { graphics: ["yard/games/x/test/story.test.ts"] } }));
+    git(repo, ["add", "-A"]);
+    git(repo, ["commit", "-qm", "the game's manifest"]);
+    const commit = git(repo, ["rev-parse", "HEAD"]).trim();
+    const owned = (file: string): string | null => {
+      const a = at(["A3", "A4"]);
+      const f = fileFound({ ...a.args, repo, commit }, [seen("loop:pack tests", { kind: "test", file })], [])[0]!;
+      expect(readLateNotes(a.dir).map((x) => [x.id, x.placed])).toEqual([[f.note, f.to]]);
+      return f.to;
+    };
+    expect(owned("yard/games/x/test/story.test.ts")).toBe("G1");
+    expect(owned("yard/games/x/test/deck.test.ts")).toBe("A5");
+  });
+
   it("a picture's to the next stage that makes pictures; a list's and what was not read to the page; a test of the harness's to the harness", () => {
     expect(to(at(), seen("picture", { kind: "picture", what: "card.a: no picture" }))).toBe("G1");
     expect(to(at(), seen("content.words", { kind: "list" }))).toBeNull();
@@ -91,6 +110,29 @@ describe("what an owner is told", () => {
     fileFound({ ...a.args, own: true }, [seen("fights.win-rate", { kind: "band" })], []);
     expect(readLateNotes(a.dir)).toEqual([]);
     expect(a.s.found).toMatchObject([{ to: "T5", note: null }]);
+  });
+});
+
+// Regression (the gates verifier, 2026-12-21): two errors the page logged had one key, the client's file, and the first was lost.
+describe("findings that share a file or a step", () => {
+  const file = "yard/games/x/client/index.tsx";
+  it("are each kept where they say different things, and are one where they say the same", () => {
+    const a = at();
+    const logged = (what: string): Seen => seen("page.logged", { kind: "defect", what: `${file} ${what}`, file });
+    const crash = (what: string): Seen => seen("playable.no-build", { kind: "unplayable", what: `${file}: ${what}`, file });
+    fileFound(a.args, [logged("TypeError: the shop's price is undefined"), logged("Warning: a key is missing on the map"), crash("does not compile"), crash("the client does not build")], []);
+    fileFound({ ...a.args, stage: "A1", round: 1 }, [logged("Warning: a key is missing on the map")], []);
+    expect(openFound(a.s).map((f) => [f.stage, f.what.slice(file.length)])).toEqual(expect.arrayContaining([["T5", " TypeError: the shop's price is undefined"], ["A1", " Warning: a key is missing on the map"], ["T5", ": does not compile"], ["T5", ": the client does not build"]]));
+    expect(a.s.found).toHaveLength(4);
+  });
+
+  it("say both in one entry where one check or step names them, so a later reading that passes it closes it", () => {
+    const a = at();
+    const step = (what: string): Seen => seen("loop:client tests", { kind: "test", what, file, size: 1 });
+    fileFound(a.args, [step("the price test fails"), step("the map test fails"), step("the map test fails")], []);
+    expect(a.s.found).toMatchObject([{ what: "the price test fails; the map test fails", size: 2 }]);
+    fileFound(a.args, [], ["loop:client tests"]);
+    expect(openFound(a.s)).toEqual([]);
   });
 });
 

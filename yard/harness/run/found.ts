@@ -4,8 +4,8 @@
 //
 //   a check                 the first later stage, not done, whose own checks hold it; one that reads the long measures, the
 //                           first later tuning stage
-//   a failing test, a defect  the first later stage, not done, in the lane whose paths hold the file; with no file, in the
-//                           stage's own lane
+//   a failing test, a defect  the first later stage, not done, in a lane whose paths hold the file, the game's own grants
+//                           (game.json `lanes`) among them; a file no lane holds, or no file, in the stage's own lane
 //   a missing picture       the first later stage that makes pictures
 //   a test of the harness's or of another game's, an ask to the harness
 //   nobody left             the page alone
@@ -18,17 +18,30 @@ import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
 import type { Check } from "../checks/types.ts";
 import { STAGES, type Stage, type StageId, stageOf } from "../graph.ts";
 import { askOnce } from "./asks.ts";
-import { matchesAny } from "./guard.ts";
+import { matchesAny, readGameLanes } from "./guard.ts";
 import type { JournalRow } from "./journal.ts";
 import * as L from "./lanes.ts";
-import { type Seen, WORST_FIRST } from "./seen.ts";
+import { type Seen, type SeenKind, WORST_FIRST } from "./seen.ts";
 import type { CarriedBack, Found, RunState, Tx } from "./state.ts";
 
 const flat = (x: string): string => x.replace(/\s+/g, " ").trim();
 const short = (commit: string): string => (commit === "" ? "a commit before this list" : commit.slice(0, 12));
 
-/** What tells one finding from another: a check or a step is itself; a defect, a picture, a diff or a page's fault is what it says of what. */
-export const keyOf = (x: Seen): string => (x.kind === "defect" || x.kind === "picture" || x.kind === "diff" || x.kind === "ask" || x.id.startsWith("playable.") ? `${x.id}:${x.file ?? flat(x.what).slice(0, 160)}` : x.id);
+/** The kinds whose id names many things: two of one id are one finding only when they say the same. */
+const BY_WORDS: ReadonlySet<SeenKind> = new Set(["defect", "picture", "diff", "ask"]);
+
+/** What tells one finding from another: a check, a step or a file's compile is itself; anything else is all that it says. */
+export const keyOf = (x: Seen): string => (BY_WORDS.has(x.kind) || x.id.startsWith("playable.") ? `${x.id}:${flat(x.what)}` : x.id);
+
+/** What was seen, one entry a key: two of one key in one filing (a step two loops ran, a file two projects compile) say both. */
+function oneEach(seen: readonly Seen[]): readonly Seen[] {
+  const by = new Map<string, Seen[]>();
+  for (const x of seen) {
+    const had = by.get(keyOf(x)) ?? [];
+    if (!had.some((y) => y.what === x.what)) by.set(keyOf(x), [...had, x]);
+  }
+  return [...by.values()].map((xs) => ({ ...xs[0]!, what: xs.map((x) => x.what).join("; "), size: xs.reduce((n, x) => n + x.size, 0) }));
+}
 
 export type FileArgs = {
   readonly dir: string;
@@ -48,7 +61,7 @@ export type FileArgs = {
 const byWorst = (a: Seen, b: Seen): number => WORST_FIRST.indexOf(a.kind) - WORST_FIRST.indexOf(b.kind) || b.size - a.size;
 
 /** Who mends a finding (the head of this file). */
-export function ownerOf(a: Pick<FileArgs, "s" | "game" | "stage" | "checks">, x: Seen): Found["to"] {
+export function ownerOf(a: Pick<FileArgs, "s" | "repo" | "game" | "stage" | "commit" | "checks">, x: Seen): Found["to"] {
   if (x.foreign === true) return "harness";
   if (x.kind === "list" || x.kind === "not read") return null;
   const later = STAGES.slice(STAGES.findIndex((g) => g.id === a.stage) + 1).filter((g) => g.lanes.length > 0 && a.s.stages[g.id]!.status !== "done");
@@ -59,7 +72,9 @@ export function ownerOf(a: Pick<FileArgs, "s" | "game" | "stage" | "checks">, x:
     return (check.measures === undefined ? later.find(reads) : (tuning.find(reads) ?? tuning[0]))?.id ?? null;
   }
   if (x.kind === "picture") return later.find((g) => g.work.includes("art-batch"))?.id ?? null;
-  const lanes = x.file === null ? stageOf(a.stage).lanes : L.LANES.filter((l) => matchesAny(x.file!, L.lanePaths(l, a.game)));
+  const granted = x.file === null ? {} : readGameLanes(a.repo, a.commit, a.game);
+  const holding = x.file === null ? [] : L.LANES.filter((l) => matchesAny(x.file!, L.lanePaths(l, a.game, granted)));
+  const lanes = holding.length > 0 ? holding : stageOf(a.stage).lanes;
   return later.find((g) => g.lanes.some((l) => lanes.includes(l)))?.id ?? null;
 }
 
@@ -77,7 +92,8 @@ export const foundRule = (a: Pick<FileArgs, "stage" | "round" | "commit">, found
 export function fileFound(a: FileArgs, seen: readonly Seen[], passed: readonly string[]): readonly Found[] {
   const { s, tx } = a;
   const well = new Set(passed);
-  const keys = new Set(seen.map(keyOf));
+  const all = oneEach(seen);
+  const keys = new Set(all.map(keyOf));
   for (const f of s.found) {
     if (f.closed !== null || keys.has(f.key) || !(well.has(f.id) || well.has(f.key))) continue;
     // A reading of an older commit than the finding's says nothing of it.
@@ -88,7 +104,7 @@ export function fileFound(a: FileArgs, seen: readonly Seen[], passed: readonly s
   const tell = new Map<StageId, Found[]>();
   const harness: Found[] = [];
   const out: Found[] = [];
-  for (const x of [...seen].sort(byWorst)) {
+  for (const x of [...all].sort(byWorst)) {
     const key = keyOf(x);
     const had = s.found.find((f) => f.key === key && f.closed === null);
     const at = { stage: a.stage, round: a.round, commit: a.commit };
