@@ -347,3 +347,12 @@ def test_a_copy_made_while_the_moves_are_listed_does_not_take_the_answers_along(
         copy = fork(game)
         next(o for o in copy.state.objects.values() if o.name == "Forest" and o.zone == ZoneType.BATTLEFIELD).state.tapped = True
         assert may_cast(game) and not may_cast(copy)
+
+
+def test_a_card_you_may_cast_from_the_top_of_your_library_lies_there_to_be_seen():
+    match = table({"board": ["Island", "Mountain", "Mountain", "Johann, Apprentice Sorcerer"], "library": ["Shock", "Island"]}, {})
+    shock = next(m for m in match.legal() if m.label.startswith("Cast Shock (from the top of your library)"))
+    assert match.board()["you"]["top"] == [shock.source] and match.board()["cards"][shock.source]["name"] == "Shock"
+    do(match, "Cast Shock (from the top of your library) on them")
+    assert match.board()["foe"]["life"] == 18
+    assert names(match, "you", "top") == ["Island"]
