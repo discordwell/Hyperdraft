@@ -62,6 +62,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },
   // Left behind: the train never stops, so a beaten foe falls away to the right.
   flee: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Left behind" },
+  // Rattled (core's own key for it): a thing shaking on the spot.
+  shaken: { svg: `${dot(12, 12, 3.8)}${line("M6 4L3.5 8 6 12l-2.5 4L6 20M18 4l2.5 4L18 12l2.5 4L18 20")}`, title: "Rattled" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
   // Boards: a boot up on a car's deck.
   board: { svg: `${FLATCAR}${fill("M9 4h4v6h4.5a1.5 1.5 0 0 1 0 3H9Z")}`, title: "Boards" },

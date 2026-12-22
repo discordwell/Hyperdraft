@@ -388,6 +388,8 @@ export const GLYPHS = [
   "hit", "car-hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   // the turn as it is laid out (ahead.tsx)
   "falls", "aim",
+  // Rattled, on a foe's plate by the status's id
+  "shaken",
   // the chart
   "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
 ] as const;
