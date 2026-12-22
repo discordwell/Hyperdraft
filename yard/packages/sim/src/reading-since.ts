@@ -374,7 +374,7 @@ export type Signs = {
   readonly parts: readonly { readonly id: string; readonly now: Count; readonly then: Count }[];
 };
 
-/** A quarter of what it chose, and one card a run. A player in trouble lost six of fourteen; where a game lets it trade cards away it gives up two of sixteen, and plays well. */
+/** A quarter of what it chose, and one card a run, by a player that wins less than half its runs. One in trouble lost six of fourteen; where a game lets it trade cards away another gave up two of sixteen, and one that kept its deck small on purpose ten of nineteen, and won 17 runs of 20. */
 const LOST = { share: 0.25, cards: 1 } as const;
 const HELD = { now: 0.8, then: 0.2, runs: 10 } as const;
 
@@ -382,7 +382,8 @@ const HELD = { now: 0.8, then: 0.2, runs: 10 } as const;
 export function signsOf(now: Met, then: Met | null): Signs | null {
   const gone = Object.values(now.gone).reduce((s, n) => s + n, 0);
   const runs = now.runs.length;
-  const lost = gone >= LOST.share * now.chose && gone >= LOST.cards * runs;
+  const wins = now.runs.filter(([, fell]) => fell === 0).length;
+  const lost = 2 * wins < runs && gone >= LOST.share * now.chose && gone >= LOST.cards * runs;
   const parts =
     then === null || Math.min(runs, then.runs.length) < HELD.runs
       ? []

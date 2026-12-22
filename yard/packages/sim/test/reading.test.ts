@@ -619,6 +619,8 @@ describe("when it may be the player that is at fault", () => {
 
   it("a deck that keeps its cards or trades a few of them away, a part both builds give, and a new part with no fall in wins are no sign", () => {
     expect(line([...held("plain", 4, 2, () => ["p_hat"]), ...held("before", 24, 0, () => ["p_hat"])])).toBeUndefined();
+    // One that wins most of its runs with the little it keeps knows what it does.
+    expect(line([...held("plain", 34, 6, () => ["p_hat"]), ...held("before", 24, 0, () => ["p_hat"])])).toBeUndefined();
     expect(line([...held("plain", 4, 0, () => ["p_hat"]), ...held("before", 24, 0, () => ["p_hat"])])).toBeUndefined();
     expect(line([...held("plain", 24, 0, () => ["p_saw"]), ...held("before", 24, 0, () => ["p_hat"])])).toBeUndefined();
   });
