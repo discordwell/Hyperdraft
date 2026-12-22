@@ -22,7 +22,6 @@ const walks = action("walks_in_his_sleep", "Walks in His Sleep", [attack(WOKEN)]
 
 const people: readonly EnemyDef[] = [
   {
-    // 143 on Hard.
     id: PRUCE, name: "Matron Edda Pruce", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [stoppedBy({ symbol: "key" }, action("lights_out", "Lights Out", [attack(18)], "club")), action("tucks_you_in", "Tucks You In", [attack(16)], "reach")]),
   },
@@ -46,7 +45,6 @@ export const quietHouse: Fight = {
     scene: { name: "The Ward", pattern: null },
     beats: [
       together(
-        // 5 on Hard.
         step("the_linen_room", "The linen room", [symbols(4, "boot", "key")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the linen cupboard", at: 0.05 } }),
         step("the_charts", "The charts", [symbols(4, "lens", "book")], { at: 0.28, pose: "book" }),
         step("defeat_pruce", "Defeat Matron Pruce", [defeat(PRUCE)], { at: 0.36, pose: "boot", names: PRUCE }),
@@ -66,7 +64,7 @@ export const quietHouse: Fight = {
   ],
   spot: { district: "crown_hill", spot: [0.3, 0.62] },
   story: {
-    speaker: "bust/landlady", knows: ["flats", "precinct"],
+    speaker: "bust/landlady", head: "bust/matron_pruce", knows: ["flats", "precinct"],
     cracked: ["She slept from March to now, and the first thing she said was that she's tired."],
     hands: {},
   },

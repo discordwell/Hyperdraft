@@ -17,7 +17,6 @@ const EACH = 6;
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
-  // 88 on Hard by day 2, 176 from day 9.
   { id: ROOKE, name: "Counselor Rooke", acts: [2], role: "elite", hp: 80, named: true, triggers: [], pattern: always("the_question", "The Question", [attack(EACH)], "club") },
   { id: DEPUTY, name: "Deputy", acts: [2], role: "minion", hp: 27, triggers: [], pattern: always("sit_down", "Sit Down", [attack(10)], "club") },
 ];
@@ -49,7 +48,7 @@ export const yesOrNo: Fight = {
   ],
   spot: { district: "crown_hill", spot: [0.66, 0.2] },
   story: {
-    speaker: "bust/desk_sergeant", knows: ["hill", "precinct"],
+    speaker: "bust/desk_sergeant", head: "bust/alden_rooke", knows: ["hill", "precinct"],
     cracked: ["Death by company negligence. The coroner read it out twice. He liked it."],
     hands: {},
   },

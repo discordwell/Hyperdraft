@@ -3,6 +3,7 @@
 import type { ActDef, EndingSlot, Line } from "@yard/core";
 import { panel } from "../panel.ts";
 import { fightBosses, fightLeads } from "./fights/index.ts";
+import { A2_25 } from "./fights/on-the-book.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN, WALT_HOME } from "./flags.ts";
 import { A2_11, A2_MIDPOINT, act2EliteLeads, act2PoolLeads } from "./leads.ts";
 import { DOT, IDA } from "./people.ts";
@@ -36,7 +37,7 @@ export const act2Def: ActDef = {
   // Story v3 7.2 and 11: ACT TWO · BLACK WATER (C11; it was Dry Work).
   name: "Black Water",
   coldOpens: act2ColdOpens,
-  opensOn: A2_11,
+  opensOn: [A2_11, A2_25],
   boss: act2BossDef,
   others: { bosses: fightBosses, midpoints: fightLeads("midpoint") },
   midpoint: A2_MIDPOINT,

@@ -12,6 +12,7 @@
 import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { HowDone, StepDef, StepGrowth } from "./content.ts";
+import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
 import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
@@ -26,13 +27,14 @@ import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
-import { cardDef, caseDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
+import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
 import { grantText } from "./ops/reward.ts";
 import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
 import { tradedHealth } from "./ops/trade.ts";
+import { caseHere } from "./run/jobs.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -313,7 +315,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
  * case being played.
  */
 export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, actor: EnemyUid | null): StepDef | null {
-  if ("goals" in to) return to;
+  if ("goals" in to) return asked(to, es.run.difficulty);
   const current = progressSteps(es.enc.progress).find((s) => s.key === key);
   if (current === undefined) return null;
   const e = actor === null ? undefined : enemyByUid(es, actor);
@@ -337,7 +339,7 @@ function harm(at: PartsAt, amount: Amount, times: number | Amount, target: SelOf
 /** Rules 60 to 62: the boxes an Advance fills now: only an enemy on the board that its rival names, never past the meter's size. */
 function advanced(es: EncSim, ctx: EffectCtx, n: number): number {
   const meter = es.enc.progress.meter;
-  const rival = caseDef(es.game.content, es.enc.caseId).rival;
+  const rival = caseHere(es).rival;
   if (ctx.source.src !== "enemy" || meter === null || rival === null || meter.done || n <= 0) return 0;
   const enemy = enemyByUid(es, ctx.source.enemy);
   if (enemy === null || !rival.advancedBy.includes(enemy.enemy)) return 0;
@@ -382,7 +384,7 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
     const target = g.enemy;
     const cast = typeof target === "object" ? target.cast : null;
     // A cast name names its slot's enemy (rule 146).
-    const enemy = typeof target === "object" ? (caseSlots(caseDef(es.game.content, es.enc.caseId)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
+    const enemy = typeof target === "object" ? (caseSlots(caseHere(es)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
     const done = es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
     if (enemy === null) throw new Error(`no enemy is shown as ${cast}`);
     return { goal: "defeat", enemy, cast, done };
@@ -392,13 +394,13 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
 /** Rules 138 and 176: who the first wave still to come would bring if it came in now (a told wave, what its tell said, ruling 24). */
 function nextWave(es: EncSim): ArrivalView[] {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
-  const def = caseDef(es.game.content, es.enc.caseId).waves[i];
+  const def = caseHere(es).waves[i];
   return def === undefined ? [] : waveArrivals(es, waveSlots(es, i), def.upTo, false);
 }
 
 /** Who a call with `upTo` brings in now, wave after wave until `n` stand; with the room full, who is next, 0 of them. */
 function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
-  const waves = caseDef(es.game.content, es.enc.caseId).waves;
+  const waves = caseHere(es).waves;
   const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [waveArrivals(es, waveSlots(es, i), waves[i]!.upTo, false)] : []));
   const out: ArrivalView[] = [];
   let standing = es.enc.enemies.length;

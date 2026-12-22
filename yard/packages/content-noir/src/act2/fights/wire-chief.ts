@@ -20,7 +20,7 @@ const quiet = action("the_lines_hum", "The Lines Hum", []);
 const rung = [FLATFOOT, TORPEDO, PRECINCT_DICK, FLATFOOT, TORPEDO, PRECINCT_DICK, TORPEDO].map((who) => wave([slot(who)], null));
 
 const people: readonly EnemyDef[] = [
-  // 88 on Hard by day 2, 176 from day 9. He never swings.
+  // He never swings.
   { id: VOSS, name: "Cyril Voss", acts: [2], role: "elite", hp: 80, named: true, triggers: [], pattern: always("rings_somebody", "Rings Somebody", [{ op: "call", upTo: HOLDS }]) },
 ];
 
@@ -28,7 +28,7 @@ export const wireChief: Fight = {
   kase: {
     id: WIRE_CHIEF, name: "The Wire Chief", act: 2, tier: "elite", street: false,
     mech: says("A symbol you pitched last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard" } }),
-    place: { plate: "bg/case/rats_in_the_coal_cellar_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_wire_chief", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VOSS }, says: "Say something new. I've heard the rest." },
     people: [],
     enemies: [slot(PRECINCT_DICK), slot(TORPEDO), slot(VOSS)],
@@ -37,7 +37,7 @@ export const wireChief: Fight = {
     scene: { name: "The Cable Vault", pattern: cycle([quiet, quiet, quiet], [action("they_all_know", "They All Know Where You Are", [apply("grit", 1, allEnemies)])]) },
     beats: [
       together(
-        step("your_own_line", "Your own line", [symbols(6, "lens", "key"), defeat(VOSS)], { at: 0.16, pose: "key" }),
+        step("your_own_line", "Your own line", [symbols(6, "lens", "key"), defeat(VOSS)], { at: 0.36, pose: "key", subject: { thing: "the brass board", at: 0.51 } }),
         step("tell_him_something_new", "Tell him something new", [symbols(7, "lips", "book", "boot"), defeat(VOSS)], { at: 0.3, pose: "lips", names: VOSS }),
       ),
     ],
@@ -54,7 +54,7 @@ export const wireChief: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.61, 0.45] },
   story: {
-    speaker: "bust/dot", knows: ["hill", "precinct"],
+    speaker: "bust/dot", head: "bust/cyril_voss", knows: ["hill", "precinct"],
     cracked: ["Listen. No click. I haven't heard that since I was hired."],
     hands: {},
   },

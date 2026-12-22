@@ -3,7 +3,7 @@
 
 import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { GROWS, slot } from "../../act1/fights/fight.ts";
+import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, attack, cycle, says, step, symbols, together } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
@@ -23,7 +23,6 @@ export const aroundTheBlock: Fight = {
   kase: {
     id: CASE, name: "Around the Block", act: 3, tier: "normal", street: false,
     mech: says("Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older.", "Until the street starts over", { rule: { id: "laps", turns: 3, grit: 2 } }),
-    grows: GROWS,
     place: { plate: "bg/case/the_paddy_wagon_act1", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: GRAY }, says: "Evening, Mr. Sloane. Ten past three." },
     people: [],
@@ -32,7 +31,6 @@ export const aroundTheBlock: Fight = {
     scene: { name: "Cable Street, Ten Past Three", pattern: null },
     beats: [
       together(
-        // 6 on Hard.
         step("which_window", "Which window", [symbols(5, "lens", "lips")], { at: 0.1, pose: "lens" }),
         step("which_door", "Which door", [symbols(5, "boot", "key")], { at: 0.2, pose: "key" }),
         step("whats_the_number", "What's the number", [symbols(5, "book", "lens")], { at: 0.3, pose: "book" }),

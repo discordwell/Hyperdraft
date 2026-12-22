@@ -64,7 +64,7 @@ function answerReward(store: Store): void {
 }
 
 /** The lead the Ball is on, which Act 3's board opens with (rule 107). */
-const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn);
+const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn?.[0]);
 
 /** The seam's beats as a player pressing through sees them, each picture of a cutscene its own beat. */
 function pressThrough(store: Store): string[] {

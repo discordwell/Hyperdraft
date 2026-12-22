@@ -11,6 +11,8 @@ export type EnemyId = Brand<string, "EnemyId">;
 export type CaseId = Brand<string, "CaseId">;
 export type LeadId = Brand<string, "LeadId">;
 export type FavorId = Brand<string, "FavorId">;
+/** A kind of lead (content `JobDef`). */
+export type JobId = Brand<string, "JobId">;
 export type FlagId = Brand<string, "FlagId">;
 /** A step of a case, unique within the case. A Rewrite keeps the key. */
 export type StepKey = Brand<string, "StepKey">;
@@ -71,6 +73,7 @@ export const enemyId = contentId("EnemyId");
 export const caseId = contentId("CaseId");
 export const leadId = contentId("LeadId");
 export const favorId = contentId("FavorId");
+export const jobId = contentId("JobId");
 export const flagId = contentId("FlagId");
 export const stepKey = contentId("StepKey");
 export const actionId = contentId("ActionId");

@@ -25,7 +25,6 @@ const empty = action("nothing_to_tag", "Has Nothing in Writing", [attack(HITS)],
 
 const people: readonly EnemyDef[] = [
   {
-    // 143 on Hard.
     id: LOTT, name: "Ezra Lott", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [tags], [{ when: { swap: "stepFilled", step: WRIT }, from: tags, to: empty }]),
   },
@@ -44,7 +43,6 @@ export const bailiff: Fight = {
     scene: { name: "The Landing on Cable Street", pattern: null },
     beats: [
       together(
-        // 5 on Hard.
         step(WRIT, "Read the writ", [symbols(4, "lens", "book")], { at: 0.2, pose: "book", onFill: [{ op: "untag" }] }),
         step("whose_name_is_on_it", "Whose name is on it", [symbols(4, "lips", "key")], { at: 0.28, pose: "lips" }),
         step("defeat_lott", "Defeat Ezra Lott", [defeat(LOTT)], { at: 0.36, pose: "boot", names: LOTT }),
