@@ -17,7 +17,7 @@ import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
 import { at } from "../../mechanics/cage/ops/index.ts";
-import { hundredsShut, jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
+import { jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
 import { applyCardEv, corneredStacks, endOfTurn, kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
@@ -284,7 +284,7 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     const r = room([{ nerve: 30, push: 3 }]);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
     playOn(r, "steel_bars", null);
-    expect(r.s.bars).toBe(9);
+    expect(r.s.bars).toBe(6);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(0);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
@@ -298,9 +298,10 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     s = edit(s, (es) => toHand(es, bars));
     s = play(s, bars).state;
     const up = cageIn(s).bars;
-    expect(up).toBe(9);
+    expect(up).toBe(6);
     s = endTurn(s, "press").state;
-    expect(cageIn(s).bars).toBe(up);
+    // None of the first six is cut, and six more go up as the turn starts.
+    expect(cageIn(s).bars).toBe(up + 6);
   });
 
   it("Quiet on Set!: the next card lands quiet and the card after it is loud again; the hush ends with the turn", () => {
@@ -346,20 +347,6 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     s = play(s, shift).state;
     s = endTurn(s, "press").state;
     expect(read(s).enc.piles.hand.length).toBe(fixture.content.tuning.draw + 1);
-  });
-
-  it("Tally Marks puts up 5 bars for each cell A Hundred Days shut this run: the block's before the fight and this fight's", () => {
-    const cell = (hundred: boolean): Cell => ({ heads: 1, kinds: ["thing"], classes: ["safe"], row: 1, hundred });
-    const r = room([{ nerve: 30, push: 3 }]);
-    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [cell(true), cell(false), cell(true)] });
-    r.s.cells.push(cell(true));
-    expect(hundredsShut(r.s)).toBe(3);
-    playOn(r, "tally_marks", null);
-    expect(r.s.bars).toBe(4 + 15);
-    const none = room([{ nerve: 30, push: 3 }]);
-    playOn(none, "tally_marks", null);
-    expect(none.s.bars).toBe(4);
-    expect(events(none, "marks:noHundreds")).toBe(1);
   });
 
   it("Spooked on the room: one more Spooked on every loose thing, so a Loud lands on a thing twice Spooked three times", () => {
@@ -451,11 +438,11 @@ describe("words, worth and growth", () => {
     expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each time counts as a card you aim at it. Quiet.");
     expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, and 6 more for each Starstruck on any loose thing, then take them all off. Loud 2.");
     expect(textAt("got_you", 0)).toContain("4 more for each time you have already aimed a card at it this turn");
-    expect(textAt("tally_marks", 0)).toBe("Put up 4 bars. Put up 5 bars for each cell A Hundred Days shut this run. Quiet.");
+    expect(textAt("tally_marks", 0)).toBe("Put up 5 bars, and 1 more for every 5 things you have shut in this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 9 bars. Weld the bars: nothing can cut them until your next turn. Quiet.");
+    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, and 6 more as your next turn starts. Nothing can cut your bars until then. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next card you play this turn is quiet. Draw a card, and 1 more for every 8 panic calmed. Gain 5 Block. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 9. Find every hiding thing: each shows its intent. Loud 2.");
+    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, and 4 more for each turn before this one. Find every hiding thing: each shows its intent. Loud 2.");
     expect(textAt("there_there", 0)).toBe("Take a thing's Cornered off, and forget the times it got out. Frighten it 3. Quiet.");
     expect(textAt("lose_count", 0)).toBe("Take a thing's Cornered and its whole count off. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck: its hits are a quarter softer until it is caged. Used up. Quiet.");
@@ -482,7 +469,7 @@ describe("words, worth and growth", () => {
     const grows = (k: KindKey) => cageScales(game, game.content.cards[cardId(`beast_${k}`)]!);
     expect(grows("short_circuit")).toEqual(["Starstruck on it", "Starstruck on what is loose"]);
     expect(grows("got_you")).toEqual(["aims at it this turn"]);
-    expect(grows("tally_marks")).toEqual(["cells A Hundred Days shut"]);
+    expect(grows("tally_marks")).toEqual(["things shut in this run"]);
   });
 
   it("every word has a worth, and every card it writes is worth more than nothing to the run's policy", () => {

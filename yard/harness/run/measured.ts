@@ -1,27 +1,26 @@
-// A measured gate is measured in full once (brief 5.46, LN377 and LN378; harness unit HZ). On 2026-12-14 the third
+// A stage's long measures are made in full once (brief 5.46, LN377 and LN378; harness unit HZ). On 2026-12-14 the third
 // game's probes stage was in its eighth round of fix and full measure, and the fourth game's slice waited most of a day
-// on its probes' census: each fix round sent the whole gate through its measures again, for one band.
+// on its probes' census: each fix round sent everything through its measures again, for one band.
 //
-// What the runner keeps of a gate's measuring, on the stage's row (`StageState.measured`):
-// - `full`: the round whose gate job made the full measures. That job is asked `--full` (harness/jobs/gate.ts puts it
-//   in every measure's command); every later gate job of the stage is asked as changed only, the measures' default
-//   (builder B's): each keeps the readings whose content is unchanged and makes the rest, and makes everything when the
-//   engine or its players changed, saying why.
-// - `reads`: each gate job read, with what each measure said it made again (its result's `making`).
-// What the stage's end carries is the stage's own (`StageState.carried`, run/carry.ts `fileCarried`), for every stage.
+// What the runner keeps of a stage's measuring, on its row (`StageState.measured`):
+// - `full`: the round whose job made the full measures. That job is asked `--full` (harness/jobs/gate.ts puts it in every
+//   measure's command); every later one is asked as changed only, the measures' default: each keeps the readings whose
+//   content is unchanged and makes the rest, and makes everything when the engine or its players changed, saying why.
+// - `reads`: each job read, with what each measure said it made again (its result's `making`).
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { StageId } from "../graph.ts";
 import { gateJobFolder, gateJobPlanFile, readJobPlan } from "./job-start.ts";
-import { type MeasureTold, type MeasuredRead, type RunState, type StageState, type Tx, freshMeasured } from "./state.ts";
+import { readJson } from "./lanes.ts";
+import { type MeasureTold, type RunState, type StageState, type Tx, freshMeasured } from "./state.ts";
 
-/** A gate job's finished result in a round's folder: a stamp's or a head's name, not its spec, log or progress. */
+/** A measures job's finished result in a round's folder: a stamp's or a head's name, not its spec, log or progress. */
 const RESULT = /^[0-9a-f]{12}\.json$/;
 
 /**
- * The round whose gate job made the stage's full measures. Kept on the row; for a row written before it was, the first
- * earlier round whose gate job left a result: a stage past its first full measure when this landed is past it (LN377).
+ * The round whose job made the stage's full measures. Kept on the row; for a row written before it was, the first
+ * earlier round whose job left a result: a stage past its first full measure when this landed is past it (LN377).
  */
 export function fullRound(dir: string, id: StageId, st: Pick<StageState, "round" | "measured">): number | null {
   if (st.measured?.full !== undefined && st.measured.full !== null) return st.measured.full;
@@ -33,7 +32,7 @@ export function fullRound(dir: string, id: StageId, st: Pick<StageState, "round"
 }
 
 /**
- * The flag this round's gate job was started with, when it has a job: a round keeps it, so a job started before `--full`
+ * The flag this round's measures job was started with, when it has a job: a round keeps it, so a job started before `--full`
  * existed is read on the tree it measured and not started again. Null before the round's first job.
  */
 function roundFlag(dir: string, id: StageId, round: number): boolean | null {
@@ -48,7 +47,7 @@ function roundFlag(dir: string, id: StageId, round: number): boolean | null {
 }
 
 /**
- * How this round's gate job is asked: `flag`, whether `--full` is passed (the round's own job's flag once it has one,
+ * How this round's measures job is asked: `flag`, whether `--full` is passed (the round's own job's flag once it has one,
  * else whether no earlier round made the stage's full measures), and `asked`, what its reading counts as on the row: a
  * round with no full measure before it makes the stage's full measure, whatever flag a job started before this landed.
  */
@@ -61,7 +60,7 @@ export function asking(dir: string, id: StageId, st: Pick<StageState, "round" | 
 type Making = { readonly mode?: unknown; readonly whyAll?: unknown; readonly made?: unknown; readonly stood?: unknown; readonly lines?: unknown };
 
 /**
- * What each measure of a gate job said it made: its result's `making` (builder B's shape), read at the boundary from
+ * What each measure of a job said it made: its result's `making` (builder B's shape), read at the boundary from
  * the lab file each chunk names. A result with none was made before measures said so: `unsaid`, never fresh.
  */
 export function toldOf(dir: string, spec: unknown): readonly MeasureTold[] {
@@ -84,20 +83,23 @@ export function toldOf(dir: string, spec: unknown): readonly MeasureTold[] {
   });
 }
 
-/** Records a gate job's reading on the stage's row and in the journal, once a round; the full measure's round is kept. */
-export function recordRead(dir: string, s: RunState, tx: Tx, id: StageId, asked: "full" | "changed", spec: unknown): void {
+/** Records a round's measures on the stage's row and in the journal, once a round; the full measure's round is kept. None made: nothing. */
+export function recordRead(dir: string, s: RunState, tx: Tx, id: StageId, round: number): void {
+  const plan = readJobPlan(gateJobPlanFile(dir, id, round));
+  const spec = plan === null ? null : readJson<unknown>(plan.out.replace(/\.json$/, ".spec.json"));
+  if (spec === null) return;
   const st = s.stages[id]!;
+  const { asked } = asking(dir, id, { round, ...(st.measured === undefined ? {} : { measured: st.measured }) });
   const m = (st.measured ??= freshMeasured());
-  if (asked === "full" && m.full === null) m.full = st.round;
-  if (m.reads.some((x) => x.round === st.round && x.asked === asked)) return;
+  if (asked === "full" && m.full === null) m.full = round;
+  if (m.reads.some((x) => x.round === round && x.asked === asked)) return;
   const told = toldOf(dir, spec);
-  const read: MeasuredRead = { round: st.round, asked, told };
-  m.reads.push(read);
-  const why = asked === "full" ? (st.round === m.full ? "its first full measure" : "no earlier round of this stage made its measures") : "after its fix round, only what the round changed (LN378)";
-  for (const t of told) tx.log("gate", `measured|${id}|r${st.round}|${t.lab}`, { stage: id, round: st.round, lab: t.lab, asked, made: t.mode, remade: t.made, stood: t.stood, ...(t.why === null ? {} : { said: t.why }), why });
+  m.reads.push({ round, asked, told });
+  const why = asked === "full" ? (round === m.full ? "its first full measure" : "no earlier round of this stage made its measures") : "after an earlier round, only what the round changed (LN378)";
+  for (const t of told) tx.log("reading", `measured|${id}|r${round}|${t.lab}`, { stage: id, round, lab: t.lab, asked, made: t.mode, remade: t.made, stood: t.stood, ...(t.why === null ? {} : { said: t.why }), why });
 }
 
-/** STATUS.md's and the stop page's lines for how each measured gate was measured (what every stage carried: carry.ts). */
+/** STATUS.md's lines for how each stage's long measures were made. */
 export function measuredLines(s: RunState): readonly string[] {
   const out: string[] = [];
   for (const [id, st] of Object.entries(s.stages)) {

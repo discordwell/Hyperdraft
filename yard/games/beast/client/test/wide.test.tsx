@@ -6,9 +6,11 @@
 import { describe, expect, it } from "vitest";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { guidePlace } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import type { Rect } from "../../../../packages/shell/src/game.ts";
 import client from "../index.tsx";
 import type { FightLayout } from "../table.tsx";
-import { HAND_WORDS, SLOT, layoutFrom, loudBesideTitle, slotOf } from "../table.tsx";
+import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, SLOT, layoutFrom, loudBesideTitle, slotOf } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -60,5 +62,21 @@ describe("the hand in a wide window", () => {
     const { w } = slotOf(box.size);
     expect([loudBesideTitle("Bump", w), loudBesideTitle("Jump Scare", w)]).toEqual([true, true]);
     expect([loudBesideTitle("Megaphone", w), loudBesideTitle("Everybody Back In", w)]).toEqual([false, false]);
+  });
+});
+
+// Regression (the owner, of his first fight, 2026-12-22): "Click a card, then click a thing to frighten it." stood on the
+// numbers of two of the three things. What each step keeps clear, on the page as drawn: test/wiki.test.tsx.
+describe("the first fight's words in a wide window", () => {
+  it("stand on no thing, no number and no card, whichever card they point at", () => {
+    const box = boxAt(1728, 934);
+    const l = fightAt(box);
+    const cards: Rect[] = l.slots(5).map((s) => ({ x: l.hand.x + s.x, y: l.hand.y + s.y, w: s.w, h: s.h }));
+    const intents: Rect[] = l.things.map((t) => l.stands.get(t.figure)!.intent).map((p) => ({ x: p.x - INTENT_REACH, y: p.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
+    const fight = [...l.things.map((t) => t.box), ...l.lines.values(), ...intents, l.heroPlate, l.plate, l.piles.draw, l.piles.discard, l.exhausted];
+    for (const [i, card] of cards.entries()) {
+      const at = { ...guidePlace(card, { w: 260, h: 62 }, { x: 182, y: 16, w: 66, h: 28 }, box.size, cards, fight), w: 260, h: 62 };
+      for (const r of [...fight, ...cards]) expect(at.x < r.x + r.w && r.x < at.x + at.w && at.y < r.y + r.h && r.y < at.y + at.h, `from card ${i + 1}, over ${JSON.stringify(r)}`).toBe(false);
+    }
   });
 });
