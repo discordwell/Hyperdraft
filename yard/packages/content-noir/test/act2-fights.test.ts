@@ -302,7 +302,7 @@ describe("The Roxy", () => {
     const t = end(noir, long);
     expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([17, 10, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
     expect([traits(t, "roxy_dick"), traits(t, "roxy_torpedo")]).toEqual([[], ["cant_see_you"]]);
-    expect(end(noir, t).run.hp).toBe(t.run.hp - 10);
+    expect(end(noir, t).run.hp).toBe(t.run.hp - 7);
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
@@ -311,7 +311,7 @@ describe("The Roxy", () => {
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
     const u = end(noir, t);
-    expect(u.run.hp).toBe(t.run.hp - 40);
+    expect(u.run.hp).toBe(t.run.hp - 26);
     expect(shows(u)).toEqual(shows(t));
   });
 });
@@ -345,7 +345,7 @@ describe("Air", () => {
 
   it("never comes up on a symbol the wreck has no use for, unless you put it there", () => {
     const deep = pitch(start(noir, { case: "air", deck: Array<string>(20).fill("roundhouse") }), "roundhouse", "roundhouse");
-    expect(caseShape(deep)).toEqual(["done", "0/4", "0/5"]);
+    expect(caseShape(deep)).toEqual(["done", "0/4", "0/4"]);
     const spent = pitch(deep, "roundhouse");
     expect([caseShape(spent)[1], spent.run.lastEncounter]).toEqual(["0/4", null]);
   });
@@ -430,7 +430,7 @@ describe("Both Sides of the Street", () => {
     const hit = play(noir, t, view(t).hand[0]!.uid as number, 3);
     expect(shows(hit)[2]).toBe("comes_for_you");
     const u = end(noir, hit);
-    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 14, who(hit)["Stan Novak"]]);
+    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 10, who(hit)["Stan Novak"]]);
     expect(shows(u)[2]).toBe("axe_handle_stan_novak");
   });
 
@@ -499,6 +499,14 @@ describe("The Judge's Private Bottle", () => {
     const u = pitch(t, "sweet_talk", "sweet_talk");
     const drunk = enc(u).player.drunk;
     expect(caseShape(u)).toEqual([`2/${16 - drunk}`]);
+  });
+
+  it("has a nephew on his feet again after one turn on the floor, with half his health", () => {
+    const t = start(noir, { case: "the_judges_private_bottle", deck: Array<string>(20).fill("jab") });
+    const hit = play(noir, weak(t, "judges_nephew_1"), uidOf(t, "jab"), man(t, "judges_nephew_1")!.uid as number);
+    const lies = end(noir, hit);
+    const up = end(noir, lies);
+    expect([hit, lies, up].map((x) => man(x, "judges_nephew_1")?.hp)).toEqual([undefined, undefined, 18]);
   });
 
   it("is over with nothing signed once he has poured the last glass", () => {

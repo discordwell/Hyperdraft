@@ -21,6 +21,8 @@ const ASKS = 16;
 const GLASSES = 5;
 /** What a nephew does to a sober man, and how much harder he hits for each Drunk. */
 const SHOVE = 8, HARDER = 2;
+/** Nobody sleeps while there is a glass going: one laid out misses one turn, and is up again with half of him left. */
+const GETS_UP = { after: 1, healthBps: 5000 };
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const glass = (n: number) => face(0, [gainEnergy(n), draw(1), drink(2)], ["exhaust"]);
@@ -29,7 +31,7 @@ const cards: readonly CardDef[] = [
 ];
 
 const nephew = (id: EnemyId, name: string, act: string, called: string): EnemyDef =>
-  ({ id, name, acts: [2], role: "bruiser", hp: 36, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: HARDER, of: { count: "drunk" } })], "fist") });
+  ({ id, name, acts: [2], role: "bruiser", hp: 36, getsUp: GETS_UP, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: HARDER, of: { count: "drunk" } })], "fist") });
 
 export const judgesBottle: Fight = {
   kase: {

@@ -12,8 +12,8 @@ const GUNMAN = enemyId("roxy_torpedo");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const looks = action("looks_for_you", "Looks for You", []);
-const flashlight = action("flashlight", "Flashlight", [attack(10)], "club");
-const shoots = action("shoots", "Shoots", [attack(5, 2)], "gun");
+const flashlight = action("flashlight", "Flashlight", [attack(7)], "club");
+const shoots = action("shoots", "Shoots", [attack(3, 2)], "gun");
 /** He walks the aisle with a flashlight until the picture is down to his number (the room rule `reel`). */
 const looksFor = (id: EnemyId, name: string, finds: ActionDef): EnemyDef =>
   ({ id, name, acts: [2], role: "gunner", hp: 34, triggers: [], pattern: untilRuled(looks, finds) });
@@ -40,7 +40,7 @@ export const theRoxy: Fight = {
         step("which_row", "Which row", [symbols(4, "lens", "lips")], { at: 0.3, pose: "look" }),
         step("whats_under_his_coat", "What he's got under his coat", [symbols(3, "key", "boot")], { at: 0.36, pose: "key" }),
       ),
-      together(step("the_fire_door", "The fire door", [symbols(3, "boot", "book")], { at: 0.14, pose: "boot", faces: "left", subject: { thing: "the fire door", at: 0.05 } })),
+      together(step("the_fire_door", "The fire door", [symbols(2, "boot", "book")], { at: 0.14, pose: "boot", faces: "left", subject: { thing: "the fire door", at: 0.05 } })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
   },

@@ -571,11 +571,11 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 *They are fighting each other until you hit one.*
 
 - **Says:** "A Special you hit comes for you. Until you stop the truck it hits you and the strikers, 6 harder each turn."
-- **Who:** two Specials (60) face two strikers (52), and each man hits the one across from him every turn, 10 each. A third Special on T3, with nobody across from him. T4 Captain Horace Strake on his horse, 60: always you, 16. A Special who comes for you hits for 14. **The truck** comes on by itself, at you and the strikers both: 12 on T2, 18 on T3, until it is stopped.
-- **Asks:** together *Read Walt's report out loud*, lips or book 5, and *Stop the truck*, boot or key 4. Then *Get Gorski's name on it*, book or lips 4.
+- **Who:** two Specials (60) face two strikers (52), and each man hits the one across from him every turn, 10 each. A third Special on T3, with nobody across from him. T4 Captain Horace Strake on his horse, 60: always you, 13. A Special who comes for you hits for 10. **The truck** comes on by itself, at you and the strikers both: 12 on T2, 18 on T3, until it is stopped.
+- **Asks:** together *Read Walt's report out loud*, lips or book 4, and *Stop the truck*, boot or key 4. Then *Get Gorski's name on it*, book or lips 3.
 - **Pays:** by the strikers still standing, and a card. Dunne's line closes it, as at the Rally: "Sit down in Number Nine, then. Gate Nine's mine to open."
 - **Rewards:** the talker. An Exposed Special takes half again from the strikers too.
-- **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit everybody: 29 on T2, and 34 coming.
+- **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit a Special: 42 coming on T2.
 - **Cost** the pay of a striker, and @BS@ · Built (rule `two_sides`)
 - **Built** 2026-12-22. A Habit in play that hits a Special provokes nobody: you cannot help what it does (that is so in every fight with a second move). So a deck of Habits paid nothing here until there was a truck, which is provoked by nobody.
 
@@ -703,7 +703,7 @@ Chambers, County Building · plate `case/ashworth_study`
 *The drunker you are, the less he makes you ask.*
 
 - **Says:** "He asks 16, less 1 for each Drunk you are. When the bottle's empty, he goes home."
-- **Who:** Judge Thaddeus Birdsall, not yours to hit, pours. As each of your turns starts he puts a **Good Scotch** in your hand (0: gain 1 energy, draw 1, Drink 2). His nephews Clyde and Orrin (36) stand at your elbows from the start: 8 each, and 2 more for each Drunk. **The bottle** holds five glasses and stands beside the step as Miss Toole's boxes do; one is gone at the end of each turn from T2. When it's empty he goes home, and it pays nothing.
+- **Who:** Judge Thaddeus Birdsall, not yours to hit, pours. As each of your turns starts he puts a **Good Scotch** in your hand (0: gain 1 energy, draw 1, Drink 2). His nephews Clyde and Orrin (36) stand at your elbows from the start: 8 each, and 2 more for each Drunk. One you put down lies still for one turn, and stands again with half his health. **The bottle** holds five glasses and stands beside the step as Miss Toole's boxes do; one is gone at the end of each turn from T2. When it's empty he goes home, and it pays nothing.
 - **Asks:** *Get it signed*, lips or book, 16 less your Drunk as you stand.
 - **Pays:** 10 to 14 gold, and the judge owes you one. No card.
 - **Breaks:** drinking only on the last turn. Rewards the drinkers' deck.
@@ -760,7 +760,7 @@ A mile in, Number Nine · plate `case/section_four`, mirrored
 
 - **Says:** "Nobody until turn 4. Then five men at once."
 - **Who:** nobody. Then, on T4 on both settings, three Miners (30) and two of the Deep Shift (32). By END TURN the screen counts them in: "They're 3 turns away".
-- **Asks:** together *Shore it*, boot or key 5, *Find the seam*, lens or lips 4, *Copy the marks*, book or lens 4.
+- **Asks:** together *Shore it*, boot or key 4, *Find the seam*, lens or lips 4, *Copy the marks*, book or lens 3.
 - **Pays:** 14 to 24 gold and a card; out before they come, a second card, one tier better.
 - **Breaks:** leaving one harmless man up to buy time. Here the time is given to you, and the question is what for.
 - **Best:** decide on turn 1. Every symbol before they come, or every Habit you own and a fight. **Wrong:** half of each.
@@ -829,7 +829,7 @@ A chapel on Lantern Row · plate `case/the_athenaeum_choir`
 *Every gun in Harrow is here in black, and nobody is allowed to go first.*
 
 - **Says:** "They all come for you if you hit a mourner, or once the service ends on turn 4. 3 Shaken or Exposed on one, and the two gangs go for each other."
-- **Who:** two of Dutch's Torpedoes (24) and two Narrows men (28), sitting turn about. Nobody swings, and each gains 1 Grit a turn. On a turn you hit one, all four come for you: 3 three times, or 8. Once the two gangs are at it they swing at each other for good. Cousin Otto (34) is there from the start, drunk, and doesn't know the rules: 10 a turn, and nobody minds if you hit him. **The service** is over as T4 ends, and then all four come for you, hit or not.
+- **Who:** two of Dutch's Torpedoes (24) and two Narrows men (28), sitting turn about. Nobody swings, and each gains 1 Grit a turn. On a turn you hit one, all four come for you: 2 three times, or 6. Once the two gangs are at it they swing at each other for good. Cousin Otto (34) is there from the start, drunk, and doesn't know the rules: 10 a turn, and nobody minds if you hit him. **The service** is over as T4 ends, and then all four come for you, hit or not.
 - **Asks,** in order: *Pay your respects*, lips or book 3; *Look in the coffin*, lens or key 4; *Walk out slow*, boot or key 3.
 - **Pays:** 18 to 26 gold, and a card one tier better out of the coffin.
 - **Rewards:** slow Habits, and the talker. Statuses start wars here.
@@ -843,9 +843,9 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 *Ten energy for the whole dive, and none of it comes back.*
 
 - **Says:** "10 energy, and it doesn't refill. Spending cards needs no air. Going up takes a turn."
-- **Who:** one of Hale's Divers (42), after the same trunk: 12, then 8 and 8 Block. Another on T3, a third on T5.
+- **Who:** one of Hale's Divers (42), after the same trunk: 8, then 5 and 8 Block. Another on T3, a third on T5.
 - **Look:** Augie in a brass helmet with his face at the front glass and a hose up out of the picture. His bubbles thin out as the ten go down; at the last two the glass fogs.
-- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 5. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself. You are up as the next turn ends.
+- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 4. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself. You are up as the next turn ends.
 - **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a common relic as well.
 - **Rewards:** heavy cards early and spending late. Anything that gives energy is air.
 - **Best:** put the big energy on the first diver, then go down on spent cards. **Wrong:** 3 a turn as always, and T4 with none.
@@ -871,8 +871,8 @@ The picture house on Lantern Row, the late show · plate `case/union_hall_thursd
 *The picture is your draw pile, and the shorter it gets the more of them can see you.*
 
 - **Says:** "Your draw pile is the picture, and 5 more cards of it run by each turn. Once it's down to a man's number, he can see you. When it's out, they all can."
-- **Who:** two Precinct Dicks and two Torpedoes (34 each), walking the aisles with flashlights. The first sees you at 20 cards or fewer, the second at 15, the third at 10, the fourth at 5, and each has his number over him until then. A Dick hits for 10, a Torpedo for 5 twice. A man you hit learns nothing by it. When the pile is empty the lights come up for good, and they all see you, however many cards are shuffled in after.
-- **Asks:** *Which row*, lens or lips 4, and *What he's got under his coat*, key or boot 3. Then *The fire door*, boot or book 3.
+- **Who:** two Precinct Dicks and two Torpedoes (34 each), walking the aisles with flashlights. The first sees you at 20 cards or fewer, the second at 15, the third at 10, the fourth at 5, and each has his number over him until then. A Dick hits for 7, a Torpedo for 3 twice. A man you hit learns nothing by it. When the pile is empty the lights come up for good, and they all see you, however many cards are shuffled in after.
+- **Asks:** *Which row*, lens or lips 4, and *What he's got under his coat*, key or boot 3. Then *The fire door*, boot or book 2.
 - **Pays:** 14 to 24 gold and a card.
 - **Breaks:** drawing every card you can, and being proud of a thin deck. The one case in Harrow that a fat deck loves.
 - **Best:** put down the man who can see you, or the next who will, and draw nothing you don't need. **Wrong:** Case File, for two more cards and one more pair of eyes.

@@ -31,7 +31,7 @@ const at = (enemy: EnemyId, name: string | null, n: number, id: string, called: 
 const picketSign = [...DEPUTIES.map((d) => at(SPECIAL, d, 10, "picket_sign", "Picket Sign")), at(STRAKE, null, 10, "picket_sign", "Picket Sign")] as const;
 const axeHandle = PICKET.map((p) => at(STRIKER, p, 10, "axe_handle", "Axe Handle"));
 const holdsTheLine = action("holds_the_line", "Holds the Line", []);
-const comes = action("comes_for_you", "Comes for You", [attack(14)], "club");
+const comes = action("comes_for_you", "Comes for You", [attack(10)], "club");
 const hard = { base: 0, per: TRUCK, of: { count: "turn" } } as const;
 const comesOn = action("comes_on", "Comes On", [attack(hard), damage(hard, { target: { sel: "named", enemy: STRIKER } })], "reach");
 const movesOf = (names: readonly string[], actions: readonly ActionDef[]) => Object.fromEntries(names.map((n, i) => [n, actions[i]!.id]));
@@ -39,7 +39,7 @@ const movesOf = (names: readonly string[], actions: readonly ActionDef[]) => Obj
 const people: readonly EnemyDef[] = [
   { id: STRIKER, name: "Striker", acts: [2], role: "hostage", hp: 52, untouchable: true, healthShows: true, triggers: [], traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He's on the picket. If he falls, the story pays less." }], pattern: untilRuled(holdsTheLine, ...picketSign) },
   { id: SPECIAL, name: "Special", acts: [2], role: "bruiser", hp: 60, triggers: [], pattern: untilRuled(until("hit", comes, axeHandle[0]!), ...axeHandle.slice(1).map((a) => until("hit", comes, a)), comes) },
-  { id: STRAKE, name: "Captain Strake", named: true, acts: [2], role: "bruiser", hp: 60, triggers: [], pattern: untilRuled(action("rides_you_down", "Rides You Down", [attack(16)], "club")) },
+  { id: STRAKE, name: "Captain Strake", named: true, acts: [2], role: "bruiser", hp: 60, triggers: [], pattern: untilRuled(action("rides_you_down", "Rides You Down", [attack(13)], "club")) },
 ];
 
 const standing = (n: number) => [{ cond: "compare" as const, of: { count: "enemiesNamed" as const, enemy: STRIKER }, atLeast: n }];
@@ -66,10 +66,10 @@ export const bothSides: Fight = {
     scene: { name: "The Truck", pattern: cycle([], [comesOn], [{ when: { swap: "stepFilled", step: STOP_IT }, from: comesOn, to: action("stopped", "Stopped", []) }]) },
     beats: [
       together(
-        step("read_walts_report", "Read Walt's report out loud", [symbols(5, "lips", "book")], { at: 0.24, pose: "book" }),
+        step("read_walts_report", "Read Walt's report out loud", [symbols(4, "lips", "book")], { at: 0.24, pose: "book" }),
         step(STOP_IT, "Stop the truck", [symbols(4, "boot", "key")], { at: 0.32, pose: "force", subject: { thing: "the truck", at: 0.38 } }),
       ),
-      together(step("get_gorskis_name_on_it", "Get Gorski's name on it", [symbols(4, "book", "lips")], { at: 0.2, pose: "book", line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." } })),
+      together(step("get_gorskis_name_on_it", "Get Gorski's name on it", [symbols(3, "book", "lips")], { at: 0.2, pose: "book", line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." } })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
