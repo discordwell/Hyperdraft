@@ -31,6 +31,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
+import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -206,7 +207,7 @@ export function troubleOfMark(mark: string): Trouble | null {
 const marksOf = (s: MapFacts["stops"][number]): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
 
 /** Where a fight's foes stand, by its marks (content/fights.ts): what its stop's picture shows; null for a stop with none. */
-const foesOf = (s: MapFacts["stops"][number]): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
+export const foesOf = (s: MapFacts["stops"][number]): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
 
 /** Who waits at the end of an act's line: his picture's key, his name and his page (null for a foe the wiki keeps to itself). */
 export function waitingAt(act: number): { readonly foe: string; readonly art: string; readonly name: string; readonly page: string | null } {
@@ -240,12 +241,14 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const sentence = (x: string): string => (x === "" || /[.!?\u201d"]$/.test(x) ? x : `${x}.`);
   const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined ? cap(says) : "", ...foes, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
-  const where = foes.length === 0 ? "" : `, ${foes.map((x) => x.toLowerCase()).join(", ")}`;
-  const stop = `Stop ${(s.row ?? 0) + 1}: ${named}${where}`;
+  const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
+  // To whoever cannot see it, the name says what is won there and what was left there too.
+  const more = [s.pays !== undefined && (state === "open" || state === "ahead") ? says : "", s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").map((x) => `, ${x.replace(/[.]$/, "")}`).join("");
+  const stop = `Stop ${(s.row ?? 0) + 1}: ${named}${where}${more}`;
   const label: Readonly<Record<StopState, string>> = {
     here: `${stop}, ${HERO} is here`,
     taken: `${stop}, done`,
-    open: `Go to ${last ? word : `the ${named}`}${last ? "" : whichOf(map, id)}${where}`,
+    open: `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}`,
     ahead: `${stop}, ahead${marked ? ", marked on the way you plan" : ""}`,
     shut: `${stop}, no way goes there now`,
   };
@@ -389,8 +392,8 @@ export function runParts(m: Model): RunParts {
 const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: 18, background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
 const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
 
-/** What the water tower gave her as she drank (pages.tsx `Rest`): the health, and the line Clinker says. */
-export type Drink = { readonly heal: number; readonly by: string; readonly line: string };
+/** What the water tower gave her as she drank (pages.tsx `Rest`): the health, and what Clinker says, a sentence a caption. */
+export type Drink = { readonly heal: number; readonly says: readonly Said[] };
 
 /**
  * The board beside her on the chart: a drink just taken, what the stop she stands at offers, what the last step set or
@@ -399,7 +402,7 @@ export type Drink = { readonly heal: number; readonly by: string; readonly line:
 export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: Drink | null = null): SheetProps["board"] {
   const rows: { readonly h: number; readonly node: ReactNode }[] = [];
   const button = phone ? BOARD_BUTTON_PHONE : BOARD_BUTTON;
-  if (drink !== null) rows.push({ h: phone ? 78 : 104, node: <DrinkNote key="drink" drink={drink} phone={phone} /> });
+  if (drink !== null) rows.push({ h: phone ? 92 : 104, node: <DrinkNote key="drink" drink={drink} phone={phone} /> });
   if (parts.choice.length > 0) {
     const { word } = stopWords(o);
     const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
@@ -417,8 +420,8 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
       ),
     });
   }
-  if (m.picked !== undefined) rows.push({ h: phone ? 36 : 48, node: <PickedNote key="picked" flatcars={m.picked} phone={phone} /> });
-  if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? 36 : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
+  if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <PickedNote key="picked" flatcars={m.picked} phone={phone} /> });
+  if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
   const [around, gap] = phone ? [16, 6] : [26, 8];
@@ -429,11 +432,11 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
 function DrinkNote(props: { readonly drink: Drink; readonly phone: boolean }) {
   const { drink, phone } = props;
   const tip = useTip({ title: `Healed ${drink.heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
-  const [w, h] = phone ? [34, 44] : [54, 72];
+  const [w, h] = phone ? [34, 46] : [54, 72];
   return (
     <div data-region="rest-note" style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 10 }}>
       <span style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
-        <span {...tip} role="img" aria-label={`Healed ${drink.heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: phone ? 18 : 26, lineHeight: 1.1, color: INKS.plum }}>
+        <span {...tip} role="img" aria-label={`Healed ${drink.heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: phone ? TAP : 0, minHeight: phone ? TAP : 0, fontSize: phone ? 18 : 26, lineHeight: 1.1, color: INKS.plum }}>
           <Glyph name="water" size={phone ? 18 : 26} />
           <span>+{drink.heal}</span>
         </span>
@@ -441,12 +444,18 @@ function DrinkNote(props: { readonly drink: Drink; readonly phone: boolean }) {
           <Art artKey="char/stoker/idle" w={w} h={h} fit="contain" alt="" />
         </span>
       </span>
-      <p data-said="rest" style={{ margin: 0, flex: 1, minWidth: 0, fontSize: phone ? 12 : 15, lineHeight: 1.25 }}>
-        <span className="display" data-words="screen" style={{ display: "block" }}>
-          {drink.by}
-        </span>
-        <span data-words="story">{drink.line}</span>
-      </p>
+      <div data-said="rest" style={{ flex: 1, minWidth: 0, fontSize: phone ? 12 : 15, lineHeight: 1.25 }}>
+        {drink.says.map((x) => (
+          <p key={x.text} data-caption="" style={{ margin: 0 }}>
+            {x.by !== null && (
+              <span className="display" data-words="screen" style={{ display: "block" }}>
+                {x.by}
+              </span>
+            )}
+            <span data-words="story">{x.text}</span>
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
@@ -515,7 +524,7 @@ function PickedNote(props: { readonly flatcars: number; readonly phone: boolean 
   );
 }
 /** A line of the board beside her: a sign and its words. */
-const BOARD_NOTE: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, lineHeight: 1.2, minHeight: 36 };
+const BOARD_NOTE: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, lineHeight: 1.2, minHeight: TAP };
 
 /** The Berth's card just set, on the board beside her until the next step: the fitting's picture, the card and its carriage. */
 function BerthNote(props: { readonly set: BerthSet; readonly o: Observation; readonly phone: boolean }) {

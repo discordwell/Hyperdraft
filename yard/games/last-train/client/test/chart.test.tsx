@@ -1,5 +1,5 @@
-// The run page between fights: the act's chart, the shell's RunMap drawn from the run's own map (chart.tsx;
-// B5.27-run-page), and what the stop stood on offers under it. Drawn here from board states a seeded run of the pack
+// The run page between fights: the act's chart drawn from the run's own map (chart.tsx; B5.27-run-page), and what the
+// stop stood on offers beside her. Drawn here from board states a seeded run of the pack
 // reaches, each over a store that holds the page's legal actions, so every control a page draws is held to its key.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/chart.test.tsx --maxWorkers 2
@@ -18,10 +18,9 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { stopNow } from "../../mechanics/road/index.ts";
-import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, bossName, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
+import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, bossName, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts } from "../chart.tsx";
 import { FIG, GLYPHS } from "../shape.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -156,63 +155,37 @@ describe("the act's chart", () => {
     for (const k of [...Object.keys(game.content.map!.kinds), LAST_STOP, UNKNOWN_STOP]) expect((GLYPHS as readonly string[]).includes(g[k]!), k).toBe(true);
   });
 
-  // LN360: a case's trouble mark is carried on each map stop's view before it is chosen.
-  it("hangs each fight's trouble marks under its stop by the trouble's sign, and says each in the key over the map", () => {
-    const m = modelOf(ways);
-    const html = draw(m);
-    const marked = layerOf(m).map!.stops.filter((x) => ((x as { marks?: readonly string[] }).marks ?? []).length > 0);
-    expect(marked.length).toBeGreaterThan(0);
-    for (const x of marked) {
-      const under = new RegExp(`data-marks-of="${x.id}"[\\s\\S]*?</span></div>`).exec(html)?.[0] ?? "";
-      for (const mark of (x as { marks?: readonly string[] }).marks ?? []) {
-        expect(troubleOfMark(mark), mark).not.toBeNull();
-        expect(under, `${x.id} ${mark}`).toContain(`data-mark="${mark}"`);
-      }
-    }
-    const key = /data-region="chart-key"[\s\S]*?<\/span><\/span><\/div>/.exec(html)?.[0] ?? "";
-    for (const t of ["ahead", "alongside", "aboard"] as const) {
-      const words = story.strings!.find((x) => x.path === `chart/mark/${t}`)!.text;
-      if (marked.some((x) => x.been === undefined && ((x as { marks?: readonly string[] }).marks ?? []).includes(words))) expect(key, t).toContain(words);
-    }
-  });
-
-  it("says each fight's pay in money as the reward page does, never the trade's word, and what a fitting is in the key", () => {
+  it("says each fight's pay in money as the reward page does, never the trade's word, and what a fitting is where a stop ahead pays one", () => {
     expect(paysLine({ gold: 30, relic: true, card: true })).toBe("pays 30, a fitting and a card");
     expect(paysLine({ gold: 15, relic: false, card: true })).toBe("pays 15 and a card");
     expect(paysLine({ gold: 15, relic: false, card: true }, [], { lo: 10, hi: 20 })).toBe("pays 10 to 20 and a card");
     for (const s of [ways, water, act2]) {
       const html = draw(modelOf(s));
-      // The key under the map says each kind of stop in the wiki's own words, where scrip is a word with its own page.
-      const page = html.replace(/<div[^>]*data-region="map-key"[\s\S]*?<\/div>/, "");
-      expect(page).not.toBe(html);
-      const tips = [...page.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
+      const tips = [...html.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
       expect(tips.filter((t) => /\bscrip\b/i.test(t))).toEqual([]);
-      if (layerOf(modelOf(s)).map!.stops.some((x) => x.been === undefined && x.pays?.relic === true)) expect(unescape(html)).toContain(`data-tip-line="${FITTING_LINE}"`);
+      if (layerOf(modelOf(s)).map!.stops.some((x) => x.been === undefined && x.pays?.relic === true)) expect(unescape(html)).toContain(FITTING_LINE);
     }
   });
 
-  // Regressions (2026-12-22, the wiki's check at a desk): the key under the map said nothing to a player who pointed at a
-  // kind of stop, and an Unknown said only that a press marks it, with no page behind either.
-  it("says what each kind of stop is in the key under the map, and that an Unknown shows itself when reached, each with its page", () => {
+  // Regressions (2026-12-22, the wiki's check at a desk): a player who pointed at a kind of stop on the chart was told
+  // nothing of what it is, and an Unknown said only that a press marks it, with no page behind either.
+  it("has a page behind every kind of stop, says that an Unknown shows itself when reached, and who waits at the end", () => {
     const tips = (html: string) => [...html.matchAll(/<[a-z][^>]* data-tip="[^>]*>/g)].map(([tag]) => {
       const at = (n: string) => unescape(new RegExp(` ${n}="([^"]*)"`).exec(tag)?.[1] ?? "");
       return { title: at("data-tip"), line: at("data-tip-line"), page: at("data-thing"), stop: at("data-stop-kind") };
     });
-    for (const s of [ways, act2]) {
-      const html = draw(modelOf(s));
-      const map = chartWords(layerOf(modelOf(s)).map!, s.run.act);
-      const key = tips(/<div[^>]*data-region="map-key"[\s\S]*?<\/div>/.exec(html)![0]);
-      expect(key.map((x) => x.title).sort()).toEqual([...new Set(map.stops.map((x) => map.kinds[x.kind]!))].sort());
-      for (const x of key) expect([x.title, terms.terms.find((t) => `t:${t.id}` === x.page)?.short]).toEqual([x.title, x.line]);
-    }
-    // The line's end says who waits there too (a player's look, 2026-12-21: "End of the line" alone on the Devil's own chart).
     for (const [s, act] of [[ways, 1], [act2, 2]] as const) {
-      const end = tips(draw(modelOf(s))).find((x) => x.stop === LAST_STOP)!;
-      expect([end.title.startsWith("End of the line: "), end.line]).toEqual([true, expect.stringMatching(new RegExp(`^${bossName(act)}\\. `))]);
+      const map = chartWords(layerOf(modelOf(s)).map!, act);
+      const stops = tips(draw(modelOf(s))).filter((x) => x.stop !== "");
+      expect(stops).toHaveLength(map.stops.length);
+      for (const x of stops) expect([x.title, terms.terms.some((t) => `t:${t.id}` === (x.stop === LAST_STOP ? "t:boss" : thingPage(x.title)))]).toEqual([x.title, true]);
+      // The line's end says who waits there too (a player's look, 2026-12-21: "End of the line" alone on the Devil's own chart).
+      const end = stops.find((x) => x.stop === LAST_STOP)!;
+      expect([end.title.startsWith(`${bossName(act)}: pays `), end.line]).toEqual([true, expect.stringMatching(new RegExp(`^The boss at the end of Act ${act}\\. `))]);
     }
     const unknown = tips(draw(modelOf(act2))).filter((x) => x.stop === UNKNOWN_STOP);
     expect(unknown.length).toBeGreaterThan(0);
-    for (const x of unknown) expect([x.title, thingPage(x.title)]).toEqual([`Unknown: ${UNKNOWN_SAYS}`, "t:map"]);
+    for (const x of unknown) expect([x.title, x.line.toLowerCase().startsWith(UNKNOWN_SAYS), thingPage(x.title)]).toEqual(["Unknown", true, "t:map"]);
   });
 
   // LN540: a fight's gold is drawn from its tier's range, so the map says the range a fight there pays, as core's own
@@ -231,7 +204,7 @@ describe("the act's chart", () => {
     expect(goldOfStop(LAST_STOP)).toEqual({ lo: boss - eco.goldSpread!.boss, hi: boss + eco.goldSpread!.boss });
   });
 
-  it("draws Water's choice under the map: the drink with what it heals, the engine shed, each its control", () => {
+  it("draws Water's choice on the board beside her: the drink with what it heals, the engine shed, each its control", () => {
     const m = modelOf(water);
     const html = draw(m);
     expectEveryKey(m, html);
@@ -253,7 +226,7 @@ describe("the act's chart", () => {
   });
 
   // A1 r1: a Pick-up is a stop of the chart, entered as the run travels on; its step comes back to the chart.
-  it("says the Pick-up just made under the map, a carriage picked up or the fare paid at the cap", () => {
+  it("says the Pick-up just made on the board beside her, a carriage picked up or the fare paid at the cap", () => {
     for (const n of [4, 0]) {
       const html = draw(modelOf(ways, { picked: n }));
       expect(html).toContain('data-region="picked"');

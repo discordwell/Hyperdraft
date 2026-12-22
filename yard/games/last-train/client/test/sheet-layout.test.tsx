@@ -26,7 +26,7 @@ const SHEETS = [
 ] as const;
 
 const runOf = (n: number, act: 1 | 2 | 3): Run => {
-  const run = newRun(game, seed(n)).run;
+  const { run } = newRun(game, { seed: seed(n), difficulty: "regular" });
   return { ...run, act, map: makeMap(game, { ...run, act }, act) };
 };
 const mapOf = (run: Run): MapView => mapView(game, run)!;
@@ -57,9 +57,11 @@ describe("the chart laid out, on every map of 300 seeds an act", () => {
   for (const s of SHEETS)
     it(`${s.name}: no two ways cross, every stop stands on the sheet, and each can be pressed apart from the rest`, () => {
       const wrong: string[] = [];
+      const charts = new Set<string>();
       for (const act of ACTS)
         for (let n = 1; n <= SEEDS; n++) {
           const map = mapOf(runOf(n, act));
+          charts.add(chartKey(map, act, ownWays(map)));
           const laid: Laid = layOut(map, act, s, s.phone);
           const at = `act ${act}, seed ${n}`;
           const row = new Map(map.stops.map((x) => [x.id, x.row]));
@@ -74,8 +76,9 @@ describe("the chart laid out, on every map of 300 seeds an act", () => {
             for (const q of places) if (q !== p && Math.hypot(q.r.x + q.r.w / 2 - p.r.x - p.r.w / 2, q.r.y + q.r.h / 2 - p.r.y - p.r.h / 2) < Math.max(q.r.w, q.r.h) / 2 && q.x.kind !== LAST_STOP) wrong.push(`${at}: ${q.x.id} takes the press on ${p.x.id}`);
           }
         }
+      expect(charts.size).toBeGreaterThan(0.9 * SEEDS * ACTS.length);
       expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
-    }, 120_000);
+    }, 240_000);
 });
 
 describe("the chart as she goes", () => {

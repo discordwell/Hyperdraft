@@ -481,7 +481,7 @@ export function Rest(props: Props) {
 }
 
 /** The drink the last step took, as the board says it. */
-export const drinkOf = (m: Model): Drink => ({ heal: m.rest?.heal ?? 0, by: castName("stoker"), line: bible("water/line") });
+export const drinkOf = (m: Model): Drink => ({ heal: m.rest?.heal ?? 0, says: breaths(castName("stoker"), bible("water/line")) });
 
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
