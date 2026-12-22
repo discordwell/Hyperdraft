@@ -53,3 +53,12 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 - With Hit and Run a drive holds more than one `ram`, each with its `push`, and goes on after them.
 - A Write-Off gives a `hit` on a ship you did not pass, at the same `at` as the wreck. Litterbug gives a `mine` with `by: "me"` for each card thrown out.
 - What He Said: its hits carry its own card, not the one it repeats.
+
+## The pool grows (third batch)
+
+- `s.drill` can go down again: `s.fade` of it ends with the turn (Turn It Up). A `drill` event at the end of a drive comes from Hot Seat or Getting the Hang of It; `s.top` can grow at the same moment, without an event.
+- Rear Window honks out of the back: `hit` events with `side: "stern"` after the drive.
+- With Lost and Found a `boom` with `card: "sweep"` is a cone picked up, not blown up; `s.saved` grows by it.
+- After Ditch It a `crash` is followed by a `stop` and a `mute` on all sides for each ship that misses its turn.
+- School Zone changes every `plan` in the middle of a turn, as Fake Left does.
+- Cut Them Off pushes along the way you drive, not away from you.
