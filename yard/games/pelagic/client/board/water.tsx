@@ -32,7 +32,7 @@ import type { FollowerView, GlyphName, Held, Model, OrderChoice, Shape, TurnView
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
 import { ORDER, RISE } from "../foes.ts";
 import type { HandSlot } from "../table.tsx";
-import { TERM, besideLanes, layoutFor, presentedHand, slotsOf, statusChips, statusLine, termShort } from "../table.tsx";
+import { TERM, besideLanes, handRow, layoutFor, slotsOf, statusChips, statusLine, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { BLOCK_WHY, eatSaid } from "../../mechanics/fall/observe.ts";
@@ -245,6 +245,13 @@ function HeldChip(props: { readonly fig: string; readonly chip: StatusChip; read
   );
 }
 
+/** The one of hers in the hand, held or picked up, that may rise: her hand makes room at its end for the card it would be. */
+export function useRiser(m: Model, b: Board | null): Fish | null {
+  const id = useSyncExternalStore(live.subscribe, () => live.scene?.hand?.id ?? null, () => null) ?? m.local.pick;
+  const f = id === null || b === null || !b.planning ? undefined : b.fish.find((x) => x.id === id);
+  return f?.rise?.can === true ? f : null;
+}
+
 // ---- the hand on a fish ----------------------------------------------------------------------------------------------------
 
 /** The pointer's place on the water, in the stage's units. */
@@ -274,13 +281,12 @@ export function Water(props: Props) {
   const put = (fish: number, place: OrderChoice): OrderChoice => (t === null ? place : putAt(t, fish, place));
 
   // Her hand, as a place of the water's: the band under it takes a fish that may rise, and while one is held an empty place
-  // stands at its end (CLIENT.md 3.5).
+  // stands at its end, for which the cards make room as they will once it is one of them (CLIENT.md 3.5).
+  const riser = useRiser(m, b);
   const inHand = live.scene?.hand?.id ?? pick;
   const heldFish = inHand === null || !b.planning ? undefined : b.fish.find((f) => f.id === inHand);
-  const lifts = heldFish?.rise?.can === true;
   const layout = box === null ? null : layoutFor(m, box);
-  const cards = presentedHand(m)?.hand.length ?? 0;
-  const last = box === null || layout === null || !lifts ? undefined : slotsOf(box, layout, cards + 1).at(-1);
+  const last = box === null || layout === null || riser === null ? undefined : slotsOf(box, layout, handRow(m).length + 1).at(-1);
   const empty: HandSlot | null = last === undefined ? null : { ...last, x: layout!.hand.x + Math.min(last.x, layout!.hand.w - last.w), y: layout!.hand.y + last.y };
   const u: Measure = empty === null ? props.measure : { ...props.measure, slot: (empty.x + empty.w / 2 - stage.x) / props.measure.k };
 
@@ -547,8 +553,8 @@ export function Water(props: Props) {
 
     {/* The hand as a place: lit while one that may rise is held, with an empty place at its end that says what its card then costs. */}
     {layout !== null && b.planning && b.fish.some((f) => f.rise?.can === true) && drags.get() === null && <div data-drop={DROP.rise} aria-hidden="true" style={{ ...at(inset(layout.hand, 8)), pointerEvents: "none" }} />}
-    {layout !== null && lifts && <div data-region="rises" data-on={overHand ? "" : undefined} aria-hidden="true" style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "none", borderRadius: 14, boxShadow: `inset 0 0 0 ${overHand ? 5 : 3}px var(--game-glow), inset 0 0 70px var(--game-lit)` }} />}
-    {!b.playing && empty !== null && <RiseSlot rect={empty} fish={heldFish!} turn={overHand ? t : null} phone={phone} />}
+    {layout !== null && riser !== null && <div data-region="rises" data-on={overHand ? "" : undefined} aria-hidden="true" style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "none", borderRadius: 14, boxShadow: `inset 0 0 0 ${overHand ? 5 : 3}px var(--game-glow), inset 0 0 70px var(--game-lit)` }} />}
+    {!b.playing && empty !== null && riser !== null && <RiseSlot rect={empty} fish={riser} turn={overHand ? t : null} phone={phone} />}
     {!b.playing && b.planning && heldId === null && t !== null && <RiseHint board={b} at={hangAt(u)} k={k} stage={stage} size={small} />}
     {layout !== null && picked?.rise?.can === true && (
       <>
@@ -570,7 +576,7 @@ function RiseSlot(props: { readonly rect: HandSlot; readonly fish: Fish; readonl
   const card = props.turn === null || key === null ? undefined : ahead(props.turn, { t: "key", key })?.now?.fall.hand.find((h) => h.card === f.view.card);
   const face = card === undefined ? null : printedFaceOf(f.view.kind, f.view.tier);
   return (
-    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(rect), pointerEvents: "none", ...(face === null ? { boxSizing: "border-box", borderRadius: phone ? 8 : 12, border: "2px dashed var(--line)", background: PLATE.slot, color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 } : { borderRadius: 10, outline: "3px dashed var(--game-glow)", outlineOffset: 2, opacity: 0.94 }) }}>
+    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(rect), zIndex: 1, pointerEvents: "none", ...(face === null ? { boxSizing: "border-box", borderRadius: phone ? 8 : 12, border: "2px dashed var(--line)", background: PLATE.slot, color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 } : { borderRadius: 10, outline: "3px dashed var(--game-glow)", outlineOffset: 2, opacity: 0.94 }) }}>
       {face === null ? <Glyph name="rise" size={phone ? 24 : 46} /> : <Card face={asInHand(face, card!)} w={rect.w} h={rect.h} kindWord={false} tips={false} brief={rect.brief ? true : rect.less ? "cut" : false} />}
     </div>
   );

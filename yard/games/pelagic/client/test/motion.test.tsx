@@ -156,13 +156,13 @@ describe("two or three that attack", () => {
       const m = modelOf({ ...t.before, draft: { orders: could.map((f) => ({ follower: f.id, kind: "s" as const })), spend: [] } });
       return could.length < 3 ? [] : [{ m, b: boardOf(m)! }];
     });
-    const kin = boards.flatMap((x) => x.b.kin).find((k) => k.holds !== null)!;
+    const kin = boardOf(modelOf(nipped().before))!.kin[0]!;
     const { m, b } = boards[0]!;
     const out = b.fish.filter((f) => f.order.kind === "s");
     let pairs = 0;
     for (const held of [1, 2]) for (let i = 0; i < 24; i++) {
       const spots: Spots = new Map(out.map((f, j) => [f.id, { x: (0.13 + i * 0.618 + j * 0.37) % 1, y: (0.41 + i * 0.414 + j * 0.29) % 1, side: 1, at: j + 1 }]));
-      const holding = out.slice(0, held).map((f, j) => ({ ...kin, uid: 90 + j, fig: FIG.foe(90 + j), holds: { ...kin.holds!, fish: f.id } }));
+      const holding = out.slice(0, held).map((f, j) => ({ ...kin, uid: 90 + j, fig: FIG.foe(90 + j), holds: { fish: f.id, why: "trades" as const } }));
       const s = new Scene({ ...b, kin: holding, fish: b.fish.map((f) => (out.includes(f) ? { ...f, strike: { n: 5, at: "h" as const } } : f)) }, measureOf(layoutFor(m, DESK)!.stage, false), spots);
       s.settle();
       for (let k = 0; k < 90; k++) s.step(0.016);
