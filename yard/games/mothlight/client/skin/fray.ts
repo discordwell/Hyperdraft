@@ -9,7 +9,7 @@ import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, rise, scatter, shine, splash, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, rise, scatter, shine, ripple, splash, strikeOf, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -44,13 +44,14 @@ const LAND_MS = 520;
 /** With motion off a blow is one still mark, shown at this many ms into it and for this long. */
 const STILL = { at: 70, ms: 240 } as const;
 
-/** A foe goes: what light it had leaves it, upward. */
+/** A foe goes down into the sea: what light it had leaves it, upward, and the water closes. */
 const gone: Gift = (c, ms) => {
-  const p = ms / 700, { x, y, size } = c.to;
-  c.pen.put("ring", x, y, size * (0.6 + 1.4 * p), size * (0.6 + 1.4 * p), 0, C.moon, 0.7 * fade(p), 1, 0.05);
-  scatter(c, "star", [x, y], ms, { n: 22, far: size * 0.6, size: 0.14, tint: C.foam, up: 2.2, fall: -0.6, life: 900 });
-  if (ms > 120) splash(c, x, ms - 120, 0.6 * size, C.moon);
-  shine(c, [x, y], 2, 0.9 * fade(p), C.moon);
+  const p = ms / 900, { x, size } = c.to, y = c.spots.ground;
+  if (ms > 120) splash(c, x, ms - 120, 0.75 * size, C.moon);
+  if (ms > 200) ripple(c, x, ms - 200, 1);
+  scatter(c, "star", [x, y + 0.35 * size], ms, { n: 26, far: size * 0.6, size: 0.14, tint: C.foam, up: 2.4, fall: -0.7, life: 1000 });
+  c.pen.put("dot", x, y, size * (1.2 + p), size * 0.34, 0, C.moon, 0.5 * fade(p), 1);
+  shine(c, [x, y + 0.3], 2, 0.9 * fade(p), C.moon);
 };
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
 /** Flame comes into the lantern. */
@@ -152,7 +153,7 @@ export function makeFray() {
           else if (mine?.gave !== true) show(still, mine, t, GIFT_MS, HERO, wardOf(mine?.blow.plan ?? "glow"), b.amount);
         }
         else if (b.beat === "status" && b.who === HERO && b.glyph === "grit" && b.delta > 0) show(still, null, t, 620, HERO, kindle, b.delta);
-        else if (b.beat === "defeat" && b.how === "fall") show(still, null, t, 1000, b.who, gone);
+        else if (b.beat === "defeat" && b.how === "fall") show(still, null, t, 1100, b.who, gone);
         else if (b.beat === "arrive") show(still, null, t + 200, 900, b.who, arrive);
       }
     },

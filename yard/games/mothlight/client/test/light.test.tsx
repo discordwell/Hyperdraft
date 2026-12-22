@@ -1,13 +1,15 @@
 import { expect, it } from "vitest";
-import type { CardDef, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import type { CardDef, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, createLog, legalAction, newRun, observe, playerView, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
-import type { Beat, Block, Cue, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { Beat, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import { ashCards } from "../../content/cards/ash.ts";
 import { guardCards } from "../../content/cards/guard.ts";
 import client from "../index.tsx";
+import type { Shape } from "../engine.tsx";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
-import { beaconAt, BEACON, burnOf, eclipseOf, moodOf, reachOf } from "../skin/light.ts";
+import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, moodOf, reachOf } from "../skin/light.ts";
 import { OWNS } from "../skin/rares.ts";
 import { foeLooks, strikeOf } from "../skin/strikes.ts";
 import { makePace } from "../skin/theatre.tsx";
@@ -24,21 +26,13 @@ function fight(room: string, cards: readonly string[], change: (enc: Fight) => v
   return state;
 }
 
-/** The beats of the cues a step's log makes, each with what it was made from. */
-function beatsOf(state: GameState, key: string, level: MotionLevel = "light"): { readonly beats: readonly Beat[]; readonly of: string }[] {
+/** The cues a step's log is told in, laid on the page's clock: each one's beats, when it comes, and what it was made from. */
+function toldOf(state: GameState, key: string, level: MotionLevel = "light"): { readonly beats: readonly Beat[]; readonly at: number; readonly of: string }[] {
   const chosen = legalAction(game, state, key);
   if (chosen === null) throw new Error(`${key} is not legal: ${observe(game, state).legal.map((l) => l.key).join(" ")}`);
   const before = client.engine.observe(state), after = step(game, state, chosen.action), obs = client.engine.observe(after.state);
-  const view = playerView(state), out: { beats: readonly Beat[]; of: string }[] = [];
-  const cue = (c: Cue<GameEvent>, of: string) => out.push({ beats: client.cues.beats(c, { view, obs, before, level }), of });
-  const walk = (log: readonly (GameEvent | Block<GameEvent>)[], within: readonly Block<GameEvent>[]) => {
-    for (const x of log) if ("children" in x) {
-      cue({ t: "block", block: x, edge: "start", within }, x.block);
-      walk(x.children, [...within, x]);
-    } else cue({ t: "event", event: x, within }, x.e);
-  };
-  walk(after.events as readonly (GameEvent | Block<GameEvent>)[], []);
-  return out;
+  const { cues } = layoutReplay<Shape>(playerView(state), { shown: after.events, panels: [] }, { engine: client.engine, cues: client.cues, obs, before, timing: { level, reach: () => 0 } }, "normal");
+  return cues.flatMap(({ cue, beats, at }) => (cue.t === "event" ? [{ beats, at, of: cue.event.e }] : cue.t === "block" && cue.edge === "start" ? [{ beats, at, of: cue.block.block }] : []));
 }
 const kind = <K extends Beat["beat"]>(beats: readonly Beat[], k: K) => beats.find((b): b is Extract<Beat, { beat: K }> => b.beat === k);
 
@@ -99,33 +93,34 @@ it("fits a blow to a card nobody has named, by what it does", () => {
 
 it("shows a card's own blow, and waits for it only as long as it takes to come", () => {
   const state = fight("1_pier", ["breakers", "fold", "fold", "fold", "fold"], (enc) => { enc.player.block = 5; });
-  const play = beatsOf(state, "play:1").find((c) => c.of === "play")!.beats;
+  const play = toldOf(state, "play:1").find((c) => c.of === "play")!.beats;
   expect(kind(play, "pose")).toMatchObject({ who: "hero", pose: "moth_breakers", as: "play" });
   expect(kind(play, "attack")).toMatchObject({ hits: 2, swing: "shot" });
   expect(kind(play, "hold")!.ms).toBe(blowOf("moth_breakers").lead);
   expect(Math.max(...Object.keys(game.content.cards).map((id) => blowOf(id).lead))).toBeLessThanOrEqual(420);
-  expect(kind(beatsOf(state, "play:1", "off").find((c) => c.of === "play")!.beats, "hold")!.ms).toBe(0);
+  expect(kind(toldOf(state, "play:1", "off").find((c) => c.of === "play")!.beats, "hold")!.ms).toBe(0);
 });
 
 it("names a foe's blow by its move, and a Habit's by its card", () => {
   const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; });
-  const next = step(game, state, legalAction(game, state, "play:1")!.action).state, turn = beatsOf(next, "endTurn:");
+  const next = step(game, state, legalAction(game, state, "play:1")!.action).state, turn = toldOf(next, "endTurn:");
   expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(["moth_1_crab_0", "moth_1_jelly_0"]);
   expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
 });
 
-it("ends a fight in the light: the wick kept or spent, and the beacon at a keeper's fall", () => {
+it("ends a fight in the light, before the page turns: the wick kept or spent, and the beacon at a keeper's fall", () => {
   const end = (room: string, energy: number, level?: MotionLevel) => {
-    const state = fight(room, ["beam", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = energy; for (const e of enc.enemies.slice(1)) e.hp = 0; enc.enemies.length = 1; enc.enemies[0]!.hp = 1; });
-    return beatsOf(state, "play:1:e1", level).find((c) => c.of === "encounterEnded")!.beats;
+    const state = fight(room, ["beam", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = energy; enc.enemies.length = 1; enc.enemies[0]!.hp = 1; });
+    const cues = toldOf(state, "play:1:e1", level), told = cues.find((c) => c.of === "encounterEnd")!, turns = cues.find((c) => kind(c.beats, "cut") !== undefined)!;
+    return { pose: kind(told.beats, "pose")!.pose, stands: turns.at - told.at };
   };
-  expect(kind(end("1_shore", 2), "pose")!.pose).toBe("lantern:kept");
-  expect(kind(end("1_shore", 3), "pose")!.pose).toBe("lantern:out");
-  expect(kind(end("1_beacon", 3), "pose")!.pose).toBe("sky:beacon");
-  expect(kind(end("1_beacon", 3), "hold")!.ms).toBe(BEACON.all);
-  // Motion off holds nothing for a move, but the lit beacon stands to be seen.
-  expect(kind(end("1_shore", 2, "off"), "hold")!.ms).toBe(0);
-  expect(kind(end("1_beacon", 3, "off"), "hold")!.ms).toBeGreaterThan(0);
+  expect(end("1_shore", 2).pose).toBe("lantern:kept");
+  expect(end("1_shore", 2).stands).toBeGreaterThanOrEqual(AFTER_MS);
+  expect(end("1_shore", 3)).toMatchObject({ pose: "lantern:out" });
+  expect(end("1_beacon", 3)).toMatchObject({ pose: "sky:beacon" });
+  expect(end("1_beacon", 3).stands).toBeGreaterThanOrEqual(BEACON.all);
+  // Motion off waits for no movement, but the lit beacon stands to be seen.
+  expect(end("1_beacon", 3, "off").stands).toBeGreaterThanOrEqual(700);
 });
 
 it("draws less of the sea only on a machine that misses frames by drawing it", () => {

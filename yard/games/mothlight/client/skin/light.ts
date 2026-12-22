@@ -52,6 +52,8 @@ export const eclipseOf = (act: number, tier: number): number => (act < 3 ? 0 : t
 export const BEACON = { wick: 350, beam: 800, sweep: 2600, fog: 1200, all: 3400 } as const;
 /** What the lantern does as a fight ends: it settles for the crossing, or gutters and goes out. */
 export const AFTER_MS = 850;
+/** A lost fight's end: every light goes out, last the moon, and the foes' eyes are left. */
+export const LOST_MS = 1700;
 
 const ramp = (t: number, from: number, over: number): number => {
   const u = Math.min(1, Math.max(0, (t - from) / over));

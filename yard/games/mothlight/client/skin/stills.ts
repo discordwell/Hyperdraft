@@ -8,7 +8,7 @@ import { WARM, makeShow } from "./show.ts";
 import type { Pen } from "./pen.ts";
 import { tint } from "./pen.ts";
 
-const stand = (id: string, art: string, x: number, y: number, size: number, more: Partial<Stand> = {}): Stand => ({ id, art, x, y, size, sx: 1, sy: 1, turn: 0, attack: 0, hit: 0, alpha: 1, act: null, away: 0, ...more });
+const stand = (id: string, art: string, x: number, y: number, size: number, more: Partial<Stand> = {}): Stand => ({ id, art, x, y, size, sx: 1, sy: 1, turn: 0, attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0, ...more });
 const LIGHTS: Lights = { time: 4, flame: 0, caught: 0, catching: -1, alive: 1, afloat: 0, newest: 1, waiting: 0, cover: 0, beacon: { lamp: 0, beam: 0, fog: 1, turn: 0 }, dark: 0 };
 
 const HULL = tint("#0a1a2a");

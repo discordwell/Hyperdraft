@@ -4,7 +4,7 @@ import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packa
 import type { Shape } from "./engine.tsx";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { say } from "./skin/fray.ts";
-import { AFTER_MS, BEACON, moodOf } from "./skin/light.ts";
+import { AFTER_MS, BEACON, LOST_MS, moodOf } from "./skin/light.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -72,12 +72,15 @@ function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>,
   return [{ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "idle", quick: true }];
 }
 
-/** How a fight ends: the wick settles or goes out; a keeper's fall lights its beacon; a loss puts out everything. */
+/**
+ * How a fight ends: the wick settles or goes out; a keeper's fall lights its beacon; a loss puts out everything. It is
+ * told as the fight's end opens, ahead of the event that turns the page: a cut turns it as its own cue begins.
+ */
 function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly Beat[] {
   // With motion off the lit beacon still stands long enough to be seen: it is what the act was for.
-  const tell = (pose: string, ms: number): Beat[] => [{ beat: "pose", who: HERO, pose, as: "idle" }, { beat: "hold", ms }, { beat: "cut" }];
+  const tell = (pose: string, ms: number): Beat[] => [{ beat: "pose", who: HERO, pose, as: "idle" }, { beat: "hold", ms }];
   const off = at.level === "off";
-  if (e.result === "loss") return tell(say.lost, off ? 0 : AFTER_MS);
+  if (e.result === "loss") return tell(say.lost, off ? 0 : LOST_MS);
   const before = at.before ?? null;
   if (before !== null && moodOf(before, null)?.tier === 2) return tell(say.beacon, off ? 700 : BEACON.all);
   return tell(at.obs?.lantern.last === "lit" ? say.kept : say.spent, off ? 0 : AFTER_MS);
@@ -109,7 +112,6 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "triggered":
       return goesOff(e, cue, at);
     case "encounterEnded":
-      return endOf(e, at);
     case "encounterStarted":
     case "day":
     case "runEnded":
@@ -138,6 +140,10 @@ export const cues: CueTable<Shape> = {
       const action = foe?.intent?.action ?? null, how = action === null ? null : foeBlow(action);
       const blow = attackOf(who, struck(b).filter((w) => w === HERO), how?.swing ?? "blow", at);
       return some({ beat: "turn", who }, action === null ? null : { beat: "pose", who, pose: action, as: "idle" }, blow, blow === null || how === null ? null : wait(how.lead, at));
+    }
+    if (b.block === "encounterEnd") {
+      const e = flat(b).find((x) => x.e === "encounterEnded");
+      return e?.e === "encounterEnded" ? endOf(e, at) : [];
     }
     // What was set to come comes as the turn opens: its blows fall out of the sky.
     if (b.block === "turnStart") {

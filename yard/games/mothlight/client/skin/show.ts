@@ -22,6 +22,8 @@ export type Stand = {
   readonly attack: number; readonly hit: number; readonly alpha: number;
   /** The move of its own it is in (cinema/scene.tsx `Cast.plays`), and how much of its way home from the last it still has. */
   readonly act: Act | null; readonly away: number;
+  /** 0 to 1: how far a felled foe has gone down into the sea. */
+  readonly sunk: number;
 };
 
 /** What the lantern and the sky say this frame. */
@@ -53,13 +55,15 @@ export type Weather = {
   knock: number;
 };
 
-export const WARM = tint("#ffc766"), GOLD = tint("#ffdf9c"), PALE = tint("#fff1cf"), INK = tint("#02060f");
+export const WARM = tint("#ffc766"), GOLD = tint("#ffdf9c"), PALE = tint("#fff1cf"), INK = tint("#02060f"), SMOKE = tint("#9fb0c9");
 const WARMTH = new THREE.Color("#ffb75a"), HOT = new THREE.Color("#ffe3ad");
 const TAU = Math.PI * 2;
 /** Most Flame drawn as sparks of its own; past it the lantern only burns brighter. */
 const SPARKS = 40;
 /** Where the lights a streak sets afloat lie about Pip: aside, and toward you. Clear of the plate at Pip's feet, and of the moon's road. */
 const AFLOAT = [[-1.0, -0.6], [2.1, -0.45], [0.62, -1.2], [-1.35, 0.3], [2.55, 0.2], [-0.72, -2.2], [2.3, -1.7], [0.7, -2.8], [-1.5, -1.6], [2.9, -0.9], [0.1, -3.2], [-1.3, -3.4], [2.7, -2.8], [0.9, -4.4]] as const;
+
+const DEEP = 1e3;
 
 type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
 
@@ -95,7 +99,12 @@ function actor(art: string) {
   const model = pip ?? makeFoe(art.replace(/^enemy\//, ""));
   const moves = mover(model);
   group.add(moves.bob);
-  return { group, moves, art, pip, stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
+  // The water's face, for one that goes down through it; far below everyone else.
+  const water = new THREE.Plane(new THREE.Vector3(0, 1, 0), DEEP);
+  if (pip === null) model.root.traverse((node) => {
+    if (node instanceof THREE.Mesh) for (const m of [node.material].flat() as THREE.Material[]) m.clippingPlanes = [water];
+  });
+  return { group, moves, water, art, pip, stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -103,6 +112,7 @@ export type Show = ReturnType<typeof makeShow>;
 export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number, unlit = 0) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
+  renderer.localClippingEnabled = true;
   const night = makeNight(act, beacons, unlit);
   const scene = new THREE.Scene(), stage = new THREE.Group();
   scene.add(stage);
@@ -166,13 +176,15 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       }
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
       group.visible = s.alpha > 0.01;
-      group.position.set(s.x, s.y + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
+      const down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground);
+      a.water.constant = s.sunk > 0 ? -ground : DEEP;
+      group.position.set(s.x, s.y - down + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
-      group.rotation.z = s.turn;
+      group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
-      const x = s.x + across * s.size, y = s.y + up * s.size;
+      const x = s.x + across * s.size, y = s.y - down + up * s.size;
       group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;
       group.updateWorldMatrix(true, true);
       const spot: Spot = { id: s.id, x, y, size: s.size, foe: a.pip === null };
@@ -182,16 +194,17 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         lamp = { x: at.x, y: at.y };
       } else if (group.visible) {
         foes.push({ x, wide: s.size * 0.62 * shown });
-        for (const { part, eye } of a.eyes) {
+        const awake = s.alpha * Math.max(0, 1 - 1.6 * s.sunk);
+        if (awake > 0) for (const { part, eye } of a.eyes) {
           at.copy(eye.at);
           part.localToWorld(at);
           const wide = eye.size * part.getWorldScale(new THREE.Vector3()).x * shown;
           const c: readonly [number, number, number] = [0.4 + 0.6 * eye.color.r, 0.4 + 0.6 * eye.color.g, 0.4 + 0.6 * eye.color.b];
-          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * s.attack) * s.alpha, 1, 0, 2.2);
-          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * s.alpha, color: eye.color });
+          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * s.attack) * awake, 1, 0, 2.2);
+          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * awake, color: eye.color });
         }
       }
-      air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha) / (1 + Math.max(0, up)), 0, 0, -2.5);
+      air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk)) / (1 + Math.max(0, up)), 0, 0, -2.5);
     }
 
     if (lamp !== null) {
@@ -206,6 +219,11 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       if (l.catching >= 0 && l.catching < 900) for (let i = 0; i < 26; i++) {
         const a = i * 2.399, go = l.catching / 900, far = (0.25 + ((i * 37) % 11) / 9) * (1 - (1 - go) ** 3);
         air.put("ember", x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8 + go * 0.5 - go * go * 0.35, 0.035, 0.035, a, GOLD, (1 - go) * 0.9, 1, 0, 2.8);
+      }
+      // A wick gone out smokes.
+      for (let i = 0; alive < 0.5 && i < 7; i++) {
+        const up = (time * 0.55 + i / 7) % 1;
+        air.put("smoke", x + 0.07 * Math.sin(up * 7 + time) * up, y + 0.1 + up * 0.95, 0.1 + 0.26 * up, 0.12 + 0.3 * up, i + up, SMOKE, (1 - 2 * alive) * 0.5 * Math.min(1, up * 6) * (1 - up), 0, i, 2.9);
       }
       const sparks = Math.min(SPARKS, flame);
       for (let i = 0; i < Math.ceil(sparks); i++) {
@@ -272,11 +290,13 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     night.reflect(renderer, ground, () => {
       stage.scale.y = -1;
       stage.position.y = ground * 2;
+      for (const { water } of cast.values()) water.set(water.normal.setY(-1), water.constant === DEEP ? DEEP : ground);
       air.mirror(true);
       renderer.render(scene, camera);
       air.mirror(false);
       stage.scale.y = 1;
       stage.position.y = 0;
+      for (const { water } of cast.values()) water.set(water.normal.setY(1), water.constant === DEEP ? DEEP : -ground);
     });
     renderer.setClearColor(0x000000, 1);
     renderer.clear();

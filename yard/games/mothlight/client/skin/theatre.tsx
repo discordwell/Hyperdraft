@@ -39,6 +39,8 @@ class Drift {
 }
 
 const NEVER = -1e9;
+/** How long a felled foe takes to go down into the sea, at the end of the time the stage gives its fall. */
+const SINK_MS = 620;
 
 /**
  * How much of its full resolution the sea is drawn at: all of it, and a fifth less each time a machine is seen to miss
@@ -80,6 +82,11 @@ function makeWeather(first: Mood) {
       if (catches && !still) caughtAt = t;
       if (next.waiting !== mood.waiting) come = false;
       mood = next;
+    },
+    stand() {
+      keptAt = beaconFrom = NEVER;
+      alive.send(0, 1, 0);
+      dark.send(0, 0, 0);
     },
     cue(t: number, pose: string, still: boolean) {
       if (pose === say.kept) keptAt = t;
@@ -128,6 +135,8 @@ export function Crossing(props: StageProps) {
     try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
     catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
     const pace = makePace();
+    /** Foes felled: when each begins to go down, and when it is gone. */
+    const felled = new Map<string, readonly [from: number, gone: number]>();
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe;
 
@@ -152,12 +161,13 @@ export function Crossing(props: StageProps) {
         const flash = rig.side === 1 ? 0.7 : 0.1;
         let hit = pose.flash ? flash : 0;
         for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (flash * (fx.t1 - stamp)) / (fx.t1 - fx.t0));
+        const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const size = rig.height * UNIT, down = rig.kind === "down";
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: pose.alpha, act, away: director.awayAt(rig, stamp),
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp),
           x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
           y: (h / 2 - pose.y + rig.height * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
-          sx: pose.sx, sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45,
+          ...(fell === undefined ? { sx: pose.sx, sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
         };
         return { rig, pose, rise, size, act, stand };
       });
@@ -177,7 +187,10 @@ export function Crossing(props: StageProps) {
 
     update.current = () => {
       const now = latest.current, still = levelOf(now.motion()) === "off";
-      driver.place(now.scene, still, replay.progress() !== null);
+      const playing = replay.progress() !== null;
+      driver.place(now.scene, still, playing);
+      // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
+      if (!playing) { weather.stand(); felled.clear(); }
       const held = now.frozen === true && now.holding?.() !== true;
       weather.set(driver.time.now(), moodNow(), still || held);
       if (held) { director.snap(); fray.clear(); }
@@ -196,6 +209,10 @@ export function Crossing(props: StageProps) {
     const unsubscribe = replay.subscribe((cue: StageCue) => {
       const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
       for (const b of cue.beats) if (b.beat === "pose") weather.cue(t, b.pose, still);
+      if (!still) for (const b of cue.beats) if (b.beat === "defeat" && b.how === "fall") {
+        const gone = t + director.goingMs(b.who, "fall", null);
+        felled.set(b.who, [Math.max(t + 120, gone - SINK_MS), gone]);
+      }
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
@@ -255,7 +272,7 @@ export function Harbour({ still }: { still: boolean }) {
     const draw = (ms: number) => {
       show.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms / 1000;
-      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1, act: null, away: 0 }], -1.5, weather.lights(1e6, time), () => {});
+      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0 }], -1.5, weather.lights(1e6, time), () => {});
     };
     const tick = (ms: number) => {
       if (ms - previous >= 32) { draw(ms); previous = ms; }
