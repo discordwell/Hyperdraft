@@ -49,7 +49,7 @@ export const GLOW: Cards = {
 
   hatchetfish: follower({
     name: "Hatchetfish", animal: "hatchetfish", rarity: "common", step: 3, builds: ["shoal", "ink"],
-    cost: cost(1, "glow"), body: [2, 1], keywords: ["Shoal"],
+    cost: cost(1, "glow"), body: [2, 2], keywords: ["Shoal"],
     plain: {
       text: "Shoal. On a turn you play a trick, nothing can block it.",
       rule: ["static clear: tricks>0"],
