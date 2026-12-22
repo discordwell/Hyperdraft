@@ -206,10 +206,13 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
       tip={tip}
       control={`blessing-${props.id}`}
       attrs={{ "data-blessing": props.id, ...(def === null ? {} : { "data-god": def.god }) }}
-      style={{ flex: props.row ? "1 1 0" : "0 0 auto", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "row", alignItems: "center", gap: 12, padding: "8px 12px 8px 8px", textTransform: "none", whiteSpace: "normal", textAlign: "left", background: "var(--game-gods-ground, var(--ink))", color: "var(--game-bone, var(--paper))", border: `var(--stroke) solid ${GODS_INK}` }}
+      style={{ flex: props.row ? "1 1 0" : "0 0 auto", minWidth: 0, minHeight: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", alignContent: "center", columnGap: 12, rowGap: 3, padding: "8px 12px 8px 8px", textTransform: "none", whiteSpace: "normal", textAlign: "left", background: "var(--game-gods-ground, var(--ink))", color: "var(--game-bone, var(--paper))", border: `var(--stroke) solid ${GODS_INK}` }}
     >
-      <Held px={px} />
-      <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, alignItems: "flex-start" }}>
+      {/* In a column the price takes the tile's whole width, under the picture; in a row the picture stands beside it all. */}
+      <span style={{ display: "inline-flex", ...(props.row ? { gridRow: "1 / 3" } : {}) }}>
+        <Held px={px} />
+      </span>
+      <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, alignItems: "flex-start", ...(props.row ? { alignSelf: "end" } : {}) }}>
         <span className="row" style={{ gap: 8, alignItems: "baseline", rowGap: 0 }}>
           <span className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>
             {h.name}
@@ -226,10 +229,10 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
         <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
           <RulesText text={gives} size={14} tips={true} />
         </span>
-        {/* The engine's step holds the page to the debt it opens (B5.29-page-says). */}
-        <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={price === null ? h.price : priceWords(game, price)} data-price="" style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 3 }}>
-          {price === null ? <DebtBoard gods={[...props.gods.owed.map((d) => d.god), ...(def === null ? [] : [def.god])]} w={52} /> : <Price price={price} deck={props.deck} wide={props.row} />}
-        </span>
+      </span>
+      {/* The engine's step holds the page to the debt it opens (B5.29-page-says). */}
+      <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={price === null ? h.price : priceWords(game, price)} data-price="" style={{ display: "flex", flexDirection: "column", gap: 2, ...(props.row ? { alignSelf: "start" } : { gridColumn: "1 / 3" }) }}>
+        {price === null ? <DebtBoard gods={[...props.gods.owed.map((d) => d.god), ...(def === null ? [] : [def.god])]} w={52} /> : <Price price={price} deck={props.deck} wide={props.row} />}
       </span>
     </ActionButton>
   );
@@ -240,36 +243,37 @@ function Price(props: { readonly price: DebtPrice; readonly deck: OfferProps["de
   const p = props.price;
   return (
     <>
-      <PriceLine label="Land" at={p.now} god={p.god} deck={props.deck} until={props.wide} />
-      {p.next !== null && <PriceLine label={`Act ${p.next.act}`} at={p.next} god={p.god} deck={props.deck} until={false} />}
+      <PriceLine label="Land" at={p.now} god={p.god} deck={props.deck} until={props.wide} wide={props.wide} />
+      {p.next !== null && <PriceLine label={`Act ${p.next.act}`} at={p.next} god={p.god} deck={props.deck} until={false} wide={props.wide} />}
     </>
   );
 }
 
-const PRICE_PX = 17;
-/** The room the feats take, so the Bailiffs of the two lines stand one under the other. */
-const WAYS_W = 158;
+/** A price's symbols, and the room the feats take, so the Bailiffs of the two lines stand one under the other: beside a
+ * tile's picture, and in a narrow place. */
+const PRICE = { wide: { px: 17, ways: 158, gap: 8 }, narrow: { px: 16, ways: 150, gap: 5 } } as const;
 /** The most symbols a feat is drawn with one by one; a longer one is drawn as each kind's symbol and its count. */
 const DRAWN_MOST = 8;
 
-function PriceLine(props: { readonly label: string; readonly at: PriceIn; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly until: boolean }) {
+function PriceLine(props: { readonly label: string; readonly at: PriceIn; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly until: boolean; readonly wide: boolean }) {
   const { ways, bailiff } = props.at;
+  const at = props.wide ? PRICE.wide : PRICE.narrow;
   return (
-    <span data-price-act={props.at.act} className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
+    <span data-price-act={props.at.act} className="row" style={{ gap: at.gap, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
       <span className="display" style={{ minWidth: 42, color: GODS_SAY_INK }}>
         {props.label}
       </span>
-      <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: WAYS_W }}>
+      <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: at.ways }}>
         {ways.map((w, i) => (
           <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
             {i > 0 && <span>or</span>}
-            <WayDrawn way={w} god={props.god} deck={props.deck} />
+            <WayDrawn way={w} god={props.god} deck={props.deck} px={at.px} />
           </span>
         ))}
       </span>
       <span className="row" data-price-bailiff="" style={{ gap: 3, alignItems: "center", flexWrap: "nowrap", marginLeft: 4, color: GODS_SAY_INK }}>
         {props.until && <span style={{ marginRight: 4 }}>until then</span>}
-        <Glyph name="dues" size={PRICE_PX} />
+        <Glyph name="dues" size={at.px} />
         <Glyph name="health" size={13} style={{ marginLeft: 2 }} />
         <span>{bailiff.hp}</span>
         <Glyph name="hit" size={13} style={{ marginLeft: 3 }} />
@@ -283,8 +287,8 @@ function PriceLine(props: { readonly label: string; readonly at: PriceIn; readon
  * A feat in the kinds' own symbols: bright where her deck holds that many tricks of the kind, an outline's shade where
  * it does not, and struck through once the gods have seen it.
  */
-function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"] }) {
-  const { way, god, deck } = props;
+function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number }) {
+  const { way, god, deck, px } = props;
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
   const others = KINDS.filter((k) => k !== god && deck[k] > 0).length;
   const counted = order.reduce((n, k) => n + way.needs[k], way.others) > DRAWN_MOST;
@@ -294,15 +298,15 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
       {counted
         ? order.map((k) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-              <Glyph name={kindGlyph(k)} size={PRICE_PX} />
+              <Glyph name={kindGlyph(k)} size={px} />
               <span>
                 {Math.min(deck[k], way.needs[k])}/{way.needs[k]}
               </span>
             </span>
           ))
-        : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={PRICE_PX} style={dim(deck[k] > i)} />))}
+        : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} style={dim(deck[k] > i)} />))}
       {Array.from({ length: way.others }, (_, i) => (
-        <Glyph key={`other${i}`} name="otherkind" size={PRICE_PX} style={dim(others > i)} />
+        <Glyph key={`other${i}`} name="otherkind" size={px} style={dim(others > i)} />
       ))}
       {way.seen && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor" }} />}
     </span>
