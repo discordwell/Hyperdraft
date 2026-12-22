@@ -8,7 +8,7 @@ import { terms as scaffoldTerms } from "../scaffold/wiki/terms.ts";
 import type { Ctx, Game } from "../checks/types.ts";
 import type { GameTerms } from "../../packages/wiki/src/registry.ts";
 import { makerLines, rolesOf } from "../../packages/wiki/src/roles.ts";
-import { goldText, statusTableOf } from "../../packages/core/src/index.ts";
+import { goldText, statusTableOf, wordsOf } from "../../packages/core/src/index.ts";
 import { seedsOf } from "../../packages/sim/src/index.ts";
 import termUnused from "../checks/wiki/term-unused.check.ts";
 import ruleWord, { definedWords, ruleWords } from "../checks/wiki/rule-word.check.ts";
@@ -130,6 +130,15 @@ describe("wiki.term-figures", () => {
     expect(codes(await termFigures.run(game, paid("block", ["gold"], `A Hard fight pays ${goldText(elite)}.`)))).toEqual([]);
     expect(codes(await termFigures.run(game, paid("block", ["gold"], "A Hard fight pays 31.")))).toEqual(["wiki.figure-unbacked"]);
     expect(codes(await termFigures.run(game, withLine("block", `A Hard fight pays ${goldText(elite)}.`)))).toEqual(["wiki.figure-unheld"]);
+  });
+
+  // 2026-12-21: the Beast's Rest says how much a rest heals, and its Read how many cards it makes better.
+  it("passes what a day off gives on that day off's own term, read from the pack's economy, and fails it on another's or typed wrong", async () => {
+    const { restHeal, studyUpgrades } = scaffoldGame.content.economy;
+    const rest = (id: string, line: string) => withLine(id, line, { forms: [wordsOf(scaffoldGame).dayOffName.rest] });
+    expect(codes(await termFigures.run(game, rest("block", `You heal ${restHeal / 100}% of your full health, or make ${studyUpgrades} cards better.`)))).toEqual([]);
+    expect(codes(await termFigures.run(game, rest("block", "You heal 31% of your full health.")))).toEqual(["wiki.figure-unbacked"]);
+    expect(codes(await termFigures.run(game, withLine("block", `You heal ${restHeal / 100}% of your full health.`)))).toEqual(["wiki.figure-unheld"]);
   });
 
   it("fails a rule, card, trophy or foe a term names that the game has none of", async () => {
