@@ -101,7 +101,7 @@
 .cats-words small { margin-top: .2em; font-size: .86em; font-weight: 700; color: #a2632a; white-space: pre-wrap; }
 .cats-words em { font-style: normal; color: #4a4f78; }
 .cats-words em[data-wins] { color: #c93654; }
-.cats-margin { position: absolute; left: calc(40px * var(--k)); top: calc(-150px * var(--k)); font: 800 calc(34px * var(--k)) var(--t-display); color: #fff; -webkit-text-stroke: 6px #c93654; paint-order: stroke fill; animation: t-pop .2s; }
+.cats-margin { position: absolute; top: calc(-150px * var(--k)); font: 800 calc(34px * var(--k)) var(--t-display); color: #fff; -webkit-text-stroke: 6px #c93654; paint-order: stroke fill; animation: t-pop .2s; }
 .cats-under > .cats-at { animation: cats-under .5s cubic-bezier(.3, 1.4, .5, 1); }
 .cats-dust { pointer-events: none; animation: cats-dust 1.1s both; }
 
@@ -144,7 +144,7 @@
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
 .cats-ribbon { position: absolute; left: 6px; right: 6px; padding: 6px 12px 8px; border-radius: 10px; background: #fdf6e4; color: #3a2d45; font: 500 14.5px/1.16 var(--t-font); text-align: center; text-wrap: balance; box-shadow: 0 4px 14px rgb(15 10 50 / .5); pointer-events: none; animation: t-in .12s; }
-.cats-ribbon b { font: italic 700 15.5px/1.1 var(--t-display); }
+.cats-ribbon b { margin-right: .3em; font: italic 700 15.5px/1.1 var(--t-display); }
 .cats-ribbon i { opacity: .74; }
 
 /* ---- how each breed wins */
@@ -181,6 +181,7 @@
 /* ---- pictures outside a match */
 .cats-scene { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .cats-intro { --k: 1; background: #2f716c; border-radius: inherit; min-height: 160px; }
+@media (max-width: 699px) { .wiki-pictures .t-intro-picture:has(.cats-intro) { height: 288px; } }
 .cats-intro-floor { position: absolute; inset: 40% -900px -400px; background: repeating-linear-gradient(90deg, #83698b 0 78px, #795f84 78px 80px, #8d7192 80px 156px, #6d547a 156px 158px); }
 .cats-intro-token { position: absolute; }
 .cats-intro-plate { position: absolute; translate: -50% -50%; }

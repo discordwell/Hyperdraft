@@ -158,7 +158,7 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
         {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
         {!key && <span className="cats-nobody">?</span>}
         {!air && spot.tag != null && <Tag r={r} won={spot.won} style={{ left: tx, top: ty }}>{spot.tag}</Tag>}
-        {where === 'sill' && !air && spot.won && bout && <Margin />}
+        {where === 'sill' && !air && spot.won && bout && <Margin side={away > 0 ? 'right' : 'left'} />}
       </span>
       {where === 'hand' && !ghost && (
         <>
@@ -173,8 +173,9 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
   );
 }
 
-function Margin() {
+/** by how much, on the side the winner comes from: ahead of it there may be no room */
+function Margin({ side }: { side: 'left' | 'right' }) {
   const { board: { trick } } = usePlay<CatsBoard>();
   const by = trick?.number != null && trick.answer_number != null ? Math.abs(trick.number - trick.answer_number) : 0;
-  return by && trick?.why !== 'power' ? <span className="cats-margin">{signed(by)}</span> : null;
+  return by && trick?.why !== 'power' ? <span className="cats-margin" style={{ [side]: 'calc(40px * var(--k))' }}>{signed(by)}</span> : null;
 }
