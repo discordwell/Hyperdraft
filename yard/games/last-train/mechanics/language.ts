@@ -206,9 +206,10 @@ export type Which = {
  * Foes' hits: `noHits`: they deal nothing, to you, your Block or your train, and are hits all the same [any]. `softer`:
  * the first each turn lands n softer [add].
  * `takesAll`: a hit on this carriage stops there, however hard (`to: "hand"`: and its card goes to your hand). `holds`:
- * this carriage takes n in all before it is destroyed. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
- * foe that names a carriage names this one. `saves`: a hit that would get past your Block destroys this carriage and
- * deals nothing, your Block kept too (`rest`: nor does any other until your next turn). `safe`: the carriages named can't
+ * nothing takes this carriage off the train, no hook, card or fire, until hits have dealt it n in all. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
+ * foe that goes for a carriage goes for this one. `saves`: a hit that would get past your Block destroys this carriage and
+ * deals nothing, your Block kept too (`rest`: nor does any other until your next turn; `first` with `inFight`: a card that
+ * has saved you once saves you no more this fight, whatever couples it again). `safe`: the carriages named can't
  * be boarded or destroyed: one takes its part of a hit and stays. `worksBoarded`: a carriage with a foe aboard activates
  * all the same [any].
  *
@@ -269,6 +270,9 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
 
 // ---- what is done ---------------------------------------------------------------------------------------------------
 
+/** A share of what a tally reads, in ten thousandths, rounded down: a hit or a gain "equal to half of your Block". */
+export type Share = { readonly of: Tally; readonly bps: number };
+
 /**
  * One thing a card does: a step of its Play side (done as it is played, its hits on the card's target) or of its Couple
  * side (done each time its carriage activates, its hits where the train aims), or one rule of a fitting. Every number is
@@ -281,7 +285,8 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
  * - `flag`, `rattle`: a foe takes half again as much, or deals a quarter less, for n turns. `strength`: it gains n (or
  *   loses). `throwOff`: a foe standing on a carriage is thrown off it. A played card whose foe has fallen throws nobody.
  * To Daisy:
- * - `block`, `draw`, `energy`, `heal`, `loseHealth` (it can fell her), `scrip` (money).
+ * - `block` (`equal` as a hit's, and cows aboard add to it once, where they add to a number `per` anything for each),
+ *   `draw`, `energy`, `heal`, `loseHealth` (it can fell her), `scrip` (money).
  * Heat:
  * - `heat`: make some; `back`: Heat that comes back is not "made". `multiply`: your Heat or your Block, twice or three
  *   times. `boiler`: a Runaway Boiler's clause this turn.
@@ -318,10 +323,11 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
  *   what holds (`Standing`); `first`: only the first n uses of it each turn, or each fight with `inFight`.
  */
 export type Act =
-  | ({ readonly do: "hit"; readonly to?: Foes; readonly times?: number; readonly timesPer?: Tally; readonly doubles?: Tally; readonly equal?: { readonly of: Tally; readonly bps: number }; readonly fells?: readonly Act[] } & Count)
+  | ({ readonly do: "hit"; readonly to?: Foes; readonly times?: number; readonly timesPer?: Tally; readonly doubles?: Tally; readonly equal?: Share; readonly fells?: readonly Act[] } & Count)
   | { readonly do: "flag" | "rattle" | "strength"; readonly n: number; readonly to?: Foes }
   | { readonly do: "throwOff"; readonly to?: Foes }
-  | ({ readonly do: "block" | "draw" | "energy" | "loseHealth" | "heal" | "scrip" } & Count)
+  | ({ readonly do: "block"; readonly equal?: Share } & Count)
+  | ({ readonly do: "draw" | "energy" | "loseHealth" | "heal" | "scrip" } & Count)
   | ({ readonly do: "heat"; readonly back?: true } & Count)
   | { readonly do: "multiply"; readonly what: "heat" | "block"; readonly by: 2 | 3 }
   | { readonly do: "boiler" }
@@ -386,7 +392,7 @@ export function countsOf(a: Act): readonly Tally[] {
 /** The counts an act's numbers grow with. */
 export function growsWith(a: Act): readonly Tally[] {
   const { per } = a as { readonly per?: Tally };
-  const more = a.do === "hit" ? [a.timesPer, a.doubles, a.equal?.of] : [];
+  const more = a.do === "hit" ? [a.timesPer, a.doubles, a.equal?.of] : a.do === "block" ? [a.equal?.of] : [];
   return [per, ...more].filter((t) => t !== undefined);
 }
 

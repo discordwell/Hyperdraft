@@ -487,13 +487,15 @@ export type TrainRun = {
  *   in place of `loose` (`leave`'s `told`). `saved` (card, flatcar): a carriage takes a whole hit and is destroyed by it.
  *   `freeze` (card, flatcar): a foe stops one for the next pass.
  * - `halve` (n the Heat lost): a foe lets half your boiler out. `turned` (n the carriages): the train is turned end for end.
+ * - `gather` (card, flatcar; none for the cab): every cow aboard another carriage or in the cab leaves its place for there; how
+ *   many climb aboard is told next, as `cows` or `cab`. Quiet, as `firing` is.
  * - `off` (flatcar, foe): a foe is thrown off a carriage. `prick` (foe; n the health): hitting it costs Daisy, her loss told
  *   next. `stampede` (foe; n the health): a beast felled runs her down, her loss told next. `spared` (n the cows): the fight
  *   is over with cattle standing, and they ride with her.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "prick", "stampede", "spared"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared"] as const;
 
 // ---- the ash: `enc.mech.ash` (3.6, 5, 6.2) -------------------------------------------------------------------------
 

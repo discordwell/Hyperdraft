@@ -263,7 +263,7 @@ function cowsThere(a: ActOf<"cows">, _w: Saying, p: Place): Part | null {
 
 /** The act `gather`: every cow of the train and the cab climbs there at once, but those there already. */
 function gather(ctx: TrainCtx, a: ActOf<"gather">, d: Doing): void {
-  const { s } = ctx;
+  const { s, port } = ctx;
   const to = a.who === "cab" ? null : (carriages(ctx, a.who, fromOf(d))[0] ?? null);
   const there = to === null ? null : String(s.cars[at(to)]!);
   let n = 0;
@@ -276,6 +276,7 @@ function gather(ctx: TrainCtx, a: ActOf<"gather">, d: Doing): void {
     n += s.cows[card]!;
     delete s.cows[card];
   }
+  if (n > 0) port.emit("gather", 0, to === null ? undefined : { card: s.cars[at(to)]!, flatcar: to });
   climb(ctx, to, n, d.chain);
 }
 
@@ -494,6 +495,7 @@ export const LOAD: Family<
       reads: (ctx) => coupledFlatcars(ctx).filter((f) => cowsAboard(ctx, ctx.s.cars[at(f)]!) > 0).length,
       each: "carriage with a cow aboard",
       many: "carriages with a cow aboard",
+      whole: "the number of carriages with a cow aboard",
       asks: (least) => `if ${least === 1 ? "a carriage has" : `${numberWord(least)} carriages have`} a cow aboard`,
       mean: 1.5,
       grows: SCALE_COUNTS.cows,
@@ -510,7 +512,7 @@ export const LOAD: Family<
   hears: {
     // 2026-12-13, LN217: the owner's Dead Man's Switch, "When this carriage is destroyed, activate every other carriage."
     // His word is the game's for a carriage a hit takes off the train (2026-12-22: it was "knocked loose" everywhere else).
-    lost: { says: (which) => `${aCarriage(which.who)} is destroyed`, opens: (which) => (which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15 },
+    lost: { says: (which) => `${aCarriage(which.who)} is destroyed`, opens: (which) => (which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15, grows: SCALE_COUNTS.lost },
     burned: { says: () => "a Cinder burns", often: MEANS.cinders, grows: SCALE_COUNTS.cinders },
     spent: { says: (which) => (which.atLeast === undefined ? "you spend Heat" : `you spend ${which.atLeast} Heat or more at once`), often: 0.6, grows: SCALE_COUNTS.spent },
     cowAboard: { says: (which) => `a cow climbs aboard ${aCarriage(which.who)}`, often: 0.7, grows: SCALE_COUNTS.cows },
@@ -531,7 +533,7 @@ export const LOAD: Family<
     },
     sharedHerd: {
       stack: "any",
-      says: (a) => alone(`${a.till === undefined ? "" : a.till === "turnEnd" ? "this turn, " : `${LASTS[a.till]}, `}every cow counts as aboard every carriage`),
+      says: (a) => alone(`${a.till === undefined ? "" : a.till === "turnEnd" ? "this turn, " : `${LASTS[a.till]}, `}every cow counts for every carriage`),
       worth: () => HERD * COW,
     },
     cowsCount: { stack: "times", says: (a) => alone(`every cow counts ${times(a.n)}`), worth: (a) => (a.n - 1) * HERD * COW },

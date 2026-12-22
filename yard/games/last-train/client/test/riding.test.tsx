@@ -3,6 +3,7 @@
 
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import type { Block } from "../../../../packages/shell/src/game.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { cues } from "../beats.tsx";
@@ -12,6 +13,10 @@ import type { Kit } from "../rail/flames.ts";
 import { Outlines } from "../rail/outline.ts";
 import type { Aboard, Riding } from "../rail/parts.ts";
 import { aboardOf, ridingAfter, ridingNext } from "../rail/parts.ts";
+import type { Scene } from "../../test/helpers/scene.ts";
+import { bites, scene } from "../../test/helpers/scene.ts";
+import { flat, trainIn } from "../../test/helpers/train-fixture.ts";
+import { TRAIN } from "../../mechanics/types.ts";
 import { FIG } from "../shape.tsx";
 import type { LtEvent } from "../shape.tsx";
 
@@ -23,10 +28,30 @@ describe("what rides each carriage", () => {
   it("goes by its card: one that leaves takes its fire and its cows, and one that moves keeps them", () => {
     let r = ridingAfter(ridingAfter(ridingAfter(none, "light", 12, 2), "light", 13, 1), "cows", 12, 3);
     expect(aboardOf({ "1": 12, "2": 11 }, r).loads, "swapped to the front").toEqual([{ card: 12, who: FIG.car(1), alight: 2, cows: 3 }]);
-    for (const left of ["burnUp", "loose", "uncouple", "hook", "pull"]) expect(ridingAfter(r, left, 12, 0), left).toEqual({ alight: { "13": 1 }, cows: {}, cab: 0 });
+    for (const left of ["burnUp", "loose", "saved", "tip", "cut", "kick", "uncouple", "hook", "pull"]) expect(ridingAfter(r, left, 12, 0), left).toEqual({ alight: { "13": 1 }, cows: {}, cab: 0 });
     r = ridingAfter(ridingAfter(r, "burnUp", 12, 0), "cab", undefined, 3);
     expect(ridingAfter(ridingAfter(r, "couple", 14, 0), "cows", 14, 3)).toEqual({ alight: { "13": 1 }, cows: { "14": 3 }, cab: 0 });
     expect(ridingNext(ridingAfter(none, "light", 12, 2)).alight).toEqual({ "12": 1 });
+  });
+
+  // Regression: Round Up's cows stood on the carriage they had left as well, and a carriage a foe tipped or a hit destroyed left
+  // its cows and its fire on the page.
+  it("ends each step as the rules do: cows gathered on a carriage or sent to the cab, and a loaded carriage destroyed by a hit", () => {
+    const herd = { cars: ["buckshot", "headbutt", "headbutt"], cows: { 1: 2, 3: 4 }, alight: { 1: 2 } } as const;
+    const steps: readonly (readonly [Scene, string])[] = [
+      [scene({ ...herd, cars: ["buckshot", "headbutt", "round_up"] }), "endTurn:"],
+      [scene({ ...herd, hand: ["round_up"] }), "play:"],
+      [scene({ ...herd, hand: ["stampede"] }), "play:"],
+      [scene({ cars: ["headbutt", "straw_cow"], cows: { 2: 3 }, foes: [bites(30)] }), "endTurn:"],
+    ];
+    for (const [{ s, game }, does] of steps) {
+      const { action } = legalActions(game, s).find((l) => l.key.startsWith(does))!;
+      const r = step(game, s, action, { events: true });
+      if (!r.ok) throw new Error(does);
+      const at = (x: typeof s): Riding => (({ alight, cows, cab }) => ({ alight, cows, cab }))(trainIn(x, game));
+      const told = flat(r.events).reduce((v, e) => (e.e === "turnStarted" ? ridingNext(v) : e.e === "mech" && e.by === TRAIN ? ridingAfter(v, e.ev, e.about?.card as number | undefined, e.n) : v), at(s));
+      expect(told, does).toEqual(at(r.state));
+    }
   });
 
   it("is on the stage while its card is, and none of it once the fight is over", () => {

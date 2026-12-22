@@ -80,6 +80,18 @@ export function reaches(ctx: TrainCtx, what: "safe" | "tuned" | "twice" | "firep
   return held(ctx, what).some((h) => carriages(ctx, h.rule.who, { flatcar: h.flatcar, card: h.card }).includes(flatcar));
 }
 
+/** What a carriage that `holds` takes in all before anything destroys it, and what it has taken; nothing for any other. */
+export function wear(ctx: TrainCtx, flatcar: number): { readonly inAll: number; readonly worn: number } {
+  const inAll = held(ctx, "holds").reduce((n, h) => (h.flatcar === flatcar ? Math.max(n, h.rule.n) : n), 0);
+  return { inAll, worn: ctx.s.fight.worn[String(ctx.s.cars[at(flatcar)])] ?? 0 };
+}
+
+/** Whether nothing takes the card on this flatcar off the train now: it is kept `safe`, or it `holds` and has not taken its number yet. */
+export function stays(ctx: TrainCtx, flatcar: number): boolean {
+  const { inAll, worn } = wear(ctx, flatcar);
+  return worn < inAll || reaches(ctx, "safe", flatcar);
+}
+
 /**
  * How many more times what a name allows can be done now: without end where a rule of it has no limit. The first card you
  * lay is one of the next two, so two limits run side by side and the longer one counts.
@@ -88,14 +100,19 @@ export function usesLeft(ctx: TrainCtx, what: StandingName): number {
   return held(ctx, what).reduce((n, h) => Math.max(n, h.lasting?.left ?? (h.rule.first === undefined ? Infinity : h.rule.first - (usedOf(ctx, h)[h.key] ?? 0))), 0);
 }
 
+/** One rule that has a limit has a use less. */
+export function useOne(ctx: TrainCtx, h: Held): void {
+  if (h.lasting?.left !== undefined) h.lasting.left -= 1;
+  if (h.rule.first !== undefined) usedOf(ctx, h)[h.key] = (usedOf(ctx, h)[h.key] ?? 0) + 1;
+}
+
 /** What a name allows was done once: every rule of it that holds and has a limit has a use less. Returns their keys, for `giveBack`. */
 export function useUp(ctx: TrainCtx, what: StandingName): string[] {
   const taken: string[] = [];
   for (const h of held(ctx, what)) {
     if (h.lasting?.left === undefined && h.rule.first === undefined) continue;
     taken.push(h.key);
-    if (h.lasting?.left !== undefined) h.lasting.left -= 1;
-    if (h.rule.first !== undefined) usedOf(ctx, h)[h.key] = (usedOf(ctx, h)[h.key] ?? 0) + 1;
+    useOne(ctx, h);
   }
   return taken;
 }
@@ -119,7 +136,7 @@ export function goOut(ctx: TrainCtx): ReadonlySet<number> {
     const ends = s.alight[String(card)];
     return ends === undefined ? [] : [{ flatcar, card, ends }];
   });
-  const kept = lit.filter((x) => reaches(ctx, "safe", x.flatcar) || reaches(ctx, "fireproof", x.flatcar));
+  const kept = lit.filter((x) => stays(ctx, x.flatcar) || reaches(ctx, "fireproof", x.flatcar));
   const spare = Math.max(0, holding(ctx, "spareFires", 0) - (s.fight.used["spareFires"] ?? 0));
   const next = lit.filter((x) => !kept.includes(x)).sort((a, b) => a.ends - b.ends || a.flatcar - b.flatcar);
   return new Set([...kept, ...next.slice(0, spare)].map((x) => x.card));

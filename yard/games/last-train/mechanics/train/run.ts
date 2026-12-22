@@ -24,7 +24,7 @@ import type { RunTally, TrainCtx, TurnTally } from "../types.ts";
 import { at } from "../types.ts";
 import { doActs } from "./acts.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
-import { held, holding, holdsNow, reaches } from "./holds.ts";
+import { held, holding, holdsNow, stays } from "./holds.ts";
 import { isBoxcar, sideOf } from "./side.ts";
 import { standing } from "./strike.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
@@ -232,7 +232,7 @@ export function fireCar(
 
 /**
  * A car leaves its flatcar, its card to `to`: it answers its own loss, then its cows climb, then the train hears it.
- * Returns its card's uid, or null for a free flatcar and for a carriage that can't be destroyed (`safe`). `chain`: the run
+ * Returns its card's uid, or null for a free flatcar and for a carriage that can't be destroyed now (holds.ts `stays`). `chain`: the run
  * it leaves in, if any. `told`: the event it is told by where that is not said by where it went (the Devil's `pull`,
  * `burnUp`).
  */
@@ -240,7 +240,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   const { s, port } = ctx;
   const k = at(flatcar);
   const uid = s.cars[k];
-  if (uid === undefined || reaches(ctx, "safe", flatcar)) return null;
+  if (uid === undefined || stays(ctx, flatcar)) return null;
   // What it does as it goes is what it did while it stood there: read before it comes off.
   const side = sideOf(ctx, uid);
   const card = String(uid);

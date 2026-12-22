@@ -8,7 +8,7 @@
 // - Cows aboard add 1 each to every damage and Block number a Couple side prints, each time it is dealt or gained.
 // - Every act stops once the fight is over, but one that outlives a fight just won (rows.ts `outlives`).
 
-import type { Act, ActOf, Cond, Count, Hold, Listen, Tally, TrainCtx } from "../types.ts";
+import type { Act, ActOf, Cond, Count, Hold, Listen, Share, Tally, TrainCtx } from "../types.ts";
 import type { About } from "./hear.ts";
 import { hear, tallied } from "./hear.ts";
 import { cowsAboard, holding, holdsNow } from "./holds.ts";
@@ -91,6 +91,9 @@ export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {
   if (c.plus !== undefined) n += c.plus + cows;
   return capped(c.least === undefined ? n : Math.max(n, c.least));
 }
+
+/** What an act's `equal` comes to now. */
+export const shareOf = (ctx: TrainCtx, d: Doing, equal: Share | undefined): number => (equal === undefined ? 0 : Math.floor((tally(ctx, d, equal.of) * equal.bps) / 10000));
 
 /** How many times over an act does its work for a count. */
 export const roundsOf = (ctx: TrainCtx, d: Doing, of: Tally): number => Math.min(ROUNDS_MOST, tally(ctx, d, of));
