@@ -95,7 +95,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     maxHp: hp,
     block: 0,
     statuses: noStatuses(statusTableOf(es.game)),
-    cursor: { taken: 0, lastPick: null, prevPick: null },
+    cursor: { taken: arrival.skip ?? 0, lastPick: null, prevPick: null },
     intent: null,
     justIn: false,
     exposedFresh: false,
@@ -154,7 +154,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
-    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null });
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.skip === undefined ? {} : { skip: slot.skip }) });
   });
   const joins = game.content.acts.find((a) => a.act === run.act)?.joins;
   if (def.tier === "normal" && def.enemies.length > 0 && joins !== undefined && run.flags.includes(joins.flag)) newEnemy(es, joins.enemy, { origin: "joined" as EnemyOrigin, cast: null, ownStep: null, from: null });
@@ -283,11 +283,7 @@ export function needsTarget(face: CardFace): boolean {
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
   const twice = es.enc.turnState.nextPlayTwice === true;
   delete es.enc.turnState.nextPlayTwice;
-  const { hand } = es.enc.piles;
-  const at = hand.findIndex((h) => h.uid === uid);
-  const next = at === -1 ? null : (hand[at + 1]?.uid ?? null);
   const { face, ctx } = startCardPlay(es, uid, target, how);
-  runCardPlayed(es, uid, next);
   // What the module did as it was played may have ended the fight, before the card's own words.
   if (es.enc.outcome !== null) return;
   const effect = playedEffect(es, face);
@@ -308,7 +304,8 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
 
 /**
  * playCard up to its effect: the card leaves the hand, energy is paid, a miss
- * is read off the card and Both is recorded. Returns the face and the context
+ * is read off the card, Both is recorded, and the modules' own step of a play
+ * runs (a room rule that pitches the card beside it). Returns the face and the context
  * its effect runs with, so the screen can show a hand card's numbers, and its
  * miss, from the very state its effect starts in (text/hand.ts). Nothing is
  * rolled here (rule 170): the marks were rolled as the card was drawn.
@@ -320,6 +317,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
+    runCardPlayed(es, uid, null);
     return { face, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
   const def = defOf(es.game, es.run, uid);
@@ -334,6 +332,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const short = cost - enc.player.energy;
   const health = short > 0 ? mechShort(es, short) : null;
   const spent = Math.min(cost, enc.player.energy);
+  const next = enc.piles.hand[at + 1]?.uid ?? null;
   removeFromHand(es, uid);
   if (spent !== 0) {
     enc.player.energy -= spent;
@@ -348,6 +347,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     if (dead) enc.turnState.bothDead.push(uid);
   }
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: target === null ? null : aimedTo(es, uid, target), ...(how === undefined ? {} : { how }), subject: null, paired };
+  runCardPlayed(es, uid, next);
   return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
 }
 
@@ -522,9 +522,10 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
 /**
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
  * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
- * (delve's body that gets up, 2026-12-22); absent, all of it.
+ * (delve's body that gets up, 2026-12-22); absent, all of it. `skip`: the moves into its pattern it starts (content
+ * `EnemySlot.skip`).
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly skip?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment

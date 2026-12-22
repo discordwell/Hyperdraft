@@ -3,32 +3,35 @@
 // reads a content definition's `mech` field.
 //
 // The check lists, each as a `MechFault`: a card but the Cinder with no train data, or with data that does not parse
-// (an unknown act, a tier missing, a `fire`, `fireAll` or `swap` under an `on` that does not hear `lost`); a card whose
-// chassis face is not the one `play` operation (cards.ts `faceAt`), or whose aim differs from its Played acts (an aimed
-// face with no `hit`, `hitPer`, `blast`, `ram`, `burn` of a hit or `aim`; an act that needs a target on a face with
-// none); an enemy with no train data, or a `town` foe whose model is not an enemy of the game; an enemy move's `mech`
-// operation whose `ev` is no `TrainEnemyEv`; an attack flag that is a `car:` word but no `CarFlag`; a case with no
-// trouble mark; a fitting of content/keys.ts the content lacks.
+// (an unknown act, a tier missing, an act where it can do nothing or would never end); a card whose chassis face is not
+// the one `play` operation (cards.ts `faceAt`), or whose aim differs from its Played acts (an aimed face that does
+// nothing to one foe; a `flag` of the target on a face with none); an enemy with no train data, or a `town` foe whose
+// model is not an enemy of the game; an enemy move's `mech` operation whose `ev` is no `TrainEnemyEv`; an attack flag
+// that is a `car:` word but no `CarFlag`; a case with no trouble mark; a fitting of content/keys.ts the content lacks.
 //
 // Junk carries no data (core's junk has no `mech`): the Cinder and the hard setting's junk are the ash's and the
 // chassis's, and the train reads them by their id.
 
-import type { CardDef, CardFace, CaseDef, CaseId, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CaseDef, CaseId, Difficulty, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op } from "../../../../packages/core/src/index.ts";
 import type { Act, CardData, CarName, CaseData, FoeData, FoeRole, Hears, Tally, TrainEnemyEv } from "../types.ts";
 import { CAR_FLAGS, PAINTS, ROUTES, TRAIN, TROUBLES } from "../types.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
 
 // ---- the words each field may hold, each table exhaustive over its type ----------------------------------------------
 
-const TALLY: Readonly<Record<Tally, true>> = { repeatsRun: true, repeatsTurn: true, drawnPast: true, named: true, cinders: true };
+const TALLY: Readonly<Record<Tally, true>> = { repeatsRun: true, repeatsTurn: true, drawnPast: true, named: true, cinders: true, cardsPlayed: true, heatCars: true, heatRun: true, hitCars: true };
 const CAR_NAME: Readonly<Record<CarName, true>> = { ahead: true, behind: true, rear: true, front: true };
-const HEARS: Readonly<Record<Hears, true>> = { carHit: true, thirdDraw: true, thirdPast: true, carHeat: true, lost: true };
+const HEARS: Readonly<Record<Hears, true>> = { carHit: true, thirdDraw: true, thirdPast: true, carHeat: true, lost: true, cardPlayed: true, burned: true, stopped: true };
+/** What a carriage that hears it may answer by activating once more (`again`): a carriage's own hit or Heat would set it off for ever, and one that is gone has no turn. */
+const AGAIN: Readonly<Record<Hears, boolean>> = { carHit: false, carHeat: false, lost: false, thirdDraw: true, thirdPast: true, cardPlayed: true, burned: true, stopped: true };
 const ROLE: Readonly<Record<FoeRole, true>> = { hangman: true, hook: true, town: true, model: true, devil: true };
-const ENEMY_EV: Readonly<Record<TrainEnemyEv, true>> = { drag: true, "board:rear": true, "board:front": true, "board:third": true, hook: true, pull: true, town: true };
+const ENEMY_EV: Readonly<Record<TrainEnemyEv, true>> = { drag: true, "board:rear": true, "board:front": true, "board:third": true, hook: true, pull: true, town: true, "light:front": true, "light:hardest": true };
 
 const has = <K extends string>(table: Readonly<Record<K, true>>, x: unknown): x is K => typeof x === "string" && Object.hasOwn(table, x);
 const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);
 const whole = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0;
+/** A count of times, turns, cows or carriages: a whole number of 1 or more. */
+const count = (x: unknown): boolean => whole(x) && x >= 1;
 const amountOk = (x: unknown): boolean => typeof x === "number" && Number.isFinite(x) && x >= 0;
 
 /** Where an act stands: its face, and the `on` it is under (null at the face's top). */
@@ -49,12 +52,16 @@ function actProblem(a: unknown, where: ActAt): string | null {
   if (!isObj(a)) return "an act is not an object";
   const k = a["do"];
   const num = (field: string): string | null => (amountOk(a[field]) ? null : `its ${String(k)}'s ${field} is not a number of 0 or more`);
+  const some = (field: string, optional: boolean): string | null => ((a[field] === undefined && optional) || count(a[field]) ? null : `its ${String(k)}'s ${field} is not a whole number of 1 or more`);
+  const only = (field: string, value: Json): string | null => (a[field] === undefined || a[field] === value ? null : `its ${String(k)}'s ${field} is not ${JSON.stringify(value)}`);
+  const tally = (): string | null => (has(TALLY, a["per"]) ? null : `its ${String(k)} counts ${String(a["per"])}, no tally the train keeps`);
   const sub = (field: string, optional: boolean): string | null => (a[field] === undefined && optional ? null : actsProblem(a[field], where));
-  const activation = k === "fire" || k === "fireAll" || k === "swap";
-  if (activation && where.under !== null && where.under !== "lost") return `a ${k} under a car that hears ${where.under}: a fire made by an activation activates nothing (3.3)`;
+  const coupled = (what: string): string | null => (where.face === "coupled" ? null : `${what} on a Played face: only a coupled card stands on the train`);
+  const activates = k === "fire" || k === "fireAll" || k === "swap" || k === "highball";
+  if (activates && where.under !== null && where.under !== "lost") return `a ${k} under a carriage that hears ${where.under}: what a carriage does as it hears activates nothing (3.3)`;
   switch (k) {
     case "hit":
-      return num("n") ?? (a["times"] === undefined || (whole(a["times"]) && a["times"] >= 1) ? null : "its hit's times is not a whole number of 1 or more");
+      return num("n") ?? some("times", true) ?? sub("fells", true);
     case "hitAll":
     case "block":
     case "draw":
@@ -62,41 +69,58 @@ function actProblem(a: unknown, where: ActAt): string | null {
     case "throw":
       return num("n");
     case "hitPer":
-      return num("n") ?? (has(TALLY, a["per"]) ? null : `its hitPer counts ${String(a["per"])}, no tally the train keeps`) ?? (a["all"] === undefined || a["all"] === true ? null : "its hitPer's all is not true");
+      return num("n") ?? tally() ?? only("all", true);
     case "blockPer":
-      return num("n") ?? (has(TALLY, a["per"]) ? null : `its blockPer counts ${String(a["per"])}, no tally the train keeps`);
+    case "drawPer":
+    case "heatPer":
+      return num("n") ?? tally();
     case "blast":
-      return a["part"] === "all" || a["part"] === "half" ? num("per") : "its blast spends neither all nor half";
+      if (a["part"] !== "all" && a["part"] !== "half" && !count(a["part"])) return "its blast spends neither all, nor half, nor up to a whole number of 1 or more";
+      return num("per") ?? (a["plus"] === undefined ? null : num("plus"));
     case "ram":
-      if (a["lose"] === "all") return num("bps");
-      return whole(a["lose"]) ? num("hit") : "its ram loses neither all nor a whole number of Block";
+      return a["lose"] === "all" || a["lose"] === "half" || a["lose"] === "none" ? num("bps") : "its ram loses neither all of the Block, nor half, nor none";
+    case "flag":
+      return some("n", false) ?? only("all", true);
     case "heat":
-      if (a["ifAhead"] !== undefined && where.face !== "coupled") return "a heat with ifAhead on a Played face: the car ahead is a coupled car's";
-      return num("n") ?? (a["ifAhead"] === undefined ? null : num("ifAhead"));
+      return num("n") ?? (a["ifAhead"] === undefined ? null : (num("ifAhead") ?? coupled("a heat with ifAhead")));
     case "doubleHeat":
+      return only("by", 3);
     case "boiler":
-    case "fireAll":
-    case "highball":
       return null;
+    case "fireAll":
+      return some("times", true);
+    case "highball":
+      return only("clean", true);
     case "spend":
       return num("heat") ?? sub("then", false) ?? sub("else", true);
     case "fire":
     case "loose":
-      return has(CAR_NAME, a["car"]) ? null : `its ${k} names ${String(a["car"])}, no car the train names`;
+      return has(CAR_NAME, a["car"]) ? (k === "fire" ? some("times", true) : null) : `its ${k} names ${String(a["car"])}, no carriage the train names`;
     case "uncouple":
-      if (!has(CAR_NAME, a["car"])) return `its uncouple names ${String(a["car"])}, no car the train names`;
+      if (!has(CAR_NAME, a["car"])) return `its uncouple names ${String(a["car"])}, no carriage the train names`;
       return a["to"] === "hand" || a["to"] === "discard" ? sub("then", true) : "its uncouple sends the card neither to the hand nor to the discard pile";
     case "swap":
-      return (a["which"] === "ends" || a["which"] === "sides") && typeof a["fire"] === "boolean" ? null : "its swap names neither the ends nor the sides, or says no fire";
-    case "aim":
-      return a["at"] === "target" || a["at"] === "weakest" ? null : "its aim is neither the target nor the weakest";
+      return (a["which"] === "ends" || a["which"] === "sides") && typeof a["fire"] === "boolean" ? only("again", true) : "its swap names neither the ends nor the sides, or doesn't say whether both activate";
+    case "again":
+      return where.under !== null && AGAIN[where.under] ? null : `an again ${where.under === null ? "under no on" : `under an on that hears ${where.under}`}: a carriage activates once more only as it hears a card played, a draw, a Cinder burned or a hit stopped`;
+    case "cows":
+      if (a["on"] !== "self" && !has(CAR_NAME, a["on"])) return `its cows climb aboard ${String(a["on"])}, no carriage the train names`;
+      return some("n", false) ?? (a["on"] === "self" ? coupled("cows aboard this carriage") : null);
+    case "light":
+      if (a["which"] === "rear") return some("n", false);
+      return a["which"] === "ahead" || a["which"] === "sides" ? coupled(`a light of ${a["which"] === "ahead" ? "the carriage ahead" : "the carriages on either side"}`) : `its light names ${String(a["which"])}: neither the rear, the one ahead, nor both sides`;
     case "burn":
       return a["n"] === 1 || a["n"] === "all" ? (sub("each", false) ?? sub("else", true)) : "its burn burns neither one Cinder nor every one";
+    case "if": {
+      const when = a["when"];
+      const known = isObj(when) && (when["is"] === "repeated" || (when["is"] === "heat" && amountOk(when["n"])));
+      return known ? (sub("then", false) ?? sub("else", true)) : "its if asks neither for a repeat this turn nor for a number of Heat";
+    }
     case "on":
-      if (where.face !== "coupled") return "an on on a Played face: only a coupled car listens";
       if (where.under !== null) return "an on under an on";
       if (!has(HEARS, a["hears"])) return `its on hears ${String(a["hears"])}, nothing the train says`;
-      return actsProblem(a["then"], { face: "coupled", under: a["hears"] });
+      if (a["first"] !== undefined && a["hears"] !== "cardPlayed") return "its on's first counts cards played, and it hears something else";
+      return coupled("an on") ?? some("first", true) ?? actsProblem(a["then"], { face: "coupled", under: a["hears"] });
     default:
       return `an unknown act ${JSON.stringify(k)}`;
   }
@@ -137,6 +161,7 @@ function foeDataProblem(raw: Json | undefined): string | null {
   if (!isObj(raw)) return "its train data is not an object";
   if (!TROUBLES.includes(raw["at"] as never)) return `it stands ${String(raw["at"])}, none of ${TROUBLES.join(", ")}`;
   if (raw["smoke"] !== undefined && raw["smoke"] !== true) return "its smoke is not true";
+  if (raw["inWay"] !== undefined && raw["inWay"] !== true) return "its inWay is not true";
   if (raw["role"] !== undefined && !has(ROLE, raw["role"])) return `its part ${String(raw["role"])} is no boss's part`;
   const town = raw["town"];
   if (town !== undefined) {
@@ -160,10 +185,11 @@ export function caseData(c: CaseDef): CaseData | null {
   return raw as unknown as CaseData;
 }
 
-/** An enemy's train data by its id, or null for one the game lacks or that carries none. */
-export function foeDataOf(game: Game, enemy: EnemyId): FoeData | null {
+/** An enemy's train data by its id, its Town's numbers those of the difficulty played, or null for one the game lacks or that carries none. */
+export function foeDataOf(game: Game, enemy: EnemyId, difficulty: Difficulty = "regular"): FoeData | null {
   const def = game.content.enemies[enemy];
-  return def === undefined ? null : foeData(def);
+  const data = def === undefined ? null : foeData(def);
+  return difficulty === "hard" && data?.town?.hard !== undefined ? { ...data, town: { ...data.town, ...data.town.hard } } : data;
 }
 
 /** A case's train data by its id, or null. */
@@ -194,11 +220,14 @@ export function dataOf(game: Game): (key: string) => CardData | null {
 
 const fault = (code: string, path: string, message: string): MechFault => ({ code: `train.${code}`, path, message });
 
-/** Every act of a list, nested ones included (a spend's, a burn's, an on's, an uncouple's). */
-function flatActs(acts: readonly Act[]): Act[] {
+/** Every act of a list, those inside another included (what a spend, a burn, an if, an on, an uncouple or a felling hit then does). */
+export function flatActs(acts: readonly Act[]): Act[] {
   return acts.flatMap((a): Act[] => {
     switch (a.do) {
+      case "hit":
+        return [a, ...flatActs(a.fells ?? [])];
       case "spend":
+      case "if":
         return [a, ...flatActs(a.then), ...flatActs(a.else ?? [])];
       case "burn":
         return [a, ...flatActs(a.each), ...flatActs(a.else ?? [])];
@@ -212,10 +241,10 @@ function flatActs(acts: readonly Act[]): Act[] {
   });
 }
 
-/** An act a Played face aims at its target: a hit, a hit for each of a count on one foe, a blast, a ram, or an aim. */
-const aimsAtTarget = (a: Act): boolean => a.do === "hit" || (a.do === "hitPer" && a.all !== true) || a.do === "blast" || a.do === "ram" || a.do === "aim";
-/** An act that needs a target the player picks: a played Semaphore's aim. */
-const needsTarget = (a: Act): boolean => a.do === "aim" && a.at === "target";
+/** An act that needs the foe the player picks on a Played face: a flag of one foe (a hit with none lands where the train aims). */
+const needsTarget = (a: Act): boolean => a.do === "flag" && a.all !== true;
+/** An act a Played face does to its target. */
+const aimsAtTarget = (a: Act): boolean => needsTarget(a) || a.do === "hit" || (a.do === "hitPer" && a.all !== true) || a.do === "blast" || a.do === "ram";
 
 /** Whether a chassis face is the one `play` operation that hands the card to the train; and whether it is aimed. */
 function faceShape(face: CardFace): { readonly ok: boolean; readonly aimed: boolean } {
@@ -241,8 +270,7 @@ function cardFaults(def: CardDef): MechFault[] {
     }
     const played = flatActs(data.played[tier]);
     if (shape.aimed && !played.some(aimsAtTarget)) out.push(fault("aim", `${path}.${name}`, `${def.name} is aimed at a foe at tier ${tier}, and its Played face does nothing to the foe it is aimed at`));
-    if (!shape.aimed && played.some(needsTarget)) out.push(fault("aim", `${path}.${name}`, `${def.name}'s Played face at tier ${tier} aims the train at a foe the player picks, and the card is aimed at no one`));
-    if (flatActs(data.coupled[tier]).some(needsTarget)) out.push(fault("aim", `${path}.mech.${TRAIN}.coupled`, `${def.name}'s Coupled face at tier ${tier} aims at a foe the player picks: a car has no target`));
+    if (!shape.aimed && played.some(needsTarget)) out.push(fault("aim", `${path}.${name}`, `${def.name}'s Played face at tier ${tier} Flags a foe the player picks, and the card is aimed at no one`));
   });
   return out;
 }

@@ -11,16 +11,15 @@ export const KINDS: Readonly<Record<string, string>> = {
   junk: "It can't be played. It takes a place in your hand.",
 };
 
-/** A term of the wiki's, which says it once for the whole game. */
-const term = (id: string) => {
+/** A term of the wiki's, by its id. */
+function term(id: string): { readonly name: string; readonly short: string } {
   const t = terms.terms.find((x) => x.id === id);
   if (t === undefined) throw new Error(`client/words.tsx: the wiki has no term ${id}`);
   return t;
-};
-const BLOCK = term("block");
-
-/** What the count of Heat on the engine is. */
-export const HEAT_LINE = term("heat").short;
+}
 
 /** The plate's shield: the wiki's word for Block, and what it does. */
-export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { word: BLOCK.name, line: BLOCK.short };
+export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { word: term("block").name, line: term("block").short };
+
+/** The Heat count's line over the train: the wiki's own. */
+export const HEAT_LINE: string = term("heat").short;

@@ -17,7 +17,7 @@ import { NO_OVERRIDES, applyOverrides, withNumbers } from "./overrides.ts";
 import type { T2Params } from "./turn-search.ts";
 import { EVAL_WEIGHTS } from "./eval.ts";
 import type { PolicyTable } from "./policy.ts";
-import { namedTable, tableFor } from "./own-table.ts";
+import { livesAt, namedTable, tableFor } from "./own-table.ts";
 import { LINE_WEIGHTS, RUN_TABLE, checkLine, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
@@ -207,6 +207,7 @@ export async function loadGame(ref: GameRef): Promise<Game> {
     game = mod[ref.export] as Game | undefined;
     if (game === undefined) throw new Error(`module ${ref.module} has no export ${ref.export}`);
     games.set(id, game);
+    livesAt(game, ref.module);
   }
   return ref.tuning === undefined ? game : withNamedTuning(game, ref.tuning);
 }
