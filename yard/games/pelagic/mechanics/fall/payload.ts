@@ -11,7 +11,7 @@ import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
-import { canStillGuard, kinBlocks, shownStrikes } from "./block.ts";
+import { canStillGuard, darkStrikes, kinBlocks, shownStrikes } from "./block.ts";
 import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
@@ -193,7 +193,9 @@ function seedsOf(es: EncSim): readonly string[] {
   const s = fallOf(es);
   if (s === null) return [NONE];
   const fl = readFloor(es, s);
-  return legal(es, [NONE, ...orderPlans(fl).flatMap((o) => guardPlans(fl, o)).map(asText)]);
+  // In the dark the menu guards the one strike she is told of; the search weighs guards for all there may be.
+  const floors = fl.strikes.some((x) => x.hidden === true) ? [fl, { ...fl, strikes: fl.strikes.flatMap((x) => darkStrikes(es, x)) }] : [fl];
+  return legal(es, [NONE, ...floors.flatMap((at) => orderPlans(at).flatMap((o) => guardPlans(at, o))).map(asText)]);
 }
 
 /** The payload with cards to give up named, the newest first, while the hand will be over its limit. */
@@ -220,7 +222,7 @@ function growOf(es: EncSim, payload: string): readonly string[] {
   const p = parsePayload(payload);
   const s = fallOf(es);
   if ("refused" in p || s === null || problemOf(es, payload) !== null) return [];
-  const refs = [...new Set(shownStrikes(es).map((x) => x.ref))];
+  const refs = [...new Set(shownStrikes(es).flatMap((x) => darkStrikes(es, x)).map((x) => x.ref))];
   const more: Order[] = [];
   for (const f of floorOf(s)) {
     const now = p.orders.find((o) => o.follower === f.id && o.kind !== "w");

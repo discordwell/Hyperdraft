@@ -38,6 +38,13 @@ describe("the orders", () => {
     expect(["1:g", "1:g>h2", "1:g>99", "1:r"].map((x) => refused(g, s, x) !== null)).toEqual([true, true, true, true]);
   });
 
+  it("in the dark the search weighs a guard for each strike the hunter may make, and the menu only for the one she is told of", () => {
+    const [g, s] = at({ dark: true, turns: [[wait], [strike(9, "heavy")], [strike(4), strike(4), strike(4)]] }, { floor: [body(1, 1), body(1, 2)] });
+    const es = read(g, s);
+    const guards = (texts: readonly string[]): readonly string[] => [...new Set(texts.flatMap((t) => t.match(/g>\w+/g) ?? []))].sort();
+    expect([guards(fallEndTurn.search.grow!(es, "")), guards(fallEndTurn.search.seeds(es, true)), guards(fallEndTurn.menu(es))]).toEqual([["g>h", "g>h2", "g>h3"], ["g>h", "g>h2"], ["g>h"]]);
+  });
+
   it("only as many cards are given up as the hand is over its limit, those that rise counted in it", () => {
     const [g, start] = at(h, {});
     const s = edit(g, start, (es) => {
