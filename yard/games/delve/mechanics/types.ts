@@ -577,7 +577,15 @@ export type CourseState = {
    * fall is told as it falls, so the Work says it then).
    */
   unfired?: number;
+  /** 2026-12-22 (tally.ts): what each card took from the foes this Work, from the Work's start until Wren's next turn. */
+  tally?: Tally;
 };
+
+/** What each card took from the foes in one Work, on a course of `len` blocks as it started (tally.ts). */
+export type Tally = { readonly len: number; readonly of: Tallied[] };
+
+/** One card of the tally: its first block as the Work started (-1 beside the course, `FROM_HAND` from the hand) and what it took from each foe, by its uid. */
+export type Tallied = { readonly uid: number; readonly at: number; readonly width: number; readonly took: { [foe: string]: number } };
 
 /** A foe's hit on the course, told after the hit: the blocks each of its rimes froze, and each wall it struck, nearest the foes first. */
 export type CourseDue = { readonly rimed: readonly number[]; readonly walls: readonly WallStruck[] };
@@ -691,8 +699,8 @@ export type PoolPort = {
   readonly statuses: (foe: FoeRef) => number;
   /** The foe loses `amount` health past its Guard, with the card as the source (core `loseHp`): a status's tick. */
   readonly lose: (foe: FoeRef, amount: number, card: number) => void;
-  /** The unit loses all its stacks of a status, or all its Guard; returns what it lost (Guard: ask A3-block-strip). */
-  readonly strip: (unit: StatusUnit, what: StatusWord | "guard") => number;
+  /** The unit loses all its stacks of a status, or all its Guard, to `card`; returns what it lost (Guard: ask A3-block-strip). */
+  readonly strip: (unit: StatusUnit, what: StatusWord | "guard", card: number) => number;
   /** Wren's Guard now. */
   readonly wrenGuard: () => number;
   // family `walls` (P-mason)

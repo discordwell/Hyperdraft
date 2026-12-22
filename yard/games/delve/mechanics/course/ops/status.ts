@@ -15,6 +15,7 @@ import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
+import { credit } from "../tally.ts";
 import { amountAt, sizeAt, standingTier } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { SCALE_OF, countAtLeaf, countWords } from "./counts.ts";
@@ -225,7 +226,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       for (const f of x.foes(op.who)) {
         if (!x.port.foes().includes(f)) continue;
         const amount = amountAt(x.r.t, op.per, x.tier, x.s.tier) * x.port.stacks(f, op.status);
-        if (op.clear) x.port.strip(f, op.status);
+        if (op.clear) x.port.strip(f, op.status, x.s.uid);
         x.hit([f], () => amount);
         if (x.port.over()) return;
       }
@@ -259,7 +260,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fields: { who: is.who, what: is.oneOf(["rise", "guard"]), gain: is.opt((v) => v === true) },
     fire: (op, x) => {
       for (const f of x.foes(op.who)) {
-        const n = x.port.strip(f, op.what);
+        const n = x.port.strip(f, op.what, x.s.uid);
         if (op.gain !== true || n <= 0) continue;
         if (op.what === "guard") x.port.guard(n);
         else x.port.status("wren", op.what, n, x.s.uid);
@@ -276,7 +277,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fire: (op, x) => {
       const amount = x.port.wrenGuard();
       if (amount <= 0) return;
-      x.port.strip("wren", "guard");
+      x.port.strip("wren", "guard", x.s.uid);
       x.hit(x.foes(op.who), () => amount);
     },
     words: (op) => `hit ${SUBJECT[op.who]} for as much Guard as you have, and that Guard is spent`,
@@ -373,9 +374,13 @@ export const statusPort = (es: EncSim): PortSlice<"status" | "stacks" | "statuse
   lose: (foe, amount, card) => {
     if (amount > 0) loseHp(es, unitRef(foe), amount, { src: "card", card: card as CardUid, attack: false });
   },
-  strip: (unit, what) => {
+  strip: (unit, what, card) => {
     // A3 r2 (the critics B1 and R8; ask A3-block-strip answered, LN359): core's `loseBlock` takes it all.
-    if (what === "guard") return here(es, unit) ? loseBlock(es, unitRef(unit), Number.MAX_SAFE_INTEGER) : 0;
+    if (what === "guard") {
+      const took = here(es, unit) ? loseBlock(es, unitRef(unit), Number.MAX_SAFE_INTEGER) : 0;
+      if (unit !== "wren") credit(es, card, unit, took);
+      return took;
+    }
     const had = stacksOf(es, unit, what);
     if (had > 0) changeStacks(es, unitRef(unit), STATUS_ID[what], -had);
     return had;

@@ -387,11 +387,11 @@ describe("P-quarry: the statuses in the real engine", () => {
     port.status("wren", "rise", 2, 1);
     const st = es.enc.enemies[0]!.statuses as Record<string, number>;
     expect([st["exposed"], st["cracks"], st["rise"], es.enc.enemies[0]!.exposedFresh, port.stacks("wren", "rise"), port.statuses(a!), port.statuses(b!)]).toEqual([1, 4, 3, true, 2, 3, 0]);
-    expect([port.strip(a!, "rise"), port.stacks(a!, "rise")]).toEqual([3, 0]);
+    expect([port.strip(a!, "rise", 1), port.stacks(a!, "rise")]).toEqual([3, 0]);
     expect(port.wrenGuard()).toBe(es.enc.player.block);
     // A3 r2 (ask A3-block-strip answered): core's loseBlock takes a unit's Guard, all of it.
     es.enc.player.block = 12;
-    expect([port.strip("wren", "guard"), es.enc.player.block]).toEqual([12, 0]);
+    expect([port.strip("wren", "guard", 1), es.enc.player.block]).toEqual([12, 0]);
   });
 
   it("a fallen foe's stacks read 0 and a status put on it does nothing", () => {
