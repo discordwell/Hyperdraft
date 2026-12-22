@@ -6,7 +6,7 @@
 // the check of the economy's ranges and the shop's own cards.
 
 import type { EconomyField, StaticMod } from "../ops.ts";
-import type { CaseTier, Content, Gold, GoldRange } from "../content.ts";
+import type { CaseTier, Content, Gold, GoldRange, Grudges, PayWay } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
@@ -84,6 +84,16 @@ export function offerSlots(game: Game, run: RunState, tier: CaseTier | "rare" | 
 
 // ---------------------------------------------------------------------------
 // Gold that may be a range (content `Gold`; LN540)
+
+/** How many have a grudge against this run, as a case counts them (content `Grudges`). */
+export const grudges = (run: Pick<RunState, "byFists">, of: Grudges): number => Math.min(of.atMost, Math.max(of.atLeast, run.byFists ?? 0));
+
+/** What a way of ending a case pays this run: its gold, and what it pays for each of those (content `PayWay.each`). */
+export function wayGold(run: Pick<RunState, "byFists">, way: PayWay): GoldRange {
+  const { min, max } = goldBounds(way.gold);
+  const more = way.each === undefined ? 0 : way.each.gold * grudges(run, way.each.of);
+  return { min: min + more, max: max + more };
+}
 
 /** The least and the most a `Gold` pays: a flat number is both. */
 export function goldBounds(g: Gold): GoldRange {

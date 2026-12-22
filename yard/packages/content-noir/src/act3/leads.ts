@@ -68,6 +68,6 @@ export const act3Leads: readonly LeadDef[] = [
   },
 ];
 
-export const act3PoolLeads = [A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_7] as const;
+export const act3PoolLeads = [A3_1, A3_1B, A3_2, A3_2B, A3_3] as const;
 /** Rules 121, 132: early, late, then the Hard-only elite. */
 export const act3EliteLeads = [A3_4, A3_5, A3_6] as const;

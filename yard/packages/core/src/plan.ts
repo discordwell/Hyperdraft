@@ -207,7 +207,7 @@ function answerView(now: EncSim, f: ActorForecast): AnswerView | null {
   const a = e === undefined ? null : answerOf(now, e);
   if (e === undefined || a === null) return null;
   const open = answersTo(now, e).length > 0;
-  return "gold" in a ? { symbol: null, gold: a.gold, cards: [], open } : { symbol: a.symbol, gold: null, cards: answeringCards(now, a), open };
+  return "gold" in a ? { symbol: null, gold: a.gold, afford: now.run.gold >= a.gold, cards: answeringCards(now, a), open } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null, cards: answeringCards(now, a), open };
 }
 
 /**

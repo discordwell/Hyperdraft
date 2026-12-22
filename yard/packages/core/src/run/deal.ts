@@ -26,7 +26,7 @@ export const lateCasesOf = (act: ActDef): readonly CaseId[] => (act.lateCase ===
 /** Every case a boss is played as, whatever the flags choose. */
 export const casesOfBoss = (b: BossDef): readonly CaseId[] => [...b.variants.map((v) => v.case), b.fallback];
 
-function casesOfLead(game: Game, id: LeadId): readonly CaseId[] {
+export function casesOfLead(game: Game, id: LeadId): readonly CaseId[] {
   const t = leadDef(game.content, id).target;
   return t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);
 }

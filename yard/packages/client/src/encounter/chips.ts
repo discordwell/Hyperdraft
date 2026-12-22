@@ -265,7 +265,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const to = p.goals.find((g) => g.goal === "symbols");
         const counts = d === null || to === undefined || to.goal !== "symbols" ? "" : ` It will need ${to.count} symbols instead of ${step?.size ?? 0}.`;
         const said = rewriteLine(p, step?.name ?? p.name, (_e, cast) => cast ?? "this one");
-        out.push(plain("case", d === null ? null : signed(d), { title: `${i.name} · Rewrite`, line: said + counts }));
+        // Two who each make it longer by 1 say 1 each; the step's own tile has the sum.
+        const own = p.grows ?? d;
+        out.push(plain("case", own === null ? null : signed(own), { title: `${i.name} · Rewrite`, line: said + counts }));
         break;
       }
       case "swap":

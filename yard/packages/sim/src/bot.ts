@@ -404,6 +404,8 @@ export type EncounterSetup = {
   readonly kit?: readonly FindDef[];
   /** Who owes the player one as it starts. */
   readonly favors?: RunState["favors"];
+  /** How many ordinary cases the run has closed with its fists. */
+  readonly byFists?: number;
   /** The act it is played in, whose Hard applies (from Act 2 a case's largest step asks one more). Absent: Act 1. */
   readonly act?: RunState["act"];
 };
@@ -452,6 +454,7 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
   });
   if (setup.act !== undefined) run.act = setup.act;
   if (setup.favors !== undefined) run.favors = setup.favors;
+  if (setup.byFists !== undefined) run.byFists = setup.byFists;
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;
