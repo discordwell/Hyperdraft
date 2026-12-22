@@ -20,6 +20,7 @@ HERE_S = 120.0  # an AI heard from this lately is here
 CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ23456789"  # none that look alike, none that make words
 GUIDES = Path(__file__).parent / "guides"
 NOTE_LENGTH = 1500
+NEWS_LINES = 8  # of what came of one move
 
 
 def new_code() -> str:
@@ -114,13 +115,11 @@ class Seat:
         match, guest = self.match, self.guest
         if whole:
             guest.told.clear()
-        steps = match.seen[self.seat]
-        news = [s for s in steps[guest.read:] if s.by == "foe" or s.kind in ("fault", "over")]
-        guest.read = len(steps)
+        news = self._news()
         board = match.board(seat=self.seat)
         said = []
         if news:
-            said.append("Since you looked:\n" + "\n".join(f"- {'They: ' if s.by == 'foe' else ''}{s.label}" for s in news))
+            said.append("Since you looked:\n" + "\n".join(news))
         said.append(match.rules.tell(board))
         if words := telling.texts(board, guest.told):
             said.append("What these cards say:\n" + "\n".join(words))
@@ -131,10 +130,23 @@ class Seat:
             said.append(("The match is over. " + ("Nobody won" if won is None else "You won" if won == self.seat else "You lost"))
                         + f" ({match.ended.cause}).")
         elif self.mine:
-            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{telling.listed(match.legal(self.seat))}")
+            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{telling.listed(m for m in match.legal(self.seat) if m.kind not in match.rules.asides)}")
         else:
             said.append("It is their move. `wait` answers when it is yours.")
         return "\n\n".join(said)
+
+    def _news(self) -> list[str]:
+        """The other side's moves since it last read, each with what came of it."""
+        steps, read = self.match.seen[self.seat], self.guest.read
+        self.guest.read = len(steps)
+        said = []
+        for before, step in zip(steps[max(0, read - 1):], steps[max(1, read):]):
+            if step.by != "foe" and step.kind not in ("fault", "over"):
+                continue
+            said.append(f"- {'They: ' if step.by == 'foe' else ''}{step.label}")
+            if step.by == "foe" and step.board and before.board:
+                said += [f"   - {c}" for c in telling.changes(before.board, step.board)[:NEWS_LINES]]
+        return said
 
     def handbook(self, part: str = "") -> str:
         """A part of the deck's handbook by its heading, or a card's text by its name; without either, the headings."""
@@ -173,23 +185,25 @@ class Seat:
     def _line(self, moves: list[str]) -> list[str]:
         return [m for m in (str(x).strip() for x in moves) if m][:40]
 
+    def meant(self, moves: list[str]) -> tuple[list[str], Optional[str]]:
+        """The ids of a line of moves as an AI names them, and what it names that is no move there."""
+        ids: list[str] = []
+        for said in self._line(moves):  # handles name cards the line itself makes, so they are looked up as it goes
+            here = self.match.moves_after(ids, self.seat) if ids else self.match.legal(self.seat)
+            move = telling.find(here, said)
+            if move is None:
+                return ids, f"\"{clean(said, 60)}\" is not a move there. There one could: " + "; ".join(
+                    telling.short(m.id) for m in here if not m.disabled_reason)[:600]
+            ids.append(move.id)
+        return ids, None
+
     def attempt(self, moves: list[str]) -> str:
         """What a line of moves would do, without making it."""
         match = self.match
         if not self.mine:
             return "It is not your move."
-        line = self._line(moves)
-        ids, before = [], match.board(seat=self.seat)
-        for n, said in enumerate(line):  # handles name cards the line itself makes, so they are looked up as it goes
-            here = match.legal(self.seat) if n == 0 else match.moves_after(ids, self.seat)
-            move = telling.find(here, said)
-            if move is None:
-                stop = f"\"{clean(said, 60)}\" is not a move there. There one could: " + "; ".join(
-                    telling.short(m.id) for m in here if not m.disabled_reason)[:600]
-                break
-            ids.append(move.id)
-        else:
-            stop = None
+        before = match.board(seat=self.seat)
+        ids, stop = self.meant(moves)
         if not ids:
             return stop or "Give at least one move."
         after = match.ahead(ids, self.seat)
@@ -219,7 +233,7 @@ class Seat:
             if refused:
                 return played, f"{move.label}: {refused}"
             played.append(move.label)
-            if move.chance and self.mine and line[n + 1:]:
+            if match.turned_up and self.mine and line[n + 1:]:
                 return played, "that turned something up: look again before the rest"
         return played, None
 
