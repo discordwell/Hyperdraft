@@ -3,9 +3,10 @@
  * `Stage`; what stands here is what a hand can take hold of, and the numbers that ride on the boats.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Controls, Hand, MoveButton, Painting, Pile, Place, Stat, Thing, usePlay, type Play } from '../../kit';
+import { Controls, Hand, Painting, Pile, Place, Stat, Thing, usePlay, type Play } from '../../kit';
 import { still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
+import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
 import { DEPTHS, DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard, type Shot, type Side } from './board';
 import { Face } from './Face';
@@ -159,35 +160,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     return () => s.stop();
   }, []);
 
-  // A dark shape is looked at by its price, never by a stray click on it.
-  const holding = useRef(false);
-  holding.current = !!hold;
-  const { look } = play;
-  useLayoutEffect(() => {
-    const el = root.current!;
-    let on: string | null = null;
-    const down = (e: PointerEvent) => {
-      const at = (e.target as Element).closest<HTMLElement>('[data-dark]');
-      on = null;
-      if (!at || holding.current || (e.target as Element).closest('button')) return;
-      e.stopPropagation();
-      if (e.pointerType !== 'mouse') on = at.dataset.thing ?? null;
-    };
-    const up = () => {
-      if (on) look(on, true);
-      on = null;
-    };
-    el.addEventListener('pointerdown', down, true);
-    window.addEventListener('pointerup', up);
-    return () => {
-      el.removeEventListener('pointerdown', down, true);
-      window.removeEventListener('pointerup', up);
-    };
-  }, [look]);
-
-  const lens = useLens();
+  const lens = useLens(root);
   const then = forecast(play, held, shot);
   const hint = !table.yours ? null
+    : lens.armed ? `${m.phone ? 'Tap' : 'Click'} it again to look`
     : shot ? (guards.length ? 'Pull a marked boat into its way, or let it hit' : 'No boat of yours can step in')
       : held && isBoat(held.card) && held.card.kind === 'boat' && held.card.loaded && !held.can.fire && !sent ? (board.foe.boats.some((id) => board.cards[id]?.seen) ? 'It has nobody to fire at' : 'You see nobody to fire at: look first') : null;
   const mine = !!held && isBoat(held.card);
@@ -219,7 +195,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {boats.map((b) => (
         <Boat
           key={b.id} b={b} m={m} stage={stage} then={then.get(b.id)} quiet={!!focus && !focus.has(b.id)} able={guards.includes(b.id)}
-          maybe={unsure.has(b.id)} lensed={lens.over?.targets[0] === b.id} usable={usable.has(b.id)} move={table.moves.find((x) => x.kind === 'look' && x.targets[0] === b.id)}
+          maybe={unsure.has(b.id)} lensed={lens.over?.targets[0] === b.id} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
       {held?.launches && <Ghost held={held} m={m} stage={stage} />}
@@ -273,9 +249,8 @@ function Rider({ stage, of, at, className = '', children }: { stage: React.RefOb
   return <div ref={own} className={`dp-rider ${className}`}>{children}</div>;
 }
 
-function Boat({ b, m, stage, then, quiet, able, maybe, lensed, usable, move }: {
-  b: Berth; m: Metrics; stage: React.RefObject<Stage>; then?: number; quiet: boolean; able: boolean; maybe: boolean; lensed: boolean; usable: boolean;
-  move?: Move;
+function Boat({ b, m, stage, then, quiet, able, maybe, lensed, usable, look }: {
+  b: Berth; m: Metrics; stage: React.RefObject<Stage>; then?: number; quiet: boolean; able: boolean; maybe: boolean; lensed: boolean; usable: boolean; look: boolean;
 }) {
   const { bind, el, hold, open, table } = usePlay<DepthsBoard>();
   const { id, card, who } = b;
@@ -314,22 +289,18 @@ function Boat({ b, m, stage, then, quiet, able, maybe, lensed, usable, move }: {
         )}
         {numbers && card.kind === 'boat' && <Plate is="power" foe={!mine} spent={card.loaded === false}>{card.power ?? 0}</Plate>}
         {mine && card.seen && !lit && <Eye />}
-        {dark && <Look id={id} card={card} move={move} />}
+        {dark && <Look card={card} off={!look} />}
       </span>
     </Thing>
   );
 }
 
 /** What it costs to see what lies there. */
-function Look({ id, card, move }: { id: string; card: Card; move?: Move }) {
-  const { hold, note } = usePlay<DepthsBoard>();
-  const say = (e: React.PointerEvent) => move && e.pointerType === 'mouse' && note(`Look at it for ${card.look} Sonar`, `move:${move.id}`);
-  const plate = <Plate is="sonar">{card.look ?? 0}</Plate>;
-  const paid = card.kind === 'dark' && card.paid ? <Price of={card.paid} className="dp-paid" /> : null;
+function Look({ card, off }: { card: Card; off: boolean }) {
   return (
     <>
-      {move && !hold ? <span data-own-touch="" onPointerEnter={say} onPointerLeave={() => note(null)}><MoveButton key={id} move={move} twice className="dp-look">{plate}</MoveButton></span> : <span className="dp-look" data-off="">{plate}</span>}
-      {paid}
+      <span className="dp-look" data-off={off ? '' : undefined}><Plate is="sonar">{card.look ?? 0}</Plate></span>
+      {card.kind === 'dark' && card.paid && <Price of={card.paid} className="dp-paid" />}
     </>
   );
 }
@@ -403,37 +374,122 @@ function Foe() {
   );
 }
 
-/** The Sonar glass comes out of its socket: laid over a dark shape and let go, it looks at it. */
-function useLens() {
+/**
+ * The Sonar glass comes out of its socket. It is pulled onto a dark shape and let go; or the shape is pressed, which
+ * brings the glass there with its price, and pressed again.
+ */
+function useLens(root: React.RefObject<HTMLDivElement>) {
+  const play = usePlay<DepthsBoard>();
+  const { table, hold, sent, rest } = play;
   const own = useRef<HTMLSpanElement>(null);
-  const { table, el, rest, make, note, hold, sent } = usePlay<DepthsBoard>();
   const looks = table.yours && !hold && !sent ? table.moves.filter((x) => x.kind === 'look') : [];
-  const [over, setOver] = useState<Move | null | undefined>(undefined); // undefined: it is in its socket
-  const now = useRef({ looks, over });
-  now.current = { looks, over };
+  const [lies, setLies] = useState<{ over: Move | null; armed: boolean } | null>(null); // null: in its socket
+  const now = useRef({ play, looks, lies });
+  now.current = { play, looks, lies };
   const from = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef(false);
+
   const back = () => {
     from.current = null;
-    setOver(undefined);
-    rest(null);
+    if (!now.current.lies) return;
+    setLies(null);
+    now.current.play.rest(null);
   };
-  const under = (x: number, y: number): Move | null => {
+  const lay = (over: Move | null, armed: boolean) => {
+    setLies({ over, armed });
+    now.current.play.rest(over && over.why_not === null ? over : null);
+  };
+  const use = (move: Move | null) => {
+    back();
+    if (move?.why_not) now.current.play.note(move.why_not, 'sonar');
+    else if (move) now.current.play.make(move);
+  };
+  /** The dark shape a point lies on, or the nearest within a fingertip. */
+  const under = (x: number, y: number, near: number): Move | null => {
     let best: [number, Move] | null = null;
     for (const move of now.current.looks) {
-      const r = el(`thing:${move.targets[0]}`)?.getBoundingClientRect();
+      const r = now.current.play.el(`thing:${move.targets[0]}`)?.getBoundingClientRect();
       if (!r) continue;
-      const far = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) + Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y) / 1000;
-      if (far < 36 && (!best || far < best[0])) best = [far, move];
+      const off = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      const far = off + Math.hypot((r.left + r.width / 2 - x) / 4, r.top + r.height / 2 - y) / 1000;
+      if (off <= near && (!best || far < best[0])) best = [far, move];
     }
     return best && best[1];
   };
+  const put = (x: number, y: number, glide = '') => {
+    own.current!.style.transition = glide;
+    own.current!.style.translate = `${x}px ${y}px`;
+  };
+
   useLayoutEffect(() => {
-    if (over !== undefined && !looks.length) back(); // the turn is over, or the match moved on
+    if (lies && (!looks.length || (lies.over && !looks.includes(lies.over)))) back(); // the match has moved on
   });
+  const { look, looking } = play;
+  useLayoutEffect(() => {
+    if (lies?.armed && looking && !looking.pinned) look(null); // the glass lies there: nothing over it
+  }, [lies, look, looking]);
+  useLayoutEffect(() => {
+    const el = root.current!;
+    let on: { id: string; x: number; y: number } | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const down = (e: PointerEvent) => {
+      const at = e.target as Element;
+      const thing = at.closest<HTMLElement>('[data-dark]')?.dataset.thing;
+      on = null;
+      if (thing === undefined || now.current.play.hold || e.button !== 0) {
+        if (now.current.lies?.armed) back();
+        return;
+      }
+      if (!now.current.looks.length) return; // it is read like any other card
+      e.stopPropagation();
+      on = { id: thing, x: e.clientX, y: e.clientY };
+      clearTimeout(timer);
+      if (e.pointerType !== 'mouse') {
+        timer = setTimeout(() => {
+          if (on) now.current.play.look(on.id, true);
+          on = null;
+        }, PRESS_MS);
+      }
+    };
+    const up = (e: PointerEvent) => {
+      clearTimeout(timer);
+      const was = on;
+      on = null;
+      if (!was || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 12) return;
+      const move = under(was.x, was.y, 0);
+      const { lies: l, play: p } = now.current;
+      if (!move || (l?.armed && l.over === move)) use(move);
+      else if (move.why_not) p.note(move.why_not, 'sonar');
+      else {
+        const glass = p.el('sonar')!.getBoundingClientRect();
+        const shape = p.el(`thing:${move.targets[0]}`)!.getBoundingClientRect();
+        if (!l) put(glass.left + glass.width / 2, glass.top + glass.height / 2);
+        own.current!.getBoundingClientRect(); // it starts from its socket
+        put(shape.left + shape.width / 2, shape.top + shape.height / 2, 'translate .22s cubic-bezier(.3, .8, .3, 1)');
+        p.look(null);
+        lay(move, true);
+      }
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') back(); };
+    el.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('keydown', key);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('keydown', key);
+    };
+    // Everything in there reads `now`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [root]);
+  useLayoutEffect(() => () => rest(null), [rest]);
+
   return {
     own,
-    over,
+    out: lies !== null,
+    over: lies?.over ?? null,
+    armed: !!lies?.armed,
     hand: {
       onPointerDown: (e: React.PointerEvent) => {
         if (e.button !== 0 || !looks.length) return;
@@ -442,27 +498,16 @@ function useLens() {
         e.currentTarget.setPointerCapture(e.pointerId);
       },
       onPointerMove: (e: React.PointerEvent) => {
-        if (!from.current || (over === undefined && Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) < 9)) return;
-        if (over === undefined) note(null);
+        if (!from.current || (!moved.current && Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) < 9)) return;
+        if (!moved.current) play.note(null);
         moved.current = true;
-        own.current!.style.translate = `${e.clientX}px ${e.clientY}px`;
-        const move = under(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 30)); // a finger holds it from below
-        if (move === over) return;
-        setOver(move);
-        rest(move && move.why_not === null ? move : null);
+        put(e.clientX, e.clientY);
+        const move = under(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 30), 36); // a finger holds it from below
+        if (!lies || move !== lies.over) lay(move, false);
       },
-      onPointerUp: () => {
-        const move = now.current.over;
-        if (move === undefined) from.current = null;
-        else {
-          back();
-          if (move?.why_not) note(move.why_not, 'sonar');
-          else if (move) make(move);
-        }
-      },
+      onPointerUp: () => (moved.current ? use(lies?.over ?? null) : back()),
       onPointerCancel: back,
       onClickCapture: (e: React.MouseEvent) => { if (moved.current) e.stopPropagation(); }, // the end of a pull is no click
-      onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Escape' && over !== undefined) back(); },
     },
   };
 }
@@ -470,7 +515,7 @@ function useLens() {
 type Lens = ReturnType<typeof useLens>;
 
 /** What you have to spend: Sonar in the glass, Torpedoes in the rack. While something is held, what it would leave. */
-function Purse({ held, lens: { own, over, hand } }: { held: Held | null; lens: Lens }) {
+function Purse({ held, lens: { own, out, over, hand } }: { held: Held | null; lens: Lens }) {
   const { board, preview, note, bind } = usePlay<DepthsBoard>();
   const { you } = board;
   const price = held && !isBoat(held.card) ? held.card.price ?? [0, 0] : [0, 0];
@@ -484,7 +529,6 @@ function Purse({ held, lens: { own, over, hand } }: { held: Held | null; lens: L
     ref: bind(key), onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') note(words, key); }, onPointerLeave: () => note(null), onClick: () => note(words, key),
   });
   const rack = Math.max(you.torpedoes, 0);
-  const out = over !== undefined;
   return (
     <div className="dp-purse">
       <button

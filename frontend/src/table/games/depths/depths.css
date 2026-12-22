@@ -45,6 +45,7 @@
 .dp .dp-boat[data-acting] { scale: 1; }
 .dp-boat:focus-visible { outline: 3px dotted var(--dp-salt); outline-offset: 4px; border-radius: 50%; }
 .dp-boat[data-usable] { cursor: grab; }
+.dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
 .dp-boat[data-spot] { cursor: crosshair; }
 .t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]) { pointer-events: none; }
 .dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .2s; white-space: nowrap; }
@@ -61,12 +62,10 @@
 .dp-boat .t-fate { inset: auto; left: 50%; top: 50%; translate: -50% -50%; background: none; font-size: calc(var(--s) * 1.5); filter: drop-shadow(0 2px 6px #04141c); }
 .dp-boat:has(.dp-plate[data-then]) .t-fate { top: 24%; }
 .dp-look { position: relative; display: inline-grid; place-items: center; padding: 0; min-height: 0; background: none; border-radius: 50%; }
-.dp .dp-look:hover { transform: scale(1.12); }
 .dp-look .dp-plate { height: calc(var(--s) * 1.28); }
 .dp-look .dp-plate b { font-size: calc(var(--s) * .92); }
 .dp-look[data-off] { opacity: .62; }
-.dp-look[data-aimed] .dp-plate { filter: drop-shadow(0 0 8px #bdf0dc) drop-shadow(0 2px 3px rgb(2 8 12 / .6)); }
-button.dp-look::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+.dp-boat[data-aimed] .dp-look .dp-plate { filter: drop-shadow(0 0 8px #bdf0dc) drop-shadow(0 2px 3px rgb(2 8 12 / .6)); }
 .dp-paid { --s: calc(var(--s0) * .62); opacity: .66; }
 .dp-ghost { opacity: 1 !important; }
 .dp-rider { will-change: transform; position: absolute; left: 0; top: 0; z-index: 22; pointer-events: none; }
@@ -149,7 +148,7 @@ button.dp-look::before { content: ''; position: absolute; inset: -9px; border-ra
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
 
-.dp-hint { position: absolute; z-index: 19; right: 28px; bottom: 158px; max-width: 270px; margin: 0; font: 400 23px/1.08 var(--dp-face); letter-spacing: .02em; text-align: right; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; animation: t-in .25s; pointer-events: none; }
+.dp-hint { position: absolute; z-index: 19; right: 28px; bottom: 158px; max-width: 270px; margin: 0; font: 400 23px/1.08 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-align: right; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; animation: t-in .25s; pointer-events: none; }
 
 /* ---- what the frame would draw of a boat is drawn in the water */
 .t-table[data-game=depths] .t-held:has(.dp-boat), .t-table[data-game=depths] .t-moving .dp-boat { display: none; }
@@ -164,6 +163,11 @@ button.dp-look::before { content: ''; position: absolute; inset: -9px; border-ra
 .t-table[data-game=depths] .t-choice { background: #e9e1ca; }
 .t-table[data-game=depths] .t-inspect-face { padding: 14px 10px; }
 .t-table[data-game=depths] .t-inspect-name { font: 400 28px/1 var(--dp-face); text-transform: uppercase; }
+
+/* Their card is held up low in the middle, where the fewest boats lie; a shape in the dark has nothing to read. */
+.t-table[data-game=depths] .t-announce-card { left: 50%; top: auto; bottom: 118px; width: 218px; translate: -50% 0; }
+.t-table[data-game=depths] .t-announce-card:has(.dp-face[data-back]) { display: none; }
+.t-table[data-game=depths] .t-announce-words { margin-top: 0; border-radius: 0 0 3px 3px; }
 
 /* ---- the introduction */
 .dp-pic { --s: 34px; position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 2px; background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
@@ -202,6 +206,7 @@ button.dp-look::before { content: ''; position: absolute; inset: -9px; border-ra
   .dp-controls .t-undo { width: 50px; height: 50px; font-size: 13px; }
   .dp-controls .t-undo span { font-size: 16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
+  .t-table[data-game=depths] .t-announce-card { bottom: 210px; width: 170px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
   .t-table[data-game=depths] .t-banner span { font-size: 48px; }
   .dp-depth-name { font-size: 16px; }
