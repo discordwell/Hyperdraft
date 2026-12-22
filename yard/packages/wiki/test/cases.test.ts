@@ -107,8 +107,9 @@ describe("on-fill sentences", () => {
     ]));
     for (const c of withOnFill) {
       const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(noir, c.def), hp: 70 }, 7))).split("\n");
-      // The Tin Derby deals its horses' symbols, so the page can't name them and the screen does.
-      const line = (s: (typeof c.steps)[number]) => (l: string) => l.includes(`${s.name}: ${s.text.replace(/the symbol it is dealt.*$/, "")}`);
+      // The Tin Derby deals its horses' symbols, so the page can't name them and the screen does. The page says a step's
+      // size on both settings ("3 (4 on Hard)") and the screen the one being played.
+      const line = (s: (typeof c.steps)[number]) => (l: string) => l.includes(`${s.name}: ${s.text.replace(/the symbol it is dealt.*$/, "").replace(/ \(\d+ on Hard\)/g, "")}`);
       for (const s of c.steps) if (s.onFill !== null) expect(screen.find(line(s)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
     }
   });

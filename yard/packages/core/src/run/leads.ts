@@ -438,9 +438,14 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
   const last = run.deal?.last ?? [];
   const unmet = last.length === 0 ? [] : pool.filter((l) => !routeCases(l).some((c) => last.includes(c) || onBoard.has(c)));
   const from = unmet.length > 0 ? unmet : pool;
+  // A case two leads tell of is as likely as any other: one of the two is in this run's draw, and the other after it.
+  const once = from.filter((l) => {
+    const same = from.filter((o) => String(routeCases(o)) === String(routeCases(l)));
+    return same[run.seed % same.length] === l;
+  });
   // The board shows no two of a kind while another lead is left (run/jobs.ts).
-  const ownKind = from.filter((l) => hasOwnKind(game, run, l.id) && !routeCases(l).some((c) => onBoard.has(c)));
-  const drawn = draw(ownKind.length > 0 ? ownKind : from) ?? null;
+  const ownKind = once.filter((l) => hasOwnKind(game, run, l.id) && !routeCases(l).some((c) => onBoard.has(c)));
+  const drawn = draw(ownKind.length > 0 ? ownKind : once) ?? null;
   if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
   // A street lead whose case can no longer be played is not drawn either: the board would list it with no way to follow
   // it (delve T5 r6 F6: a street lead to Act 3's cold open, already won, on day 2 or 3 of every run). Every street case

@@ -1,6 +1,6 @@
 // Mothlight's six kinds of deck. A card's own file is its first kind; `ALSO` names the cards that feed a second.
 
-import type { CardDef, DeckKind } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardId, DeckKind } from "../../../packages/core/src/index.ts";
 import { cardKey } from "./cards/kit.ts";
 import { ashCards } from "./cards/ash.ts";
 import { brineCards } from "./cards/brine.ts";
@@ -27,6 +27,12 @@ const KINDS: readonly Kind[] = [
 ];
 
 export const DECK_KINDS: readonly DeckKind[] = KINDS.map(({ id, name, own, also }) => ({ id, name, cards: [...own.map((c) => c.id), ...also.map(cardKey)] }));
+
+/** This many cards of a kind make a deck of that kind. */
+const WHOLE = 5;
+/** How far these cards are a deck of each kind, 0 to 1, in the order above. */
+export const kindsIn = (deck: readonly { readonly card: CardId }[]): number[] =>
+  DECK_KINDS.map((k) => Math.min(1, deck.filter((c) => k.cards.includes(c.card)).length / WHOLE));
 
 /** The kind a card was made for, or none: a starting card is of no kind. */
 export const ownKind = (card: CardDef): string | null => KINDS.find((k) => k.own.includes(card))?.id ?? null;

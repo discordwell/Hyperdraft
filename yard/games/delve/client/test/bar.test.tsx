@@ -23,13 +23,13 @@ import { EVENTS } from "../../content/events.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../../content/kit.ts";
 import { GOLD_LINE, KEEPSAKES_SHOWN, TopBar } from "../bar.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { Stats } from "../stats.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "../shape.tsx";
 import { HOSTS } from "../views.tsx";
 import { obsOf, toLastAct } from "./deep-run.ts";
+import { script } from "./scripted.ts";
 
 // ---- a run played by the pack's rules ------------------------------------------------------------------------------
 
@@ -239,7 +239,10 @@ describe("the run bar's keepsakes", () => {
 });
 
 describe("the run bar's keepers' things", () => {
-  const act3 = RUN.find((s) => s.run.act === 3)!;
+  // A hard fight of Act 2 already gives the horn (content/kit.ts `gives`), so which of a run's pages hold none is read off its flags.
+  const holds = (s: GameState): boolean => KIT_FLAGS.some((f) => s.run.flags.includes(f.id));
+  const met = RUN.find((s) => s.run.act === 3)!;
+  const act3: GameState = { ...met, run: { ...met.run, flags: met.run.flags.filter((f) => !KIT_FLAGS.some((k) => k.id === f)) } };
 
   // Regression (A4 r3, 2026-12-19; LN470, LN481): the bar counted the King's keepers' things out of four ("0/4",
   // "2/4"), where a run takes one or two. Each thing is drawn once taken, its picture from the voxel models, its name
@@ -262,8 +265,9 @@ describe("the run bar's keepers' things", () => {
     for (const e of els) for (const v of Object.values(e.attrs)) expect(v).not.toMatch(new RegExp(`/${KIT_FLAGS.length}\\b|of ${KIT_FLAGS.length}\\b|of four`));
   });
 
-  it("are not drawn before the last act, where no keeper has been met", () => {
-    for (const s of RUN.filter((x) => x.run.act < 3)) expect(barEls(barOf(obsOf(s))).some((e) => "data-kit" in e.attrs), `act ${s.run.act}`).toBe(false);
+  it("are not drawn before a keeper has been met", () => {
+    expect(RUN.some((s) => !holds(s))).toBe(true);
+    for (const s of RUN.filter((x) => !holds(x))) expect(barEls(barOf(obsOf(s))).some((e) => "data-kit" in e.attrs), `act ${s.run.act}`).toBe(false);
   });
 });
 

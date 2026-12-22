@@ -1055,11 +1055,13 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const text = (s: EncSim): string => said(s, read(s).text);
   const struck = struckSymbols(es, uid);
   const now = read(es);
+  const head = where === "hand" ? mechCardHead(es.game, def, inst.tier, { run: es.run, fight: es, inHand: uid }) : null;
   const view = {
     uid,
     ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, said(es, now.text)),
     ...(struck.length === 0 ? {} : { struck }),
     ...(now.against.length === 0 ? {} : { against: now.against.map((a) => ({ ...a, text: said(es, a.text) })) }),
+    ...(head === null ? {} : { head }),
   };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
