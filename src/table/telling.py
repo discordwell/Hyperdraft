@@ -102,14 +102,16 @@ def position(board: dict[str, Any]) -> str:
     return "\n".join(_part("Table", rest, cards) + _part("You", board["you"], cards) + _part("They", board["foe"], cards))
 
 
-def _places(board: dict[str, Any]) -> dict[str, str]:
-    """Where each card lies: card id -> "your hand", "their minions"."""
-    cards, where = board.get("cards", {}), {}
+def _places(board: dict[str, Any]) -> tuple[dict[str, str], set[str]]:
+    """Where each card lies: card id -> "your hand", "their minions"; and the places where it is not sure what lies there."""
+    cards, where, loose = board.get("cards", {}), {}, set()
 
     def walk(part: Any, path: str) -> None:
         if isinstance(part, str):
             if part in cards:
                 where.setdefault(part, path)
+        elif _is_unsure(part):
+            loose.add(path)
         elif isinstance(part, dict):
             for key, v in part.items():
                 if key not in ("cards", "id"):
@@ -121,7 +123,7 @@ def _places(board: dict[str, Any]) -> dict[str, str]:
     for side, word in (("you", "your"), ("foe", "their")):
         walk(board.get(side), word)
     walk({k: v for k, v in board.items() if k not in ("you", "foe", "cards")}, "")
-    return where
+    return where, loose
 
 
 def _numbers(part: Any, cards: dict[str, Any], path: str = "") -> dict[str, Any]:
@@ -142,14 +144,17 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     said: list[str] = []
     for side, word in (("you", "you"), ("foe", "they")):
         was, now = _numbers(before.get(side), before["cards"]), _numbers(after.get(side), after["cards"])
-        diffs = [f"{k} {value(was.get(k))} -> {value(v)}" for k, v in now.items() if was.get(k) != v]
+        diffs = [f"{k} {value(was.get(k))} -> {value(v)}" for k, v in now.items()
+                 if was.get(k) != v and (k in was or not _is_unsure(v))]  # a row nobody is sure of was no number before: its cards are told below
         if diffs:
             said.append(f"{word}: " + ", ".join(diffs))
-    old, new = _places(before), _places(after)
+    (old, _), (new, loose) = _places(before), _places(after)
     for id_ in {**old, **new}:
         a, b = before["cards"].get(id_), after["cards"].get(id_)
         name = value((b or a or {}).get("name", "?")) if not _is_unsure(b) else value((a or {}).get("name", "?"))
-        if old.get(id_) != new.get(id_):
+        if id_ not in new and old[id_] in loose:
+            said.append(f"[{short(id_)}] {name}: may leave {old[id_]}")
+        elif old.get(id_) != new.get(id_):
             said.append(f"[{short(id_)}] {name}: {old.get(id_, 'new')} -> {new.get(id_, 'out of sight')}")
         elif isinstance(a, dict) and isinstance(b, dict) and not _is_unsure(b) and a != b:
             diffs = [f"{k.replace('_', ' ')} {value(a.get(k))} -> {value(v)}" for k, v in b.items()
