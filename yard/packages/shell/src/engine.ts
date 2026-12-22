@@ -98,11 +98,11 @@ export type Engine<G extends GameShape> = {
   /** Whether undo may take a step back: one that showed nothing hidden before it. */
   undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
   /**
-   * A step an undo goes through rather than stops at, by its key: a menu opened or shut (a follower's ring of orders),
-   * which changes nothing the player planned. One press takes back the step the player made and every such
-   * step above and under it, and names that step (session.ts `undo`). Absent: every step is one press.
+   * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
+   * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:
+   * the newest step alone.
    */
-  undoPasses?(key: ActionKey): boolean;
+  undoSpan?(keys: readonly ActionKey[]): { readonly steps: number; readonly named: number };
   /** How a step ended the run, or null. */
   ended(log: Log<EventOf<G>>): "won" | "lost" | null;
   /** Whether a step closes a chunk of the run's record (a fight's end, a new day, the run's end). */

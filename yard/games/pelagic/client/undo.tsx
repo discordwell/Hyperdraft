@@ -4,16 +4,18 @@
 // and then undo"). Pelagic had the shell's undo, a 40 px arrow with no word at the stage's top left, and he never found
 // it: this one stands by the hand and END TURN (table.tsx `layoutOf`'s `undo`), says its word, and is a finger's size on
 // a phone. It keeps the Beast's rule (engine.tsx `keptBy`): it takes back every step that showed nothing hidden, one a
-// press (a follower's ring opened for an order goes with the order, engine.tsx `undoPasses`), back to the turn's start;
+// press (a follower's ring opened for an order goes with the order, engine.tsx `undoSpan`), back to the turn's start;
 // a step that drew or showed a card stays, and while nothing is left to take back the control says why in one short
-// line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z does the same (the shell's keys).
+// line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z, or Cmd+Z on a Mac, does the same (the shell's keys).
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { Kept } from "./shape.tsx";
+import { UNDO_KEY } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { ClientKey, Kept } from "./shape.tsx";
+import { readKey } from "./shape.tsx";
 
 /**
  * What UNDO says of a step it cannot take back (`Local.kept`): the short line on its face and the tooltip's sentence.
@@ -21,16 +23,21 @@ import type { Kept } from "./shape.tsx";
  */
 export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short: string; readonly line: string }>> = {
   draw: { short: "card drawn", line: "Your last step drew a card you could not know before, so it stays." },
-  look: { short: "cards seen", line: "Your last step showed you cards from your pile, so it stays." },
-  shuffle: { short: "pile shuffled", line: "Your last step shuffled your pile, so it stays." },
+  look: { short: "cards seen", line: "Your last step showed you cards from your deck, so it stays." },
+  shuffle: { short: "deck shuffled", line: "Your last step shuffled your deck, so it stays." },
   intent: { short: "move shown", line: "Your last step showed a move of the hunt's you could not see before, so it stays." },
   arrive: { short: "kin came in", line: "A kin came in with your last step, so it stays." },
   step: { short: "it stays", line: "Your last step can't be taken back." },
 };
 
-/** What UNDO's tooltip says: what a press takes back, why nothing can be, or that nothing is yet. */
-export function undoWords(depth: number, name: string | null, kept: Kept | null): string {
-  if (depth > 0) return `Takes back ${name === null ? "your last step" : `${name.replace(/\.$/, "")}`}. Anything that drew or showed a card stays.`;
+/** A press that only shuts a menu standing open: what it does, said as itself, since nothing planned is taken back. */
+const SHUTS: Partial<Readonly<Record<ClientKey["t"], string>>> = { ring: "Shuts the orders you opened.", spendOpen: "Goes back to your turn, with no card spent." };
+
+/** What UNDO's tooltip says: what a press takes back (`key` and its name), why nothing can be, or that nothing is yet. */
+export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null): string {
+  const shuts = key === null ? undefined : SHUTS[readKey(key)?.t ?? "order"];
+  if (depth > 0 && shuts !== undefined) return shuts;
+  if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. Anything that drew or showed a card stays.`;
   if (kept !== null && kept !== "turn") return `${KEPT_WORDS[kept].line} What you do after it can be taken back.`;
   return "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
 }
@@ -48,10 +55,12 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const store = useStore();
   const snap = useSnap();
   const depth = snap.shell.undoDepth;
-  const key = depth > 0 ? (store.currentSession()?.undoKey() ?? null) : null;
-  const name = key === null ? null : store.nameOf(key);
+  const session = depth > 0 ? store.currentSession() : null;
+  const name = session?.undoName() ?? null;
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
-  const tip = useTip({ title: "Undo", line: undoWords(depth, name, kept), key: "Ctrl+Z" });
+  // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
+  // too many opened its card, and that card took the next touch, a card's drag or END TURN.
+  const tip = useTip({ title: "Undo", line: undoWords(depth, session?.undoKey() ?? null, name, kept), key: UNDO_KEY }, { acts: true });
   const { phone } = props;
   const style: CSSProperties = {
     ...at(props.rect),

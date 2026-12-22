@@ -7,9 +7,11 @@
 // `doClauses` is the one place a clause is done; the round's triggers (fall-round) call it too (`fireTriggers`).
 //
 // Two clauses wait on something that comes later, and wait through core's own frames, never a field of the fall's:
-// - a look is core's scry (a choice that pauses the play): the clauses after it are pushed as one PLAY-family operation
-//   (`then:`) that runs once the scry is answered, and it puts the cards the scry let go on the bottom of the deck, as
-//   the card's words say. A look outside a card's play (a trigger at the turn's end, where nothing can pause) waits for
+// - a look shows the top cards of the deck and she takes one of them into her hand (the owner, 2026-12-21: "we always show
+//   them the next 3 cards and then let them pick one"; the draw finds her sources itself, so a look that only sorted the
+//   deck was worth nothing). It is core's scry with `take`, a choice that pauses the play: the clauses after it are pushed
+//   as one PLAY-family operation (`then:`) that runs once she has picked, and it puts the card taken in her hand and the
+//   others on the bottom of the deck, as the card's words say. A look outside a card's play (a trigger at the turn's end, where nothing can pause) waits for
 //   the next turn's start as a stored effect (core's `delayed`, V11), where a choice can pause;
 // - Black Water practised counts the ink she chooses this turn: it deals for the inks now, and a stored effect deals for
 //   the inks made since as her next turn starts (`late:`), the first moment the fall is called after the ink's turn end.
@@ -132,8 +134,8 @@ function thenOp(t: Then): Op {
 }
 
 /**
- * A look at the top `n`, then the clauses after it. In a frame (a card's play, a stored effect) it is core's scry, which
- * pauses for her answer, and the rest waits on the stack above the card; the cards the scry lets go go to the bottom.
+ * A look at the top `n`, one of them taken, then the clauses after it. In a frame (a card's play, a stored effect) it is
+ * core's scry, which pauses for her pick, and the rest waits on the stack above the card.
  * Outside a frame (the turn's end) it waits for the next turn's start as a stored effect.
  */
 function look(es: EncSim, s: FallState, n: number, rest: readonly Clause[], at: ClauseAt, looked: number): void {
@@ -149,11 +151,11 @@ function look(es: EncSim, s: FallState, n: number, rest: readonly Clause[], at: 
   emitMech(es, FALL, FALL_EV.look, n, undefined, { card });
   const top = es.stack.length;
   es.stack.push({ effect: [thenOp({ does: rest, looked, self: at.self?.id ?? null, shown: [] })], next: 0, ctx, done: null });
-  beginScry(es, n);
+  beginScry(es, n, 1);
   const pending = es.enc.pending;
   if (pending !== null && pending.choice.choice === "scryPlace") {
     // The scry paused with the whole stack, the continuation on top: name the cards it showed (the window and those it
-    // revealed), so the continuation can put the ones let go on the bottom.
+    // revealed), so the continuation can put the ones not taken on the bottom.
     const frame = pending.stack[top];
     const shown = [...es.enc.piles.window, ...pending.choice.revealed].map((u) => u as number);
     if (frame !== undefined) pending.stack[top] = { ...frame, effect: [thenOp({ does: rest, looked, self: at.self?.id ?? null, shown })] };
@@ -164,8 +166,12 @@ function look(es: EncSim, s: FallState, n: number, rest: readonly Clause[], at: 
   }
 }
 
-/** The cards a look showed and let go (core's scry sends them to the spent pile) go to the bottom of the deck instead. */
-function toBottom(es: EncSim, shown: readonly number[]): void {
+/**
+ * What a look leaves once she has picked: the card she took is drawn (core's scry left it on top; with a full hand it stays
+ * there, the next draw's first), and the others it showed go to the bottom of the deck, not to the spent pile core sends them to.
+ */
+function takeLooked(es: EncSim, shown: readonly number[]): void {
+  if (shown.length === 0) return;
   const piles = es.enc.piles;
   for (const uid of shown) {
     const at = piles.discard.indexOf(uid as CardUid);
@@ -174,6 +180,7 @@ function toBottom(es: EncSim, shown: readonly number[]): void {
     piles.unseen.push(uid as CardUid);
     es.log.emit({ e: "cardMoved", card: uid as CardUid, from: "discard", to: "unseen", index: piles.unseen.length - 1 });
   }
+  drawCards(es, 1);
 }
 
 /** Does one clause. */
@@ -317,7 +324,7 @@ export const fallCardOp: NonNullable<Mechanic<FallState>["cardOp"]> = {
     if (ev === PLAY) playCard(es, s, at.card, at.target);
     else if (ev.startsWith(THEN)) {
       const t = JSON.parse(ev.slice(THEN.length)) as Then;
-      toBottom(es, t.shown);
+      takeLooked(es, t.shown);
       const self = t.self === null ? null : (s.followers.find((f) => f.id === t.self) ?? null);
       doClauses(es, s, t.does, { card: at.card, target: at.target, self }, t.looked);
     } else if (ev.startsWith(LATE)) {

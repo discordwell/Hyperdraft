@@ -9,7 +9,7 @@
 // step that changes nothing of the pack's, recorded, replayed and undone as any step. END TURN is the pack's own
 // `endTurn:<payload of the draft>`. The module's `problem` is the one rule for what may be set (B5.29-page-says): a key
 // is offered and taken only when the module takes the draft it makes (turn.tsx `turnKeys`), so `legal` and `step` agree
-// and a recorded run replays through the readers, which take only what `legal` lists (shell node/replay.ts).
+// and a recorded run replays through the readers (shell node/replay.ts).
 //
 // A step of the pack's keeps the draft through the turn (`redraft`): each order still standing and still taken stays,
 // and a follower that has none takes the fall's proposal. A new turn starts from the proposal again. A client step's log
@@ -25,7 +25,7 @@ import { handExtra } from "../mechanics/fall/hand.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
 import { payloadText } from "../mechanics/types.ts";
-import type { ClientKey, Kept, PgAction, PgObs, PgState, ScryView, Shape } from "./shape.tsx";
+import type { ClientKey, Kept, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, played, problemIn, proposalIn, quiet, sameTurn, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
 
@@ -296,30 +296,13 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
   return out;
 }
 
-// ---- a pending scry, by the pack's own step -------------------------------------------------------------------------
-
-/** The unseen pile's count after each answer of a pending scry, each answer stepped by the pack (`ScryView`); else null. */
-function scryOf(inner: GameState, o: Observation): ScryView | null {
-  if (o.screen.view !== "encounter" || o.screen.pending?.choice !== "scryPlace") return null;
-  const g = played(inner);
-  const after: Record<string, number> = {};
-  for (const l of o.legal) {
-    if (l.action.t !== "scryPlace") continue;
-    const r = step(g, inner, l.action);
-    if (!r.ok) continue;
-    const a = observe(g, r.state);
-    if (a.screen.view === "encounter") after[l.key] = a.screen.unseenCount;
-  }
-  return { unseen: o.screen.unseenCount, after };
-}
-
 // ---- the engine ----------------------------------------------------------------------------------------------------
 
 /**
  * Undo (SPEC §6.9): a play, a hand choice or a look's answer is undoable when its events revealed nothing (the
  * template's rule). The owner, 2026-12-21: "when you draw a card (something that you couldn't know beforehand) you can't
- * do that and then undo". A look's answer only orders cards she has seen (to the top or the bottom of the pile); it was
- * kept as if it drew, so an answer could not be taken back (Pelagic's undo, 2026-12-21; its regression test is
+ * do that and then undo". A look's answer only moves cards she has seen (one to her hand, the others to the bottom); it
+ * was kept as if it drew, so an answer could not be taken back (Pelagic's undo, 2026-12-21; its regression test is
  * test/undo.test.tsx). One that draws after it still reveals, and is kept.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace"]);
@@ -334,10 +317,6 @@ function revealed(e: GameEvent): Kept | null {
       return "intent";
     case "arrived":
       return "arrive";
-    case "turnStarted":
-    case "encounterEnded":
-    case "runEnded":
-      return "turn";
     default:
       return null;
   }
@@ -347,12 +326,40 @@ function revealed(e: GameEvent): Kept | null {
  * Why undo cannot take a step back, or null where it can (`undoable`): a change of the draft always can; a step of the
  * pack's can when its kind may be taken back and its events showed nothing hidden. The UNDO control says the why where
  * it stands (undo.tsx), read off the step's shown events by the slice (slice.tsx `onStep`).
+ *
+ * A step that opened a turn is no step of that turn, whatever its events showed first. Regression (the undo check,
+ * 2026-12-21): a fight's start and most turns' starts bring kin in or show a move before the turn starts, and UNDO's
+ * first word to a new player was "CAN'T UNDO / kin came in".
  */
 export function keptBy(a: PgAction, blocks: readonly LogEntry[]): Kept | null {
   if (a.t === "client") return null;
+  if (walk(blocks, (e) => e.e === "turnStarted" || e.e === "encounterEnded" || e.e === "runEnded")) return "turn";
   let why: Kept | null = null;
   walk(blocks, (e) => (why = revealed(e)) !== null);
   return why ?? (UNDOABLE.has(a.action.t) ? null : a.action.t === "endTurn" ? "turn" : "step");
+}
+
+/**
+ * What one press of UNDO takes back (2026-12-21, the owner's undo: one step a press; the undo check). A follower's ring
+ * and the spend step are menus: opening or leaving one plans nothing. So a press takes back the step on top with the
+ * ring opened for it; goes past a menu opened and left again (a ring shut, the spend step's BACK), which left the turn as
+ * it was; and with a menu standing open and nothing set in it yet, shuts that menu alone.
+ */
+export function undoSpan(keys: readonly ActionKey[]): { readonly steps: number; readonly named: number } {
+  const at = (i: number): ClientKey | null => (i < 0 ? null : readKey(keys[i]!));
+  const ring = (i: number): boolean => at(i)?.t === "ring";
+  let top = keys.length - 1;
+  for (let k = at(top); k?.t === "spendBack" || (k?.t === "ring" && k.follower === null); k = at(top)) {
+    if (k.t === "ring") while (ring(top)) top--;
+    else {
+      while (top >= 0 && at(top)?.t !== "spendOpen") top--;
+      top--;
+    }
+  }
+  if (top < 0) return { steps: keys.length, named: keys.length - 1 };
+  let from = top;
+  while (ring(from - 1)) from--;
+  return { steps: keys.length - from, named: top };
 }
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -367,7 +374,7 @@ export const engine: Engine<Shape> = {
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const o = observe(played(s.inner), s.inner);
-    return { ...o, turn: turnOf(s.inner, s), gang: gangOf(o, played(s.inner)), scry: scryOf(s.inner, o) };
+    return { ...o, turn: turnOf(s.inner, s), gang: gangOf(o, played(s.inner)) };
   },
   legal: legalOf,
   step: stepOf,
@@ -385,9 +392,7 @@ export const engine: Engine<Shape> = {
   own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t),
   // A change of the draft shows nothing hidden: undo takes it back. The pack's steps keep the template's rule.
   undoable: (a, log) => keptBy(a, packBlocks(log)) === null,
-  // A follower's ring opened or shut plans nothing: one press of UNDO takes back the order given with the ring opened
-  // for it, not the order and then the ring (2026-12-21, the owner's undo: one step a press).
-  undoPasses: (key) => readKey(key)?.t === "ring",
+  undoSpan,
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(packBlocks(log), (e) => {

@@ -49,7 +49,8 @@ const NAMED_38: Readonly<Record<string, NamedCard>> = {
     name: "Whisk",
     rarity: "starter",
     line: "starter",
-    data: follower(body(cost(0, G), 1, 2, { triggers: [{ when: "joins", does: [look(1)] }] }), body(cost(0, G), 1, 2, { triggers: [{ when: "joins", does: [look(1)] }, { when: "eats", does: [look(1)] }] })),
+    // A look takes a card (2026-12-21, cardop.ts `look`): the least one there is, on the starter's cheapest body.
+    data: follower(body(cost(0, G), 1, 2, { triggers: [{ when: "joins", does: [look(2)] }] }), body(cost(0, G), 1, 2, { triggers: [{ when: "joins", does: [look(2)] }, { when: "eats", does: [look(2)] }] })),
   },
   rockfish: { name: "Rockfish", rarity: "starter", line: "starter", data: follower(body(cost(2), 2, 2), body(cost(2), 2, 2, { statics: [{ st: "ready" }] })) },
   "curl-up": {
@@ -98,7 +99,7 @@ const NAMED_38: Readonly<Record<string, NamedCard>> = {
   grenadier: { name: "Grenadier", rarity: "common", line: "drift", data: follower(body(cost(1, D), 2, 1, { keywords: [rich(1)] })) },
   "brittle-star": { name: "Brittle Star", rarity: "common", line: "drift", data: follower(body(cost(1, D), 1, 3, { keywords: [gulp(3)] })) },
   "sea-lily": { name: "Sea Lily", rarity: "common", line: "drift", data: follower(body(cost(1, D), 0, 3, { keywords: [tend(2)] })) },
-  "feather-star": { name: "Feather Star", rarity: "common", line: "drift", data: follower(body(cost(1, D), 1, 4, { triggers: [{ when: "joins", does: [look(2)] }] })) },
+  "feather-star": { name: "Feather Star", rarity: "common", line: "drift", data: follower(body(cost(1, D), 1, 4, { triggers: [{ when: "joins", does: [look(3)] }] })) },
   "pelican-eel": {
     name: "Pelican Eel",
     rarity: "rare",
@@ -162,7 +163,7 @@ const NAMED_38: Readonly<Record<string, NamedCard>> = {
   "jet-away": { name: "Jet Away", rarity: "common", line: "own", data: spell(trick(cost(1), [{ do: "away" }]), trick(cost(1), [{ do: "away", draws: 1 }])) },
   "out-of-the-cloud": { name: "Out of the Cloud", rarity: "uncommon", line: "own", data: spell(trick(cost(2), [{ do: "pump", who: "all", power: { each: 1, per: "inks" }, toughness: 0 }])) },
   "long-jet": { name: "Long Jet", rarity: "uncommon", line: "own", data: spell(trick(cost(1, H), [{ do: "damage", n: { base: 2, each: 1, per: "inks" }, to: "aimed" }]), undefined, "kin") },
-  "pick-through": { name: "Pick Through", rarity: "common", line: "own", data: spell(trick(cost(1), [look(3), { do: "draw", n: 1, ifLooked: true }])) },
+  "pick-through": { name: "Pick Through", rarity: "common", line: "own", data: spell(trick(cost(1), [look(4), { do: "draw", n: 1, ifLooked: true }])) },
 };
 
 /** The slice whole: the named cards with the pool unit's practised forms, and its eighteen (content/pool.ts). */

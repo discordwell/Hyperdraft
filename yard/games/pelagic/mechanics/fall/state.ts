@@ -13,7 +13,7 @@ import { COLOURS } from "../types.ts";
 import { caseOf, cardOf, fallKeepsakes } from "./data.ts";
 import { KIT_BODIES, type KitPiece } from "../../content/kit.ts";
 import { joinKit } from "./cardop.ts";
-import { dealOpening } from "./hand.ts";
+import { dealAgain } from "./hand.ts";
 
 export function initFall(es: EncSim, run: FallRun | null): FallState {
   const c = caseOf(es.game, es.enc.caseId);
@@ -39,7 +39,6 @@ export function initFall(es: EncSim, run: FallRun | null): FallState {
     known: es.enc.enemies.map((e) => e.uid as number),
     deaths: 0,
     dealtAgain: false,
-    spreadAt: -1,
     kitWaiting: [],
     orders: [],
     struckThisTurn: false,
@@ -63,6 +62,6 @@ export function initFall(es: EncSim, run: FallRun | null): FallState {
       }
     }
   }
-  dealOpening(es, s);
+  dealAgain(es, s);
   return s;
 }

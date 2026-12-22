@@ -242,19 +242,10 @@ export type GangView = {
   readonly answerSources: readonly { readonly colour: Colour; readonly n: number }[];
 };
 
-/**
- * A pending scry's answers as the pack's own step takes them (engine.tsx `scryOf`): for each answer's key, how many cards
- * the unseen pile holds after it. Pelagic sends the cards a look lets go to the bottom of the pile and may draw after,
- * so the page claims what a press does from this and never from a rule of its own (`page.says-true`; the slice's
- * integrator, 2026-12-20).
- */
-export type ScryView = { readonly unseen: number; readonly after: Readonly<Record<string, number>> };
-
-/** The pack's observation, and the client's readings beside it. `turn`, `gang` and `scry` are null where they do not apply. */
+/** The pack's observation, and the client's readings beside it. `turn` and `gang` are null where they do not apply. */
 export type PgObs = Observation & {
   readonly turn: TurnView | null;
   readonly gang: GangView | null;
-  readonly scry: ScryView | null;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldEvents` as the template does. */

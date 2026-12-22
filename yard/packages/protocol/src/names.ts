@@ -53,6 +53,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
     case "scryPlace": {
       const pending = screen.view === "encounter" && screen.pending?.choice === "scryPlace" ? screen.pending : null;
+      // A look that takes one card (core Choice `take`) is named by the card taken.
+      if (pending?.take === 1 && a.window.length === 1) return `take ${look.card(a.window[0]!)}`;
       const shown = pending === null ? [] : [...pending.window, ...pending.revealed].map((c) => c.uid);
       const out = shown.filter((u) => !a.window.includes(u));
       const keep = a.window.length === 0 ? "scry: keep nothing" : `scry: keep ${a.window.map(look.card).join(", ")}`;
@@ -175,6 +177,12 @@ export function actionNames(obs: Observation): NamedAction[] {
   return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
 }
 
+/** A look's answer the observation does not list, though the step takes it (any order of any cards shown: core scryMenu), by its key; null for any other key. */
+function unlistedAnswer(obs: Observation, key: string): LegalAction | null {
+  const r = key.startsWith("scryPlace:") ? scryAnswer(key, obs) : null;
+  return r !== null && r.ok ? r.legal : null;
+}
+
 /**
  * A legal action as a player says it, for a control's label and tooltip and the log a page shows (WORDS.md rule 7: no
  * id, no arrow): "Play Scaffold Strike on Scaffold Dummy", "Remove Scaffold Strike for 75". A card is named by its
@@ -183,8 +191,8 @@ export function actionNames(obs: Observation): NamedAction[] {
  * client template spoke the typed names, "play Scaffold Strike #2 -> Scaffold Dummy 1", on every shell game).
  */
 export function spokenName(obs: Observation, key: string): string {
-  const legal = obs.legal.find((l) => (l.key as string) === key);
-  if (legal === undefined) return key;
+  const legal = obs.legal.find((l) => (l.key as string) === key) ?? unlistedAnswer(obs, key);
+  if (legal === null) return key;
   const cards = new Map(obs.run.deck.map((c) => [c.uid as number, cardLabel(c)]));
   const enemies = obs.screen.view === "encounter" ? obs.screen.enemies : [];
   const enemyName = (e: (typeof enemies)[number]) => e.cast ?? e.name;

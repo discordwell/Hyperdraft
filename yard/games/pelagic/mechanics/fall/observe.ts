@@ -335,8 +335,6 @@ export function fallTell(ev: MechEvent, words: Words): string | null {
       return "Your opening hand is dealt again.";
     case FALL_EV.look:
       return `You look at the top ${ev.n === 1 ? "card" : `${ev.n} cards`} of your deck.`;
-    case FALL_EV.pick:
-      return ev.n <= 1 ? "You take the top card of your deck." : `You take one of the top ${ev.n} cards of your deck; the others go to the bottom.`;
     default:
       return null;
   }

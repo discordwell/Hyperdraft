@@ -1218,6 +1218,9 @@ export type GameClient<G extends GameShape> = {
   readonly sort?: SortParts<G>;
 };
 
+/** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
+export type LetGo = { readonly word: string; readonly marked: string; readonly place: string };
+
 /** What a game says of the shared look (`GameClient.sort`). */
 export type SortParts<G extends GameShape = GameShape> = {
   /**
@@ -1227,6 +1230,8 @@ export type SortParts<G extends GameShape = GameShape> = {
   observation?(obs: ObsOf<G>): unknown;
   /** A card the look shows, as the game draws it in hand. */
   face?(card: SortCardView, obs: ObsOf<G> | null): CardFace;
+  /** Where a card she does not keep goes, for a game that does not discard it. Absent, the discard pile (ui/sort.ts `LET_GO`). */
+  readonly letGo?: LetGo;
   /**
    * The look's one line, for a game whose draw does not take the kept cards first (one whose card's draw takes from
    * under them, so they wait for the next hand). Absent, the shell's (ui/sort.ts `sortLine`).

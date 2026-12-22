@@ -392,7 +392,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.plays !== null) lines.push(`${v.plays.text}.`);
   const p = v.pending;
   if (p !== null) {
-    if (p.choice === "scryPlace") {
+    if (p.choice === "scryPlace" && p.take === 1) {
+      lines.push("You look at these cards, and take one:");
+      [...p.window, ...p.revealed].forEach((c, i) => lines.push(`  ${i + 1}. ${card(c)}`));
+    } else if (p.choice === "scryPlace") {
       // Rules 86-90 (2026-12-06, BRIEF 5.12): the whole scry at once, the window's cards and the new ones, one answer.
       lines.push("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
       // The window's texts are listed above; the new cards' are here.

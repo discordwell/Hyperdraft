@@ -451,7 +451,7 @@ export type EncounterView = {
    * pile in (rule 90), or null. Its answer (`scryPlace`) is any order of any of these cards; the rest are discarded.
    * `by` is the card whose text scries, being played or a Habit in play, so its words can be read while the cards
    * are arranged ("If your window holds 4 or more cards"); null when a relic or anything else scries (scry look,
-   * defect 3, 2026-12-06). `take`: the scry takes the first card of its answer into the hand (state.ts Choice).
+   * defect 3, 2026-12-06). `take`: the scry's answer is the one card it takes into the hand (state.ts Choice).
    */
   readonly pending:
     | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly take?: 1 }

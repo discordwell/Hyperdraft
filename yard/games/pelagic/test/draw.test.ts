@@ -1,7 +1,5 @@
-// F15, the draw (2026-12-21; mechanics/fall/hand.ts): each form played through the engine on the fixture's game. `even`
-// spreads a shuffle's sources one to a stretch of the deck; `pick` shows the top three as each turn starts and she
-// takes one, the others to the bottom, and the sim's searching player makes that choice; `redeal`, the draw as it was,
-// is held by hand.test.ts.
+// F15, the draw (2026-12-21; mechanics/fall/hand.ts), the standing form `sure` played through the engine on the fixture's
+// game and the pack; `redeal`, the draw as it was, is held by hand.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
@@ -10,7 +8,7 @@ import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { BASIC, STARTER } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { buttonAnswer, consistency, drawsOf, sureMet } from "../mechanics/fall/button.ts";
-import { fallDraw, openingSize, spread, sureDraw } from "../mechanics/fall/hand.ts";
+import { fallDraw, openingSize, sureDraw } from "../mechanics/fall/hand.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { DrawForm, FallTuning, PelagicTuning } from "../mechanics/types.ts";
 import { act, edit, endTurn, fallIn, inkIn, read } from "./helpers/fight.ts";
@@ -74,64 +72,6 @@ describe("F15's standing arm on the pack (2026-12-21, the owner asked the game t
   });
 });
 
-describe("F15 even: every shuffle spreads her sources one to a stretch of her deck", () => {
-  const g = drawing("even");
-
-  it("spread: each stretch of the deck's length over its sources holds one source; every card stays, and the rest keep the shuffle's order", () => {
-    const s = deal(g, HUNT.alone, BIG, { seed: 5 });
-    const es = read(g, s);
-    const order = dealtOrder(g, s).map((u) => u as CardUid);
-    const plain = [...order].reverse();
-    const out = spread(es, plain);
-    expect([...out].sort((a, b) => a - b)).toEqual([...plain].sort((a, b) => a - b));
-    const k = out.filter((u) => isSource(g, s, u)).length;
-    for (let j = 0; j < k; j++) {
-      const stretch = out.slice(Math.floor((j * out.length) / k), Math.floor(((j + 1) * out.length) / k));
-      expect(stretch.filter((u) => isSource(g, s, u)), `stretch ${j}`).toHaveLength(1);
-    }
-    expect(out.filter((u) => !isSource(g, s, u))).toEqual(plain.filter((u) => !isSource(g, s, u)));
-    expect(spread(es, plain)).toEqual(out);
-  });
-
-  it("a fight opens with the deck's share of sources, one either way, and the deck never runs two stretches without one", () => {
-    for (let seed = 1; seed <= 40; seed++) {
-      const s = deal(g, HUNT.alone, BIG, { seed });
-      const order = dealtOrder(g, s);
-      const k = order.filter((u) => isSource(g, s, u)).length;
-      const stretch = order.length / k;
-      const opening = order.slice(0, openingSize(g) + 1).filter((u) => isSource(g, s, u)).length;
-      expect(Math.abs(opening - ((openingSize(g) + 1) * k) / order.length), `seed ${seed}`).toBeLessThanOrEqual(1);
-      let gap = 0;
-      for (const u of order) {
-        gap = isSource(g, s, u) ? 0 : gap + 1;
-        expect(gap, `seed ${seed}`).toBeLessThan(2 * stretch);
-      }
-    }
-  });
-
-  it("the spent pile shuffled back as a turn starts is spread too", () => {
-    let s = deal(g, HUNT.alone, BIG, { seed: 9 });
-    // Planted: every card not in the hand is spent, so the next turn's draw takes the spent pile back.
-    s = edit(g, s, (es) => {
-      const p = es.enc.piles;
-      p.discard.push(...p.window, ...p.unseen);
-      p.window = [];
-      p.unseen = [];
-    });
-    s = endTurn(g, s).state;
-    s = endTurn(g, s).state;
-    const p = read(g, s).enc.piles;
-    const left = p.unseen.map(Number);
-    const k = left.filter((u) => isSource(g, s, u)).length;
-    expect(k).toBeGreaterThan(0);
-    for (let j = 0; j < k; j++) {
-      const stretch = left.slice(Math.floor((j * left.length) / k), Math.floor(((j + 1) * left.length) / k));
-      expect(stretch.filter((u) => isSource(g, s, u)), `stretch ${j}`).toHaveLength(1);
-    }
-    expect(fallIn(g, s).spreadAt).toBe(read(g, s).enc.shuffles);
-  });
-});
-
 describe("F15 sure: no turn starts without a source to lay, or without a card to play, while her deck holds one", () => {
   const g = drawing("sure", { perTurn: 2 }, { opening: 4 });
   const t = (g.content.tuning as PelagicTuning).mech.fall;
@@ -172,8 +112,8 @@ describe("F15 sure: no turn starts without a source to lay, or without a card to
             const play = legalActions(on, s).find((l) => (l.key as string).startsWith("play:"));
             if (play === undefined || s.screen.screen !== "encounter") break;
             s = act(on, s, play.key as string).state;
-            // A look's cards all go to the bottom, so none is left on top to come as she left it.
-            if (s.screen.screen === "encounter" && pending(on, s) !== null) s = act(on, s, "scryPlace:").state;
+            // A look waits on her pick: the last card it shows, the others to the bottom.
+            while (s.screen.screen === "encounter" && pending(on, s) !== null) s = act(on, s, legalActions(on, s).at(-1)!.key as string).state;
           }
           if (s.screen.screen === "encounter") s = endTurn(on, s).state;
         }
@@ -221,7 +161,7 @@ describe("F15 sure: no turn starts without a source to lay, or without a card to
     expect(window(after).map((u) => isSource(g, s, u))).toEqual([true]);
   });
 
-  it("cards a look left on top come as she left them, though they leave her without a source", () => {
+  it("cards already on top come first, though they leave her without a source (a look's pick with her hand full)", () => {
     const s = planted(2, (src, sp) => [...src, ...sp.slice(2)], (es, _src, sp) => void (es.enc.piles.window = sp.slice(0, 2)));
     expect([window(fixed(s)), unseen(fixed(s))]).toEqual([window(s), unseen(s)]);
     // One left on top: it comes first, and the source after it.
@@ -283,69 +223,6 @@ describe("the button under F15 sure", () => {
         expect([i + 1, n, got >= p - off, i > 0 || got <= p + off, got, p]).toEqual([i + 1, n, true, true, got, p]);
       }
     });
-  });
-});
-
-describe("F15 pick: as each turn starts she sees the top three and takes one; the others go to the bottom", () => {
-  const g = drawing("pick");
-
-  it("turn one opens on six and waits on a pick of three, each card one answer; the card taken joins the hand and the others go to the bottom in the order shown", () => {
-    const s = deal(g, HUNT.alone, BIG, { seed: 3 });
-    expect(hand(g, s)).toHaveLength(openingSize(g));
-    expect(fallDraw(read(g, s), fallIn(g, s), g.content.tuning.draw)).toBe(openingSize(g));
-    const p = pending(g, s);
-    expect(p?.choice).toMatchObject({ choice: "scryPlace", take: 1 });
-    const shown = p!.choice.choice === "scryPlace" ? p!.choice.revealed.map(Number) : [];
-    expect(shown).toHaveLength(FALL_TUNING.draw.shown);
-    const answers = legalActions(g, s).map((l) => l.key as string).filter((k) => k.startsWith("scryPlace:"));
-    expect(answers).toEqual(shown.map((u) => `scryPlace:${u}`));
-    const obs = observe(g, s);
-    expect(obs.screen.view === "encounter" && obs.screen.pending?.choice === "scryPlace" && obs.screen.pending.take).toBe(1);
-    const after = act(g, s, `scryPlace:${shown[1]}`).state;
-    expect(pending(g, after)).toBeNull();
-    expect(hand(g, after)).toEqual([...hand(g, s), shown[1]]);
-    const unseen = read(g, after).enc.piles.unseen.map(Number);
-    expect(unseen.slice(-2)).toEqual([shown[0], shown[2]]);
-    expect(read(g, after).enc.piles.discard).toHaveLength(0);
-  });
-
-  it("an answer that keeps no card takes the first shown", () => {
-    const s = deal(g, HUNT.alone, BIG, { seed: 4 });
-    const p = pending(g, s)!;
-    const shown = p.choice.choice === "scryPlace" ? p.choice.revealed.map(Number) : [];
-    const after = act(g, s, "scryPlace:").state;
-    expect(hand(g, after)).toContain(shown[0]);
-    expect(read(g, after).enc.piles.unseen.map(Number).slice(-2)).toEqual(shown.slice(1));
-  });
-
-  it("the sim's searching player takes a source when her hand holds none, and a spell when it holds two", () => {
-    const bot = makeBot(g, { bot: "t2" });
-    const planted = (held: number): GameState => {
-      const s = deal(g, HUNT.alone, BIG, { seed: 7 });
-      return edit(g, s, (es) => {
-        const p = es.enc.piles;
-        const pend = es.enc.pending!;
-        if (pend.choice.choice !== "scryPlace") throw new Error("no pick");
-        const all = [...p.hand.map((h) => h.uid), ...pend.choice.revealed, ...p.unseen];
-        const src = all.filter((u) => isSource(g, es.state, u));
-        const spells = all.filter((u) => !isSource(g, es.state, u));
-        // The hand: six spells but one for each source held, and `held` sources; the pick shows a source and two spells.
-        const inHand = [...spells.slice(0, 6 - held), ...src.slice(1, 1 + held)];
-        const shown = [spells[6]!, src[0]!, spells[7]!];
-        p.hand = inHand.map((uid) => ({ uid, paired: false }));
-        p.unseen = all.filter((u) => !inHand.includes(u) && !shown.includes(u));
-        es.enc.pending = { ...pend, choice: { ...pend.choice, revealed: shown } };
-      });
-    };
-    const take = (s: GameState): number => {
-      bot.reset();
-      const d = bot.decide(observe(g, s), publicModel(g, s));
-      return Number(d.key.slice("scryPlace:".length));
-    };
-    const none = planted(0);
-    expect(isSource(g, none, take(none))).toBe(true);
-    const two = planted(2);
-    expect(isSource(g, two, take(two))).toBe(false);
   });
 });
 

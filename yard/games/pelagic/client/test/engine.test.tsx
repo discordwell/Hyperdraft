@@ -249,7 +249,7 @@ describe("a run's record", () => {
     let undone = 0;
     let orders = 0;
     for (let i = 0; i < 300 && session.obs().screen.view !== "over"; i++) {
-      // The keys since the last step the player made: a ring opened for an order goes with it (`undoPasses`).
+      // The keys since the last step the player made: a ring opened for an order goes with it (`undoSpan`).
       let ring = null as { readonly key: string; readonly before: PgState } | null;
       for (const key of player.next(state)) {
         expect(session.act(key).ok).toBe(true);

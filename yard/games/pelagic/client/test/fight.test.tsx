@@ -40,7 +40,7 @@ import { skins } from "../skin.tsx";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { frames } from "../facts.tsx";
-import { BLOCK_RULE, Fight, SCRY, TAKE, aims, bodyOf, dropCard, namesSaid, dropOrder, freePlay, intentRows, outcomeLine, outcomeMarks, pressCard, playsOf, scryRect, takeCard } from "../fight.tsx";
+import { BLOCK_RULE, Fight, aims, bodyOf, dropCard, namesSaid, dropOrder, freePlay, intentRows, outcomeLine, outcomeMarks, pressCard, playsOf } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { FallView, Model, PgObs, Shape } from "../shape.tsx";
@@ -125,30 +125,6 @@ function holding(s: State, card: string): { readonly s: State; readonly uid: num
   at.tier = 0;
   inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
   return { s: { ...s, inner: inner as unknown as State["inner"] }, uid };
-}
-
-/** The first fight as a follower of the pool joins with a scry (its join looks at the top of the pile), or null. */
-function scrying(start: State): State | null {
-  for (const id of Object.keys(game.content.cards)) {
-    if (headOf(id, 0)?.kind !== "follower") continue;
-    const { s, uid } = holding(start, id);
-    const play = engine.legal(engine.observe(s)).find((l) => (l.key as string) === `play:${uid}`);
-    if (play === undefined) continue;
-    const r = engine.step(s, play.key);
-    if (!r.ok) continue;
-    const o = engine.observe(r.state);
-    if (o.screen.view === "encounter" && o.screen.pending?.choice === "scryPlace") return r.state;
-  }
-  return null;
-}
-
-/** A pending look made a pick of three (F15 `pick`, core's scry `take`): it shows three cards and takes one into the hand. */
-function taking(s: State): State {
-  const inner = structuredClone(s.inner) as unknown as { screen: { enc: { piles: { unseen: number[] }; pending: { choice: { take?: 1; revealed: number[] } } } } };
-  const enc = inner.screen.enc;
-  while (enc.pending.choice.revealed.length < 3 && enc.piles.unseen.length > 0) enc.pending.choice.revealed.push(enc.piles.unseen.shift()!);
-  enc.pending.choice.take = 1;
-  return { ...s, inner: inner as unknown as State["inner"] };
 }
 
 /** The fight with copies of its hand's first card dealt in past the hand's limit: END TURN opens the spend step. */
@@ -247,7 +223,6 @@ describe("the fight page", () => {
     ...(ring === null ? [] : [{ name: "its ring open", s: ring }]),
     { name: "food in the fall", s: fed(joined) },
   ];
-  const scry = scrying(start);
   const over = overLimit(start);
   const spending = stepped(over, KEY.spendOpen);
   const spendStates = [{ name: "the hand past its limit", s: over }, { name: "the spend step", s: spending }];
@@ -450,86 +425,6 @@ describe("the fight page", () => {
         if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:ink", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
       }
     expect(named).toBeGreaterThan(0);
-  });
-
-  it("draws a scry the engine waits on over the stage, its cards and a press for each answer, the hand uncovered", () => {
-    expect(scry, "a follower of the pool joins with a scry").not.toBeNull();
-    for (const box of [boxOf(1440, 900, "desk"), boxOf(932, 430, "phone")]) {
-      const { html, obs } = drawn(scry!, box);
-      expect(html, box.form).toMatch(/data-region="choice"/);
-      expect(html, box.form).toMatch(/data-words="prompt"[^>]*>[^<]+</);
-      const keys = engine.legal(obs).filter((l) => (l.key as string).startsWith("scryPlace:"));
-      expect(keys.length, box.form).toBeGreaterThan(0);
-      for (const l of keys) {
-        const g = gestures(l, obs);
-        expect(g.kind === "click" && tagsAt(html, g.at).length > 0, `${box.form}: ${l.key}`).toBe(true);
-      }
-      expect((html.match(/data-fan="hand"/g) ?? []).length, `${box.form}: the hand still drawn`).toBe(obs.screen.view === "encounter" ? obs.screen.hand.length : 0);
-    }
-    // The panel stands inside the stage at every size of both forms: over no card of the hand.
-    const m = storeOf(scry!).getSnapshot().model;
-    for (const { form, sizes } of FORMS)
-      for (const [w, h] of sizes) {
-        const laid = layoutFor(m, boxOf(w, h, form));
-        if (laid === null) throw new Error("no layout");
-        const r = scryRect(laid.l.stage, form === "phone");
-        expect(r.y + r.h, `${form} ${w}x${h}`).toBeLessThanOrEqual(laid.l.hand.y);
-        expect(r.y + r.h, `${form} ${w}x${h}`).toBeLessThanOrEqual(laid.l.bandTop);
-      }
-  });
-
-  // F15 `pick` (2026-12-21): the turn's pick is one panel (the shell's shared look is not drawn over it: LN2100's two
-  // panels are not copied), each card over a TAKE press that takes it, inside the stage at every size of both forms.
-  it("draws the turn's pick as one panel, each card over a press that takes it, with no shared look over it", () => {
-    expect(scry, "a follower of the pool joins with a scry").not.toBeNull();
-    const pick = taking(scry!);
-    const obs = engine.observe(pick);
-    const keys = engine.legal(obs).filter((l) => (l.key as string).startsWith("scryPlace:"));
-    const shown = obs.screen.view === "encounter" && obs.screen.pending?.choice === "scryPlace" ? [...obs.screen.pending.window, ...obs.screen.pending.revealed] : [];
-    expect(shown).toHaveLength(3);
-    expect(keys.map((l) => l.key as string).sort()).toEqual(shown.map((c) => `scryPlace:${String(c.uid)}`).sort());
-    expect(client.sort?.observation?.(obs)).toBeNull();
-    expect(client.sort?.observation?.(engine.observe(scry!))).not.toBeNull();
-    const m = storeOf(pick).getSnapshot().model;
-    // A phone held upright (390 by 844) is asked to turn; turned, it is the grid's 844 by 390.
-    expect(boxFor({ w: 390, h: 844 }, "phone")).toMatchObject({ ok: false, reason: "turn" });
-    for (const box of FORMS.flatMap(({ form, sizes }) => sizes.map(([w, h]) => boxOf(w, h, form)))) {
-      const at = `${box.form} ${box.size.w}x${box.size.h}`;
-      const { html } = drawn(pick, box, true);
-      expect((html.match(/data-region="choice"/g) ?? []).length, at).toBe(1);
-      expect(html, at).toMatch(/data-words="prompt"[^>]*>Take one card. The other two go to the bottom of your pile.</);
-      for (const l of keys) expect((html.match(new RegExp(`data-action-key="${l.key as string}"`, "g")) ?? []).length, `${at}: ${l.key}`).toBe(1);
-      const laid = layoutFor(m, box);
-      if (laid === null) throw new Error("no layout");
-      const r = scryRect(laid.l.stage, box.form === "phone");
-      expect(r.y + r.h, at).toBeLessThanOrEqual(laid.l.bandTop);
-      const card = takeCard(r, shown.length, box.form === "phone");
-      // Under 130 px a card had no room for its words (a phone's, seen in the browser with its press under it).
-      expect(card.h, `${at}: a card that holds its words`).toBeGreaterThanOrEqual(130);
-      const each = card.w + (box.form === "phone" ? TAKE.gap + TAKE.beside : 0);
-      expect(shown.length * each + (shown.length - 1) * TAKE.gap + 2 * TAKE.pad, `${at}: the cards and their presses fit across`).toBeLessThanOrEqual(r.w);
-    }
-  });
-
-  // The slice's integrator, 2026-12-20: no press of a scry claimed what it does to the unseen pile, so page.says-true
-  // failed fight-scry (page.says-unclaimed); Pelagic sends what a look lets go to the bottom, so the claim is the step's.
-  it("claims on each press of a scry what the engine's own step does to the unseen pile", () => {
-    expect(scry, "a follower of the pool joins with a scry").not.toBeNull();
-    const { html, obs } = drawn(scry!, boxOf(1440, 900, "desk"));
-    const unseen = (o: PgObs): number => (o.screen.view === "encounter" ? o.screen.unseenCount : 0);
-    const keys = engine.legal(obs).filter((l) => (l.key as string).startsWith("scryPlace:"));
-    expect(keys.length).toBeGreaterThan(0);
-    let moved = 0;
-    for (const l of keys) {
-      const key = l.key as string;
-      expect(html, key).toContain(`data-action-key="${key}"`);
-      const claim = saysIn(html).find((c) => !("bad" in c) && c.on.includes(key) && c.of === "draw") as { readonly what: string; readonly n: number | null } | undefined;
-      const change = unseen(engine.observe(stepped(scry!, key))) - unseen(obs);
-      const said = claim === undefined ? 0 : claim.what === "gains" ? claim.n! : -claim.n!;
-      expect(said, `${key}: the press says what the step does to the unseen pile`).toBe(change);
-      if (change !== 0) moved++;
-    }
-    expect(moved, "an answer that moves a card into or out of the unseen pile").toBeGreaterThan(0);
   });
 
   it("opens the spend step from END TURN with the hand past its limit, each card a mark to spend, BACK and DONE", () => {
@@ -983,9 +878,12 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
     const halved = { ...t.outcome!, maren: { total: 6, afterBlock: 3, unknown: false } };
     const f = mechOf(o)!.fall.followers[0]!;
     const inkedAlone = { ...t, draft: { ...t.draft, orders: [] }, ink: { ...t.ink, on: true }, outcome: halved };
-    expect(outcomeLine(inkedAlone, null, () => "?")).toContain("3 of the hunt's 6 reaches you; the ink's cloud halves it.");
+    expect(outcomeLine(inkedAlone, null, () => "?")).toContain("3 of the hunt's 6 reaches you; the ink stops the rest.");
     const inkedGuarded = { ...inkedAlone, draft: { ...t.draft, orders: [{ follower: f.id, kind: "g" as const, guards: "h" as const }] } };
-    expect(outcomeLine(inkedGuarded, null, () => "?")).toContain("your guards and the ink's cloud stop the rest");
+    expect(outcomeLine(inkedGuarded, null, () => "?")).toContain("your guards and the ink stop the rest");
+    // An ink that stops every strike says so, with no word of guards that took nothing (the ink's check, 2026-12-21).
+    const free = { ...mechOf(o)!.ink, cut: { side: true, stop: true } };
+    expect(outcomeLine({ ...inkedGuarded, outcome: { ...halved, maren: { total: 6, afterBlock: 0, unknown: false } } }, free, () => "?")).toContain("The ink stops every strike of the hunt's.");
     const guarded = { ...inkedGuarded, ink: { ...t.ink, on: false } };
     expect(outcomeLine(guarded, null, () => "?")).toContain("your guards stop the rest");
   });
@@ -1016,43 +914,6 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
         const l = layoutOf(box, floorOf(n), crowd);
         for (const [i, r] of l.plates.kin.entries()) expect(r.w, `${w}x${h}, ${n} followers, kin ${i + 1}`).toBeGreaterThanOrEqual(KIN_PLATE_NEED);
       }
-  });
-
-  it("holds a desk scry's prompt, its card and its answers inside its panel at every desk size", () => {
-    // Regression (looker-screen, fight-scry at 1280x720 and 1440x900): a 170 px card in a 260 px panel left the prompt on
-    // the panel's top edge and the answers across its foot.
-    const scry = (() => {
-      const start = firstFight();
-      for (const id of Object.keys(game.content.cards)) {
-        const inner = structuredClone(start.inner) as unknown as { run: { deck: Record<string, { card: string; tier: number }> }; screen: { enc: { piles: { hand: { uid: number }[] }; mech: { fall: { mana: Record<string, number> } } } } };
-        const uid = inner.screen.enc.piles.hand[0]!.uid;
-        inner.run.deck[String(uid)]!.card = id;
-        inner.run.deck[String(uid)]!.tier = 0;
-        inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
-        const s = { ...start, inner: inner as unknown as State["inner"] };
-        const r = engine.step(s, `play:${uid}` as ActionKey);
-        if (!r.ok) continue;
-        const o = engine.observe(r.state);
-        if (o.screen.view === "encounter" && o.screen.pending?.choice === "scryPlace") return r.state;
-      }
-      return null;
-    })();
-    expect(scry).not.toBeNull();
-    for (const [w, h] of SIZE_GRID) {
-      const box = boxOf(w, h, "desk");
-      const { html } = drawn(scry!, box);
-      const panel = px(tagsAt(html, '[data-region="choice"]')[0]!);
-      const card = [...html.matchAll(/<[a-z]+\s[^>]*data-card-zone="scry"[^>]*>/g)].map((x) => px(x[0]))[0] ?? px(/<div[^>]*data-zone="scry"[^>]*>/.exec(html)?.[0] ?? "");
-      const cardH = card.height ?? panel.height!;
-      const chrome = Math.ceil(SCRY.prompt * 1.2 * SCRY.promptLines) + SCRY.answers + 2 * SCRY.gap + 2 * SCRY.pad;
-      expect(cardH + chrome, `${w}x${h}`).toBeLessThanOrEqual(panel.height!);
-      // Each answer says, in its own words, where the card goes: to the bottom of the pile, never "discard".
-      expect(html, `${w}x${h}`).toMatch(/data-tip-line="Put [^"]+ at the bottom of your pile\."/);
-      // The words the page gives a player (its tooltips and its text); the shell's spoken name for the action, in its
-      // aria-label, is the protocol's (ask T7-spoken-names).
-      const said = [...html.matchAll(/data-tip(?:-line)?="([^"]*)"/g)].map((x) => x[1]!).concat(html.replace(/<[^>]*>/g, " "));
-      expect(said.filter((x) => /discard/i.test(x)), `${w}x${h}: a word of the scry's`).toEqual([]);
-    }
   });
 
   it("keeps each foe's intent row off every other foe's figure in a crowd, where the stage has room, at every desk size", () => {

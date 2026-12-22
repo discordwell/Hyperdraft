@@ -48,7 +48,7 @@ const masked = (text: string): string[] => (text.match(/[^.!?]+[.!?]/g) ?? [text
 /** 8.1, 11.4 and 11.6 as the fall words them: plain, then practised (one entry when both tiers say the same). */
 const SAID: Readonly<Record<string, readonly [string] | readonly [string, string]>> = {
   grouper: ["A 2/3 follower.", "Shell 1."],
-  goatfish: ["When it joins, look at the top card of your deck; you may put it on the bottom.", "When it joins or eats, look at the top card of your deck; you may put it on the bottom."],
+  goatfish: ["When it joins, look at the top two cards of your deck and take one; the other goes to the bottom.", "When it joins or eats, look at the top two cards of your deck and take one; the other goes to the bottom."],
   rockfish: ["A 2/2 follower.", "It may strike or eat the turn it joins."],
   "curl-up": ["Your biggest follower gets +0/+3 this round.", "Your biggest follower gets +0/+3 this round. If it lives through the hunt's turn, it gulps up to 1."],
   nip: ["2 damage to a foe.", "2 damage to a foe. A foe it kills has +1 Rich."],
@@ -66,7 +66,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   grenadier: ["Rich 1.", "Rich 1. Gulp 1."],
   "brittle-star": ["Gulp 3.", "Gulp 3. It may strike or eat the turn it joins."],
   "sea-lily": ["Tend 2.", "Tend 2. Rich 2."],
-  "feather-star": ["When it joins, look at the top two cards of your deck; put any of them on the bottom.", "Tend 1. When it joins, look at the top two cards of your deck; put any of them on the bottom."],
+  "feather-star": ["When it joins, look at the top three cards of your deck and take one; the others go to the bottom.", "Tend 1. When it joins, look at the top three cards of your deck and take one; the others go to the bottom."],
   "pelican-eel": ["Through. Your Gulp followers get +2/+2 for each bite, not +1/+1.", "Through. Gulp 2. Your Gulp followers get +2/+2 for each bite, not +1/+1, this one too."],
   settle: ["Put 3 into the fall.", "Put 3 into the fall. Your biggest follower gulps up to 1 now."],
   sinking: ["Your smallest follower dies. Draw a card.", "Your smallest follower dies. Put 2 into the fall. Draw a card."],
@@ -92,7 +92,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   "jet-away": ["Maren is Away this round.", "Maren is Away this round. When Away stops a hit, draw a card."],
   "out-of-the-cloud": ["This round your followers get +1/+0 for each ink this fight.", "This round your followers get +1/+0 for each ink this fight. Maren is Away this round."],
   "long-jet": ["2 damage to a kin, and 1 more for each ink this fight.", "2 damage to a kin, and 1 more for each ink this fight. A foe it kills has +1 Rich."],
-  "pick-through": ["Look at the top three cards of your deck; put any of them on the bottom. If you looked at your deck already this turn, draw a card.", "Look at the top three cards of your deck; put any of them on the bottom. If you looked at your deck already this turn, draw a card. Add one mana of any colour."],
+  "pick-through": ["Look at the top four cards of your deck and take one; the others go to the bottom. If you looked at your deck already this turn, draw a card.", "Look at the top four cards of your deck and take one; the others go to the bottom. If you looked at your deck already this turn, draw a card. Add one mana of any colour."],
   krill: ["Shoal. Rich 1.", "Shoal. Rich 1. It may strike or eat the turn it joins."],
   "flashlight-fish": ["When it joins, two fry (1/1, Shoal) join.", "When it joins, two fry (1/1, Shoal) join. When it dies, a fry joins."],
   barreleye: ["Shoal. When you have three or more Shoal strikers, draw a card.", "Shoal. When it joins, the biggest untapped kin is Dazzled. When you have three or more Shoal strikers, draw a card."],

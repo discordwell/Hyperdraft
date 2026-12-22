@@ -1,5 +1,5 @@
 // A card's play (T4 unit fall-play): Vent and the Vent Keeper (promise 22); no card aims at a follower, and one that
-// helps a follower picks by size (promise 26); a look is core's scry and the cards let go go to the bottom; Black Water
+// helps a follower picks by size (promise 26); a look takes a card (test/look.test.ts); Black Water
 // practised counts the inks made after it; a kin-aimed card aims at no hunter.
 
 import { describe, expect, it } from "vitest";
@@ -142,48 +142,13 @@ describe("a card's play", () => {
     expect(read(game, r).enc.enemies.find((e) => e.uid === 2)!.statuses).toMatchObject({ grabbed: 1 });
   });
 
-  it("a look is core's scry: the cards it shows and she lets go go to the bottom of the deck, and Pick Through draws only after an earlier look", () => {
-    const deck = ["pick-through", "feather-star", BASIC.drift, "nip", "nip", "rockfish", "rockfish", "grouper", "curl-up", "sinking", "spout"];
-    let s = intoHand(intoHand(deal(game, HUNT.alone, deck), "pick-through"), "feather-star");
-    s = mana(s, 3);
-    // Feather Star joins and looks at 2: she keeps the second on top and lets the first go.
-    let r = play(game, s, first(game, s, "feather-star"));
-    const scry = read(game, r.state).enc.pending;
-    expect(scry?.choice.choice).toBe("scryPlace");
-    const shown = scry!.choice.choice === "scryPlace" ? scry!.choice.revealed.map((u) => u as number) : [];
-    expect(shown).toHaveLength(2);
-    r = act(game, r.state, `scryPlace:${shown[1]}`);
-    s = r.state;
-    expect(piles(s).discard).not.toContain(shown[0]);
-    expect(piles(s).unseen[piles(s).unseen.length - 1]).toBe(shown[0]);
-    expect(piles(s).window).toEqual([shown[1]]);
-    expect(fallIn(game, s).looks).toBe(1);
-    // Pick Through after that look: it looks at 3 (the window and two more), she keeps them all, and it draws the top.
-    const handBefore = piles(s).hand.length;
-    r = play(game, s, first(game, s, "pick-through"));
-    const second = read(game, r.state).enc.pending;
-    const all = second!.choice.choice === "scryPlace" ? [...piles(r.state).window, ...second!.choice.revealed].map((u) => u as number) : [];
-    r = act(game, r.state, `scryPlace:${all.join(",")}`);
-    expect(piles(r.state).hand.length).toBe(handBefore);
-    expect(piles(r.state).hand.map((h) => h.uid as number)).toContain(all[0]);
-  });
-
-  it("Pick Through as the turn's first look draws nothing", () => {
-    const deck = ["pick-through", BASIC.drift, "nip", "nip", "rockfish", "rockfish", "grouper", "curl-up", "sinking", "spout"];
-    let s = mana(intoHand(deal(game, HUNT.alone, deck), "pick-through"), 1);
-    const handBefore = piles(s).hand.length;
-    const r = play(game, s, first(game, s, "pick-through"));
-    s = act(game, r.state, "scryPlace:").state;
-    expect(piles(s).hand.length).toBe(handBefore - 1);
-  });
-
   it("a look outside a card's play waits for the next turn's start, where it can pause", () => {
     const deck = [BASIC.drift, "nip", "nip", "rockfish", "rockfish", "grouper", "curl-up", "sinking", "spout", "jet"];
     let s = deal(game, HUNT.alone, deck);
     const card = piles(s).hand[0]!.uid;
     s = withFall(game, s, (f, es) => {
       expect(es.stack).toHaveLength(0);
-      doClauses(es, f, [{ do: "look", n: 1 }], { card, target: null, self: null });
+      doClauses(es, f, [{ do: "look", n: 2 }], { card, target: null, self: null });
       expect(es.enc.delayed).toHaveLength(1);
     });
     s = endTurn(game, s).state;

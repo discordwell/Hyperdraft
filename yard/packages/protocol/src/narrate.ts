@@ -439,6 +439,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     if (e.e === "turnStarted") semis.push(false);
     else if (e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen") && n.card(e.card).includes(",")) semis[semis.length - 1] = true;
   }
+  // A look that takes one card (core Choice `take`): what it showed, then the card she took; its game says where the rest go.
+  const takes = (o: Observation): boolean => o.screen.view === "encounter" && o.screen.pending?.choice === "scryPlace" && o.screen.pending.take === 1;
+  const looking = takes(after);
+  const taking = takes(before);
+  let took = false;
   /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
   const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
@@ -462,10 +467,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           // The Ragpicker's Rags said only "Bruise joins your deck", naming neither who nor which pile (tier 2 pilot 1, wording 14).
           lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
           joined.delete(e.card);
+        } else if (taking && !took && e.from === "window" && e.to === "hand") {
+          took = true;
+          lines.push(`You take ${n.card(e.card)}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         // Rules 86-87 (2026-12-06): a scry's cards show at once, so its reveals are one line, and so are its discards.
-        else if (e.to === "revealed") group("Scry reveals", n.card(e.card));
+        else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", n.card(e.card));
+        else if (taking && e.from === "revealed" && e.to === "discard") break;
         else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", n.card(e.card));
         break;
       }

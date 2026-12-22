@@ -180,13 +180,13 @@ describe("Grab", () => {
 describe("the cards' rules a break left standing", () => {
   // X4: looks were not reset as a turn starts, so Pick Through's "this turn" read an earlier turn.
   it("Pick Through draws only after a look this turn, not one the turn before", () => {
-    const s = deal(game, HUNT.alone, [BASIC.drift, "pick-through", "pick-through", "rockfish"]);
+    const s = deal(game, HUNT.alone, [BASIC.drift, "pick-through", "pick-through", "rockfish", "rockfish", "nip", "nip", "spout", "jet", "settle", "moray", "krill"]);
     const looked = playKey(game, playKey(game, s, BASIC.drift), "pick-through");
     expect(fallIn(game, looked).looks).toBe(1);
     const next = endTurn(game, looked).state;
     expect(fallIn(game, next).looks).toBe(0);
-    // The second turn draws nothing (the first ink's bill), so the hand is the card less and no draw.
-    expect(handSize(game, playKey(game, next, "pick-through"))).toBe(handSize(game, next) - 1);
+    // The second turn's look is its first: the card she takes and no draw, so the hand is as many as before.
+    expect(handSize(game, playKey(game, next, "pick-through"))).toBe(handSize(game, next));
   });
 
   // X13: Glass Bottle fed on every death, not only the first.

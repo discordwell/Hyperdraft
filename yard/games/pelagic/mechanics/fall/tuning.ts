@@ -31,10 +31,10 @@ export const FALL_TUNING: FallTuning = {
   stacking: "three",
   practice: "forms",
   opening: "six",
-  // F15, the draw (2026-12-21, the owner asked for a fixed draw or a pick of three; hand.ts says each form): six cards on
+  // F15, the draw (2026-12-21, the owner asked for a draw the game fixes; hand.ts says each form): six cards on
   // turn one, two or three of them sources, then two a turn, and never without a source or a card to play. A source comes
   // every turn while the deck holds one, and a fight is about six turns long, so the button asks for six at most.
-  draw: { form: "sure", perTurn: 2, shown: 3, sources: [2, 3], most: 6 },
+  draw: { form: "sure", perTurn: 2, sources: [2, 3], most: 6 },
   keepsPlace: "cost",
   foe: "hunt",
   // LN2068a: a flat figure a fight until the trunk's ranges by tier land (11.5's 10 to 20, 25 to 35, 95 to 105 are the

@@ -208,7 +208,9 @@ describe("the numbers on the board before END TURN", () => {
           falls++;
           continue;
         }
-        expect(known, `${payloadText(d)}`).toEqual(truth.after);
+        // A dark strike the ink stops is not drawn: the page says what it does (nothing) and not that it was there.
+        const seenStrikes = truth.after.hunt.filter((h) => h.reaches > 0 || h.guards.length > 0 || known.hunt.some((k) => k.foe === h.foe));
+        expect(known, `${payloadText(d)}`).toEqual({ ...truth.after, hunt: seenStrikes });
         held++;
         // What the held positions met.
         const fs = fallOf(es)?.followers ?? [];

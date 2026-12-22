@@ -28,9 +28,11 @@ import { engine, keptBy } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Kept, PgObs, PgState, Shape } from "../shape.tsx";
-import { readKey } from "../shape.tsx";
+import { KEY, readKey } from "../shape.tsx";
+import { keptAfter } from "../slice.tsx";
+import { orderOf } from "../turn.tsx";
 import { layoutFor } from "../table.tsx";
-import { KEPT_WORDS } from "../undo.tsx";
+import { KEPT_WORDS, undoWords } from "../undo.tsx";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
@@ -120,8 +122,8 @@ describe("UNDO takes back", () => {
     expect([...kept.keys()].every((k) => !k.endsWith(": step")), [...kept.keys()].join("; ")).toBe(true);
   });
 
-  it("a look's answer, which only orders cards she has seen (regression: it was kept as if it drew)", () => {
-    // Regression (2026-12-21, the owner's undo): a look's answer (to the top or the bottom of the pile) could not be
+  it("a look's answer, which only moves cards she has seen (regression: it was kept as if it drew)", () => {
+    // Regression (2026-12-21, the owner's undo): a look's answer (one card taken, the others to the bottom) could not be
     // taken back, though it showed nothing.
     let n = 0;
     for (const { state: s } of fights) {
@@ -179,6 +181,107 @@ describe("UNDO takes back", () => {
     }
     expect(turns).toBeGreaterThan(20);
     expect(presses).toBeGreaterThan(50);
+  });
+});
+
+describe("UNDO and the menus of a turn (the undo check, 2026-12-21)", () => {
+  const session = (s: PgState): Session<Shape> => new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
+  const take = (q: Session<Shape>, ...keys: readonly ActionKey[]) => keys.forEach((k) => expect(q.act(k).ok, k).toBe(true));
+  /** A turn with two followers that each have an order to change to. */
+  const two = fights.map((x) => x.state).find((s) => s.ring === null && !s.spending && Object.values(engine.observe(s).turn?.choices ?? {}).filter((cs) => cs.filter((c) => c.key !== null).length > 1).length >= 2)!;
+  const t = engine.observe(two).turn!;
+  const ids = Object.keys(t.choices).map(Number).filter((id) => t.choices[id]!.filter((c) => c.key !== null).length > 1);
+  const change = (id: number): ActionKey => t.choices[id]!.find((c) => c.key !== null && JSON.stringify(c.order) !== JSON.stringify(orderOf(t.draft, id)))!.key!;
+
+  it("with orders standing open and none given, one press shuts them and leaves the order before them", () => {
+    // Regression: it shut the ring and took back the step before it too.
+    const [a, b] = ids as [number, number];
+    const q = session(two);
+    take(q, KEY.ring(a), change(a));
+    const given = JSON.stringify((q.obs() as PgObs).turn!.draft);
+    take(q, KEY.ring(b));
+    expect(q.undo()).toBe(true);
+    expect((q.obs() as PgObs).turn!.ring).toBeNull();
+    expect(JSON.stringify((q.obs() as PgObs).turn!.draft)).toBe(given);
+    // The next takes the order back, its own ring with it.
+    expect(q.undo()).toBe(true);
+    expect(q.undoDepth()).toBe(0);
+  });
+
+  it("goes past orders opened and shut again, and past the spend step's BACK, to the step made before", () => {
+    // Regression: BACK was a step of its own, so UNDO opened the spend step again.
+    const [a, b] = ids as [number, number];
+    const q = session(two);
+    take(q, KEY.ring(a), change(a), KEY.ring(b), KEY.ringOff);
+    expect(q.undoKey()).toBe(change(a));
+    expect(q.undo()).toBe(true);
+    expect(q.undoDepth()).toBe(0);
+    const over = overLimit(two);
+    const p = session(over);
+    const [first] = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
+    take(p, KEY.ring(a), change(a), KEY.spendOpen, KEY.spend(first!.uid), KEY.spendBack);
+    expect(p.undoKey()).toBe(change(a));
+    expect(p.undo()).toBe(true);
+    expect(p.obs()).toEqual(engine.observe(over));
+  });
+
+  it("in the spend step takes back one mark a press, then goes back to the turn", () => {
+    const over = overLimit(two);
+    const p = session(over);
+    const hand = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
+    take(p, KEY.spendOpen, KEY.spend(hand[0]!.uid), KEY.spend(hand[1]!.uid));
+    for (const open of [true, true, false]) {
+      expect(p.undo()).toBe(true);
+      expect((p.obs() as PgObs).turn!.spend!.open).toBe(open);
+    }
+    expect(p.undoDepth()).toBe(0);
+  });
+
+  it("names what it takes back as the page it was taken on named it: a card by its name, never a key", () => {
+    // Regression: named after the step, a card had left the hand: "Takes back play:11", "Takes back scryPlace:".
+    let cards = 0;
+    let looks = 0;
+    for (const { state: s, key } of fights) {
+      const r = engine.step(s, key);
+      if (!r.ok || r.action.t !== "pack" || keptBy(r.action, blocksOf(r.log)) !== null) continue;
+      const q = session(s);
+      take(q, key);
+      const name = q.undoName()!;
+      expect(name, key).not.toMatch(/[a-z]:[0-9]|[Ss]cry|:$/);
+      const obs = engine.observe(s);
+      const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+      const a = r.action.action;
+      if (a.t === "play") {
+        expect(name, key).toContain(hand.find((h) => h.uid === a.card)!.name);
+        cards++;
+      }
+      if (a.t === "scryPlace") {
+        expect(name, key).toMatch(/^Take [A-Z]/);
+        looks++;
+      }
+      expect(undoWords(1, key, name, null)).toBe(`Takes back: ${name}. Anything that drew or showed a card stays.`);
+    }
+    expect(cards).toBeGreaterThan(20);
+    expect(looks).toBeGreaterThan(0);
+  });
+
+  it("says nothing of a step that opened the turn, whatever came in with it: never a refusal at a turn's first sight", () => {
+    // Regression: 307 of 357 turns opened on "CAN'T UNDO", a fight's first moment among them.
+    let opened = 0;
+    let fightsOpened = 0;
+    for (const { state: s, key } of runs.flat()) {
+      const r = engine.step(s, key);
+      if (!r.ok || r.action.t !== "pack") continue;
+      const next = engine.observe(r.state);
+      const was = s.inner.screen.screen === "encounter" ? s.inner.screen.enc : null;
+      const now = r.state.inner.screen.screen === "encounter" ? r.state.inner.screen.enc : null;
+      if (next.turn === null || now === null || (was !== null && was.key === now.key && was.turn === now.turn)) continue;
+      expect(keptAfter("draw", keptBy(r.action, blocksOf(r.log))), key).toBeNull();
+      opened++;
+      if (was === null) fightsOpened++;
+    }
+    expect(opened).toBeGreaterThan(50);
+    expect(fightsOpened).toBeGreaterThan(3);
   });
 });
 

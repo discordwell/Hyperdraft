@@ -72,7 +72,7 @@ export type Draws = { readonly hand: number; readonly firstTurnDraw: boolean; re
 /** The fight's draws under the game's tuning (promise 19, F11; F15's `perTurn`, a pick read as one card). */
 export function drawsOf(game: Game): Draws {
   const t = fallTuning(game);
-  const own = { hand: openingSize(game), firstTurnDraw: t.opening !== "noDraw", perTurn: t.draw.form === "pick" ? 1 : t.draw.perTurn };
+  const own = { hand: openingSize(game), firstTurnDraw: t.opening !== "noDraw", perTurn: t.draw.perTurn };
   return t.draw.form === "sure" ? { ...own, redeal: false, sure: t.draw.sources } : { ...own, redeal: true };
 }
 

@@ -188,9 +188,9 @@ export const TURNS = 10;
 export const GUARD = 0.9;
 export const BITE = 2;
 export const FOOD = 1;
-/** A card drawn, a card looked at, a mana, a strike stopped, a kin dazed, a glow. */
+/** A card drawn; each card a look shows past the one it takes, which is a draw; a mana, a strike stopped, a kin dazed, a glow. */
 export const DRAW = 3;
-export const LOOK = 1;
+export const LOOK = 0.5;
 export const MANA = 2;
 export const AWAY = 4;
 export const DAZE = 2;
@@ -231,7 +231,7 @@ function clauseWorth(game: Game, c: Clause): number {
     case "draw":
       return c.n * DRAW;
     case "look":
-      return c.n * LOOK;
+      return DRAW + (c.n - 1) * LOOK;
     case "mana":
       return c.any * MANA;
     case "away":

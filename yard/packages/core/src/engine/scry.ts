@@ -109,6 +109,7 @@ export function scryShown(enc: EncounterState): CardUid[] {
 /** Why `window` cannot answer the pending scry, or null when it can: only cards the scry shows, each at most once. */
 export function scryAnswerProblem(enc: EncounterState, window: readonly CardUid[]): string | null {
   if (enc.pending?.choice.choice !== "scryPlace") return "no scry is pending";
+  if (enc.pending.choice.take === 1 && window.length !== 1) return "this look takes one card";
   const shown = new Set(scryShown(enc));
   const named = new Set<CardUid>();
   for (const uid of window) {

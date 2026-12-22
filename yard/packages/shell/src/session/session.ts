@@ -186,33 +186,32 @@ export class Session<G extends GameShape> {
     return this.undoStack.length;
   }
 
-  /** The key of the action an undo would take back now, or null: the step the player made, under any it passes (`undoPasses`). */
-  undoKey(): string | null {
-    return this.undoStack.at(-1 - this.passingOnTop())?.key ?? null;
+  /** What one undo takes back now: how many frames from the top (`Engine.undoSpan`), and the one it is named by; null with none. */
+  private undoNow(): { readonly from: number; readonly named: UndoFrame<G> } | null {
+    const n = this.undoStack.length;
+    if (n === 0) return null;
+    const span = this.engine.undoSpan?.(this.undoStack.map((f) => f.key)) ?? { steps: 1, named: n - 1 };
+    return { from: n - span.steps, named: this.undoStack[span.named]! };
   }
 
-  /** How many frames on top of the stack an undo passes (Engine.undoPasses), leaving one under them. */
-  private passingOnTop(): number {
-    let n = 0;
-    while (n < this.undoStack.length - 1 && this.engine.undoPasses?.(this.undoStack[this.undoStack.length - 1 - n]!.key) === true) n++;
-    return n;
+  /** The key of the action an undo would take back now, or null. */
+  undoKey(): string | null {
+    return this.undoNow()?.named.key ?? null;
   }
 
   /**
-   * The frame one press goes back to, or null with none: past the frames on top an undo passes, the step under them,
-   * and the frames under that one it passes too (a follower's ring opened to give the order taken back).
+   * That action's name, read on the page it was taken on, or null. Regression (Pelagic's undo check, 2026-12-21): named on
+   * the page after it, a card played had left the hand, and UNDO's words were "Takes back play:11".
    */
-  private undoFrom(): number | null {
-    if (this.undoStack.length === 0) return null;
-    const passes = (i: number) => this.engine.undoPasses?.(this.undoStack[i]!.key) === true;
-    let i = this.undoStack.length - 1 - this.passingOnTop();
-    while (i > 0 && passes(i - 1)) i--;
-    return i;
+  undoName(): string | null {
+    const now = this.undoNow();
+    return now === null ? null : this.engine.name(now.named.obs, now.named.key);
   }
 
   undo(): boolean {
-    const from = this.undoFrom();
-    if (from === null) return false;
+    const now = this.undoNow();
+    if (now === null) return false;
+    const { from } = now;
     const frame = this.undoStack[from]!;
     for (let n = this.undoStack.length; n > from; n--) this.recorder?.undo();
     this.undoStack.length = from;

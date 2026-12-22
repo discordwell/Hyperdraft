@@ -32,8 +32,7 @@ export const INK_SOURCE: EffectSource = { src: "module", id: INK };
  * takes one of them (`inkDraw`), so its words say "one card fewer" and not "no draw" (2026-12-21, the draw).
  */
 export function billTakesOne(game: Game): boolean {
-  const d = fallTuning(game).draw;
-  return d.form !== "pick" && d.perTurn > 1;
+  return fallTuning(game).draw.perTurn > 1;
 }
 
 /** A bill in words: "no draw, 2 health", "no draw", "3 health", "nothing"; "one card fewer" where the turn draws more than one. */

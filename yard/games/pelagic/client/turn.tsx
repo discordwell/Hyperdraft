@@ -5,8 +5,7 @@
 // - `turnOf`: the turn the fight page draws (`TurnView`): each follower's orders with their keys or the module's own
 //   refusal, the ink with its own, the spend step, END TURN's key and name, and the outcome;
 // - `turnKeys`: every key of the client's own the page offers now, and `endOf`, END TURN's. The engine's `legal`
-//   and `step` read both, so the page is offered exactly what a step takes and a recorded run replays (shell
-//   node/replay.ts takes only what `legal` lists);
+//   and `step` read both, so the page is offered exactly what a step takes;
 // - `outcomeOf`: what ending the turn with a draft does before the hunt acts, read from core's forecast (the copy
 //   core's `endTurnPlan` reads), never worked out here (LN2061d, `page.says-true`);
 // - `gangOf`: the basic sources and the button between fights (ask T4-settings-client).

@@ -44,7 +44,7 @@ import { BodyNumbers, bodyLine, bodySize, followerChips } from "./body.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { UndoControl } from "./undo.tsx";
-import type { Colour, FallView, FightLayout, FollowerView, GlyphName, InkView, KinView, Msg, OrderChoice, OrderKind, PgObs, ScryView, Shape, Standing, StrikeRef, TurnView } from "./shape.tsx";
+import type { Colour, FallView, FightLayout, FollowerView, GlyphName, InkView, KinView, Msg, OrderChoice, OrderKind, PgObs, Shape, Standing, StrikeRef, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { costRoom } from "./skin.tsx";
@@ -674,182 +674,6 @@ function OutcomeStrip(props: { readonly t: TurnView | null; readonly ink: InkVie
   );
 }
 
-// ---- the pending choices ------------------------------------------------------------------------------------------------------
-
-type Scry = Extract<NonNullable<EncounterView["pending"]>, { readonly choice: "scryPlace" }>;
-
-/** A scry's answer in words: the cards kept on top in order, or none (to the bottom). */
-export function scryLabel(key: string, cards: readonly { readonly uid: unknown; readonly name: string }[]): string {
-  const kept = key.slice("scryPlace:".length).split(",").filter((s) => s !== "");
-  if (kept.length === 0) return "BOTTOM";
-  if (cards.length <= 1) return "TOP";
-  return `TOP: ${kept.map((u) => cards.find((c) => String(c.uid) === u)?.name ?? u).join(", ")}`;
-}
-
-/**
- * What a scry's answer does, for its tooltip, as the pack's own step does it: the cards kept stay on top in that order,
- * and the rest go to the bottom of the pile (mechanics/fall/cardop.ts). The shell's spoken name for the answer said
- * "discard" (the protocol's word for core's scry), where Pelagic puts the card at the bottom (the slice's p1 fixer,
- * 2026-12-20; B5.29-page-says).
- */
-export function scryLine(key: string, cards: readonly { readonly uid: unknown; readonly name: string }[]): string {
-  const kept = key.slice("scryPlace:".length).split(",").filter((s) => s !== "");
-  const name = (u: unknown) => cards.find((c) => String(c.uid) === String(u))?.name ?? "the card";
-  const rest = cards.filter((c) => !kept.includes(String(c.uid))).map((c) => c.name);
-  const top = kept.length === 0 ? "" : `Keep ${kept.map(name).join(", then ")} on top of your pile.`;
-  const bottom = rest.length === 0 ? "" : `Put ${rest.join(" and ")} at the bottom of your pile.`;
-  return [top, bottom].filter((x) => x !== "").join(" ");
-}
-
-/**
- * What a scry's answer does to the unseen pile, as the pack's own step does it (`PgObs.scry`): the page's claim on its
- * press (`page.says-true`; the slice's integrator, 2026-12-20: no press claimed it, `page.says-unclaimed` on fight-scry).
- */
-export function scrySays(key: string, scry: ScryView | null): Says | null {
-  const after = scry?.after[key];
-  if (scry === null || after === undefined || after === scry.unseen) return null;
-  return after < scry.unseen ? { what: "costs", of: "draw", n: scry.unseen - after, on: [key] } : { what: "gains", of: "draw", n: after - scry.unseen, on: [key] };
-}
-
-/**
- * A scry the engine waits on (a follower's join looks at the top of the unseen pile, Whisk's): the cards it shows, and
- * one press for each answer the engine takes. Drawn over the stage, never over the hand.
- */
-function ScryPanel(props: { readonly scry: Scry; readonly at: ScryView | null; readonly legal: readonly Legal<Shape>[]; readonly rect: Rect; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
-  const cards = [...props.scry.window, ...props.scry.revealed].filter((c, i, all) => all.findIndex((x) => x.uid === c.uid) === i);
-  const keys = props.legal.filter((l) => (l.key as string).startsWith("scryPlace:")).map((l) => l.key);
-  const by = props.scry.by?.name ?? null;
-  const prompt = (
-    <span data-words="prompt" className="display" style={{ fontSize: props.phone ? 14 : SCRY.prompt, lineHeight: 1.2, textAlign: "center" }}>
-      {/* What the scry asks, in a player's words (the cold read: "Whisk: the top of your pile" said nothing of the choice). */}
-      {`${by === null ? "The top of your pile" : `${by} shows you the top of your pile`}. ${cards.length <= 1 ? "Keep it on top, or put it at the bottom?" : "Keep which on top? The rest go to the bottom."}`}
-    </span>
-  );
-  const answers = (
-    <div className="row" style={{ gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-      {keys.map((k) => (
-        <ScryAnswer key={k} actionKey={k} label={scryLabel(k, cards)} line={scryLine(k, cards)} attrs={scryAttrs(k, props.at)} phone={props.phone} />
-      ))}
-    </div>
-  );
-  // On a phone the cards, whole, stand beside the prompt and its answers, so the panel keeps inside the stage's low
-  // height; their words are read on their faces, so a tap on one opens no keyword inside it (LN4012).
-  return (
-    <div data-region="choice" className={props.phone ? "row" : "col"} style={{ ...at(props.rect), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", alignItems: "center", justifyContent: "center", gap: props.phone ? 10 : SCRY.gap, padding: SCRY.pad, boxSizing: "border-box", flexWrap: "nowrap", zIndex: 13 }}>
-      {!props.phone && prompt}
-      <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
-        {cards.map((c) => (
-          <Card key={c.uid as number} face={faceOf(c, c.uid as number)} w={props.card.w} h={props.card.h} zone="scry" kindWord={false} tips={!props.phone} />
-        ))}
-      </div>
-      {props.phone ? (
-        <div className="col" style={{ gap: 8, alignItems: "center", minWidth: 0 }}>
-          {prompt}
-          {answers}
-        </div>
-      ) : (
-        answers
-      )}
-    </div>
-  );
-}
-
-/**
- * The turn's pick (F15 `pick`, 2026-12-21: the owner asked to "always show them the next 3 cards and then let them pick
- * one"): the top cards of her pile, each over a press that takes it into the hand; the others go to the bottom. It is
- * the one panel drawn for the pick: the shell's shared look is not drawn for it (index.tsx `sort`), so LN2100's two
- * panels are not copied. Drawn over the stage, never over the hand.
- */
-function TakePanel(props: { readonly scry: Scry; readonly at: ScryView | null; readonly legal: readonly Legal<Shape>[]; readonly rect: Rect; readonly phone: boolean }) {
-  const cards = [...props.scry.window, ...props.scry.revealed].filter((c, i, all) => all.findIndex((x) => x.uid === c.uid) === i);
-  const keyOf = (uid: unknown): ActionKey | null => props.legal.find((l) => (l.key as string) === `scryPlace:${String(uid)}`)?.key ?? null;
-  const card = takeCard(props.rect, cards.length, props.phone);
-  const rest = cards.length - 1;
-  return (
-    <div data-region="choice" className="col" style={{ ...at(props.rect), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", alignItems: "center", justifyContent: "center", gap: TAKE.gap, padding: TAKE.pad, boxSizing: "border-box", flexWrap: "nowrap", zIndex: 13 }}>
-      <span data-words="prompt" className="display" style={{ fontSize: props.phone ? 14 : SCRY.prompt, lineHeight: 1.2, textAlign: "center" }}>
-        {rest <= 0 ? "Take this card." : `Take one card. The ${rest === 1 ? "other goes" : `other ${numberWord(rest)} go`} to the bottom of your pile.`}
-      </span>
-      <div className="row" style={{ gap: TAKE.gap, flexWrap: "nowrap", alignItems: "flex-start" }}>
-        {cards.map((c) => (
-          <div key={c.uid as number} className={props.phone ? "row" : "col"} style={{ gap: TAKE.gap, alignItems: "center", flexWrap: "nowrap", width: card.w + (props.phone ? TAKE.gap + TAKE.beside : 0) }}>
-            <Card face={faceOf(c, c.uid as number)} w={card.w} h={card.h} zone="scry" kindWord={false} tips={!props.phone} />
-            <TakeAnswer actionKey={keyOf(c.uid)} name={c.name} rest={rest} attrs={(() => { const k = keyOf(c.uid); return k === null ? undefined : scryAttrs(k, props.at); })()} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TakeAnswer(props: { readonly actionKey: ActionKey | null; readonly name: string; readonly rest: number; readonly attrs: Readonly<Record<string, string>> | undefined }) {
-  const tip = useTip({ title: "Take", line: `${props.name} goes into your hand${props.rest > 0 ? "; the others go to the bottom of your pile" : ""}.` });
-  return (
-    <ActionButton actionKey={props.actionKey} tip={tip} attrs={props.attrs} style={{ minHeight: PHONE.tap, minWidth: PHONE.tap, flex: "1 1 0", alignSelf: "stretch", padding: 0 }}>
-      TAKE
-    </ActionButton>
-  );
-}
-
-/** A pick panel's parts, in px: its padding, the gaps, a press's height, and a press's width where it stands beside its card. */
-export const TAKE = { pad: 6, gap: 6, press: PHONE.tap, beside: 64 } as const;
-
-/**
- * A pick's card: as tall as the panel leaves under its prompt and narrow enough that `n` fit across. On a desk its press
- * stands under it; on a phone, beside it, since a card over its press was too short to hold its words.
- */
-export function takeCard(panel: Rect, n: number, phone: boolean): { readonly w: number; readonly h: number } {
-  // The prompt is one line on a phone, two at most on a desk.
-  const prompt = Math.ceil(phone ? 14 * 1.2 : SCRY.prompt * 1.2 * 2);
-  const byH = panel.h - 2 * TAKE.pad - prompt - (phone ? TAKE.gap : TAKE.press + 2 * TAKE.gap) - 4;
-  const byW = (panel.w - 2 * TAKE.pad - (Math.max(1, n) - 1) * TAKE.gap) / Math.max(1, n) - (phone ? TAKE.gap + TAKE.beside : 0);
-  const h = Math.max(0, Math.floor(Math.min(SCRY.card.h, byH, byW / 0.71)));
-  return { w: Math.max(PHONE.tap, Math.floor(h * 0.71)), h };
-}
-
-function ScryAnswer(props: { readonly actionKey: ActionKey; readonly label: string; readonly line: string; readonly attrs: Readonly<Record<string, string>> | undefined; readonly phone: boolean }) {
-  const tip = useTip({ title: props.label === "BOTTOM" ? "Bottom" : "Top", line: props.line });
-  return (
-    <ActionButton actionKey={props.actionKey} tip={tip} attrs={props.attrs} style={{ minHeight: PHONE.tap, minWidth: props.phone ? 72 : 96 }}>
-      {props.label}
-    </ActionButton>
-  );
-}
-
-const scryAttrs = (key: string, scry: ScryView | null): Readonly<Record<string, string>> | undefined => {
-  const says = scrySays(key, scry);
-  return says === null ? undefined : saysAttrs(says);
-};
-
-/**
- * A desk scry panel's parts, in px: the prompt's size (two lines at most), the answers' row, the gaps and the padding.
- * Its card is sized to what they leave (`scryDeskCard`): at a fixed 170 px card in a 260 px panel the prompt rode the
- * panel's top edge and the answers its foot (the slice's p1 fixer, 2026-12-20).
- */
-export const SCRY = { prompt: 18, promptLines: 2, answers: PHONE.tap, gap: 6, pad: 6, card: { w: 120, h: 170 } } as const;
-
-/** What a desk panel's prompt, answers, gaps and padding take of its height. */
-const scryChrome = (): number => Math.ceil(SCRY.prompt * 1.2 * SCRY.promptLines) + SCRY.answers + 2 * SCRY.gap + 2 * SCRY.pad + 4;
-
-/** Where a scry's panel stands: over the stage's middle, inside the stage, so the hand stays uncovered. */
-export function scryRect(stage: Rect, phone: boolean): Rect {
-  const w = Math.round(phone ? stage.w - 16 : stage.w * 0.5);
-  const h = phone ? stage.h - 12 : Math.min(stage.h - 16, scryChrome() + SCRY.card.h);
-  return { x: Math.round(stage.x + (stage.w - w) / 2), y: stage.y + (phone ? 6 : 8), w, h };
-}
-
-/** A desk scry's card: the printed size where the panel holds it beside its prompt and answers, else as tall as they leave. */
-export function scryDeskCard(panel: Rect): { readonly w: number; readonly h: number } {
-  const h = Math.max(0, Math.min(SCRY.card.h, panel.h - scryChrome()));
-  return { w: Math.round((h * SCRY.card.w) / SCRY.card.h), h };
-}
-
-/** A scry's cards on a phone: whole, as tall as its panel leaves them (at 62 by 86 their words ran past them). */
-export const scryCard = (panel: Rect): { readonly w: number; readonly h: number } => {
-  const h = Math.max(0, panel.h - 12);
-  return { w: Math.round(h * 0.71), h };
-};
-
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
 /** How far a fanned card's whole face is drawn above its spine when it is shown (the peek), as a share of its height. */
@@ -1166,10 +990,12 @@ export function Fight(props: Props) {
   };
   const nameOf = (id: number): string => fall.followers.find((f) => f.id === id)?.name ?? "a follower";
   const pending = enc.pending;
-  const scry = pending !== null && pending.choice === "scryPlace" ? pending : null;
+  // A look the engine waits on: the shell's shared panel shows its cards and takes her pick (packages/shell ui/Sort.tsx;
+  // Pelagic's words for it are index.tsx `sort`). Nothing of it is drawn here: the page under it rests.
+  const looking = pending !== null && pending.choice === "scryPlace";
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
-  // While a scry waits, its panel stands over the stage and no guard is set: the strikes' chips wait under it.
-  const strikes = scry === null ? strikesShown(t, fall) : [];
+  // While a look waits, its panel stands over the stage and no guard is set: the strikes' chips wait under it.
+  const strikes = looking ? [] : strikesShown(t, fall);
   const foeOfStrike = (s: StrikeRef): EnemyView | null => foes.find((e) => strikeOf(e) === s) ?? null;
   // Each foe's intent row over its head, kept off the others', a strike's guard chip at its left.
   const rows = intentRows(
@@ -1269,8 +1095,8 @@ export function Fight(props: Props) {
       )}
       {/* A card with no foe, picked up: a press on the open stage plays it; the figures and their plates stand over it. */}
       {aimFree !== null && <AimAt title={aimName} line={`Press the stage to play ${aimName}, or press the card again to put it back.`} control="aim-stage" actionKey={aimFree} rect={l.stage} />}
-      {/* While a scry waits, its panel stands over the stage: what lies under it takes no press (inert) until it is answered. */}
-      <div inert={scry !== null} style={{ display: "contents" }}>
+      {/* While a look waits, its panel stands over the stage: what lies under it takes no press (inert) until she picks. */}
+      <div inert={looking} style={{ display: "contents" }}>
       <Lines lines={lines} box={box.size} />
       <Plate plate={phone ? phonePlate(heroP) : heroP} name="Maren" rect={heroRect} u={u} />
       {phone && <PhoneStatuses figure={heroP.figure} chips={heroP.statuses} rect={heroRect} boxH={box.size.h} />}
@@ -1380,8 +1206,6 @@ export function Fight(props: Props) {
         />
       )}
       </div>
-      {scry !== null && scry.take === 1 && <TakePanel scry={scry} at={o.scry} legal={m.legal} phone={phone} rect={scryRect(l.stage, phone)} />}
-      {scry !== null && scry.take !== 1 && <ScryPanel scry={scry} at={o.scry} legal={m.legal} phone={phone} card={phone ? scryCard(scryRect(l.stage, phone)) : scryDeskCard(scryRect(l.stage, phone))} rect={scryRect(l.stage, phone)} />}
       {choice !== null && (
         <span data-region="choice" data-words="prompt" className="display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "6px 12px", fontSize: "var(--fs-lg)" }}>
           {choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} <span data-value-of="choice-left">{choice.remaining}</span>
@@ -1414,7 +1238,7 @@ export function Fight(props: Props) {
             DONE
           </ActionButton>
         ) : (
-          <EndTurnButton actionKey={end} reason={end === null ? (scry !== null ? "Choose what stays on top of your pile first." : "Not now.") : undefined} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} />
+          <EndTurnButton actionKey={end} reason={end === null ? (looking ? "Take one of the cards first." : "Not now.") : undefined} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} />
         )}
       </div>
 
