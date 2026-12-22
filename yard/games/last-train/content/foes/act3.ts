@@ -31,12 +31,12 @@ export const ACT3_FOES = {
     cycle: [move("Torch the Ties", "flame", [word("light:front"), drag(1), hit(8)], 1), move("Fire Brand", "flame", [hit(14)], 1), move("Hot Foot", "flame", [word("light:front"), hit(10)], 1)],
   },
   // ---- the plain fights ----
-  // The two move together, and each hits like a small foe while both stand. `mad` is more than the other's hits together, or
-  // felling one first would always be best and nothing would be asked. grown: 122, mad 4; 16, 14. small: 80; 8, 8
+  // The two move together, and each hits like a small foe while both stand. `mad` is more than twice what the other hits for,
+  // or felling one first would always be best and nothing would be asked. grown: 122, mad 4; 16, 14. small: 80; 8, 8
   coyote: {
-    name: "Coyote", role: "regular", hp: 122, data: { at: "aboard", mad: 20 }, apart: 0,
+    name: "Coyote", role: "regular", hp: 105, data: { at: "aboard", mad: 16 }, apart: 0,
     first: move("Leap Aboard", null, [word("board:rear")], 1),
-    cycle: [move("Gnaw the Coupling", "bite", [onCar(5, "car:mine")], 1), move("Prime Cut", "bite", [onCar(5, "car:hardest")], 1)],
+    cycle: [move("Gnaw the Coupling", "bite", [onCar(6, "car:mine")], 1), move("Prime Cut", "bite", [word("board:hardest"), hit(6)], 1)],
   },
   // grown: 82; 3 for each hound, 3 for each hound, 9
   hound: {

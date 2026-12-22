@@ -941,7 +941,7 @@ export const PROOFS: Proofs = {
   },
   "aboard-again": {
     says: "fact",
-    shows: "The Brand Inspector finds no carriage to climb onto. One laid the turn after activates in every pass while his hits land on you, till he climbs on as his moves come round. A carriage taken off from under a Coyote, who climbs once, and laid again is free of him.",
+    shows: "The Brand Inspector finds no carriage to climb onto. One laid the turn after activates in every pass while his hits land on you, till he climbs on as his moves come round. A carriage taken off from under a Coyote and laid again is free of him, till his move to climb comes round.",
     plays: [
       {
         setup: fightOf("a1_inspector", INSPECTOR, [...spare(5), c("Head", "headbutt"), ...spare(19, 6)]),
@@ -958,7 +958,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: fightOf("a3_coyotes", COYOTES, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
-        script: [end("{Head}@1"), now(boarded(1, true)), play("Cut"), end("{Head}@1"), now(car(1, "headbutt"), boarded(1, false), sits(1, null), hp(HP - 2 * blow("coyote", 2)))],
+        script: [end("{Head}@1"), now(boarded(1, true)), play("Cut"), end("{Head}@1"), now(car(1, "headbutt"), boarded(1, false), sits(1, null), hp(HP - 2 * blow("coyote", 2))), end(), now(boarded(1, true))],
       },
     ],
   },
