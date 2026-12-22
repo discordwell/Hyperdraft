@@ -43,5 +43,5 @@ export function removeFromHand(es: EncSim, uid: CardUid): void {
   es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "resolving", index: 0 });
 }
 
-/** No card in these tests is used up by a module as it is played. */
-export const usedUpAsPlayed = (): boolean => false;
+/** A card the play itself used up (engine/zones.ts `useUp`): read as the real one reads it. */
+export const usedUpAsPlayed = (es: EncSim, uid: CardUid): boolean => es.enc.turnState.usedUp?.includes(uid) === true;

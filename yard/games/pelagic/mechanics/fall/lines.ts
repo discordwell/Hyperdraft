@@ -53,6 +53,8 @@ export class Ctx {
   burnt = 0;
   /** Sources this line sank, for the line that lays them again. */
   sank: number[] = [];
+  /** False where a line found nothing to do, so its one time a fight is not spent. */
+  did = true;
   constructor(es: EncSim, s: FallState, cause: Cause) {
     this.es = es;
     this.s = s;
@@ -322,7 +324,7 @@ function compileDo(src: string, calls: Set<string>): (c: Ctx) => void {
     const x = compile(d.x, scope);
     const set = d.set;
     if (set === null) steps.push(x);
-    else if (SWITCHES.has(set)) steps.push((c) => (c.s.flags[set] = num(x(c))));
+    else if (SWITCHES.has(set)) steps.push((c) => (c.s.flags[`turn.${set}`] = num(x(c))));
     else {
       let slot = scope.own.indexOf(set);
       if (slot < 0) {

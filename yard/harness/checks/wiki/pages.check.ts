@@ -46,7 +46,7 @@ const check: Check = {
   rows: ["L51", "L101", "L104", "L54", "L103"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "the wiki, not the game" },
+  side: { is: "advice", why: "the wiki, not the game" },
   stages: ["W1", "F5"],
   plants: ["wiki.no-wiki", "wiki.card-unpictured"],
   needs:

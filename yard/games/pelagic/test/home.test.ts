@@ -1,0 +1,106 @@
+// The cards that stay at home: every card she takes is hers, the deck is what she takes down, and a pass pays. All of it
+// waits for the deck's page behind one switch, and is held here with the switch on.
+
+import { describe, expect, it } from "vitest";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { cloneState, deckCards, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { fallRunOf } from "../mechanics/state.ts";
+import { leastIn } from "../mechanics/fall/home.ts";
+import type { FallRun } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
+import { collecting, down, fresh, id, offered, plain, runOf, take, taking, uidOf } from "./helpers/run.ts";
+
+const g = collecting(true);
+const start = fresh(g);
+const SETTING = `setting:${FALL}`;
+
+/** A copy of the state with these cards cast this often, by key; every other card, three times. */
+function cast(s: GameState, times: Readonly<Record<string, number>>): GameState {
+  const c = cloneState(s);
+  const rows = Object.fromEntries(Object.keys(runOf(s).cast).map((uid) => [uid, 3]));
+  for (const [k, n] of Object.entries(times)) rows[uidOf(c, k)] = n;
+  c.run.mech = { ...c.run.mech, [FALL]: { ...runOf(s), cast: rows } satisfies FallRun };
+  return c;
+}
+const board = (s: GameState): GameState => ({ ...s, screen: { screen: "board" } });
+
+describe("a card taken", () => {
+  it("goes into the deck, and the card she has cast least stays at home", () => {
+    const s = taking(g, cast(start, { scraps: 1 }), ["lanternfish"]);
+    expect(down(g, s)).toContain(id("lanternfish"));
+    expect(runOf(s).home).toEqual([uidOf(s, "scraps")]);
+    expect(down(g, s)).toHaveLength(leastIn(g, 1));
+    expect(deckCards(s.run).some((c) => c.card === id("scraps"))).toBe(true);
+  });
+
+  it("does not send home the card she took just before it, which has had no fight to be cast in", () => {
+    const s = taking(g, cast(start, {}), ["lanternfish", "glass-shrimp"]);
+    expect(down(g, s)).toEqual(expect.arrayContaining([id("lanternfish"), id("glass-shrimp")]));
+    expect(runOf(s).home).toHaveLength(2);
+  });
+
+  it("is put back beside the other in one tap, and the deck then holds one more", () => {
+    const s = board(taking(g, cast(start, { scraps: 0 }), ["lanternfish"]));
+    const back = take(g, s, `${SETTING}:down:${uidOf(s, "scraps")}`);
+    expect(runOf(back).home).toEqual([]);
+    expect(down(g, back)).toHaveLength(leastIn(g, 1) + 1);
+  });
+});
+
+describe("the deck", () => {
+  it("cannot go below the act's least, and what stays at home is in no fight", () => {
+    const at = board(start);
+    expect(legalAction(g, at, `${SETTING}:home:${uidOf(at, "scraps")}`)).toBeNull();
+    const more = board(taking(g, cast(start, { scraps: 0 }), ["lanternfish"]));
+    const home = uidOf(more, "scraps");
+    const way = legalActions(g, more).find((l) => l.action.t === "travel")!;
+    const r = step(g, more, way.action);
+    if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("no fight on the first row");
+    const piles = r.state.screen.enc.piles;
+    const all = [...piles.window, ...piles.unseen, ...piles.hand, ...piles.discard, ...piles.exhausted];
+    expect(all).not.toContain(home);
+    expect(all).toContain(uidOf(more, "lanternfish"));
+    // Nor is it changed while the fight is on.
+    expect(legalAction(g, r.state, `${SETTING}:down:${home}`)).toBeNull();
+  });
+
+  it("is filled from home as an act asks for more, the most cast first", () => {
+    const s = taking(g, cast(start, { nip: 1, scraps: 2 }), ["lanternfish", "glass-shrimp", "lanternfish"]);
+    expect(runOf(s).home).toHaveLength(3);
+    const later = cloneState(s);
+    later.run.act = 2;
+    const t = taking(g, later, []);
+    const next = take(g, offered(t, ["lanternfish"], ["lanternfish"]), "skipCard");
+    expect(down(g, next)).toHaveLength(leastIn(g, 2));
+    expect(runOf(next).home).toEqual([uidOf(next, "nip")]);
+  });
+
+  it("asks only for the colours of the cards in it: her sources forget a card left at home", () => {
+    const s = board(taking(g, cast(start, {}), ["vent-shrimp"]));
+    expect(plain(s).heat).toBeGreaterThan(0);
+    const without = take(g, take(g, s, `${SETTING}:down:${runOf(s).home[0]}`), `${SETTING}:home:${uidOf(s, "vent-shrimp")}`);
+    expect(plain(without)).toEqual({ glow: 3, drift: 3, heat: 0 });
+  });
+});
+
+describe("a pass", () => {
+  it("heals 4 and pays 15 catch, as its button says", () => {
+    const s = offered(start, ["lanternfish"], ["lanternfish"]);
+    s.run.hp -= 10;
+    const v = observe(g, s).screen;
+    expect(v.view === "reward" && v.choice.choice === "card" ? v.choice.pass : null).toEqual({ health: 4, gold: 15 });
+    const t = take(g, s, "skipCard");
+    expect([t.run.hp - s.run.hp, t.run.gold - s.run.gold, fallRunOf(t.run).passed]).toEqual([4, 15, 1]);
+  });
+});
+
+describe("with no page to leave a card at home", () => {
+  const off: Game = collecting(false);
+  it("every card she takes is in the deck, a pass pays nothing, and nothing is there to set", () => {
+    const s = offered(taking(off, fresh(off), ["lanternfish", "glass-shrimp"]), ["lanternfish"], ["lanternfish"]);
+    expect(runOf(s).home).toEqual([]);
+    const v = observe(off, s).screen;
+    if (v.view !== "reward" || v.choice.choice !== "card") throw new Error(v.view);
+    expect([v.choice.pass, v.settings]).toEqual([undefined, undefined]);
+  });
+});

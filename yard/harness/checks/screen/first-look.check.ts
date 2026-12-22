@@ -20,7 +20,7 @@ const check: Check = {
   rows: ["L100"],
   level: "reader",
   cls: "gate",
-  holds: { stage: false, why: "a reader's first look" },
+  side: { is: "advice", why: "a reader's first look" },
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.first-look-tray", "screen.first-look-unread", "screen.first-look-forged", "screen.first-look-stale", "screen.first-look-copied"],
   reads: ["facts"],

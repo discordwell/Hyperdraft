@@ -24,7 +24,7 @@ const check: Check = {
   rows: ["B5.29-growth-use"],
   level: "lab",
   cls: "advisory",
-  holds: { stage: false, why: "a list" },
+  side: { is: "advice", why: "a list" },
   stages: ["T5", "A2", "A3", "A6", "F3"],
   plants: ["players.growth-unused"],
   async run(game, ctx): Promise<Verdict> {
