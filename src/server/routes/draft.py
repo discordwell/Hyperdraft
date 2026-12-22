@@ -15,15 +15,16 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from src.ai.draft.run import NAMES, Drafting, Refused, Run
+from src.server.quiet import touched
 from src.server.routes import table
 from src.table import store
 from src.table.game import Setup
 
-router = APIRouter(prefix="/draft", tags=["draft"])
+router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
 _ID = re.compile(r"[0-9a-f]{16}")
 KEEP_S = 60 * 24 * 3600
 _open: "OrderedDict[str, Drafting]" = OrderedDict()     # the runs asked for lately; every one is on disk
@@ -102,7 +103,7 @@ class Build(BaseModel):
     lands: dict[str, int]
 
 
-@router.post("", dependencies=table.BY_HAND)
+@router.post("")
 async def begin(ask: Begin) -> dict[str, Any]:
     seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
     drafting = await asyncio.to_thread(Drafting, Run(uuid.uuid4().hex[:16], seed, ask.level))
@@ -125,7 +126,7 @@ async def look(run_id: str) -> dict[str, Any]:
         return await _page(await asyncio.to_thread(_load, run_id))
 
 
-@router.post("/{run_id}/pick", dependencies=table.BY_HAND)
+@router.post("/{run_id}/pick")
 async def pick(run_id: str, ask: Pick) -> dict[str, Any]:
     async with _lock(run_id):
         drafting = await asyncio.to_thread(_load, run_id)
@@ -134,7 +135,7 @@ async def pick(run_id: str, ask: Pick) -> dict[str, Any]:
         return await _page(drafting)
 
 
-@router.post("/{run_id}/take", dependencies=table.BY_HAND)
+@router.post("/{run_id}/take")
 async def take(run_id: str, ask: Take) -> dict[str, Any]:
     """After a match won: one card of the deck that lost it."""
     async with _lock(run_id):
@@ -144,7 +145,7 @@ async def take(run_id: str, ask: Take) -> dict[str, Any]:
         return await _page(drafting)
 
 
-@router.post("/{run_id}/deck", dependencies=table.BY_HAND)
+@router.post("/{run_id}/deck")
 async def build(run_id: str, ask: Build) -> dict[str, Any]:
     async with _lock(run_id):
         drafting = await asyncio.to_thread(_load, run_id)
@@ -152,7 +153,7 @@ async def build(run_id: str, ask: Build) -> dict[str, Any]:
         return await _page(drafting)
 
 
-@router.post("/{run_id}/play", dependencies=table.BY_HAND)
+@router.post("/{run_id}/play")
 async def play(run_id: str) -> dict[str, Any]:
     """Deal the next match, or give the one that is on: ``match`` is its id at ``/api/table``."""
     async with _lock(run_id):

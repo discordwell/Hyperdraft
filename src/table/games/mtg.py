@@ -96,7 +96,7 @@ class _Watched:
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
-        own = {seat: view.board(game, seat) for seat in said} if a.id in _LETS_GO else {}
+        own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
