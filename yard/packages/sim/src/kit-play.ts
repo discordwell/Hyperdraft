@@ -18,12 +18,13 @@ import { applyOverrides } from "../src/overrides.ts";
 import { makeBot } from "../src/task.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import type { RouteNumbers } from "./route-price.ts";
 import { signedFlags } from "./signed-table.ts";
 
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route priced`, `--route-numbers FILE`, `--draft HOW`. */
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--draft HOW`. */
 export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
 
 /** A player as it is asked for: "strongest", "expert", "habits", "blind" or flags of the build's sim, or a name and more flags after it. */
@@ -78,6 +79,14 @@ const LAYS: readonly Lay[] = [
     },
   },
   {
+    flag: "route",
+    on: async (game, inner, name, { laid }) => {
+      const { PricedRoute, ROUTES, isRoute } = await import("./route-price.ts");
+      if (!isRoute(name)) throw new NoSuchPlayer(`--route takes ${Object.keys(ROUTES).join(", ")}, not ${name}`);
+      return new PricedRoute(game, inner, await numbersOf(laid), name);
+    },
+  },
+  {
     flag: "habits",
     on: async (game, inner, name, { salt, make }) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
@@ -86,6 +95,12 @@ const LAYS: readonly Lay[] = [
     },
   },
 ];
+
+async function numbersOf(laid: Laid): Promise<RouteNumbers> {
+  if (laid.routeNumbers === undefined) throw new NoSuchPlayer("--route needs --route-numbers FILE (packages/sim/bin/route-numbers.ts writes it)");
+  const { readRouteNumbers } = await import("./route-price.ts");
+  return readRouteNumbers(readFileSync(laid.routeNumbers, "utf8"));
+}
 
 /** The habits "habits" plays with: the whole set, or the nearest this kit has. */
 async function wholeHabits(): Promise<string> {
@@ -182,15 +197,16 @@ function parse(game: string, flags: readonly string[]): ReturnType<typeof cli.pa
 /**
  * The flags of the build's strongest player: the one it measures its own content by (harness/jobs/ladder.ts
  * `measuringRung`). A build from before it had one gets the same player as far as it knows the flags: the lookahead
- * player, on the game's own card table where it has one, else on the prior one.
+ * player, on the game's own card table where it has one, else on the prior one. What a game was measured to be won more by
+ * is the command's to lay (bin/play-build.ts): a build is asked for its player without it.
  */
 async function strongestFlags(game: string): Promise<readonly string[]> {
   const ladder = join(YARD, "harness/jobs/ladder.ts");
   type Manifests = { readManifest(id: string): unknown; readonly DEFAULT_GAME?: string };
   const m = existsSync(MANIFESTS) ? ((await import(pathToFileURL(MANIFESTS).href)) as Manifests) : null;
   if (m !== null && existsSync(ladder)) {
-    const { measuringRung } = (await import(pathToFileURL(ladder).href)) as { measuringRung?: (m: unknown) => { readonly flags: readonly string[] } | null };
-    const rung = measuringRung?.(m.readManifest(game)) ?? null;
+    const { measuringRung } = (await import(pathToFileURL(ladder).href)) as { measuringRung?: (m: unknown, rungs: undefined, measured: false) => { readonly flags: readonly string[] } | null };
+    const rung = measuringRung?.(m.readManifest(game), undefined, false) ?? null;
     if (rung !== null) return rung.flags;
   }
   const table = `games/${game}/players/run-policy.json`;
@@ -199,7 +215,8 @@ async function strongestFlags(game: string): Promise<readonly string[]> {
   return [...start, ...rest.filter((f) => knows(game, f)).flat()];
 }
 
-function knows(game: string, flags: readonly string[]): boolean {
+/** Whether the build's sim takes these flags of a player. */
+export function knows(game: string, flags: readonly string[]): boolean {
   try {
     parse(game, flags);
     return true;

@@ -9,8 +9,9 @@
 // days, from the observation and the game's public content (each kind of stop's `does`, the hidden kinds, the kinds'
 // pools, the flags a walked-past case sets, the economy), never from a game's own module.
 
-import type { CaseId, CaseTier, EconomyField, EitherDoes, Game, LeadId, LeadPay, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
-import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, goldMid, goldRange, kindPools, leadDef, mulBps } from "@yard/core";
+import type { CaseId, CaseTier, Economy, EconomyField, EitherDoes, Game, LeadId, LeadPay, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
+import * as core from "@yard/core";
+import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, kindPools, leadDef, mulBps } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // What a fight costs
@@ -236,11 +237,18 @@ function withRelics(game: Game, relics: readonly RelicId[], field: EconomyField,
 
 const payOf = (p: LeadPay): Pay => ({ relics: p.relic ? 1 : 0, cards: (p.card ? 1 : 0) + p.takes.length, gold: p.gold });
 
+/** A tier's gold, the middle of its range. This file is laid over builds whose core has no ranges yet: there it is one number. */
+function tierGold(eco: Economy, tier: "normal" | "elite"): number {
+  const { goldRange, goldMid }: Partial<Pick<typeof core, "goldRange" | "goldMid">> = core;
+  if (goldRange === undefined || goldMid === undefined) return eco.gold[tier] as number;
+  const { lo, hi } = goldRange(eco, tier);
+  return goldMid({ min: lo, max: hi });
+}
+
 /** What a won fight of a tier pays where the screen does not say (a hidden stop, a later day's lead): its gold's middle, a card, an elite's relic. */
 function tierPay(game: Game, tier: "normal" | "elite"): Pay {
   const eco = game.content.economy;
-  const { lo, hi } = goldRange(eco, tier);
-  return { relics: tier === "elite" && eco.eliteRelicOffer > 0 ? 1 : 0, cards: 1, gold: goldMid({ min: lo, max: hi }) };
+  return { relics: tier === "elite" && eco.eliteRelicOffer > 0 ? 1 : 0, cards: 1, gold: tierGold(eco, tier) };
 }
 
 const wayTier = (tier: CaseTier): "normal" | "elite" => (tier === "normal" ? "normal" : "elite");
