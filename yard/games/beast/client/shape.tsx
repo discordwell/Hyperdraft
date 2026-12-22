@@ -325,6 +325,9 @@ export type CageTold = {
    * first-timer 1, 2026-12-17): through the door's beat the plate kept its bars, push and short chip.
    */
   readonly shut?: number;
+  /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
+  readonly strikes?: FigureId;
+  readonly struck?: readonly FigureId[];
 };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
