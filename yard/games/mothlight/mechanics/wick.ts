@@ -292,7 +292,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   out: (_es, s) => s.play.out,
   dropped: (_es, s) => s.play.dropped,
   lights: (_es, s) => s.lit,
-  keeper: (es, s) => 3 * s.lit + es.enc.player.statuses.grit,
+  keeper: (es, s) => 4 * s.lit + es.enc.player.statuses.grit,
   stayed: (_es, s, ctx) => stayedOf(s, ctx),
   // Doubled at most ten times: a card kept longer than that has done its work.
   doubled: (_es, s, ctx) => 2 ** Math.min(10, stayedOf(s, ctx)),
@@ -364,7 +364,12 @@ function lensed(run: Pick<RunState, "relics">, card: CardId, face: CardFace): Ca
   return out;
 }
 
-/** Which card a player with no better reason burns first: what only gets in the way, then what is worth more burned. */
+/** Cards that give something for each card they burn. */
+const PAYS: ReadonlySet<string> = new Set(["kindling", "ashmoths", "tinder", "feed"].map((k) => `moth_${k}`));
+/**
+ * The card a test player burns next, or none: what cannot be played, what is better burned, then the starting cards its
+ * energy will not reach this turn.
+ */
 function toBurn(es: EncSim, s: Fight, must: boolean): CardUid | null {
   const rank = (uid: CardUid): number => {
     const def = defOf(es.game, es.run, uid);
@@ -372,8 +377,13 @@ function toBurn(es: EncSim, s: Fight, must: boolean): CardUid | null {
     if (sideOf(es, uid).whenBurns !== undefined) return 1;
     return def.rarity === "starter" ? 3 : def.rarity === "special" ? 4 : 5 + faceCost(es, uid);
   };
-  const [best] = [...es.enc.piles.hand].sort((a, b) => rank(a.uid) - rank(b.uid));
-  return best === undefined || (!must && rank(best.uid) > 3) ? null : best.uid;
+  const hand = [...es.enc.piles.hand].map((h) => h.uid).sort((a, b) => rank(a) - rank(b));
+  const [best] = hand;
+  if (best === undefined || must || rank(best) < 3) return best ?? null;
+  if (rank(best) > 3) return null;
+  const cost = hand.reduce((n, uid) => n + faceCost(es, uid), 0);
+  const pays = s.play.card !== null && PAYS.has(es.run.deck[s.play.card]!.card);
+  return pays || cost > es.enc.player.energy ? best : null;
 }
 
 const mechanic: Mechanic<Fight & Json, Lantern> = {
@@ -409,7 +419,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   value: (es, s) => {
     const lights = tuned(es.game).carry > 0;
     if (es.enc.outcome === "victory") return lights ? worth(lightsAfter(es, s).lit) : 0;
-    return leftStanding(es, s.raft > 0) + (lights ? worth(s.lit) / 2 : 0);
+    return leftStanding(es, s.raft > 0, holds(es, "boats")) + (lights ? worth(s.lit) / 2 : 0);
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,

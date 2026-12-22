@@ -27,3 +27,6 @@ const KINDS: readonly Kind[] = [
 ];
 
 export const DECK_KINDS: readonly DeckKind[] = KINDS.map(({ id, name, own, also }) => ({ id, name, cards: [...own.map((c) => c.id), ...also.map(cardKey)] }));
+
+/** The kind a card was made for, or none: a starting card is of no kind. */
+export const ownKind = (card: CardDef): string | null => KINDS.find((k) => k.own.includes(card))?.id ?? null;

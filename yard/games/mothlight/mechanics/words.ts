@@ -91,7 +91,7 @@ function amount(a: Amount, noun: Noun, whom = ""): string {
     if (of.of === "doubled") return `${number(per, noun)}${whom}, doubled for each turn it stayed`;
     if (of.of === "dropped") return `${per} times that much ${word}${whom}`;
     if (of.of === "twelves") return `${number(per, noun)}${whom} for every 12 Block you have`;
-    if (of.of === "keeper") return `3 Block for each light in your lantern and 1 for each Flame`;
+    if (of.of === "keeper") return `${number(base, noun)}, 4 more for each light in your lantern and 1 for each Flame`;
     if (of.of === "brighter") return `${number(base, noun)}${whom}`;
   }
   const same = per === 1 ? equal(of) : null;

@@ -13,7 +13,7 @@ export const firstCards: CardDef[] = [
     "Gain $0. With 1 energy left, gain #1.0 more."]),
   card("dust", "Wing Dust", "starter", 0, (up) => [block(2), draw(1 + up)],
     "Gain $0. Draw $1.", { burns: true }),
-  card("firefly", "Firefly", "special", 0, () => [hit(scale(own("brighter"), 3))],
+  card("firefly", "Firefly", "special", 0, () => [hit(scale(own("brighter"), 4))],
     "Deal $0.", { burns: true, fleeting: true }),
   { type: "junk", id: cardKey("shadow"), name: "Shadow", rarity: "special", leaves: "encounter" },
   { type: "junk", id: cardKey("soot"), name: "Soot", rarity: "special", leaves: "never" },
