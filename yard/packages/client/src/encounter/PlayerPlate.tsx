@@ -37,7 +37,7 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number): {
   const line =
     next === null || chances === null
       ? `At ${drinking.free} or under it does nothing. It drops by 1 as each of your turns starts.`
-      : `As your next turn starts, each Attack you draw misses on ${pct(chances.miss)} and each card loses its symbols on ${pct(chances.dead)}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
+      : `As your next turn starts, ${[...(chances.miss > 0 ? [`each Attack you draw misses on ${pct(chances.miss)}`] : []), ...(chances.dead > 0 ? [`each card loses its symbols on ${pct(chances.dead)}`] : [])].join(" and ")}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
   // Ruling 26 (2026-12-04: "Cards drawn during a turn come clean, and the screen says so"): the debuff's own words from
   // the observation, which end with it.
   const math = drinking.refuses ? words("refused").line : `${drinking.tip === null ? "" : `${drinking.tip} `}At ${drinking.cap} you can't play a Drink card.`;
@@ -73,10 +73,9 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
         <RowChip sym={d.sym} n={pv.drunk} kind={d.hurt ? "hurt" : "board"} u={u} reduced={props.reduced} tip={d.tip} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-drunk": drinking.next?.drunk, "data-drunk-miss": d.chances?.miss, "data-drunk-dead": d.chances?.dead }}>
           {d.chances !== null && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 1 * u, marginLeft: 3 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 16 * u), lineHeight: 1 }}>
-              <Sym name="miss" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)" }} />
-              {pct(d.chances.miss)}
-              <Sym name="dead" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)", marginLeft: 2 * u }} />
-              {pct(d.chances.dead)}
+              {/* A thing that cannot happen yet is not said. */}
+              {d.chances.miss > 0 && <><Sym name="miss" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)" }} />{pct(d.chances.miss)}</>}
+              {d.chances.dead > 0 && <><Sym name="dead" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)", marginLeft: 2 * u }} />{pct(d.chances.dead)}</>}
               {d.mayRise && <Sym name="hidden" size={Math.max(12, 13 * u)} />}
             </span>
           )}
