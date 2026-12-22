@@ -68,6 +68,10 @@ export function why(m: Model): WhyState | null {
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
 const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
+/** Every thing with all its numbers, and the cage with its count: what the guide's words speak about, and never stand on. */
+const THINGS = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-thing-line], [data-intent-of]';
+const CAGE = '[data-open-cage], [data-region="cage"]';
+
 /**
  * The first fight's guide (the YARD kit's design 2.2): two steps, each done by the player's own act, never a Next.
  * The shell keeps it to the first fight, lets it be skipped and never shows it again unasked.
@@ -80,12 +84,14 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     // opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand
     // with no such card shows no ring, and its first play ends the step.
     at: `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`,
+    clear: THINGS,
     done: (s) => s.step?.action.t === "play",
   },
   {
     id: "door",
     says: (s) => by(s, { touch: "Frighten one into the cage, then tap the disc to end your turn.", mouse: "Frighten one into the cage, then click the disc to end your turn.", keys: "Frighten one into the cage, then end your turn." }),
     at: '[data-control="end-turn"]',
+    clear: `${THINGS}, ${CAGE}`,
     done: (s) => s.step?.action.t === "endTurn",
   },
 ];
