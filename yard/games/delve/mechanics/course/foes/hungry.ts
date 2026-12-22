@@ -38,6 +38,7 @@ export const hungry: Foe = {
     "Two together strike half as hard.",
     "It cannot eat the light of a fight that is lit from the start. If it loses its move, it eats nothing that turn.",
   ],
+  puts: { move: FEED, says: "It Feeds whenever a light of yours is left for it as your Work ends." },
   seen: true,
   shows: (x, picked) => (its(x) === undefined ? picked : FEED),
   counted: look,

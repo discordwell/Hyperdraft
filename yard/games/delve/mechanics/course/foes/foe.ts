@@ -76,6 +76,11 @@ export type Foe = {
   readonly says: (hard: boolean) => string;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
+  /**
+   * The move its rule puts in the place of its order's, by name, and when, in a sentence of its own (core `FoePut`): its
+   * wiki page says it with its order, and the wiki's check holds it in play against wiki/readings.ts.
+   */
+  readonly puts?: { readonly move: string; readonly says: string };
   /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
   readonly turns?: true;
   /** Its moves show in the dark too, all of them or those named: each is a mark on her own things, or counts what was hers. A move that is none of its order's (content `asides`) shows without this. */

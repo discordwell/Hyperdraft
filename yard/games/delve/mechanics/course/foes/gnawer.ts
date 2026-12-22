@@ -27,6 +27,7 @@ export const gnawer: Foe = {
     "Two Root Gnawers bring down a thing each, the two that have stood longest. With one thing between them, the second bites.",
     "If another foe breaks what it was after, it brings down the next, and with none left it does nothing that turn.",
   ],
+  puts: { move: FELL, says: "It does this whenever something of yours stands on the course as your Work ends." },
   seen: true,
   shows: (x, picked) => (its(x) === undefined ? picked : FELL),
   counted: look,

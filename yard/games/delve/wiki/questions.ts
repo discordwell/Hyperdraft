@@ -425,9 +425,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "u:course.dig-event": [
     {
       id: "dig-at-an-event",
-      q: "Should I dig an Event out to the end?",
-      a: "No, not every time. Each swing is noise on the act's count, and the higher the count, the heavier what every later fight of the act wakes. So dig less when the act has just begun, and more when its boss is near. The page shows what a block holds and what a swing at it wakes before you press.",
+      q: "What does it cost to dig an Event out to the end?",
+      a: "Each swing is noise on the act's count, and the higher the count, the heavier what every later fight of the act wakes. The count starts again with the next act. The page shows what a block holds and what a swing at it wakes before you press.",
       also: [
+        "Should I dig an Event out to the end?",
         "What happens when I dig at an Event?",
         "How deep should I go down the well?",
         "When should I stop digging?",
@@ -441,9 +442,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "u:course.dig-on": [
     {
       id: "dig-on-pays",
-      q: "Should I dig on after a fight?",
-      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. Every dig gives that one more health, and each in an act gives more than the one before: the first few are cheap, the sixth is dear. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
+      q: "What does digging on after a fight do?",
+      a: "It gives you ore, and a foe that will wait with the act's boss. The button shows both before you press: the ore, and who will wait, with the health it comes with. Every dig gives that one more health, and each in an act gives more than the one before. It steps in front of the boss on turn 2.",
       also: [
+        "Should I dig on after a fight?",
         "What does Dig on do?",
         "What is the Dig on button?",
         "How do I get more ore after a fight?",
