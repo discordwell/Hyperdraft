@@ -5,19 +5,19 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
-import { legalAction, observe, step } from "../../../../packages/core/src/index.ts";
+import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import { ACT2_FOES } from "../../content/foes/act2.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FoeKey } from "../../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, card, fight, foe } from "../../content/keys.ts";
-import type { FoeWork } from "../../mechanics/train/forecast.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
 import type { Lever } from "../../mechanics/types.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart, kindOf, trainOf } from "../../players/record.ts";
-import { encOf, endsAsSaid } from "../helpers/ahead.ts";
+import { encOf } from "../helpers/ahead.ts";
+import type { OnEach } from "../helpers/foe-work.ts";
+import { braces, does, landsAsShown, same } from "../helpers/foe-work.ts";
 import { foeData, foeOf, opened, opens, shown, theFoes, turnOn } from "../helpers/pack.ts";
-import { edit } from "../helpers/train-fixture.ts";
 
 const ACT2 = FIGHT_KEYS.filter((k) => FIGHTS[k].act === 2);
 
@@ -69,81 +69,15 @@ describe("Act 2's foes", () => {
 
 // ---- what a move says and does -------------------------------------------------------------------------------------------
 
-/** The trains each move is read against, by the flatcars loaded: whole, one carriage on flatcar 2, whole with its front and back carriages about to burn up, none. */
-const TRAINS = { whole: [1, 2, 3, 4, 5], short: [2], burning: [1, 2, 3, 4, 5], none: [] } as const;
-type Train = keyof typeof TRAINS;
-
-/** The fight with Braces coupled on those flatcars, 6 Heat, 50 money and nothing in the hand: Daisy at 900 health, so no hit fells her. */
-const withTrain = (s: GameState, train: Train): GameState =>
-  edit(s, (es, t) => {
-    const all = Object.values(es.run.deck).map((c) => c.uid);
-    const on = TRAINS[train];
-    const cars = all.slice(0, on.length);
-    Object.assign(es.enc.piles, { hand: [], exhausted: [...cars], discard: [], unseen: [], window: all.slice(on.length) });
-    t.cars = Object.fromEntries(on.map((f, i) => [at(f), cars[i]!]));
-    t.order = [...cars];
-    t.heat = 6;
-    t.alight = train === "burning" ? { [String(cars[0]!)]: 1, [String(cars[4]!)]: 1 } : {};
-    es.enc.player.block = 0;
-    es.run.hp = 900;
-    es.run.gold = 50;
-  }, game);
-
-const braces = (k: FightKey, difficulty: Difficulty): GameState =>
-  fightStart(game, { caseId: fight(k), deck: Array.from({ length: 12 }, () => ({ card: card("brace"), tier: 0 })), hp: 900, maxHp: 900, flatcars: 5, seed: 1, difficulty });
-
-/** One foe's move as the page tells it: what it does to the train, then each hit and the flatcars that took of it ("9 on 1"). */
-const told = (w: FoeWork | undefined): string =>
-  [
-    ...(w === undefined || w.boards === null ? [] : [`climbs onto ${w.boards}`]),
-    ...(w === undefined || w.lights === null ? [] : [`lights ${w.lights}`]),
-    ...(w === undefined || w.rests === null ? [] : [`freezes ${w.rests}`]),
-    ...(w === undefined || w.drag === 0 ? [] : [`${w.drag} Drag`]),
-    ...(w?.turns === true ? ["turns the train"] : []),
-    ...(w === undefined || w.lets === 0 ? [] : [`${w.lets} Heat gone`]),
-    ...(w === undefined || w.robs === 0 ? [] : [`${w.robs} money`]),
-    ...(w?.builds === true ? ["builds"] : []),
-    ...(w?.hits ?? []).map((h) => `${h.amount}${h.cars.length === 0 ? "" : ` on ${h.cars.map((c) => c.flatcar).join(", ")}`}`),
-  ].join(", ");
-
-/** What the foe `n`th on the board does on turn `turn`, each turn before it ended on the same train. */
-function does(k: FightKey, n: number, turn: number): Readonly<Record<Train, string>> {
-  return Object.fromEntries(
-    (Object.keys(TRAINS) as Train[]).map((train) => {
-      let s = withTrain(braces(k, "hard"), train);
-      for (let t = 1; t < turn; t++) s = withTrain(endsAsSaid(game, s).state, train);
-      return [train, told(endsAsSaid(game, s).said.acts.find((a) => a.foe === (encOf(s)!.enemies[n]!.uid as number)))];
-    }),
-  ) as Record<Train, string>;
-}
-const same = (x: string): Readonly<Record<Train, string>> => ({ whole: x, short: x, burning: x, none: x });
-
 describe("what Act 2's foes say, they do", () => {
   it.each(ACT2)("%s: every number its foes show lands, on a train that is whole, short, burning or not there, on each difficulty", (k) => {
-    for (const difficulty of ["hard", "regular"] as const) {
-      for (const train of Object.keys(TRAINS) as Train[]) {
-        let s = withTrain(braces(k, difficulty), train);
-        for (let turn = 1; turn <= 5; turn++) {
-          const screen = observe(game, s).screen;
-          if (screen.view !== "encounter") throw new Error("the fight is over");
-          const { said, state } = endsAsSaid(game, s);
-          for (const e of screen.enemies) {
-            const shows = (e.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => p.perHit) : []));
-            const lands = said.acts.find((a) => a.foe === (e.uid as number))?.hits.map((h) => h.amount) ?? [];
-            // A bill counts the carriages still there when he sends it, so fires that burn two up first make it less.
-            if (foeOf(e.enemy as unknown as FoeKey).name === "The Auditor" && train === "burning") continue;
-            if (e.enemy === foe("company_town")) continue;
-            expect([k, difficulty, train, turn, e.name, lands]).toEqual([k, difficulty, train, turn, e.name, shows]);
-          }
-          s = withTrain(state, train);
-        }
-      }
-    }
+    // A bill counts the carriages still there when he sends it, so fires that burn two up first make it less; the Town pays for its models as it moves.
+    for (const difficulty of ["hard", "regular"] as const) landsAsShown(braces(k, difficulty), 5, (f, train) => f === "company_town" || (f === "auditor" && train === "burning"));
   });
 
   // By the foe's place on the board and the turn. The Town shells the back carriage before its model goes for it, so the model's hit finds none there.
   it("goes for the carriage a move names, the next one there when that has burned up, and Daisy when there is none", () => {
-    const rows: readonly (readonly [FightKey, number, number, Readonly<Record<Train, string>>])[] = [
+    const rows: readonly (readonly [FightKey, number, number, OnEach])[] = [
       ["a2_committee", 0, 1, { whole: "8 on 1", short: "8 on 2", burning: "8 on 2", none: "8" }],
       ["a2_committee", 1, 2, { whole: "10 on 3", short: "10 on 2", burning: "10 on 4", none: "10" }],
       ["a2_repo", 1, 1, { whole: "climbs onto 3", short: "climbs onto 2", burning: "climbs onto 4", none: "" }],
@@ -164,7 +98,7 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_town", 0, 3, { whole: "10, 10 on 5", short: "10, 10 on 2", burning: "10, 10 on 4", none: "10, 10" }],
       ["a2_town", 1, 3, same("9")],
     ];
-    for (const [k, n, turn, want] of rows) expect([k, n, turn, does(k, n, turn)]).toEqual([k, n, turn, want]);
+    for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });
 });
 

@@ -3,9 +3,9 @@
 import type { FightRows } from "./rows.ts";
 
 export const ACT3_FIGHTS = {
-  // Each shoots the first carriage of its own paint. What is your train made of, and which of each stands first?
+  // Each shoots the first carriage of its own paint, or Daisy where there is none. Which paint is your train short of?
   a3_outriders: { kind: "open", trouble: "alongside", scene: "a3-first-riders", room: ["outrider", "outrider_white", "outrider_yellow"] },
-  // He sets your front carriage alight, and it is gone two turns on. What do you stand there to burn?
+  // He sets your front carriage alight: it does its work twice, and is gone two turns on. What do you stand there?
   a3_ties: { kind: "open", trouble: "ahead", scene: "a3-first-ties", room: ["tie_burner"] },
   // Fell one and the other goes mad. Can you wear them both down, and drop them together?
   a3_coyotes: { kind: "plain", trouble: "aboard", scene: "a3-pack", room: ["coyote", "coyote"] },
@@ -15,14 +15,14 @@ export const ACT3_FIGHTS = {
   a3_herd: { kind: "plain", trouble: "ahead", scene: "a3-herd", room: ["night_rider", "night_rider", "night_herd"] },
   // A card you play deals them half. Do you lay your guns, and let the train shoot?
   a3_birds: { kind: "plain", trouble: "alongside", scene: "a3-birds", room: ["vulture", "vulture", "vulture"] },
-  // The engine hits hardest, and the van at the back makes all three worse. Which one first?
+  // The post makes all three stronger, and the one that hits three times the most of all. Which goes first? Not the engine.
   a3_mail: { kind: "plain", trouble: "alongside", scene: "a3-post", room: ["mail_engine", "gun_car", "mail_van"] },
-  // Smoke, Drag, and a hit that takes the middle of your train. What stands in the middle, and do you find out in time?
+  // Drag every third turn, and in the smoke you have to count, or hit them, to see it coming. When do you Highball?
   a3_drovers: { kind: "hard", trouble: "alongside", scene: "a3-smoke", room: ["drover"] },
-  // The saws take your back carriage unless you Highball that turn. Have you kept a Highball for it?
+  // The saws have your back carriage every other turn unless you Highball. Have you kept one for it?
   a3_saws: { kind: "hard", trouble: "ahead", scene: "a3-saws", room: ["trestle_foreman", "sawyer", "sawyer"] },
-  // Her hooks take a carriage a turn, and she hits harder for each they hold. Fell a hook, or feed it?
+  // Her hooks take the back carriage turn about, and she hits harder for each they hold. What do you feed them?
   a3_veil: { kind: "hard", trouble: "alongside", scene: "a3-veil", room: ["hangmans_widow", "her_hook", "her_hook"] },
-  // First he takes your best carriage; then he climbs on and kicks them off one by one till he has the brake. Is there a train left for him to walk?
+  // He takes your best carriage, then climbs on and kicks them off one by one till he has the brake. Is there a train left for him to walk?
   a3_devil: { kind: "boss", trouble: "alongside", scene: "a3-boss", room: ["devil"] },
 } as const satisfies FightRows;
