@@ -17,7 +17,11 @@ import type { Game } from "./rules.ts";
 import type { GameState, RunState } from "./state.ts";
 import { contentHash } from "./rng.ts";
 import { observe } from "./observe.ts";
-import { legalActions } from "./engine/step.ts";
+import { cloneState } from "./engine/clone.ts";
+import { showMovesGone } from "./engine/intents.ts";
+import { createLog } from "./engine/log.ts";
+import { encSim } from "./engine/lookup.ts";
+import { legalActions, step } from "./engine/step.ts";
 
 /** A tuning's name as a save, a replay and a flag spell it ("extra-loose"). */
 export type TuningName = string;
@@ -180,26 +184,32 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
 }
 
 /**
- * A state saved under one of the game's retired builds (Game.retired), moved onto the game as it is: the state's own
- * numbers stay (an enemy in a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to
- * come is read from the content as it is. Its content hash becomes the game's and the tuning it named goes (the game's
- * own then plays it). A game with `anyBuild` takes a state of any other build so. Null when the state is this build's or carries
- * none of the retired hashes, names a tuning other than that hash's,
- * or names a card or relic the content no longer has, or cannot be shown or played on it: such a save is another
- * build's (the one-tuning check, 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that
- * held it was continued and then threw "unknown relic four_dollars" as it was shown).
+ * A state saved by an earlier build of the game, moved onto the game as it is: the state's own numbers stay (an enemy in
+ * a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to come is read from the content
+ * as it is; a foe about to make a move that is gone makes the one its pattern has there now. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
+ * with `anyBuild` takes a state of any other build too, under the tuning or the deal its run was started with, where the
+ * game still has it. Null when the state is this build's, or a build's the game does not take, when it names a tuning,
+ * card or relic that is gone, or cannot be shown or played on: such a save is another build's (the one-tuning check,
+ * 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that held it was continued and then
+ * threw "unknown relic four_dollars" as it was shown; the Beast's lead, 2026-12-22: a run with a deal was refused, and a
+ * save that is shown may still throw at its first action, so each is taken once on a copy).
  */
 export function continueRetired(game: Game, state: GameState): GameState | null {
-  if (state.contentHash === contentHash(game.content)) return null;
-  const was = game.retired?.find((r) => r.contentHash === state.contentHash) ?? (game.anyBuild === true ? { name: null } : undefined);
-  if (was === undefined || (state.run.tuning ?? null) !== was.name) return null;
+  const named = state.run.tuning ?? null;
+  const listed = game.retired?.find((r) => r.contentHash === state.contentHash);
+  if (listed === undefined ? game.anyBuild !== true : listed.name !== named) return null;
+  if (listed === undefined && named !== null && game.tunings?.list.some((t) => t.name === named) !== true) return null;
+  const under = listed === undefined ? gameForRun(game, state.run) : game;
+  const hash = contentHash(under.content);
+  if (state.contentHash === hash) return null;
   const { tuning: _dropped, ...run } = state.run;
-  const moved: GameState = { ...state, contentHash: contentHash(game.content), run: { ...run, ...runTuning(game) } };
-  const { cards, relics } = game.content;
+  const moved: GameState = cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } });
+  const { cards, relics } = under.content;
   if (!Object.values(moved.run.deck).every((c) => Object.hasOwn(cards, c.card)) || !moved.run.relics.every((r) => Object.hasOwn(relics, r))) return null;
   try {
-    observe(game, moved);
-    legalActions(game, moved);
+    if (moved.screen.screen === "encounter") showMovesGone(encSim({ game: under, state: moved, log: createLog(false) }));
+    observe(under, moved);
+    if (!legalActions(under, moved).every((l) => step(under, moved, l.action, { events: false }).ok)) return null;
   } catch {
     return null;
   }

@@ -4,8 +4,8 @@
 // harness's other games (DESIGN.md 5.6): it is held here on a test game, noir's content with a test tuning beside it.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, Game, GameState, NamedTuning, RelicId } from "@yard/core";
-import { applyTuning, contentHash, continueRetired, defaultTuning, gameForRun, knownVariant, newRun, observe, readVariant, seed, step, tuningFaults, tuningOf, variantFileFaults, variantsOf, withNamedTuning } from "@yard/core";
+import type { ActionId, CardId, Game, GameState, NamedTuning, RelicId, ShownIntent } from "@yard/core";
+import { applyTuning, contentHash, continueRetired, defaultTuning, gameForRun, knownVariant, legalActions, newRun, observe, readVariant, seed, step, tuningFaults, tuningOf, variantFileFaults, variantsOf, withDeals, withNamedTuning } from "@yard/core";
 import { noir } from "../src/index.ts";
 
 const BASE: NamedTuning = { name: "base", title: "Base", about: "The content as written.", sets: {} };
@@ -81,6 +81,45 @@ describe("a save of a tuning the game no longer has", () => {
     expect(continueRetired(noir, { ...old, run: { ...old.run, relics: ["four_dollars" as RelicId] } })).toBeNull();
     const [uid, c] = Object.entries(old.run.deck)[0]!;
     expect(continueRetired(noir, { ...old, run: { ...old.run, deck: { ...old.run.deck, [uid]: { ...c, card: "a_card_renamed" as CardId } } } })).toBeNull();
+  });
+
+  // Regression (the Beast's lead and yardkit, 2026-12-22): most runs of a game with deals are taken with one, and each was refused.
+  it("goes on under the deal it was taken with, and is another build's when the game no longer has that deal", () => {
+    const tunings = withDeals({ base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }] }, { "four-cards": { name: "Four Cards", face: "A shorter hand. A longer night.", sets: { "tuning.draw": 4 } } });
+    const game: Game = { ...noir, tunings };
+    const taken = newRun(game, { seed: seed(8), difficulty: "hard", tuning: "deal-four-cards" });
+    expect(taken.run.tuning).toBe("deal-four-cards");
+    expect(continueRetired(game, moved(taken, "another-build", "deal-four-cards"))).toEqual(taken);
+    expect(continueRetired(game, taken)).toBeNull();
+    expect(continueRetired(game, moved(taken, "another-build", "deal-gone"))).toBeNull();
+  });
+
+  // Regression (Pelagic's lead, 2026-12-22): 13 of 82 old fights were refused, for a move renamed since they were saved.
+  it("has a foe about to make a move that is gone make the one its pattern has there now", () => {
+    let s = now;
+    const seen = new Set<string>();
+    for (let turn = 1; turn <= 5 && s.screen.screen === "encounter"; turn++) {
+      const { enc } = s.screen;
+      for (const e of enc.enemies) if (e.intent !== null) seen.add(e.intent.action);
+      const gone = <T extends { readonly intent: ShownIntent | null }>(x: T): T => (x.intent === null ? x : { ...x, intent: { ...x.intent, action: "a_move_renamed" as ActionId } });
+      const old = moved({ ...s, screen: { ...s.screen, enc: { ...enc, enemies: enc.enemies.map(gone), scene: gone(enc.scene) } } }, "another-build");
+      expect(continueRetired(noir, old), `turn ${turn}`).toEqual(s);
+      const end = legalActions(noir, s).find((l) => l.action.t === "endTurn")!;
+      const r = step(noir, s, end.action);
+      if (!r.ok) throw new Error("the turn did not end");
+      s = r.state;
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("is another build's when it can be shown and not played on", () => {
+    const old = moved(now, "another-build");
+    const own = noir.rules.mechanics.defining;
+    const broken: Game = { ...noir, rules: { ...noir.rules, mechanics: { ...noir.rules.mechanics, defining: { ...own, hooks: { ...own.hooks, afterDraw: () => { throw new Error("a count this build keeps and that one did not"); } } } } } };
+    expect(old.screen.screen).toBe("encounter");
+    expect(() => observe(broken, old)).not.toThrow();
+    expect(continueRetired(noir, old)).not.toBeNull();
+    expect(continueRetired(broken, old)).toBeNull();
   });
 });
 
