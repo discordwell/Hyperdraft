@@ -37,7 +37,7 @@ import { reachesSeam, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, digOnHealthWords, fixedNumbers, numberWord, oreText, tell, tierName, timesWord } from "./words.ts";
+import { cardText, courseLines, fixedNumbers, numberWord, oreText, tell, tierName, timesWord } from "./words.ts";
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -576,7 +576,7 @@ const RULES: readonly MechRule[] = [
   // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
   { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
   // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnHealth`).
-  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} before she goes on: ${COURSE_TUNING.digOnOre[0]} ore of the place's metal each time on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. One of what that fight's noise sends then waits with the act's boss, never more than one, and each dig gives it more health: ${digOnHealthWords(COURSE_TUNING, 0)} on the meadow, ${digOnHealthWords(COURSE_TUNING, 1)} in the caves, ${digOnHealthWords(COURSE_TUNING, 2)} in the Old Country.` },
+  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} there. Each dig gives ore of the place's metal: ${COURSE_TUNING.digOnOre[0]} on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. It wakes one of what that fight's noise sends, to wait with the act's boss, or gives more health to the one who waits there. For each dig of the act so far, itself counted, that is ${COURSE_TUNING.digOnHealth[0]} on the meadow, ${COURSE_TUNING.digOnHealth[1]} in the caves and ${COURSE_TUNING.digOnHealth[2]} in the Old Country.` },
   // 2026-12-22 (digsite.ts), read off content/digs.ts (`SWING_NOISE`).
   { id: "course.dig-event", text: `At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes ${SWING_NOISE} noise on the act's count. Something in the rock may wake, once it has heard the swings its page shows: then it waits in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
@@ -610,7 +610,7 @@ const RULES: readonly MechRule[] = [
   // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
   // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
   // that lists it on the fight screen is ask T3-moves-order.
-  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them." },
+  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that opens on a move that is none of them starts its order after it. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them." },
 ];
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
