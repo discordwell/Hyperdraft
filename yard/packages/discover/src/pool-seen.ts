@@ -144,7 +144,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic";
         if (head !== undefined && answers) {
           if (head.choice === "card") cards.push({ a: state.run.act, s: head.opening === true ? "opening" : head.take === true ? "elite" : from, ids: head.options.flatMap((o) => cardsTaken<CardOffer>(o).map((c) => c.card as string)) });
-          else relics.push({ a: state.run.act, s: "opening" in head && head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
+          else if (head.choice !== "thing") relics.push({ a: state.run.act, s: "opening" in head && head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
         }
       }
       const res = step(game, state, action, { events: true });

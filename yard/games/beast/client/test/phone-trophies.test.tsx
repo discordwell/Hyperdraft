@@ -17,6 +17,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { relicsOffered } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { terms } from "../../wiki/terms.ts";
 import { frames, script } from "../facts.tsx";
@@ -89,7 +90,7 @@ describe("each trophy a phone draws names its page", () => {
     for (const id of ["reward-trophy", "boss-trophies"]) {
       const store = framed(id);
       const o = obsOf(store);
-      const offered = o.screen.view === "reward" && o.screen.choice.choice !== "card" ? o.screen.choice.options.map((r) => r.relic as string) : [];
+      const offered = o.screen.view === "reward" ? relicsOffered(o.screen.choice).map((r) => r.relic as string) : [];
       expect(offered.length, id).toBeGreaterThan(0);
       for (const size of PHONE_SIZES) {
         const rows = tagsOf(drawn(store, size), "data-trophy-of");

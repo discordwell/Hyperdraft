@@ -17,6 +17,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { FitStrip, fitsOf } from "./fit.tsx";
+import type { Fit } from "../mechanics/line/fit.ts";
 import type { Model } from "./shape.tsx";
 import { ART, TERM, VALUE, ZONE, pageObs } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
@@ -25,7 +27,8 @@ export type Size = { readonly w: number; readonly h: number };
 
 /** A card on the shelf: its face, the key that buys it (null where her coin does not reach), its price and what it was. */
 export type ShelfCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price: number; readonly full?: number; readonly sold: boolean };
-export type ShelfPartFor = FenceView["relics"][number] & { readonly key: ActionKey | null };
+/** A part on the shelf: the key that buys it (null where her coin does not reach), and what it would do for the deck she holds. */
+export type ShelfPartFor = FenceView["relics"][number] & { readonly key: ActionKey | null; readonly fit: Fit | null };
 
 export type ShopRead = {
   readonly offered: readonly ShelfCard[];
@@ -49,12 +52,13 @@ export function shopOf(m: Model): ShopRead | null {
     if (l.action.t === "removeCard") takes.set(l.action.card, l.key);
   }
   const part = shelfParts(game.content.economy.fence);
+  const fit = fitsOf(o);
   const cards = f.cards.map((c, i): ShelfCard => ({ face: c.card, key: c.sold ? null : (buys.get(c.card.card) ?? null), uid: 2000 + i, price: c.price, ...(c.full === undefined ? {} : { full: c.full }), sold: c.sold }));
   return {
     offered: cards.filter((_, i) => part(i) === "offered"),
     fixed: cards.filter((_, i) => part(i) === "fixed"),
     only: cards.filter((_, i) => part(i) === "shopOnly"),
-    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null) })),
+    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic) })),
     takeOut: f.removalUsed ? null : { price: f.removalPrice, keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
   };
 }
@@ -79,7 +83,7 @@ export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
   const c = [...shop.offered, ...shop.fixed, ...shop.only].find((x) => !x.sold && shelfName.card(x.face) === name);
   if (c !== undefined) return { key: c.key, show: { cards: [faceOf(c.face, c.uid)] }, take: buy(c.price, c.full), ...short(c.key, c.price) };
   const p = shop.parts.find((x) => !x.sold && shelfName.part(x.relic) === name);
-  return p === undefined ? null : { key: p.key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text }, take: buy(p.price), ...short(p.key, p.price) };
+  return p === undefined ? null : { key: p.key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={p.fit} left /> }, take: buy(p.price), ...short(p.key, p.price) };
 }
 
 /** What a price says when pointed at: what buying takes, or that her coin does not reach it. */

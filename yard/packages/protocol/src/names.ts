@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, relicsOffered, ruleCited, studyBackWord, thingSaid } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -99,10 +99,15 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "leaveRelic":
       // A prize of one relic is left as one (HP check: "leave them" over one trophy).
-      return screen.view === "reward" && screen.choice.choice !== "card" && screen.choice.options.length === 1 ? "leave it" : "leave them";
+      return screen.view === "reward" && relicsOffered(screen.choice).length === 1 ? "leave it" : "leave them";
     case "takeRelic": {
-      const relic = screen.view === "reward" && screen.choice.choice !== "card" ? screen.choice.options.find((r) => r.relic === a.relic) : undefined;
+      const relic = screen.view === "reward" ? relicsOffered(screen.choice).find((r) => r.relic === a.relic) : undefined;
       return `take ${relic?.name ?? a.relic}`;
+    }
+    case "takeThing": {
+      const thing = screen.view === "reward" && screen.choice.choice === "thing" ? screen.choice.options[a.at] : undefined;
+      if (thing?.gives === "card") return `take ${cardLabel(thing.card)}`;
+      return thing === undefined ? `take the ${a.at + 1}th` : thing.gives === "gold" ? `take ${thingSaid(thing, w)}` : `have ${thingSaid(thing, w)}`;
     }
     case "buyCard": {
       // Either shelf's card (core `cardsForSale`, LN538): no card is on both.

@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState, StopKind } from "../../../../packages/core/src/index.ts";
+import { relicsOffered } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
@@ -163,7 +164,7 @@ describe("the keepsakes on the run's own pages", () => {
     const page = engine.observe(s).inner.screen;
     if (page.view !== "reward") throw new Error(page.view);
     expect(page.choice.choice).toBe("eliteRelic");
-    const shown = page.choice.choice === "card" ? [] : page.choice.options;
+    const shown = relicsOffered(page.choice);
     expect(shown.map((r) => r.relic)).toHaveLength(2);
     for (const r of shown) expect(r.text).toBe(fixtureGame("keepsakes").content.relics[r.relic]!.says);
     expect(answers(s)).toEqual(["takeRelic", "takeRelic"]);

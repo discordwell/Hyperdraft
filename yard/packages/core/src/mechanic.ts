@@ -545,6 +545,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly keepsUp?: (es: EncSim, s: S) => boolean;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
+  /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
+  readonly relicSuits?: (game: Game, run: RunState) => (relic: RelicId) => boolean;
   /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
   readonly offersCard?: (game: Game, run: RunState, card: CardId) => boolean;
   /**
@@ -1289,6 +1291,9 @@ export function mechKeepsUp(es: EncSim): boolean {
 export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): boolean {
   return (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersRelic?.(game, run, relic) ?? true;
 }
+
+/** Which relics suit the run as it stands (`relicSuits`), or null where the module looks for none. */
+export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => boolean) | null => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.relicSuits?.(game, run) ?? null;
 
 /** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[]): readonly C[] {
