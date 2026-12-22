@@ -975,6 +975,14 @@ export const LOUD_OFF_TOP = 0.44;
 const LOUD_CHIP_H = 24;
 
 /**
+ * How far in from the card's edge the chip over the picture stands, and how far over the picture's foot: whole inside the
+ * picture, an edge of the card's own paper round it. Regression (a first-time player, 2026-12-22): it hung over the
+ * picture's corner, ink on ink, and read as cut there.
+ */
+const LOUD_OFF_IN = 15;
+const LOUD_OFF_FOOT = 5;
+
+/**
  * A card (`children`, drawn from `face`) whose face carries no Loud chip beside its title, its title too long or its face
  * too narrow for one: its Loud chip over the picture's corner, low in it (`LOUD_OFF_TOP`), when it has a Loud number
  * (table.tsx `loudFace`). A face with its chip beside its title is drawn as it is. A face whose rules are its hover's
@@ -996,7 +1004,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     const r = win.getBoundingClientRect();
     const k = b.height > 0 ? b.height / props.h : 1;
     const hgt = r.height / k;
-    const next = hgt >= LOUD_CHIP_H + 4 ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - 2) : null;
+    const next = hgt >= LOUD_CHIP_H + 2 * LOUD_OFF_FOOT ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - LOUD_OFF_FOOT) : null;
     setSpot((was) => (was === next ? was : next));
   };
   useLayoutEffect(place);
@@ -1014,9 +1022,9 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     <span ref={box} data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       {props.children}
       {spot !== null && (
-        <span data-narrow-loud="" style={{ position: "absolute", right: Math.min(6, Math.round(props.w * 0.05)), top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
+        <span data-narrow-loud="" style={{ position: "absolute", right: LOUD_OFF_IN, top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
           <NamedUnder glyph="loud">
-            <Loud face={lf} />
+            <Loud face={lf} edged />
           </NamedUnder>
         </span>
       )}
