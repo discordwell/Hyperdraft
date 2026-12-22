@@ -1,4 +1,7 @@
 """Pictures are served small, and only pictures: an address cannot climb out of their folders."""
+import json
+import urllib.error
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -31,7 +34,73 @@ def test_a_painting_comes_at_the_width_asked(client):
     assert Image.open(BytesIO(answer.content)).width == 320
 
 
-@pytest.mark.parametrize("path", ["card/depths/pointer.png", "card/depths/none.png", "card/..%2f..%2fsecret.png",
+def test_magics_pictures_are_fetched_once_and_a_missing_one_is_not_asked_for_again(client, monkeypatch):
+    asked = []
+
+    def scryfall(address: str) -> bytes:
+        asked.append(address)
+        if "/cards/named" in address and "Nobody" not in address:
+            return json.dumps({"image_uris": {"art_crop": "https://pictures/shock"}}).encode()
+        if address == "https://pictures/shock":
+            return (pictures.ROOT / "secret.png").read_bytes()
+        raise urllib.error.URLError("not found")
+
+    monkeypatch.setattr(pictures.scryfall, "_get", scryfall)
+    for _ in range(2):
+        assert client.get("/api/pic/mtg/art/Shock").headers["content-type"] == "image/webp"
+        assert client.get("/api/pic/mtg/art/Nobody").status_code == 404
+    assert len(asked) == 3, "the card, its picture, and one miss"
+
+
+@pytest.mark.parametrize("path", ["card/depths/pointer.png", "mtg/elsewhere/Shock",  "card/depths/none.png", "card/..%2f..%2fsecret.png",
                                   "card/%2fetc%2fpasswd", "elsewhere/boat.png"])
 def test_nothing_else_is_served(client, path):
     assert client.get(f"/api/pic/{path}").status_code == 404
+
+
+def test_a_pokemon_scan_is_fetched_once_and_only_for_a_served_card(client, tmp_path, monkeypatch):
+    from io import BytesIO
+
+    from PIL import Image
+    asked = []
+
+    def scan(request, timeout):
+        asked.append(request.full_url)
+        body = BytesIO()
+        Image.new("RGB", (734, 1024), "red").save(body, "PNG")
+        body.seek(0)
+        return body
+
+    monkeypatch.setattr(pictures.urllib.request, "urlopen", scan)
+    for width in (160, 320, 320):
+        assert client.get(f"/api/pic/pokemon/sv3-223?w={width}").headers["content-type"] == "image/webp"
+    assert asked == ["https://images.pokemontcg.io/sv3/223_hires.png"]
+    for other in ("sv3-1", "..%2fsecret", "sv3-223.png"):
+        assert client.get(f"/api/pic/pokemon/{other}").status_code == 404
+    assert len(asked) == 1
+
+
+def test_a_yugioh_picture_is_fetched_once_and_only_for_a_card_of_the_table(client, tmp_path, monkeypatch):
+    from io import BytesIO
+
+    from PIL import Image
+
+    jpg = BytesIO()
+    Image.effect_noise((624, 624), 60).convert("RGB").save(jpg, "JPEG")
+    asked = []
+
+    class Answer(BytesIO):
+        pass
+
+    def fetch(request, timeout):
+        asked.append(request.full_url)
+        return Answer(jpg.getvalue())
+
+    monkeypatch.setattr(pictures.urllib.request, "urlopen", fetch)
+    for _ in range(2):
+        answer = client.get("/api/pic/ygo/44095762.jpg?w=320")
+        assert answer.status_code == 200 and answer.headers["content-type"] == "image/webp"
+    assert asked == ["https://images.ygoprodeck.com/images/cards_cropped/44095762.jpg"]
+    assert client.get("/api/pic/ygo/1.jpg").status_code == 404
+    assert client.get("/api/pic/ygo/..%2f..%2fsecret.png").status_code == 404
+    assert len(asked) == 1

@@ -23,6 +23,7 @@ class Level:
     answers: int        # lines looked at again after the other seat's turn (0: none)
     answer_nodes: int   # positions looked at in that turn
     worlds: int         # deals of the hidden cards the answers are read in
+    ahead: int = 1      # turns played on after one's own: the other seat's answer, one's own next, ...
 
 
 STEP = 0.04             # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
@@ -222,19 +223,17 @@ def _ended(f: Floor, seat: int, w: Weights) -> float:
 
 
 def answered(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS) -> float:
-    """What ``f`` is worth to ``seat`` once it has ended its turn and the other seat has had its best."""
+    """What ``f`` is worth to ``seat`` once it has ended its turn and the next ``level.ahead`` turns are played."""
     g = f.copy()
     C.apply(g, ("end",))
-    if g.winner is not None:
-        return worth(g, seat, w)
-    foe = 1 - seat
     quick = Level(width=3, nodes=level.answer_nodes, answers=0, answer_nodes=0, worlds=1)
-    best = plan(g, foe, quick, w)[0]
-    if best.floor.winner is None:
-        h = best.floor.copy()
-        C.apply(h, ("end",))
-        return worth(h, seat, w)
-    return worth(best.floor, seat, w)
+    for _ in range(level.ahead):
+        if g.winner is not None:
+            break
+        g = plan(g, g.active, quick, w)[0].floor.copy()
+        if g.winner is None:
+            C.apply(g, ("end",))
+    return worth(g, seat, w)
 
 
 def redeal(f: Floor, seat: int, rng: random.Random) -> None:
