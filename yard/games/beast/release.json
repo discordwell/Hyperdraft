@@ -1,14 +1,14 @@
 {
- "commit": "ffc791577d0c8277edb549dcc26445b477638334",
+ "commit": "254e4dbc57a3f6acf573bfd2b11859ffcd19d520",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T18:01:57Z",
+ "moved": "2026-12-22T18:43:04Z",
  "news": {
-  "said": "Keep a card, and the Clerk cuts",
-  "at": "2026-12-22T18:01:57Z"
+  "said": "The Doorman tires, and you win",
+  "at": "2026-12-22T18:43:04Z"
  }
 }
