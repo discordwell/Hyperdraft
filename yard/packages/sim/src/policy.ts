@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -1260,6 +1260,15 @@ export function boardInput(obs: Observation): BoardInput {
 }
 
 const isJunk = (game: Game, card: string): boolean => game.content.cards[card as keyof typeof game.content.cards]?.type === "junk";
+/**
+ * Whether the Study could practise this card: core's own rule (run/off-duty.ts `practisable`), so a Study stop is priced
+ * by the cards it could make better and no others. It counted every card not Junk, a basic card and a card of one form
+ * among them, which core's Study never offers (asks T4-basic-study, T4-one-form-study, 2026-12-20).
+ */
+const studies = (game: Game, card: string): boolean => {
+  const def = game.content.cards[card as keyof typeof game.content.cards];
+  return def !== undefined && practisable(def);
+};
 
 /** The features of each board action (follow a lead, go off duty, walk the beat; anything else empty). */
 export function boardFeatures(game: Game, b: BoardInput, actions: readonly Action[], policy: RunPolicy): Features[] {
@@ -1308,7 +1317,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
-        if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+        if (!b.deck.some((c) => !c.upgraded && studies(game, c.card))) x["studyNone"] = 1;
         else scaled((study ??= studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares)), 1, x);
       } else {
         x["fence"] = 1;
@@ -1384,7 +1393,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
     case "study":
       x["study"] = 1;
       add(x, "studyDay", share);
-      if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+      if (!b.deck.some((c) => !c.upgraded && studies(game, c.card))) x["studyNone"] = 1;
       else scaled(studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares), 1, x);
       return { x, hp };
     case "fence":
@@ -1642,7 +1651,7 @@ export function rewardFeatures(game: Game, deck: readonly (readonly [string, boo
 export function studyFeatures(game: Game, deck: BoardInput["deck"], p: RunPolicy, left: number, shares: Record<Sym, number>): Features {
   const diffs: { v: number; x: Features }[] = [];
   for (const c of deck) {
-    if (c.upgraded || isJunk(game, c.card)) continue;
+    if (c.upgraded || !studies(game, c.card)) continue;
     const up = cardFeatures(game, c.card, true, p.rates, shares);
     const x = scaled(cardFeatures(game, c.card, false, p.rates, shares), -1, { ...up });
     diffs.push({ v: dot(p.weights, x), x });

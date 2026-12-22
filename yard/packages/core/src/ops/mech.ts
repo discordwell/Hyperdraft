@@ -16,7 +16,7 @@ export const mech: OpModule<"mech"> = {
     if (ctx.source.src !== "card") return mechEnemyOp(es, op, n, ctx.source.src === "enemy" ? ctx.source.enemy : null);
     const target = selectEnemies(es, { sel: "chosen" }, ctx)[0] ?? null;
     if (op.target !== undefined && target === null) return;
-    mechCardOp(es, op, n, { card: ctx.source.card, target });
+    mechCardOp(es, op, n, { card: ctx.source.card, target, ...(ctx.how === undefined ? {} : { how: ctx.how }) });
   },
   text(op, tc) {
     if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op);

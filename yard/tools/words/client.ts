@@ -412,7 +412,7 @@ function kindFor(rel: string, f: Found, rules: boolean): Kind {
  * An entry the table rewrites matches its old text or its new (words.json), so the census reads the client before and
  * after apply.ts writes the table in.
  */
-const STORY_IN_CLIENT: readonly { readonly files: readonly string[]; readonly text: RegExp; readonly kind: Kind; readonly act: 1 | 2 | 3 | null; readonly who: string | null; readonly screen: string; readonly when?: string; readonly phase?: number }[] = [
+const STORY_IN_CLIENT: readonly { readonly files: readonly string[]; readonly text: RegExp; readonly kind: Kind; readonly act: 1 | 2 | 3 | 4 | null; readonly who: string | null; readonly screen: string; readonly when?: string; readonly phase?: number }[] = [
   { files: ["packages/client/src/shared/theme/skin-a.ts"], text: /^(HYPERDRAFT YARD|Harrow, 1931)$/, kind: "title screen", act: null, who: null, screen: "the title screen and the new-run screen, the game's name" },
   { files: ["packages/client/src/run/ActCard.tsx"], text: /^ACT \{ORDINAL/, kind: "act card", act: null, who: null, screen: "the act card, its number" },
   { files: ["packages/client/src/run/set-words.ts"], text: /^(IDA PRUITT,|HER|X|MARK|WITNESS|A\. SLOANE,|FOURTH PCT\.|Witness: A\. Sloane, Fourth Pct\.)$/, kind: "intro panel", act: 1, who: null, screen: "the intro's panels 2 and 4, words set on the painted carbon", when: "once a profile (until a run shows the last panel)", phase: PHASE.opening },
