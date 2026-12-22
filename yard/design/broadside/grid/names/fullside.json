@@ -39,7 +39,7 @@
   "cards": {
     "charge": { "was": "Shell", "name": "Charge", "text": "Counts 1.", "goes": "In an open gun", "piece": null },
     "shutter": { "was": "Shutter", "name": "Shutter", "text": "Counts 1. Takes two hits. Does not fire.", "goes": "In an open gun", "piece": null },
-    "hardOver": { "was": "Double Charge", "name": "Hard Over", "text": "Counts 3 while the wheel is over. Nothing otherwise.", "goes": "In an open gun", "piece": null },
+    "hardOver": { "was": "Double Charge", "name": "Hard Over", "text": "Counts 1, and 3 on the turn after she swings.", "goes": "In an open gun", "piece": null },
     "heldBreath": { "was": "Held Breath", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited in its gun.", "goes": "In an open gun", "piece": null },
     "winch": { "was": "Tow", "name": "Winch", "text": "Now: pull a foe beside you one or two guns along, either way.", "goes": "On a foe beside her", "piece": null },
     "rollCall": { "was": "Signal Lamp", "name": "Roll Call", "text": "Counts 1 for each small ship you have out. Does not fire.", "goes": "In an open gun", "piece": null },

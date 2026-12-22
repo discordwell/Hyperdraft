@@ -20,7 +20,9 @@ She may also give:
 ## Her part in the first lamp
 `dawn.js` and what `skin.js` knows of the night (`uNight`, `uMorn`, `uAir`, `uHouse`, the first three shared with `../organ/look.js`). In the fights `uNight` is 0 and nothing is different. While the first lamp plays her lights burn cold and go
 out where the morning comes; a district that was dark after the fight (`uOut`) stays dark until then; her gates sound with the part of her they are in. Close by she is plain blocks, so the eye stands beyond her stern and nothing of her is nearer
-than six hundred meters.
+than about a kilometer and a half.
+
+In the first look `near(p, k)` in `dawn.js` makes it night by taking her sun away and not by `uNight`, so her lamps stay warm and nothing jumps when the eye arrives at the board. The eye begins low over her town, under the great wall (`eyes.first`).
 
 ## What the dam costs
 

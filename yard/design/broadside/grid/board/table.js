@@ -8,6 +8,7 @@ import { bodies, future, sides } from './future.js'
 import { makeScene } from './scene.js'
 import { makeSix, taken } from './six.js'
 import { dawn } from '../pieces/dawn.js'
+import { firstLook } from '../pieces/firstlook.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { NAMES, put as another, SHIP } from '../her/ships.js'
@@ -19,7 +20,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const same = (a, b) => String(a) === String(b)
 
 export function mountTable(root, toy, words = {}, given = {}) {
-  const options = { dawn, ...given } // dawn(table): what a won voyage ends with, a promise. #dawn opens it at once
+  const options = { dawn, first: firstLook, ...given } // dawn(table): what a won voyage ends with, a promise. first(table): what one begins with, over the board that stands already. #dawn and #look open them at once
   let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
   root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
@@ -311,6 +312,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const why = () => (V.me.hull <= 0 ? worst(losses, kinds, some) : '')
   const lasted = () => `${during} turn${during === 1 ? '' : 's'}`
   // ------------------------------------------------ between two fights of a voyage: voyage.js has its rules and its pages
+  let looked = false; const opening = (voyage) => { if (voyage || !looked) options.first?.(api); looked = true } // before every voyage, and before the first single fight that is begun from the menu
   function embark(v) { trip = v; wants = {}; step = 'card'; begin(Voyage.fight(rules, trip)) }
   const ashore = () => open(pages.choice(trip, wants, step), 'voyage')
   async function landed(won) {
@@ -332,8 +334,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   // ------------------------------------------------ the finger and the keys
   const does = {
     menu, close: () => { panel.hidden = true; if (rules.over(S) && !busy && !guide) result() }, undo, end: () => { if (!panel.hidden) return; press(legal.find((k) => k.kind === 'end')?.key) },
-    new: () => { trip = null; choice.seed = 1 + Math.floor(Math.random() * 1e6); begin() }, again: () => { trip = null; begin() },
-    voyage: () => embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)), resail: () => embark(Voyage.sail(rules, trip.seed, trip.hard)), took, cards: () => { step = 'card'; ashore() }, sound: () => { loud = !loud; sc.hear(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, where: () => options.where(api),
+    new: () => { trip = null; choice.seed = 1 + Math.floor(Math.random() * 1e6); begin(); opening() }, again: () => { trip = null; begin(); opening() },
+    voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, cards: () => { step = 'card'; ashore() }, sound: () => { loud = !loud; sc.hear(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, where: () => options.where(api),
   }
   root.addEventListener('click', (e) => {
     if (!heard) { heard = true; if (options.sound !== false) { loud = true; sc.hear(true) } }
@@ -405,8 +407,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : rules.OPEN ? (phone ? [118, 24, w - 118, h - 92] : [236, 40, w - 190, h - 202]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let t0 = 0; const tick = (t) => { requestAnimationFrame(tick); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; meter?.before(t); if (S && sc.tick(dt)) for (const e of tags.children) place(e); meter?.after() }
-  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, choice, scene: sc, spots, root, tag, fly, outline }
+  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest); trip = was.trip ?? null }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
-  begin(options.state ?? was?.S); requestAnimationFrame(tick); if (/dawn/.test(location.hash)) options.dawn(api); return api
+  begin(options.state ?? was?.S); requestAnimationFrame(tick); if (/dawn/.test(location.hash)) options.dawn(api); else if (/look/.test(location.hash)) opening(true); return api
 }
