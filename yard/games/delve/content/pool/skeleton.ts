@@ -387,7 +387,7 @@ export const RUN_POOL = {
   seedsDraw: 3,
   // 2026-12-22 (BRIEF 5.95): the cards that feed each scaler, one of which the run lays out with it.
   partners: {
-    drive: ["heaped", "waymark", "foot"],
+    drive: ["heaped", "waymark", "cairn"],
     fold: ["turf", "hurdle", "raisecourse"],
     temper: ["hatchet", "drawedge", "adze"],
     lightroom: ["glowworm", "ineyes", "dazzle"],

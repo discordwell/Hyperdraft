@@ -40,7 +40,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   drive: [
     { card: "heaped", says: "Every Cairn standing is another blow, and this one counts as two." },
     { card: "waymark", says: "The Waymark lights the room, and each Cairn adds a blow." },
-    { card: "foot", says: "Set the Foot first, and Drive Home hits again." },
+    { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
     { card: "turf", says: "A wall that gets up again, and hits for what it gains." },
@@ -54,7 +54,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   lightroom: [
     { card: "glowworm", says: "With the jar lit too, every card you lay after them gains." },
-    { card: "ineyes", says: "Each light lifts your cards, and Lamp in the Eyes hits harder." },
+    { card: "ineyes", says: "Every light you lay makes both of these stronger." },
     { card: "dazzle", says: "Light the Room, then Dazzle every foe in it." },
   ],
   burst: [

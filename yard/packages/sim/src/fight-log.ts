@@ -44,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, legalActions, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, gainedOnTheWay, legalActions, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -161,7 +161,7 @@ export function fightBuild(game: Game, run: GameState["run"]): FightBuild {
     const def = game.content.cards[c.card];
     if (c.lifetime !== "run" || def === undefined || def.type === "junk") continue;
     cards++;
-    if (c.origin.includes("/")) added++;
+    if (gainedOnTheWay(c)) added++;
     else starting++;
     if (c.tier > 0) upgraded++;
     for (const s of def.symbols) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
