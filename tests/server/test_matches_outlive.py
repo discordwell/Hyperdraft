@@ -12,6 +12,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from src.server import guests
 from src.server.routes import table
 from src.table import store
 from src.table.match import UPDATED, Match, Stale
@@ -146,3 +147,25 @@ def test_a_disk_that_was_full_for_a_moment_spoils_no_file(tmp_path, monkeypatch)
     assert store.match_of(guest["code"], tmp_path) == match.id
     kept, _ = store.load(match.id, tmp_path)
     assert [s.label for s in kept.steps] == [s.label for s in match.steps]
+
+
+async def test_a_visiting_ai_and_the_person_go_on_after_a_deploy_that_changed_the_cards(site, monkeypatch):
+    page = (await site.post("/table", json={"game": "hearthstone", "guest": "foe", "level": "regular", "seed": 4})).json()
+    code, match = page["guest"]["code"], page["id"]
+    await guests.sit(code, "Claude")
+    for turn in range(3):
+        with monkeypatch.context() as changed:
+            if turn:  # the server comes back under other rules
+                table._seated.clear()
+                changed.setattr(Match, "replay", lambda *_a, **_k: (_ for _ in ()).throw(Stale("other rules")))
+            page = (await site.get(f"/table/{match}")).json()
+            while page["turn"] == "you":
+                last = [m for m in page["moves"] if not m["why_not"]][-1]["id"]
+                page = (await site.post(f"/table/{match}/move", json={"move": last, "at": page["last"]})).json()
+            assert page["guest"]["name"] == "Claude" and page["guest"]["code"] == code
+            chair = table._seated[match].guest
+            assert "YOUR MOVE" in await guests.look(code)
+            while chair.mine:
+                left = [m for m in chair.match.legal(chair.seat) if not m.disabled_reason]
+                assert chair.match.act(left[-1].id, chair.seat) is None
+            await table._seated[match].save()
