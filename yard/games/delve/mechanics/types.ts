@@ -560,6 +560,8 @@ export type CourseState = {
   freeRaise?: true;
   /** 2026-12-22 (the Lamp-eater): the lights in the order they were set, the newest last, by uid. Absent: none set since it was kept. */
   lightsSet?: readonly number[];
+  /** 2026-12-22: the things standing, by uid, in the order they were set (age.ts). */
+  setOrder?: readonly number[];
   /** 2026-12-22: what each foe that asks a question of its own holds, by its uid (course/foes). Absent: no such foe. */
   foes?: { [uid: string]: FoeState };
   /** 2026-12-22: the blocks a fallen Hall Miner gave back, which join the course as Wren's next turn starts (course/foes/holds.ts). Absent: none. */
@@ -612,7 +614,7 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
-    | "rolls" | "digs" | "throws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
+    | "rolls" | "digs" | "throws" | "gnaws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */

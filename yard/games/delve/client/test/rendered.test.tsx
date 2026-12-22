@@ -796,7 +796,7 @@ describe("a light that changes the foes' next hits", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 1): in the Salt a Lampstone puts each Ravenous eel back to sleep, so its bite
   // lands at 12; before Work the intent still read 15 and the after tag only the eels' health.
   it("forecasts on the foe's tag what its move hits for once the Work is done", () => {
-    const s = inTheDark({ key: "dam", move: "Bite" }, { key: "gnawer", move: "Gnaw" });
+    const s = inTheDark({ key: "dam", move: "Bite" }, { key: "wolf", move: "Bite" });
     const o = engine.observe(s);
     expect(o.turn!.after.foes.every((f) => f.hit === null), "nothing laid changes no hit").toBe(true);
     const laid = lampLaid(s);

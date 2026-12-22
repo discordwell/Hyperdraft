@@ -48,6 +48,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} digs ${n} ore out of your seam.`;
     case "throws":
       return `${foe} throws down ${at}.`;
+    case "gnaws":
+      return `${foe} brings down ${at}.`;
     case "pushes":
       return `${foe} pushes ${at}.`;
     case "takes":

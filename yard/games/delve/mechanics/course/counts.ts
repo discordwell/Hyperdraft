@@ -19,6 +19,7 @@
 import type { CardId, CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
 import { createCard, gainPlace, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseState, FeedKind, Tier } from "../types.ts";
+import { setOn } from "./age.ts";
 import { heldData } from "./data.ts";
 import { fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
 import { oreBeyondOf } from "./ops/dig.ts";
@@ -69,6 +70,7 @@ function buildUpTo(es: EncSim, c: CourseState, n: number): void {
     const thing: Built = { uid, card: BUILT_CAIRN, tier, at, width: 1, health: 0, flat: false, n: 0 };
     const i = c.built.findIndex((b) => b.at > at);
     c.built.splice(i === -1 ? c.built.length : i, 0, thing);
+    setOn(c, uid);
   }
 }
 

@@ -1,0 +1,67 @@
+// The Root Gnawer's question (2026-12-22, the foes' round): what has stood longest on the course comes down each turn.
+
+import { describe, expect, it } from "vitest";
+import { game } from "../content/index.ts";
+import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
+import { courseIn, read } from "./helpers/course-fixture.ts";
+import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, headOf, nextTurn } from "./helpers/foe-fight.ts";
+
+const GNAWER: FoePut = { key: "gnawer", hp: 200, full: 200 };
+/** A turn: the place in the row of each thing brought down and by which Gnawer, what she lost, and the moves over their heads. */
+const turnOf = (f: FoeFight) => {
+  const heads = f.foes.map((uid) => headOf(f, uid)?.name);
+  const t = asShown(f);
+  return { ...t, f, heads, down: t.signs.map((s) => [f.foes.indexOf(s.foe), "card" in s.on ? f.uids.indexOf(s.on.card as never) : null]) };
+};
+const turn = (row: Row, foes: readonly FoePut[] = [GNAWER], opts: Parameters<typeof foeFight>[2] = {}) => turnOf(foeFight(foes, row, { meadow: true, ...opts }));
+const standing = (t: ReturnType<typeof turn>) => courseIn(t.next, game).built.map((b) => t.f.uids.indexOf(b.uid as never));
+
+describe("the Root Gnawer", () => {
+  it("brings down the thing further left of two set in one Work, and does not bite", () => {
+    const t = turn(["brace", "wall", "cairn"]);
+    expect([t.down, standing(t), t.lost, t.heads]).toEqual([[[0, 1]], [2], 0, ["Bring Down"]]);
+    expect(read(t.next, game).enc.piles.discard.concat(read(t.next, game).enc.piles.hand.map((h) => h.uid))).toContain(t.f.uids[1]);
+  });
+
+  it("bites for 7 with nothing there, a thing lying flat or beside the course being nothing", () => {
+    const bare = turn(["pick"]);
+    expect([bare.down, bare.lost, bare.heads]).toEqual([[], 7, ["Gnaw"]]);
+    const flat = turn([{ stands: "fold" }, "pick"], [GNAWER], { before: (_es, c) => void Object.assign(c.built[0]!, { flat: true, health: 0 }) });
+    expect(flat.heads).toEqual([flat.down.length === 0 ? "Gnaw" : "Bring Down"]);
+    const lamp = turn(["lamp"], [{ ...GNAWER, key: "gnawer" }]);
+    expect([lamp.down, lamp.heads]).toEqual([[], ["Gnaw"]]);
+  });
+
+  it("brings down the oldest, wherever it stands", () => {
+    const first = foeFight([{ ...GNAWER, stilled: true }], ["brace", "brace", "cairn"], { meadow: true });
+    const one = asShown(first);
+    const f = nextTurn(first, one.next, ["wall", null]);
+    const t = turnOf(f);
+    expect(t.down).toEqual([[0, -1]]);
+    expect(courseIn(t.next, game).built.map((b) => b.at)).toEqual([0]);
+  });
+
+  it("two bring down the two oldest, and with one thing between them the second bites", () => {
+    const two = turn(["wall", "cairn", "cairn"], [GNAWER, GNAWER]);
+    expect([two.down, standing(two), two.lost]).toEqual([[[0, 0], [1, 1]], [2], 0]);
+    const one = turn(["wall"], [GNAWER, GNAWER]);
+    expect([one.down, one.lost, one.heads]).toEqual([[[0, 0]], 7, ["Bring Down", "Gnaw"]]);
+  });
+
+  it("leaves everything standing when it has lost its move, and the next one takes the oldest", () => {
+    const t = turn(["wall", "cairn"], [{ ...GNAWER, stilled: true }, GNAWER]);
+    expect([t.down, standing(t)]).toEqual([[[1, 0]], [1]]);
+  });
+
+  it("a thing of a fight saved before the order was kept is the oldest", () => {
+    const t = turn([{ stands: "wall" }, { stands: "cairn" }], [GNAWER]);
+    expect(t.down).toEqual([[0, 0]]);
+  });
+
+  it("says so", () => {
+    expect(turn(["wall"]).said).toEqual(["Root Gnawer brings down Drystone Wall."]);
+    expect(saysOf("delve_gnawer", false)).toBe("It brings down what has stood longest on your course; with nothing there, it bites you.");
+    expect(ruleOf("delve_gnawer")).toHaveLength(5);
+  });
+});

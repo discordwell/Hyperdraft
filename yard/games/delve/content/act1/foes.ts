@@ -31,12 +31,14 @@
 //   rest of the fight, the noise's wolves too, so she is the one to fell first.
 // - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves,
 //   digs under your walls (its hits reach past them), and digs in. Under the orchard, and at the burrow's end.
-// - Root Gnawer: a small beast of the dark that chews roots and timber props. Its gnaw batters walls. In Marl's old
-//   diggings, and where Tansy's mule is cornered.
+// - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
+//   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). In Marl's old diggings, and where
+//   Tansy's mule is cornered.
 
 import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { RISE } from "../statuses.ts";
 
 // ---- the parts of a move -----------------------------------------------------------------------------------------
@@ -62,6 +64,8 @@ type Foe = {
   readonly cycle: readonly [Move, ...Move[]];
   /** The odds of a foe that picks its move at random, one for each move of `cycle`; absent: it makes them in order. */
   readonly odds?: readonly number[];
+  /** Moves its own rule makes in place of one of its order (course/foes). */
+  readonly asides?: readonly Move[];
 };
 
 /** The Starving Wolf's id, as content/foes.ts keys it (`delve_wolf`): that file joins this one's kinds, so it is not imported. */
@@ -86,7 +90,7 @@ const FOES = {
   ringstone: { name: "Standing Stone", role: "elite", hp: 23, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(7)), move("Topple", "earth", hit(9, 1, "batter")), FACE_IN] },
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
   delver: { name: "Great Digger", role: "regular", hp: 44, night: false, cycle: [move("Heave", "fist", hit(14)), move("Dig Under", "earth", hit(6, 2, "reach")), move("Dig In", null, guard(10))] },
-  gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7, 1, "batter")), move("Nip", "bite", hit(3, 2))] },
+  gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, { op: "mech", id: COURSE, ev: "fells", n: 1 })] },
 } as const satisfies Record<string, Foe>;
 
 export type ActOneFoeKey = keyof typeof FOES;
@@ -106,6 +110,7 @@ function defOf(key: ActOneFoeKey): EnemyDef {
   };
   const opener = (f.first ?? []).map(idOf);
   const order = f.cycle.map(idOf) as [ActionId, ...ActionId[]];
+  (f.asides ?? []).forEach(idOf);
   const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i + 1}`), name: m.name, effect: [...m.does], ...(m.how === undefined ? {} : { how: m.how }) })) as [ActionDef, ...ActionDef[]];
   const course: CourseFoeData = f.snaps === undefined ? { night: f.night } : { night: f.night, snaps: f.snaps };
   return {

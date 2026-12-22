@@ -76,7 +76,7 @@ export function doneTo(signs: readonly FoeSign[]): DoneTo {
   const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>();
   for (const { kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
-    if (kind === "throws" && "card" in on) thrown.add(on.card);
+    if ((kind === "throws" || kind === "gnaws") && "card" in on) thrown.add(on.card);
     if (kind !== "takes" && kind !== "eats") continue;
     if ("card" in on) gone.add(on.card);
     if ("light" in on) gone.add(on.light);

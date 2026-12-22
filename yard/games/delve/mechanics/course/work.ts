@@ -39,6 +39,7 @@ import { breakStones } from "./foes/stones.ts";
 import { countOf, isLight, isLit, isOtherWall, isWall, onCourse } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { dig, digsHere, faceOps, isDigger, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
+import { setOn } from "./age.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
@@ -404,6 +405,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const built: Built = { uid: s.uid, card: s.card, tier: s.tier, at: b, width: s.width, health: 0, flat: false, n: 0 };
     const i = c.built.findIndex((x) => x.at > b);
     c.built.splice(i === -1 ? c.built.length : i, 0, built);
+    setOn(c, s.uid);
     s.built = built;
     builtNow.push(built);
     port.built(s.uid);

@@ -43,8 +43,8 @@ export type FoeCtx = {
   readonly show: (move: string) => void;
   /** Makes a move now, the one it shows or the one named. */
   readonly make: (move?: string) => void;
-  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so. */
-  readonly throwDown: (uid: number) => void;
+  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
+  readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
   /** Strikes one wall of hers and nothing else, wherever it stands: what passes it is lost. */
   readonly strikeWall: (uid: number, amount: number) => void;
   /** It falls now, whatever health it has left. */

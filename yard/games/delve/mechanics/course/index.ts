@@ -631,7 +631,7 @@ const RULES: readonly MechRule[] = [
 ];
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
-const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light" };
+const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your course" };
 
 export const course: Mechanic = {
   id: COURSE,

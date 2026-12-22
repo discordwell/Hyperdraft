@@ -23,6 +23,7 @@ import { dam } from "./dam.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { foreman } from "./foreman.ts";
+import { gnawer } from "./gnawer.ts";
 import { hallminer } from "./hallminer.ts";
 import { hod } from "./hod.ts";
 import { hornblower } from "./hornblower.ts";
@@ -53,6 +54,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   dam,
   eel,
   foreman,
+  gnawer,
   hallminer,
   hod,
   hornblower,
@@ -181,11 +183,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
       const w = c.built.find((b) => b.uid === uid);
       if (w !== undefined && amount > 0) strikeAlone(es, c, w, amount, foe as EnemyUid);
     },
-    throwDown: (uid) => {
+    throwDown: (uid, as = "throws") => {
       const at = c.built.findIndex((b) => b.uid === uid);
       if (at < 0) return;
       const [thing] = c.built.splice(at, 1);
-      sign("throws", { card: uid });
+      sign(as, { card: uid });
       falls(c, dataFn(es.game), coursePort(es), thing!);
     },
     fall: () => {
