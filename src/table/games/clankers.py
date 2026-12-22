@@ -231,11 +231,11 @@ class Clankers(TableGame):
 
 
 def _played_on(s: C.State) -> tuple[int, Level]:
-    """Up to which turn a guest's line is played on before it is judged, and who plays both sides. Farther and better tells
-    more, but with ten robots on the floor four turns take 25 to 100 ms: on a busy machine a line then got three tries."""
+    """Up to which turn a guest's line is played on before it is judged, and who plays both sides. Farther and better tells a
+    little more, but takes 20 to 100 ms once the floors fill: on a busy machine a line then got three tries."""
     robots = len(s.seats[0].floor) + len(s.seats[1].floor)
-    ahead = 6 if s.phase == "mulligan" else 4 if robots < 6 else 2
-    return s.turn + ahead, QUICKER if robots < 16 else QUICKEST
+    ahead = 6 if s.phase == "mulligan" else 4 if robots < 3 else 2
+    return s.turn + ahead, QUICKER if robots < 10 else QUICKEST
 
 
 def _turned(whose: re.Match) -> str:
