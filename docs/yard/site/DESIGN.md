@@ -284,6 +284,11 @@ strongest player and the player with habits then play from the same start on the
 it (`--beside none` leaves them out). The pages go to `~/.yard/run-pages` or `--out`, never into a checkout. The command's
 own head lists its flags.
 
+A header names any build it likes, so a run is copied and run only on a build `builds.jsonl` names; where there is no
+such list, only on a commit on a branch of this repository or its origin. A run that could not be read and a test player
+that did not play are tried again after an hour, then two, then four. A card held and looked at and not played is said to
+stand out only while no other run read of that game has played it.
+
 It reads only what is on this machine: `fetch-runs.sh` (below) has to run on a schedule where the site's host can be
 reached, into the folder the watch reads.
 

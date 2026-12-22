@@ -8,6 +8,9 @@ import type { Pause, RunFacts, Unplayed, Where } from "./run-facts.ts";
 /** A test player's run from the same start, or why there is none (yet). */
 export type Beside = { readonly name: string; readonly row: KitRow } | { readonly name: string; readonly why: string };
 
+/** Another run of the game that was read: the cards it had in hand, and whether it played each. */
+export type OtherRun = Pick<RunFacts, "held">;
+
 /** A card counts as held and looked at but never played from this many hands and looks: fewer is a card passed over. */
 export const STUCK = { hands: 2, looks: 3 } as const;
 
@@ -78,13 +81,27 @@ const table = (head: readonly string[], rows: readonly (readonly string[])[]): s
 /** The cards that look stuck: held and looked at often, and never played. */
 export const stuck = (f: Pick<RunFacts, "unplayed">): readonly Unplayed[] => f.unplayed.filter((u) => u.hands >= STUCK.hands && u.looks >= STUCK.looks);
 
-/** What a builder should see first: a choice left open, a card that looks stuck, the fights that cost most, hard fights entered hurt. */
-function standsOut(f: RunFacts): string[] {
+/** Of the other runs that had a card in hand: how many, and how many played it. */
+function elsewhere(card: string, others: readonly OtherRun[]): { readonly held: number; readonly played: number } {
+  const had = others.flatMap((o) => o.held[card] ?? []);
+  return { held: had.length, played: had.filter((p) => p).length };
+}
+
+const heldText = (u: Unplayed): string => `${u.name}, in hand on ${plural(u.hands, "turn")}, looked at ${plural(u.looks, "time")}`;
+
+/**
+ * What a builder should see first: a choice left open, a card nobody has played, the fights that cost most, hard fights
+ * entered hurt. A card another run played can be played: this player only passed it over (`passedOver`).
+ */
+function standsOut(f: RunFacts, others: readonly OtherRun[]): string[] {
   const out: string[] = [];
   const { left, row } = f;
   if (left !== null && left.at.fight !== null && left.open !== null)
     out.push(`**Left while a choice was open**: ${choice(left.open)}, in ${left.at.fight}, turn ${left.at.turn}${left.after === null ? "" : `, right after "${left.after}"`}. The game listed ${plural(left.answers, "answer")}. Check that the page lets each be given.`);
-  for (const u of stuck(f)) out.push(`**Held and looked at, never played**: ${u.name}, in hand on ${plural(u.hands, "turn")}, looked at ${plural(u.looks, "time")}.`);
+  for (const u of stuck(f)) {
+    const { held, played } = elsewhere(u.card, others);
+    if (played === 0) out.push(`**Held and looked at, never played**: ${heldText(u)}. ${held === 0 ? "No other run read so far had it in hand." : `Nor did ${held === 1 ? "the one other run" : `any of the ${held} other runs`} read so far that had it in hand.`}`);
+  }
   const dear = [...row.fights].filter((x) => x.hpIn > x.hpOut).sort((a, b) => (b.hpIn - b.hpOut) / b.maxHp - (a.hpIn - a.hpOut) / a.maxHp)[0];
   if (dear !== undefined) out.push(`The dearest fight: ${dear.name} (Act ${dear.act}), ${dear.hpIn - dear.hpOut} of ${dear.maxHp} health in ${plural(dear.turns, "turn")}.`);
   const hurt = row.forks.filter((x) => x.hard && x.hp < x.maxHp / 2);
@@ -166,10 +183,17 @@ function rests(f: RunFacts): string[] {
   return out.length === 0 ? ["No rest, and no hard fight with another way open."] : out;
 }
 
+/** The cards held and looked at and not played here that another run did play. */
+const passedOver = (f: RunFacts, others: readonly OtherRun[]): string[] =>
+  stuck(f).flatMap((u) => {
+    const { held, played } = elsewhere(u.card, others);
+    return played === 0 ? [] : [`- Held and looked at, not played this time: ${heldText(u)}. ${played} of the ${plural(held, "other run")} that had it in hand played it.`];
+  });
+
 const pauseLine = (p: Pause): string => `- ${timeText(p.ms)}: ${whereText(p.at)}. Then: ${p.did}${p.open.length === 0 ? "" : ` (one of ${p.open.length})`}.`;
 
-/** The page, in markdown. `readAt`: when it was read (ISO). */
-export function runPage(f: RunFacts, beside: readonly Beside[], readAt: string): string {
+/** The page, in markdown. `readAt`: when it was read (ISO). `others`: the other runs of the game read so far. */
+export function runPage(f: RunFacts, beside: readonly Beside[], readAt: string, others: readonly OtherRun[] = []): string {
   const minute = (iso: string): string => `${iso.slice(0, 16).replace("T", " ")} UTC`;
   const played = beside.flatMap((b) => ("row" in b ? [b] : []));
   const missing = beside.flatMap((b) => ("why" in b ? [`${b.name}: ${b.why}`] : []));
@@ -180,7 +204,7 @@ export function runPage(f: RunFacts, beside: readonly Beside[], readAt: string):
     `Run ${f.run.slice(0, 10)}${f.startedAt === null ? "" : `, started ${minute(f.startedAt)}`}, build ${f.commit ?? "unknown"}, seed ${f.seed}. ${plural(f.actions, "action")}${f.playedMs === null ? "" : ` in ${timeText(f.playedMs)} of play (no pause counted over 2 minutes)`}, ${f.undos === 0 ? "none" : f.undos} taken back. Read ${minute(readAt)}.`,
     ...f.problems.map((p) => `The log is not whole: ${p}.`),
   ];
-  const first = standsOut(f);
+  const first = standsOut(f, others);
   if (first.length > 0) out.push("", "## What stands out", "", ...first.map((l) => `- ${l}`));
   out.push("", "## Health by fight", "", ...fights(f, beside));
   if (played.length + missing.length > 0) {
@@ -191,7 +215,7 @@ export function runPage(f: RunFacts, beside: readonly Beside[], readAt: string):
     if (!f.packStart && played.some((b) => b.row.sameStart !== true)) out.push("A test player began in another state than the log did, so its run is not from the same start.");
     out.push(...missing.map((m) => `- ${m}`));
   }
-  out.push("", "## Offered, taken and passed", "", ...offers(f));
+  out.push("", "## Offered, taken and passed", "", ...offers(f), ...passedOver(f, others));
   out.push("", "## Rests and hard fights", "", ...rests(f));
   if (f.pauses.length > 0) out.push("", "## The longest pauses before a choice", "", ...f.pauses.map(pauseLine));
   return `${out.join("\n")}\n`;

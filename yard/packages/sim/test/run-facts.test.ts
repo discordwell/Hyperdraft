@@ -2,24 +2,27 @@
 // says of the run, and what only a person's run has. The games the shell draws, and reading in a build's scratch copy,
 // are held by harness/test/read-runs.test.ts.
 
+import { writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { Game, GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
 import type { KeptAction, RunLogSetup } from "@yard/protocol";
 import { runLogFromActions, runLogText, startState } from "@yard/protocol";
-import { game } from "../../../harness/scaffold/content/index.ts";
+import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 import type { PlayedGame, RunFacts } from "../src/run-facts.ts";
 import { factsOf } from "../src/run-facts.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
 const played: PlayedGame = { id: "made-up", title: "A Made-up Game", pack: { module: "yard/harness/scaffold/content/index.ts", export: "game" } };
-const setup: RunLogSetup = { seed: 5, difficulty: "hard", coldOpen: String(game.content.acts[0]!.coldOpens[0]) };
+const setup: RunLogSetup = { seed: 5, difficulty: "hard", coldOpen: String(scaffold.content.acts[0]!.coldOpens[0]) };
 
 type Choice = Omit<KeptAction, "key"> & { readonly key: string };
 
 /** A run of `n` actions at most, each as `choose` makes it, or up to where `until` holds; and the state it was left in. */
-function madeUp(n: number, choose: (s: GameState, keys: readonly string[]) => Choice, abandoned = false, until: (s: GameState) => boolean = () => false): { readonly text: string; readonly state: GameState } {
-  let s = startState(game, { kind: "run", setup });
+function madeUp(n: number, choose: (s: GameState, keys: readonly string[]) => Choice, abandoned = false, until: (s: GameState) => boolean = () => false, game: Game = scaffold): { readonly text: string; readonly state: GameState } {
+  let s = startState(game, { kind: "run", setup: { ...setup, coldOpen: String(game.content.acts[0]!.coldOpens[0]) } });
   const kept: Choice[] = [];
   while (kept.length < n && s.screen.screen !== "over" && !until(s)) {
     const legal = legalActions(game, s);
@@ -29,12 +32,12 @@ function madeUp(n: number, choose: (s: GameState, keys: readonly string[]) => Ch
     if (!r.ok) throw new Error(r.rejected.reason);
     s = r.state;
   }
-  const built = runLogFromActions(game, { runId: "r-made-up-0001", playerId: "p-made-up-001", who: { kind: "human" }, commit: "abcdef12", startedAt: "2026-01-02T03:04:05.000Z", setup }, "live", kept, { abandoned });
+  const built = runLogFromActions(game, { runId: "r-made-up-0001", playerId: "p-made-up-001", who: { kind: "human" }, commit: "abcdef12", startedAt: "2026-01-02T03:04:05.000Z", setup: { ...setup, coldOpen: String(game.content.acts[0]!.coldOpens[0]) } }, "live", kept, { abandoned });
   if (!built.ok) throw new Error(built.reason);
   return { text: runLogText(built.log), state: s };
 }
-async function read(text: string): Promise<RunFacts> {
-  const r = await factsOf(YARD, text, played);
+async function read(text: string, of: PlayedGame = played): Promise<RunFacts> {
+  const r = await factsOf(YARD, text, of);
   if (!r.ok) throw new Error(r.why);
   return r.facts;
 }
@@ -76,6 +79,7 @@ describe("a person's run read back", () => {
     expect(f.unplayed[0]!.hands).toBeGreaterThanOrEqual(2);
     // Two looks a turn it was held, both at the guard.
     expect(f.unplayed[0]!.looks).toBe(2 * f.unplayed[0]!.hands);
+    expect(f.held).toMatchObject({ scaffold_strike: true, scaffold_guard: false });
   });
 
   it("says where a run given up was left, and tells one with no end from it", async () => {
@@ -83,7 +87,7 @@ describe("a person's run read back", () => {
     const f = await read(left.text);
     expect(f.result).toBe("abandoned");
     expect(f.left).toMatchObject({ at: { act: 1, day: 1, turn: 1, screen: "fight" }, open: null });
-    expect(f.left!.answers).toBe(legalActions(game, left.state).length);
+    expect(f.left!.answers).toBe(legalActions(scaffold, left.state).length);
     expect(f.row.fights.at(-1)).toMatchObject({ won: false });
     expect((await read(madeUp(2, (_s, keys) => ({ key: keys[0]!, ms: 1000 })).text)).result).toBe("unfinished");
   });
@@ -91,7 +95,7 @@ describe("a person's run read back", () => {
   it("names the choice that was open where it was left", async () => {
     const { text, state } = madeUp(3000, (_s, keys) => ({ key: keys[0]!, ms: 1000 }), true, (s) => s.screen.screen === "reward");
     const f = await read(text);
-    expect(f.left).toMatchObject({ at: { fight: null, screen: "card" }, open: "card", answers: legalActions(game, state).length });
+    expect(f.left).toMatchObject({ at: { fight: null, screen: "card" }, open: "card", answers: legalActions(scaffold, state).length });
   });
 
   it("gives the longest pauses, longest first, with what was done; a page left open for an hour counts as two minutes of play", async () => {
@@ -101,6 +105,45 @@ describe("a person's run read back", () => {
     expect(f.pauses.map((p) => p.n)).toEqual([3, 8, 7, 6, 5]);
     expect(f.pauses[0]).toMatchObject({ ms: 3_600_000, at: { fight: expect.any(String), turn: 1 }, did: expect.stringMatching(/Strike/i) });
     expect(f.playedMs).toBe((1 + 2 + 4 + 5 + 6 + 7 + 8) * 1000 + 120_000);
+  });
+
+  it("counts the player's own time, the screen's taken off, in the fight it was spent in, and what was taken back", async () => {
+    let n = 0;
+    const { text } = madeUp(3000, (_s, keys) => ({ key: keys[0]!, ms: 1000, ...(++n === 2 ? { undo: [keys[0]!, keys[0]!] } : {}) }), true, (s) => s.screen.screen === "reward");
+    const f = await read(text.replace('"n":3,', '"n":3,"wait":400,'));
+    expect(f.undos).toBe(2);
+    expect(f.fightMs).toEqual([n * 1000 - 400]);
+    expect(f.playedMs).toBe(n * 1000 - 400);
+    // Between fights no fight's time runs.
+    const on = await read(madeUp(n + 1, (_s, keys) => ({ key: keys[0]!, ms: 1000 }), true).text);
+    expect(on.fightMs[0]).toBe(n * 1000);
+    expect(on.playedMs).toBe((n + 1) * 1000);
+  });
+
+  it("gives the relics offered, and the one taken", async () => {
+    const file = join(testDir("yard-made-up-pack-"), "pack.ts");
+    writeFileSync(
+      file,
+      `import { game as base } from ${JSON.stringify(join(YARD, "harness/scaffold/content/index.ts"))};
+const relic = (id, name) => ({ id, name, rarity: "common", passives: { triggers: [], statics: [] } });
+const { content } = base;
+export const game = { ...base, content: { ...content, leaveRelics: "any", relics: { bell: relic("bell", "Bell"), rope: relic("rope", "Rope") }, economy: { ...content.economy, maxHp: 900, eliteRelicOffer: 2 }, acts: [{ ...content.acts[0], coldOpens: ["scaffold_pair"] }] } };
+`,
+    );
+    const { game } = (await import(file)) as { readonly game: Game };
+    const takes = (what: string) => {
+      let done = false;
+      return madeUp(3000, (_s, keys) => {
+        const key = keys.find((k) => k.startsWith(what)) ?? keys[0]!;
+        done ||= key.startsWith(what);
+        return { key, ms: 1000 };
+      }, true, () => done, game).text;
+    };
+    const of = { ...played, pack: { module: relative(join(YARD, ".."), file), export: "game" } };
+    const took = await read(takes("takeRelic"), of);
+    expect(took.relics).toEqual([{ act: 1, offered: expect.arrayContaining(["bell", "rope"]), took: expect.stringMatching(/^(bell|rope)$/) }]);
+    expect(took.names).toMatchObject({ bell: "Bell", rope: "Rope" });
+    expect((await read(takes("leaveRelic"), of)).relics).toMatchObject([{ took: null }]);
   });
 
   it("says why a log of another content cannot be read", async () => {

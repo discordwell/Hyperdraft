@@ -44,13 +44,14 @@ const facts: RunFacts = {
   fightMs: [60_000, 20_000],
   relics: [],
   unplayed: [],
+  held: {},
   left: null,
   pauses: [{ ms: 65_000, n: 12, at: { act: 1, day: 1, fight: null, turn: null, screen: "card" }, did: "Take Lamp", open: ["Take Lamp", "Take Rope", "Take Nail"] }],
   names: { rope: "Rope", lamp: "Lamp", nail: "Nail", bell: "Bell" },
   problems: [],
 };
 const AT = "2026-01-02T04:00:00.000Z";
-const page = (f: Partial<RunFacts> = {}, beside: Parameters<typeof runPage>[1] = []): string => runPage({ ...facts, ...f }, beside, AT);
+const page = (f: Partial<RunFacts> = {}, beside: Parameters<typeof runPage>[1] = [], others: Parameters<typeof runPage>[3] = []): string => runPage({ ...facts, ...f }, beside, AT, others);
 
 describe("the page about one run", () => {
   it("says how the run ended and where, first", () => {
@@ -72,6 +73,16 @@ describe("the page about one run", () => {
     const text = page({ unplayed: [{ card: "bell", name: "Bell", hands: 9, looks: 7 }, { card: "nail", name: "Nail", hands: 9, looks: 1 }, { card: "rope", name: "Rope", hands: 1, looks: 7 }] });
     expect(text).toContain("**Held and looked at, never played**: Bell, in hand on 9 turns, looked at 7 times.");
     expect(text.match(/never played\*\*/g)).toHaveLength(1);
+  });
+
+  it("puts such a card first only while no other run has played it, and says how many had it", () => {
+    const unplayed = [{ card: "bell", name: "Bell", hands: 9, looks: 7 }];
+    const first = (others: Parameters<typeof runPage>[3]): string => page({ unplayed }, [], others).split("## Health by fight")[0]!;
+    expect(first([{ held: { nail: true } }])).toContain("never played**: Bell, in hand on 9 turns, looked at 7 times. No other run read so far had it in hand.");
+    expect(first([{ held: { bell: false } }, { held: { bell: false } }])).toContain("Nor did any of the 2 other runs read so far that had it in hand.");
+    const played = [{ held: { bell: false } }, { held: { bell: true } }, { held: { nail: true } }];
+    expect(first(played)).not.toContain("Bell");
+    expect(page({ unplayed }, [], played)).toContain("- Held and looked at, not played this time: Bell, in hand on 9 turns, looked at 7 times. 1 of the 2 other runs that had it in hand played it.");
   });
 
   it("gives the health of each fight, what each offer came to, the rests and the long pauses", () => {

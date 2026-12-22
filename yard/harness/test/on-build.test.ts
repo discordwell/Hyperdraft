@@ -11,9 +11,10 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testVolume } from "../run/disk.ts";
 import type { BuildReader } from "../run/on-build.ts";
-import { commitOf, copyBuild, copyBytes, readOnBuild, runOnBuild, standIns } from "../run/on-build.ts";
+import { commitOf, copyBuild, copyBytes, holdsCommit, onBranch, readOnBuild, runOnBuild, standIns } from "../run/on-build.ts";
 import { stateHash } from "../../packages/protocol/src/runlog/hash.ts";
 import { CONFIG_DIR, run as git } from "./stage/scratch.ts";
+import { cloneBesideStranger } from "./stage/stranger.ts";
 import { YARD } from "./toy.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
@@ -162,6 +163,19 @@ describe("a run whose build's commit was never pushed", () => {
   it("is read on another build of the same game and content that the repository holds, and on no other", () => {
     const wrote = (commit: string, contentHash: string, game = "toy") => ({ game, commit, contentHash, schema: 1 });
     expect([...standIns(repo, [wrote("deadbee1", "hash-b"), wrote(A, "hash-a"), wrote("deadbee2", "hash-a"), wrote("deadbee3", "hash-a", "other")])]).toEqual([["deadbee2", A]]);
+  });
+});
+
+// A run log's header names any commit. Asked whether it had one, git fetched it from the origin, a stranger's too, and the
+// answer was yes.
+describe("a commit only a stranger's pull request holds", () => {
+  it("is not held, and asking does not fetch it; once here for another reason, it is on no branch of ours", () => {
+    const { clone, ours, stranger } = cloneBesideStranger(testDir("yard-stranger-"));
+    expect([holdsCommit(clone, ours), onBranch(clone, ours), onBranch(clone, ours.slice(0, 8))]).toEqual([true, true, true]);
+    expect([holdsCommit(clone, stranger), onBranch(clone, stranger), holdsCommit(clone, stranger)]).toEqual([false, false, false]);
+    expect(copyBuild({ repo: clone, commit: stranger, yard: YARD, scratch, floor: 0 })).toEqual({ why: expect.stringContaining("cannot be found") });
+    git(clone, ["fetch", "-q", "origin", stranger]);
+    expect([holdsCommit(clone, stranger), onBranch(clone, stranger)]).toEqual([true, false]);
   });
 });
 

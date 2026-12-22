@@ -24,8 +24,21 @@ export function commitOf(build: string | null): { readonly commit: string; reado
   return { commit: build.replace(/-dirty$/, ""), dirty: build.endsWith("-dirty") };
 }
 
+/**
+ * A clone that holds only the files it has needed so far asks its origin for any object it lacks, and a host may give a
+ * commit that is on no branch there (a stranger's, from a fork). A question about a commit a log names asks nobody. The
+ * second setting is for a git older than the first.
+ */
+const OFFLINE = { GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "none" };
+
 /** Whether the repository holds the commit. */
-export const holdsCommit = (repo: string, commit: string): boolean => gitTry(repo, ["cat-file", "-e", `${commit}^{commit}`]).code === 0;
+export const holdsCommit = (repo: string, commit: string): boolean => gitTry(repo, ["cat-file", "-e", `${commit}^{commit}`], OFFLINE).code === 0;
+
+/** Whether the commit is on a branch of this repository or of its origin, so it is code its owners put there. */
+export function onBranch(repo: string, commit: string): boolean {
+  const r = gitTry(repo, ["for-each-ref", "--contains", commit, "--count=1", "refs/heads", "refs/remotes/origin"], OFFLINE);
+  return r.code === 0 && r.out.trim() !== "";
+}
 
 /** The build a run log's header names, and the game. */
 export type Wrote = { readonly game: string; readonly commit: string; readonly contentHash: string; readonly schema: number };
@@ -33,10 +46,10 @@ export type Wrote = { readonly game: string; readonly commit: string; readonly c
 /**
  * For each build of `wrote` whose commit the repository does not hold (a checkpoint that was never pushed), another of
  * them it does hold, of the same game, content and schema: the same rules, so it can replay the runs. The replay itself
- * says whether it did: it checks the hashes the log carries.
+ * says whether it did: it checks the hashes the log carries. `holds`: which commits count as held.
  */
-export function standIns(repo: string, wrote: readonly Wrote[]): ReadonlyMap<string, string> {
-  const held = new Map([...new Set(wrote.map((w) => w.commit))].map((c) => [c, holdsCommit(repo, c)]));
+export function standIns(repo: string, wrote: readonly Wrote[], holds = holdsCommit): ReadonlyMap<string, string> {
+  const held = new Map([...new Set(wrote.map((w) => w.commit))].map((c) => [c, holds(repo, c)]));
   const same = (a: Wrote, b: Wrote): boolean => a.game === b.game && a.contentHash === b.contentHash && a.schema === b.schema;
   const out = new Map<string, string>();
   for (const w of wrote) {

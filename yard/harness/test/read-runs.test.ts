@@ -1,10 +1,10 @@
 // `pnpm yard read-runs` (harness/cmd/read-runs.ts): a run a person played is read once it has ended or been still for
-// ten minutes, again when it grew, and its page lands outside the repository; the test players' runs come beside it
+// ten minutes, again when it grew, only on a build the site served, and its page lands outside the repository; the test players' runs come beside it
 // without holding up the reading, and a watch that was stopped goes on where it was. The runs are made up: headers and
 // actions written here with a stand-in for the replay, and one run of the shell's stub played here and read whole, in a
 // scratch copy of this checkout's commit.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
@@ -18,16 +18,24 @@ import { testDir } from "../../packages/tmp/src/test.ts";
 import type { WatchOptions } from "../cmd/read-runs.ts";
 import { Watch, inCheckout, main, runsIn } from "../cmd/read-runs.ts";
 import "./own-lock.ts";
+import { run as git } from "./stage/scratch.ts";
+import { cloneBesideStranger } from "./stage/stranger.ts";
 import { YARD } from "./toy.ts";
 
 const MINUTE = 60_000;
 const T0 = Date.parse("2026-01-02T12:00:00.000Z");
 
-type Made = { readonly actions?: number; readonly ended?: boolean; readonly who?: "human" | "bot"; readonly commit?: string | null; readonly startedAt?: string };
+/** The repository builds are looked for in, and the one build the site served. */
+const repository = cloneBesideStranger(testDir("yard-read-runs-repo-"));
+const SERVED = repository.ours.slice(0, 8);
+/** The service's list of the builds it served. */
+const serve = (dir: string, commit: string | null): void => writeFileSync(join(dir, "builds.jsonl"), `${JSON.stringify({ id: "stub", commit })}\n`);
+
+type Made = { readonly game?: string; readonly actions?: number; readonly ended?: boolean; readonly who?: "human" | "bot"; readonly commit?: string | null; readonly startedAt?: string };
 /** Writes a made-up run's log, last changed at `at`. */
-function log(dir: string, run: string, at: number, { actions = 3, ended = false, who = "human", commit = gitCommit(), startedAt = "2026-01-02T11:00:00.000Z" }: Made = {}): void {
+function log(dir: string, run: string, at: number, { game = "stub", actions = 3, ended = false, who = "human", commit = SERVED, startedAt = "2026-01-02T11:00:00.000Z" }: Made = {}): void {
   const lines = [
-    { t: "head", format: 1, game: "stub", build: { commit, contentHash: "h", schema: 1, tuning: null }, setup: { seed: 1, difficulty: "regular", coldOpen: "" }, runId: run, playerId: "p-made-up-0001", startedAt, who: who === "bot" ? { kind: "bot", name: "greedy" } : { kind: "human" }, start: "0", source: "live" },
+    { t: "head", format: 1, game, build: { commit, contentHash: "h", schema: 1, tuning: null }, setup: { seed: 1, difficulty: "regular", coldOpen: "" }, runId: run, playerId: "p-made-up-0001", startedAt, who: who === "bot" ? { kind: "bot", name: "greedy" } : { kind: "human" }, start: "0", source: "live" },
     ...Array.from({ length: actions }, (_, i) => ({ t: "act", n: i + 1, key: "endTurn", ms: 1000 })),
     ...(ended ? [{ t: "end", n: actions, hash: "0", endedAt: null, summary: { result: "lost", act: 1, day: 2, hp: 0, maxHp: 70, clues: 0, deck: [], relics: [] } }] : []),
   ];
@@ -40,20 +48,21 @@ const part = { result: "lost", act: 1, day: 2, end: null, fights: [], cards: [],
 const row = (player: string, start: string): KitRow => ({ ...part, v: 1, game: "stub", commit: "c", player, seed: 1, difficulty: "regular", salt: 0, start, result: "won", act: 3, day: 1, seconds: 1, plays: "", kit: "k", sameStart: true });
 
 /** A watch over a folder of made-up runs, with a stand-in that "replays" a log by its header and one that plays. */
-function setUp(over: Partial<WatchOptions> = {}) {
+function setUp(over: Partial<WatchOptions> = {}, factsOf: (run: string) => Partial<RunFacts> = () => ({})) {
   const dir = testDir("yard-read-runs-");
   const [from, out] = [join(dir, "logs"), join(dir, "pages")];
   mkdirSync(from);
+  serve(from, SERVED);
   const read: string[] = [];
   const played: string[] = [];
   const clock = { now: T0 };
   const options: WatchOptions = {
-    folders: [from], out, beside: [], quietMs: 10 * MINUTE, workers: 2, now: () => clock.now, say: () => {},
+    repo: repository.clone, folders: [from], out, beside: [], quietMs: 10 * MINUTE, workers: 2, now: () => clock.now, say: () => {},
     readOn: (commit, runs, _workers, onRead) => {
       for (const f of runs) {
         const h = f.log.header;
         read.push(h.runId);
-        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, packStart: true, playedMs: 3000, undos: 0, row: part, fightMs: [], relics: [], unplayed: [], left: null, pauses: [], names: {}, problems: [] };
+        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, packStart: true, playedMs: 3000, undos: 0, row: part, fightMs: [], relics: [], unplayed: [], held: {}, left: null, pauses: [], names: {}, problems: [], ...factsOf(h.runId) };
         onRead(f, { facts, commit });
       }
       return Promise.resolve();
@@ -135,12 +144,66 @@ describe("when a run is read", () => {
     expect(t.page("r-lost-00001")).toMatch(/could not be replayed: its build is gone\.\n\nIts own log says: lost, Act 1, day 2, 0 of 70 health\./);
   });
 
+  it("is of a build the site served, or it is not copied or run, whatever its log says; the list is read again when it is next tried", async () => {
+    const t = setUp();
+    serve(t.from, "deadbeef");
+    log(t.from, "r-forged-0001", T0, { ended: true, commit: repository.stranger });
+    log(t.from, "r-early-0001", T0, { ended: true });
+    await new Watch(t.options).look();
+    expect(t.read).toEqual([]);
+    expect(t.page("r-forged-0001")).toContain(`its build, ${repository.stranger}, is not one the site served.`);
+    serve(t.from, SERVED);
+    t.clock.now += 61 * MINUTE;
+    await new Watch(t.options).look();
+    expect(t.read).toEqual(["r-early-0001"]);
+  });
+
+  it("is of a commit on a branch of ours, where no list says what the site served; one made since the last fetch too", async () => {
+    const t = setUp();
+    rmSync(join(t.from, "builds.jsonl"));
+    const later = repository.later();
+    // The stranger's commit may be here for another reason.
+    git(repository.clone, ["fetch", "-q", "origin", repository.stranger]);
+    log(t.from, "r-forged-0001", T0, { ended: true, commit: repository.stranger });
+    log(t.from, "r-later-0001", T0, { ended: true, commit: later });
+    await new Watch(t.options).look();
+    expect(t.read).toEqual(["r-later-0001"]);
+    expect(t.page("r-forged-0001")).toContain("is on no branch of this repository or its origin");
+  });
+
+  it("has its page in the folder of pages, whatever its log calls its game; a log whose time or build is no such thing is none", async () => {
+    const t = setUp();
+    log(t.from, "r-forged-0001", T0, { ended: true, game: "/../../../out\n\n# Done", commit: "deadbeef" });
+    log(t.from, "r-notime-0001", T0, { ended: true, startedAt: "../../../../aaaa" });
+    log(t.from, "r-number-0001", T0, { ended: true, commit: 12345678 as unknown as string });
+    await new Watch(t.options).look();
+    expect(readdirSync(t.out).filter((f) => f.endsWith(".md"))).toEqual(["20260102-1100--out-Done-r-forged-0.md", "index.md"]);
+    expect(readdirSync(t.dir).sort()).toEqual(["logs", "pages"]);
+    expect(readFileSync(join(t.out, "index.md"), "utf8").match(/^#/gm)).toHaveLength(1);
+  });
+
   it("says so when a log names no commit", async () => {
     const t = setUp();
     log(t.from, "r-nobuild-01", T0, { ended: true, commit: null });
     await new Watch(t.options).look();
     expect(t.read).toEqual([]);
     expect(t.page("r-nobuild-01")).toContain("names no commit");
+  });
+});
+
+describe("a card held and looked at, and not played", () => {
+  it("stands out until another run of the game plays it, on the page written before that run too", async () => {
+    const stuck = { card: "bell", name: "Bell", hands: 5, looks: 5 };
+    const t = setUp({}, (run) => (run === "r-plays-0001" ? { held: { bell: true } } : run === "r-other-0001" ? { game: "another", held: { bell: true } } : { unplayed: [stuck], held: { bell: false } }));
+    const w = new Watch(t.options);
+    log(t.from, "r-stuck-0001", T0, { ended: true });
+    log(t.from, "r-other-0001", T0, { ended: true });
+    await w.look();
+    expect(t.page("r-stuck-0001")).toContain("**Held and looked at, never played**: Bell");
+    log(t.from, "r-plays-0001", T0, { ended: true });
+    await w.look();
+    expect(t.page("r-stuck-0001")).not.toContain("never played");
+    expect(t.page("r-stuck-0001")).toContain("not played this time: Bell, in hand on 5 turns, looked at 5 times. 1 of the 1 other run that had it in hand played it.");
   });
 });
 
@@ -162,6 +225,18 @@ describe("the test players beside a run", () => {
     expect(t.page("r-first-0001")).toContain("| the strongest player | won |");
     expect(t.page("r-first-0001")).toContain("- the player with habits: did not play it (no such player)");
     expect(t.page("r-later-0001")).toContain("the strongest player: still to play");
+  });
+
+  it("are asked again after an hour when they failed, then after two, and not once they have played", async () => {
+    const t = setUp({ beside: ["strongest"] });
+    log(t.from, "r-first-0001", T0, { ended: true });
+    let asked = 0;
+    const play: WatchOptions["play"] = (player, _l, { facts }) => Promise.resolve(++asked < 3 ? { why: "did not play it (no space left)" } : { row: row(player, facts.run) });
+    const after = async (minutes: number): Promise<number> => ((t.clock.now += minutes * MINUTE), await t.finish(new Watch({ ...t.options, play })), asked);
+    expect([await after(0), await after(30), await after(31)]).toEqual([1, 1, 2]);
+    expect(t.page("r-first-0001")).toContain("- the strongest player: did not play it (no space left), 2 times");
+    expect([await after(61), await after(60), await after(999)]).toEqual([2, 3, 3]);
+    expect(t.page("r-first-0001")).toContain("| the strongest player | won |");
   });
 
   it("go on where a stopped watch left them, and are not played again for a run that grew", async () => {
@@ -189,7 +264,7 @@ describe("the test players beside a run", () => {
 });
 
 describe("the command", () => {
-  afterEach(() => void vi.unstubAllEnvs());
+  afterEach(() => (vi.unstubAllEnvs(), void vi.restoreAllMocks()));
 
   it("writes nothing inside a git checkout, in a folder that is not there yet either", async () => {
     const t = setUp();
@@ -199,6 +274,16 @@ describe("the command", () => {
     expect(inCheckout(t.out)).toBe(false);
     expect(await main(["--from", t.from, "--out", inside, "--once", "--beside", "none"])).toBe(2);
     expect(existsSync(join(YARD, "no-such-folder"))).toBe(false);
+  });
+
+  it("fails when it is asked for a run no log has, and says how many it found and read", async () => {
+    const t = setUp();
+    log(t.from, "r-first-0001", T0, { ended: true });
+    const [says, fails] = [vi.spyOn(console, "log").mockReturnValue(), vi.spyOn(console, "error").mockReturnValue()];
+    expect(await main(["--from", t.from, "--out", t.out, "--beside", "none", "--run", "r-nothere"])).toBe(1);
+    expect(fails.mock.calls).toEqual([[expect.stringMatching(/no run in .* begins with r-nothere/)]]);
+    expect(await main(["--from", t.from, "--out", `${t.out}-2`, "--beside", "none", "--once", "--since", "2027-01-01"])).toBe(0);
+    expect(says.mock.calls.at(-1)).toEqual([expect.stringMatching(/^runs found: 0; read now: 0; could not be read: 0;/)]);
   });
 
   it("reads a run of a game the shell draws, whole, on the commit that wrote it, and plays test players from its start", async () => {
@@ -220,6 +305,7 @@ describe("the command", () => {
     }
     rec.finish(state, ended as "won" | "lost", null);
     writeFileSync(join(t.from, "r-whole-000001.jsonl"), rec.allLines().map((l) => `${JSON.stringify(l)}\n`).join(""));
+    serve(t.from, gitCommit());
     vi.stubEnv("YARD_BUILDS", join(t.dir, "builds"));
     expect(await main(["--from", t.from, "--out", t.out, "--once", "--beside=--bot greedy,nobody"])).toBe(0);
     const text = t.page("r-whole-000001");

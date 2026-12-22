@@ -48,6 +48,8 @@ export type RunFacts = {
   readonly fightMs: readonly number[];
   readonly relics: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: string | null }[];
   readonly unplayed: readonly Unplayed[];
+  /** Every card that was in hand, and whether it was played: what another run's page says of a card this one played. */
+  readonly held: Readonly<Record<string, boolean>>;
   /** Where a run that did not end was left, and the choice still open there; null for a run that ended. */
   readonly left: { readonly at: Where; readonly open: string | null; readonly after: string | null; readonly answers: number } | null;
   readonly pauses: readonly Pause[];
@@ -174,7 +176,7 @@ class Reading {
     if (action.t === "buyRelic") this.relics.push({ act: obs.run.act, offered: obs.legal.flatMap((l) => (l.action.t === "buyRelic" ? [l.action.relic as string] : [])), took: action.relic });
   }
 
-  done(result: RunFacts["result"], answers: number): Pick<RunFacts, "row" | "fightMs" | "relics" | "unplayed" | "left" | "pauses" | "playedMs" | "undos" | "result"> {
+  done(result: RunFacts["result"], answers: number): Pick<RunFacts, "row" | "fightMs" | "relics" | "unplayed" | "held" | "left" | "pauses" | "playedMs" | "undos" | "result"> {
     const s = this.state;
     const row = this.record.finish(s);
     const left = result !== "abandoned" && result !== "unfinished" ? null : { at: whereOf(this.game, s), open: openIn(s), after: this.last === null ? null : this.last.name(), answers };
@@ -182,7 +184,7 @@ class Reading {
       .filter(([id, h]) => !h.played && h.looks > 0 && this.cards[id]?.type !== "junk")
       .map(([id, h]) => ({ card: id, name: this.cards[id]?.name ?? id, hands: h.hands, looks: h.looks }))
       .sort((a, b) => b.looks - a.looks || b.hands - a.hands);
-    return { result, row, fightMs: this.fightMs, relics: this.relics, unplayed, left, pauses: this.pauses, playedMs: this.played, undos: this.undos };
+    return { result, row, fightMs: this.fightMs, relics: this.relics, unplayed, held: Object.fromEntries([...this.held].map(([id, h]) => [id, h.played])), left, pauses: this.pauses, playedMs: this.played, undos: this.undos };
   }
 }
 

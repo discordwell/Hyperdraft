@@ -162,22 +162,26 @@ describe("the shell's record of any game", () => {
   });
 
   it("replays a run of a build whose states change when they are looked at: each is looked at once and then hashed, as the page does", () => {
-    const marked: typeof tinyEngine = {
-      ...tinyEngine,
+    const { engine } = template;
+    const marked: typeof engine = {
+      ...engine,
       step: (s, k) => {
-        const r = tinyEngine.step(s, k);
+        const r = engine.step(s, k);
         return r.ok ? { ...r, state: { ...r.state, looks: (s as { looks?: number }).looks ?? 0 } as typeof r.state } : r;
       },
       observe: (s) => {
         if ("looks" in s) (s as { looks: number }).looks++;
-        return tinyEngine.observe(s);
+        return engine.observe(s);
       },
     };
-    const s = Session.newRun({ ...tiny, engine: marked }, { seed: 7, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
-    for (let i = 0; i < 60 && s.legal().length > 0; i++) s.act(choose("greedy", s.legal(), rand(i)));
+    const s = Session.newRun({ ...template, engine: marked }, { seed: 11, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: engine.profiles.fresh, runlog: box(template.ns, keeper().transport) });
+    const r = rand(11);
+    for (let i = 0; i < 160 && s.legal().length > 0; i++) s.act(templatePick(s.legal().map((l) => l.key), r));
     s.abandon();
-    const r = replayShellRun({ ...tiny, engine: marked }, readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join("")).log, null);
-    expect(r.ok ? "replayed" : refusalText(r.refusal)).toBe("replayed");
+    const { log } = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    expect(log.actions.filter((a) => a.hash !== undefined)).not.toEqual([]);
+    const again = replayShellRun({ ...template, engine: marked }, log, null);
+    expect(again.ok ? "replayed" : refusalText(again.refusal)).toBe("replayed");
   });
 
   it("a record saved with the run reads back, and one that is not a record reads as none", () => {

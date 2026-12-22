@@ -13,7 +13,11 @@
 // Each run is replayed on the build that wrote it, in a scratch copy of its commit (run/on-build.ts), by today's reader
 // laid in that copy (packages/sim/src/run-facts.ts). A commit this repository does not hold is read on another build of the
 // same content when one of the logs names it, and is asked of origin when none does. A run that cannot be read has
-// a page that says why, and is tried again after an hour, then two, then four.
+// a page that says why, and is tried again after an hour, then two, then four; so is a test player that did not play.
+//
+// Anyone can send the site a log, and its header names any commit it likes. With the fetched builds.jsonl (the builds the
+// site served) in a --from folder or beside it, no other build is copied or run, as in `yard runs`; with none, only a
+// commit on a branch of this repository or of its origin is.
 //
 // The folder of pages holds index.md, a page a run, runs/<run>.json (what was read, whole) and rows/ (the test players'
 // rows). A watch that was stopped goes on from there.
@@ -28,7 +32,7 @@
 // --once          read what is ready, and stop
 // --quiet MIN     how long a run with no end must have been still (default 10)
 // --every SEC     how often the folders are looked at (default 60)
-// --run ID        only this run (its id or the start of it), ready or not; repeatable
+// --run ID        only this run (its id or the start of it), ready or not; repeatable. An id no log has is an error
 // --again         read runs that were read before too
 // --workers N     runs read at once, and test players at once (default 2)
 
@@ -39,16 +43,16 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { RunLog } from "../../packages/protocol/src/index.ts";
-import { RunLogError, readRunLog } from "../../packages/protocol/src/index.ts";
+import { ID_PATTERN, RunLogError, readRunLog } from "../../packages/protocol/src/index.ts";
 import type { KitRow } from "../../packages/sim/src/kit-row.ts";
 import { readRows } from "../../packages/sim/src/kit-row.ts";
 import type { Facts, PlayedGame, RunFacts } from "../../packages/sim/src/run-facts.ts";
 import type { Beside } from "../../packages/sim/src/run-page.ts";
-import { runPage } from "../../packages/sim/src/run-page.ts";
+import { runPage, stuck } from "../../packages/sim/src/run-page.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { gitTry, topOf } from "../run/lanes.ts";
-import { type Wrote, commitOf, copyBuild, holdsCommit, mendReaders, standIns } from "../run/on-build.ts";
-import { BUILDS_FILE, hostedRuns } from "./runs.ts";
+import { type Wrote, commitOf, copyBuild, holdsCommit, mendReaders, onBranch, standIns } from "../run/on-build.ts";
+import { BUILDS_FILE, buildsFilesBeside, hostedRuns, notServed, servedBuilds } from "./runs.ts";
 
 export const about = "each run a person played, read soon after it is logged: a short page, with the test players beside it";
 
@@ -68,13 +72,15 @@ export type Kept = {
   readonly read: Read;
   /** How many times in a row it could not be read. */
   readonly failed: number;
-  /** The test players set beside it, by the name they are asked for; null: still to play. */
-  readonly beside: Readonly<Record<string, Played | null>>;
+  /** The test players set beside it, by the name they are asked for, each with its run or why it did not play it. */
+  readonly beside: Readonly<Record<string, { readonly row: KitRow } | Missed>>;
 };
 
 /** What reading a run gave: its facts and the commit it was read on, or why there are none and what its log says of it. */
 export type Read = { readonly facts: RunFacts; readonly commit: string } | { readonly why: string; readonly log: Pick<RunLog, "header" | "footer"> };
 type Played = { readonly row: KitRow } | { readonly why: string };
+/** A test player that did not play a run: why, how many times in a row, and when last. */
+type Missed = { readonly why: string; readonly failed: number; readonly at: string };
 
 export type Found = { readonly file: string; readonly log: RunLog; readonly changedAt: number };
 
@@ -104,10 +110,14 @@ export function runsIn(folders: readonly string[], cache = new Map<string, { rea
   return [...by.values()].sort((a, b) => (b.log.header.startedAt ?? "").localeCompare(a.log.header.startedAt ?? ""));
 }
 
+/** Whether a header's id, time and build are what they should be: they name files here, and the protocol's reader checks only that they are there. */
+const sound = ({ runId, startedAt, build }: RunLog["header"]): boolean =>
+  ID_PATTERN.test(runId) && (startedAt == null || /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(startedAt)) && (build.commit == null || typeof build.commit === "string");
+
 function foundIn(file: string, changedAt: number): Found | null {
   try {
     const { log } = readRunLog(readFileSync(file, "utf8"));
-    return log.header.who.kind === "human" ? { file, log, changedAt } : null;
+    return log.header.who.kind === "human" && sound(log.header) ? { file, log, changedAt } : null;
   } catch (e) {
     if (e instanceof RunLogError) return null;
     throw e;
@@ -116,12 +126,15 @@ function foundIn(file: string, changedAt: number): Found | null {
 
 const HOUR = 60 * 60_000;
 
+/** Whether what failed `failed` times in a row, last at `at`, is due again: after an hour, then two, then four. */
+const dueAgain = (failed: number, at: string, now: number): boolean => now - Date.parse(at) >= HOUR * 2 ** (failed - 1);
+
 /** Whether to read a run now: it is new or longer than when it was read, and it has ended or been still for `quietMs`. */
 export function isReady({ log: { actions, footer }, changedAt }: Found, before: Pick<Kept, "actions" | "ended" | "readAt" | "failed"> | undefined, now: number, quietMs: number): boolean {
   if (actions.length === 0) return false;
   if (footer === null && now - changedAt < quietMs) return false;
   if (before === undefined || actions.length > before.actions || (footer !== null && !before.ended)) return true;
-  return before.failed > 0 && now - Date.parse(before.readAt) >= HOUR * 2 ** (before.failed - 1);
+  return before.failed > 0 && dueAgain(before.failed, before.readAt, now);
 }
 
 // ---- reading on the build that wrote it --------------------------------------------------------------------------------
@@ -232,7 +245,8 @@ export type WatchOptions = {
   readonly workers: number;
   readonly now?: () => number;
   readonly say?: (line: string) => void;
-  /** Reads runs of one build, and plays a test player from a run's start; given by a test alone. */
+  /** The repository builds are looked for in; reads runs of one build; plays a test player from a run's start. Given by a test alone. */
+  readonly repo?: string;
   readonly readOn?: typeof readOnBuild;
   readonly play?: typeof playFrom;
 };
@@ -255,8 +269,8 @@ export class Watch {
     }
   }
 
-  /** One look at the folders: reads what is ready, and starts test players up to `workers` at once. */
-  async look(): Promise<void> {
+  /** One look at the folders: reads what is ready, and starts test players up to `workers` at once. How many runs it found, read, and could not read. */
+  async look(): Promise<{ readonly found: number; readonly read: number; readonly not: number }> {
     const { only, since, again, now, quietMs } = this.o;
     const all = runsIn(this.o.folders, this.cache);
     const mine = all.filter(({ log: { header: h } }) => (only === undefined || only.some((x) => h.runId.startsWith(x))) && (since === undefined || (h.startedAt ?? "") >= since));
@@ -267,6 +281,8 @@ export class Watch {
     });
     if (ready.length > 0) await this.read(ready, all);
     this.playNext(mine);
+    const not = ready.filter((f) => "why" in this.kept.get(f.log.header.runId)!.read).length;
+    return { found: mine.length, read: ready.length - not, not };
   }
 
   /** Waits for a test player to end; false when none plays. */
@@ -277,23 +293,27 @@ export class Watch {
   }
 
   private async read(ready: readonly Found[], all: readonly Found[]): Promise<void> {
-    const repo = topOf(YARD);
-    const own = (f: Found): string | undefined => commitOf(f.log.header.build.commit)?.commit;
-    const wrote = all.flatMap((f): Wrote[] => {
-      const { game, build } = f.log.header;
-      const commit = own(f);
-      return commit === undefined ? [] : [{ game, commit, contentHash: build.contentHash, schema: build.schema }];
-    });
-    const instead = standIns(repo, wrote);
-    if (ready.some((f) => own(f) !== undefined && !instead.has(own(f)!) && !holdsCommit(repo, own(f)!))) gitTry(repo, ["fetch", "--quiet", "--no-auto-maintenance", "--no-write-fetch-head", "origin"]);
-    const by = new Map<string, Found[]>();
+    const repo = this.o.repo ?? topOf(YARD);
+    const served = servedBuilds(buildsFilesBeside(this.o.folders));
+    // Asked before anything is fetched, copied or run for a log's sake: its header names any commit it likes.
+    const refused = ({ log: { header } }: Found): string | null =>
+      commitOf(header.build.commit) === null ? "its log names no commit, so no build can replay it" : notServed(served, header.build.commit);
+    const mayRun = served === null ? onBranch : holdsCommit;
+    const own = (f: Found): string => commitOf(f.log.header.build.commit)!.commit;
+    const wrote = all.filter((f) => refused(f) === null).map((f): Wrote => ({ game: f.log.header.game, commit: own(f), contentHash: f.log.header.build.contentHash, schema: f.log.header.build.schema }));
+    const instead = standIns(repo, wrote, mayRun);
+    const toRead: Found[] = [];
     for (const f of ready) {
-      const its = own(f);
-      if (its === undefined) this.onRead(f, { why: "its log names no commit, so no build can replay it" });
-      else {
-        const commit = instead.get(its) ?? its;
-        by.set(commit, [...(by.get(commit) ?? []), f]);
-      }
+      const why = refused(f);
+      if (why === null) toRead.push(f);
+      else this.onRead(f, { why });
+    }
+    if (toRead.some((f) => !instead.has(own(f)) && !mayRun(repo, own(f)))) gitTry(repo, ["fetch", "--quiet", "--no-auto-maintenance", "--no-write-fetch-head", "origin"]);
+    const by = new Map<string, Found[]>();
+    for (const f of toRead) {
+      const commit = instead.get(own(f)) ?? own(f);
+      if (mayRun(repo, commit)) by.set(commit, [...(by.get(commit) ?? []), f]);
+      else this.onRead(f, { why: `its build, ${commit}, is ${served === null ? "on no branch of this repository or its origin, and no builds.jsonl says the site served it" : "not in this repository"}` });
     }
     for (const [commit, runs] of by) await this.o.readOn(commit, runs, this.o.workers, (f, r) => this.onRead(f, r));
   }
@@ -309,13 +329,15 @@ export class Watch {
       actions: actions.length,
       ended: footer !== null,
       readAt: at,
-      page: before?.page ?? `${(h.startedAt ?? at).slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}-${h.game}-${h.runId.slice(0, 10)}.md`,
+      page: before?.page ?? `${(h.startedAt ?? at).slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}-${plain(h.game).replace(/[^\w-]+/g, "-")}-${h.runId.slice(0, 10)}.md`,
       read: "why" in r ? { why: r.why, log: { header: h, footer } } : r,
       failed: "why" in r ? (before?.failed ?? 0) + 1 : 0,
       // The start is the same however far the run went on: a row that is there stays.
       beside: this.o.again === true ? {} : (before?.beside ?? {}),
     };
     this.keep(k);
+    // What this run played says something of a card another left in hand.
+    if (!("why" in r)) for (const x of this.kept.values()) if (x.run !== k.run && !("why" in x.read) && x.read.facts.game === r.facts.game && stuck(x.read.facts).length > 0) this.put(x.page, this.pageOf(x));
     this.o.say(`${at.slice(0, 16).replace("T", " ")} ${titleOf(k)}: ${join(this.o.out, k.page)}`);
   }
 
@@ -326,12 +348,15 @@ export class Watch {
         const k = this.kept.get(run);
         const id = `${run} ${player}`;
         if (this.playing.size >= this.o.workers) return;
-        if (k === undefined || "why" in k.read || (k.beside[player] ?? null) !== null || this.playing.has(id)) continue;
+        if (k === undefined || "why" in k.read || this.playing.has(id)) continue;
+        const had = k.beside[player];
+        if (had !== undefined && ("row" in had || !dueAgain(had.failed, had.at, this.o.now()))) continue;
+        const missed = (why: string): Missed => ({ why, failed: (had?.failed ?? 0) + 1, at: new Date(this.o.now()).toISOString() });
         const read = k.read;
         const play = async (): Promise<void> => {
           const got = await this.o.play(player, f.file, read, join(this.o.out, "rows")).catch((e: unknown): Played => ({ why: `did not play it (${e instanceof Error ? e.message : String(e)})` }));
           const now = this.kept.get(run)!;
-          this.keep({ ...now, beside: { ...now.beside, [player]: got } });
+          this.keep({ ...now, beside: { ...now.beside, [player]: "row" in got ? got : missed(got.why) } });
           this.o.say(`${run.slice(0, 10)}, ${NAMES[player] ?? player}: ${"row" in got ? got.row.result : got.why}`);
         };
         this.playing.set(id, play().finally(() => this.playing.delete(id)));
@@ -342,9 +367,21 @@ export class Watch {
   private keep(k: Kept): void {
     this.kept.set(k.run, k);
     this.put(join("runs", `${k.run}.json`), `${JSON.stringify(k)}\n`);
-    this.put(k.page, pageOf(k, this.o.beside));
+    this.put(k.page, this.pageOf(k));
     const newest = [...this.kept.values()].sort((a, b) => b.page.localeCompare(a.page));
     this.put("index.md", `# Runs read\n\n${newest.map((x) => `- ${(x.startedAt ?? x.readAt).slice(0, 16).replace("T", " ")} [${titleOf(x)}](${x.page})`).join("\n")}\n`);
+  }
+
+  private pageOf(k: Kept): string {
+    if ("why" in k.read) return unreadPage(k, k.read);
+    const { facts } = k.read;
+    const beside = [...new Set([...this.o.beside, ...Object.keys(k.beside)])].map((p): Beside => {
+      const had = k.beside[p];
+      const name = NAMES[p] ?? p;
+      return had === undefined ? { name, why: "still to play" } : "row" in had ? { name, row: had.row } : { name, why: `${had.why}${had.failed > 1 ? `, ${had.failed} times` : ""}` };
+    });
+    const others = [...this.kept.values()].flatMap((x) => (x.run !== k.run && !("why" in x.read) && x.read.facts.game === facts.game ? [x.read.facts] : []));
+    return runPage(facts, beside, k.readAt, others);
   }
 
   /** A file is there whole or not at all, whenever the watch is stopped. */
@@ -355,19 +392,16 @@ export class Watch {
   }
 }
 
-function pageOf(k: Kept, players: readonly string[]): string {
-  if ("why" in k.read) return unreadPage(k, k.read);
-  const beside = [...new Set([...players, ...Object.keys(k.beside)])].map((p): Beside => ({ name: NAMES[p] ?? p, ...(k.beside[p] ?? { why: "still to play" }) }));
-  return runPage(k.read.facts, beside, k.readAt);
-}
+const titleOf = (k: Kept): string => ("why" in k.read ? unreadPage(k, k.read) : runPage(k.read.facts, [], k.readAt)).split("\n")[0]!.replace(/^# /, "");
 
-const titleOf = (k: Kept): string => pageOf(k, []).split("\n")[0]!.replace(/^# /, "");
+/** A word of a log's own as a page may hold it: a log that did not replay can say anything there. */
+const plain = (said: string | null): string => (said ?? "unknown").replace(/[^\w. -]+/g, " ").trim().slice(0, 40);
 
 /** The page of a run that could not be replayed: why, and what its log says of itself. */
 function unreadPage(k: Kept, { why, log: { header: h, footer } }: Extract<Read, { readonly why: string }>): string {
   const s = footer?.summary;
-  const says = s === undefined ? "The log has no end." : `Its own log says: ${s.result}${typeof s.act === "number" ? `, Act ${s.act}, day ${s.day}, ${s.hp} of ${s.maxHp} health` : ""}.`;
-  return `# ${h.game}, ${h.setup.difficulty}: not read\n\nRun ${k.run.slice(0, 10)}, build ${h.build.commit ?? "unknown"}, ${k.actions} actions. Tried ${k.readAt.slice(0, 16).replace("T", " ")} UTC.\n\nIt could not be replayed: ${why}.\n\n${says}\n`;
+  const says = s === undefined ? "The log has no end." : `Its own log says: ${plain(String(s.result))}${[s.act, s.day, s.hp, s.maxHp].every((n) => typeof n === "number") ? `, Act ${s.act}, day ${s.day}, ${s.hp} of ${s.maxHp} health` : ""}.`;
+  return `# ${plain(h.game)}, ${h.setup.difficulty}: not read\n\nRun ${k.run.slice(0, 10)}, build ${plain(h.build.commit)}, ${k.actions} actions. Tried ${k.readAt.slice(0, 16).replace("T", " ")} UTC.\n\nIt could not be replayed: ${why}.\n\n${says}\n`;
 }
 
 /** Whether a folder, or the nearest one above it that exists, is in a git checkout. */
@@ -437,10 +471,16 @@ export async function main(argv: readonly string[]): Promise<number> {
   const once = v.once || v.run !== undefined;
   const beside = v.beside === "none" ? [] : v.beside.split(",").map((p) => p.trim()).filter((p) => p !== "");
   const watch = new Watch({ folders, out, beside, quietMs: quiet * 60_000, workers, again: v.again, ...(v.since === undefined ? {} : { since: new Date(v.since).toISOString() }), ...(v.run === undefined ? {} : { only: v.run }) });
+  let looks = 0;
   if (!once) console.log(`watching ${folders.join(" and ")}; pages go to ${out}`);
   for (;;) {
-    await watch.look();
+    const { found, read, not } = await watch.look();
     if (once) {
+      if (found === 0 && v.run !== undefined) {
+        console.error(`yard read-runs: no run in ${folders.join(" or ")} begins with ${v.run.join(" or ")}`);
+        return 1;
+      }
+      if (looks++ === 0) console.log(`runs found: ${found}; read now: ${read}; could not be read: ${not}; pages are in ${out}`);
       if (!(await watch.played())) return 0;
     } else await Promise.race([watch.played().then((any) => any || new Promise(() => {})), new Promise((next) => setTimeout(next, every * 1000))]);
   }

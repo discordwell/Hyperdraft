@@ -105,6 +105,12 @@ export function servedBuilds(files: readonly string[]): string[] | null {
   return [...out].sort();
 }
 
+/** Why a run is not read on the build its header names, when the site never served that build; null when it did, or when no builds.jsonl says. */
+export function notServed(served: readonly string[] | null, built: string | null): string | null {
+  if (served === null || (built !== null && served.includes(built.toLowerCase()))) return null;
+  return built === null ? "it names no build, and builds.jsonl names every build the site served" : `its build, ${built}, is not one the site served`;
+}
+
 /** Whether `a` is `b` or the start of it: the same start, and `b`'s actions begin with `a`'s. */
 const partOf = (a: RunLog, b: RunLog): boolean => a.header.start === b.header.start && a.actions.length <= b.actions.length && a.actions.every((x, i) => x.key === b.actions[i]!.key);
 
@@ -226,7 +232,7 @@ export async function readRuns(o: ReadRunsOptions): Promise<RunsRead> {
   const thisCommit = commitOf(sim.gitCommit())?.commit ?? null;
   const notReplayed: NotCounted[] = [...raw.refused];
   const short: NotCounted[] = [];
-  const served = o.builds === null ? null : new Set(o.builds.map((b) => b.toLowerCase()));
+  const served = o.builds === null ? null : [...new Set(o.builds.map((b) => b.toLowerCase()))];
   const toRead: Raw[] = [];
   for (const x of raw.logs) {
     const file = shown(o.root, x.path);
@@ -235,9 +241,9 @@ export async function readRuns(o: ReadRunsOptions): Promise<RunsRead> {
       short.push({ file, game, reason: x.problems.join("; ") });
       continue;
     }
-    const built = x.log.header.build.commit;
-    if (served !== null && (built === null || !served.has(built.toLowerCase()))) {
-      notReplayed.push({ file, game, reason: built === null ? "it names no build, and builds.jsonl names every build the site served" : `its build, ${built}, is not one the site served (builds.jsonl names ${[...served].join(", ") || "none"})` });
+    const unserved = notServed(served, x.log.header.build.commit);
+    if (unserved !== null) {
+      notReplayed.push({ file, game, reason: x.log.header.build.commit === null ? unserved : `${unserved} (builds.jsonl names ${served!.join(", ") || "none"})` });
       continue;
     }
     toRead.push(x);
