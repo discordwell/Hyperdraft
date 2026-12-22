@@ -823,13 +823,14 @@ export type Screen =
   /**
    * `back`: opened at a stop that offers one thing or another (run/map.ts choosingAt) with a card to make better; until
    * one is, finishing goes back to the stop's choices (ask only-skating T5-fix-back: a player who opened the fix list to
-   * look lost both the fix and the rest). Absent everywhere else.
+   * look lost both the fix and the rest). With `then`, the work is one of a stop's things, still
+   * open there, and the way back is to them. Absent everywhere else.
    */
   /**
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full. `then`: work a case paid, not a day off; done, the case's other choices come.
    */
-  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

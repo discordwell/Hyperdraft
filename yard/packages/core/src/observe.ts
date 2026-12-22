@@ -858,7 +858,7 @@ export type FenceView = {
  * `does`: what a pick does in place of an upgrade, and then `upgrades` lists the cards it can be done to as they are;
  * "letGo": which of those who owe you one goes (RunView.favors). `paid`: a case paid the work, so it takes no day.
  */
-/** `back`: finishing before a card is made better goes back to the stop's choices (StudyScreen.back); absent otherwise. */
+/** `back`: finishing before a card is made better goes back to the stop's choices, or to the things the work is one of (StudyScreen.back); absent otherwise. */
 export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
