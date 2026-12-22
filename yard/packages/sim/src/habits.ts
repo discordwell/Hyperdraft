@@ -24,7 +24,7 @@ export type Habit = "rest" | "hard" | "gift";
  * (heals, goes round). At 0 it never does.
  */
 export const HABITS = {
-  bold: { rest: 0.35, hard: 0.35, gift: 0 },
+  bold: { rest: 0.2, hard: 0.25, gift: 0 },
 } as const satisfies Record<string, Readonly<Record<Habit, number>>>;
 
 export type HabitsName = keyof typeof HABITS;
