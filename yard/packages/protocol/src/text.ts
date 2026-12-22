@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
+import { UNKNOWN_STOP, andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -182,7 +182,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.open ? "" : ", and you cannot now"})`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -320,9 +320,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
-    // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block only with some.
-    const life = e.body === undefined || e.block > 0 ? `${e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`}, ${blockWord(w)} ${e.block}` : e.body;
-    lines.push(`  ${who}: ${life}${st === "" ? "" : `, ${st}`}; ${move}`);
+    // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block
+    // only with some; one no card can touch, by neither.
+    const life = e.untouchable === true ? "" : e.body === undefined || e.block > 0 ? `${e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`}, ${blockWord(w)} ${e.block}` : e.body;
+    lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
@@ -353,6 +354,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
+  if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;
@@ -565,6 +567,8 @@ function board(v: BoardView, w: Words): string[] {
     // Rule 190: the piece its case would put in the kit if it closed today.
     const find = l.find === undefined ? "" : ` Find: ${l.find.name} (${l.find.kind}).`;
     lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
+    // A hard case gets ready while it is left: who waits there today, and the one it is about tomorrow.
+    if (l.ready !== undefined) lines.push(`    In there today: ${l.ready.people}, ${l.ready.who.name} with ${l.ready.who.health} ${heroHealthWord(w)}${l.ready.who.tomorrow === l.ready.who.health ? "" : ` (${l.ready.who.tomorrow} tomorrow)`}. Their first blows: ${l.ready.blow}.`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);

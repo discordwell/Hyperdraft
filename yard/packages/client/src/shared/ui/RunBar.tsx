@@ -98,7 +98,7 @@ function Days(props: { readonly day: number }) {
 /** Somebody who owes you one, as his calling card. */
 function OwesYou(props: { readonly f: FavorView }) {
   const { f } = props;
-  const tip = useTip({ title: `${f.name} owes you one`, line: `${f.text} Once, any time on your turn, for nothing.` });
+  const tip = useTip({ page: "t:favor", title: `${f.name} owes you one`, line: `${f.text} Once, any time on your turn, for nothing.` });
   return (
     <span {...tip} className="paper display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`} style={{ padding: "2px 6px", borderBottom: "3px solid var(--aim-line)", borderRadius: 2, fontSize: "var(--fs-sm)", lineHeight: 1, whiteSpace: "nowrap" }}>
       {f.name.toUpperCase()}

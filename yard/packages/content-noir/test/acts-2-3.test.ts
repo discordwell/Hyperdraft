@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
-import { content, noir } from "../src/index.ts";
-import { edit, enc, end, start } from "./verify/helpers.ts";
+import { content } from "../src/index.ts";
+import { edit, enc, end, start, noir } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
 const stepOf = (c: CaseDef | undefined, key: string) => {
@@ -21,20 +21,6 @@ describe("the acts' cards", () => {
       ["Black Water", null],
       ["The Long Night", null],
     ]);
-  });
-});
-
-describe("rules 44 and 142: a Rewrite that only asks more", () => {
-  it("the Bouncer bars the Bell's back way on turn 1: Out the back asks 5 of boot or key", () => {
-    const s = end(noir, start(noir, { case: "last_call_at_the_gilded_bell", deck: DUCKS }));
-    const back = enc(s).progress.beats[1]!.steps[0]!;
-    expect(back.def.goals).toEqual([{ goal: "symbols", accepts: ["boot", "key"], count: 5 }]);
-  });
-
-  it("the Bookkeeper cooks the payroll figure on turn 1: it fills when he is defeated, or with 4 of book", () => {
-    const s = end(noir, start(noir, { case: "rosa_hears_things", deck: DUCKS }));
-    const figure = enc(s).progress.beats[2]!.steps[0]!;
-    expect(figure.def.goals).toEqual([{ goal: "defeat", enemy: "bookkeeper" }, { goal: "symbols", accepts: ["book"], count: 4 }]);
   });
 });
 

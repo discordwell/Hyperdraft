@@ -90,8 +90,8 @@ describe("the symbol table", () => {
       { part: "swap", actor: null, from: "a", to: "b" },
       { part: "call", arrivals: [] },
       { part: "flag", flag: "f" as never, meaning: "F." },
-      { part: "reward", grant: { grant: "gold", amount: 10 } },
-      { part: "reward", grant: { grant: "card", tier: "normal" } },
+      { part: "reward", grant: { grant: "gold", amount: 10 }, says: "gold" },
+      { part: "reward", grant: { grant: "card", tier: "normal" }, says: "a card" },
       { part: "heal", amount: 4 },
     ];
     const kinds = new Set(parts.map((p) => p.part));

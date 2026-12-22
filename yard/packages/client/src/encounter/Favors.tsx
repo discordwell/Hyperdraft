@@ -58,7 +58,7 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const drag = dragOf(store);
   const uid = face.uid as CardUid;
   const phone = m.layout.phone === true;
-  const tip = useTip({ title: face.name, line: `${face.text} Once, any time on your turn, for nothing.` }, { acts: true });
+  const tip = useTip({ page: "t:favor", title: face.name, line: `${face.text} Once, any time on your turn, for nothing.` }, { acts: true });
   const flying = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
   const style: CSSProperties = {
     zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",

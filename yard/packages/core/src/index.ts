@@ -31,6 +31,7 @@ export * from "./engine/clone.ts";
 export * from "./engine/log.ts";
 export * from "./engine/lookup.ts";
 export * from "./engine/encounter.ts";
+export * from "./engine/answer.ts";
 export * from "./engine/down.ts";
 export * from "./engine/favors.ts";
 export * from "./engine/turn.ts";
@@ -48,6 +49,7 @@ export * from "./engine/forks.ts";
 export * from "./engine/choose.ts";
 export * from "./engine/public-sample.ts";
 export * from "./engine/staging.ts";
+export { callWave } from "./engine/waves.ts";
 export { forecastTurn, payloadForecast } from "./engine/forecast.ts";
 export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
 

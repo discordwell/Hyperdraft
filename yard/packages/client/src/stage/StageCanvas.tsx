@@ -10,14 +10,17 @@ import type { CardFaceView, CardId, EnemyId } from "@yard/core";
 import { needsTarget } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
+import { STAGE } from "../shared/app/parts.ts";
+import { useLater } from "../shared/app/later.tsx";
+import { resolveAsset } from "../shared/assets/resolve.ts";
+import { tinyOf } from "../shared/assets/tiny.ts";
 import type { Form, Rect } from "../shared/layout/screens.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { playPose } from "../shared/theme/poses.ts";
-import { StageApp } from "./app.ts";
+import type { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
-import { loadPlate, tinyOf } from "./plate.ts";
 import { stageReach } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
@@ -96,14 +99,19 @@ function frozenPage(): boolean {
 }
 
 /**
- * The place as its small copy (shared/assets/tiny.ts), where the stage draws the painting over it: what the room shows while
- * the painting, or the stage itself, is still on its way.
+ * The place under the stage, where the stage draws it: its small copy (shared/assets/tiny.ts), then, while the stage's own
+ * code is still on its way, the painting itself. What the room shows before anyone can be drawn in it.
  */
-function SoftPlace(props: { readonly scene: StageScene }) {
+function SoftPlace(props: { readonly scene: StageScene; readonly painted: boolean; readonly onHere: () => void }) {
   const s = props.scene;
   const tiny = tinyOf(s.plateKey, s.act);
   if (tiny === null) return null;
-  return <div data-soft-place={s.plateKey} style={{ position: "absolute", left: s.picture.x, top: s.picture.y, width: s.picture.w, height: s.picture.h, background: `center / 100% 100% no-repeat url(${tiny})`, transform: s.mirror ? "scaleX(-1)" : undefined }} />;
+  const url = resolveAsset(s.plateKey, s.act)?.url ?? null;
+  return (
+    <div data-soft-place={s.plateKey} style={{ position: "absolute", left: s.picture.x, top: s.picture.y, width: s.picture.w, height: s.picture.h, background: `center / 100% 100% no-repeat url(${tiny})`, transform: s.mirror ? "scaleX(-1)" : undefined }}>
+      {props.painted && url !== null && <img src={url} alt="" draggable={false} fetchPriority="high" onLoad={props.onHere} onError={props.onHere} style={{ display: "block", width: "100%", height: "100%" }} />}
+    </div>
+  );
 }
 
 /** `form`: the design box's form; the phone's caps the buffer lower (resolution.ts). */
@@ -119,13 +127,14 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" });
   latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" };
 
-  // The place is asked for before the drawing library is: on a slow line the library's parts took their turns first.
-  useEffect(() => {
-    if (!failed) void loadPlate(props.scene.plateKey, props.scene.act);
-  }, [failed, props.scene.plateKey, props.scene.act]);
+  // Where the stage's code has not come yet, the painting stands under the canvas first, and the code is asked for after
+  // it: together they halve the line between them.
+  const [painted] = useState(STAGE.got() === null && tinyOf(props.scene.plateKey, props.scene.act) !== null);
+  const [here, setHere] = useState(false);
+  const stage = useLater(STAGE, !failed && (here || !painted));
 
   useEffect(() => {
-    if (failed || canvas.current === null) return;
+    if (failed || stage === null || canvas.current === null) return;
     const surface = street.current;
     const lost = () => setFailed(true);
     surface?.addEventListener("webglcontextlost", lost);
@@ -133,7 +142,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { street: street.current, form: () => latest.current.form, clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
+    void stage.StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { street: street.current, form: () => latest.current.form, clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -162,7 +171,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through layout below.
-  }, [failed]);
+  }, [failed, stage]);
 
   // Before the browser paints, in the commit that laid the DOM out (the owner, 2026-12-06, BRIEF 5.13: resizing "just
   // kind of awkwardly pops in"): a passive effect ran after paint, so the old picture showed stretched over the new
@@ -174,7 +183,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   return (
     <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
       {failed ? <StageFallback scene={props.scene} /> : <>
-        <SoftPlace scene={props.scene} />
+        <SoftPlace scene={props.scene} painted={painted} onHere={() => setHere(true)} />
         {/* Never seen itself: the stage takes its picture up each frame (app.ts `castFrom`). */}
         <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: "hidden" }} />
         <canvas ref={canvas} style={{ position: "relative", width: props.rect.w, height: props.rect.h, display: "block" }} />

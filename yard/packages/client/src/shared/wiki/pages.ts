@@ -7,10 +7,11 @@ import type { CardFaceView } from "@yard/core";
 import { cardTextAt, tierMark } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { askFile } from "../../../../shell/src/wiki/ask.ts";
-import { termPages } from "../../../../shell/src/wiki/search.ts";
+import { termPages } from "../../../../shell/src/wiki/pages.ts";
 import type { AskFile, AskPage } from "../../../../wiki/src/registry.ts";
 import { foeMoves, wikiVoice } from "../../../../wiki/src/said.ts";
-import { GAME_TERMS, termPage, termsIn } from "./terms.ts";
+import { setTipPages } from "../ui/Tip.tsx";
+import { GAME_TERMS, termNamed, termPage, termsIn } from "./terms.ts";
 
 type Def<K extends "cards" | "relics" | "enemies"> = (typeof noir.content)[K][keyof (typeof noir.content)[K]];
 const defOf = <K extends "cards" | "relics" | "enemies">(kind: K, id: string): Def<K> | undefined => (noir.content[kind] as Readonly<Record<string, Def<K>>>)[id];
@@ -59,6 +60,15 @@ export const pageAt = (id: string, pages: WikiPages = now): AskPage | null => pa
 
 /** Whether the game holds a page of this id: a thing without one has no way to the wiki, never a dead one. */
 export const hasPage = (id: string | null | undefined): id is string => id != null && (now.byId.has(id) || (id.startsWith("e:") && defOf("enemies", id.slice(2)) !== undefined));
+
+setTipPages({
+  named: (title) => {
+    const term = termNamed(title);
+    return term === null ? null : termPage(term.id);
+  },
+  has: hasPage,
+  want: wantPages,
+});
 
 /** A card's face as its pack prints it, out of any case, or null for an id no card has. */
 export function printedCard(id: string): CardFaceView | null {

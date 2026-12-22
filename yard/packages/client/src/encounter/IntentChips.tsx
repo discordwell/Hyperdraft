@@ -17,7 +17,7 @@
 // (layout/encounter.ts `chips`).
 
 import type { EnemyUid, IntentView, Statuses } from "@yard/core";
-import type { HTMLAttributes } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
@@ -36,6 +36,8 @@ import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
+import { AnswerSlot } from "./AnswerSlot.tsx";
+import { answerFor } from "./answer.ts";
 
 /** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
 const GAP = 6;
@@ -94,6 +96,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}
       acts={aimKey !== undefined}
+      tail={!m.enc.intentsHidden && !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : undefined}
     />
   );
 }
@@ -117,7 +120,7 @@ function bandRects(): DOMRect[] {
  * and the heart tag leaves it out (core's plan). Regression (trunk check A, 2026-12-07, defect 1): his chips were drawn
  * as this turn's hit, unmarked, beside a tag that left them out.
  */
-export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined }) {
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode }) {
   const { m } = props;
   const justIn = props.justIn === true;
   const chips = justIn ? nextTurnChips(props.chips) : props.chips;
@@ -128,7 +131,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const slot = aside === over && props.slot.beside !== undefined ? props.slot.beside : props.slot;
   // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
   const fonts = useFontsIn();
-  const key = `${justIn ? "just-in|" : ""}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
+  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : "answer|"}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
@@ -176,6 +179,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
       {chips.map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />
       ))}
+      {props.tail}
     </div>
   );
 }

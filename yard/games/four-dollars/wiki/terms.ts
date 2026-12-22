@@ -14,7 +14,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { DEAD_FROM, HARD_BETWEEN, HARD_HP, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { DEAD_FROM, FAVORS, HARD_BETWEEN, HARD_HP, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -94,7 +94,8 @@ function rolesIn(value: unknown): RoleOf[] {
     // What takes Drunk away makes none.
     if (o["op"] === "addDrunk") add((o["n"] as number) < 0 ? "reads" : "makes", ["drunk"]);
     if (o["op"] === "addCard" && o["temporary"] === true) add("makes", ["temporary"]);
-    if (o["op"] === "reward" && (o["grant"] as { grant?: string } | undefined)?.grant === "gold") add("makes", ["gold"]);
+    const grant = o["op"] === "reward" ? (o["grant"] as { grant?: string } | undefined)?.grant : undefined;
+    if (grant === "gold" || grant === "favor") add("makes", [grant]);
     read(COUNT_TERMS[word("count")]);
     if (o["count"] === "playedThisTurn" && o["only"] === "drink") read("drink");
     read(COND_TERMS[word("cond")]);
@@ -751,6 +752,20 @@ export const terms: GameTerms = {
     row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have learned and done this run that a later case will remember.", page: ["Closing a case, filling an optional step, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "Your open leads are in it too."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "What is in it decides the first steps of the last case.", "If you come with too few, the case makes up the number for you."] }),
     row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each is a step of the last case: a bell asks for boot, a candle for lens, a chant for lips and the chalk for key.", "You hold one of each kind.", "A piece from an elite case always goes in, and takes the place of another if the kit is full."] }),
+    row({
+      id: "favor",
+      name: "Owes you one",
+      kind: "term",
+      forms: ["owes? you one", "favors?"],
+      short: "Somebody you helped, who will do one thing for you in a fight. Ask on your turn, for nothing.",
+      page: [
+        "Their names lie at the left of the fight. Press one to read what they do. Press it again to put it back.",
+        "Asking takes no energy and none of your spend slots, and it doesn't count as a card you played.",
+        "Once you have asked, they don't owe you any more.",
+        `You can have ${FAVORS} at a time. When another person owes you one, you choose who to let go.`,
+      ],
+      rules: [],
+    }),
     row({ id: "gold", short: `Money for the shop. You start with ${eco.startGold}.`, page: [`An ordinary case pays ${pays("normal")}, an elite ${pays("elite")} and a boss ${pays("boss")}.`, "Beating an enemy pays nothing by itself."] }),
     row({ id: "rare-pity", name: "Rare cards", forms: ["rare pity"], short: "Every common card you are offered makes a rare one a little more likely next time.", page: [`Each adds ${eco.rarePity.perCommon / 100}% to the chance.`, "When a rare is offered it starts again.", "The shop's cards don't count."] }),
     row({

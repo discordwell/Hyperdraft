@@ -26,8 +26,6 @@ import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, IN_GRACE_MS, IN_HOVER_MS, i
 import type { InputKind } from "../app/input.ts";
 import { inputKind } from "../app/input.ts";
 import { looked, peekLook, tipLook } from "../app/looks.ts";
-import { hasPage, wantPages } from "../wiki/pages.ts";
-import { termNamed, termPage } from "../wiki/terms.ts";
 import { swallowReleaseClick } from "./click.ts";
 
 /**
@@ -78,17 +76,26 @@ function checkWords(w: TipWords): void {
   if (/\bkeys? [A-Z0-9]\b/.test(text)) throw new Error(`a tooltip names a key in its words: "${text}"`);
 }
 
+/** What the explanations ask of the wiki's pages. */
+export type TipPages = {
+  /** The page of the term a title names, or null. */
+  readonly named: (title: string) => string | null;
+  readonly has: (page: string) => boolean;
+  /** Reads the wiki's file, if it is not read yet. */
+  readonly want: () => void;
+};
+
+/** The wiki's own (wiki/pages.ts hands them in): the title's first script draws tooltips and carries nothing of the game. */
+let pages: TipPages = { named: () => null, has: () => false, want: () => {} };
+export const setTipPages = (p: TipPages): void => void (pages = p);
+
 /** The wiki page of what some words explain, whether or not the game holds it yet (its cards' come with the wiki's file). */
-function pageNamed(words: TipWords): string | null {
-  if (words.page !== undefined) return words.page;
-  const named = termNamed(words.title);
-  return named === null ? null : termPage(named.id);
-}
+const pageNamed = (words: TipWords): string | null => (words.page !== undefined ? words.page : pages.named(words.title));
 
 /** The wiki page of what some words explain, where the game holds it; else null. */
 export function pageOf(words: TipWords): string | null {
   const page = pageNamed(words);
-  return hasPage(page) ? page : null;
+  return page !== null && pages.has(page) ? page : null;
 }
 
 /** What opens an explanation: its anchor's id and words, the element it stands by, and the one pressed or pointed at. */
@@ -416,7 +423,7 @@ export class Tips {
       if (was?.pinned !== true) looked(peekLook(words.card));
     } else if (was === null) looked(tipLook(words.title !== "" ? words.title : (words.extra?.key ?? "")));
     if (was === null || !pinned) this.inner = [];
-    if (pinned) wantPages();
+    if (pinned) pages.want();
     if (pinned && this.fingerDown !== null) this.heldPress = this.fingerDown;
     const input = by ?? was?.by ?? (pinned ? "touch" : undefined);
     this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }), ...(input === undefined ? {} : { by: input }), depth: 1 };

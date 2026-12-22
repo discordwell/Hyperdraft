@@ -206,6 +206,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push({ ...plain("board", String(count), count === 0 ? { title: i.name, line: nothingLine(i) } : { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
+      case "cuff":
+        out.push(plain("harm", p.n > 1 ? "2" : "1", { title: `${i.name} · ${p.n > 1 ? "The second cuff" : "A cuff"}`, line: `${words("cuff").line} ${p.n > 1 ? "It is the second: you sleep in the cell, and nothing is paid." : "With one on you, you spend one card a turn."}` }));
+        break;
       case "flees":
         out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));
         break;
@@ -227,7 +230,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       // the water going down off the red track. A kind it would hurt for nothing now (none of them stands, or no water
       // under them) has no chip: the number is what lands if you end now (rule 47), and nothing lands on nobody.
       case "harm":
-        if (p.amount > 0) out.push({ ...plain("board", String(p.amount), { title: `${i.name} · ${p.name} ${p.amount}`, line: `Each ${p.name} takes ${p.amount}.` }), faces: [p.enemy] });
+        if (p.amount > 0) out.push({ ...plain("board", String(p.amount), { title: `${i.name} · ${p.name} ${p.amount}`, line: p.how === undefined ? `Each ${p.name} takes ${p.amount}.` : `A swing at ${p.name}, not at you.` }), faces: [p.enemy] });
+        break;
+      case "hesitate":
+        out.push(plain("self", null, words("hesitate")));
         break;
       case "drain": {
         const m = ctx.meter;
@@ -253,7 +259,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", p.gold === null ? null : `+${p.gold}`, { title: i.name, line: p.gold === null ? words("tip").line : words("coin", { n: p.gold }).title }));
         break;
       case "reward":
-        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : "A reward." }));
+        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : `${p.says}.` }));
         break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));

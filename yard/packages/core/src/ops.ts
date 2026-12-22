@@ -38,6 +38,10 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject"> }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
+  /** Everybody beaten for good, or gone, in this fight. */
+  | { readonly count: "beaten" }
+  /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
+  | { readonly count: "aboutToAttack" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
@@ -110,6 +114,8 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly exactly: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
+  /** The chosen target will attack you at the end of this turn (the `aboutToAttack` count, for one enemy). `is: false`: he is there and will not. */
+  | { readonly cond: "targetAboutToAttack"; readonly is: boolean }
   /**
    * Form F2 of the doubled pool: the trigger's subject is a card that shows the symbol, a wild counting as any one
    * (rules 2, 151), or (`drink`) a card with a Drink operation. Only where a card is the subject: Working Stiff's
@@ -247,6 +253,12 @@ export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef
 export type AnySymbolOp = { readonly op: "anySymbol" };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
+/**
+ * An arrest (Harrow's Lt. Strand): he closes a cuff on you at the end of a turn you played an Attack or put nothing on
+ * the case. With one on you spend one card a turn. The second ends the fight as the enemies' turn does: its case closes
+ * and pays nothing, and you wake a day later with `heals` more health.
+ */
+export type CuffOp = { readonly op: "cuff"; readonly heals: number };
 /** Rule 143: never above the cap. A negative n in a passive drops Drunk, never below 0 (Breath Mints, 2026-12-03). */
 export type AddDrunkOp = { readonly op: "addDrunk"; readonly n: number };
 /** V36 (2026-12-04, Hair of the Dog): the leftmost card in your hand with dead symbols gets them back (rule 168). */
@@ -306,6 +318,7 @@ export type Op =
   | TakeAwayOp
   | GetOutOp
   | AnySymbolOp
+  | CuffOp
   | AddJunkOp
   | RewriteStepOp
   | AdvanceOp
@@ -338,7 +351,7 @@ const PASSIVE = [
 
 /** An enemy's intent's operations (a Scene's are these and `meter`). */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "cuff", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -360,7 +373,7 @@ export const OPS_ALLOWED_IN = {
   intent: INTENT,
   /** A Scene's actions: an enemy's; `meter`, rule 60's drain (Sluice Gate Nine's water going down); and `call`, a room that lets its next people in (the elevator's doors). */
   scene: [...INTENT, "meter", "call"],
-  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 
 export const chosen = { sel: "chosen" } as const;
@@ -28,6 +28,13 @@ export const gainEnergy = (n: Amount): Op => ({ op: "gainEnergy", n });
 export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
 export const fill = (n: Amount): Op => ({ op: "fill", n });
 export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
+
+/** "If the target is about to attack, ..." */
+export const ifAttacking = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then, else: otherwise });
+/** "If the target is not about to attack, ..." */
+export const ifQuiet = (then: Effect): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: [] });
+/** `base`, plus `n` for each enemy about to attack. */
+export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
 
 export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
@@ -72,7 +79,7 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
@@ -88,12 +95,18 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
     // Rules 141 and 193 (Her Mark 4c): a start from a group of flags or a kit piece, and the piece the step is worked with.
     ...(extra.startFrom === undefined ? {} : { startFrom: extra.startFrom }),
     ...(extra.piece === undefined ? {} : { piece: extra.piece }),
+    ...(extra.payroll === undefined ? {} : { payroll: extra.payroll }),
   };
 }
 
 /** A case's own picture (the catalog's `bg/case/<id>`), not mirrored, with no ways in: the mechanical conversion's place. */
 export function ownPlate(id: CaseId): Place {
   return { plate: `bg/case/${id}`, mirror: false, ways: [] };
+}
+
+/** A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN (mechanics case/rooms/rule.ts `Says`). */
+export function says(line: string, short: string): MechData {
+  return { case: { says: { line, short } } };
 }
 
 /** Rule 183: steps open together, in one beat. */
@@ -115,6 +128,9 @@ export function always(id: string, name: string, effect: Effect, how?: HowDone):
 export function action(id: string, name: string, effect: Effect, how?: HowDone): ActionDef {
   return how === undefined ? { id: actionId(id), name, effect } : { id: actionId(id), name, effect, how };
 }
+
+/** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
+export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });
 
 /** Every action a pattern names, each once, in first-use order. */
 function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {
