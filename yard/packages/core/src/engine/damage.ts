@@ -155,6 +155,11 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
+  if (yours && source.src === "card") {
+    const t = es.enc.turnState;
+    t.dealt = (t.dealt ?? 0) + amount;
+    if (e !== null && e.hp <= 0) t.over ??= passed - absorbed - lost;
+  }
   if (e !== null && attacker?.unit === "player" && yourDoing(source)) provoke(es, { hit: e.uid });
   // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
   if (lost > 0)

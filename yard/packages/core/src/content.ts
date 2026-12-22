@@ -21,7 +21,8 @@ export type Difficulty = "regular" | "hard";
  * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
  * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
  */
-export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
+/** `steady`: an Attack that never misses, however drunk you are (rule 167). */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -39,6 +40,8 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
+  /** What the face shows at its foot, where that is not the card's own `symbols` (an upgrade that gives it one more). */
+  readonly symbols?: Symbols;
 };
 
 /** A Habit also has what it does while in play (rule 5). */

@@ -43,7 +43,7 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
+import { caseSlots, caseSteps, faceSymbols, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
@@ -122,7 +122,8 @@ export type OfferedFaceView = CardFaceView & { readonly partner?: CardFaceView; 
 export type TierMark = { readonly word: string | null; readonly plus: number };
 
 /** A card's cost and text as printed, with no case's numbers. */
-export type PrintedFace = { readonly cost: number | null; readonly text: string };
+/** `symbols`: what the face shows at its foot, where an upgrade changes it. */
+export type PrintedFace = { readonly cost: number | null; readonly text: string; readonly symbols?: readonly CardSymbol[] };
 
 /** A card the player owns. */
 export type CardView = CardFaceView & { readonly uid: CardUid };
@@ -948,11 +949,6 @@ function relicWilds(game: Game, run: RunState): ReadonlySet<CardSymbol> {
   return wild;
 }
 
-/** Rule 1: in rule order. */
-function printedSymbols(def: CardDef): readonly CardSymbol[] {
-  return def.type === "junk" ? [] : inSymbolOrder(def.symbols);
-}
-
 /** What a card in the hand costs now; null for one that has no cost. */
 function costInHand(es: EncSim, uid: CardUid): number | null {
   const face = faceOf(es.game, es.run, uid);
@@ -969,13 +965,16 @@ function faceCost(game: Game, def: CardDef, upgraded: boolean): number | null {
 /** Printed faces by game and card, both sides: a card's printed text reads no run and no case. */
 const printed = new WeakMap<Game, WeakMap<CardDef, { readonly from: PrintedFace; readonly to: PrintedFace }>>();
 
+/** The upgraded face's foot, where it is not the base's. */
+const newSymbols = (def: CardDef): Pick<PrintedFace, "symbols"> => (def.type === "junk" || def.upgraded.symbols === undefined ? {} : { symbols: faceSymbols(def, 1) });
+
 function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
   let byDef = printed.get(game);
   if (byDef === undefined) printed.set(game, (byDef = new WeakMap()));
   let u = byDef.get(def);
   if (u === undefined) {
     const tc: TextCtx = { game, combat: null };
-    u = { from: { cost: faceCost(game, def, false), text: cardText(tc, def, false) }, to: { cost: faceCost(game, def, true), text: cardText(tc, def, true) } };
+    u = { from: { cost: faceCost(game, def, false), text: cardText(tc, def, false) }, to: { cost: faceCost(game, def, true), text: cardText(tc, def, true), ...newSymbols(def) } };
     byDef.set(def, u);
   }
   return u;
@@ -1010,14 +1009,14 @@ const pageNow = (run: RunState, fight: EncSim | null = null): CardNow => ({ run,
 /** A deck card outside an encounter (the run's deck list). `fight`: the fight under way, where the deck is read in one. */
 function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>, fight: EncSim | null = null): CardView {
   const def = defOf(game, run, uid);
-  const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
+  const symbols = faceSymbols(def, run.deck[uid]!.tier).map((s) => (wilds.has(s) ? "wild" : s));
   return cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run, fight) }, uid, def, run.deck[uid]!.tier, symbols);
 }
 
 /** An offered card (reward or Fence) to the run: no uid until it is taken. */
 export function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): CardFaceView {
   const def = cardDef(game.content, offer.card);
-  const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
+  const symbols = faceSymbols(def, offer.tier).map((s) => (wilds.has(s) ? "wild" : s));
   return faceViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, def, offer.tier, symbols);
 }
 
@@ -1073,7 +1072,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const handCost = (s: EncSim) => costInHand(s, uid);
   return {
     ...view,
-    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true), text: text(up) } },
+    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up), ...newSymbols(def) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true), text: text(up), ...newSymbols(def) } },
   };
 }
 
@@ -1704,8 +1703,9 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         if (l.action.t !== "upgrade" && l.action.t !== "removeCard" && l.action.t !== "copyCard") return [];
         const uid = l.action.card;
         const def = defOf(game, run, uid);
-        const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
-        return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, run.deck[uid]!.tier + (l.action.t === "upgrade" ? 1 : 0), symbols)];
+        const tier = run.deck[uid]!.tier + (l.action.t === "upgrade" ? 1 : 0);
+        const symbols = faceSymbols(def, tier).map((x) => (wilds.has(x) ? "wild" : x));
+        return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, tier, symbols)];
       });
       return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }) };
     }

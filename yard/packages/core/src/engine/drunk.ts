@@ -17,7 +17,7 @@ import type { HandCard } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { defOf } from "./lookup.ts";
+import { defOf, faceOf } from "./lookup.ts";
 import { hasStatic, staticsOf } from "./triggers.ts";
 import { hasEnergyPool } from "../chassis.ts";
 import { mechCostLess, mechCosts } from "../mechanic.ts";
@@ -63,7 +63,7 @@ export function rollMarks(es: EncSim, card: HandCard, place: number, chances: Dr
   const def = defOf(es.game, es.run, card.uid);
   if (def.type === "junk") return;
   const { key, turn } = es.enc;
-  if (def.type === "attack" && lands(es, rngKeys.miss(key, turn, place), chances.miss)) card.miss = true;
+  if (def.type === "attack" && faceOf(es.game, es.run, card.uid)?.keywords.includes("steady") !== true && lands(es, rngKeys.miss(key, turn, place), chances.miss)) card.miss = true;
   if (lands(es, rngKeys.dead(key, turn, place), chances.dead)) card.dead = true;
 }
 
