@@ -68,7 +68,6 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   triggered: null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
-  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `HUNCH +${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `BAD HAND +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
@@ -83,7 +82,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   turnStarted: null,
   // Rule 181: a case passed by fighting is stamped PASSED over the case band, whose fist showed the way through; one whose
   // last step filled is CASE CLOSED.
-  encounterEnded: (e) => (e.result !== "victory" ? null : e.way === "unpaid" ? { fx: "stamp", target: "[data-region=case-band]", text: "EMPTY-HANDED", size: "lg", hold: 1 } : e.way === "passed" ? { fx: "stamp", target: "[data-band]", text: "CASE CLOSED", size: "lg", hold: 1 } : { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 }),
+  encounterEnded: (e) => (e.result !== "victory" ? null : e.way === "passed" ? { fx: "stamp", target: "[data-band]", text: "CASE CLOSED", size: "lg", hold: 1 } : { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 }),
   gold: null,
   flag: null,
   // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue

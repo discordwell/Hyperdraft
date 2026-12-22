@@ -30,19 +30,14 @@ function placedEvents(entries: readonly LogEntry[], inEnemyTurn = false, out: Pl
   return out;
 }
 
-/** Every hit on you in the enemy turn, in order; those before it, from cards still in your hand (core engine/held.ts); and the HP you lost to both. */
-function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; readonly fromHand: number[]; readonly lost: number } {
+/** Every hit on you in the enemy turn, in order, and the HP you lost there. */
+function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; readonly lost: number } {
   const hits: number[] = [];
-  const fromHand: number[] = [];
   let lost = 0;
   const walk = (entries: readonly LogEntry[], inTurn: boolean) => {
     for (const x of entries) {
       if ("block" in x) walk(x.children, inTurn || x.block === "enemyTurn");
       else if (inTurn) visit(x);
-      else if (x.e === "hit" && x.target.unit === "player") {
-        fromHand.push(x.amount);
-        lost += x.amount - x.absorbed;
-      }
     }
   };
   const visit = (e: GameEvent) => {
@@ -50,7 +45,7 @@ function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; re
     if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
   };
   walk(blocks, false);
-  return { hits, fromHand, lost };
+  return { hits, lost };
 }
 
 /** Plays, or ends the turn spending as much as it can, so cases reach their last steps and close. */
@@ -118,7 +113,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           }
           if (JSON.stringify(got.hits) !== JSON.stringify(shownHits(plan))) bad.push(`${at}: chips ${JSON.stringify(shownHits(plan))}, landed ${JSON.stringify(got.hits)}`);
           if (got.lost !== plan.afterBlock) bad.push(`${at}: the tag ${plan.afterBlock}, lost ${got.lost}`);
-          if (plan.total !== [...got.fromHand, ...got.hits].reduce((a, b) => a + b, 0)) bad.push(`${at}: total ${plan.total}, hits ${got.hits.join("+")}`);
+          if (plan.total !== got.hits.reduce((a, b) => a + b, 0)) bad.push(`${at}: total ${plan.total}, hits ${got.hits.join("+")}`);
           checked++;
         }
         const res = step(noir, s, advance(r, legal).action, { events: false });
@@ -253,10 +248,10 @@ describe("an enemy the spend brings in", () => {
     // Only the Biter's 3 lands, no Block.
     expect(plan.afterBlock).toBe(3);
     const real = act(g, s, spendAction([1 as never]));
-    expect(enemyTurn(real.events)).toEqual({ hits: [3], fromHand: [], lost: 3 });
+    expect(enemyTurn(real.events)).toEqual({ hits: [3], lost: 3 });
     // On the next turn it is just in no more, and its Swing 6 lands with the Biter's 3.
     expect(endTurnPlan(g, real.state, "")!.afterBlock).toBe(9);
-    expect(enemyTurn(act(g, real.state, spendAction([])).events)).toEqual({ hits: [3, 6], fromHand: [], lost: 9 });
+    expect(enemyTurn(act(g, real.state, spendAction([])).events)).toEqual({ hits: [3, 6], lost: 9 });
   });
 
   it("whose move is a pick not yet rolled shows no move, and nothing of what lands is unknown", () => {

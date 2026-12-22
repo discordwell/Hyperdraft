@@ -36,7 +36,6 @@ import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
 import type { CaseLine } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
-import { POCKET, SIGN_RED } from "./skin/palette.ts";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
@@ -104,8 +103,6 @@ export type Stop = MapStopFacts & { readonly marks?: readonly string[]; readonly
 
 /** A stop on the undercity's side road (core `MapStopView.detour`): it stands below the street. */
 const isBelow = (s: MapStopFacts): boolean => (s as Stop).detour === true;
-/** The hole in the street: the undercity's way in, Brother Many's stop. */
-const isHole = (s: MapStopFacts | undefined): boolean => s !== undefined && (s.kind as string) === "door";
 
 const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor"];
 
@@ -131,7 +128,7 @@ export function spotKindsOf(s: Pick<Stop, "name">, g: Game = game): readonly Kin
 
 /** Each kind of trick as the key says it, and in a sentence. */
 const KIND_KEY: Readonly<Record<Kind, string>> = { spin: "Spin", grind: "Grind", flip: "Flip", hands: "Hands" };
-const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "hand" };
+const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "Hands" };
 /** What each kind of trick is for, in two or three words (LN604, LN607, LN609, LN610), for a stop's tooltip. */
 const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
 
@@ -358,12 +355,9 @@ export function ZineMap(props: ZineMapProps) {
           const walked = taken.has(a) && taken.has(b);
           const onNow = a === map.at && next.has(b);
           const behind = closed || byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
-          // Her rose pen solid behind her; dotted pencil ahead, darker on the ways open now; faint where it is shut. The
-          // ways down the hole are its signs' red, so no stop's own ways are lost among them.
+          // Her rose pen solid behind her; dotted pencil ahead, darker on the ways open now; faint where it is shut.
           const look = walked
             ? { stroke: INK.pen, width: 5, dash: undefined, opacity: 1 }
-            : isHole(byId.get(b)) && !behind
-              ? { stroke: SIGN_RED, width: onNow ? 5 : 3.5, dash: `${0.1 * unit} ${9 * unit}`, opacity: 1 }
             : onNow
               ? { stroke: INK.key, width: 4, dash: `${0.1 * unit} ${9 * unit}`, opacity: 1 }
               : behind
@@ -377,7 +371,6 @@ export function ZineMap(props: ZineMapProps) {
           );
         })}
       </svg>
-      {geo.orient === "across" && <Keeper map={map} geo={geo} />}
       {map.stops.map((s) => {
         const stop = s as Stop;
         const p = geo.at(s.id);
@@ -453,43 +446,21 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
       <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} style={{ position: "absolute", inset: 0 }}>
         <defs>
           <radialGradient id="under-lamp" cx=".84" cy=".4" r=".62">
-            <stop offset="0" stopColor={POCKET.lamp} />
-            <stop offset=".45" stopColor={POCKET.dim} />
-            <stop offset="1" stopColor={POCKET.dark} />
+            <stop offset="0" stopColor="#7d1f26" />
+            <stop offset=".45" stopColor="#30121a" />
+            <stop offset="1" stopColor="#0a0c10" />
           </radialGradient>
         </defs>
-        <path d={d} fill="url(#under-lamp)" stroke={POCKET.rim} strokeWidth={5} strokeLinejoin="round" />
+        <path d={d} fill="url(#under-lamp)" stroke="#05060a" strokeWidth={5} strokeLinejoin="round" />
         {[0, 1, 2].map((k) => (
-          <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? POCKET.cord : POCKET.cordFar} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
+          <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? "#6d3440" : "#43232c"} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
         ))}
-        <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
+        <path d={d} fill="none" stroke="#b9a37a" strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
-      <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, gap: 10, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
+      <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, gap: 10, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: "0 1px 2px #000" }}>
         <span className="display" style={{ fontSize: props.across ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
         {props.across && <span style={{ color: "var(--game-spin)" }}>Pays {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}</span>}
       </div>
-    </div>
-  );
-}
-
-/** Brother Many's picture: his figure's share of its canvas, its foot's share off the bottom, and the canvas's shape. */
-const MANY = { tall: 0.844, foot: 0.096, wide: 1264 / 1392 } as const;
-
-/**
- * Brother Many standing in the hole in the street, beside the way down to him, for as long as he is there to
- * meet: the one stop on the page with somebody standing at it, so the way down is seen before any other. A picture,
- * never a control.
- */
-function Keeper(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
-  const { map, geo } = props;
-  const hole = map.stops.find(isHole), box = geo.below;
-  const on = map.stops.find((s) => map.paths.some(([a, b]) => a === hole?.id && b === s.id));
-  if (hole === undefined || on === undefined || box === null || hole.been === "taken") return null;
-  const p = geo.at(hole.id), q = geo.at(on.id);
-  const tall = (box.h * 1.3) / MANY.tall, wide = tall * MANY.wide, foot = p.y + geo.stop * 0.62;
-  return (
-    <div data-region="keeper" aria-hidden="true" style={{ position: "absolute", left: (p.x + q.x) / 2 - wide / 2, top: foot - tall * (1 - MANY.foot), width: wide, height: tall, pointerEvents: "none", opacity: hole.been === "passed" ? 0.3 : 1, filter: `drop-shadow(0 0 10px ${POCKET.shade})` }}>
-      <Art artKey="char/many/idle" w={wide} h={tall} fit="contain" />
     </div>
   );
 }
@@ -629,8 +600,7 @@ function ZineStop(props: {
   const term = stopTerm(s.kind);
   const tip = useTip({ title: words.title, line }, term === null ? {} : { page: `t:${term}` });
   const size = props.size;
-  const hole = isHole(s) && s.been === undefined;
-  const ring = props.here || open ? INK.pen : hole ? SIGN_RED : INK.key;
+  const ring = props.here || open ? INK.pen : INK.key;
   const look: CSSProperties = {
     position: "absolute",
     left: props.x - size / 2,
@@ -648,7 +618,7 @@ function ZineStop(props: {
     color: INK.onPaper,
     border: `${props.here || open ? 4 : 3}px solid ${ring}`,
     // A hard fight's second ring; a stop marked on the way she plans, her pen round it.
-    boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", hole ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
+    boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : ""].filter((x) => x !== "").join(", ") || undefined,
     overflow: "visible",
   };
   const attrs: Record<string, string> = { [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };

@@ -103,9 +103,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   dark: { svg: flat(9,11,6,11,INK.ice) + flat(5,1,14,14,INK.rime) + flat(8,4,8,8,INK.panel), title: "In the dark" },
   // A round moon, never a square one (packet section 7), with a night thing's bite out of it.
   night: { svg: `<path d="M12 2.4a9.6 9.6 0 1 0 8.6 13.8a6.6 6.6 0 1 1 -4.4 -12.8A9.6 9.6 0 0 0 12 2.4Z" fill="${INK.rime}" stroke="${INK.key}" stroke-width="1.4"/>`, title: "Night thing" },
-  // The dark drawing in: a wedge from each side, and what light is left between them. The wedges are the strike's rose: in
-  // the dark's own ink they could not be seen on a foe's plate.
-  closing: { svg: inked("M1.2 3.6H6L9.6 12L6 20.4H1.2Z", INK.rose) + inked("M22.8 3.6H18L14.4 12L18 20.4H22.8Z", INK.rose) + flat(10.8, 9, 2.4, 6, INK.gold), title: "Dark draws in" },
   stone: { svg: inked("M4.8 22.8V9.6L7.2 4.8L12 2.4L16.8 4.8L19.2 9.6V22.8Z", INK.slate) + flat(8.4, 9.6, 3.6, 2.4, INK.slateDeep) + flat(13.2, 14.4, 3.6, 2.4, INK.slateDeep), title: "Turned to stone" },
   // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
@@ -186,10 +183,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // a block's one way out fanned to three in lamplight. Night Eyes: an eye under the lamp's rays.
   spread: { svg: block(1.2, 8.4, 7.2, 7.2, INK.stone) + keyed("M8.4 12L20.4 3.6M8.4 12H21.6M8.4 12L20.4 20.4", INK.lamp, 1.8), title: "To every foe" },
   reveal: { svg: line("M2.4 15.6C5.4 10.8 8.4 9.6 12 9.6C15.6 9.6 18.6 10.8 21.6 15.6C18.6 20.4 15.6 21.6 12 21.6C8.4 21.6 5.4 20.4 2.4 15.6Z", 1.8) + flat(10.2, 13.8, 3.6, 3.6, INK.bluesilver) + keyed("M12 1.8V5.4M4.8 3.6L7.2 7.2M19.2 3.6L16.8 7.2", INK.lamp, 1.6), title: "Shows their moves" },
-  // The hand's two marks (2026-12-22), on a card left in it and on the card that does it: a card pinned up in rose, and a
-  // card under the lamp's rays. "Just in" is a foe's word, and the Lampstone's lamp is worn by lights alone.
-  kept: { svg: block(4.2, 5.4, 15.6, 16.8, INK.paper) + flat(7.2, 12, 9.6, 1.8, INK.text) + flat(7.2, 16.2, 6, 1.8, INK.text) + block(9, 1.2, 6, 7.2, INK.rose), title: "Stays in your hand" },
-  fires: { svg: block(6.6, 9, 10.8, 13.2, INK.paper) + flat(9.6, 13.2, 4.8, 4.8, INK.hit) + keyed("M12 1.8V5.4M3.6 3L6.6 6.6M20.4 3L17.4 6.6", INK.lamp, 2), title: "Fires from your hand" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
   // A relic a fight pays: a keystone.

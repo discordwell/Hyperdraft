@@ -5,7 +5,7 @@
 
 import type { Action, CaseId, EnemyUid, EventBlock, Game, GameEvent, GameState } from "@yard/core";
 import { createLog, enemyDef, initialRun, legalActions, observe, seed, spendAction, startEncounter, step } from "@yard/core";
-import { noir } from "../verify/helpers.ts";
+import { noir } from "../../src/index.ts";
 
 export type Executed = {
   readonly turn: number;

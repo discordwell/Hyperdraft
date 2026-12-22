@@ -22,7 +22,7 @@ const plant: Plant = {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     const rec = sim.harnessRecorder(game, SEED, { difficulty: "hard" }, { kind: "human" }, { commit: "plant", runId: RUN, playerId: "p-plant-0000" });
-    sim.playMeasuredRun(game, SEED, new sim.SearchBot(game, sim.defaultsFor(game), true), sim.newStats(), { ...sim.RUN_DEFAULTS, difficulty: "hard", onStep: rec.onStep });
+    sim.playMeasuredRun(game, SEED, new sim.SearchBot(game, sim.BOT_DEFAULTS, true), sim.newStats(), { ...sim.RUN_DEFAULTS, difficulty: "hard", onStep: rec.onStep });
     const lines = rec.finish();
     if (lines === null) throw new Error("the planted run took no action");
     writeFileSync(join(dir, `${RUN}.jsonl`), runLogText(assembleLog(lines)));

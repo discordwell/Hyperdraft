@@ -179,13 +179,11 @@ export const mineStyle = `
   .mine-title{position:absolute;inset:0;background:${I.coal};color:${I.paper}}
   .mine-title h1{font:900 70px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 5px ${I.bark}}
   .mine-title [data-words=story]{line-height:1.55;max-width:380px!important}
-  .mine-title button:not([data-deal]){background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.14em}
-  .mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}
+  .mine-title button{background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.14em}
+  .mine-title button:hover,.mine-title button:focus-visible{background:${I.oak}!important}
   .mine-title h2{font:900 48px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
   .mine-title button[data-selected=true]{background:${I.oak}!important;border-color:${I.gold}!important}
   .mine-title .small{line-height:1.55;text-shadow:0 2px ${I.bark}}
-  /* The wagers laid out take the whole of the entrance: the page's words stand over its left half without them. */
-  .mine-title>div:has([data-region=deals]){right:0!important}
 `;
 
 /**
@@ -195,9 +193,9 @@ export const mineStyle = `
  * desk's title markup was no longer the lane's.
  */
 export const minePhoneStyle = mineStyle.replace(
-  `  .mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}\n`,
-  `  .mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}
-  @media (hover:hover){.mine-title button:not([data-deal]):hover{background:${I.oak}!important}}
+  `  .mine-title button:hover,.mine-title button:focus-visible{background:${I.oak}!important}\n`,
+  `  .mine-title button:focus-visible{background:${I.oak}!important}
+  @media (hover:hover){.mine-title button:hover{background:${I.oak}!important}}
 `,
 ) + `  [data-form="phone"] .mine-title h1{font-size:32px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
   [data-form="phone"] .mine-title h2{font-size:26px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
@@ -205,5 +203,5 @@ export const minePhoneStyle = mineStyle.replace(
   [data-form="phone"] .mine-title [data-region=title]{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:10px!important}
   [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
   [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;gap:8px!important}
-  [data-form="phone"] .mine-title button:not([data-deal]){min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
+  [data-form="phone"] .mine-title button{min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
 `;

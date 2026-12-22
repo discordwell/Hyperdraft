@@ -139,14 +139,16 @@ export const coalCellar: CaseDef = {
 const quay: Place = { plate: "bg/case/a_truck_off_pier_nine_act1", mirror: false, ways: [] };
 /** In the cab, seen through its window (the art manifest's `cab_window`, a clipped draw: screen A4, 2026-12-05). */
 const IN_THE_CAB: Mark = { x: 0.495, lift: 0.16 };
-// No person in it, so the calendar (rule 185) does not size it.
-const coldWater = action("cold_water", "Cold water", [damage(6, { target: player })], "water");
+// tune-attrition (2026-12-05): 5, then 7 once the cab door is open (were 4 and 5); no person in it, so the calendar (rule
+// 185) does not size it.
+const coldWater = action("cold_water", "Cold water", [damage(5, { target: player })], "water");
 
 /**
  * Cold water and a glovebox. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): no enemies, so attacks cannot be
- * played (rule 71); the cold water costs health every turn, and more once the cab door is open and it floods in (rule 139). The
+ * played (rule 71); the cold water costs 4 a turn, and 5 once the cab door is open and it floods in (rule 139). The
  * driver is in the cab, a bystander (rule 184), and comes up the ladder with Augie. The glovebox's ten dollars take a
- * book the ladder also wants: the greed in the case. No fight path (lint 19).
+ * book the ladder also wants: the greed in the case, with the water at 5. Encounter v2 asked 3 a turn, then 5; 3 is
+ * under the band's bottom of 4 (lint 8). No fight path (lint 19).
  */
 export const truckOffThePier: CaseDef = {
   id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
@@ -159,7 +161,7 @@ export const truckOffThePier: CaseDef = {
   waves: [],
   // The cold water of the harbour Augie stands in, at the foot of the quay wall right of the truck, clear of it and of
   // him (screen A4, 2026-12-05: art top-up 2's plate puts the water in front of the wall, not by the ship's hull).
-  scene: { name: "The Lake", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Rising water", [damage(9, { target: player })], "water") }]) },
+  scene: { name: "The Lake", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Rising water", [damage(7, { target: player })], "water") }]) },
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
     // In the room: Augie wrenches at the cab door against the water, the driver slumped in the cab's window at his right.

@@ -9,8 +9,6 @@ import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildWiki, report } from "../src/build.ts";
-import { loadPlan } from "../src/plan/load.ts";
-import { planFaults } from "../src/plan/plan.ts";
 import { wikiOf } from "./which-game.ts";
 
 const args = process.argv.slice(2);
@@ -19,10 +17,7 @@ if (from === "pack") console.log(`${manifest.id}'s manifest names no wiki module
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist", import.meta.url));
 
-// What a run gives (src/plan/), for a game that says it. A plan that cannot be read is said and holds the wiki back from nothing.
-const planned = await loadPlan(manifest, game).catch((e: unknown) => (console.error(`${manifest.id}'s plan cannot be read: ${e instanceof Error ? e.message : String(e)}`), null));
-for (const f of planned === null ? [] : planFaults(planned.plan)) console.error(`${manifest.id}'s plan: ${f}`);
-const result = buildWiki(game, planned === null ? {} : { plan: planned.plan });
+const result = buildWiki(game);
 rmSync(out, { recursive: true, force: true });
 for (const [path, body] of result.files) {
   const file = join(out, path);

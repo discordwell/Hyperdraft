@@ -374,7 +374,7 @@ describe("the ways to pay a debt, as the offer draws them", () => {
     expect(askWords("flip", 1)).toBe("Land 4 flips in one line, or a flip and two other kinds.");
     expect(askWords("flip", 1, ["hatTrick"])).toBe("Land 4 flips in one line. They've seen the other one.");
     expect(askWords("flip", 1, ["hatTrick", "ultimate-flip"])).toBe("Nothing you land in Act 1 pays it: the gods have seen it all.");
-    expect(askWords("hands", 2)).toBe("Land 4 hand tricks and one of each other kind in one line.");
+    expect(askWords("hands", 2)).toBe("Land 4 Hands and one of each other kind in one line.");
     expect(askWords("grind", 3)).toBe("Land 4 of every kind in one line.");
   });
 });

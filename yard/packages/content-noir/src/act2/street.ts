@@ -29,14 +29,14 @@ export const RYE_ON_THE_TROLLEY = caseId("rye_on_the_trolley_act2");
 const POLICY_WRITER_NAME = "the numbers man";
 const lanternRowMirrored: Place = { plate: "bg/district/lantern_row", mirror: true, ways: [] };
 
-/** Talk one man away: the slips found, the numbers man runs (rule 58). */
+/** Talk one man away: the writer's Cook the Books aims at the slips, and his running fills it either way (rule 58). */
 export const policyWriter: CaseDef = {
   id: POLICY_WRITER, name: "The Numbers Man", act: 2, tier: "normal", street: true,
   place: lanternRowMirrored,
   opening: { who: { by: "enemy", enemy: BOOKKEEPER, cast: POLICY_WRITER_NAME }, says: "Play a number, mister. Nickel gets you sixty." },
   people: [],
   // Lint 8: a lookout (a Precinct Dick) beside the writer and his muscle; the two alone sat under Act 2's floor of 9.
-  enemies: [cast(BOOKKEEPER, POLICY_WRITER_NAME), cast(BOOTLEGGER, "his muscle"), cast(PRECINCT_DICK, "the lookout"), later(SPECIAL_POLICE, PRECINCT_DICK)],
+  enemies: [{ enemy: BOOKKEEPER, cast: { cast: "fixed", name: POLICY_WRITER_NAME }, ownStep: stepKey("spot_the_slips") }, cast(BOOTLEGGER, "his muscle"), cast(PRECINCT_DICK, "the lookout"), later(SPECIAL_POLICE, PRECINCT_DICK)],
   waves: [day9Torpedo, wave([cast(FLATFOOT, "the beat cop"), slot(PRECINCT_DICK), cast(BOOTLEGGER, "the collector"), later(SPECIAL_POLICE, BOOTLEGGER)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
   scene: { name: "Lantern Row", pattern: null },
   beats: inOrder(

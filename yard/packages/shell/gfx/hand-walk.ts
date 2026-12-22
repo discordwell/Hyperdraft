@@ -1,4 +1,4 @@
-// A click never spends a card (the owner, 2026-12-12, every game): "If I pick a card I should be able to drop it back in my
+// A click never spends a card (the owner, 2026-12-21, every game): "If I pick a card I should be able to drop it back in my
 // hand unless I've moved it into the play area ... I need to drag it fully to make it clear that I want to play, instead
 // of releasing it back into my hand just because I'm clicking." This walk holds a fight's hand to it, one card at a time,
 // on a page the harness's hand pass has loaded (loops/hand-facts.ts), by the mouse or by a finger:

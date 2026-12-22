@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Observation, UnitRef } from "@yard/core";
-import { actElites, cardUid, newRun, observe, parseSpendPayload, relicId, seed } from "@yard/core";
+import { cardUid, newRun, observe, parseSpendPayload, relicId, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, cardTextKey, narrate, parseCommand, renderObservation, shownCardTexts } from "../src/index.ts";
 import type { NamedAction } from "../src/index.ts";
@@ -160,10 +160,10 @@ describe("leads that must be followed", () => {
     const act = noir.content.acts[0]!;
     state.screen = { screen: "board" };
     state.run.day = 4;
-    state.run.leads = [{ lead: actElites(noir, state.run)[0]!, lastDay: 10, soured: false }, { lead: act.midpoint, lastDay: 11, soured: false }];
+    state.run.leads = [{ lead: act.elites[0], lastDay: 10, soured: false }, { lead: act.midpoint, lastDay: 11, soured: false }];
     const text = renderObservation(observe(noir, state));
-    expect(text).toContain("Open until day 10. Reward: 28 to 40 gold, a relic and a card of 5: a power, a rare and 3 at elite odds. It never goes cold, but on day 10 it must be followed (rule 132).");
-    expect(text).toContain("Open until day 11. Reward: 12 to 20 gold and a card. It never goes cold, but on day 11 it must be followed (rule 120).");
+    expect(text).toContain("Open until day 10. Reward: 30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds. It never goes cold, but on day 10 it must be followed (rule 132).");
+    expect(text).toContain("Open until day 11. Reward: 15 gold and a card. It never goes cold, but on day 11 it must be followed (rule 120).");
     expect(text).not.toContain("Today you can only follow");
   });
 });

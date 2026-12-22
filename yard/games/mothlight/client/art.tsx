@@ -1,5 +1,5 @@
 import { poses, sheet } from "./sprites.ts";
-import { Crossing } from "./sea.tsx";
+import { Crossing } from "./crossing.tsx";
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";

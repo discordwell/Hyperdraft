@@ -138,21 +138,13 @@ export class RunRecord {
       listed.push(...obs.screen.choice.options.map((r) => ({ id: `relic:${r.relic}`, name: r.name })));
     const acts = obs.legal.filter((l): l is LegalAction & { action: { t: "mech"; id: string; payload: string } } => l.action.t === "mech");
     if (acts.length > 0) {
-      const hub = "hub" in obs.screen ? (obs.screen.hub ?? []) : [];
-      const shown = new Map(hub.map((h) => [h.key as string, h]));
-      // The way out of an offer ("Walk on") is no part of it. No module names its own, but the screen shows it: of the
-      // module's acts there, the one that does not say what it gives, beside others that do.
-      const wayOut = (key: string): boolean => {
-        const beside = hub.filter((h) => h.by === shown.get(key)?.by && h.instead !== true);
-        const silent = beside.filter((h) => h.gives === undefined);
-        return silent.length === 1 && silent[0]!.key === key && beside.length > 1;
-      };
+      const names = new Map(("hub" in obs.screen ? (obs.screen.hub ?? []) : []).map((h) => [h.key as string, h.name]));
       const mechanics = [game.rules.mechanics.defining, game.rules.mechanics.risk];
       const hubOf = (id: string) => mechanics.find((m) => m?.id === id)?.hub;
       const open = ({ action: a }: (typeof acts)[number]): boolean => hubOf(a.id)?.leave !== undefined || hubOf(a.id)?.trap?.(game, a.payload) === true;
       // A choice the game waits on: nothing but the module's acts can be done, and there is more than one.
       const waits = acts.length > 1 && acts.length === obs.legal.length;
-      if (waits || acts.some(open)) listed.push(...acts.filter((l) => !wayOut(l.key)).map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: shown.get(l.key)?.name ?? l.action.payload })));
+      if (waits || acts.some(open)) listed.push(...acts.map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: names.get(l.key) ?? l.action.payload })));
     }
     if (listed.length === 0) return;
     let g = this.gifts.at(-1);

@@ -21,7 +21,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const ref = { module: fileURLToPath(new URL("./fixtures/stuck.ts", import.meta.url)), export: "stuck" };
 const spec = parseFlags(["--bot", "p4", "--policy", "prior", "--la-kinds", "card,board", "--la-samples", "1", "--la-horizon", "0"]).spec;
-const arm = (id: string) => ({ id, player: "strongest", added: [], draft: "none" as const });
+const arm = (id: string) => ({ id, player: "strongest", added: [], draft: "none" as const, dealAny: [] });
 const job = (seed: number, planted = false): CensusJob => ({
   game: ref,
   // Both of the rollout's bounds are lifted: with the action cap left, the plant ended by itself on a loaded machine
@@ -105,8 +105,8 @@ describe("a chunk that will not end", () => {
   }, 600_000);
 
   it("a measure whose chunks all end is done, and keeps no job", async () => {
-    const file = join(dir, "growth.progress.json");
-    const pool = new Pool(2, null, "stuck-test-clean", { file, tool: "discover:growth", game: "stuck" });
+    const file = join(dir, "census.progress.json");
+    const pool = new Pool(2, null, "stuck-test-clean", { file, tool: "discover:census", game: "stuck" });
     await pool.all("census", [job(1_000_001), job(1_000_002), job(1_000_003)]);
     await pool.close();
     const p = read(file);

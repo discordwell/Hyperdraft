@@ -139,12 +139,6 @@ export function swingProblem(ctx: TrainCtx, payload: string): string | null {
   return cost <= ctx.port.energy() ? null : `laying it costs ${cost} energy: you have ${ctx.port.energy()}`;
 }
 
-/** That act in words, as the client names a lay: "Lay Brace on carriage 3". */
-export function swingName(payload: string, name: Namer): string {
-  const lay = swingOf(payload);
-  return lay === null ? payload : `Lay ${name(lay.card)} on carriage ${lay.flatcar}`;
-}
-
 /** What a highball costs: Bigger Whistle's price with it bolted on. */
 export function highballCost(ctx: TrainCtx): number {
   return ctx.port.fittings().has(BIGGER_WHISTLE) ? ctx.t.biggerWhistle : ctx.t.highball;
@@ -452,22 +446,20 @@ function stateOf(es: EncSim): TrainState {
   return s as unknown as TrainState;
 }
 
-/** A card's name on a fight, as the train's reasons and acts say it. */
-export const namerOf =
-  (es: EncSim): Namer =>
-  (uid) =>
-    es.state.run.deck[uid as CardUid] === undefined ? PLAIN(uid) : defOf(es.game, es.state.run, uid as CardUid).name;
-
 /**
  * The defining module's end of the turn. `ctxOf` gives the train's context on a fight (index.ts). Every member reads
  * the fight it is given (`es.game` included), so nothing is read from `_game`.
  */
 export function trainPayloads(_game: Game, ctxOf: (es: EncSim, s: TrainState) => TrainCtx): EndTurnPayloads {
   const ctx = (es: EncSim): TrainCtx => ctxOf(es, stateOf(es));
+  const named =
+    (es: EncSim): Namer =>
+    (uid) =>
+      es.state.run.deck[uid as CardUid] === undefined ? PLAIN(uid) : defOf(es.game, es.state.run, uid as CardUid).name;
   return {
     none: () => "",
     menu: (es) => whistleMenu(ctx(es)),
-    problem: (es, payload) => whistleProblem(ctx(es), payload, namerOf(es)),
+    problem: (es, payload) => whistleProblem(ctx(es), payload, named(es)),
     name: (payload, card, fight) => {
       const named = (uid: number): string => card(uid as CardUid);
       if (fight === undefined || fight.enc.mech?.[TRAIN] === undefined) return whistleName(payload, named);

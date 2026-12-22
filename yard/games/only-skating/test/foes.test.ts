@@ -159,7 +159,6 @@ describe("the parties' words to the line", () => {
       [FOE_STATUS.oath, "hitBonus", "never"],
       [FOE_STATUS.cue, "hitBonus", "never"],
       [FOE_STATUS.upLate, "hitBonus", "never"],
-      [FOE_STATUS.interest, "hitBonus", "never"],
       [FOE_STATUS.yanked, "dealsLess", "never"],
     ]);
   });

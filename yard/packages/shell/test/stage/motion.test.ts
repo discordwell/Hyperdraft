@@ -7,12 +7,10 @@
 import { describe, expect, it } from "vitest";
 import type { Beat, FigureId, Swing, Weight } from "../../src/game.ts";
 import type { DirectorEnv, Rig } from "../../src/stage/director.ts";
-import { CLASS } from "../../src/stage/classes.ts";
-import { TURNED } from "../../src/stage/light.ts";
-import { BLEND, COIL, Director, RAISE_MS, REACH, STRIDE, beat, own, walkMs } from "../../src/stage/director.ts";
+import { BLEND, CLASS, COIL, Director, RAISE_MS, REACH, STRIDE, beat, own, walkMs } from "../../src/stage/director.ts";
 import { motionLevel } from "../../src/stage/level.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
-import { IDLES, REST_BODY, STAND_IN_LEAN, deformAt, sample } from "../../src/stage/rig.ts";
+import { IDLES, REST_BODY, STAND_IN_LEAN, TURNED, deformAt, sample } from "../../src/stage/rig.ts";
 import { ACT_LEAD, defeatMs, hitStop, windowPause } from "../../src/stage/weight.ts";
 import type { Cast } from "./fixture.ts";
 import { fixtureTable, scene, tableEnv } from "./fixture.ts";

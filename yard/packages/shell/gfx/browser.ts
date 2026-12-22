@@ -11,8 +11,8 @@ import { openInSlot } from "../../lock/src/index.ts";
 
 export const LAUNCH: LaunchOptions = { channel: "chromium" };
 
-export function launch(args: readonly string[] = []): Promise<Browser> {
-  return openInSlot(`a browser of ${basename(process.argv[1] ?? "node")}`, () => chromium.launch({ ...LAUNCH, args: [...args] }));
+export function launch(): Promise<Browser> {
+  return openInSlot(`a browser of ${basename(process.argv[1] ?? "node")}`, () => chromium.launch(LAUNCH));
 }
 
 /** The page's address with the test hooks and time held (page.ts ShellHooks). */

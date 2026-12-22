@@ -337,55 +337,6 @@ export function swingAhead(game: Game, state: GameState, swing: string, payload:
   return next === null || !next.ok ? null : turnAhead(game, next.state, payload);
 }
 
-/** The train's own numbers on a fight, with nothing done to them: what a play that wins the fight leaves. */
-function asItStands(state: GameState): Pick<TurnAhead, "heat" | "drag"> {
-  const s = state.screen.screen === "encounter" ? (state.screen.enc.mech?.[TRAIN] as unknown as TrainState | undefined) : undefined;
-  return { heat: { n: s?.heat ?? 0, sure: true }, drag: s?.drag ?? 0 };
-}
-
-/**
- * What ending the turn on `payload` would leave were `play` made first: a card held over the foe or the ground it would
- * be played at. A foe the play itself fells is one that falls before it can act. Read on public copies: where the play
- * draws, a number that is not the same on every one is not sure. Null for a play or an end the game refuses, and for a
- * play that leaves a choice open. Regression (a player's run, 2026-12-22): a card held over a carriage showed what it
- * would leave everyone with, and the same card held over a foe showed nothing.
- */
-export function playAhead(game: Game, state: GameState, play: string, payload: string): TurnAhead | null {
-  if (state.screen.screen !== "encounter") return null;
-  const stood = state.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
-  const hand = new Set(state.screen.enc.piles.hand.map((h) => h.uid));
-  const read = (sample: number): { readonly turn: TurnAhead; readonly drew: boolean } | null => {
-    const copy = cloneState(state);
-    redrawPiles(copy, sample === 0 ? SCREEN_SEED : seed(sample));
-    const a = legalAction(game, copy, play);
-    const next = a === null ? null : step(game, copy, a.action, { events: false });
-    if (next === null || !next.ok) return null;
-    const after = next.state;
-    const enc = after.screen.screen === "encounter" && after.screen.enc.outcome === null ? after.screen.enc : null;
-    const fell = (uids: readonly number[]): TurnAhead["foes"] => Object.fromEntries(uids.map((uid) => [String(uid), { n: 0, sure: true, falls: "before" as const }]));
-    if (enc === null) {
-      const falls = after.run.hp <= 0;
-      const daisy = { n: Math.max(0, after.run.hp), sure: true, falls, unseen: false, hits: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0 };
-      return { turn: { foes: falls ? {} : fell(stood), daisy: falls ? daisy : { ...daisy, n: state.run.hp }, ...asItStands(state), cinders: 0, sitsOut: [], won: !falls, cars: [], acts: [], arrives: [] }, drew: false };
-    }
-    const turn = turnAhead(game, after, payload);
-    if (turn === null) return null;
-    const up = new Set(enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
-    return { turn: { ...turn, foes: { ...fell(stood.filter((uid) => !up.has(uid))), ...turn.foes } }, drew: enc.piles.hand.some((h) => !hand.has(h.uid)) };
-  };
-  const first = read(0);
-  if (first === null || !first.drew) return first?.turn ?? null;
-  const all = [first, ...SAMPLES.map(read)].flatMap((r) => (r === null ? [] : [r.turn]));
-  const t = first.turn;
-  const same = (f: (x: TurnAhead) => unknown): boolean => all.every((x) => f(x) === f(t));
-  return {
-    ...t,
-    foes: Object.fromEntries(Object.entries(t.foes).map(([uid, f]) => [uid, same((x) => x.foes[uid]?.n) && same((x) => x.foes[uid]?.falls) ? f : { n: Math.max(...all.map((x) => x.foes[uid]?.n ?? 0)), sure: false, falls: null }])),
-    daisy: { ...t.daisy, sure: t.daisy.sure && same((x) => x.daisy.n) },
-    heat: { ...t.heat, sure: t.heat.sure && same((x) => x.heat.n) },
-  };
-}
-
 /** The other draws a pass that turns on the draw is played on: a number that is the same on every one is said, any other is not sure. */
 const SAMPLES: readonly number[] = [1, 2, 3];
 

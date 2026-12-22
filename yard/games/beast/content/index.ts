@@ -8,11 +8,10 @@
 
 import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
+import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
-import { HAND_CAP } from "../mechanics/cage/kind.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
@@ -25,7 +24,6 @@ import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
-import { DEALS } from "../deals/index.ts";
 
 export { PREFIX };
 // The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
@@ -50,6 +48,12 @@ const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
 /** The Beast's health (synthesis 12.5: 70 in every act). */
 const MAX_HP = 70;
+/**
+ * The hand's cap, above any hand a draw makes: he draws five a turn (`tuning.draw`), and what a card draws comes from
+ * his own deck, so no hand is bigger than the deck. No deck the probe or its players build passes 24 cards (16.1).
+ */
+const HAND_CAP = 40;
+
 const economy: Economy = {
   maxHp: MAX_HP,
   // Prize money is what a cell, a dare and a story's pockets pay (12.2): the chassis's prices and its purse at a fifth,
@@ -257,13 +261,6 @@ const words: Partial<Words> = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the cage and the
- * dare, the variants (variants/: as decided) and the deals (deals/).
+ * dare, and the variants (variants/: as decided).
  */
-export const game: Game = {
-  content,
-  rules: { ...rules, mechanics: { defining: cage, risk: dare } },
-  tunings: withDeals(beastTunings(content), DEALS),
-  statuses: STATUSES,
-  words,
-  deckKinds: DECK_KINDS,
-};
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };

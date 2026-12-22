@@ -31,7 +31,6 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
-import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -167,7 +166,6 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   audio,
   // What she meets next is fetched behind the page (next.ts).
   nextPictures,
-  sent,
   hooks: null,
 };
 

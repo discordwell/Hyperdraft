@@ -1,6 +1,6 @@
 // The calms (2026-12-21; LN722, LN743): Duck leaves each thing in the cage half its panic, rounded down, and every calm
 // he finds takes it all and pays by what it takes. One rule with a share (rules.ts `calm`), and one pay for it, as the
-// card is done (`payCalm`), so it is held here over the five cards at once and not card by card in each part's file.
+// card is done (`payCalm`), so it is held here over the six cards at once and not card by card in each part's file.
 
 import { describe, expect, it } from "vitest";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -13,7 +13,7 @@ const TIERS = ["base", "upgraded"] as const;
 type Tier = (typeof TIERS)[number];
 
 /** Every calm he finds. */
-const FOUND: readonly KindKey[] = ["hold_still", "quiet_set", "mosh_pit", "mic_drop", "reaction_shot"];
+const FOUND: readonly KindKey[] = ["hold_still", "quiet_set", "bump", "mosh_pit", "mic_drop", "reaction_shot"];
 
 /** A thing in the cage at its nerve of 8, with `panic` past it. */
 const caged = (panic: number): ThingSpec => ({ nerve: 8, push: 4, fright: 8 + panic });
@@ -65,6 +65,22 @@ describe("a calm he finds takes it all", () => {
       });
 });
 
+// Regression (the balance paper, 2026-12-21): its calm landed before the things its own Fright broke ran in, so they stood
+// terrified in the cage the card had just calmed.
+describe("Bump in the Night calms what its own Fright runs in", () => {
+  for (const tier of TIERS)
+    it(`leaves no panic in the cage, on what was there or on what it brought (${tier})`, () => {
+      const r = cageOf([3], [{ nerve: 8, push: 4, fright: 7 }]);
+      playKind(r, "bump", null, undefined, tier);
+      expect(r.s.inCage).toEqual([1, 2]);
+      expect([r.fright(1), r.fright(2)]).toEqual([8, 8]);
+      // The pay is for all of it: the 3 that stood there, and what its own Fright put past the other's nerve.
+      const brought = r.said("panicked").reduce((sum, e) => sum + e.n, 0);
+      expect(brought).toBeGreaterThan(0);
+      expect(r.said("calmed").map((e) => e.n)).toEqual([3 + brought]);
+    });
+});
+
 describe("what a found calm pays, by the panic it takes off", () => {
   // At no panic, at the least that pays, and at a lot: its bars and its cards drawn, by face. Mic Drop's own Loud, 6 and 8,
   // lands on the cage first and is calmed with the rest.
@@ -80,6 +96,11 @@ describe("what a found calm pays, by the panic it takes off", () => {
     ["quiet_set", "base", 8, { bars: 0, cards: 2 }],
     ["quiet_set", "base", 41, { bars: 0, cards: 6 }],
     ["quiet_set", "upgraded", 41, { bars: 0, cards: 6 }],
+    ["bump", "base", 0, { bars: 0, cards: 0 }],
+    ["bump", "base", 2, { bars: 1, cards: 0 }],
+    ["bump", "base", 41, { bars: 20, cards: 0 }],
+    ["bump", "upgraded", 2, { bars: 1, cards: 0 }],
+    ["bump", "upgraded", 41, { bars: 30, cards: 0 }],
     ["mosh_pit", "base", 0, { bars: 0, cards: 0 }],
     ["mosh_pit", "base", 3, { bars: 1, cards: 0 }],
     ["mosh_pit", "base", 41, { bars: 13, cards: 0 }],
@@ -97,7 +118,7 @@ describe("what a found calm pays, by the panic it takes off", () => {
     });
 
   it("on an empty cage pays nothing past its floor", () => {
-    for (const k of ["mosh_pit", "mic_drop"] as const) {
+    for (const k of ["bump", "mosh_pit", "mic_drop"] as const) {
       const r = fakeRoom([{ nerve: 40, push: 4 }]);
       playKind(r, k);
       expect([k, r.s.bars, r.hero.hand]).toEqual([k, 0, 0]);
@@ -107,7 +128,7 @@ describe("what a found calm pays, by the panic it takes off", () => {
   // A thing broken with no panic has to cost less than one frightened too far and calmed, so a point of panic pays under
   // the bar it cost. A card is 5 bars to the leaf (value.ts).
   it("is worth under a bar a point of panic, at any size", () => {
-    for (const k of ["hold_still", "quiet_set", "mosh_pit", "mic_drop"] as const)
+    for (const k of ["hold_still", "quiet_set", "bump", "mosh_pit", "mic_drop"] as const)
       for (const tier of TIERS) {
         const none = fakeRoom([]);
         playKind(none, k, null, undefined, tier);

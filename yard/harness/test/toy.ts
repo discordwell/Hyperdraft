@@ -32,7 +32,7 @@ export const TARGETS = {
   "t.dagger": { ...base, line: "3 times†", cls: "advisory", source: "ledger†", row: "T9", dagger: "3 times†", rows: ["T9"] },
   "t.invented": { ...base, cls: "advisory", source: "invented", because: "a toy run made it up" },
   "t.inferred": { ...base, cls: "advisory", source: "reference-inferred", population },
-  "t.unmatched": { ...base, cls: "advisory", source: "reference-unmatched", population, bandOn: { player: "first-timer", difficulty: "regular" } },
+  "t.unmatched": { ...base, cls: "advisory", source: "reference-unmatched", population, bandOn: { player: "newcomer", difficulty: "regular" } },
   "t.matched": { ...base, cls: "band", source: "reference-matched", population: { ...population, difficulty: "top" }, on: { player: "reference", difficulty: "hard" } },
   "t.control": { ...base, cls: "band", source: "control", fail: ["a toy failing state"], pass: ["a toy passing state"] },
 };

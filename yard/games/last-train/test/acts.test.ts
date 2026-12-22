@@ -263,9 +263,7 @@ describe("the acts of a Played face", () => {
     ctx.s.turn.drawnPast = 3;
     playCard(ctx, held(f, 2, "whistle_stop", 1), 100);
     expect(hp(f)).toBe(63 - 24);
-    // Two foes that go for one carriage and one for another: two carriages.
-    f.foes[0]!.names = [1, 3];
-    f.foes.push({ ...f.foes[0]!, uid: 101, names: [3] });
+    ctx.s.turn.named = ["1", "3"];
     car(ctx, f, 1, 3, "armour_plate");
     runTrain(ctx, "run");
     expect(f.block).toBe(8);

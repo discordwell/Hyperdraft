@@ -18,9 +18,6 @@ import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { frameSessions } from "./frames.ts";
 import { testStore } from "./store-runs.ts";
 import { parseSpendPayload } from "@yard/core";
-import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
-
-await Promise.all([BETWEEN.load(), FIGHT.load()]);
 
 const frame = (() => {
   const f = frameFor({ w: 1440, h: 900 });

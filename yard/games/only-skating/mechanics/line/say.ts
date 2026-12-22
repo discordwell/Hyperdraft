@@ -10,18 +10,18 @@ export function numberWord(n: number): string {
   return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);
 }
 
-/** Each kind's word, one and many ("a spin", "spins"; "a hand trick"). The kind of the last is Hands by name. */
+/** Each kind's word, one and many ("a spin", "spins"; "Hands"). */
 export const KIND_WORD: Readonly<Record<Kind, { readonly one: string; readonly many: string }>> = {
   spin: { one: "spin", many: "spins" },
   grind: { one: "grind", many: "grinds" },
-  hands: { one: "hand trick", many: "hand tricks" },
+  hands: { one: "Hands", many: "Hands" },
   flip: { one: "flip", many: "flips" },
 };
 
 /** Each god trick's name (2.5): the 720, Last Rail, Dead Hang, Four Under. Names searched by unit pool (names.py). */
 export const GOD_TRICK_NAME: Readonly<Record<GodTrick, string>> = { seven20: "720", lastRail: "Last Rail", deadHang: "Dead Hang", fourUnder: "Four Under" };
 
-/** `n` symbols of a kind: "a spin", "two spins", "three hand tricks". */
+/** `n` symbols of a kind: "a spin", "two spins", "three Hands". */
 export function kindCount(k: Kind, n: number): string {
   return n === 1 ? `a ${KIND_WORD[k].one}` : `${numberWord(n)} ${KIND_WORD[k].many}`;
 }

@@ -16,7 +16,6 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { blockTip, statusKind } from "./chips.ts";
-import type { EncounterModel } from "./model.ts";
 
 /** A plate's look by the skin: B's bare plate stands on the picture; A's is its paper panel (skin.ts `parts.plates`). */
 export const bare = skin.parts.plates === "bare";
@@ -59,9 +58,8 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
 }
 
 /** Block's shield with its number on it, at the bar's left (ui-v2 D6). `attr` is its read-back attribute. */
-export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel }) {
-  const room = props.m.enc.mech?.["case"] as { readonly now?: { readonly blockStays?: boolean } } | null | undefined;
-  const tip = useTip(room?.now?.blockStays === true ? { title: `Block ${props.n}`, line: `Stops the next ${props.n} damage. In here it stays until something hits it.` } : blockTip(props.n), { reduced: props.reduced });
+export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean }) {
+  const tip = useTip(blockTip(props.n), { reduced: props.reduced });
   // On a phone the shield is pressed as a tap's size (it is positioned already; verify r1: 22 by 24).
   const pad = useTapPad(true);
   return (

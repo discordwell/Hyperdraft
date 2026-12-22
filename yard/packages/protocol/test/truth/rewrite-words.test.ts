@@ -35,6 +35,12 @@ describe("a Rewrite in Her Mark's words (4d item 3)", () => {
     expect(screen(noir, s!).meter?.result).toBe('"The paymaster\'s book" now asks 6 of lens or book');
   });
 
+  it("an enemy's growth of his own step names the step and him (rule 142: the numbers man's Cook the Books)", () => {
+    const [s] = firstTurns("the_policy_writer_act2", 1);
+    const intents = screen(noir, s!).enemies.map((e) => e.intent?.text ?? "");
+    expect(intents).toContain('Cook the Books: "Find the betting slips" asks 1 more, or defeat the numbers man');
+  });
+
   it("no tip, intent, tell or rival result of any case's first turns numbers the step, on the observation or the text screen", () => {
     const bad: string[] = [];
     for (const kase of Object.values(noir.content.cases)) {

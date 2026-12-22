@@ -12,7 +12,7 @@ import { atPoint } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
-import { cardText, raiseTells, tierName } from "./words.ts";
+import { cardText, courseText, tierName } from "./words.ts";
 
 /**
  * What the forge offers first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). A
@@ -88,11 +88,10 @@ type Paid = { readonly metal: number; readonly price: number; readonly to: numbe
 
 /**
  * How the pack's ore raises a card at `tier`: the lowest metal past its tier the pack holds the price of, a tier at a
- * time. A card that rises `step` tiers a raise (Keld's Heirloom) rises them all, past that metal (2026-12-22: it stopped
- * at the metal, and an act's ore is one metal past the act before's, so it never rose two). Each price passes the
- * keepsakes' point `forge` (Keld's File, Heavy Hammer); where the point `past` gives a multiple (Keld's Old Apron), a
- * metal no harder than the card's tier raises it too, past the metal, at that many times the price. Null when the ore
- * pays for no raise.
+ * time no higher than that metal. A card that rises `step` tiers a raise (Keld's Heirloom) takes the lowest such metal
+ * that lets it rise all of them, where the pack holds one. Each price passes the keepsakes' point `forge` (Keld's File,
+ * Heavy Hammer); where the point `past` gives a multiple (Keld's Old Apron), a metal no harder than the card's tier
+ * raises it too, past the metal, at that many times the price. Null when the ore pays for no raise.
  */
 function payWith(game: Game, run: RunState, ore: OreByMetal, card: string, tier: number, step = 1): Paid | null {
   const t = courseTuning(game);
@@ -102,30 +101,20 @@ function payWith(game: Game, run: RunState, ore: OreByMetal, card: string, tier:
   const metals = Object.keys(ore)
     .map(Number)
     .sort((a, b) => a - b);
-  const to = Math.min(tier + step, top);
-  const m = metals.find((x) => x > tier && (ore[x] ?? 0) >= priceOf(x));
-  if (m !== undefined) return { metal: m, price: priceOf(m), to };
+  const within = metals.filter((m) => m > tier && (ore[m] ?? 0) >= priceOf(m));
+  const m = within.find((x) => x >= tier + step) ?? within[0];
+  if (m !== undefined) return { metal: m, price: priceOf(m), to: Math.min(tier + step, m, top) };
   const times = atPoint("past", { run, game, c: null, n: 0 });
   if (times <= 0) return null;
   const past = metals.find((x) => x <= tier && (ore[x] ?? 0) >= priceOf(x) * times);
-  return past === undefined ? null : { metal: past, price: priceOf(past) * times, to };
+  return past === undefined ? null : { metal: past, price: priceOf(past) * times, to: Math.min(tier + step, top) };
 }
 
 /**
  * The tiers a raise lifts a card (A3 r1 S45 `forgeStep`): its card's step, 1 when it says none (Keld's Heirloom: 2), no
- * higher than the top tier.
+ * higher than the metal it is paid in nor the top tier.
  */
 const stepOf = (game: Game, card: string): number => cardData(game, card)?.forgeStep ?? 1;
-
-/** The tiers the forge lifts a card at `tier` to, one raise after another up to the top: none where a raise changes nothing of it. */
-export function raisesFrom(game: Game, card: string, tier: number): readonly number[] {
-  const data = cardData(game, card);
-  const t = courseTuning(game);
-  const top = game.content.tuning.topTier ?? 1;
-  const out: number[] = [];
-  for (let at = tier; data !== null && at < top && raiseTells(data, at, t); out.push(at)) at = Math.min(at + stepOf(game, card), top);
-  return out;
-}
 
 /**
  * The highest metal a raise for nothing reaches (Keld's Commission): the seam's metal of the place the run is in, so a
@@ -149,7 +138,7 @@ function raiseOf(game: Game, run: RunState, r: Json | null, uid: CardUid): Raise
   const top = game.content.tuning.topTier ?? 1;
   const step = stepOf(game, inst.card);
   const cap = Math.min(top, freeMetal(game, run));
-  if (freeOf(r) > 0 && cap > inst.tier) return { metal: null, price: 0, to: Math.min(inst.tier + step, top) };
+  if (freeOf(r) > 0 && cap > inst.tier) return { metal: null, price: 0, to: Math.min(inst.tier + step, cap) };
   return payWith(game, run, oreOf(r), inst.card, inst.tier, step);
 }
 
@@ -161,7 +150,8 @@ const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
   const inst = run.deck[uid];
   const data = inst === undefined ? null : cardData(game, inst.card);
   if (inst === undefined || data === null) return false;
-  return raiseTells(data, inst.tier, courseTuning(game));
+  const t = courseTuning(game);
+  return courseText(data, inst.tier + 1, t) !== courseText(data, inst.tier, t);
 };
 
 /**

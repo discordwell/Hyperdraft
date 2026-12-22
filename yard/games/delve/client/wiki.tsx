@@ -4,10 +4,10 @@
 // (`tutorial`). The page each of its own things opens is things.tsx's.
 
 import type { CardDef, Observation } from "../../../packages/core/src/index.ts";
+import { topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
-import { raisesFrom } from "../mechanics/course/forge.ts";
 import { faceTiers } from "../mechanics/course/keepsakes.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { keptData } from "../mechanics/course/keepsakes.ts";
@@ -41,10 +41,10 @@ export function cardFace(id: string): CardFace | null {
 }
 
 /**
- * The faces the forge makes of a card, a raise at a time up to the game's top (the owner, LN528, 2026-12-19: "right
+ * The faces the forge makes of a card, a tier at a time up to the game's top (the owner, LN528, 2026-12-19: "right
  * clicking on a card selection should show upgrades"; GRAMMAR.md rule 7), as the keepsakes held leave them. The card is
- * the face's pack id and its own tier (table.tsx `faceOf` gives both); [] for junk, a card at the top and one no forge
- * raises (Struck Lode showed three, each the card it was; 2026-12-22); null for a face the pack does not hold.
+ * the face's pack id and its own tier (table.tsx `faceOf` gives both); [] for junk and a card at the top; null for a
+ * face the pack does not hold.
  */
 export function upgradesOf(face: CardFace, m: Model | null): readonly CardFace[] | null {
   const o: Observation | null = m === null ? null : (pageObs(m)?.inner ?? null);
@@ -53,7 +53,9 @@ export function upgradesOf(face: CardFace, m: Model | null): readonly CardFace[]
   if (def === undefined || face.tier === undefined) return null;
   if (def.type === "junk") return [];
   const held = o?.run.relics.map((r) => r.relic as string) ?? [];
-  return raisesFrom(g, def.id, face.tier).map((tier) => packFace(g, def, tier, held));
+  const out: CardFace[] = [];
+  for (let tier = face.tier + 1; tier <= topTier(g); tier++) out.push(packFace(g, def, tier, held));
+  return out;
 }
 
 /** The fight as a refused action's Why sends it: the hand's cards by name, Wren, the foes and what stands on the course. */

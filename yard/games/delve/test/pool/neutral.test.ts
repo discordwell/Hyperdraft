@@ -63,7 +63,7 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
 
   it("S41 reachToWalls reaches the fight through the port", () => {
     const { f } = workOnce([laid(2, move("behind", { op: "reachToWalls" }), 1)]);
-    expect(verbs(f, "reachToWalls")).toEqual([[2]]);
+    expect(verbs(f, "reachToWalls")).toEqual([[]]);
   });
 
   // The contract seat wrote this with a plain `hit` before `oreOnFall`. A fell is read off the hits family row makes
@@ -215,7 +215,7 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
   it("reachToWalls marks the course until Wren's next turn", () => {
     const s = cloneState(fightWith("tor", FILL));
     const { port, c } = real(s);
-    port.reachToWalls(1);
+    port.reachToWalls();
     const marked = behindWalls(c);
     rowTurnStart(c, 70);
     expect([marked, behindWalls(c)]).toEqual([true, false]);
@@ -277,7 +277,7 @@ describe("P-neutral: the neutral cards", () => {
       `After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Guard ${M() + 1}. Width 1.`,
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
       `Hit every foe for ${M()}, twice. Width 1.`,
-      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe. Width 1.`,
+      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. Width 1.`,
       "Once it fires, it is gone for the rest of the fight. Guard 5. The first raise at the forge after this fight costs no ore. Width 1.",
     ]);
   });

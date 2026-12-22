@@ -498,6 +498,15 @@ export function makeFallen(key: string): Figure {
   return { root, animate };
 }
 
+/** The art key SCP-3125 stands as, on the 2D stage and here. */
+export const SMUDGE = 'enemy/scp_3125';
+
+/** The art key the Director stands as (client/art.tsx draws her in code; skin/o5.ts builds her). */
+export const DIRECTOR = 'enemy/beast_director';
+
+/** The Doorman at the front gate keeps the Porter's art key (skin/doorman.ts). */
+export const PORTER = 'enemy/villain';
+
 /** The stage builds fallen people separately and sends the rest through the cast. */
 export function figureOf(key: string): string | null {
   return key.startsWith('fallen/') ? 'fallen' : castKind(key);

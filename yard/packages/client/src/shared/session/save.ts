@@ -15,15 +15,18 @@ import type { Game, GameState, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
 import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
-import { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
-import type { RunEnd } from "./past.ts";
-import { savedEnd } from "./past.ts";
 import type { CaseReceipt } from "./receipt.ts";
 import type { Speed } from "../timeline/durations.ts";
 
-export { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
+/**
+ * What every key this client keeps in the browser starts with (the save, the settings, the run log box's: runlog.ts).
+ * localStorage is the whole site's, so the site's build refuses two games with one prefix (save-format.json `storage`).
+ */
+export const STORAGE_PREFIX = "yard.noir.";
+export const SAVE_KEY = `${STORAGE_PREFIX}save`;
+export const SETTINGS_KEY = `${STORAGE_PREFIX}settings`;
 
 export type KeyValueStore = {
   getItem(key: string): string | null;
@@ -47,8 +50,6 @@ export type Envelope = {
   readonly rec?: RecorderState | "off";
   /** The variant the run plays (core variant.ts; its state's `run.tuning`, spelled out); absent in a save from before it: the default. */
   readonly variant?: TuningName;
-  /** What the run's end did to the player's count (past.ts), once it is counted, so its page says it again after a reload. */
-  readonly end?: RunEnd;
 };
 
 export type SaveLoad =
@@ -82,9 +83,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -148,8 +149,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
-  const end = savedEnd(state.run.difficulty, env.end);
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }

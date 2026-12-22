@@ -88,16 +88,16 @@ describe("the engine shed", () => {
   it("has its heading", () => {
     expect(m).toMatch(/<h2[^>]*>Engine shed<\/h2>/);
   });
-  // Every copy of a card as it is, and one better card beside them. Regression (a player's run, 2026-12-22): one Brace
-  // stood beside five Brace+, which read as five made better, and one was.
-  it("draws each card's copies as they are beside the one card the work makes", () => {
-    const inZone = (zone: string) => [...m.matchAll(new RegExp(`data-card="([^"]*)"[^>]*data-card-zone="${zone}"`, "g"))].map((x) => unescape(x[1]!));
-    const better = inZone(ZONE.shed);
-    const asTheyAre = inZone(ZONE.shedNow);
-    expect(better.length).toBeGreaterThan(0);
-    expect(new Set(better).size).toBe(better.length);
-    expect([...new Set(asTheyAre)].sort()).toEqual(better.map((t) => t.replace(/\+$/, "")).sort());
-    expect(asTheyAre.length).toBeGreaterThan(better.length);
+  // Each card once as it is, beside its copies worked on (a pile, since the slice's gate: twelve pairs at 1024 by 768
+  // drew faces too small for their words).
+  it("draws each card as it is beside the faces worked on", () => {
+    const worked = [...m.matchAll(new RegExp(`data-card="([^"]*)"[^>]*data-card-zone="${ZONE.shed}"`, "g"))].map((x) => unescape(x[1]!));
+    const titles = [...m.matchAll(/data-card="([^"]*)"/g)].map((x) => unescape(x[1]!));
+    expect(worked.length).toBeGreaterThan(0);
+    const asItIs = [...titles];
+    for (const t of worked) asItIs.splice(asItIs.indexOf(t), 1);
+    expect(new Set(asItIs).size).toBe(asItIs.length);
+    for (const t of worked) expect(asItIs, t).toContain(t.replace(/\+$/, ""));
   });
 });
 

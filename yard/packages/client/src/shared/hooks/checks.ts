@@ -8,7 +8,7 @@
 import { PAINTED_IN, WAITING_FIGURES } from "../../assets/cast.ts";
 import type { EncounterView, Mark, Observation } from "@yard/core";
 import type { Snapshot, Store } from "../app/store.ts";
-import { artStatus, assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
+import { assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
 import { triangleMeetsRect } from "../layout/screens.ts";
 import type { ErrorMark } from "./test-hooks.ts";
 import { consoleErrors } from "./test-hooks.ts";
@@ -17,7 +17,7 @@ import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts
 import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
 import { STAGE_CAPS } from "../../stage/resolution.ts";
-import { figureIn } from "../assets/figure-in.ts";
+import { figureIn } from "../../stage/scene.ts";
 import { parseSpendPayload } from "@yard/core";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -871,6 +871,18 @@ async function staged(store: Store, obs: Observation): Promise<string[]> {
 
 // ---------------------------------------------------------------------------
 
+/** Files the art status says exist (`public/art/B/status.json`'s `real`), read once. */
+let realFiles: ReadonlySet<string> | null = null;
+async function realArt(): Promise<ReadonlySet<string>> {
+  if (realFiles === null) {
+    const s = (await fetch("art/B/status.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)) as { real?: Record<string, string> } | null;
+    realFiles = new Set(Object.keys(s?.real ?? {}));
+  }
+  return realFiles;
+}
+
 /** Runs every check that applies to the screen the page shows. `since` is where this frame's console errors start. */
 export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts = {}): Promise<CheckReport> {
   const screen = document.body.getAttribute("data-screen") ?? "";
@@ -895,7 +907,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   }
   const e = obs?.screen.view === "encounter" && screen === "encounter" ? obs.screen : null;
   if (e !== null) {
-    const real: ReadonlySet<string> = new Set(Object.keys(artStatus().real));
+    const real = await realArt();
     const p = probe();
     run("words", [...(atRest(words) > MAX_AT_REST ? [`${atRest(words)} words at rest (screen ${words.words.screen.length} + cards ${words.words.cards.length}): ${[...words.words.screen, ...words.words.cards].join(" ")}`] : []), ...words.long.map((l) => `a block of ${l.words} words: ${l.text}`), ...words.clock.map((c) => `a turn number or Heat: ${c}`)]);
     if (p !== null && (globalThis as { __yardStage?: unknown }).__yardStage !== undefined) {

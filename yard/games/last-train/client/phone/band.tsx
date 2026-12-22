@@ -56,8 +56,8 @@ export function soleTargetPlay(legal: readonly Legal<Shape>[], card: number): Ac
  * Regression (LN503): a card with a foe slid up onto the open stage sprang back, though a finger cannot always find a
  * foe's small box at 712 by 300.
  */
-export function phoneDrop(legal: readonly Legal<Shape>[], card: number, target: string | null, aboard?: ReadonlyMap<number, number>): PhoneDrop {
-  const key = dropKey(legal, card, target, aboard);
+export function phoneDrop(legal: readonly Legal<Shape>[], card: number, target: string | null): PhoneDrop {
+  const key = dropKey(legal, card, target);
   if (key !== null) return { t: "act", key };
   if (target !== DROP.stage) return { t: "none" };
   const sole = soleTargetPlay(legal, card);

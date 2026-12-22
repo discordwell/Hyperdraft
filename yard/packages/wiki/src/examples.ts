@@ -546,9 +546,6 @@ function failedAt(failures: readonly ExampleFailure[], at: number): string[] {
   return failures.filter((f) => f.at === at).map((f) => (f.check === null ? f.actual : `expected ${JSON.stringify(f.check)}, found ${f.actual}`));
 }
 
-/** An example whose enemies act on its first turn (core ExampleSetup.acting) says why. */
-const ACTING = "Its enemies have been in the room a turn, so they act on this one.";
-
 function encounterSetupLines(game: Game, names: CardNames, ex: ModuleExample, shown: { readonly start: GameState | null; readonly foes: (label: string) => string } | null = null): string[] {
   const s = ex.setup;
   const w = wordsOf(game);
@@ -567,7 +564,6 @@ function encounterSetupLines(game: Game, names: CardNames, ex: ModuleExample, sh
   lines.push(`Deck: ${s.deck.map((d) => names(d.label)).join(", ")}.`);
   if (s.relics.length > 0) lines.push(`Relics: ${s.relics.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
   if (s.flags.length > 0) lines.push(`Flags set: ${flagText(game, s.flags)}.`);
-  if (s.acting === true && game.content.cases[s.case]?.enemies.length !== 0) lines.push(ACTING);
   lines.push(...rollLines(game, s.case, s.shuffles, s.picks, s.coins));
   return lines;
 }
@@ -701,7 +697,6 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
             ? `day ${s.day} of ${act}, the boss: ${caseName(game, s.case)}`
             : `day ${s.day} of ${act}, following a lead into ${caseName(game, s.case)}${s.soured ? ", soured" : ""}`;
   lines.push(`${hard}. It is ${where}.`);
-  if (s.at === "case" && s.acting === true && game.content.cases[s.case]?.enemies.length !== 0) lines.push(ACTING);
   if (setup.coldOpen !== undefined) lines.push(`The run's cold open is named: ${caseName(game, setup.coldOpen)}.`);
   if (setup.profile !== undefined) {
     const seen = setup.profile.coldOpensSeen.map((c) => caseName(game, c));

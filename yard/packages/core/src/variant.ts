@@ -26,11 +26,11 @@ export type VariantFile = {
 };
 
 /** Lower-case words of letters and digits joined by single hyphens ("extra-loose"). */
-export function isVariantName(name: string): boolean {
+function isName(name: string): boolean {
   return name.split("-").every((w) => w.length > 0 && [...w].every((c) => (c >= "a" && c <= "z") || (c >= "0" && c <= "9")));
 }
 
-export function isTuningValue(v: unknown): v is TuningValue {
+function isValue(v: unknown): v is TuningValue {
   if (typeof v === "number") return Number.isFinite(v);
   if (typeof v === "string" || typeof v === "boolean") return true;
   return Array.isArray(v) && v.every((x) => (typeof x === "number" && Number.isFinite(x)) || typeof x === "string");
@@ -39,14 +39,14 @@ export function isTuningValue(v: unknown): v is TuningValue {
 /** Why `data` is not a variant file named `name`, one line each; empty when it is one. */
 export function variantFileFaults(name: string, data: unknown): string[] {
   const out: string[] = [];
-  if (!isVariantName(name)) out.push(`the name "${name}" is not lower-case words joined by hyphens`);
+  if (!isName(name)) out.push(`the name "${name}" is not lower-case words joined by hyphens`);
   if (typeof data !== "object" || data === null || Array.isArray(data)) return [...out, "a variant file holds an object"];
   const d = data as Record<string, unknown>;
   if (typeof d["title"] !== "string" || d["title"].trim() === "") out.push("its title is missing");
   if (typeof d["about"] !== "string" || d["about"].trim() === "") out.push("its about sentence is missing");
   const sets = d["sets"];
   if (typeof sets !== "object" || sets === null || Array.isArray(sets)) out.push("its sets are not an object of path: value");
-  else for (const [path, v] of Object.entries(sets)) if (!isTuningValue(v)) out.push(`${path}: ${JSON.stringify(v)} is not a number, a word, a yes-or-no or a list of numbers or words`);
+  else for (const [path, v] of Object.entries(sets)) if (!isValue(v)) out.push(`${path}: ${JSON.stringify(v)} is not a number, a word, a yes-or-no or a list of numbers or words`);
   if (d["name"] !== undefined && d["name"] !== name) out.push(`it names itself ${JSON.stringify(d["name"])}, not its file's name "${name}"`);
   for (const k of Object.keys(d)) if (!["name", "title", "about", "sets"].includes(k)) out.push(`it has a field "${k}" a variant file does not take`);
   return out;
@@ -139,9 +139,9 @@ export function describeOverrides(o: Overrides): string {
 // ---------------------------------------------------------------------------
 // A variant by name, for a page, a command line or a save
 
-/** The game's variants as a player chooses them: name, title, one sentence, the default first. Empty for a game with none; its deals are not among them (deals.ts `dealsOf`). */
+/** The game's variants as a player chooses them: name, title, one sentence, the default first. Empty for a game with none. */
 export function variantsOf(game: Game): readonly { readonly name: TuningName; readonly title: string; readonly about: string; readonly isDefault: boolean }[] {
-  const list = (game.tunings?.list ?? []).filter((t) => t.deal === undefined);
+  const list = game.tunings?.list ?? [];
   return list.map((t, i) => ({ name: t.name, title: t.title, about: t.about, isDefault: i === 0 }));
 }
 

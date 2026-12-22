@@ -299,6 +299,74 @@ function panel(key: string): Drawn {
   };
 }
 
+/**
+ * Where each figure of the desk's scene stands, as shares of the picture: its alpha box's middle, its feet's row and its
+ * height (the story's a1-intro and the tables' `devil_desk` words: the desk at the foot of the road, the Devil behind it
+ * with his ledger, Daisy in front of it facing him, the line of cattle waiting behind her).
+ */
+const DESK_SCENE = {
+  herd: { x: 0.84, feet: 0.8, h: 0.25 },
+  devil: { x: 0.33, feet: 0.9, h: 0.66 },
+  desk: { x: 0.34, top: 0.64, w: 0.2, feet: 0.92 },
+  daisy: { x: 0.64, feet: 0.94, h: 0.34 },
+} as const;
+
+/** A painted figure stood in a drawing: its file (the shell's art/held.ts writes it in) scaled so its alpha box stands `h` tall, its feet on `feet`, its middle on `x`. */
+function heldFigure(id: string, x: number, feet: number, h: number): string {
+  const name = `char.${id}.idle`;
+  const href = FINALS[name];
+  const s = SIZES[name];
+  if (href === undefined || s === undefined) return "";
+  const [l, t, r, b] = s.box;
+  const k = h / (b - t);
+  return `<image href="${href}" x="${n(x - ((l + r) / 2) * k)}" y="${n(feet - b * k)}" width="${n(s.w * k)}" height="${n(s.h * k)}" preserveAspectRatio="none"/>`;
+}
+
+/**
+ * The Devil's desk at the road's foot (`panel/devil_desk`), as a stand-in until it is painted: Act 1's painted place,
+ * the style's own painted Devil, Daisy and herd stood in it, and a clerk's desk, its open ledger and its lamp drawn in
+ * code. Regression (G1 r1, art.screens): drawn in code alone, a flat desk on a flat ground, every new run's second
+ * picture held 2.09 to 2.23 hues, under the style's own scenes' least 2.40. Without the finals (a build that lacks
+ * them, or before they are here) it is the act's place in code, with the same desk.
+ */
+function deskPanel(key: string): Drawn {
+  const act = actOfPlace(key);
+  return (size) => {
+    const { w, h } = size;
+    const plate = FINALS["bg.low_country.line"];
+    const ground = placeBody(act, w, h) + (plate === undefined ? "" : `<image href="${plate}" x="0" y="0" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMax slice"/>`);
+    const at = DESK_SCENE;
+    const herd = heldFigure("herd", w * at.herd.x, h * at.herd.feet, h * at.herd.h);
+    const devil = heldFigure("villain", w * at.devil.x, h * at.devil.feet, h * at.devil.h);
+    const daisy = heldFigure(HERO_ART, w * at.daisy.x, h * at.daisy.feet, h * at.daisy.h);
+    // The clerk's desk: a cream board on a slate front with one sunk panel, on two legs; the ledger open on it; a
+    // lantern hung from a post at its far end.
+    const dw = w * at.desk.w;
+    const x = w * at.desk.x - dw / 2;
+    const y = h * at.desk.top;
+    const tall = h * (at.desk.feet - at.desk.top);
+    const k = h / 100;
+    const front = tall * 0.58;
+    const leg = tall - 2.4 * k - front;
+    const desk =
+      box(x + dw * 0.08, y + 2.4 * k + front, 2.6 * k, leg, DRAW.ironDeep, 2) +
+      box(x + dw * 0.92 - 2.6 * k, y + 2.4 * k + front, 2.6 * k, leg, DRAW.ironDeep, 2) +
+      box(x, y + 2.4 * k, dw, front, DRAW.iron) +
+      `<path d="M${n(x + 2.4 * k)} ${n(y + 5 * k)}h${n(dw - 4.8 * k)}v${n(front - 5.2 * k)}h${n(-(dw - 4.8 * k))}Z" fill="none" stroke="${DRAW.ironDeep}" stroke-width="2"/>` +
+      box(x - 1.4 * k, y, dw + 2.8 * k, 2.4 * k, DRAW.hide, 2);
+    const bx = x + dw * 0.5;
+    const book =
+      lined(`M${n(bx)} ${n(y)}l${n(-7 * k)} ${n(-1.6 * k)}v${n(1.6 * k)}Z`, DRAW.paper, 1.5) + lined(`M${n(bx)} ${n(y)}l${n(7 * k)} ${n(-1.6 * k)}v${n(1.6 * k)}Z`, DRAW.paper, 1.5);
+    const px = x + dw + 2.6 * k;
+    const lamp =
+      box(px, y - 20 * k, 1.4 * k, h * at.desk.feet - (y - 20 * k), DRAW.ironDeep, 1.5) +
+      box(px - 5 * k, y - 20 * k, 5 * k, 1.2 * k, DRAW.ironDeep, 1.5) +
+      box(px - 6.4 * k, y - 17.4 * k, 4.2 * k, 5.6 * k, DRAW.iron, 1.5) +
+      box(px - 5.6 * k, y - 16.4 * k, 2.6 * k, 3.6 * k, DRAW.lamp, 1);
+    return svg(size, ground + herd + devil + desk + book + lamp + daisy, `0 0 ${n(w)} ${n(h)}`, "none");
+  };
+}
+
 /** A card's picture: its car on the Low Country's night, the card's paint on its machine. */
 function cardPicture(key: string): Drawn {
   const kind = key.slice(key.indexOf("/") + 1);
@@ -360,7 +428,6 @@ export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
-  painted: (key) => SIZES[`char.${paintedId(key)}.idle`] ?? null,
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);
@@ -369,7 +436,7 @@ export const art: ArtTable = {
       case "place":
         return place(key);
       case "panel":
-        return panel(key);
+        return key.endsWith("devil_desk") ? deskPanel(key) : panel(key);
       case "card":
         return cardPicture(key);
       case "fitting":

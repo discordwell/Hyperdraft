@@ -51,13 +51,6 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
       return adjusted(game, run, field, eco.offDutyPerAct);
     case "healAfterCase":
       return adjusted(game, run, field, eco.healAfterCase[run.difficulty]);
-    // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
-    // copy of it along; a card passed takes one out of the deck; a Rest cannot be slept through.
-    case "wholeOffer":
-    case "fixCopies":
-    case "passRemoves":
-    case "noRest":
-      return adjusted(game, run, field, 0);
   }
 }
 

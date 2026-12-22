@@ -24,7 +24,6 @@ import type { LeftOut } from "./left-out.ts";
 import { nameSpotter } from "./left-out.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
-import { openText } from "./plan/page.ts";
 import type { RuleBook } from "./rules.ts";
 import { BIBLE_PATH, extractFromBible, numberingProblems } from "./rules.ts";
 import type { ClaimResult, Track, Tracks } from "./simulate.ts";
@@ -369,18 +368,12 @@ export function checkFlagClauses(model: Model): CheckResult {
   };
 }
 
-/**
- * A wiki that leaves the last act out (left-out.ts) names none of its foes or fights in any file: its pages, tips, search
- * and manual. The page a run is planned from says who stands there behind a press (plan/core.ts `actOf`), and nowhere else.
- */
+/** A wiki that leaves the last act out (left-out.ts) names none of its foes or fights in any file: its pages, tips, search and manual. */
 export function checkLeftOut(out: LeftOut, files: ReadonlyMap<string, string>): CheckResult {
   const { act, names } = out;
   const spotters = names.map((n) => [n, nameSpotter(n)] as const);
-  const details = [...files].flatMap(([path, text]) => {
-    const open = openText(text);
-    return spotters.flatMap(([n, re]) => (re.test(open) ? [`${path} names ${n}`] : []));
-  });
-  return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere, but behind a press on the page a run is planned from`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
+  const details = [...files].flatMap(([path, text]) => spotters.flatMap(([n, re]) => (re.test(text) ? [`${path} names ${n}`] : [])));
+  return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
 }
 
 export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {

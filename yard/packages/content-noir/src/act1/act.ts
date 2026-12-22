@@ -4,7 +4,6 @@ import type { ActDef, EndingSlot, Line } from "@yard/core";
 import { panel } from "../panel.ts";
 import { RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
 import { A1_MIDPOINT, act1EliteLeads, act1PoolLeads } from "./leads.ts";
-import { fightLeads } from "./fights/index.ts";
 import { act1BossDef, act1ColdOpens } from "./spine.ts";
 import { streetLeads } from "./street.ts";
 
@@ -31,8 +30,9 @@ export const act1Def: ActDef = {
   coldOpens: act1ColdOpens,
   boss: act1BossDef,
   midpoint: A1_MIDPOINT,
-  elites: [...act1EliteLeads, ...fightLeads("elite")],
-  pool: [...act1PoolLeads, ...fightLeads("pool")],
+  // Early, late, then the Hard-only elite (rules 121, 132).
+  elites: act1EliteLeads,
+  pool: act1PoolLeads,
   street: [firstStreet.id, ...otherStreet.map((l) => l.id)],
   // Rule 185 (tune-attrition, 2026-12-05): the street hears about Augie as the act goes on.
   calendar: [{ from: 5, flag: WORD_OUT }, { from: 9, flag: RAGMAN_PAYING }],

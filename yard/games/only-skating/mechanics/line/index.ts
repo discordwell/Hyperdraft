@@ -8,14 +8,14 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineDraw } from "./cardop.ts";
 import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
-import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsUp, lineTurnStart } from "./ride.ts";
+import { lineEndTurn, lineTurnEnd } from "./payload.ts";
+import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { initLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
@@ -39,10 +39,7 @@ export const line: Mechanic<LineState> = {
   init: (es) => initLine(es),
   hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
-  costs: lineCosts,
   costLess: lineCostLess,
-  playedTo: linePlayedTo,
-  keepsUp: lineKeepsUp,
   amountNow: lineAmountNow,
   relicWorth: lineRelicWorth,
   cardWorth: lineCardWorth,
@@ -51,8 +48,6 @@ export const line: Mechanic<LineState> = {
   cardOp: lineCardOp,
   hitWords: lineHitWords,
   endTurn: lineEndTurn,
-  // A card is aimed only to land the line, so at a foe she may land on.
-  aimable: (es, s, enemy) => landable(es, s).includes(enemy),
   beforeBlock: lineBeforeBlock,
   afterHit: lineAfterHit,
   draw: lineDraw,

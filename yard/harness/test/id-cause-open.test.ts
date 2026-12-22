@@ -1,16 +1,15 @@
 // A reading of whether the measuring player is the cause that is not settled on the runs a budget bought (harness unit
-// ID, item 3; discover's cause.ts, verdict "open") is said and faulted nowhere: the growth measure beside it stays
-// trusted, and content.player-cause lists nothing.
+// ID, item 3; discover's cause.ts, verdict "open") is said and faulted nowhere: the dud census reading beside it stays
+// trusted, and the player-cause census lists nothing.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
-import growth from "../checks/balance/growth-pays.check.ts";
+import census from "../checks/content/dud-census.check.ts";
 import cause from "../checks/content/player-cause.check.ts";
 import { playerCausePath } from "../checks/content/lab-result.ts";
-import { soundGrowth } from "../plants/balance/growth-base.ts";
-import { plantLab } from "../plants/content/lab-base.ts";
+import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
@@ -22,11 +21,11 @@ const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root,
 
 describe("a player-cause reading not settled on its budget", () => {
   it("is said, and faults nothing beside it", async () => {
-    const c = plantLab(ctx, "id-cause-open", "growth", soundGrowth(game, "stub", { "draft:judged": 0.15 }));
+    const c = plantLab(ctx, "id-cause-open", "census", await soundCensus(game, "stub"));
     const file = playerCausePath(c);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify({ tool: "player-cause", game: "stub", arm: "the starter on Hard, dev seeds 0 to 199", verdict: "open", reasons: ["not settled on the runs read, so faulted nowhere: the turns beaten on 30 of 200 runs"] }));
-    const d = await growth.run(game, c);
+    const d = await census.run(game, c);
     expect(d.state).toBe("pass");
     expect(d.evidence).toMatch(/whether the measuring player is the cause is not settled on the runs read, so faulted nowhere \(not settled on the runs read, so faulted nowhere: the turns beaten on 30 of 200 runs/);
     const v = await cause.run(game, c);

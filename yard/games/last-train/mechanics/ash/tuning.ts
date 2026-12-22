@@ -6,10 +6,12 @@ import type { Game } from "../../../../packages/core/src/index.ts";
 import type { AshTuning, TrainGameTuning } from "../types.ts";
 
 export const ASH_TUNING: AshTuning = {
-  // 3.6: a Cinder held at the whistle burns for 2 at the next turn's start; Asbestos Gloves' 1; Spark Arrestor's 2 fewer.
+  // A Cinder held as the turn ends burns for 2, before the foes act; Asbestos Gloves' 1. A highball throws one for every
+  // two carriages (one for each filled the next hand of a train of seven); Spark Arrestor one fewer.
   burn: 2,
   gloves: 1,
-  arrestor: 2,
+  per: 2,
+  arrestor: 1,
   // Fork F2's built arm.
   cinders: "burn",
 };

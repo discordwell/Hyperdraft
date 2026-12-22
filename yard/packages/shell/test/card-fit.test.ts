@@ -152,36 +152,6 @@ describe("the fit of a face's words, from whichever step the face is drawn at", 
   });
 });
 
-// What the words leave blank is what the picture window grows into (`tallStep`): read with the window whole, whatever it
-// is drawn at now. Read under the window as drawn, a taller window would leave less, be drawn whole again, leave more, and
-// go between the two for ever (as the fit's steps once did, above).
-describe("the height a face's words leave free", () => {
-  const freeFrom = (lines: number, drawn: number) => {
-    const pic = { style: { height: `${drawn}px`, marginBottom: `${windowGap(drawn)}px` } };
-    const box = () => 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom);
-    const text = {
-      style: { fontSize: "", lineHeight: "" },
-      firstElementChild: { offsetHeight: lines * 13 },
-      get scrollHeight() {
-        return Math.max(box(), lines * 13);
-      },
-      get clientHeight() {
-        return box();
-      },
-      scrollWidth: 10,
-      clientWidth: 10,
-      offsetHeight: 10,
-      ownerDocument: { createRange: () => ({}) },
-    };
-    return fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => [40, 30, 20, 10, 0][step]!).free;
-  };
-
-  it("is the same from a window drawn whole and from one drawn taller", () => {
-    // The whole window's box: 100 - 40 - 6 = 54.
-    for (const drawn of [40, 47, 54]) expect([freeFrom(1, drawn), freeFrom(2, drawn), freeFrom(4, drawn)], `drawn ${drawn} px tall`).toEqual([41, 28, 2]);
-  });
-});
-
 // The owner reads his hand without hovering it (2026-12-22): a hand drawn large asks for its words at 14 px or more, and the
 // fit gave the picture its whole height first, so a long face stepped down to 11 px under a picture nobody reads.
 describe("the least size a face's words are kept at", () => {

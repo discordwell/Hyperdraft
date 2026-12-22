@@ -12,7 +12,7 @@ import type { Action, ActionKey, Game, Observation } from "@yard/core";
 import { actionKey, endTurn, payloadsOf } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import type { PlanStep } from "./bots.ts";
-import { defaultsFor, followPlan, legalFor, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
+import { BOT_DEFAULTS, followPlan, legalFor, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
 import { evaluate } from "./eval.ts";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, simIn } from "./model.ts";
@@ -109,7 +109,7 @@ export class EncounterSearchBot implements Bot {
   private readonly game: Game;
   private readonly o: BotOptions;
   private readonly p: C3Params;
-  constructor(game: Game, o: BotOptions = defaultsFor(game), p: C3Params = C3_DEFAULTS(o.t2)) {
+  constructor(game: Game, o: BotOptions = BOT_DEFAULTS, p: C3Params = C3_DEFAULTS(o.t2)) {
     this.game = game;
     this.o = o;
     this.p = p;

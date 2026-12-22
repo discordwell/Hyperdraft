@@ -97,6 +97,7 @@ export function setFree(s: TrainState, n: number): void {
     return m === null ? [] : [at(m)];
   });
   s.turn.third = list(s.turn.third);
+  s.turn.named = list(s.turn.named);
   s.flatcars -= taken.size;
 }
 

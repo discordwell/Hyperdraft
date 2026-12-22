@@ -18,6 +18,9 @@ export const TRAIN_TUNING: TrainTuning = {
   // 3.4, 14 decision 4, fork F2; 8.3's Bigger Whistle.
   highball: 2,
   biggerWhistle: 1,
+  // Wide open is a highball and a fire: 1 more. At 2 more it needs a turn saved for, and is pulled a third as often.
+  wideOpen: 1,
+  burnUp: 3,
   // 3.3, LN285 fork chain: closed on `loop` by T5 r1 (bible/forks.json `settled`): the Works deck's best turn 76 against
   // 40 and its late growth 1.57 against 1.52, no fight capped on either arm, a tie going to swing.
   chain: "loop",

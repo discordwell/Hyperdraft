@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { contentHash } from "../../packages/core/src/index.ts";
-import type { BotSpec, RouteGainMeasured } from "../../packages/sim/src/index.ts";
+import type { RouteGainMeasured } from "../../packages/sim/src/index.ts";
 import { RandomRoute, makeBot, newStats, playMeasuredRun, routeGain } from "../../packages/sim/src/index.ts";
 import check from "../checks/content/route-gain.check.ts";
 import idle from "../plants/content/route-idle.plant.ts";
@@ -24,23 +24,20 @@ const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none",
 const ctxIn = (runs: string): Ctx => ({ gameId: "stub-map", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null, runs });
 const codes = (v: { readonly faults?: readonly { readonly code: string }[] }) => (v.faults ?? []).map((f) => f.code).sort();
 
-/** The fixture with fights that hurt: the dummy's Swing at 15, played by a player that takes no card (`PLAYER`). */
+/** The fixture with fights that hurt: the dummy's Swing at 12, as HO-C measured it. */
 const hurt = ((g: Game): Game => ({
   ...g,
-  content: { ...g.content, enemies: Object.fromEntries(Object.entries(g.content.enemies).map(([k, e]) => [k, { ...e, pattern: { ...e.pattern, actions: [{ ...e.pattern.actions[0]!, effect: [{ op: "attack" as const, amount: 15, times: 1 }] }, ...e.pattern.actions.slice(1)] } }])) as Game["content"]["enemies"] },
+  content: { ...g.content, enemies: Object.fromEntries(Object.entries(g.content.enemies).map(([k, e]) => [k, { ...e, pattern: { ...e.pattern, actions: [{ ...e.pattern.actions[0]!, effect: [{ op: "attack" as const, amount: 12, times: 1 }] }, ...e.pattern.actions.slice(1)] } }])) as Game["content"]["enemies"] },
 }))(stubMap as unknown as Game);
-
-/** Taking cards, the player wins this small map by any route; with the starter alone its route decides. */
-const PLAYER: BotSpec = { bot: "t2", draft: { kind: "none" } };
 
 /** The sim's route gain on `g`, written where the band reads it, as `pnpm sim:route-gain --hard` writes it. */
 function measured(g: Game, name: string, seeds: number = LIMITS["map.route-seeds"].value): Ctx {
   const run = (bot: ReturnType<typeof makeBot> | RandomRoute) => Array.from({ length: seeds }, (_, i) => playMeasuredRun(g, i + 1, bot, newStats(), { difficulty: "hard", cap: 20_000, tier0: "off" }));
-  const gain = routeGain(run(makeBot(g, PLAYER)), run(new RandomRoute(makeBot(g, PLAYER), 17)));
+  const gain = routeGain(run(makeBot(g, { bot: "t2" })), run(new RandomRoute(makeBot(g, { bot: "t2" }), 17)));
   const runs = join(root, name);
   const file = join(runs, "stub-map", "lab", "route-gain.json");
   mkdirSync(dirname(file), { recursive: true });
-  const m: RouteGainMeasured = { tool: "sim:route-gain", game: "stub-map", contentHash: contentHash(g.content), difficulty: "hard", player: "--bot t2 --draft none", seeds: `dev[1..${seeds + 1})`, gain };
+  const m: RouteGainMeasured = { tool: "sim:route-gain", game: "stub-map", contentHash: contentHash(g.content), difficulty: "hard", player: "--bot t2", seeds: `dev[1..${seeds + 1})`, gain };
   writeFileSync(file, JSON.stringify(m));
   return ctxIn(runs);
 }

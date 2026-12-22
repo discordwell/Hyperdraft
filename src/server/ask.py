@@ -84,8 +84,6 @@ PICK_PAGES = 12
 NAMED_CHARS = 6_000
 # A file with more page text than this is no wiki but a build gone wrong, and is not read. Her Mark's is 60,000.
 MAX_WIKI = 2_000_000
-# The furthest act a request can name: each one named is a reading of the file kept.
-MOST_ACTS = 9
 CACHE_SIZE = 512
 API = "https://api.anthropic.com"
 # Each wait on the model (to connect, or for its next bytes) is at most TIMEOUT, and the whole ask, the answer and its
@@ -245,8 +243,6 @@ class Wiki:
     by_id: Mapping[str, Page]
     # How many pages hold each word, and every word any page holds.
     df: Mapping[str, int]
-    # The furthest act whose held-back pages are among them; 0 for the file's open pages alone.
-    act: int = 0
 
     @property
     def ids(self) -> frozenset[str]:
@@ -335,20 +331,13 @@ def _near(a: str, b: str) -> bool:
     return prev[-1] <= most
 
 
-def _act(value: object) -> int:
-    """An act's number as a page or a request gives it; 0 for anything else."""
-    return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MOST_ACTS else 0
-
-
-def read_wiki(path: Path, act: int = 0) -> Wiki | None:
-    """The ask.json at ``path`` for a player whose runs have come as far as ``act``: its pages, and those it holds back
-    (``later``: a later act's foes) up to that act. None when it is not one (the reason is logged)."""
+def read_wiki(path: Path) -> Wiki | None:
+    """The ask.json at ``path``, or None when it is not one (the reason is logged)."""
     try:
         data = _loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("v") != 1 or not isinstance(data.get("pages"), list):
             raise ValueError("not version 1 with pages")
-        later = [p for p in data["later"] if isinstance(p, dict) and 0 < _act(p.get("act")) <= act] if isinstance(data.get("later"), list) else []
-        raw = [p for p in [*data["pages"], *later] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
+        raw = [p for p in data["pages"] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
         if not raw:
             raise ValueError("no page")
     except (OSError, ValueError, RecursionError) as e:
@@ -407,7 +396,7 @@ def read_wiki(path: Path, act: int = 0) -> Wiki | None:
     for page in pages:
         for w in page.words:
             df[w] = df.get(w, 0) + 1
-    return Wiki(game=str(data.get("game", "")), title=title, build=str(data.get("build", "")), pages=tuple(pages), by_id={p.id: p for p in pages}, df=df, act=max((_act(p["act"]) for p in later), default=0))
+    return Wiki(game=str(data.get("game", "")), title=title, build=str(data.get("build", "")), pages=tuple(pages), by_id={p.id: p for p in pages}, df=df)
 
 
 def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
@@ -756,8 +745,7 @@ class Asker:
     def __init__(self, settings: AskSettings):
         self.settings = settings
         #: By game: what its wiki was read from (the file and its times), and the wiki.
-        # Each game's wiki file, read once for each act its players' runs have come to.
-        self.wikis: dict[str, tuple[tuple[Path, int, int], dict[int, Wiki | None]]] = {}
+        self.wikis: dict[str, tuple[tuple[Path, int, int], Wiki | None]] = {}
         self.answers: OrderedDict[tuple, bytes] = OrderedDict()
         self.inflight: dict[tuple, asyncio.Future] = {}
         self.buckets: dict[str, _Bucket] = {}
@@ -821,7 +809,7 @@ class Asker:
 
     # The game's wiki.
 
-    def wiki(self, game: Game | None, act: int = 0) -> Wiki:
+    def wiki(self, game: Game | None) -> Wiki:
         if game is None:
             raise Refused(404, "no-game")
         path = game.live.file("wiki/ask.json")
@@ -831,14 +819,11 @@ class Asker:
         stamp = (path, st.st_mtime_ns, st.st_size)
         held = self.wikis.get(game.id)
         if held is None or held[0] != stamp:
-            held = (stamp, {})
+            held = (stamp, read_wiki(path))
             self.wikis[game.id] = held
-        if act not in held[1]:
-            held[1][act] = read_wiki(path, act)
-        wiki = held[1][act]
-        if wiki is None:
+        if held[1] is None:
             raise Refused(404, "no-wiki")
-        return wiki
+        return held[1]
 
     # One request.
 
@@ -847,12 +832,11 @@ class Asker:
         s = self.settings
         if not s.on:
             raise Refused(503, "off")
-        self.wiki(game)
-        question, kind, state, act = self._parse(body)
-        wiki = self.wiki(game, act)
+        wiki = self.wiki(game)
+        question, kind, state = self._parse(body)
         if not s.key:
             raise Refused(503, "no-model")
-        key = (game.id, game.live.version, wiki.build, wiki.act, kind, normalise(question), "" if state is None else _quote(state))
+        key = (game.id, game.live.version, wiki.build, kind, normalise(question), "" if state is None else _quote(state))
         if key in self.answers:
             self.answers.move_to_end(key)
             return self.answers[key]
@@ -886,7 +870,7 @@ class Asker:
             self.answers.popitem(last=False)
         return answer
 
-    def _parse(self, body: bytes) -> tuple[str, str, dict | None, int]:
+    def _parse(self, body: bytes) -> tuple[str, str, dict | None]:
         try:
             data = _loads(body)
         except (ValueError, RecursionError):
@@ -907,8 +891,7 @@ class Asker:
             raise Refused(400, "shape")
         if state is not None:
             state = {k: state[k] for k in STATE_KEYS if k in state} or None
-        # A page from before it sent an act names none, and is sent the file's open pages alone.
-        return q.strip(), kind, state, _act(data.get("act"))
+        return q.strip(), kind, state
 
     async def _ask(self, wiki: Wiki, request: dict, question: str, state: dict | None) -> bytes:
         """The answer's body: the model's answer, then a check of each of its sentences against the same pages, and

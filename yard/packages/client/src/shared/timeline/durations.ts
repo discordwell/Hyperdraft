@@ -107,7 +107,6 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   turnStarted: () => fixed(300),
   encounterEnded: (e) => fixed(e.result === "victory" ? 1200 : 1600),
   gold: () => fixed(300),
-  answered: () => fixed(400),
   // "900, not blocking": the casebook line types itself while the replay goes on.
   flag: () => ({ dur: 900, gap: 0 }),
   relic: () => fixed(600),

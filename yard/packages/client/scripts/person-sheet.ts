@@ -1,30 +1,24 @@
-// A person's sheets, to judge his body by:
+// The sheet of a person: his paintings' idle, attack and hit in a row, and under them the figure the stage makes of him in
+// the same three moments, the same size, in the fight's own light.
 //
 //   node packages/client/scripts/person-sheet.ts <out folder> big_sal [ragman ...]
 //
-//   <id>.png       his paintings at rest, striking and hurt, and under them his body in the same three moments, the same size,
-//                  in the fight's own light
-//   film-<id>.png  every change of pose, frame by frame: into each blow, home from it, into a blow he takes and home again,
-//                  and a stride of his walk where his legs are cut (film-<id>-2.png and on, eight rows to a sheet)
-//   turn-<id>.png  him as far round as the fight ever turns him
-//
-// Someone who only stands by (`person.<id>`) has one sheet: the painting, his body at two moments, and turned.
-//
-// ONLY=film- draws only the sheets whose names begin so. The client must have been built once, for the art in public/art.
+// It writes <id>.png (the sheet), turn-<id>.png (him from the sides), flat-<id>.png (the standing
+// painting in the same light) and film-<id>.png (his blows and a blow he takes, frame
+// by frame). The client must have been built once, for the art in public/art.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { createServer } from "vite";
-import type { Cells, Shot } from "./person-sheet-page.ts";
-import { madeBodies } from "./made-bodies.ts";
+import type { Shot } from "./person-sheet-page.ts";
 import { artManifest, initAssets } from "../src/shared/assets/resolve.ts";
 
 const client = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [out = "sheets", ...ids] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const page0 = `<!doctype html><title>wait</title><script>globalThis.__BODIES__=${JSON.stringify(madeBodies())}</script><script type="module" src="/scripts/person-sheet-page.ts"></script>`;
+const page0 = '<!doctype html><title>wait</title><script type="module" src="/scripts/person-sheet-page.ts"></script>';
 const server = await createServer({
   configFile: false,
   root: client,
@@ -42,25 +36,19 @@ page.on("console", (m) => m.type() === "error" && console.log("console:", m.text
 await page.goto(`${url}sheet`);
 await page.waitForFunction(() => document.title === "ready", null, { timeout: 120_000 });
 for (const id of ids) {
-  const still = id.startsWith("person.");
   const poses = artManifest()?.characters[id]?.poses ?? ["idle", "attack", "hit"];
-  const attack = poses.find((p) => /^(attack1?|boot)$/.test(p)) ?? "idle";
-  const hurt = poses.find((p) => /^(hit|hurt)$/.test(p)) ?? "idle";
-  const three = ["idle", attack, hurt];
-  // A change into a pose, at 30 frames a second and then held; and the way home, by how much of it is left.
-  const into = (pose: string): Shot[] => [{ pose: "idle", since: 9, was: pose, left: 0, lean: /^(attack|contact|boot|force)/.test(pose) ? (id === "augie" ? -0.12 : 0.12) : 0 }, ...[0, 0.033, 0.067, 0.1, 0.2, 0.6].map((since) => ({ pose, since, was: "idle" }))];
-  const home = (pose: string): Shot[] => [{ pose, since: 9, was: "idle" }, ...[1, 0.8, 0.6, 0.4, 0.2, 0].map((left) => ({ pose: "idle", since: 0.2, was: pose, left }))];
-  const walk: Shot[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75].map((stride) => ({ pose: "idle", since: 9, stride: stride + 1 }));
-  const film = [walk, ...poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [into(pose), home(pose)]))];
-  const films = Array.from({ length: Math.ceil(film.length / 8) }, (_, i) => film.slice(i * 8, i * 8 + 8));
-  const sheets: Record<string, readonly [Shot[][], Cells]> = still ? { [id]: [[[{ pose: "idle", since: 0, paint: true }, { pose: "idle", since: 9 }, { pose: "idle", since: 9, now: 1.9 }, { pose: "idle", since: 9, turn: -0.3 }, { pose: "idle", since: 9, turn: 0.3 }]], { high: 900, wide: 420 }] } : {
-    [id]: [[three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.45 }, { pose: hurt, since: 0.5 }]], { high: 700, wide: 560 }],
-    ...Object.fromEntries(films.map((rows, i) => [`film-${id}${i === 0 ? "" : `-${i + 1}`}`, [rows, { high: 440, wide: 300 }]] as const)),
-    [`turn-${id}`]: [three.map((pose) => [-0.32, -0.16, 0, 0.16, 0.32].map((turn) => ({ pose, since: 9, turn }))), { high: 560, wide: 380 }],
+  const attack = poses.find((p) => /^attack1?$/.test(p)) ?? "idle";
+  const three = ["idle", attack, "hit"];
+  const sheets: Record<string, Shot[][]> = {
+    // The same three as the standing painting alone, to tell what the body adds from what the light does (first, while no body is loaded).
+    [`flat-${id}`]: [three.map((pose) => ({ pose, since: 0, flat: true }))],
+    [id]: [three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.45 }, { pose: "hit", since: 0.12 }]],
+    [`turn-${id}`]: three.map((pose) => [-0.7, -0.35, 0, 0.35, 0.7].map((turn) => ({ pose, since: 9, turn }))),
+    [`film-${id}`]: poses.filter((p) => p !== "idle").map((pose) => (pose === "hit" || pose === "defeat" ? [0, 0.06, 0.14, 0.24, 0.5] : [0, 0.02, 0.05, 0.12, 0.45]).map((since) => ({ pose, since }))),
   };
-  for (const [name, [rows, cells]] of Object.entries(sheets)) {
+  for (const [name, rows] of Object.entries(sheets)) {
     if (process.env["ONLY"] !== undefined && !name.startsWith(process.env["ONLY"])) continue;
-    const png = await page.evaluate(([a, b, c]) => (globalThis as unknown as { draw: (a: string, b: unknown, c: unknown) => Promise<string> }).draw(a, b, c), [id, rows, cells] as const);
+    const png = await page.evaluate(([a, b]) => (globalThis as unknown as { draw: (a: string, b: unknown) => Promise<string> }).draw(a, b), [id, rows] as const);
     writeFileSync(join(out, `${name}.png`), Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
     console.log(join(out, `${name}.png`));
   }

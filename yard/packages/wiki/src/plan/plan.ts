@@ -55,13 +55,7 @@ export type Pool = {
 };
 
 /** A thing in a pool. `weight`: how many times likelier it comes than another of its rarity (absent, 1). `acts`: the acts it is in the pool (absent, every act). */
-export type Held = {
-  readonly id: string;
-  readonly weight?: number;
-  readonly acts?: readonly number[];
-  /** Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for. */
-  readonly leans?: { readonly once: string; readonly weight: number };
-};
+export type Held = { readonly id: string; readonly weight?: number; readonly acts?: readonly number[] };
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */
 export type Draw = {
@@ -92,19 +86,8 @@ export type Offer = {
   readonly price?: Readonly<Record<Rarity, string>>;
   /** The chance that a thing of it comes improved, by act, out of 1. */
   readonly improved?: readonly number[];
-  /** The id of one of `RunPlan.keeps`: one place of the offer, one of its last draw's, may be kept for a group of things he has enough of. */
-  readonly keeps?: string;
   /** One line for what the fields above cannot say. */
   readonly note?: string;
-};
-
-/** How a game brings more of what he has: once he has taken `of` things of one group, an offer keeps a place for another of it with this chance. */
-export type Keep = {
-  /** The groups, each a pool: the place kept is drawn from it, by the odds of the draw whose place it takes. */
-  readonly pools: readonly string[];
-  readonly of: number;
-  /** How often an offer keeps the place, out of 1, while he has enough of any group: for one of those, each as likely as he has things of it. */
-  readonly chance: number;
 };
 
 /** A chance that climbs until it is used: a rare comes likelier with every common, and starts over when one comes. */
@@ -188,9 +171,6 @@ export type RunPlan = {
   readonly kinds: readonly Kind[];
   readonly things: readonly Thing[];
   readonly pools: Readonly<Record<string, Pool>>;
-  /** Groups of things by name, one of which taken changes what comes after it (`Held.leans`). */
-  readonly sets?: Readonly<Record<string, readonly string[]>>;
-  readonly keeps?: Readonly<Record<string, Keep>>;
   readonly luck?: Readonly<Record<string, Luck>>;
   /** Every kind of stop, in the page's order. */
   readonly stops: readonly Stop[];
@@ -227,18 +207,9 @@ export function planFaults(plan: RunPlan): string[] {
     for (const h of p.holds) {
       if (!things.has(h.id)) out.push(`the pool ${id} holds ${h.id}, which is no thing of the plan`);
       if (h.weight !== undefined && !(h.weight >= 0)) out.push(`${h.id} weighs ${h.weight} in the pool ${id}`);
-      if (h.leans === undefined) continue;
-      if (plan.sets?.[h.leans.once] === undefined) out.push(`${h.id} leans on ${h.leans.once} in the pool ${id}, which is no set of the plan`);
-      if (!(h.leans.weight >= 0)) out.push(`${h.id} comes to weigh ${h.leans.weight} in the pool ${id}`);
     }
   }
-  for (const [id, of] of Object.entries(plan.sets ?? {})) for (const t of of) if (!things.has(t)) out.push(`the set ${id} holds ${t}, which is no thing of the plan`);
-  for (const [id, k] of Object.entries(plan.keeps ?? {})) {
-    if (!share(k.chance)) out.push(`${id} keeps a place with the chance ${k.chance}: a chance is from 0 to 1`);
-    for (const p of k.pools) if (plan.pools[p] === undefined) out.push(`${id} keeps a place for ${p}, which is no pool of the plan`);
-  }
   const offer = (at: string, o: Offer): void => {
-    if (o.keeps !== undefined && plan.keeps?.[o.keeps] === undefined) out.push(`an offer of ${at} keeps a place by ${o.keeps}, which the plan does not have`);
     if (o.draws.length === 0) out.push(`an offer of ${at} draws nothing`);
     if (o.chance !== undefined && !share(o.chance)) out.push(`an offer of ${at} has the chance ${o.chance}: a chance is from 0 to 1`);
     for (const d of o.draws) {

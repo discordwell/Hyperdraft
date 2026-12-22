@@ -16,9 +16,6 @@
 // its sides, and never more than 12% of it (the maintainer's ruling, 2026-12-03,
 // replacing "shown whole": "the picture keeps its full width and its bottom, and
 // up to 12% of its top may stand behind the run bar and case band").
-// A box wider than 1440 is as tall as before, so its picture, and everyone on it, is larger by the same share and its
-// top goes higher: 19% of it at 1728 by 934. The hand's row takes the added width, and the spend slots and END TURN
-// keep to the right edge.
 //
 // The lane under the case band is one intent chip tall (ui-v2 D1: an intent is a
 // symbol and a number, no sentence), and no head of the detective's height
@@ -32,7 +29,7 @@
 
 import type { AugiePose, Mark } from "@yard/core";
 import type { Frame, Point, Rect } from "./screens.ts";
-import { between, bottom, rect, right, spare } from "./screens.ts";
+import { between, bottom, rect, right } from "./screens.ts";
 import { STAGE, markLift, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
 import { phoneEncounterLayout } from "./encounter-phone.ts";
@@ -243,7 +240,7 @@ export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
 /** In a fight with a big enemy every figure is drawn at most this much of the ruling's height (an eighth shorter). */
 export const BIG_SHRINK = 0.875;
 
-/** The most of the picture's top that may stand above a screen up to 1440 wide (the maintainer's ruling, 2026-12-03). */
+/** The most of the picture's top that may stand above the screen (the maintainer's ruling, 2026-12-03). */
 export const MAX_TOP_CUT = 0.12;
 
 /** The Scene's chips stand ahead of Augie unless that gap is narrower than this at u = 1 (one chip and its margin). */
@@ -489,8 +486,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const u = symbolScale(f);
   const W_ = f.size.w;
   const H_ = f.size.h;
-  const more = spare(f);
-  const runBar = { ...between(N.runBar, W.runBar, f), w: W_ };
+  const runBar = between(N.runBar, W.runBar, f);
   // The case band: its panel at the top left, one tray tall, and the strip it stands in down to its tabs' feet.
   const bandTop = bottom(runBar) + BAND.inset * u;
   const panelH = (2 * BAND.pad + 2 * BAND.tray + BAND.tile) * u + 2 * TRAY_RIM;
@@ -506,11 +502,9 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
 
   // The stack from the foot up: the plates over the bottom band, the feet over the plates, and the picture placed so
   // its 82% line is the feet, never lower than its top at the screen's top, and never more than 12% of it above the
-  // screen (the plates give up what that costs: under a pixel at 1280 by 720), but for a box wider than 1440, where the
-  // plates keep their height and the picture's top gives.
+  // screen (the plates give up what that costs: under a pixel at 1280 by 720).
   const unit = W_ * STAGE.aspect;
-  const platesAt = tableTop - GAP - y(N.plateH, W.plateH) - GAP;
-  const feetY = Math.min(STAGE.feet * unit, more > 0 ? platesAt : Math.max(platesAt, (STAGE.feet - MAX_TOP_CUT) * unit));
+  const feetY = Math.min(STAGE.feet * unit, Math.max(tableTop - GAP - y(N.plateH, W.plateH) - GAP, (STAGE.feet - MAX_TOP_CUT) * unit));
   const plateH = Math.min(y(N.plateH, W.plateH), tableTop - GAP - feetY - GAP);
   const picture = rect(0, feetY - STAGE.feet * unit, W_, unit);
   const plateY = feetY + GAP;
@@ -604,11 +598,10 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const inPlay = rect(ip.x, below + 8, ip.w, playerPlate.y - 8 - (below + 8));
 
   const bandRect = (t: { readonly x: number; readonly w: number }, wide: { readonly x: number; readonly w: number }) => rect(x(t.x, wide.x), tableTop, x(t.w, wide.w), handBottom - tableTop);
-  // Past 1440 the hand has the added width, and what stands right of it moves with the right edge.
-  const hand = bandRect(N.hand, { ...W.hand, w: W.hand.w + more });
+  const hand = bandRect(N.hand, W.hand);
   const handCards = handCardRects(hand, cardY, card, c.hand);
 
-  const clip = bandRect(N.clip, { ...W.clip, x: W.clip.x + more });
+  const clip = bandRect(N.clip, W.clip);
   const slot = { w: x(N.slot.w, W.slot.w), h: y(N.slot.h, W.slot.h) };
   const clipSlots = spendSlotRects(clip, slot, c.spendSlots);
   const et = { w: x(N.endTurn.w, W.endTurn.w), h: y(N.endTurn.h, W.endTurn.h) };

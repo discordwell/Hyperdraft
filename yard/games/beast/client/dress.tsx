@@ -145,8 +145,8 @@ export const IN_CELLS_FIELD = VALUE.inCells;
  * the game's own plain words to the player. Each is still dress, never a control.
  */
 export const DRESS_TIPS = {
-  watching: { title: "Watching", line: "People watching your video. More tune in for each thing you shut in a cell. They change nothing in a fight." },
-  liked: { title: "Likes", line: "Likes on your video. More come in for each thing you shut in a cell. They change nothing in a fight." },
+  watching: { title: "Watching", line: "People watching your video. More tune in for each thing you shut in a cell." },
+  liked: { title: "Likes", line: "Likes on your video. More come in for each thing you shut in a cell." },
   subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run. They're all subscribed now." },
 } as const;
 

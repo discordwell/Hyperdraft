@@ -5,33 +5,17 @@
 import type { GameEvent, Observation } from "../../../packages/core/src/index.ts";
 import type { Block, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
-import { type CardLanding, type Landing, LINE, LINE_EV, type TallyStep } from "../mechanics/types.ts";
+import { type Landing, LINE, LINE_EV, type TallyStep } from "../mechanics/types.ts";
 import { mechOf } from "./shape.tsx";
 
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 
-type Entry = GameEvent | Block<GameEvent>;
-
-/** Whether an entry of a block is the line's `landed`. */
-const isLanded = (x: Entry): x is Of<"mech"> => !isBlock(x) && x.e === "mech" && x.by === LINE && x.ev === LINE_EV.landed;
-
-/** The line's `landed` event in a turn's end (not a nested one), or null: the turn ended on a landing. */
-export const landedIn = (block: Block<GameEvent>): Of<"mech"> | null => (block.block === "endTurn" ? (block.children.find(isLanded) ?? null) : null);
-
-/** The landing a card made in the middle of a turn, as its `landed` carries it, or null for any other event. */
-export const cardLanding = (e: GameEvent): CardLanding | null => (isLanded(e) ? ((e.about?.own as unknown as CardLanding | undefined) ?? null) : null);
-
-/** The entries of a landing among `list`, from its `landed` up to the next one: the last landing begun at or before `i`; null where none has. */
-export function landingAt(list: readonly Entry[], i: number): { readonly landed: Of<"mech">; readonly from: number; readonly entries: readonly Entry[] } | null {
-  const from = list.findLastIndex((x, j) => j <= i && isLanded(x));
-  if (from < 0) return null;
-  const next = list.findIndex((x, j) => j > from && isLanded(x));
-  return { landed: list[from] as Of<"mech">, from, entries: list.slice(from, next < 0 ? undefined : next) };
-}
+/** The line's `landed` event in a block of its own (not a nested one), or null: the block is a landing's turn end. */
+export const landedIn = (block: Block<GameEvent>): Of<"mech"> | null => block.children.find((x): x is Of<"mech"> => !isBlock(x) && x.e === "mech" && x.by === LINE && x.ev === LINE_EV.landed) ?? null;
 
 /** The foe a landing's hits reach first, the one it was landed on; null for one that hits nobody. */
-export function landedOn(entries: readonly Entry[]): number | null {
-  for (const x of entries) if (!isBlock(x) && x.e === "hit" && x.attack && x.target.unit === "enemy") return x.target.uid as number;
+export function landedOn(block: Block<GameEvent>): number | null {
+  for (const x of block.children) if (!isBlock(x) && x.e === "hit" && x.attack && x.target.unit === "enemy") return x.target.uid as number;
   return null;
 }
 

@@ -24,7 +24,6 @@ import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
-import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
@@ -74,7 +73,6 @@ export const words: GameWords = {
     // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
     // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
     "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it fires at every Work.",
-    "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a tier for good, once for each card on loan.",
     Width: "The number of blocks a card needs. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
@@ -142,6 +140,4 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
-  // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
-  cover: { scene: Descent },
 });

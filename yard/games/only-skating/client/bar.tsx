@@ -11,6 +11,7 @@ import type { CSSProperties, MouseEvent } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -21,12 +22,11 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Arm, BlessingId } from "../mechanics/types.ts";
-import { debtBoard } from "./skin/flat.ts";
+import { debtBoard } from "./skin/ui.ts";
 import { BehindItem } from "./grid.tsx";
-import { PartHeld } from "./pops.tsx";
 import { GODS_SAY_INK, debtMeans, godName, owedWords } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
-import { CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, isUnder, kindGlyph, mechOf, pageObs } from "./shape.tsx";
+import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, kindGlyph, mechOf, pageObs } from "./shape.tsx";
 import { KIND_FOR } from "./line.tsx";
 
 /** The bar's height on a page, in design px. */
@@ -60,10 +60,6 @@ export function useTermTip(term: string, words: TipWords): TipProps & { readonly
 /** An act's place, by name: the pack's act (content `ActDef.name`: Holy Ground, No Man's Land, The Deep End, Private Collection). */
 export const actPlace = (act: number): string | null => game.content.acts.find((a) => a.act === act)?.name ?? null;
 
-/** Where she is, by name: the act's place, or the undercity while she is on its road. */
-export const placeNow = (o: Pick<Observation, "run">): string | null =>
-  isUnder(o) ? "The Undercity" : actPlace(o.run.act);
-
 /**
  * The spot she stands at now and the kinds it helps, from the pack's own spot data (LN616, LN638): a fight's (its line's
  * `spot`, mechanics/types.ts `LineView`); else none. A spot's kinds are its symbols, one drawing a kind (LN617).
@@ -75,8 +71,8 @@ export function spotNow(o: Observation): { readonly name: string; readonly kinds
 }
 
 /** The act and its place, at the bar's left: "ACT 1 Holy Ground"; on a phone the act alone, its place in its words. */
-function ActPlace(props: { readonly act: number; readonly place: string | null }) {
-  const place = props.place;
+function ActPlace(props: { readonly act: number }) {
+  const place = actPlace(props.act);
   const phone = useForm() === "phone";
   // The act's term, its page on a click (LN496; looker-rules 1: the act on the bar opened nothing).
   const tip = useTermTip(TERM.act, { title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Each act ends on its boss." });
@@ -106,7 +102,7 @@ function SpotKinds(props: { readonly name: string; readonly kinds: readonly Kind
 }
 
 /** Each kind of trick as a person says it. */
-export const KIND_WORD: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "hand" };
+export const KIND_WORD: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "Hands" };
 
 /** Names in a list a person would say: "A", "A and B", "A, B and C". */
 export const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
@@ -137,7 +133,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
       style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, boxSizing: "border-box" }}
       left={
         <>
-          <ActPlace act={o.run.act} place={placeNow(o)} />
+          <ActPlace act={o.run.act} />
           {spot !== null && <SpotKinds name={spot.name} kinds={spot.kinds} />}
           {/* Each titled by its term's name and its count, so a click opens the term's page (the shell's tip reads the
               term a title names, its count left off: LN496; T7 r5 p1, looker-rules 1: health and coin opened nothing). */}
@@ -147,7 +143,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
           {o.run.relics.length > 0 && !phone && (
             <span data-region="parts" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               {o.run.relics.map((p) => (
-                <PartHeld key={p.relic} part={p} pops={m.pops ?? []} />
+                <ThingHeld key={p.relic} thing={{ picture: ART.part(p.relic), name: p.name, text: p.text }} />
               ))}
             </span>
           )}

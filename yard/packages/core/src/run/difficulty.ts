@@ -2,12 +2,11 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
+import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { caseDef } from "../engine/lookup.ts";
 import { caseSteps } from "../query.ts";
-import type { Bps } from "../math.ts";
 import { mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
 
@@ -70,28 +69,11 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   return { ...moved, beats: [first!, ...rest] };
 }
 
-/** What `enemyMaxHp` asks of a game: how much Hard adds. */
-type HardHealth = { readonly content: { readonly economy: Pick<Economy, "hard"> } };
-
-/**
- * Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case
- * keeps its HP. In a fight that gets ready while it is left alone (`kase`, content `CaseDef.grows`), everybody has the
- * day's part of it; in an elite's or a boss's, he alone, since his boys are as they are anywhere.
- */
-export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty">, enemy: EnemyDef): number;
-export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty" | "day">, enemy: EnemyDef, kase: Pick<CaseDef, "grows" | "tier"> | undefined): number;
-export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty"> & Partial<Pick<RunState, "day">>, enemy: EnemyDef, kase?: Pick<CaseDef, "grows" | "tier">): number {
-  const hard = run.difficulty === "hard";
-  const base = hard ? (enemy.hardBaseHp ?? enemy.hp) : enemy.hp;
-  const hp = hard && (enemy.role === "elite" || enemy.role === "boss") ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
-  return kase?.grows === undefined || (kase.tier !== "normal" && enemy.role !== "elite" && enemy.role !== "boss") ? hp : mulBpsCeil(hp, grownBy(kase.grows, run.day!));
-}
-
-/** The part of its people's health a fight that gets ready has on `day` (content `Growth`). */
-export function grownBy(g: Growth, day: number): Bps {
-  const [from, to] = g.days;
-  const [least, most] = g.healthBps;
-  return day >= to ? most : day <= from ? least : least + Math.floor(((most - least) * (day - from)) / (to - from));
+/** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */
+export function enemyMaxHp(game: Game, run: RunState, enemy: EnemyDef): number {
+  if (run.difficulty !== "hard") return enemy.hp;
+  const base = enemy.hardBaseHp ?? enemy.hp;
+  return enemy.role === "elite" || enemy.role === "boss" ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
 }
 
 /** Rule 131, after the owned relics' leadLifespan changes (V32), which come before Hard's -1. */

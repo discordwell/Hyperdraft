@@ -65,7 +65,7 @@ describe("yard check", () => {
       ...checkFiles({ id: "t.crash", side: "unplayable", run: red("t.crash", "t.red") }),
       ...checkFiles({ id: "t.dull", side: "unplayable", run: red("t.dull", "t.other") }),
       ...checkFiles({ id: "t.key", side: "private", run: red("t.key", "t.any") }),
-      ...checkFiles({ id: "t.long", measures: ["growth"], run: red("t.long", "t.any") }),
+      ...checkFiles({ id: "t.long", measures: ["census"], run: red("t.long", "t.any") }),
     });
     const own = join(scratch, "sided-runs");
     const run = (...more: string[]) => yard(["check", "--all", "--game", "probe", "--harness", h.dir, "--runs", own, ...more]);

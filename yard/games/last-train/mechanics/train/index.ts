@@ -5,7 +5,7 @@
 // - `init`: `fightFlatcars` from the run state, Heat 0, Drag 0, no cars, the tallies fresh. Each Berth's card (the run
 //   state's `berths`) is moved to the top of the draw pile, so the opening hand holds it (it may order the pile, never
 //   change it: core `initEncMech`; LN284). `berthsDone` false.
-// - `hooks.turnStart`: the turn's tally fresh (`run.ts` `freshTurn`).
+// - `hooks.turnStart`: the turn's tally fresh (`run.ts` `freshTurn`), `named` from the foes' shown intents.
 // - `hooks.afterDraw` (core's member after the draw, ask T3-run-after-draw): `turn.drawn` is the hand's size; on the
 //   fight's first turn the Berths' cards in the hand couple on their flatcars at no cost (`whistle.ts` `couple`, no
 //   first fire: the run fires them), `berthsDone`; the cars that hear `thirdDraw` hear it once 3 are drawn, as the run
@@ -41,7 +41,7 @@ import type { TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
-import { namerOf, parsePayload, swingName, swingProblem, trainPayloads } from "./payload.ts";
+import { parsePayload, swingOf, swingProblem, trainPayloads } from "./payload.ts";
 import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "./foes.ts";
 import { trainValue } from "./value.ts";
 import { trainCardWorth } from "./worth.ts";
@@ -50,7 +50,7 @@ import type { ObservedCard } from "./words.ts";
 import { cardWords, trainNarrate, trainObserve, trainRules, trainTell } from "./words.ts";
 import { trainScales } from "./scales.ts";
 import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
-import { carsAimed, ctxOf, kindOf, portOf } from "./port.ts";
+import { ctxOf, kindOf, portOf } from "./port.ts";
 import { freshRun, freshTurn, runTrain } from "./run.ts";
 import { couple, swing, whistle } from "./whistle.ts";
 import { hearOpeningDraw, playCard } from "./acts.ts";
@@ -137,8 +137,11 @@ const typed: Mechanic<TrainState, TrainRun> = {
   run: { init: trainRunInit, close: trainRunClose, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
   hub: trainHub,
   hooks: {
-    turnStart: (_es, s) => {
+    turnStart: (es, s) => {
       s.turn = freshTurn();
+      const named = new Set<number>();
+      for (const f of portOf(es).foes()) for (const n of f.names) named.add(n);
+      s.turn.named = [...named].sort((a, b) => a - b).map(at);
     },
     afterDraw: (es, s) => {
       const ctx = ctxOf(es, s);
@@ -193,11 +196,15 @@ const typed: Mechanic<TrainState, TrainRun> = {
       grow: (es, payload) => payloadsIn(es.game).search.grow?.(es, payload) ?? [],
     },
   },
-  // A card laid over a loaded carriage (Swing Coupling). Unlisted, as every lay but the menu's own is, so the searches play as they did.
+  // A card laid over a loaded carriage (Swing Coupling), taken inside the turn. Its menu lists nothing, so the searches
+  // play as they did; a page that offers one asks `problem`.
   acts: {
     menu: () => [],
     problem: (es, s, payload) => swingProblem(ctxOf(es, s), payload),
-    name: (es, _s, payload) => swingName(payload, namerOf(es)),
+    name: (es, _s, payload) => {
+      const lay = swingOf(payload);
+      return lay === null ? payload : `Lay ${defOf(es.game, es.run, lay.card as CardUid).name} over the card on carriage ${lay.flatcar}`;
+    },
     apply: (es, s, payload) => swing(ctxOf(es, s), payload),
   },
   standing: (_es, s) =>
@@ -210,7 +217,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   cardText: (game, card, tier) => cardWords(game, card, tier),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s)),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s)),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

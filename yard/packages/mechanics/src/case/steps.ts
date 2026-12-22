@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { caseDef, drive, fireHook, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
+import { drive, fireHook, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
@@ -46,12 +46,6 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   // Rule 140: only an enemy that stood as the step filled reacts; one its on-fill brought in did not see it (the Ball's
   // Guest from Below, called by Serve the subpoena, would otherwise walk out of the mirror and straight back in).
   const stood = new Set(es.enc.enemies.map((e) => e.uid));
-  // The page you owe on, torn out of the book.
-  const page = es.enc.progress.meter;
-  if (page !== null && caseDef(es.game.content, es.enc.caseId).rival?.page?.tornBy === key) {
-    es.enc.progress.meter = null;
-    es.log.emit({ e: "meter", delta: -page.filled, after: null, page: true });
-  }
   resolveAtOnce(es, s.def.onFill, { src: "step", step: key });
   if (es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));

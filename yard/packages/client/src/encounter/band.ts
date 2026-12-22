@@ -94,15 +94,13 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (
     case "flag":
       return `In the casebook: ${p.meaning}`;
     case "reward":
-      return sentence(p.says.slice(0, 1).toUpperCase() + p.says.slice(1));
+      return p.grant.grant === "gold" ? `${p.grant.amount} gold.` : p.grant.grant === "card" ? "A card." : "A relic.";
     case "tip":
       return p.gold === null ? words("tip").line : `${p.gold} gold.`;
     case "heal":
       return words("heal", { n: p.amount }).line;
     case "rewrite":
       return rewriteLine(p, stepName(p.step), who);
-    case "hesitate":
-      return "Nobody swings this turn.";
     default:
       return null;
   }
@@ -116,7 +114,7 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (
  */
 export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
   const mark = (p: PartView): Tile["reward"][number] => {
-    if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : { sym: p.grant.grant === "card" ? "gift" : p.grant.grant === "favor" ? "owed" : p.grant.grant === "relic" || p.grant.grant === "namedRelic" ? "relic" : "clue", n: null };
+    if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : { sym: p.grant.grant === "card" ? "gift" : "relic", n: null };
     if (p.part === "heal") return { sym: "heal", n: `+${p.amount}` };
     // The hot tip: a lead card with a clock, or, with no elite left for it, its gold.
     if (p.part === "tip") return p.gold === null ? { sym: "tip", n: null } : { sym: "coin", n: `+${p.gold}` };
@@ -280,8 +278,6 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const who = face === null ? null : defeatWho(enc, face, null);
           const stops = who === null ? "" : ` Beat ${who} and it stops.`;
           const end = m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
-          // A page you owe on: nobody races you, so its words are its own and a full one is a blow.
-          if (m.page === true) return { face, filled, size: m.size, next: 0, end: "fist" as const, tip: { title: `${m.name} · you owe ${filled}`, line: m.result } };
           return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };
         })();
 

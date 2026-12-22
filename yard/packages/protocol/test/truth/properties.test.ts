@@ -14,7 +14,7 @@
 // shown number with Exposed's half added (one rounding).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Observation, Op, StatusId, Statuses } from "@yard/core";
+import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Op, StatusId, Statuses } from "@yard/core";
 import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
@@ -102,9 +102,6 @@ function promises(sentence: string): Expect[] | "none" | null {
     if (parts.some((p) => p === null || STATUS[p[2]!] === undefined)) return null;
     return parts.map((p) => ({ kind: "status", status: STATUS[p![2]!]!, n: Number(p![1]), on }));
   }
-  // What a card does if you still hold it, and that it will not keep: read as Incoming, below. What it puts on a page you owe on.
-  if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
-  if (/^Owe \d+\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
   if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each /.test(s)) return "none";
   return null;
@@ -191,7 +188,7 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
   return { events, started, after: s };
 }
 
-function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
+function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
   if (play.action.t !== "play") return [];
   const target = play.action.target;
   const { expects, unchecked } = promisesOf(card);
@@ -215,11 +212,9 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
         const shows = (n: number, t: Tagged & { e: { amount: number } }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), t.at?.target ?? noStatuses()));
         const hits = of("hit").filter((t) => t.e.target.unit === "enemy");
         const aimed = want.flatMap((x) => (x.kind === "hit" && !x.all ? x.ns.map((n) => ({ n, listed: x.listed })) : []));
-        // A hit on a man with somebody in front of him lands on that one, as his plate says (EnemyView `coveredBy`), until the card itself Shakes him.
-        const front = seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === target)?.coveredBy : undefined;
-        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
+        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && t.e.target.uid === target);
         // The target may fall to anything on the way, a trigger included (Con Artist on Sucker Punch's own Exposed).
-        const fell = events.some((t) => t.e.e === "defeated" && (t.e.enemy === target || t.e.enemy === front));
+        const fell = events.some((t) => t.e.e === "defeated" && t.e.enemy === target);
         if (onTarget.length !== aimed.length && !(fell && onTarget.length < aimed.length)) say(`${onTarget.length} hits on the target, shown ${aimed.length}`);
         onTarget.forEach((t, i) => {
           const a = aimed[i];
@@ -389,11 +384,7 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   const where = `${v.case.id} turn ${v.turn}`;
   const isHit = (t: Tagged): t is Tagged & { e: Extract<GameEvent, { e: "hit" }> } => t.e.e === "hit" && t.e.target.unit === "player";
   const acting = events.filter((t) => t.by !== null && (t.by.src === "enemy" || t.by.src === "scene"));
-  // What goes off in your hand as the turn ends comes before anybody acts (core engine/held.ts).
-  const fromHand = events.filter((t) => t.by?.src === "card").filter(isHit);
-  const shownInHand = (v.incoming.fromHand ?? []).map((x) => [x.card as number, x.total]);
-  if (JSON.stringify(shownInHand) !== JSON.stringify(fromHand.map((t) => [t.by?.src === "card" ? (t.by.card as number) : 0, t.e.amount]))) bad.push(`${where}: from your hand ${JSON.stringify(shownInHand)}, landed ${fromHand.map((t) => t.e.amount).join("+")}`);
-  const hits = [...fromHand, ...acting.filter(isHit)];
+  const hits = acting.filter(isHit);
   const total = hits.reduce((n, t) => n + t.e.amount, 0);
   const past = hits.reduce((n, t) => n + t.e.amount - t.e.absorbed, 0);
   if (!(v.intentsHidden && v.enemies.length > 0)) {
@@ -418,7 +409,7 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   // Rule 154 by source: each actor's hits, and what of them got past your Block.
   if (!(v.intentsHidden && v.enemies.length > 0)) {
     const landed = new Map<number | null, { total: number; afterBlock: number }>();
-    for (const t of acting.filter(isHit)) {
+    for (const t of hits) {
       const who = t.by?.src === "enemy" ? (t.by.enemy as number) : null;
       const x = landed.get(who) ?? { total: 0, afterBlock: 0 };
       landed.set(who, { total: x.total + t.e.amount, afterBlock: x.afterBlock + t.e.amount - t.e.absorbed });
@@ -444,7 +435,7 @@ describe("the screen tells the truth over random encounters", () => {
         const uid = l.action.card;
         const card = hand.find((h) => h.uid === uid)!;
         for (const u of promisesOf(card).unread) unread.set(u.replace(/\d+/g, "N"), (unread.get(u.replace(/\d+/g, "N")) ?? 0) + 1);
-        bad.push(...checkPlay(v, card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
+        bad.push(...checkPlay(card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
         plays++;
       }
     }

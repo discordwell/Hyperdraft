@@ -7,21 +7,18 @@
 // "Bite 2". Several hits are one frame each, so the player can fall to 0 HP
 // between them (rule 69). An enemy that is gone does nothing.
 
-import type { EncSim, OpModule, TextCtx } from "../rules.ts";
-import type { AttackOp } from "../ops.ts";
-import type { EffectCtx } from "../state.ts";
+import type { OpModule, TextCtx } from "../rules.ts";
 import { computeHit, dealHit, hitFactors, isAttack } from "../engine/damage.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 import { actorOf, evalAmount, pushInOrder, selectEnemies } from "../engine/interpreter.ts";
 import { hitsPhrase, quantity, words } from "../text/grammar.ts";
-import { mechFoeAttack, mechHitWords } from "../mechanic.ts";
+import { mechHitWords } from "../mechanic.ts";
 
 export const attack: OpModule<"attack"> = {
-  execute(said, ctx, es) {
+  execute(op, ctx, es) {
     const attacker = actorOf(ctx);
     if (attacker?.unit === "enemy" && selectEnemies(es, { sel: "self" }, ctx).length === 0) return;
-    const op = attackNow(es, said, ctx);
     // The number of hits is read once, as the attack starts (rule 68).
     const hits = evalAmount(es, op.times, ctx);
     if (hits === 1) {
@@ -31,8 +28,7 @@ export const attack: OpModule<"attack"> = {
     const one = { ...op, times: 1 };
     pushInOrder(es, Array.from({ length: Math.max(0, hits) }, () => ({ op: one, ctx })));
   },
-  text(said, tc) {
-    const op = tc.combat === null ? said : attackNow(tc.combat.es, said, tc.combat.ctx);
+  text(op, tc) {
     const hits = hitsPhrase(tc, op.times);
     return `${words(quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n) }), hits)}${hitWordsText(tc, op)}`;
   },
@@ -47,13 +43,6 @@ export function hitWordsText(tc: TextCtx, op: { readonly flags?: readonly string
   const at = tc.combat !== null && actor?.unit === "enemy" ? { es: tc.combat.es, enemy: actor.uid } : undefined;
   const said = mechHitWords(tc.game, op.flags, at);
   return said.length === 0 ? "" : ` (${said.join("; ")})`;
-}
-
-/** An attack as it lands now: as its move says it, or as a module sizes a foe's (mechanic.ts `FoeRules.attack`), read once. */
-export function attackNow(es: EncSim, op: AttackOp, ctx: EffectCtx): AttackOp {
-  if (ctx.source.src !== "enemy" || op.sized === true) return op;
-  const now = mechFoeAttack(es, ctx.source.enemy, { amount: evalAmount(es, op.amount, ctx), times: evalAmount(es, op.times, ctx), flags: op.flags ?? [] });
-  return now === null ? op : { ...op, amount: now.amount, times: now.times, sized: true };
 }
 
 /** Rule 47: the hit as it would land now on the player, before Block; the printed number outside combat. */

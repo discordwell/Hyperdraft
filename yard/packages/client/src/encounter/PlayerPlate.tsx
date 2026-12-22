@@ -101,7 +101,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   return (
     <div data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, layout.playerPlate, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
-        {pv.block > 0 && <BlockShield m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
+        {pv.block > 0 && <BlockShield n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
         <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}`} />
         {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}

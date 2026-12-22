@@ -22,7 +22,6 @@ import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
-import { WIDE } from "../shared/layout/screens.ts";
 import { phoneFenceShelf, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -54,13 +53,12 @@ function hostLine(act: ActNo, flags: readonly FlagId[]): string {
 /**
  * The six card faces' scale: 1.15 at 1440 and the hand's size from 1279 down, but never wider than the row.
  * Regression (2026-12-03, VERIFY-client defect 5): at 1280 by 720 the 1440 rules applied (the box is 1280 wide),
- * six faces at 1.15 made the row 1389 px, and the sixth card, its price and BUY were cut off. Past 1440 the faces grow
- * with the page until the row is full.
+ * six faces at 1.15 made the row 1389 px, and the sixth card, its price and BUY were cut off.
  */
 export function fenceFaceScale(boxWidth: number): number {
   const wide = boxWidth >= 1280;
   const room = wide ? boxWidth - 2 * 16 - 220 - 24 - 5 * 16 : boxWidth - 2 * 12 - 5 * 8;
-  return Math.min(wide ? 1.15 + Math.max(0, boxWidth - WIDE.w) / 600 : 1, room / (6 * skin.card.wide.w));
+  return Math.min(wide ? 1.15 : 1, room / (6 * skin.card.wide.w));
 }
 
 /** A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. */

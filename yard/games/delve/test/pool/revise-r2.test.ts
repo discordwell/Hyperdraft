@@ -2,7 +2,7 @@
 // without its fix, and each rule the revision changed, shown as it plays.
 //   - the true-text C1 and C2: Topple's and a wall's strikes after Cast the Light reach every foe, and name their block
 //     so a standing applier to their left reads them;
-//   - bold R5: Brittle Ground gives Cracks only to a foe already cracked;
+//   - bold R5: Brittle Ground and Quarryman's Bar give Cracks only to a foe already cracked;
 //   - the critics B1 and R8: Break Guard, Counterweight, Hook and Dig In through the real port, on core's verbs;
 //   - bold R1's switch `temperBar` "card" (gone at A4 r2, LN456: test/pool/edge.test.ts holds what Temper counts);
 //   - the true-text C6: Tailings Heap is a wall, so Topple throws it down.

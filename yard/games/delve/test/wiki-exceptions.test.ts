@@ -4,7 +4,6 @@
 // Gad do): each page stated its limit with no exception. The Rise page named foes of the last act.
 
 import { describe, expect, it } from "vitest";
-import { dealsOf } from "../../../packages/core/src/index.ts";
 import { shellAskFile, spoilerFoe } from "../../../packages/wiki/src/ask.ts";
 import { game } from "../content/index.ts";
 import { T, terms } from "../wiki/terms.ts";
@@ -39,8 +38,6 @@ describe("a foe the wiki hides until asked", () => {
     const shown = new Set(Object.values(game.content.enemies).filter((d) => !spoilerFoe(game, d)).map((d) => d.name));
     const hidden = Object.values(game.content.enemies).filter((d) => spoilerFoe(game, d) && !shown.has(d.name)).map((d) => d.name);
     expect(hidden.length).toBeGreaterThan(0);
-    // A wager's page says each wager's own name and face, as the new-run page lays them out, whoever they name.
-    const wagers = new Set(dealsOf(game).map((d) => `${d.name}: ${d.face}`));
-    for (const t of terms.terms) for (const n of hidden) expect([t.short, ...t.page.filter((l) => !wagers.has(l))].join("\n"), `${t.id} names ${n}`).not.toMatch(new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u"));
+    for (const t of terms.terms) for (const n of hidden) expect([t.short, ...t.page].join("\n"), `${t.id} names ${n}`).not.toMatch(new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u"));
   });
 });

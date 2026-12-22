@@ -46,33 +46,25 @@ const LOW = 0.25;
 /** How many cards the turn has played, this one with them. */
 const playNumber = (at: At): number => (fightOf(at.before)?.mech?.["wick"] as { readonly played?: number } | undefined)?.played ?? 0;
 
-/** From how much, past Block, a hit is felt: one in five of an act's hits passes the first, one in fifty the second. */
-const FELT = [[75, "weight.3", 9], [40, "weight.2", 6], [20, "weight.1", 4]] as const;
-
 /**
  * A hit of yours. Its stuff is the card's plan's; its pitch falls with its size (three semitones for each doubling past
- * eight) and climbs with the turn and through a card of many hits; its last hit is the one that lands. A hit no card
- * struck comes in rows (one for each card drawn, say): each is lighter and higher than the one before.
+ * eight) and climbs with the turn and through a card of many hits; its last hit is the one that lands.
  */
 function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
   const byCard = play !== null && blockOf(within, "trigger") === null;
-  const hits = (within[0] === undefined ? [e] : flat(play ?? within[0])).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
+  const hits = (play === null ? [e] : flat(play)).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
   const k = Math.max(0, hits.indexOf(e));
-  if (!byCard) {
-    const rate = Math.min(1.8, semitones(Math.min(9, 1.2 * k) - Math.log2(Math.max(2, e.amount) / 8)));
-    return [{ sound: e.amount > 0 && e.amount <= e.absorbed ? "blow.held" : "blow.stray", rate, gain: -Math.min(11, 2 * k), ...(k === 0 ? { dip: 3 } : {}) }];
-  }
   const last = k === hits.length - 1;
-  const plan = PLAN.get(play.label) ?? "first";
+  const plan = byCard ? (PLAN.get(play.label) ?? "first") : "stray";
   const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, 0.7 * k);
   const rate = Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8)));
   const through = e.amount - e.absorbed;
   if (e.amount > 0 && through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
   const gain = last ? 0 : -Math.min(5, 1.5 + 0.5 * k);
   const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }];
-  const felt = FELT.find(([from]) => through >= from);
-  if (felt !== undefined && (k === 0 || last)) out.push({ sound: felt[1], gain, dip: felt[2] });
+  const weight = through >= 70 ? "weight.3" : through >= 30 ? "weight.2" : through >= 14 ? "weight.1" : null;
+  if (weight !== null && (k === 0 || last)) out.push({ sound: weight, gain, dip: weight === "weight.3" ? 9 : weight === "weight.2" ? 6 : 4 });
   return out;
 }
 
@@ -93,7 +85,7 @@ function low(e: Event<"hp">, at: At): Ask[] {
 }
 
 /** The figure the wick asks grows a note for each fight in a row it was kept through. */
-const ASKED = ["A5", "D6", "A6"] as const;
+const ASKED = ["F#5", "A5", "D6"] as const;
 
 function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
@@ -139,7 +131,7 @@ function won(at: At): Ask[] {
   if (!boss) return [{ sound: lamp, after: 250, dip: last === "lit" ? 6 : 3 }];
   // The third keeper's beacon is in the sound of the night's end.
   if (at.obs?.run.act === 3) return [];
-  return [{ sound: "beacon", after: 900, dip: 12, alone: 8500 }, ...(last === "dark" ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
+  return [{ sound: "beacon", after: 900, dip: 12 }, ...(last === "dark" ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
 }
 
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
@@ -179,7 +171,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       return [{ sound: voiceOf(e.def, weightOf(e.def)), gain: -2 }];
     case "defeated": {
       const foe = foeOf(e.enemy, at);
-      if (foe !== null && weightOf(foe) === "boss") return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
+      if (foe !== null && weightOf(foe) === "boss") return [{ sound: "keeper.falls", dip: 10 }];
       return [{ sound: "foe.falls" }, ...(foe === null ? [] : [{ sound: voiceOf(foe, weightOf(foe)), rate: 0.72, gain: -5 }])];
     }
     case "encounterStarted":
@@ -191,20 +183,10 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "actStarted":
       return [{ sound: "act" }];
     case "runEnded":
-      return [e.result === "won" ? { sound: "run.won", after: 1500, dip: 14, alone: 9000 } : { sound: "run.lost", dip: 14, alone: 5200 }];
+      return [e.result === "won" ? { sound: "run.won", after: 1500, dip: 14 } : { sound: "run.lost", dip: 14 }];
     default:
       return [];
   }
-}
-
-/**
- * Whether the foe `uid` is heard as it moves: they take turns at it, one of a group each turn and one alone every other,
- * for a voice on every move is soon a noise.
- */
-function speaks(uid: number, at: At): boolean {
-  const fight = fightOf(at.before);
-  if (fight === null) return false;
-  return (fight.turn - 1 + fight.enemies.findIndex((e) => e.uid === uid)) % Math.max(2, fight.enemies.length) === 0;
 }
 
 /** The sounds of one cue; `seen` is what the stage shows for it. */
@@ -214,13 +196,12 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.block.block === "play") {
     // A play that waits on a choice goes on in a second block of its own; the card is laid once.
     const laid = flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving");
-    return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1)] : [];
+    return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1)] : [];
   }
-  if (cue.block.block === "endTurn") return [{ sound: "turn.over" }];
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
-  const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);
-  return foe === undefined || !speaks(foe.uid, at) ? [] : [{ sound: voiceOf(foe.enemy, weightOf(foe.enemy)), gain: -5 }];
+  const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who)?.enemy;
+  return foe === undefined ? [] : [{ sound: voiceOf(foe, weightOf(foe)), gain: -5 }];
 }
 
 /** The stage's cue table with its sounds. */

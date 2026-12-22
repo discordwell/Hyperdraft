@@ -33,12 +33,12 @@ import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
-import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, shedOut } from "../pages.tsx";
+import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, pilesOf, wonLines } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
-import { castName, closingOf, metBefore } from "../said.ts";
+import { castName, closingOf } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
-import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties, useStaged } from "../title.tsx";
+import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties } from "../title.tsx";
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
@@ -82,25 +82,20 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
   );
 }
 
-/** The poster on a phone: the place, the engine on the rail, the logo at the top left, the two marks along the foot. */
+/** The poster on a phone: the place, the engine on the rail, the logo between the two marks at the top. */
 function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; readonly alt: string }) {
   const { L } = props;
   const { w, h } = L.size;
   const part = (name: string) => L.parts.find((p) => p.name === name)!.r;
   const engine = part("engine");
-  const staged = useStaged();
   return (
     <>
-      {!staged && (
-        <>
-          <Abs r={{ x: 0, y: 0, w, h }}>
-            <Art artKey={TITLE_PLACE} w={w} h={h} fit="cover" style={{ objectPosition: "50% 0%" }} />
-          </Abs>
-          <Abs r={engine}>
-            <Art artKey={TITLE_ENGINE} w={engine.w} h={engine.h} fit="contain" />
-          </Abs>
-        </>
-      )}
+      <Abs r={{ x: 0, y: 0, w, h }}>
+        <Art artKey={TITLE_PLACE} w={w} h={h} fit="cover" style={{ objectPosition: "50% 0%" }} />
+      </Abs>
+      <Abs r={engine}>
+        <Art artKey={TITLE_ENGINE} w={engine.w} h={engine.h} fit="contain" />
+      </Abs>
       <h1 data-logo="title" style={{ ...at(L.logo), margin: 0 }}>
         <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={props.alt} fit="contain" />
       </h1>
@@ -237,7 +232,7 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, marginTop: 8 }}>
       <BerthHead fitting={first.fitting} title={f.name} line={f.text} style={{ height: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 16 }}>
-          <Words text={`Pick a card for carriage ${first.flatcar}`} />
+          <Words text={`Pick a card for flatcar ${first.flatcar}`} />
         </span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", gap: GAP, alignSelf: "stretch", ...SCROLLS_ALONG }}>
@@ -245,7 +240,7 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
           const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
           const name = c?.name ?? "this card";
           return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
+            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on flatcar ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
               {c !== undefined && <Card face={faceOf(c)} w={PHONE_FACE.w} h={PHONE_FACE.h} zone="berth" kindWord={false} />}
             </BerthCard>
           );
@@ -269,10 +264,10 @@ export function PhoneReward(props: Props) {
   const berth = berthOf(m);
   const won = m.won ?? null;
   const beaten = won === null ? undefined : Object.values(game.content.cases).find((c) => c.name === won.fight);
-  const close = beaten === undefined ? null : closingOf(beaten.id as string, metBefore(o, won!.fight));
+  const close = beaten === undefined ? null : closingOf(beaten.id as string);
   const paid = won === null ? 0 : (won.gold > 0 ? 1 : 0) + (won.heal > 0 ? 1 : 0);
   const ways = [skip, leave].filter((k): k is ActionKey => k !== null);
-  const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on carriage ${m.berthed.flatcar}` : "";
+  const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on flatcar ${m.berthed.flatcar}` : "";
   const L = phoneRewardLayout(props.box.size, { cards: choice.choice === "card" ? choice.options.length : 0, relics: choice.choice === "card" ? 0 : choice.options.length, paid, ways: ways.length, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}`, set });
   const f = L.frame;
   const way = (i: number) => L.parts.find((p) => p.name === `way ${i + 1}`)!.r;
@@ -373,7 +368,7 @@ export function PhoneShop(props: Props) {
             </span>
             <div data-zone={ZONE.remove} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               {piles.map((p) => (
-                <Pile key={p.id} step={PILE_STEP_PHONE} berth={berthOfCard(pageObs(m), p.copies[0]!.c.uid as unknown as number)} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
+                <Pile key={p.id} step={PILE_STEP_PHONE} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
               ))}
             </div>
           </div>
@@ -457,8 +452,17 @@ export function PhoneShed(props: Props) {
     <>
       <div data-region="shed" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
         <div data-zone={ZONE.shed} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-          {groups.map((g) => {
-            return <ShedPair key={g.id} copies={g.copies.map((c) => ({ up: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number) }))} now={now} berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)} face={L.face} arrow={24} step={PILE_STEP_PHONE} />;
+          {groups.map((g, i) => {
+            const was = now(g.copies[0]!.uid as unknown as number);
+            return (
+              <div key={g.id} style={{ display: "flex", alignItems: "center", flex: "none" }}>
+                {was === undefined ? <span style={{ width: L.face.w }} /> : <Card face={faceOf(was, 3000 + i)} w={L.face.w} h={L.face.h} kindWord={false} style={{ opacity: 0.75 }} />}
+                <span aria-hidden="true" className="display" style={{ width: 24, textAlign: "center", fontSize: 22 }}>
+                  ›
+                </span>
+                <Pile step={PILE_STEP_PHONE} zone={ZONE.shed} w={L.face.w} h={L.face.h} copies={g.copies.map((c): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))} />
+              </div>
+            );
           })}
         </div>
       </div>
@@ -468,8 +472,8 @@ export function PhoneShed(props: Props) {
         </h2>
       </Abs>
       {done !== null && (
-        <Way r={named("done")} actionKey={done} tip={shedOut(o).tip} moveOn="done">
-          {shedOut(o).word}
+        <Way r={named("done")} actionKey={done} tip={{ title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` }} moveOn="done">
+          DONE
         </Way>
       )}
       <TrainBar model={m} send={props.send} />
@@ -484,12 +488,13 @@ const WAY: CSSProperties = { minWidth: 0, minHeight: 0, padding: 0, fontSize: WA
 
 /** The run's end on a phone: its picture at the left over the story's lines; what the run was and the ways on in the column at the right. */
 export function PhoneEnding(props: Props) {
-  const lt = pageObs(props.model);
-  const o = lt?.inner;
+  const o = pageObs(props.model)?.inner;
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
   const lines = won
-    ? (panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
+    ? panel !== undefined
+      ? panel.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
+      : wonLines()
     : [
         { by: castName("villain"), text: bible("loss/line") },
         { by: castName("player"), text: bible("loss/answer") },
@@ -507,7 +512,7 @@ export function PhoneEnding(props: Props) {
       )}
       <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
         <span data-region="ending-picture" style={{ ...at(L.picture), display: "block", borderRadius: won ? 8 : 0, overflow: "hidden" }}>
-          {won ? panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={L.picture.w} h={L.picture.h} /> : <Art artKey={panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
+          {won ? <Art artKey={panel === undefined ? "panel/home_cab" : panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
         </span>
         <Abs r={L.lines} style={{ ["--fs-lg" as string]: `${ENDING_LINE_PX}px`, ["--fs-sm" as string]: `${ENDING_NAME_PX}px` } as CSSProperties}>
           <Lines lines={lines} />

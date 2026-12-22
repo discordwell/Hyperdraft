@@ -1,4 +1,4 @@
-// A job chunk of T5's (harness/jobs/T5.job.ts causeChunk): the reading of whether the measuring player is the cause
+// A job chunk of T5's (harness/jobs/T5.job.ts causeChunk): the reading of whether the census's player is the cause
 // (`pnpm sim:cause`, discover's bin/cause.ts; content.player-cause), written where the gate reads it and stamped with the
 // engine and the players it was read by, so the gate reads it as the tree's own and does not make it again. With
 // `--estimate` it prints what a start would spend now (the job's estimate, harness/jobs/estimate.ts) and stamps nothing.

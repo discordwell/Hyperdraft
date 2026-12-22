@@ -128,7 +128,7 @@ function promise5(end: EndFn): void {
   const r = fakeRoom([at(MOTH), at(GUARD), MOTH], { inside: [1, 2], s: { bars: 20 }, row: 4 });
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.shut).toEqual([1, 2]);
-  expect(res.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 11 });
+  expect(res.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
   expect(r.caged).toEqual([[1, 2]]);
   expect(r.s.cells).toEqual([{ heads: 2, kinds: ["moth", "guard"], classes: ["safe", "euclid"], row: 4, hundred: false }]);
   expect(r.s.bars).toBe(0);
@@ -155,7 +155,7 @@ function promise6(hold: CanHoldFn, end: EndFn): void {
   expect(r.hero.health).toBe(50 - price);
   expect(r.hero.block).toBe(10);
   expect(res.shut).toEqual([1]);
-  expect(res.mark).toMatchObject({ kind: "door", heads: 1, held: true, mid: false });
+  expect(res.mark).toEqual({ kind: "door", heads: 1, held: true, mid: false });
   expect(r.caged).toEqual([[1]]);
   // At the price's health the burst alone is on the menu, and `hold` bursts.
   const p = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 6 }, block: 10, health: T.doorPrice });
@@ -449,7 +449,7 @@ describe("LN249's rules", () => {
       expect(r.s.cells).toEqual([{ heads: 1, kinds: ["monitor"], classes: ["keter"], row: 3, hundred: true }]);
       expect(r.s.inCage).toEqual([1]);
       expect(r.s.bars).toBe(bars);
-      expect(r.s.marks).toMatchObject([{ kind: "door", heads: 1, held: false, mid: true }]);
+      expect(r.s.marks).toEqual([{ kind: "door", heads: 1, held: false, mid: true }]);
       expect(r.said("locked")).toEqual([{ ev: "locked", n: 100, foe: 2 }]);
     }
     // The first in wins a tie; with the cage empty it does nothing.
@@ -465,7 +465,7 @@ describe("LN249's rules", () => {
     const r = fakeRoom([at(MOTH), at(MOTH), BIG], { inside: [1, 2], s: { bars: 8 } });
     playFace(r, F.slam, null);
     expect(r.caged).toEqual([[1, 2]]);
-    expect(r.s.marks).toMatchObject([{ kind: "door", heads: 2, held: false, mid: true, spare: 0 }]);
+    expect(r.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }]);
     expect([r.s.bars, r.s.inCage]).toEqual([0, []]);
     // Its noise lands after the door, on what is left.
     expect(r.fright(3)).toBe(3);
@@ -518,7 +518,7 @@ describe("LN248: a door is marked before the chassis cages anyone", () => {
     two.s.bars = 10;
     endOfTurn(two.s, two.port, "press", two.ctx);
     expect([two.caged, two.atCage.map((x) => x.marks)]).toEqual([[[1, 2], [3]], [1, 2]]);
-    expect(two.s.marks).toMatchObject([{ kind: "door", heads: 2, held: false, mid: true, spare: 0 }, { kind: "door", heads: 1, held: false, mid: false, spare: 4 }]);
+    expect(two.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }, { kind: "door", heads: 1, held: false, mid: false }]);
   });
 });
 
@@ -541,19 +541,19 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect([r.s.spooked.filter((u) => u === 1).length, r.fright(1) - before]).toEqual([2, 9]);
   });
 
-  it("Louder! counts every Loud number once more the rest of the turn, its own among them, each copy once more again (B3), and the turn's start ends it", () => {
+  it("Louder! doubles every Loud number the rest of the turn, its own among them, each copy again (B3), and the turn's start ends it", () => {
     const r = fakeRoom([BIG]);
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect(r.fright(1)).toBe(2);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
     expect(r.fright(1)).toBe(2 + 10);
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 15]);
+    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 20]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([0, 27 + 5]);
+    expect([r.s.louder, r.fright(1)]).toEqual([0, 32 + 5]);
   });
 
   // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
@@ -562,9 +562,9 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
   it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
     const r = fakeRoom([BIG]);
     playFace(r, { loud: 3 });
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
     expect(r.s.noise).toBe(3);
-    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud number counts once more");
+    expect(cageOpText("louder", 0, () => "")).toBe("for the rest of this turn, every Loud number counts twice");
   });
 
   it("the big noise adds the Loud of cards of 3 or more as it landed; Make Some Noise! adds a landing to only those for each copy (B2); the turn's start empties it", () => {
@@ -787,7 +787,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     const r = fakeRoom([at(MOTH, 3), at(MOTH, 2), BIG], { inside: [1, 2], s: { hype: 4 }, ctx: ctxOf({}, ["pleaser", "confetti"]) });
     applyCardEv(r.s, r.port, "doubleHype", 0, null, r.ctx);
     expect(r.s.hype).toBe(8);
-    applyCardEv(r.s, r.port, "hypeByPanic", 100, null, r.ctx);
+    applyCardEv(r.s, r.port, "hypeByPanic", 0, null, r.ctx);
     expect([r.s.hype, r.s.panic]).toEqual([8 + 3 + 2, {}]);
     applyCardEv(r.s, r.port, "dared", 0, null, r.ctx);
     expect([r.s.dares, r.s.hype]).toEqual([1, 13 + T.pleaser]);

@@ -23,10 +23,9 @@ export const db = (x: number): number => 10 ** (x / 20);
 
 /**
  * A sound of the table: `ms` long, `level` dB under its bus's peak, drawn by the shared synth, each take seeded. Its last
- * quarter fades, so a room still ringing when it ends is let go and not cut. `air`: how much what lies over 1 kHz is
- * lifted, dB; blows, seas and tunes all live under it, and what is to stand out of them has to reach past it.
+ * quarter fades, so a room still ringing when it ends is let go and not cut.
  */
-export const fx = (bus: SoundBus, ms: number, level: number, variants: number, draw: (s: Synth) => void, air = 0): AudioSound => ({
+export const fx = (bus: SoundBus, ms: number, level: number, variants: number, draw: (s: Synth) => void): AudioSound => ({
   bus,
   ms,
   level,
@@ -36,14 +35,7 @@ export const fx = (bus: SoundBus, ms: number, level: number, variants: number, d
     out.gain.setValueAtTime(1, 0);
     out.gain.setValueAtTime(1, (0.75 * ms) / 1000);
     out.gain.linearRampToValueAtTime(0, ms / 1000);
-    if (air === 0) out.connect(ctx.destination);
-    else {
-      const lift = ctx.createBiquadFilter();
-      lift.type = "highshelf";
-      lift.frequency.value = 1000;
-      lift.gain.value = air;
-      out.connect(lift).connect(ctx.destination);
-    }
+    out.connect(ctx.destination);
     draw(into(new Synth(ctx, 0x6d6f7468 ^ (ms * 131 + variant * 7919)), out));
   },
 });
@@ -101,21 +93,6 @@ export function glass(s: Synth, at: number, f: number, dur: number, peak = 1): v
     { f: f * 5.43, decay: Math.min(0.06, dur * 0.1), amp: 0.08 * peak },
   ]);
   s.burst({ at, dur: 0.012, type: "bandpass", freq: Math.min(5200, f * 4), q: 0.9, attack: 0.001, peak: 0.1 * peak });
-}
-
-/**
- * A lamp's glass struck with a nail: the note and its near twin beating slowly against it, and over them the parts that
- * belong to no chord, which say glass and not a tone, gone before the note is.
- */
-export function lampglass(s: Synth, at: number, f: number, dur: number, peak = 1): void {
-  s.modal(at, [
-    { f, decay: dur, amp: 0.52 * peak },
-    { f: f + 2.6, decay: dur * 0.9, amp: 0.3 * peak },
-    { f: f * 2.32, decay: dur * 0.42, amp: 0.26 * peak },
-    { f: f * 4.25, decay: dur * 0.2, amp: 0.17 * peak },
-    { f: Math.min(9000, f * 6.63), decay: dur * 0.09, amp: 0.12 * peak },
-  ]);
-  s.burst({ at, dur: 0.009, type: "bandpass", freq: 3400, q: 0.8, attack: 0.0006, peak: 0.4 * peak });
 }
 
 /** A warm note that swells and goes: a few quiet partials under a closing filter, and a slow flicker. */
@@ -253,11 +230,6 @@ export class Desk {
     conv.buffer = echoes(ctx, this.rng, o.room, o.dark, 2);
     this.wet = ctx.createGain();
     this.wet.connect(conv).connect(top);
-  }
-
-  /** Lets the page have a frame: a loop takes some tens of ms to lay, on the thread the game is drawn on. */
-  rest(): Promise<void> {
-    return new Promise((go) => setTimeout(go, 0));
   }
 
   between(a: number, b: number): number {

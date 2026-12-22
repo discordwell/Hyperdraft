@@ -4,7 +4,7 @@
 // `mechanic.contract` reads it beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's
 // words, and `engine.promise-examples` reads `promises`.
 //
-// Counts are what the plan itself promises and the probe pack's sizes (12.5, content/keys.ts), which
+// Counts are what the plan itself promises and the pack's sizes (content/keys.ts), which
 // test/plan.test.ts holds equal to the pack. The game's pool, fittings and encounters are A3's and A4's to write here
 // when they write them. The harness's content plan is the target `content.counts` in `yard/harness/targets.ts`, and no
 // number of a target is copied here.
@@ -17,7 +17,7 @@ import { story } from "./story.ts";
  * Section 12.2's promises in order, then the four the late notes placed here: promise N is `PROMISES[N - 1]`. A test
  * names each by its number ("promise 7"). Promise 2 is worded past 12.2: a lay rides the end of the turn's payload, so
  * lifting a card off is the screen's and the engine holds no state for it (the T3 referee's finding 13). Promises 20
- * and 21 are LN284's (the Town's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car,
+ * and 21 are LN284's (a boss's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car,
  * The Offer's price), rules A1 wires into the run's stops. Promises 1, 4 and 5 name the owner's rules they keep (LN214,
  * LN218, LN215: `engine.promise-examples` holds each such row to a promise that names it; the A1 architect, 2026-12-20).
  */
@@ -32,18 +32,18 @@ export const PROMISES = [
   "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
   "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
-  "A highball's Cinders, one for each carriage that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
+  "A highball's Cinders, one for every two carriages that ran in it, rounded up, are on top of the next draw. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
   // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
   "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is destroyed, its card goes to the discard pile, and Daisy takes the rest.",
-  "Dead Man's Switch activates every other carriage when it is destroyed, hooked or uncoupled.",
+  "Dead Man's Switch activates every other carriage when it is destroyed, whichever way it leaves the train.",
   "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
-  "No rule activates on an announced turn, and no count on the screen counts down.",
+  "No rule or foe's move waits for a numbered turn. What runs down on the screen is only what someone set going: a carriage alight, a Flagged foe.",
   "What the whistle will activate is shown before it is blown, and the whistle activates that.",
   "Lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends, and nothing pays for its length.",
-  "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
+  "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost or burned up, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
   "A hidden intent shows once its foe is hit this turn.",
-  "Felling the Company Town ends the fight: its models leave with it.",
+  "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
   "A Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1.",
   "A Pick-up brings one carriage, to the cap of eight; at the cap its riders pay scrip instead.",
   "From the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short.",
@@ -51,19 +51,23 @@ export const PROMISES = [
 ] as const;
 
 /**
- * What each count the train's `scales` names is called on a card (12.6; `mechanic.scales-said`): the words a scaler's
- * text says it grows with, and that no other card's text says. The keys are `scales`'s own words (types.ts
- * `SCALE_COUNTS`). The words unit words every card to these: a card that spends a fixed 2 Heat says none of them
- * ("Spend 2 Heat to deal 12 damage."), and a scaler says its own at every tier.
+ * What each count the train's `scales` names is called on a card (`mechanic.scales-said`): the words a scaler's text
+ * says it grows with, and that no other card's text says. The keys are `scales`'s own words (types.ts `SCALE_COUNTS`).
+ * A card that spends a fixed 2 Heat says none of them ("Spend 2 Heat to deal 16 damage."), and a scaler says its own at
+ * every tier.
  */
 const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
-  [SCALE_COUNTS.heat]: /\bspend (?:all|half) (?:of )?your Heat\b|\bdouble your Heat\b/i,
-  [SCALE_COUNTS.heatAhead]: "if the preceding carriage made Heat this pass",
+  [SCALE_COUNTS.heat]: /\bspend (?:all|half) your Heat\b|\bspend it all\b|\bfor each Heat you spend\b|\b(?:double|triple) your Heat\b/i,
+  [SCALE_COUNTS.heatAhead]: "if the carriage ahead made Heat this pass",
   [SCALE_COUNTS.repeats]: /\bfor each repeat\b/i,
   [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
-  [SCALE_COUNTS.named]: "for each carriage a foe is going for",
-  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor each Cinder in your hand\b/i,
-  [SCALE_COUNTS.block]: /\blose all your Block\b/i,
+  [SCALE_COUNTS.named]: "for each carriage a foe aims at",
+  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor each Cinder in your hand\b|\bwhenever a Cinder burns\b/i,
+  [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
+  [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcard you play each turn\b/i,
+  [SCALE_COUNTS.heatMade]: /\bas much as your train made\b|\bfor each carriage that has made Heat\b/i,
+  [SCALE_COUNTS.hits]: /\bfor each carriage that dealt damage\b|\bwhenever a carriage deals damage\b/i,
+  [SCALE_COUNTS.cows]: /\b(?:a cow|\d+ cows) (?:climbs?|aboard)\b/i,
 };
 
 export const plan: Plan = {
@@ -75,17 +79,16 @@ export const plan: Plan = {
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 4,
     routes: 4,
-    // Every card the train's `scales` gives a count: Runaway Boiler, Firebox Blast, Bellows, Flywheel, Whistle Stop,
-    // Armour Plate, Ash Hopper, Spark Shower and Steer Into It.
-    scalers: 9,
+    // Every card the train's `scales` gives a count (test/scales.test.ts lists them).
+    scalers: 19,
     growth: 4,
     promises: PROMISES.length,
     forks: 12,
-    // The probe pack (12.5, content/keys.ts): 30 kinds and the Cinder; 16 foes and 14 fights (12.5's 15 and 13, and the
-    // Devil Himself); the fittings of 8.3, the Berth in its three kinds.
-    cards: 31,
-    enemies: 16,
-    encounters: 14,
+    // The pack (content/keys.ts): 39 kinds and the Cinder; 17 foes; 14 fights on the chart and the Slag Run, opened by
+    // itself; 15 fittings, 13 of them given.
+    cards: 40,
+    enemies: 17,
+    encounters: 15,
     relics: 15,
   },
   mechanics: { defining: "train", risk: "ash" },

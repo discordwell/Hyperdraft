@@ -9,8 +9,8 @@
 // twin. A twin counts only when its observation is the same. Then the PublicModel's key and samples, T2's plan key (planKey,
 // R25/R43) and the greedy bot's decision must be the same on both.
 // YARD_TWIN_SEEDS and YARD_TWIN_ENCOUNTERS set how many (fixes-check.md used 60 and 300). YARD_TWIN_SKILL names a
-// skill (cli.ts SKILLS) to decide with in place of the greedy bot, so T2's Habit probe, and its draws are
-// checked too (bots-check.md ran expert).
+// skill (cli.ts SKILLS) to decide with in place of the greedy bot, so T2's Habit probe, its draws, the fallible dial
+// and the run spread are checked too (bots-check.md ran expert and newcomer).
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "@yard/core";

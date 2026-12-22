@@ -62,14 +62,17 @@ export function job(ctx: JobCtx): Record<string, unknown> {
 }
 
 /**
- * T5's chunks in the order they run: the game's own chunks, each a measure (it plays whole runs and reads no picture);
- * then the harness's measures.
+ * T5's chunks in the order they run: the census first, since it writes the selective drafter's table
+ * (`<runs>/<game>/lab/lift.json`) that a game's fork chunks draft whole runs by, so no fork arm drafts by the reference
+ * player's run policy on the job's first start (asks T4-forks-lift, last-train and only-skating); then the game's own
+ * chunks, each a measure (it plays whole runs and reads no picture); then the harness's other measures.
  */
 export function t5Chunks(game: string, runs: string | null, own: readonly unknown[], flags: readonly string[] | null): readonly unknown[] {
+  const [census, ...lab] = labChunks(game, runs);
   const forks = own.map((c) => (typeof c === "object" && c !== null ? { ...c, measure: true } : c));
   const cause = flags === null ? [] : [causeChunk(game, runs, flags)];
   const ends = flags === null ? null : endsChunk(game, runs, flags, YARD);
-  return [...forks, strengthChunk(game, runs), tiersChunk(game, runs), ...cause, ...labChunks(game, runs), ...(ends === null ? [] : [ends])];
+  return [census!, ...forks, strengthChunk(game, runs), tiersChunk(game, runs), ...cause, ...lab, ...(ends === null ? [] : [ends])];
 }
 
 /**
@@ -106,9 +109,9 @@ export function tiersChunk(game: string, runs: string | null): ToolChunk {
 }
 
 /**
- * Whether the measuring player is the cause (content.player-cause, LN90; the HS check, 2026-12-11), before the measures
- * it plays, so the round reads it beside the numbers it would act on: a number its player is the cause of moves no
- * card. Written where the gate reads it.
+ * Whether the census's player is the cause (content.player-cause, LN90; the HS check, 2026-12-11), before the census,
+ * so the round reads it beside the numbers it would act on: a number its player is the cause of moves no card. Written
+ * where the gate reads it, as the census is.
  */
 export function causeChunk(game: string, runs: string | null, flags: readonly string[]): ToolChunk {
   const out = runs === null ? join("runs", game, "lab", "player-cause.json") : join(runs, game, "lab", "player-cause.json");
@@ -116,11 +119,13 @@ export function causeChunk(game: string, runs: string | null, flags: readonly st
 }
 
 /**
- * The growth measure, the boss reading and what a run shows of its pool (harness unit HS-B; HX-b; balance.growth-pays,
- * content.boss-threatens, content.pool-seen-census), written where the gate reads them, as the strength measure is.
+ * The dud census, the growth measure, the boss reading and what a run shows of its pool (harness unit HS-B; HX-b;
+ * content.dud-census, balance.growth-pays, content.boss-threatens, content.pool-seen-census), written where the gate
+ * reads them, as the strength measure is. The census goes first: the growth measure's table drafter reads it beside its
+ * own result.
  */
 export function labChunks(game: string, runs: string | null): readonly ToolChunk[] {
-  return (["growth", "boss", "pool-seen"] as const).map((tool) => ({
+  return (["census", "growth", "boss", "pool-seen"] as const).map((tool) => ({
     id: tool,
     cmd: [process.execPath, `packages/discover/bin/${tool}.ts`, "--game", game, "--workers", "{workers}", ...(runs === null ? [] : ["--out", join(runs, game, "lab", `${tool}.json`)]), "--summary", "{out}"],
     slots: "tool",

@@ -20,13 +20,11 @@ import type { TuningName } from "@yard/core";
 import { variantsOf, withNamedTuning } from "@yard/core";
 import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { givesUpWords } from "../shared/session/past.ts";
 import { slotEnvelope } from "../shared/session/save.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
-import { Tally } from "./Streak.tsx";
-import { NightCover } from "./Title.tsx";
+import { TitleBackdrop } from "./Title.tsx";
 
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */
 export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
@@ -66,17 +64,15 @@ export function NewRun() {
   const snap = useSnap();
   const slot = slotEnvelope(snap.save);
   const env = slot !== null && slot.state.screen.screen !== "over" ? slot : null;
-  const gone = store.givesUp();
-  const costs = gone === null ? null : givesUpWords(gone.difficulty, gone.ends);
   const variants = variantsOf(store.pageGame);
   // The start's numbers as the chosen variant sets them.
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
   const hard = useTip({ title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
-  const option = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
+  const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
-    <NightCover region="new-run">
+    <TitleBackdrop region="new-run">
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
         {/* What the run starts with, over the choice that starts it. */}
         <div className="row new-run-start" style={{ gap: 18, alignItems: "center" }}>
@@ -86,7 +82,7 @@ export function NewRun() {
         </div>
         {env !== null && (
           <Replaces>
-            A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.{costs === null ? "" : ` ${costs}`}
+            A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.
           </Replaces>
         )}
         {/* A saved run this build can't open is still in the slot, and the new run takes its place (the hosted phone build,
@@ -101,12 +97,10 @@ export function NewRun() {
         )}
         <button type="button" data-control="regular" className="spot-fill" style={{ ...option, borderColor: "var(--spot)" }} onClick={() => store.newRun("regular")}>
           REGULAR
-          <Tally n={snap.past.streaks.regular.now} />
         </button>
         <div className="row" style={{ gap: 10, alignItems: "stretch", flexWrap: "nowrap" }}>
           <button type="button" {...hard} data-control="hard" style={{ ...option, flex: 1 }} onClick={() => store.newRun("hard")}>
             HARD
-            <Tally n={snap.past.streaks.hard.now} />
           </button>
           {/* "?" and not RULES: the variants' two buttons took NEW RUN to 41 words, over its 40 (words.ts RUN_TARGETS). */}
           <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" aria-label="The difficulty page" title="The wiki's difficulty page" style={{ fontSize: "var(--fs-lg)", display: "flex", alignItems: "center", padding: "0 10px" }}>
@@ -127,6 +121,6 @@ export function NewRun() {
           BACK
         </button>
       </div>
-    </NightCover>
+    </TitleBackdrop>
   );
 }

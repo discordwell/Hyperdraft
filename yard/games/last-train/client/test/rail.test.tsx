@@ -1,15 +1,10 @@
 // The train's motion (rail/travel.ts, rail/ride.ts), stepped as the stage steps it: how fast it goes and how each car
 // rides. What it draws is looked at, not tested here.
 
-import { Container, Sprite } from "pixi.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeGear } from "../rail/gear.ts";
-import type { Going } from "../rail/parts.ts";
+import { describe, expect, it } from "vitest";
 import { HARD, RUN } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
 import { Travel } from "../rail/travel.ts";
-import { ART } from "../shape.tsx";
-import { SIZES } from "../sizes.tsx";
 
 /** A fight's highball: a second of cruising, the whistle, three cars fired, then four seconds more; `see` on each frame. */
 function highball(fps: number, cars: number, see: (t: Travel, ride: Ride) => void = () => {}): Travel {
@@ -122,41 +117,5 @@ describe("how a foe keeps up", () => {
     // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
     expect(changes).toBeGreaterThan(3);
     expect(changes).toBeLessThan(12);
-  });
-});
-
-describe("the wheels on a drawing", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  // Regression (2026-12-22, the two lines joined): the build sends the engine at three quarters of its painting's size
-  // and a car at under half (client/sent.ts), and the wheels, cut in the painting's px, stood off both, too large.
-  it("stand where the painting has them at whatever size the picture is sent", () => {
-    vi.stubGlobal("Image", class { width = 4096; height = 4096; onload: (() => void) | null = null; set src(_: string) { queueMicrotask(() => this.onload?.()); } });
-    const gear = makeGear();
-    return Promise.resolve().then(() => {
-      for (const art of [ART.engine, ART.car("headbutt"), ART.flat]) {
-        const { w, h } = art === ART.flat ? { w: 1144, h: 255 } : SIZES[`char.${art}.idle`]!;
-        const at = { id: "engine", art, x: 0, y: 0, w: 500, h: 160, turn: 0 };
-        const going = { moving: true, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [at] } as unknown as Going;
-        const wheels = (share: number): number[][] => {
-          const layer = new Container();
-          gear.dress("engine", { art, pose: "idle", w: w * share, h: h * share }, layer, going);
-          const out: number[][] = [];
-          const walk = (c: Container): void => {
-            if (c instanceof Sprite) {
-              const m = c.getGlobalTransform();
-              out.push([m.tx, m.ty, Math.hypot(m.a, m.b)]);
-            }
-            c.children.forEach((x) => walk(x as Container));
-          };
-          walk(layer);
-          return out;
-        };
-        const whole = wheels(1);
-        expect(whole.length, art).toBeGreaterThan(0);
-        for (const [x] of whole) expect(x).toBeLessThan(w);
-        wheels(0.45).forEach((xs, i) => xs.forEach((v, k) => expect(v, `${art} ${i}`).toBeCloseTo(whole[i]![k]! * 0.45, 3)));
-      }
-    });
   });
 });

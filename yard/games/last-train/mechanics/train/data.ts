@@ -13,7 +13,7 @@
 // Junk carries no data (core's junk has no `mech`): the Cinder and the hard setting's junk are the ash's and the
 // chassis's, and the train reads them by their id.
 
-import type { CardDef, CardFace, CaseDef, CaseId, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CaseDef, CaseId, Difficulty, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op } from "../../../../packages/core/src/index.ts";
 import type { Act, CardData, CarName, CaseData, FoeData, FoeRole, Hears, Tally, TrainEnemyEv } from "../types.ts";
 import { CAR_FLAGS, PAINTS, ROUTES, TRAIN, TROUBLES } from "../types.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
@@ -160,10 +160,11 @@ export function caseData(c: CaseDef): CaseData | null {
   return raw as unknown as CaseData;
 }
 
-/** An enemy's train data by its id, or null for one the game lacks or that carries none. */
-export function foeDataOf(game: Game, enemy: EnemyId): FoeData | null {
+/** An enemy's train data by its id, its Town's numbers those of the difficulty played, or null for one the game lacks or that carries none. */
+export function foeDataOf(game: Game, enemy: EnemyId, difficulty: Difficulty = "regular"): FoeData | null {
   const def = game.content.enemies[enemy];
-  return def === undefined ? null : foeData(def);
+  const data = def === undefined ? null : foeData(def);
+  return difficulty === "hard" && data?.town?.hard !== undefined ? { ...data, town: { ...data.town, ...data.town.hard } } : data;
 }
 
 /** A case's train data by its id, or null. */

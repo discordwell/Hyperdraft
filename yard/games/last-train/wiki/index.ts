@@ -4,7 +4,7 @@
 //
 // - `differ`: the front page, for a player who knows the genre: what is standard, then what is different, each with the
 //   rules that give it in full. Its figures are read from the pack.
-// - `lastAct`: the foes first met in Act 3, and its fights, have no page and are named nowhere on the site but behind a press on its plan page; an example
+// - `lastAct`: the foes first met in Act 3, and its fights, have no page and are named nowhere on the site; an example
 //   fought there calls its foe "the foe" (test/wiki-site.test.ts reads the built site for their names).
 // - `drawn`, `pictures`: every card, fitting and foe is the art run's final, as the client shows it; the client draws its
 //   glyphs in code, and the wiki shows those. A fight's place is its act's plate, which the finals name by the act.
@@ -15,7 +15,7 @@
 //   module.
 //
 // 2026-12-13, LN216 and LN217: the owner's words, "carriage" and "activate", as in terms.ts. The rules, the cards and the
-// fittings are shown in the game's own lines.
+// fittings are shown in the game's own lines, which say "car" and "fire" in places.
 
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
@@ -48,25 +48,11 @@ function taught(id: string): number[] {
 /** The titles of the examples whose own title names a foe the site leaves out: what each shows, its foe unnamed. */
 const TITLES: Readonly<Record<string, string>> = {
   "smoke-lifts": "A foe in the smoke shows its intent once a Headbutt hits it, next turn once your carriage does, and on a turn nothing hits it the intent stays hidden",
-  "aboard-boards": "Two foes leap aboard at the back: the first stands on your back carriage, the second on the carriage nearest it",
+  "aboard-boards": "Two foes leap aboard at the back: the first stands on your rear carriage, the second on the carriage nearest it",
 };
 
-/**
- * An example's own title in the game's words of 2026-12-21: the titles (examples/*.ts) still say "flatcar", "car", "rear"
- * and "fires" for a carriage, its place and what it does. It changes nothing in a title that says neither.
- */
-const inWords = (title: string): string =>
-  title
-    .replace(/\bThe Back Car\b/g, "The Back Carriage")
-    .replace(/\bhook car\b/g, "Hook Car")
-    .replace(/\b(?:flat)?car(s?)\b/g, "carriage$1")
-    .replace(/\brear carriage\b/g, "back carriage")
-    .replace(/\bthe two rearmost\b/g, "the back two")
-    .replace(/\bfrom the rear\b/g, "from the back")
-    .replace(/\bfire(s?)\b/g, "activate$1");
-
 /** The rules' examples, each naming the rules it shows by their numbers in the wiki's book. */
-const EXAMPLES: readonly ModuleExample[] = examples.map((e) => ({ ...e, title: TITLES[e.id] ?? inWords(e.title), teaches: e.teaches.length > 0 ? e.teaches : taught(e.id) }));
+const EXAMPLES: readonly ModuleExample[] = examples.map((e) => ({ ...e, title: TITLES[e.id] ?? e.title, teaches: e.teaches.length > 0 ? e.teaches : taught(e.id) }));
 
 /** The rule numbers a front-page item cites, by rule id. */
 const rules = (...ids: string[]): number[] =>
@@ -92,12 +78,12 @@ const PICTURES: Readonly<Record<string, string>> = Object.fromEntries(Object.val
 /** What each glyph of an intent means, by the client's name for it (client/glyphs.tsx); the drawings are the client's. */
 const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits you for the number beside it. Your Block takes the hit first." },
-  "car-hit": { title: "Hits a carriage", line: "It hits the carriage it is going for, for the number beside it. If any of the hit gets past your Block, the carriage is destroyed." },
+  "car-hit": { title: "Hits a carriage", line: "It hits the carriage its intent names for the number beside it. If any of the hit gets past your Block, the carriage is knocked loose." },
   guard: { title: "Block", line: "It gains the number beside it in Block." },
   drag: { title: "Lays Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs onto one of your carriages, which then sits out." },
-  hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train." },
-  build: { title: "Builds", line: "It builds a model, or hits you and your back carriage for the number beside it if it has enough models standing." },
+  hook: { title: "Hooks a carriage", line: "It takes your rear carriage off the train." },
+  build: { title: "Builds", line: "It builds a model, or hits you and your rear carriage for the number beside it if it has enough models standing." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
@@ -116,19 +102,19 @@ const hitGlyph: HitGlyph = (flags) => (flags.some((f) => f.startsWith("car:")) ?
 export const wikiData: PackWikiData = {
   lastAct: "left out",
   differ: {
-    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you lay on a carriage works for you every turn.",
+    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you lay on a flatcar becomes a carriage, and it works for you every turn.",
     standard: [
       `You start with ${numberWord(STARTER.length)} cards: ${DECK}.${JUNK === undefined ? "" : ` On Hard the deck also holds the ${JUNK}, which never leaves it.`}`,
       `Each turn you have ${numberWord(eco.energy)} energy and draw ${numberWord(game.content.tuning.draw)} cards. When you end your turn, the cards left in your hand go to your discard pile.`,
       "Foes show what they will do before they act. Block takes a hit before you do, and what is left of it goes when your next turn starts.",
-      `After a fight you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), take some money, and take one of ${numberWord(eco.offerSize ?? 0)} cards or skip them.`,
+      `After a fight you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), take some scrip, and take one of ${numberWord(eco.offerSize ?? 0)} cards or skip them. Scrip is money.`,
       "Fittings are this game's relics: each one changes a rule for the rest of the run. You find them in hard fights, at a Find and in the shop.",
       "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Find, Water, a Shop or an Unknown. If you lose all your health the run is over.",
     ],
     different: [
       {
         title: "Your cards become a train",
-        text: `You can lay a card on an empty carriage instead of playing it. It couples when you end your turn, and does its Couple line then and every turn after. It stays on your train, out of your draw, until the fight ends or something takes it off.`,
+        text: `You can lay a card on a free flatcar instead of playing it. It couples when you end your turn, and from then on it is a carriage. It stays on your train, out of your draw, until the fight ends or something takes it off.`,
         rules: rules("train.cars", "train.lay", "train.coupled"),
       },
       {
@@ -148,7 +134,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Drag",
-        text: "Foes lay Drag on your train. Your back carriages sit out the pass, as many as you have Drag. It never wears off: a highball clears it, and so does beating every foe ahead and alongside.",
+        text: "Foes lay Drag on your train. Your last carriages sit out the pass, as many as you have Drag. It never wears off: a highball clears it, and so does beating every foe ahead and alongside.",
         rules: rules("train.sit-out"),
       },
       {
@@ -158,17 +144,17 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Foes ahead, alongside and aboard",
-        text: "Most foes ahead lay Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe. Your carriages choose who they hit: a foe on a carriage first, then one ahead, then one alongside.",
+        text: "Most foes ahead lay Drag. A foe alongside hits you, or the carriage its intent names. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe. Your carriages choose who they hit: a foe on a carriage first, then one ahead, then one alongside.",
         rules: rules("train.foes", "train.sit-out", "train.aim"),
       },
       {
-        title: "Carriages get destroyed",
-        text: `Your Block takes a hit on a carriage first. If any of the hit gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest. Its card goes to your discard pile, so you can draw it and lay it again.`,
+        title: "Carriages get knocked loose",
+        text: `Your Block takes a hit on a carriage first. If any of the hit gets past, the carriage takes up to ${t.hold} of it and is knocked loose, and you take the rest. Its card goes to your discard pile, so you can draw it and lay it again.`,
         rules: rules("train.car-hit", "train.leaves"),
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} empty carriages. Each Pick-up on the map adds one, up to ${numberWord(t.cap)}. A Berth is a fitting that starts every fight with a card you chose on its carriage.`,
+        text: `You start a run with ${numberWord(t.startFlatcars)} flatcars. Each Pick-up on the map adds one, up to ${numberWord(t.cap)}. A Berth is a fitting that starts every fight with a card you chose on its flatcar.`,
         rules: rules("train.cars", "train.pick-up-cap", "train.berth"),
       },
     ],
