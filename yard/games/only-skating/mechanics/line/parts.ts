@@ -29,7 +29,7 @@ export type UsualFight = {
   readonly grindsPlayed: number;
   readonly ultimates: number;
   readonly threeKinds: number;
-  readonly paidRides: number;
+  readonly ridden: number;
   readonly blessings: number;
   readonly wipeOuts: number;
   /** What the foes hit her for in a turn. */
@@ -165,9 +165,9 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   trench_wheels: {
     // The codex arm's doubles the length rule's pay for the turns the line rode (synthesis 3).
-    says: (p, t) => (t.bargain === "codex" ? "Your longest kind adds twice as much for each turn the line rode." : `Every landing deals ${p.trenchWheels} more ${countSaid("paidRides", t.bargain)}.`),
+    says: (p, t) => (t.bargain === "codex" ? "Your longest kind adds twice as much for each turn the line rode." : `Every landing deals ${p.trenchWheels} more ${countSaid("ridden", t.bargain)}.`),
     did: plus,
-    worth: (w, p) => w.landings * w.paidRides * p.trenchWheels * w.times * w.foe,
+    worth: (w, p) => w.landings * w.ridden * p.trenchWheels * w.times * w.foe,
     reads: ["land", "ride"],
   },
 

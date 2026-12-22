@@ -81,6 +81,7 @@ export function rideOn(es: EncSim, s: LineState): void {
   // What rides with her happens first: Block it gives meets the closing-in hit.
   // A fight saved before rides were counted has no count.
   s.rides = (s.rides ?? 0) + 1;
+  if (s.cards.length > 0) s.ridden = (s.ridden ?? 0) + 1;
   if (s.rides === 1) fire(es, s, "firstRide");
   fire(es, s, "ride");
   if (es.enc.outcome !== null) return;
@@ -114,12 +115,16 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
   }
 }
 
-/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health, or where Bald Grip Tape takes one every time; her footing where there was none to take; else nothing. */
+/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health, or where Bald Grip Tape takes one every time; her footing where there was none to take; else nothing, or where a card holds her up. */
 export function rideTakes(es: EncSim, s: LineState): "grip" | "fall" | null {
   if (!s.rode) return null;
-  if (s.grip > 0) return s.tookOnRide || holds(es, "bald_grip_tape") ? "grip" : null;
-  return s.tookOnRide ? "fall" : null;
+  const shaken = s.tookOnRide && canFall(es, s);
+  if (s.grip > 0) return shaken || holds(es, "bald_grip_tape") ? "grip" : null;
+  return shaken ? "fall" : null;
 }
+
+/** Whether she can wipe out as her cards have it: not while one says she can't, and then a ride needs no Grip. */
+const canFall = (es: EncSim, s: LineState): boolean => standing(es, s, "noFall") === 0;
 
 /** The health a wipe-out takes now: none while a card says it takes none. */
 export const fallTakes = (es: EncSim, s: LineState): number => (standing(es, s, "softFall") > 0 ? 0 : lineTuning(es.game).wipeOut.hp);
@@ -130,6 +135,7 @@ export const fallTakes = (es: EncSim, s: LineState): number => (standing(es, s, 
  * next one's. Death Grip's first costs nothing. What waits for a wipe-out hears it either way.
  */
 export function wipeOut(es: EncSim, s: LineState, now = false): void {
+  if (!canFall(es, s)) return stood(es, s, "noFall");
   if (holds(es, "training_wheels")) return partDid(es, "training_wheels", 1);
   if (s.deathGrip.armed && !s.deathGrip.spent) {
     s.deathGrip.spent = true;
@@ -173,7 +179,6 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     // Their turn took health while the line rode: 1 Grip covers the whole turn, or she wipes out.
     const takes = rideTakes(es, s);
     if (takes !== null) {
-      s.paidRides += 1;
       if (takes === "grip") {
         spendGrip(es, s, 1);
         emitMech(es, LINE, LINE_EV.grip, s.grip);
@@ -186,6 +191,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     const saved = KINDS.filter((k) => k !== "flip" && s.bar[k] > 0 && decay.takes[k] === 0).length;
     if (saved > decay.flipsSpent && decay.flipsSpent > 0 && holds(es, "folded_deck")) partDid(es, "folded_deck", saved - decay.flipsSpent);
     applyDecay(s, decay);
+    if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
     const lost = size - barSize(s.bar);
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
   }

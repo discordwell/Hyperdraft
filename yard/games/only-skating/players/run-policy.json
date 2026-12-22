@@ -1,9 +1,13 @@
 {
  "version": 1,
+ "fitted": {
+  "game": "only-skating",
+  "name": "only-skating-probe"
+ },
  "about": {
   "made": "2026-12-22",
   "what": "The prior weights and play rates, but for what a card is worth and what coin buys. A card is priced by the deck it joins (core Mechanic.deckWorth, mechanics/line/deck.ts), in health a fight, so nothing more is taken off for one more card (take, takeDeck, cost 0). misc weighs that health over the fights a card has ahead of it: a rest gives 0.9 a point of health (rest 63 over 70 health), and a card played from a deck of 24 meets about seven more fights. Coin is worth what a shop sells for it: price is a hundred coin.",
-  "rates": "loss: the health a fight of each tier cost the reference player on Hard, each a tenth of the fights (players/rows.ts --losses)."
+  "rates": "The prior's."
  },
  "weights": {
   "dmg": 0.875,
