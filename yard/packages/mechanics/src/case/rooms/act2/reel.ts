@@ -1,49 +1,57 @@
-// The Roxy (fights.md 49): nobody can see you while the picture runs, and the reel is your draw pile. A man you hit has
-// found you, for that turn. Once the pile has run out the lights stay up, and everybody has.
+// The Roxy (fights.md 49): the picture is your draw pile, and it is dark while it runs. Each man has a number, and once
+// the pile is down to it he can see you, whatever you have done to him. It runs by itself between your turns, whatever you
+// do with your cards. When it has run out the lights stay up.
 
-import type { ActionId, EncSim, EnemyUid } from "@yard/core";
-import { enemyByUid, rouse } from "@yard/core";
+import type { ActionId, EncSim, EnemyId, EnemyUid } from "@yard/core";
+import { enemyByUid, showMove, toDiscard } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** What each of them does once he can see you, by enemy. */
-type Data = { readonly finds: Readonly<Record<string, ActionId>> };
+/** What each of them does while he can see you and while he can't, by enemy; the cards left at which the first of them can, the second, and so on; and how many run by between two turns. */
+type Data = { readonly finds: Readonly<Record<EnemyId, ActionId>>; readonly looks: ActionId; readonly under: readonly number[]; readonly runs: number };
 const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
-/** The lights are up. */
-type Up = { readonly up: true };
+/** Each man's number, by who he is in this room; and whether the lights are up. */
+type Reel = { readonly at: Readonly<Record<string, number>>; readonly up: boolean };
 
-const reel = (es: EncSim): number => es.enc.piles.window.length + es.enc.piles.unseen.length;
+const left = (es: EncSim): number => es.enc.piles.window.length + es.enc.piles.unseen.length;
+const sees = (es: EncSim, s: Reel, foe: EnemyUid): boolean => s.at[foe] !== undefined && (s.up || left(es) <= s.at[foe]);
+const doesNow = (es: EncSim, s: Reel, foe: EnemyUid): ActionId => (sees(es, s, foe) ? dataOf(es).finds[enemyByUid(es, foe)!.enemy]! : dataOf(es).looks);
 
-/** What he does once he can see you; nothing for somebody who came in by another door. */
-const findsOf = (es: EncSim, foe: EnemyUid): ActionId | undefined => dataOf(es).finds[enemyByUid(es, foe)?.enemy ?? ""];
-
-/** Read after each card drawn, since the next one shuffles the pile full again. */
-function runsOut(es: EncSim, s: Up | null): void {
-  if (s !== null || reel(es) > 0) return;
-  keep(es, { up: true });
-  for (const e of [...es.enc.enemies]) {
-    const finds = findsOf(es, e.uid);
-    if (finds !== undefined) rouse(es, e.uid, finds);
+/** Read after each card drawn: the next one shuffles an empty pile full again. */
+function runs(es: EncSim, was: Reel | null): void {
+  let s = was;
+  if (s === null) {
+    const men = es.enc.enemies.filter((e) => dataOf(es).finds[e.enemy] !== undefined);
+    s = { at: Object.fromEntries(men.map((e, i) => [String(e.uid), dataOf(es).under[i] ?? 0])), up: false };
   }
+  if (!s.up && left(es) === 0) s = { ...s, up: true };
+  if (s !== was) keep(es, s);
+  for (const e of [...es.enc.enemies]) if (s.at[e.uid] !== undefined) showMove(es, e.uid, doesNow(es, s, e.uid));
 }
 
-/** What the lights are worth to a test player, in health, and a card of the reel up to so many of them. */
-const LIGHTS = 14;
-const A_CARD = 0.6;
-const COUNTED = 15;
+/** What a card of the picture is worth to a test player, in health, up to so many of them. */
+const A_CARD = 1.2;
+const COUNTED = 20;
 
-export const reelRule: RoomRule<Up | null> = {
+export const reelRule: RoomRule<Reel | null> = {
   id: "reel",
-  hooks: { afterDraw: (es, s) => runsOut(es, s), cardDrawn: (es, s) => runsOut(es, s), cardPlayed: (es, s) => runsOut(es, s) },
+  hooks: {
+    // The end of the reel first: what you know of the next cards still holds.
+    turnStart: (es, s) => {
+      if (es.enc.turn === 1 || s?.up === true) return;
+      for (const card of es.enc.piles.unseen.slice(-dataOf(es).runs)) toDiscard(es, card);
+      runs(es, s);
+    },
+    afterDraw: runs, cardDrawn: (es, s) => runs(es, s), cardPlayed: (es, s) => runs(es, s), cardDone: (es, s) => runs(es, s),
+  },
   foes: {
-    move: (es, s, foe, picked) => (s === null ? picked : findsOf(es, foe) ?? picked),
-    // Off him while he is about to swing, so the one you hit stands out of the dark.
-    traits: (es, _s, foe) => {
-      const finds = findsOf(es, foe);
-      return finds === undefined || enemyByUid(es, foe)!.intent?.action === finds ? [] : [{ id: "cant_see_you", name: "Can't see you", says: "He swings only if you hit him this turn, or once the lights are up." }];
+    move: (es, s, foe, picked) => (s === null || s.at[foe] === undefined ? picked : doesNow(es, s, foe)),
+    traits: (es, s, foe) => {
+      const n = s?.at[foe];
+      return n === undefined || sees(es, s!, foe) ? [] : [{ id: "cant_see_you", name: "Can't see you", n, says: `With ${n} cards or fewer in your draw pile, he can.` }];
     },
   },
-  value: (es, s) => (s === null ? A_CARD * Math.min(COUNTED, reel(es)) : -LIGHTS),
-  observe: (es, s) => (s === null ? { short: `Dark for ${reel(es) === 1 ? "1 more card" : `${reel(es)} more cards`}` } : { short: "The lights are up", up: true }),
+  value: (es, s) => (s?.up === true ? 0 : A_CARD * Math.min(COUNTED, left(es))),
+  observe: (es, s) => (s?.up === true ? { short: "The lights are up", up: true } : { short: `${left(es)} ${left(es) === 1 ? "card" : "cards"} of the picture left` }),
 };

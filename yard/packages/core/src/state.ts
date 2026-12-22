@@ -152,6 +152,8 @@ export type RunState = {
    * has none, reads the same and the save's schema stays.
    */
   tip?: LeadId;
+  /** The lead you picked to come next (`RewardGrant` nextLead), until a day brings it; absent when none is waiting. */
+  nextLead?: LeadId;
   /** Whose man stands in this act's boss fight for an errand you ran (content `JobDef.sends`). */
   sent?: { readonly act: ActNo; readonly enemy: EnemyId };
   /** Who called at the office, what you answered and when, in order (content `Callers`); absent until somebody has. */
@@ -733,8 +735,8 @@ export type RewardChoice =
   /** The things a prize stop holds (content `StopDoes` prize `oneOf`), one of which is taken (`takeThing`). */
   | { readonly choice: "thing"; readonly options: readonly ThingOffer[] };
 
-/** A thing a prize stop holds (content `PrizeThing`), its card dealt. */
-export type ThingOffer = Exclude<PrizeThing, { gives: "card" }> | { readonly gives: "card"; readonly card: CardOffer };
+/** A thing a prize stop holds (content `PrizeThing`), its card and its relic dealt; or a lead still to come (`RewardGrant` nextLead). */
+export type ThingOffer = Exclude<PrizeThing, { gives: "card" | "relic" }> | { readonly gives: "card"; readonly card: CardOffer } | { readonly gives: "relic"; readonly relic: RelicId } | { readonly gives: "lead"; readonly lead: LeadId };
 
 /**
  * A choice still to come after closing a case, rolled only when it comes up,
@@ -755,6 +757,8 @@ export type RewardRoll =
   /** What the side road held (`MapStop.holds`): this one, to take or leave. */
   | { readonly choice: "roadRelic"; readonly relic: RelicId }
   | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }
+  /** So many of the leads still to come (`RewardGrant` nextLead). */
+  | { readonly choice: "nextLead"; readonly key: RngKey; readonly from: number }
   /** One of these by name (`RewardGrant` relicOf), those he holds by then left out: no roll. */
   | { readonly choice: "relicOf"; readonly relics: readonly RelicId[] }
   /**

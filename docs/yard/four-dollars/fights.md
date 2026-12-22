@@ -537,15 +537,15 @@ Fulton Exchange, the night board · a room of its own, `case/the_night_exchange`
 
 *Five turns at the switchboard. Every call you catch pays, and you can't catch them all.*
 
-- **Says:** "Three lines light each turn and go dead when it ends. Spend a line's symbol to take the call."
-- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. Nobody swings.
+- **Says:** "Three lines light each turn. Spend a line's symbol to take the call. From turn 2, each one you leave ringing hits you for 6."
+- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. The board itself is what hurts: 6 for each line of the turn left ringing, from T2 to the end of T5, and Block stops it.
 - **Lines:** three a turn for five turns, each a step that lasts one turn and pays there and then: gold, health, a card out of your deck, a favor, 1 of 3 rare cards for the line that was cut off in 1921. **Crown Hill** rings on T2 and T4: let it ring, and there is one more man at the act's midpoint, then one beside its boss.
 - **Asks:** nothing has to be filled. It closes as T5 ends.
 - **Pays:** what you caught, and a card.
 - **Breaks:** taking the easy symbol now. Draw, and a third card spent, are worth more here than anywhere.
-- **Best:** spend T4 digging for T5's three. **Wrong:** Rosa's gold every time, while Crown Hill rings.
-- **Cost** what you missed · Built (rule `lines`)
-- **Built** 2026-12-22. A careful player catches 6 or 7 of the 15 on the first days and leaves 4 health better off, which is why it comes on day 1 and nowhere else.
+- **Best:** two calls and a Block for the third, every turn, and T4 spent digging for T5's three. **Wrong:** Rosa's gold every time, while Crown Hill rings, and nothing held up against the bells.
+- **Cost** what you missed, and 6 for each of them you did not block · Built (rule `lines`)
+- **Built** 2026-12-22. A careful player catches 6 or 7 of the 15 on the first days and leaves 4 health better off, which is why it comes on day 1 and nowhere else. Played by hand on Hard, nothing in it could go wrong, so since then a line left ringing hits you.
 
 ### Midpoint
 
@@ -801,7 +801,7 @@ The fence at Number Nine, during the sit-down · plate `case/chalk_on_the_water_
 
 - **Says:** "You draw up to five, bread included. 3 loaves over and you may go."
 - **Who:** a Gate Guard (24): 10 a turn, *answer: lips*, and each time he swings he takes a loaf out of your hand; beat him and you have it back. A second guard on T3, a Torpedo on T4.
-- **Asks:** six **Loaves** start in your hand beside your first cards. They can't be played, they stay, and spent they go over the wall: *Over the wall*, 3, then *Every loaf*, 3. Once the first three are over, *Walk away*, any 1, closes it.
+- **Asks:** six **Loaves** start in your hand beside your first cards. They can't be played, they stay, and spent they go over the wall: *Over the wall*, 3, then *Every loaf*, 3. Once the first three are over, *Walk away*, any 1, closes it, and only if you put a card there yourself.
 - **Pays:** 10 to 16 gold and a card. Every loaf, and Local 12 owes you one.
 - **Rewards:** throwing before you are comfortable, and a third card spent.
 - **Best:** two loaves on T1, while the hand is free. **Wrong:** deal with the guard first, with five loaves and nothing else to hold.
@@ -843,7 +843,7 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 
 - **Says:** "10 energy, and it doesn't refill. Spending cards needs no air."
 - **Who:** one of Hale's Divers (42), after the same trunk: 13, then 8 and 8 Block. Another on T3, a third on T4.
-- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 5. After the first you may come up whenever you like: *Blow the tanks*, any 1.
+- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 5. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself.
 - **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a common relic as well.
 - **Rewards:** heavy cards early and spending late. Anything that gives energy is air.
 - **Best:** put the big energy on the first diver, then go down on spent cards. **Wrong:** 3 a turn as always, and T4 with none.
@@ -866,16 +866,16 @@ Registration day, the school in the Ninth Ward · a room of its own, `case/one_o
 #### 49. The Roxy
 The picture house on Lantern Row, the late show · plate `case/union_hall_thursday_night`, mirrored, the screen over the portraits
 
-*Nobody can find you while the reel runs, and the reel is your draw pile.*
+*The picture is your draw pile, and the shorter it gets the more of them can see you.*
 
-- **Says:** "While you have a draw pile, nobody can see you. Hit a man, and he can. When it runs out, the lights come up."
-- **Who:** two Precinct Dicks and two Torpedoes (34 each), walking the aisles with flashlights. In the dark only a man you hit this turn swings, 12. When your draw pile is empty the lights come up for good, and all of them do.
+- **Says:** "Your draw pile is the picture. Each man can see you once it's down to his number. When it's out, the lights come up."
+- **Who:** two Precinct Dicks and two Torpedoes (34 each), walking the aisles with flashlights. The first sees you at 20 cards or fewer, the second at 15, the third at 10, the fourth at 5, and each has his number over him until then. A Dick hits for 10, a Torpedo for 5 twice. A man you hit learns nothing by it. When the pile is empty the lights come up for good, and they all see you, however many cards are shuffled in after.
 - **Asks:** *Which row*, lens or lips 4, and *What he's got under his coat*, key or boot 3. Then *The fire door*, boot or book 2.
 - **Pays:** 14 to 24 gold and a card.
 - **Breaks:** drawing every card you can, and being proud of a thin deck. The one case in Harrow that a fat deck loves.
-- **Best:** count your pile on T1. At five a turn, twenty-five cards is five turns. **Wrong:** Case File, for two more cards.
-- **Cost** 0 for a fat deck, 20 for a thin one · Comes as Walk-in, Quiet Job, Old File · Built (rule `reel`)
-- **Built** 2026-12-22. It costs a careful player 4, a blind one 9.
+- **Best:** put down the man who can see you, or the next who will, and draw nothing you don't need. **Wrong:** Case File, for two more cards and one more pair of eyes.
+- **Cost** by the deck: nothing for a fat one that is quick, 20 a turn for a thin one · Comes as Walk-in, Quiet Job, Old File · Built (rule `reel`)
+- **Built** 2026-12-22. At first only a man you hit could see you, until the pile was out. Played by hand it asked nothing: the pile outlasted the case, and a Habit wakes nobody.
 
 ### Act 2's new people
 
