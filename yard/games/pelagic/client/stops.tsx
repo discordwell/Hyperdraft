@@ -37,6 +37,7 @@ import { faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { nameOf } from "./intro.ts";
+import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { SaidLine } from "./said.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
@@ -406,9 +407,8 @@ function keepsakeOffers(m: Model, options: readonly { readonly relic: string; re
 }
 
 /**
- * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake. A boss gives one
- * keepsake (relicPool's boss list holds one an act), which is no choice: it is drawn alone, as itself, and taken by a
- * touch like any other (LN2045's boss relic choice). A Treasure's keepsakes are the Treasure's page.
+ * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake. What a boss leaves
+ * lies where it went down, and a Treasure's keepsakes in their hoard (lying.tsx).
  */
 export function Reward(props: Props) {
   const m = props.model;
@@ -429,8 +429,17 @@ export function Reward(props: Props) {
       {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
-  // A boss's keepsake has no control in the foot; the line stands in the same place there.
+  // Where the line stands, whether or not the foot has a control.
   const row = stopLayout(props.box, o, true).foot;
+  const said = row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />;
+  // What a boss leaves lies where it went down.
+  if (choice.choice === "bossRelic") {
+    return (
+      <Lying m={m} box={props.box} send={props.send} region="reward" art={ART.stop(`boss-${o.run.act}`)} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={props.box} />} offers={offers} leave={on} others={others}>
+        {said}
+      </Lying>
+    );
+  }
   return (
     <>
       <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
@@ -440,28 +449,20 @@ export function Reward(props: Props) {
           <Keepsakes offers={offers} box={props.box} gap={l.gap} />
         )}
       </StopPage>
-      {row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />}
+      {said}
     </>
   );
 }
 
-/** The Treasure (screens.json: an old octopus den's hoard): one of its keepsakes, or none (LEAVE). */
+/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */
 export function Treasure(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   if (o === null || o.screen.view !== "reward" || o.screen.choice.choice === "card") return null;
   const offers = keepsakeOffers(m, relicsOffered(o.screen.choice));
-  const drawn = new Set<string>(offers.flatMap((r) => (r.key === null ? [] : [r.key])));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveRelic");
-  if (leave !== null) drawn.add(leave);
-  const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, leave !== null || others.length > 0);
-  const foot = leave === null && others.length === 0 ? null : <Foot box={props.box} others={others}>{leave !== null && <MoveOn k={leave} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />}</Foot>;
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="treasure" foot={foot} head={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />}>
-      <Keepsakes offers={offers} box={props.box} gap={l.gap} />
-    </StopPage>
-  );
+  const others = othersOf(m, new Set<string>([...offers.map((r) => r.key), leave].flatMap((k) => (k === null ? [] : [k]))));
+  return <Lying m={m} box={props.box} send={props.send} region="treasure" art={ART.stop(`treasure-${o.run.act}`)} title={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />} offers={offers} leave={leave} others={others} />;
 }
 
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------

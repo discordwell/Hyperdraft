@@ -1,7 +1,9 @@
 import type { Act } from '../palette.ts'
+import { fallenArt } from './fallen.ts'
 import { frame } from './frame.ts'
 import { restArt, type Part } from './rest.ts'
 import { shopArt } from './shop.ts'
+import { treasureArt } from './treasure.ts'
 
 const acts: readonly Act[] = ['blue','sparks','bottom']
 type Size = { readonly w: number, readonly h: number }
@@ -14,14 +16,15 @@ const filling = ({ w, h }: Size, art: (w: number, h: number) => string): Drawing
   return { w: wide, h: high, body: art(wide,high) }
 }
 
-/** The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`; `shop-1`; none for any other. */
+/** The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`; `shop-1`, `treasure-1`, `boss-1`; none for any other. */
 export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
   const rest = /^rest-([123])(-full)?(?:-(sleep|practise|asleep))?$/.exec(name)
   if (rest) {
     const body = restArt(acts[Number(rest[1])-1]!,(rest[3] ?? 'whole') as Part,rest[2] !== undefined)
     return () => ({ ...frame, body })
   }
-  const shop = /^shop-([123])$/.exec(name)
-  if (shop) return size => filling(size,(w,h) => shopArt(acts[Number(shop[1])-1]!,w,h))
+  const [, kind, act] = /^(shop|treasure|boss)-([123])$/.exec(name) ?? []
+  const wide = kind && { shop: shopArt, treasure: treasureArt, boss: fallenArt }[kind]
+  if (wide) return size => filling(size,(w,h) => wide(acts[Number(act)-1]!,w,h))
   return undefined
 }
