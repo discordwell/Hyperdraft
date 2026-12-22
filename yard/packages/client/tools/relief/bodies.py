@@ -686,7 +686,7 @@ def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
         made = cv2.resize(made, (W, H), interpolation=cv2.INTER_CUBIC)
         t = np.clip(ndi.distance_transform_edt(hidden) / 3, 0, 1)[..., None]
         paint = np.where(hidden[..., None], paint * (1 - t) + made * t, paint)
-        paint = np.where((hidden & same)[..., None], rgb, paint)
+        paint = np.where((same & ~m)[..., None], rgb, paint)
     outline = ink & (inside(whole) < 10)
     outline = outline if outline.sum() > 30 else ink
     behind = fill(np.where(outline[..., None], cv2.blur(rgb, (5, 5)), 0), outline, ground)
@@ -784,7 +784,8 @@ def build(name, spec, cutter, readings, out):
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        same = seat(parts, j, tall) if part == "body" else np.zeros((H, W), bool)
+        # A little past the seat's own edge too, or its rim is a thread of coat between his thighs.
+        same = grow(seat(parts, j, tall), 10) & (parts["legA"] | parts["legB"]) if part == "body" and "legA" in parts and "legB" in parts else np.zeros((H, W), bool)
         unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
         front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c])
         tiles.append((x0, y0, paint, hind))
@@ -818,8 +819,11 @@ def build(name, spec, cutter, readings, out):
 
     shadow, pad = shade(im[..., 3] / 255.0, tall)
     sheet, places, spot = lay(tiles, shadow)
-    three = np.argsort(-w, axis=1, kind="stable")[:, :3]
-    w = np.take_along_axis(w, three, 1)
+    # A corner hangs on three joints. Each gives up what the fourth would have had, so none drops out from one corner to the
+    # next: that shears a gown across at the knee and tears a coat's hem.
+    four = np.argsort(-w, axis=1, kind="stable")[:, :4]
+    three, w = four[:, :3], np.take_along_axis(w, four, 1)
+    w = np.where(w[:, :1] - w[:, 3:] > 1e-3, w - w[:, 3:], w)[:, :3]
     w = np.rint(w / w.sum(1, keepdims=True) * 50)
     three[w == 0] = 0
 

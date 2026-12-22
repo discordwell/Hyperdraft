@@ -42,6 +42,10 @@ export type Count =
   | { readonly count: "beaten" }
   /** The case's windows still lit (content CaseDef.windows). */
   | { readonly count: "litWindows" }
+  /** What the next card you would draw costs, where it lies face up (content CaseDef.faceUp); 0 with none there. */
+  | { readonly count: "topCost" }
+  /** Your relics that are tagged (TagOp). */
+  | { readonly count: "tagged" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies the wave due next turn brings (rule 179: those its tell shows), 0 with none due. */
@@ -50,6 +54,8 @@ export type Count =
   | { readonly count: "turn" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
+  /** The cards in your hand you could have used: Junk is no use to anybody, so it does not count (Major Farrell's ruler). */
+  | { readonly count: "held" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
   | { readonly count: "exhausted" }
   /**
@@ -176,7 +182,8 @@ export type DamageOp = {
   readonly amount: Amount;
   /** Hits, each worked out separately (rule 67). A count (V10) is read once, as the operation starts. */
   readonly times: number | Amount;
-  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named">;
+  /** `self`: an enemy's own action costs him health (a man bitten as he reaches). */
+  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self">;
 };
 export type BlockOp = { readonly op: "block"; readonly amount: Amount };
 export type DrawOp = { readonly op: "draw"; readonly n: Amount };
@@ -191,7 +198,7 @@ export type ApplyStatusOp = {
   readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "self" | "named">;
 };
 /** Bluff; Everybody Freeze with allEnemies (V17). The only replacement intent is Hesitate (rule 57); the Scene is untouched (rule 49). */
-export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: SelOf<"chosen" | "allEnemies">; readonly to: "hesitate" };
+export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: SelOf<"chosen" | "allEnemies" | "named">; readonly to: "hesitate" };
 /** Rule 38. `on: "optional"` (V15) puts the wilds on the open optional step instead; default "case". */
 export type FillOp = { readonly op: "fill"; readonly n: Amount; readonly on?: "case" | "optional" };
 /** Rule 24: a change lasts for this turn unless it says otherwise. */
@@ -268,6 +275,17 @@ export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "nam
  */
 export type TakeAwayOp = { readonly op: "takeAway"; readonly target: SelOf<"chosen">; readonly atMost: Amount | null };
 /** The fight ends here: its case is closed and pays nothing. */
+/** He gives you energy at the start of your next turn, as much as `n` is now. */
+export type NextEnergyOp = { readonly op: "nextEnergy"; readonly n: Amount };
+/**
+ * He plays the next `n` cards of your draw pile, where they lie face up, at you: each hit of theirs lands on you with
+ * your Grit in it and their Block is his. One with neither he throws at you, a hit of `throws`. They go to your discard pile.
+ */
+export type PlaysYoursOp = { readonly op: "playsYours"; readonly n: number; readonly throws: number };
+/** He tags your newest relic that has no tag: it is off for the fight. With `of` tagged he leaves with the last one, and the case pays nothing. */
+export type TagOp = { readonly op: "tag"; readonly of: number };
+/** Every tag comes off. */
+export type UntagOp = { readonly op: "untag" };
 export type GetOutOp = { readonly op: "getOut" };
 /** Rule 63. */
 export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonly to: "discard" | "drawTop" };
@@ -359,6 +377,10 @@ export type Op =
   | RewardOp
   | HealOp
   | SwapActionOp
+  | NextEnergyOp
+  | PlaysYoursOp
+  | TagOp
+  | UntagOp
   | CallOp
   | TipOp
   | IfOp;
@@ -381,7 +403,7 @@ const PASSIVE = [
 
 /** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -394,7 +416,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "addJunk", "if",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
@@ -405,7 +427,7 @@ export const OPS_ALLOWED_IN = {
   intent: INTENT,
   /** A Scene's actions: an enemy's, and `call`, a room that lets its next people in (the elevator's doors). */
   scene: [...INTENT, "call"],
-  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

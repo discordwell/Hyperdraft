@@ -109,6 +109,11 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Put a thing he holds before the arm that holds it.** Behind it, the stick breaks off at the hand (Vail's baton). A long
   pole goes on straight behind the hands by itself (the lamplighter).
 - **Put an arm that hangs in front of a leg before that leg.** Else the leg takes the hand.
+- **In an open gown the near leg goes before `body` and the other after it.** The near one stands in front of the gown's
+  inside, and the gown's front hangs over the other. Draw each trouser just inside its own edge, or it takes a dark thread of
+  the gown along (the Professor).
+- **A gun's hand is `handA`, then the gun, then `armA`.** The fingers stay in front of it and the sleeve goes on behind it (the
+  Torpedo).
 - **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its
   own leg (the usher, Hale).
 - **One who lies or crawls bends along his spine.** Put `hip` and `chest` where they are in the painting, and the tool sees

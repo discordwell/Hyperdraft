@@ -122,8 +122,8 @@ describe("reward cards: part 1 section 5's, by source file, as part 4 prints the
     expect(upgradeText(tc, def)).toBe(row.upgraded);
   });
 
-  it("3 Junk cards: Bruise, Hangover, Chalked Palm", () => {
-    expect(Object.values(content.cards).filter((c) => c.type === "junk").map((c) => c.name).sort()).toEqual(["Bruise", "Chalked Palm", "Hangover"]);
+  it("4 Junk cards: Bruise, Hangover, Chalked Palm, and the Signed Statement you take home from Captain Royce", () => {
+    expect(Object.values(content.cards).filter((c) => c.type === "junk").map((c) => c.name).sort()).toEqual(["Bruise", "Chalked Palm", "Hangover", "Signed Statement"]);
   });
 });
 
@@ -147,8 +147,8 @@ const DECK_RELICS: Readonly<Record<string, readonly [number, number, number]>> =
 };
 
 describe("relics: part 1 section 5's, by source file, as part 4 prints them", () => {
-  it("the game runs every source file's relics and no other", () => {
-    expect(RELIC_FILES.flatMap((f) => f.relics.map((r) => r.id)).sort()).toEqual(Object.keys(content.relics).sort());
+  it("the game runs every source file's relics, Duchess who comes home from her own case, and no other", () => {
+    expect([...RELIC_FILES.flatMap((f) => f.relics.map((r) => String(r.id))), "duchess"].sort()).toEqual(Object.keys(content.relics).sort());
     for (const f of RELIC_FILES) for (const r of f.relics) expect(content.relics[r.id], r.name).toBe(r);
   });
 

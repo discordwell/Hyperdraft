@@ -34,7 +34,10 @@ describe("the bodies made from the paintings", () => {
     expect(head.tips).toHaveLength(3);
     expect(Math.max(...new Set(mesh.bone))).toBeLessThan(JOINTS.length);
     expect(Math.max(...new Set(mesh.part))).toBeLessThan(head.tiles.length);
-    for (let i = 0; i < head.n; i++) expect(mesh.weight[i * 3]! + mesh.weight[i * 3 + 1]! + mesh.weight[i * 3 + 2]!).toBeCloseTo(1, 1);
+    // Regression: the Peacoat's hem was torn into teeth, its corners' weights coming to 0.98 beside 1.02.
+    let off = 0;
+    for (let i = 0; i < head.n; i++) off = Math.max(off, Math.abs(mesh.weight[i * 3]! + mesh.weight[i * 3 + 1]! + mesh.weight[i * 3 + 2]! - 1));
+    expect(off).toBeLessThan(1e-5);
     // Every corner lies in its painting, a little way past its edge at most.
     for (const [k, most] of [[0, head.w], [1, head.h]] as const) for (let i = 0; i < head.n; i++) expect(Math.abs(mesh.at[i * 3 + k]! - most / 2)).toBeLessThan(most / 2 + 3);
     expect(Math.max(...new Set(mesh.index))).toBeLessThan(head.n);
