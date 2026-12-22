@@ -22,7 +22,6 @@ const two = action("does_most_of_it", "Does Most of It", [{ op: "playsYours", n:
 
 const people: readonly EnemyDef[] = [
   {
-    // 165 on Hard.
     id: OTHER, name: "The Other Mr. Sloane", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [three], [{ when: { swap: "stepFilled", step: SIGNED }, from: three, to: two }]),
   },
@@ -41,7 +40,6 @@ export const otherSloane: Fight = {
     faceUp: PLAYS,
     beats: [
       together(
-        // 5 on Hard.
         step(SIGNED, "Which of us signed it", [symbols(4, "lips", "book")], { at: 0.2, pose: "book" }),
         step("the_open_drawer", "The open drawer", [symbols(4, "boot", "key")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the filing cabinet", at: 0.07 } }),
         step("defeat_the_other", "Defeat the other Sloane", [defeat(OTHER)], { at: 0.36, pose: "boot", names: OTHER }),

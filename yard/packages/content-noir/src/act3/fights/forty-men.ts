@@ -3,7 +3,6 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { always, attack, says, setFlag, step, symbols, together, wave } from "../../dsl.ts";
 import { PAY_BOOK } from "../flags.ts";
@@ -25,7 +24,6 @@ export const fortyMen: Fight = {
   kase: {
     id: CASE, name: "Forty Men at the Pay Window", act: 3, tier: "normal", street: false,
     mech: says("Two symbols pay a man. One, if he's down.", "Half price if he's down"),
-    grows: GROWS,
     place: { plate: "bg/case/forty_men_at_the_pay_window", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MINER }, says: "Is it Friday?" },
     people: [],

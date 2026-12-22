@@ -16,7 +16,6 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 146 on Hard.
     id: PIKE, name: "Lonnie Pike", acts: [2], role: "elite", hp: 132, triggers: [], behind: { enemy: AGNES, unless: "shaken" },
     traits: [{ id: "behind_her", name: "Behind Agnes", says: "Your hits on him land on Agnes. Shake him, and they land on him.", while: "covered" }],
     pattern: cycle([], [

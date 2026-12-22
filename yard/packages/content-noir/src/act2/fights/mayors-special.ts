@@ -30,7 +30,6 @@ const clapper = (id: EnemyId, name: string, hp: number): EnemyDef => ({ id, name
 
 const people: readonly EnemyDef[] = [
   {
-    // 250 on Hard.
     id: HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 227, triggers: [],
     pattern: cycle([], [
       // 12, and EACH for each other person in the room.
