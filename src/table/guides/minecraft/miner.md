@@ -6,11 +6,11 @@ Until then you only have to live: Elder Guardian and Shulker Sentry come in any 
 
 ## What to keep
 
-Find Diamonds until a lane is dug to the bottom, then it is two diamonds for one iron. Warden for when they have three small mobs out and you have none. Ender Dragon for the turn their walls hold you up: it breaks every block of theirs as it comes.
+Find Diamonds for the cave: from then on every trip there brings a diamond. Warden for when they have three small mobs out and you have none. Ender Dragon for the turn their walls hold you up: it breaks every block of theirs as it comes.
 
 ## Lines
 
-Strip Mine after your own trip takes the other two lanes as well. Do it on the turn a Dragon or a Sword becomes payable.
+Strip Mine after your own trip takes the other two lanes as well, but every mob of yours is tired after it. Play it when all of them have struck, or when nothing of theirs can reach you, on the turn a Dragon or a Sword becomes payable.
 
 Diamond Armor takes 3 off every hit: many small mobs can no longer hurt you, so your guards may all strike.
 

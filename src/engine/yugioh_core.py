@@ -33,6 +33,7 @@ from src.engine.types import new_id
 START_LP, START_HAND, HAND_LIMIT, SLOTS, FIELD_SPELL = 8000, 5, 6, 5, 5
 ATK, DEF, SET = "atk", "def", "set"  # how a monster stands; SET is face-down in defence
 MONSTER, SPELL, TRAP = "monster", "spell", "trap"
+FOREVER = 1 << 20  # a turn that does not come
 STAYS = ("continuous", "equip", "field")  # spells and traps that stay on the field after they are played
 MASK = (1 << 64) - 1
 
@@ -146,7 +147,7 @@ class Back:
 class Duel:
     __slots__ = ("lp", "hand", "deck", "grave", "gone", "extra", "field", "back", "name", "owner", "lists", "turn",
                  "active", "phase", "summoned", "flags", "todo", "ask", "chain", "moment", "attack", "waiting", "spent",
-                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent", "rules")
+                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent")
 
     def copy(self) -> "Duel":
         n = Duel.__new__(Duel)
@@ -166,7 +167,7 @@ class Duel:
         n.moment, n.attack = self.moment, self.attack and self.attack[:]
         n.waiting, n.spent, n.standing = self.waiting[:], self.spent[:], self.standing[:]
         n.over, n.seed, n.known = self.over, self.seed, self.known
-        n.log, n.shown, n.mover, n.plain, n.silent, n.rules = None, False, self.mover, self.plain, self.silent, self.rules
+        n.log, n.shown, n.mover, n.plain, n.silent = None, False, self.mover, self.plain, self.silent
         return n
 
     # ---- reading
@@ -719,7 +720,7 @@ def give(d: Duel, cid: str, seat: int) -> bool:
 def turn_down(d: Duel, m: Mon) -> None:
     """Face-down in defence: it forgets what was done to it, and what holds it falls off."""
     m.pos, m.plus, m.temp, m.mark, m.base = SET, 0, 0, 0, None
-    m.used, m.seen = 0, ()
+    m.used, m.seen, m.tired = 0, (), 0
     d.known |= {m.id}
     _unstand(d, m.id)
     _drop_held(d, m.id)
@@ -779,7 +780,7 @@ def _asked_for_show(d: Duel, seat: int, what: tuple) -> bool:
 def _let_pass(d: Duel, seat: int, what: tuple) -> None:
     """Its face-down cards saw this and stayed down; the other side may draw its own conclusions."""
     for b in d.back[seat]:
-        if b is not None and not b.up and b.born < d.turn and len(b.seen) < 8:
+        if b is not None and not b.up and b.born < d.turn and len(b.seen) < 12:
             b.seen += (what,)
 
 
@@ -1208,9 +1209,8 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
         card = CARDS[d.name[cid]]
         if "from_grave" in card.tags and card.call(d, seat, cid):
             out.append(("call", cid, ()))
-    if "guess" in d.rules and not d.flag("guessed", seat):
-        out += [("guess", b.id, (what,)) for b in d.back[1 - seat] if b is not None and not b.up and b.id not in d.known
-                for what in GUESSES]
+    if not d.flag("guessed", seat):
+        out += [("guess", cid, (what,)) for cid in guessable(d, 1 - seat) for what in GUESSES]
     if d.turn > 1 and d.phase != "after":
         targets = None
         for m in d.field[seat]:
@@ -1232,7 +1232,13 @@ def could_hide(d: Duel, seat: int) -> list[str]:
 
 
 GUESSES = ("attack", "summon", "neither")  # what a face-down card may be said to answer
-GUESS_COST = 1000
+GUESS_COST = 1500
+
+
+def guessable(d: Duel, seat: int) -> list[str]:
+    """The face-down cards of ``seat`` that have let an attack or a summon pass, so that the other side may guess at them."""
+    return [b.id for b in d.back[seat] if b is not None and not b.up and b.id not in d.known
+            and any(kind in GUESSES for kind, _ in b.seen)]
 
 
 def guessed_right(card: Card, what: str) -> bool:
@@ -1240,7 +1246,8 @@ def guessed_right(card: Card, what: str) -> bool:
 
 
 def _guess(d: Duel, seat: int, cid: str, picks: tuple) -> None:
-    """Say what a face-down card of theirs answers. Right: it is destroyed. Wrong: it stays hidden, and you pay."""
+    """Say what a face-down card of theirs answers, one that has let an attack or a summon pass. Right: it is destroyed.
+    Wrong: it stays hidden, and you pay."""
     d.flags[("guessed", seat)] = d.turn
     right = guessed_right(d.card(cid), picks[0])
     d.say("guess", seat, cid, picks[0], right)
@@ -1390,7 +1397,7 @@ def new_duel(decks: tuple, seed: int, first: int = 0, silent: tuple = ()) -> Due
     d.turn, d.active, d.phase, d.summoned = 0, first, "main", False
     d.todo, d.ask, d.chain, d.moment, d.attack = [], None, [], None, None
     d.waiting, d.spent, d.standing = [], [], []
-    d.over, d.known, d.log, d.shown, d.plain, d.rules = None, frozenset(), [], False, False, ()
+    d.over, d.known, d.log, d.shown, d.plain = None, frozenset(), [], False, False
     d.silent = frozenset(silent)
     d.mover = first
     for seat, (main, extra) in enumerate(decks):
