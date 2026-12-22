@@ -42,6 +42,7 @@ import { ART_DIR, finalName } from "../pictures.ts";
 import { layAct, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
+import { changesPages } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
 import { BOSS, stopGroups } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
@@ -639,6 +640,8 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const used = Object.fromEntries(Object.entries(pools).filter(([k]) => drawn.has(k)));
   const pooled = new Set(Object.values(used).flatMap((p) => p.holds.map((h) => h.id)));
   const word = relicWord(wordsOf(game));
+  const changing = Object.values(game.content.relics).filter((d) => pooled.has(relicId(d.id)) && changesPages(d)).map((d) => d.name);
+  const taken = [...(changing.length === 0 ? [] : [`What ${orList(changing)} does to a page of cards is not counted.`]), ...(own.taken === undefined ? [] : [own.taken])].join(" ");
   const steps = own.steps?.["card"] ?? cardSteps(game);
   return {
     game: game.content.name,
@@ -656,7 +659,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     stops,
     acts: plans,
     ...(opens.length > 0 ? { opens } : {}),
-    ...(own.taken === undefined ? {} : { taken: own.taken }),
+    ...(taken === "" ? {} : { taken }),
   };
 }
 
