@@ -9,14 +9,23 @@ const { sin, cos, abs, min, floor, PI } = Math
 const lerp = T.MathUtils.lerp
 
 // A limb with bands of a second colour round it, each from one place along the limb to another (0 to 1).
-function banded(j: Joint, color: string, path: Knot[], band: string, bands: [number, number][], belly?: string) {
+function banded(j: Joint, color: string, path: Knot[], band: string, bands: [number, number][], belly?: string, fat = 1.13) {
   const line = j.tube(color, path, 0, belly)
-  const at = (u: number, fat: number): Knot => {
+  const at = (u: number, wide: number): Knot => {
     const { x, y, z } = line.getPoint(u), q = u * (path.length - 1), k = min(floor(q), path.length - 2)
-    return [x, y, z, lerp(path[k]![3], path[k + 1]![3], q - k) * fat]
+    const a = path[k]!, b = path[k + 1]!
+    return [x, y, z, lerp(a[3], b[3], q - k) * wide, lerp(a[4] ?? a[3], b[4] ?? b[3], q - k) * wide]
   }
-  for (const [a, b] of bands) j.tube(band, [at(a, .96), at(lerp(a, b, .2), 1.13), at(lerp(a, b, .8), 1.13), at(b, .96)], 0, undefined, 3)
+  for (const [a, b] of bands) j.tube(band, [at(a, .96), at(lerp(a, b, .2), fat), at(lerp(a, b, .8), fat), at(b, .96)], 0, undefined, 3)
   return line
+}
+
+// An eye with a pale iris: as sculpt.ts `eye`, but its pupil stands clear of the iris, so its edge stays whole with few facets.
+function orb(j: Joint, x: number, y: number, z: number, r: number, iris: string, bar = false) {
+  j.oval(p.pupil, x, y, z, r * 1.12, r * 1.08, r * .64)
+  j.oval(iris, x, y, z + .23 * r, r * .95, r * .94, r * .58, 0, 1)
+  j.oval(p.pupil, x + .06 * r, y, z + (bar ? .72 : .62) * r, r * (bar ? .76 : .7), r * (bar ? .3 : .73), r * (bar ? .3 : .42), 0, 1)
+  j.oval(p.foam, x - .22 * r, y + .24 * r, z + 1.02 * r, r * .2, r * .16, r * .08, .28, 1)
 }
 
 // A claw held out along x from its wrist: a palm, a finger that stays, and a thumb over it that opens and shuts.
@@ -24,6 +33,7 @@ function pincer(arm: Joint, [x, y, z]: V, turn: number, size: number, palm: stri
   const hand = arm.joint(x, y, z)
   hand.rotation.z = turn
   hand.scale.setScalar(size)
+  hand.oval(palm, 0, 0, 0, 3.6)
   hand.tube(palm, [[-2, 0, 0, 2], [4, 0, 0, 4.4 * fat], [12, 0, 0, 5 * fat], [18, -1, 0, 3.4 * fat], [21, -2, 0, .4]])
   hand.tube(tip, [[14, -2 * fat, 0, 2.7 * fat], [23, -4 * fat, 0, 2.2 * fat], [34, -1, 0, .15]])
   const thumb = hand.joint(14, 1.6 * fat)
@@ -105,7 +115,7 @@ function kingCrab({ body: j, moves }: Rig) {
   face.rotation.y = -.45
   for (const s of [-1, 1]) {
     face.tube(shell, [[s * 5, -3, 0, 2.4], [s * 6.4, 2, 5, 2.2]])
-    eye(face, s * 6.6, 3.4, 6, 4, p.cream)
+    orb(face, s * 6.6, 3.4, 6, 4, p.cream)
   }
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
     // The front pair stands close, the hind pair wide and high, so that every leg is seen.
@@ -128,7 +138,7 @@ function kingCrab({ body: j, moves }: Rig) {
   for (const big of [false, true]) {
     const s = big ? 1 : -1, arm = j.joint(s * 13, -5, 17)
     const wrist: V = big ? [27, 1, 13] : [3, -14, 13]
-    arm.tube(shell, [[0, 0, 0, big ? 5 : 3.4], [wrist[0] * .6, big ? -9 : -9, 10, big ? 5.6 : 3.6], [...wrist, big ? 5 : 3]], 0, under)
+    arm.tube(shell, [[0, 0, 0, big ? 5 : 3.4], [wrist[0] * .6, big ? -9 : -9, 10, big ? 5.6 : 3.6], [...wrist, big ? 5 : 2.6]], 0, under)
     const { hand, thumb } = pincer(arm, wrist, big ? .75 : -.1, big ? 1.4 : .7, shell, spine, big ? 1.9 : 1.1)
     if (big) for (const [x, y] of [[2, 7], [9, 9.5], [-1, -7]] as const) spike(hand, [x, y * .8, 2], [-2, y * .55, 1], 1.7)
     moves.push(({ t, coil, strike, recoil, sink }) => {
@@ -236,8 +246,270 @@ function barrelShrimp({ body: j, moves, material }: Rig) {
   })
 }
 
+// White and blind. It wears its larder: long hair on both arms, waved over the seep to feed what grows there.
+function yetiCrab({ body: j, moves }: Rig) {
+  const coat = p.pearl, under = p.opal
+  j.tube(coat, [[-40, -7, 0, 3], [-33, -3, 0, 9, 11], [-20, 0, 0, 13, 17], [-4, 0, 0, 13, 17], [7, -1, 0, 9, 13], [14, -1, 0, 4, 7], [21, 1, 0, .2]], 0, under)
+  for (const x of [-27, -13]) j.tube(p.lilac, [[x - 3, 9, 9, .2], [x, 5, 14.6, 1.1], [x + 1, -4, 15.4, 1], [x - 2, -9, 12, .2]])
+  for (let i = 0; i < 3; i++) j.oval(i % 2 ? under : coat, -40 - i * 3, -9 - i * 5, 0, 6 - i, 5, 11 - i * 2, .5 + i * .35)
+  // Blank stubs where eyes would be, and two short feelers to find its way by.
+  for (const s of [-1, 1]) {
+    j.oval(p.lilac, 11, 8, s * 6, 3.4, 3, 3, .3)
+    j.tube(coat, [[15, 3, s * 4, 1.7], [24, 9, s * 6, 1.4], [32, 7, s * 8, .1]])
+  }
+  for (let i = 0; i < 5; i++) {
+    const near = i < 3, x = near ? -26 + i * 11 : -20 + (i - 3) * 14
+    const leg = j.joint(x, -5, near ? 12 : -10)
+    const lean = near ? (i - 1.4) * 6 : (i - 3.5) * 9
+    leg.tube(coat, [[0, 0, 0, 3.6], [lean - 3, 2, near ? 8 : -4, 3.6], [lean * 1.6 - 5, -13, near ? 10 : -5, 2.8], [lean * 1.7 - 2, -29, near ? 9 : -5, .3]], 0, under)
+    moves.push(({ t, coil, strike, recoil, sink }) => {
+      leg.rotation.z = .06 * sin(t * 1.4 + i * 2) - .16 * strike + .12 * coil + .3 * recoil + .6 * sink
+    })
+  }
+  const hair = [p.cream, p.paper, '#e2d6a6']
+  for (const s of [-1, 1]) {
+    const far = s < 0, arm = j.joint(far ? 3 : 9, far ? 5 : -8, s * 10)
+    const wrist: V = far ? [44, 32, -2] : [45, -1, 8]
+    const line = arm.tube(coat, [[0, 0, 0, 4], [14, far ? 15 : 4, s * 3, 5], [30, far ? 28 : 5, s * 5, 5], [...wrist, 4]], 0, under)
+    const turn = far ? .3 : -.12
+    const { hand, thumb } = pincer(arm, wrist, turn, 1, coat, p.paper, 1.15)
+    // The hair falls from the arm in tresses, each on a pivot of its own, so that a wave runs down the sleeve.
+    const tresses = [0, 1, 2, 3, 4, 5].map(k => {
+      const at = line.getPoint(.12 + k * .19), tress = k < 5 ? arm.joint(at.x, at.y, at.z) : hand.joint(8, 0, 0)
+      const locks = j.detail ? 10 : 5
+      for (let i = 0; i < locks; i++) {
+        // From the top of the arm, over its near side, and down: longest at the shoulder.
+        const x = ((i + .5) / locks - .5) * 11, long = (k < 5 ? 23 - k : 15) + 4.5 * sin(k * 2.9 + i * 2.3), curl = 2.6 * sin(i * 2.1 + k)
+        const fat = j.detail ? 1.35 : 2.1, out = 6 + i % 3
+        tress.tube(hair[(i + k) % 3]!, [[x + 1, 4.8, 1, fat * .7], [x, 1.4, out, fat], [x - 1.4 + curl, -long * .5, out + 1, fat * 1.08], [x - 3 - curl * .6, -long, out - 1, .15]], 0, undefined, 3)
+      }
+      return tress
+    })
+    moves.push(({ t, coil, strike, recoil, sink }) => {
+      const wave = t * 1.5 + (far ? 1.9 : 0)
+      const lift = .15 * sin(wave) + (far ? .3 : .85) * coil - (far ? .95 : .12) * strike - (far ? 1.35 : .3) * recoil - (far ? 1.5 : .7) * sink
+      arm.rotation.z = lift
+      arm.scale.x = 1 - .12 * coil + .24 * strike - .34 * recoil
+      hand.rotation.z = turn + .16 * sin(wave - .7) - .2 * strike + .6 * recoil
+      thumb.rotation.z = .24 + .1 * sin(wave - 1) + .4 * coil - .35 * strike
+      // It hangs straight whatever the arm does, and trails behind it.
+      tresses.forEach((tress, k) => {
+        tress.rotation.z = -.85 * lift - (k === 5 ? hand.rotation.z : 0) - .2 * cos(wave - k * .7) - .6 * strike * (1 - .4 * strike) + .5 * recoil
+      })
+    })
+  }
+  moves.push(({ t, breath, coil, strike, recoil, sink }) => {
+    j.rotation.set(.16 + .05 * breath, -.3 + .1 * sin(t * .75), .03 * sin(t * 1.5) + .12 * coil - .1 * strike + .2 * recoil - .3 * sink)
+    j.position.y += -4 * recoil + 6 * sink
+  })
+}
+
+// The hunched one: a white flea as big as a loaf, plate over plate, that curls up tight and springs.
+function trenchAmphipod({ body: j, moves }: Rig) {
+  const count = 11, mid = 5.4, gap = 6.6
+  const plates: { plate: Joint, i: number }[] = []
+  for (let i = 0; i < count; i++) {
+    // The plates are tallest in the middle of the back, and the tail runs out narrow.
+    const plate = j.joint(), tall = 15 - .28 * (i - 6) ** 2 * (i < 6 ? 1 : 1.5)
+    plates.push({ plate, i })
+    plate.oval('#a9b6c4', -2.6, -.2, 0, 5, tall, tall * .74, -.06)
+    plate.oval(p.paper, 0, 0, 0, 5.6, tall, tall * .74, -.06, 0, p.opal)
+    if (i > 2 && i < 10) plate.oval(p.pearl, 1, -tall * .72, tall * .52, 4.6, 8, 2.6, .12, 0, p.opal)
+  }
+  const at = (i: number) => plates[i]!.plate
+  const head = at(10).joint(7, -2)
+  head.oval(p.paper, 0, 0, 0, 7.6, 9, 7.6, -.2, 0, p.opal)
+  orb(head, 1.8, 1.4, 6.2, 3.7, p.dusk)
+  for (const [x, y, z] of [[5, 25, 3], [15, 21, 5]] as const) {
+    // The head hangs down, so forward from it is up here.
+    head.tube(p.pearl, [[3, 4, z * .4, 2.1], [x * .5 + 4, y * .5 + 2, z, 1.8], [x, y, z, 1.3], [x - 6, y + 8, z, .1]])
+  }
+  for (const s of [-1, 1]) head.tube(p.opal, [[2, -7, s * 3, 2], [6, -12, s * 4, 1.5], [3, -15, s * 4, .1]])
+  // The forked tail it kicks with.
+  const prongs = at(0).joint(-4, -1)
+  for (const [y, z] of [[5, 2], [-1, 5], [-6, 0]] as const) prongs.tube(p.pearl, [[2, 0, z * .4, 2.4], [-7, y * .5, z, 1.9], [-19, y * 1.5, z, .15]], 0, p.opal)
+  // Four short legs reach forward and three long ones stand out behind, as an amphipod's do.
+  for (let i = 0; i < 6; i++) {
+    const hind = i < 3, plate = at(hind ? 3 + i : 4 + i), leg = plate.joint(0, -14, 7)
+    leg.tube(p.pearl, hind ? [[0, 2, 0, 2.8], [-9, -4, 3, 2.6], [-15 - i, -14, 4, 1.8], [-22, -20, 4, .2]] :
+      [[0, 2, 0, 2.3], [4, -6, 2, 2], [1, -13, 3, 1.5], [6, -18, 3, .2]], 0, p.opal)
+    moves.push(({ t, coil, strike, recoil, sink }) => {
+      leg.rotation.z = .16 * sin(t * 3.1 + i * 1.3) * (1 - sink) + (hind ? .5 * coil - .7 * strike : -.4 * coil + .5 * strike) + (hind ? .4 : -.5) * recoil + (hind ? .5 : -.4) * sink
+    })
+  }
+  moves.push(({ t, breath, coil, strike, recoil, sink }) => {
+    // Now and then it hops where it is.
+    const hop = Math.max(0, sin(t * 1.15)) ** 12
+    const bend = .245 + .012 * breath + .1 * coil - .2 * strike + .12 * recoil + .1 * sink - .05 * hop
+    let x = 0, y = 0, turn = 0
+    const spots = plates.map(() => [0, 0, 0] as V)
+    for (const way of [1, -1]) {
+      x = -way * gap / 2; y = 0
+      for (let i = way > 0 ? 6 : 5; i >= 0 && i < count; i += way) {
+        turn = -(i - mid) * bend
+        const half = turn + way * bend / 2
+        x += way * gap * cos(half); y += way * gap * sin(half)
+        spots[i] = [x, y, turn]
+      }
+    }
+    const low = min(...spots.map(([, v]) => v)), rise = -low / 2
+    plates.forEach(({ plate, i }) => {
+      const [u, v, a] = spots[i]!
+      plate.position.set(u, v + rise, 0)
+      plate.rotation.z = a
+    })
+    prongs.rotation.z = -.35 + .1 * sin(t * 3.1) - .5 * coil + .5 * strike
+    j.rotation.z += -.1 + .1 * coil + .12 * strike + .5 * recoil - .3 * sink
+    j.position.x += 14 * strike - 5 * coil
+    j.position.y += 13 * hop - 5 * coil + 30 * strike * (1 - strike)
+  })
+}
+
+// All claw: it cocks the great thumb, and the water itself goes off.
+function snappingShrimp({ body: j, moves }: Rig) {
+  const coat = p.cream, band = p.wine
+  const tail = j.joint(-13, 2)
+  for (let i = 5; i >= 0; i--) {
+    const a = .12 + i * .2
+    tail.oval(p.heat, -34 * sin(a) - 1.8, 34 * cos(a) - 34, 0, 5.4 - i * .3, 9.4 - i * .8, 8.4 - i * .8, a)
+    tail.oval(coat, -34 * sin(a), 34 * cos(a) - 34, 0, 5.4 - i * .3, 9.8 - i * .8, 8.8 - i * .8, a, 0, p.pink)
+  }
+  for (const s of [-1, 0, 1]) tail.oval(s ? band : p.heat, -35 - abs(s), -21 + s * 5, s * 2, 7.5, 3, 1.8, .5 - s * .42)
+  j.tube(coat, [[-18, 2, 0, 7], [-13, 3, 0, 9], [-9, 3, 0, 10]], 0, p.pink)
+  j.tube(band, [[-11, 3, 0, 9.2], [-9, 3, 0, 10.8], [-5, 3, 0, 11.4], [-2, 3, 0, 10.4]], 0, undefined, 3)
+  j.tube(coat, [[-4, 3, 0, 10.7], [3, 3, 0, 10.6], [9, 3, 0, 9.4], [14, 5, 0, 6], [19, 8, 0, .3]], 0, p.pink)
+  orb(j, 9, 9, 6.6, 4.6, p.heat)
+  for (const [x, y, z] of [[-13, 21, 5], [-7, 32, -4]] as const) {
+    const feeler = j.joint(12, 9, z * .5)
+    feeler.tube(p.heat, [[0, 0, 0, 1.4], [x * .1, y * .6, z, 1.2], [x, y, z, .9], [x * 2.6 - 6, y - 3, z, .1]], 0, undefined, 5)
+    moves.push(({ t, coil, strike, recoil }) => { feeler.rotation.z = .1 * sin(t * 1.9 + z) + .2 * coil + .5 * strike - .5 * recoil })
+  }
+  for (let i = 0; i < 4; i++) {
+    const near = i % 2 ? -1 : 1, x = -9 + i * 5, leg = j.joint(x, -4, near * 6)
+    leg.tube(i % 2 ? p.pink : coat, [[0, 0, 0, 2.3], [x * .5 - 3, -8, near * 5, 1.9], [x * .9 - 3, -17, near * 5, 1.4], [x - 1, -24, near * 4, .2]])
+    moves.push(({ t, strike, recoil, sink }) => { leg.rotation.z = .08 * sin(t * 2 + i * 1.8) - .35 * strike + .5 * recoil + .7 * sink })
+  }
+  // The small claw, tucked behind the great one.
+  const lesser = j.joint(9, -4, 7)
+  lesser.tube(coat, [[0, 0, 0, 2.2], [6, -10, 3, 2.4], [15, -12, 4, 2]])
+  pincer(lesser, [15, -12, 4], .1, .5, coat, band)
+  const arm = j.joint(10, 0, 4)
+  arm.tube(coat, [[0, 0, 0, 3.4], [7, -5, 3, 4.2], [15, -2, 4, 4.4]], 0, p.pink)
+  const fist = arm.joint(15, -2, 4)
+  fist.scale.setScalar(1.14)
+  fist.tube(coat, [[-3, 0, 0, 3], [3, 0, 0, 9, 7], [8, .4, 0, 12, 9]], 0, p.pink)
+  fist.tube(band, [[5, 0, 0, 10, 8], [8, .4, 0, 13, 10], [14, 1, 0, 15, 11.6], [17, 1, 0, 14.4, 11]], 0, undefined, 3)
+  fist.tube(coat, [[15, 1, 0, 14.4, 11], [27, 0, 0, 13, 10], [34, -3, 0, 8, 7], [38, -5, 0, .5]], 0, p.pink)
+  fist.tube(p.heat, [[28, -6, 0, 6.6], [38, -8, 0, 5], [49, -3, 0, .3]], 0, p.lemon)
+  const hammer = fist.joint(25, 8)
+  hammer.tube(p.heat, [[-5, 0, 0, 4], [2, 4, 0, 6.8, 6], [13, 4, 0, 6.2, 5.4], [23, -1, 0, 3.6], [27, -6, 0, .3]], 0, p.lemon)
+  hammer.oval(band, 7, -3, 0, 4, 3.4, 3.4)
+  // The shot: a bubble that bursts white, and the ring of the blow going out before it.
+  const shot = fist.joint(50, 0)
+  for (let i = 0; i < 9; i++) shot.oval(i % 3 ? p.foam : p.heat, 5 + i * 3.4, (i % 2 ? 1 : -1) * (i * .9 + 1), (i % 3) * 2, 4.4 - i * .35, 4.4 - i * .35, 3, 0, 1)
+  for (let i = 0; i < 7; i++) {
+    const a = (i - 3) * .42
+    shot.tube(i % 2 ? p.core : p.foam, [[9 * cos(a), 9 * sin(a), 0, .4], [19 * cos(a), 19 * sin(a), 0, 1.7], [(i % 2 ? 29 : 37) * cos(a), (i % 2 ? 29 : 37) * sin(a), 0, .1]], 1)
+  }
+  moves.push(({ t, breath, coil, strike, recoil, sink }) => {
+    const shut = T.MathUtils.smoothstep(strike, .3, .75), pop = T.MathUtils.smoothstep(strike, .74, .97)
+    hammer.rotation.z = (.34 + .06 * sin(t * 1.7) + .75 * coil) * (1 - shut) - .1 * shut
+    arm.rotation.z = .24 + .05 * sin(t * 1.3) + .26 * coil - .3 * strike - .75 * recoil - .8 * sink
+    arm.scale.x = 1 - .22 * coil + .24 * strike
+    fist.rotation.z = -.08 - .1 * coil + .1 * strike - .2 * recoil
+    lesser.rotation.z = .1 * sin(t * 2.6) - .4 * recoil
+    shot.visible = pop > 0
+    shot.scale.setScalar(pop * (.95 + .08 * sin(t * 40)))
+    // The kick of it throws the shrimp back.
+    j.position.x -= 16 * pop + 4 * recoil
+    j.rotation.z += .05 + .1 * pop
+    tail.rotation.z = .08 * breath - .2 * coil + .3 * pop + .95 * recoil + .5 * sink
+  })
+}
+
+// Up on its plates with both clubs folded under its chin, and eyes on stalks that look two ways at once.
+function mantisShrimp({ body: j, moves }: Rig) {
+  const coat = p.glass, edge = p.heat, under = p.lemon
+  const rear = j.joint(-6, -6)
+  for (let i = 6; i >= 0; i--) {
+    const x = -4 - i * 7.4, y = -2.6 * sin(i * .5), tall = 11.6 - i * .25
+    rear.oval(edge, x - 2.6, y, 0, 5, tall, 14 - i * .4, .05)
+    rear.oval(i % 2 ? '#5fae95' : coat, x, y, 0, 5.8, tall + .5, 14.4 - i * .4, .05, 0, under)
+    if (i > 0 && i < 6) rear.tube(p.pink, [[x, y - 8, 9, 2.2], [x - 3, y - 15, 11, 2.6, 1.4], [x - 6, y - 20, 11, .2]])
+  }
+  const fan = rear.joint(-52, -1)
+  fan.oval(coat, -3, 0, 0, 9, 9, 11, 0, 0, under)
+  for (let i = 0; i < 5; i++) {
+    const a = PI + (i - 2) * .5, long = 25 - abs(i - 2) * 2
+    fan.tube(i % 2 ? edge : p.lure, [[2 * cos(a), 5 * sin(a), 0, 3], [long * .6 * cos(a), long * .6 * sin(a), (i - 2) * 2, 4.4, 1.8], [long * cos(a), long * sin(a), (i - 2) * 3, .2]])
+  }
+  // The front third rears up.
+  const chest = j.joint(-4, -4)
+  banded(chest, coat, [[-16, -7, 0, .5], [-9, -4, 0, 10, 12], [0, 2, 0, 12, 14], [9, 12, 0, 12, 13], [16, 23, 0, 9, 10], [19, 30, 0, 4, 5], [20, 33, 0, .3]], edge, [[.25, .32], [.42, .49]], under, 1.06)
+  for (const s of [-1, 1]) {
+    const stalk = chest.joint(18, 27, s * 5)
+    const x = s > 0 ? -5 : 13, y = s > 0 ? 17 : 14
+    stalk.tube(coat, [[0, 0, 0, 2.8], [x * .3, y * .5, s * 3, 2.3], [x, y - 4, s * 5, 2.4]])
+    orb(stalk, x, y, s * 6 + 1, 6.6, p.lure, true)
+    chest.tube(p.lure, [[18, 25, s * 4, 1.6], [29, 25, s * 7, 1.3], [35, 17, s * 9, .1]])
+    moves.push(({ t, coil, recoil }) => {
+      stalk.rotation.z = .2 * sin(t * 1.4 + s * 1.3) - .2 * coil + (s > 0 ? .7 : .4) * recoil
+    })
+  }
+  for (let i = 0; i < 3; i++) {
+    const leg = chest.joint(-4 + i * 5, -3 + i * 4, 9)
+    leg.tube(p.pink, [[0, 0, 0, 2.4], [4 + i * 2, -10, 3, 2], [2 + i * 3, -20 - i * 2, 3, .2]])
+    moves.push(({ t, strike, sink }) => { leg.rotation.z = .12 * sin(t * 2.4 + i * 1.6) + .3 * strike - .5 * sink })
+  }
+  for (const s of [-1, 1]) {
+    const arm = chest.joint(12, 7, s * 9)
+    arm.tube(coat, [[0, 0, 0, 4], [12, -11, s * 2, 5], [27, -14, s * 3, 4.4]], 0, under)
+    // A boxer's glove on a thin forearm, held up in front of the chest.
+    const club = arm.joint(27, -14, s * 3)
+    club.oval(edge, 0, -.6, 0, 4.8, 4.6, 4.8, 0, 0, under)
+    club.tube(edge, [[0, -1, 0, 3.8], [1, 8, 0, 2.8], [0, 18, 0, 3.4]], 0, under)
+    club.oval(p.red, 0, 22, 0, 8, 9.4, 8, 0, 0, '#8f2338')
+    club.oval(p.heat, 5.4, 24, 2.6, 3.2, 4.4, 4.4)
+    // What the blow leaves in the water behind it.
+    const flash = arm.joint(27, -14, s * 3)
+    for (let k = 0; k < 3; k++) {
+      const path: Knot[] = []
+      for (let q = 0; q <= 5; q++) {
+        const a = 1.5 - q * (.3 - k * .03), r = 31 - k * 7
+        path.push([r * cos(a), r * sin(a), 0, .3 + q * (.5 - k * .08)])
+      }
+      flash.tube(k % 2 ? p.heat : p.foam, [...path, [(31 - k * 7) * cos(-.1), (31 - k * 7) * sin(-.1), 0, .1]], 1)
+    }
+    for (let k = 0; k < 6; k++) flash.oval(p.foam, 33 + 6 * cos(k * 2.4), -2 + 9 * sin(k * 2.4), 2, 2.8 - k * .25, 2.8 - k * .25, 2, 0, 1)
+    moves.push(({ t, coil, strike, recoil, sink }) => {
+      // The near club lands first and the far one after it.
+      const hit = T.MathUtils.smoothstep(strike, s > 0 ? .1 : .45, s > 0 ? .55 : .95)
+      const pop = Math.max(0, T.MathUtils.smoothstep(strike, s > 0 ? .74 : .82, s > 0 ? .9 : 1))
+      arm.rotation.z = (s > 0 ? -.12 : .22) + .05 * sin(t * 2.1 + s) - .3 * coil * (1 - hit) + (s > 0 ? .5 : .3) * hit + .3 * recoil - .5 * sink
+      arm.scale.x = 1 - .15 * coil + .25 * hit
+      club.rotation.z = (s > 0 ? .12 : -.1) + .06 * sin(t * 2.1 + s + 1) + .3 * coil * (1 - hit) - (s > 0 ? 1.7 : 1.5) * hit + .25 * recoil - .8 * sink
+      flash.visible = pop > 0
+      flash.scale.setScalar(pop)
+      flash.rotation.z = -.1
+    })
+  }
+  moves.push(({ t, breath, coil, strike, recoil, sink }) => {
+    chest.rotation.z = .05 * breath + .2 * coil - .1 * strike + .22 * recoil - .5 * sink
+    rear.rotation.z = .03 * breath + .14 * coil - .1 * recoil + .3 * sink
+    fan.rotation.z = .1 * sin(t * 1.6) + .3 * coil - .3 * strike + .7 * recoil
+    fan.scale.y = 1 + .06 * sin(t * 1.6) + .25 * coil
+    j.rotation.z += .04 - .1 * recoil
+    // Its tail lies far back from us: the whole of it comes forward, before the ink behind it (sculpt.ts `outlineHull`).
+    j.position.z = 14
+  })
+}
+
 export const claws = {
   cleaner_shrimp: { home: 'blue', make: cleanerShrimp },
   king_crab: { home: 'bottom', make: kingCrab },
   barrel_shrimp: { home: 'sparks', make: barrelShrimp },
+  yeti_crab: { home: 'bottom', make: yetiCrab },
+  trench_amphipod: { home: 'bottom', make: trenchAmphipod },
+  snapping_shrimp: { home: 'blue', make: snappingShrimp },
+  deep_mantis_shrimp: { home: 'sparks', make: mantisShrimp },
 } satisfies Record<string, Made>
