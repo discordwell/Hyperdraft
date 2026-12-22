@@ -26,7 +26,7 @@ A creature that did its work when it entered is a poor target. A creature that d
 
 ## The first hand
 
-Keep three or four lands with something to do by the third turn. Two lands with several cards for one or two mana are as good. Five lands only with an early play. Seven cards that need the colour you have no land for are no hand. Six cards win about one match in three: send back only what cannot be played.
+Keep three or four lands with something to do by the third turn. Two lands with several cards for one or two mana are as good. Five lands only with an early play. Seven cards that need the colour you have no land for are no hand. Six cards win four in ten: send back only what cannot be played. A creature on the table by your second turn is worth fifteen matches in a hundred and more in most decks, and five lands cost as much.
 
 ## The card you won
 

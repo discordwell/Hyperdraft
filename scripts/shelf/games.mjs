@@ -4,7 +4,7 @@
  *   trim: how much of a frame of the page's own to leave out on each side;
  *   seed, turns, level, decks: for a card game, the match to play and the turns to look at (SEED=11 before the command
  *   tries another deal); unready: what stands in its board only until it is all drawn; hide: what stays off the picture,
- *   such as paintings that are not ours to publish. */
+ *   such as paintings that are not ours to publish; full: how full a board is, where counting what lies under `you` does not tell. */
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
   'four-dollars': { pick: 'v2-elite' },
@@ -21,8 +21,11 @@ export const RECIPES = {
   draft: { pick: 'pack3' },
   finance: { pick: 'turn8', decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
-  clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
+  clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, pick: 'turn5' },
   scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
   yugioh: { seed: 5, decks: { deck: 'dragon', foe_deck: 'monarch' }, turns: [3, 4, 5, 6, 7], pick: 'turn5' },
-  minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
+  minecraft: {
+    seed: 5, decks: { deck: 'builder', foe_deck: 'raider' }, pick: 'turn3-played', window: { width: 1440, height: 900 }, unready: '.mc:not([data-ready])',
+    full: (board) => board.lanes.reduce((n, lane) => n + 3 * lane.you.mobs.length, 0) + board.you.base.filter((s) => s.piece).length + Object.values(board.you.materials).reduce((a, b) => a + b, 0) / 10,
+  },
 };

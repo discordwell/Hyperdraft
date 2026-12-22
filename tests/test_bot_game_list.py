@@ -41,8 +41,9 @@ def _cleanup(game_id: str) -> None:
     completed_replays.pop(game_id, None)
 
 
-def test_bot_game_list_enriches_mtg_session():
+def test_bot_game_list_enriches_mtg_session(monkeypatch):
     """MTG bot-vs-bot with netdeck IDs surfaces brain + difficulty + deck."""
+    monkeypatch.setenv("HYPERDRAFT_SERVER_AGENTS", "on")  # an Ultra seat is played from outside
 
     async def go():
         bgt = BackgroundTasks()
