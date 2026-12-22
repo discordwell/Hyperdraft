@@ -177,7 +177,11 @@ export type Next = {
  * What Guard does, where a player meets it: the keyword's words and Wren's tag when the row gives her Guard (T7 r7 fixer,
  * 2026-12-10, looker-first-timer F4: nothing said what Guard does).
  */
-export const GUARD_LINE = "Guard takes a hit before your walls and your health do. It's gone at the start of your next turn.";
+const GUARD_DOES = "Guard takes a hit before your walls and your health do.";
+export const GUARD_LINE = `${GUARD_DOES} It's gone at the start of your next turn.`;
+
+/** What Guard does where some of it stays to her next turn (2026-12-22, Standing Stone). */
+export const guardKeptLine = (kept: number): string => `${GUARD_DOES} You start your next turn with ${kept} of it.`;
 
 /** An act's number as a word, as an opening and a line say it ("Act two"). */
 export const ORDINAL: readonly string[] = ["", "one", "two", "three", "four", "five"];
@@ -203,8 +207,9 @@ export type Outcome = {
    * (ADDENDUM-13 item 1, 2026-12-20; LN446: the tag drew `hp`, her health before the foes act, and a tester read →70 as
    * the turn's end and ended it at 69): `hp`, less `struck`, less what her next turn's start takes (core `bleedNext`),
    * never below 0; `hp` when the Work ends the fight. With a foe in the dark acting it is the most she can have.
+   * `kept`: the Guard her next turn starts with (2026-12-22, Standing Stone; course/forecast.ts `foesTurn`).
    */
-  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number };
+  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number; readonly kept: number };
   /**
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
    * light's shy, the Pail's stone: its intent turns to a lost move in the Work, felled after or not), which the page shows before Work; and
@@ -212,10 +217,11 @@ export type Outcome = {
    * else null: each hit part as its intent draws it, a number and how many times it lands (T7 r4 fixer, 2026-12-09,
    * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder). `seen`:
    * the move a light in the Work brings to view, for a foe whose move is hidden now, else null (T7 r6 fixer, 2026-12-09,
-   * looker-first-timer F8: it showed only when the next turn began). `bite` (2026-12-22): the health its Cracks take as
-   * its turn starts, before it moves; 0 for a foe just in, which sits that turn out.
+   * looker-first-timer F8: it showed only when the next turn began). `back`: what its hits on the walls are hit back for in
+   * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Buttress). `bite` (2026-12-22): the
+   * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly seen?: IntentView | null; readonly bite?: number }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly seen?: IntentView | null; readonly bite?: number }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -226,9 +232,11 @@ export type Outcome = {
   readonly won: boolean;
   /**
    * Each wall standing once the Work is done, by its block, with its health: a wall already standing is mended by its
-   * fire, at the tier the row raises it to, and the page shows that before Work.
+   * fire, at the tier the row raises it to, and the page shows that before Work. `left`: the health the foes' shown hits
+   * leave it after that; `back`: the tiers it comes back to the hand higher, where they bring it down with a Rebuild
+   * standing, else 0 (2026-12-22; course/forecast.ts `foesTurn`).
    */
-  readonly walls: readonly { readonly at: number; readonly health: number }[];
+  readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number }[];
   /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */
   readonly edgesUp?: Readonly<Record<number, number>>;
   /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
@@ -286,20 +294,25 @@ export type Beside = {
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
  * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); every wall mends `steps` times the Fold's own more.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher.
+ * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
+ *   `of`th fires `times` times.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
   | { readonly op: "foldMend"; readonly count: number; readonly steps: number; readonly counts: boolean }
-  | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean };
+  | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean }
+  | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
 
 /**
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
  * cards that stay there for next turn (Set Aside, Salt Pouch) with the tiers each gains for the fight, and the cards that
- * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires.
+ * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires;
+ * and the Rubble that leaves the fight (Clear the Rubble).
  */
 export type LeftInHand = {
   readonly stay: readonly { readonly uid: number; readonly up: number }[];
   readonly fires: readonly { readonly uid: number; readonly tier: number; readonly times: number }[];
+  readonly gone: readonly number[];
 };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
@@ -684,7 +697,7 @@ export const GLYPHS = [
   "light-room", "cairn", "edge",
   // a card's own picture where it has none: a hit on the farthest foe, a wall knocked down (never a foe's intent glyph,
   // whose name says what a foe's hit does to you)
-  "far", "topple",
+  "far", "topple", "hone", "grain",
   // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays; A1 r2 (2026-12-12,
   // LN162): the act's boss on its map
   "fight", "elite", "on", "forge", "card", "shut", "relic", "boss",

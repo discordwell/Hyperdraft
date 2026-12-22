@@ -21,11 +21,10 @@ import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
-import { aimable, cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, settle } from "./encounter.ts";
-import { drive } from "./interpreter.ts";
+import { actInTurn, aimable, cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
-import { applySetting, hubAtOf, mechAct, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
+import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
 import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
@@ -66,11 +65,7 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       return;
     }
     case "mech":
-      inBlock(es, "play", mechActName(es, action.id, action.payload), () => {
-        mechAct(es, action.id, action.payload);
-        settle(es);
-        drive(es);
-      });
+      inBlock(es, "play", mechActName(es, action.id, action.payload), () => actInTurn(es, action.id, action.payload));
       return;
     case "scryPlace":
       inBlock(es, "play", "scry", () => placeScried(es, action.window));
@@ -220,8 +215,8 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
   return action.t === "scryPlace" && state.screen.screen === "encounter" && state.screen.enc.outcome === null && scryAnswerProblem(state.screen.enc, action.window) === null;
 }
 
-/** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens). */
-const SETTING_BLOCK = { board: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
+/** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens; a stop's offers stand on the board). */
+const SETTING_BLOCK = { board: "day", stop: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
 
 /**
  * Whether `action` is a module's setting listed on this screen now (mechanic.ts Settings; ask T3-settings): legal though
@@ -254,10 +249,17 @@ function moduleProblem(game: Game, state: GameState, action: Action): string | n
   const enc = state.screen.enc;
   if (enc.outcome !== null || enc.phase !== "player") return null;
   if (enc.pending !== null) return "a choice is open: answer it first";
-  const es = encSim({ game, state, log: createLog(false) });
-  if (action.t === "endTurn") return payloadsOf(game).problem(es, action.payload);
+  return turnProblem(encSim({ game, state, log: createLog(false) }), action);
+}
+
+/**
+ * Why the module that has the say does not take this end of the turn, this act, or this play where it states `plays`, on
+ * the player's turn with no choice open; null where it takes it, and for an action no module has the say on.
+ */
+export function turnProblem(es: EncSim, action: Action): string | null {
+  if (action.t === "endTurn") return payloadsOf(es.game).problem(es, action.payload);
   if (action.t === "mech") return mechActProblem(es, action.id, action.payload);
-  if (action.t !== "play") return null;
+  if (action.t !== "play" || !modulesSay(es.game, action)) return null;
   if (action.how === "") return "a play that names nothing more has no how";
   return cannotPlay(es, action.card) ?? mechPlayProblem(es, action.card, { target: action.target, how: action.how ?? "" });
 }

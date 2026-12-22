@@ -85,6 +85,27 @@ def submit_choice(game, player_id, payload):
     return game.submit_choice(choice.id, player_id, payload)
 
 
+def option_ids(choice) -> list:
+    return [o["id"] if isinstance(o, dict) else o for o in choice.options]
+
+
+def cast_rush_of_dread_at(game, p1, p2, spell, mode: int):
+    """Cast Rush of Dread with one mode, answered by its option id; the mode's
+    target opponent is chosen as the spell is cast, before its cost is paid
+    (CR 601.2c). Returns the target choice's option ids."""
+    cast_spell(game, p1.id, spell)
+    ok, msg, _ = game.submit_choice(game.state.pending_choice.id, p1.id, [str(mode)])
+    assert ok, msg
+    target_choice = game.state.pending_choice
+    assert target_choice is not None and target_choice.choice_type == "target", target_choice
+    offered = option_ids(target_choice)
+    assert spell.zone == ZoneType.HAND, "nothing is cast before the target"
+    ok, msg, _ = game.submit_choice(target_choice.id, p1.id, [p2.id])
+    assert ok, msg
+    assert spell.zone == ZoneType.STACK
+    return offered
+
+
 def make_bear(game, owner_id, name="Bear", power=2, toughness=2, subtypes=None):
     if subtypes is None:
         subtypes = set()
@@ -144,26 +165,12 @@ def test_rush_of_dread_sac_mode_opens_opponent_prompt():
     spell = make_spell(game, p1.id, otj.RUSH_OF_DREAD)
     add_mana(game, p1.id, "B", 2)
     add_mana(game, p1.id, "C", 2)  # {1}{B}{B} base + {1} mode
-    cast_spell(game, p1.id, spell)
+    # Mode 0 = sacrifice half; the target opponent is asked at cast, and only
+    # an opponent is offered.
+    assert cast_rush_of_dread_at(game, p1, p2, spell, 0) == [p2.id]
 
-    # Spree mode select.
-    choice = game.state.pending_choice
-    assert choice is not None, "expected Spree mode prompt"
-    payload = [{"index": 0}]  # mode 0 = sacrifice half
-    ok, msg, _ = game.submit_choice(choice.id, p1.id, payload)
-    assert ok, msg
-
-    # Resolve_top opens the per-mode target_with_callback prompt (target opponent).
-    events = game.stack.resolve_top()
-    target_choice = game.state.pending_choice
-    assert target_choice is not None, "expected per-mode target prompt"
-    assert p2.id in target_choice.options
-
-    # Submit target opponent.
-    ok, msg, _events = game.submit_choice(target_choice.id, p1.id, [p2.id])
-    assert ok, msg
-
-    # Now: the new opponent-choice PendingChoice should be set, owned by p2.
+    # It resolves: the opponent's sacrifice PendingChoice is set, owned by p2.
+    game.stack.resolve_top()
     opp_choice = game.state.pending_choice
     assert opp_choice is not None, "expected opponent's sacrifice prompt"
     assert opp_choice.player == p2.id, \
@@ -184,13 +191,8 @@ def test_rush_of_dread_sac_destroys_half_rounded_up():
     spell = make_spell(game, p1.id, otj.RUSH_OF_DREAD)
     add_mana(game, p1.id, "B", 2)
     add_mana(game, p1.id, "C", 2)
-    cast_spell(game, p1.id, spell)
-    game.submit_choice(
-        game.state.pending_choice.id, p1.id, [{"index": 0}]
-    )
+    cast_rush_of_dread_at(game, p1, p2, spell, 0)
     game.stack.resolve_top()
-    target_choice = game.state.pending_choice
-    game.submit_choice(target_choice.id, p1.id, [p2.id])
 
     opp_choice = game.state.pending_choice
     assert opp_choice is not None, "expected opponent sacrifice prompt"
@@ -221,14 +223,8 @@ def test_rush_of_dread_sac_no_creatures_noop():
     spell = make_spell(game, p1.id, otj.RUSH_OF_DREAD)
     add_mana(game, p1.id, "B", 2)
     add_mana(game, p1.id, "C", 2)
-    cast_spell(game, p1.id, spell)
-    game.submit_choice(
-        game.state.pending_choice.id, p1.id, [{"index": 0}]
-    )
-    game.stack.resolve_top()
-    target_choice = game.state.pending_choice
-    ok, msg, events = game.submit_choice(target_choice.id, p1.id, [p2.id])
-    assert ok, msg
+    cast_rush_of_dread_at(game, p1, p2, spell, 0)
+    events = game.stack.resolve_top()
     # No sacrifice prompt should be open.
     assert game.state.pending_choice is None, \
         f"no pending choice expected; got {game.state.pending_choice}"
@@ -254,14 +250,9 @@ def test_rush_of_dread_discard_mode():
     spell = make_spell(game, p1.id, otj.RUSH_OF_DREAD)
     add_mana(game, p1.id, "B", 2)
     add_mana(game, p1.id, "C", 3)  # {1}{B}{B} base + {2} mode
-    cast_spell(game, p1.id, spell)
-    # Pick mode 1 (discard half).
-    game.submit_choice(
-        game.state.pending_choice.id, p1.id, [{"index": 1}]
-    )
+    # Pick mode 1 (discard half); the target opponent is asked at cast.
+    cast_rush_of_dread_at(game, p1, p2, spell, 1)
     game.stack.resolve_top()
-    target_choice = game.state.pending_choice
-    game.submit_choice(target_choice.id, p1.id, [p2.id])
 
     discard_choice = game.state.pending_choice
     assert discard_choice is not None, "expected discard prompt"

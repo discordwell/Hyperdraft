@@ -12,6 +12,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { runKeptOf } from "./session/past.ts";
@@ -1265,10 +1266,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
   /**
-   * The game's own picture for the page of a phone held upright (app/Upright.tsx), by its art keys: `ground` fills it,
-   * `figure` stands on it. Absent, the page is the game's name alone.
+   * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
+   * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
+   * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
    */
-  readonly cover?: { readonly ground: string; readonly figure?: string };
+  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType };
   /**
    * The addresses (`ArtTable`) of the pictures the player meets next, nearest first, by what the run shows now (null
    * before one): the scene after this one, the cards of the starter, then of the offers, then the foes of this act, and
@@ -1276,6 +1278,8 @@ export type GameClient<G extends GameShape> = {
    * one that is here, and a null, is passed over. Absent: `plainOrder`'s, by the game's wiki.
    */
   readonly nextPictures?: (obs: ObsOf<G> | null) => readonly (string | null)[];
+  /** How large the page is sent the game's pictures, by the names they have in the art run (art/sent.ts), over what every game sends (`SENT`). The build makes the copies. */
+  readonly sent?: SentTable;
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be

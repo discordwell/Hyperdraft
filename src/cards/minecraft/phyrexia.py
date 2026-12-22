@@ -20,13 +20,9 @@ single-target removal (Herobrine, Disfigure, Putrefy), board sweepers
 from __future__ import annotations
 
 from src.engine.types import (
-    CardDefinition,
-    Characteristics,
     CardType,
     Event,
     EventType,
-    GameObject,
-    GameState,
     ZoneType,
 )
 from src.engine import minecraft as mc
@@ -39,21 +35,27 @@ from .alpha import (
     _cost,
     _on_death_column_blast,
 )
+from .effects import (
+    aoe_enemy_grid,
+    aoe_enemy_mobs,
+    damage_opponent,
+    damage_target,
+    draw,
+    gain,
+    grant_keyword,
+    heal,
+)
 
 
 # ---------------------------------------------------------------------------
-# Effect helpers — Phyrexian flavors
+# Phyrexia's own effect helpers (the shared ones are in effects.py)
 # ---------------------------------------------------------------------------
-
-def _opponent(state: GameState, controller: str):
-    return next((pid for pid in state.players if pid != controller and not state.players[pid].has_lost), None)
-
 
 def _drain(amount: int):
     """Deal `amount` to opponent's avatar; heal that much to you. The
     LIFE_CHANGE pipeline handler respects the mode's life_cap."""
     def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         return [
@@ -67,62 +69,6 @@ def _gain_all_materials(amount: int):
     def effect(obj, state, target_id=None):
         gains = {m: amount for m in mc.MATERIALS}
         return [mc.gain_materials(state, obj.controller, gains)]
-    return effect
-
-
-def _gain_material(material: str, amount: int):
-    def effect(obj, state, target_id=None):
-        return [mc.gain_materials(state, obj.controller, {material: amount})]
-    return effect
-
-
-def _draw(count: int):
-    def effect(obj, state, target_id=None):
-        return [Event(type=EventType.DRAW, payload={"player": obj.controller, "count": count}, source=obj.id)]
-    return effect
-
-
-def _heal(amount: int):
-    def effect(obj, state, target_id=None):
-        return [Event(type=EventType.LIFE_CHANGE, payload={"player": obj.controller, "amount": amount}, source=obj.id)]
-    return effect
-
-
-def _aoe_enemy_grid(amount: int):
-    """Deal damage to every opponent grid object."""
-    def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        events = []
-        grid = state.minecraft_grid.get(opp) or []
-        for row in grid:
-            for oid in row:
-                if not oid:
-                    continue
-                events.append(Event(type=EventType.DAMAGE, payload={"target": oid, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id))
-        return events
-    return effect
-
-
-def _aoe_enemy_mobs(amount: int):
-    """Deal damage to every opponent mob in the battle row."""
-    def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        events = []
-        battlefield = state.zones.get("battlefield")
-        if not battlefield:
-            return events
-        for oid in list(battlefield.objects):
-            o = state.objects.get(oid)
-            if not o or o.controller != opp or CardType.MC_MOB not in o.characteristics.types:
-                continue
-            if o.state.mc_grid_x is not None:  # skip on-grid
-                continue
-            events.append(Event(type=EventType.DAMAGE, payload={"target": oid, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id))
-        return events
     return effect
 
 
@@ -164,6 +110,7 @@ def _sweep_destroy_mobs():
     return effect
 
 
+@mc.targets(mc.TargetRule(("mob",), max_hp=2))
 def _glistening_oil(obj, state, target_id=None):
     """Convert opponent mob with HP <= 2 to your side as Compleated."""
     if not target_id:
@@ -173,6 +120,7 @@ def _glistening_oil(obj, state, target_id=None):
     return []
 
 
+@mc.targets(mc.OWN_MOB)
 def _compleat_target(obj, state, target_id=None):
     """Add Compleated subtype to one of your mobs (and +1 ATK via the lord
     pattern on the card itself)."""
@@ -199,8 +147,9 @@ def _mass_compleat(obj, state, target_id=None):
     return []
 
 
+@mc.targets(mc.ANY_MOB)
 def _destroy_mob(obj, state, target_id=None):
-    """Single-target mob removal (Herobrine, Putrefy, Disfigure-ish)."""
+    """Destroy the target mob (Herobrine, Putrefy)."""
     target = state.objects.get(target_id) if target_id else None
     if not target:
         return []
@@ -209,23 +158,7 @@ def _destroy_mob(obj, state, target_id=None):
     return [Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": target_id, "reason": "removal"}, source=obj.id)]
 
 
-def _damage_target(amount: int):
-    def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
-        target = target_id
-        if not target:
-            for column in range(mc.GRID_SIZE):
-                front = mc.column_target(state, opp, column) if opp else None
-                if front:
-                    target = front
-                    break
-            target = target or opp
-        if not target:
-            return []
-        return [Event(type=EventType.DAMAGE, payload={"target": target, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id)]
-    return effect
-
-
+@mc.targets(mc.TargetRule(("graveyard",), side="own", card_type=CardType.MC_MOB, subtype="Compleated"))
 def _reanimate(obj, state, target_id=None):
     """Move a Compleated mob from your graveyard to the battlefield."""
     if not target_id:
@@ -249,8 +182,11 @@ def _reanimate(obj, state, target_id=None):
     )]
 
 
+@mc.targets(mc.TargetRule(("graveyard",), side="own", card_type=CardType.MC_ACTION, untargeted=True))
 def _yawgmoths_will(obj, state, target_id=None):
     """Cast an action from your graveyard for free (replay)."""
+    # The replay calls the card's hook with no target, so the rule lists only
+    # actions that take none (until MC-7 lets the replay carry a target).
     if not target_id:
         return []
     graveyard = state.zones.get(f"graveyard_{obj.controller}")
@@ -283,18 +219,19 @@ def _toxic_deluge(amount: int):
 # Praetor on_play helpers
 def _elesh_norn_play(obj, state, target_id=None):
     """Deal 2 damage to every enemy mob in battle row."""
-    return _aoe_enemy_mobs(2)(obj, state, target_id)
+    return aoe_enemy_mobs(2)(obj, state, target_id)
 
 
 def _yawgmoth_play(obj, state, target_id=None):
     """Deal 4 to every opponent mob and grid object."""
-    return _aoe_enemy_mobs(4)(obj, state, target_id) + _aoe_enemy_grid(4)(obj, state, target_id)
+    return aoe_enemy_mobs(4)(obj, state, target_id) + aoe_enemy_grid(4)(obj, state, target_id)
 
 
 def _vorinclex_play(obj, state, target_id=None):
     return [mc.gain_materials(state, obj.controller, {m: 1 for m in mc.MATERIALS})]
 
 
+@mc.targets(mc.ANY_MOB)
 def _herobrine_play(obj, state, target_id=None):
     """Destroy any 1 mob (target). 'This is _my_ world.'"""
     return _destroy_mob(obj, state, target_id)
@@ -302,15 +239,6 @@ def _herobrine_play(obj, state, target_id=None):
 
 def _atraxa_play(obj, state, target_id=None):
     return [mc.gain_materials(state, obj.controller, {m: 1 for m in mc.MATERIALS}), Event(type=EventType.DRAW, payload={"player": obj.controller, "count": 2}, source=obj.id)]
-
-
-def _on_attack_burn(amount: int):
-    def hook(obj, state, target_id):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        return [Event(type=EventType.DAMAGE, payload={"target": opp, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id)]
-    return hook
 
 
 def _negator_on_damage(obj, state, amount):
@@ -342,7 +270,7 @@ def _negator_on_damage(obj, state, amount):
 
 def _sangromancer_on_play(obj, state, target_id=None):
     """When played: heal 4 to your avatar (representing draining souls of fallen)."""
-    return _heal(4)(obj, state, target_id)
+    return heal(4)(obj, state, target_id)
 
 
 # ---------------------------------------------------------------------------
@@ -372,12 +300,12 @@ _cards = [
              "Haste. Other Hostile mobs you control have Haste. On attack, deal 1 to opponent.",
              keywords={"haste"},
              lord_bonus={"subtypes": {"Hostile"}, "attack": 1},
-             on_attack=_on_attack_burn(1)),
+             on_attack=damage_opponent(1)),
     make_mob("Jin-Gitaxias, Core Augur", 5, 7, _cost(redstone=3, diamond=2),
              {"Hostile", "Boss", "Praetor", "Compleated"},
              "Aerial. When played, draw 3.",
              mc_keywords={"aerial"},
-             on_play=_draw(3)),
+             on_play=draw(3)),
     make_mob("Atraxa, Grand Unifier", 7, 8, _cost(wood=1, iron=2, redstone=2, diamond=2),
              {"Hostile", "Boss", "Praetor", "Compleated"},
              "Aerial + Reach. When played, gain 1 of every material and draw 2.",
@@ -429,7 +357,7 @@ _cards = [
              "Compleated. Hostile."),
     make_mob("Hex Parasite", 3, 3, _cost(redstone=2), {"Compleated"},
              "Compleated. When played, deal 2 damage to any 1 mob.",
-             on_play=_destroy_mob),
+             on_play=damage_target(2, rule=mc.ANY_MOB)),
     make_mob("K'rrik, Son of Yawgmoth", 4, 4, _cost(iron=2, redstone=1), {"Hostile", "Compleated"},
              "Compleated. Reach. Late-game grinder.",
              mc_keywords={"reach"}),
@@ -442,7 +370,7 @@ _cards = [
              "Compleated."),
     make_mob("Mycoid Shepherd", 4, 4, _cost(wood=2, stone=1), {"Compleated"},
              "Compleated. When played, heal 4.",
-             on_play=_heal(4)),
+             on_play=heal(4)),
     make_mob("Phyrexian Obliterator", 5, 5, _cost(iron=2, redstone=2),
              {"Hostile", "Compleated"},
              "Compleated. Hostile. Hard to remove."),
@@ -455,11 +383,11 @@ _cards = [
     make_mob("Geth, Lord of the Vault", 4, 5, _cost(wood=1, iron=2),
              {"Hostile", "Boss", "Compleated"},
              "Compleated. When played, gain 2 redstone.",
-             on_play=_gain_material("redstone", 2)),
+             on_play=gain({"redstone": 2})),
     make_mob("Tyrant of Kher Ridges", 5, 5, _cost(stone=2, redstone=2),
              {"Hostile", "Compleated"},
              "Compleated. When played, deal 2 to all enemy mobs.",
-             on_play=_aoe_enemy_mobs(2)),
+             on_play=aoe_enemy_mobs(2)),
 
     # Compleated versions of alpha mobs
     make_mob("Compleated Steve", 2, 3, _cost(wood=2), {"Worker", "Compleated"},
@@ -498,7 +426,7 @@ _cards = [
     make_mob("Compleated Wither", 8, 7, _cost(redstone=3, diamond=2),
              {"Hostile", "Boss", "Nether", "Compleated"},
              "Compleated. When played, deal 3 to every opponent grid object.",
-             on_play=_aoe_enemy_grid(3)),
+             on_play=aoe_enemy_grid(3)),
     make_mob("Compleated Ender Dragon", 10, 10, _cost(redstone=2, diamond=4),
              {"Hostile", "Boss", "End", "Compleated"},
              "Compleated. Aerial + Infect.",
@@ -541,7 +469,7 @@ _cards = [
     make_structure("Phyrexian Tower", 5, _cost(stone=2, iron=1),
                    {"Structure", "Tower"},
                    "When played, gain 2 iron.",
-                   on_play=_gain_material("iron", 2)),
+                   on_play=gain({"iron": 2})),
     make_structure("Lattice of Steel", 4, _cost(iron=2),
                    {"Block", "Wall", "Lattice"},
                    "Wall variant. Other Phyrexian structures gain +1 ATK to your mobs (Compleated lord).",
@@ -552,8 +480,8 @@ _cards = [
                    "Block. Deathrattle: opponent gains 1 oil counter.",
                    is_block=True,
                    on_death=lambda obj, state: (
-                       [Event(type=EventType.DAMAGE, payload={"target": _opponent(state, obj.controller), "amount": 0, "infect_counters": 1}, source=obj.id)]
-                       if (opp := _opponent(state, obj.controller)) and (state.players[opp].__setattr__("mc_oil_counters", (getattr(state.players[opp], "mc_oil_counters", 0) or 0) + 1) or True)
+                       [Event(type=EventType.DAMAGE, payload={"target": mc.opponent(state, obj.controller), "amount": 0, "infect_counters": 1}, source=obj.id)]
+                       if (opp := mc.opponent(state, obj.controller)) and (state.players[opp].__setattr__("mc_oil_counters", (getattr(state.players[opp], "mc_oil_counters", 0) or 0) + 1) or True)
                        else []
                    )),
     make_structure("Mycosynth Wellspring", 3, _cost(redstone=1),
@@ -577,7 +505,7 @@ _cards = [
               "Avatar takes 3 less damage.",
               armor=3),
     make_tool("Glistening Cloak", "armor", _cost(redstone=1, diamond=1),
-              "Avatar takes 2 less damage. Aerial.",
+              "Avatar takes 2 less damage. Avatar attack has Aerial.",
               armor=2, mc_keywords={"aerial"}),
     make_tool("Sword of the Compleat", "weapon", _cost(iron=2, diamond=1),
               "Avatar attack deals 6. Aerial.",
@@ -612,19 +540,19 @@ _cards = [
                 _sweep_destroy_mobs()),
     make_action("Sheoldred's Restoration", _cost(redstone=1),
                 "Heal 5 to your avatar and draw a card.",
-                lambda obj, state, target_id=None: _heal(5)(obj, state, target_id) + _draw(1)(obj, state, target_id)),
+                lambda obj, state, target_id=None: heal(5)(obj, state, target_id) + draw(1)(obj, state, target_id)),
     make_action("Surgical Extraction", _cost(redstone=1),
                 "Banish a card from a graveyard (precision strike).",
-                _draw(1)),  # simplified — just card draw flavor
+                draw(1)),  # simplified — just card draw flavor
     make_action("Disfigure", _cost(wood=1),
                 "Deal 3 damage to a target mob.",
-                _damage_target(3)),
+                damage_target(3, rule=mc.ANY_MOB)),
     make_action("Toxic Deluge", _cost(stone=1, redstone=1, iron=1),
                 "Pay 3 HP. Deal 3 to every mob.",
                 _toxic_deluge(3)),
     make_action("Phyrexian Vault", _cost(stone=1),
                 "Gain 2 redstone.",
-                _gain_material("redstone", 2)),
+                gain({"redstone": 2})),
     make_action("Yawgmoth's Mandate", _cost(wood=1, iron=1),
                 "Gain 1 of every material.",
                 _gain_all_materials(1)),
@@ -636,7 +564,7 @@ _cards = [
                 _reanimate),
     make_action("Compulsive Research", _cost(redstone=2),
                 "Draw 3 cards.",
-                _draw(3)),
+                draw(3)),
     make_action("Compleat", _cost(redstone=1),
                 "Add the Compleated subtype to one of your mobs.",
                 _compleat_target),
@@ -645,50 +573,38 @@ _cards = [
                 _mass_compleat),
     make_action("Cremate", _cost(stone=1),
                 "Banish a card from a graveyard, draw a card.",
-                _draw(1)),
+                draw(1)),
     make_action("Massacre", _cost(wood=1, redstone=2),
                 "Deal 3 to every opponent mob.",
-                _aoe_enemy_mobs(3)),
+                aoe_enemy_mobs(3)),
     make_action("Black Sun's Zenith", _cost(redstone=2),
                 "Deal 4 to every mob (yours and opponents').",
                 _aoe_all_mobs(4)),
     make_action("Inkmoth Surge", _cost(wood=1),
                 "Add Infect to one of your mobs (permanent).",
-                lambda obj, state, target_id=None: (
-                    _add_keyword_to(target_id, state, "infect") if target_id else []
-                )),
+                grant_keyword("infect")),
     make_action("Putrefy", _cost(wood=1, iron=1),
                 "Destroy a target mob.",
                 _destroy_mob),
     make_action("Praetor's Bounty", _cost(stone=1),
                 "Gain 3 wood.",
-                _gain_material("wood", 3)),
+                gain({"wood": 3})),
     make_action("Despise", _cost(wood=1),
                 "Look at opponent's hand and discard the most expensive card.",
-                _draw(1)),  # simplified
+                draw(1)),  # simplified
     make_action("Voltage Surge", _cost(redstone=1),
                 "Deal 2 damage to a target.",
-                _damage_target(2)),
+                damage_target(2)),
     make_action("Realmbreaker's Reach", _cost(stone=1, redstone=1),
                 "Gain 1 of every material.",
                 _gain_all_materials(1)),
     make_action("Praetor's Grasp", _cost(redstone=2, diamond=1),
                 "Search opponent's library for a card and exile it (simplified: draw 2).",
-                _draw(2)),
+                draw(2)),
     make_action("Annihilator Symbol", _cost(stone=1),
                 "Gain 5 of any material (caster picks redstone by default).",
-                _gain_material("redstone", 5)),
+                gain({"redstone": 5})),
 ]
-
-
-def _add_keyword_to(target_id: str, state: GameState, keyword: str) -> list[Event]:
-    target = state.objects.get(target_id)
-    if not target or not target.card_def:
-        return []
-    existing = set(getattr(target.card_def, "mc_keywords", None) or ())
-    existing.add(keyword)
-    target.card_def.mc_keywords = existing
-    return []
 
 
 PHYREXIA_CARDS = {card.name: card for card in _cards}

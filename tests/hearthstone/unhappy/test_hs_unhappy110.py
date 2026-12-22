@@ -42,7 +42,7 @@ from src.cards.hearthstone.warrior import WHIRLWIND, EXECUTE
 from src.cards.hearthstone.rogue import ASSASSINATE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

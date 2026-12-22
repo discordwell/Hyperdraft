@@ -26,7 +26,6 @@ import { game } from "../../content/index.ts";
 import { highballCost, layCost, payloadOf } from "../../mechanics/train/payload.ts";
 import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainState } from "../../mechanics/types.ts";
-import * as trainWords from "../../mechanics/train/words.ts";
 import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
 import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
 import { hardLine } from "../hard.ts";
@@ -132,8 +131,8 @@ const client = {
   glyphs,
   views: { stage: (m: Model, box: DesignBox) => sceneOf(m, box, aspectOf) },
   slice: {
-    init: () => ({ aim: null, rest: null, seamAt: 0, taken: [] }),
-    model: (i: { obs: LtObs | null; shown: LtObs | null; view: LtView | null; legal: readonly Legal<Shape>[]; local: { aim: number | null }; shell: Model["shell"] }): Model => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: null, seamAt: 0, taken: [], shell: i.shell }),
+    init: () => ({ aim: null, rest: null, seamAt: 0 }),
+    model: (i: { obs: LtObs | null; shown: LtObs | null; view: LtView | null; legal: readonly Legal<Shape>[]; local: { aim: number | null }; shell: Model["shell"] }): Model => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: null, seamAt: 0, shell: i.shell }),
     update: (l: object, msg: { t: string; card?: number }) => ({ ...l, aim: msg.t === "aim" ? (msg.card ?? null) : null }),
   },
   cues: { beats: () => [], panels: () => [] },
@@ -536,7 +535,7 @@ describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
   })();
 
   // Waits on the pack's Ear Tag words (ask T7-ear-tag-words, words.ts `hardJunkWords`); runs once they land (shape.tsx rule 2).
-  it.skipIf(!("hardJunkWords" in trainWords))("says on its face what laying it costs, the energy the engine holds back when it is marked to lay (ask T7-ear-tag-words)", () => {
+  it("says on its face what laying it costs, the energy the engine holds back when it is marked to lay (ask T7-ear-tag-words)", () => {
     const s: LtState = { inner: hard.g, lays: [], seam: [] };
     const o = look(s);
     const lay = laysOf(o.legal, hard.tag)[0];
@@ -619,18 +618,17 @@ describe("a car's words where it stands (verifier r4 finding 1)", () => {
     return { marked, coupled, cars: { ...trainOf(r.state)!.cars } as Record<string, number>, uids };
   }
 
-  // Both wait on the train's words read where a car stands (ask T7-car-words, words.ts `carWords`); they run once it
-  // lands (shape.tsx rule 2), and table.tsx's stand-in then gives way to the module's.
-  it.skipIf(!("carWords" in trainWords))("Coupling Rod on the front car says it swaps nothing and activates the car behind, and the whistle does that (ask T7-car-words)", () => {
+  // The train's words read where a car stands (ask T7-car-words, words.ts `carWords`), drawn on its marked card and its car.
+  it("Coupling Rod on the front car with one other car says it swaps nothing and activates that car, and the whistle does that (ask T7-car-words)", () => {
     const r = laid(["coupling_rod", "brace"], [1, 2], 1);
-    const does = "No carriage ahead of it, so nothing swaps. Activate car 2.";
+    const does = "Only one other carriage, so nothing swaps. Activate car 2.";
     expect(r.marked).toContain(`Once coupled: ${does}`);
     expect(r.coupled).toContain(does);
     expect(r.coupled).not.toContain("Swap two carriages");
     expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1] });
   });
 
-  it.skipIf(!("carWords" in trainWords))("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
+  it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
     expect(r.marked).toContain("Once coupled: Swap cars 1 and 3. Activate both.");
     expect(r.cars).toEqual({ "1": r.uids[2], "2": r.uids[1], "3": r.uids[0] });

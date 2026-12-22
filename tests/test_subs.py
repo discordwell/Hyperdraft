@@ -286,7 +286,6 @@ def test_medium_ai_defense_sees_pumped_power():
 
     # Build a state with two GameObjects: attacker at SURFACE, flagship at PERISCOPE.
     state = GameState()
-    state.interceptors = {}
 
     attacker = GameObject(
         id="att_1",
@@ -384,7 +383,6 @@ def test_medium_ai_detects_chip_stream():
 
     # Build a state with a flagship and a single 2-power attacker (chip).
     state = GameState()
-    state.interceptors = {}
 
     # Two players so flagship lookup works.
     state.players = {
@@ -524,7 +522,6 @@ def test_medium_ai_detects_drone_swarm():
 
     adapter = DepthsAIAdapter(difficulty="medium")
     state = GameState()
-    state.interceptors = {}
     state.players = {
         "A": Player(id="A", name="A"),
         "B": Player(id="B", name="B"),
@@ -619,7 +616,6 @@ def test_detection_fires_without_interceptors_when_lethal_threat():
 
     adapter = DepthsAIAdapter(difficulty="medium")
     state = GameState()
-    state.interceptors = {}
     state.players = {
         "A": Player(id="A", name="A"),
         "B": Player(id="B", name="B"),
@@ -716,19 +712,16 @@ def test_crash_boat_pilot_sac_behavior():
         )
         install_depth_damage_modifier(g.state)
 
-        # Find or force CBP into P1's hand then deploy it.
+        # The carrier deck holds one Crash-Boat Pilot, dealt to the hand or left in the library:
+        # take it from either, so every deal checks the sacrifice.
         p1.tc, p1.sc = 9, 9
-        cbp_hand_id = None
-        for oid in list(g.state.zones[f"library_{p1.id}"].objects):
-            obj = g.state.objects.get(oid)
-            if obj and obj.name == "Crash-Boat Pilot":
-                g.state.zones[f"library_{p1.id}"].objects.remove(oid)
-                g.state.zones[f"hand_{p1.id}"].objects.append(oid)
-                obj.zone = ZoneType.HAND
-                cbp_hand_id = oid
-                break
-        if cbp_hand_id is None:
-            return None  # skip if not in deck
+        hand = g.state.zones[f"hand_{p1.id}"].objects
+        library = g.state.zones[f"library_{p1.id}"].objects
+        cbp_hand_id = next(oid for oid in [*hand, *library] if g.state.objects[oid].name == "Crash-Boat Pilot")
+        if cbp_hand_id in library:
+            library.remove(cbp_hand_id)
+            hand.append(cbp_hand_id)
+            g.state.objects[cbp_hand_id].zone = ZoneType.HAND
         ok, msg, _ = deploy_vessel(g, p1.id, card_id=cbp_hand_id)
         assert ok, f"CBP deploy failed: {msg}"
 
@@ -741,6 +734,8 @@ def test_crash_boat_pilot_sac_behavior():
         hull_before = (fs_p2.characteristics.toughness or 0) - (fs_p2.state.damage or 0)
         assert hull_before == 25, f"Expected full hull, got {hull_before}"
 
+        # A Vessel attacks only on its controller's turn (DEP-8).
+        g.state.active_player = p1.id
         mgr = DepthsCombatManager()
         spec = AttackerSpec(
             vessel_id=cbp_hand_id,
@@ -754,10 +749,7 @@ def test_crash_boat_pilot_sac_behavior():
         hull_after = (fs_p2_after.characteristics.toughness or 0) - (fs_p2_after.state.damage or 0)
         return hull_before - hull_after, cbp_hand_id
 
-    result = asyncio.run(_run())
-    if result is None:
-        return  # Crash-Boat Pilot not in deck — skip
-    hull_delta, cbp_id = result
+    hull_delta, cbp_id = asyncio.run(_run())
     # The 4-damage sac trigger fires unconditionally on any Flagship attack.
     # Hull delta should be ≥ 4 (CBP's guaranteed damage alone, ignoring depth modifier).
     # The card also has power 2 in combat, so total may be ≥ 4 from sac alone.

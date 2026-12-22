@@ -205,6 +205,11 @@ export type MapState = {
    * action (engine/step.ts): a save taken on them shows them again. Absent when none shows.
    */
   scenes?: readonly string[];
+  /**
+   * The stops of a module's act (content `StopDoes` mech) whose one act has been taken, in order (last-train A1): such a
+   * stop lists nothing more. Absent until one is.
+   */
+  acted?: readonly StopId[];
 };
 
 // ---------------------------------------------------------------------------
@@ -413,6 +418,8 @@ export type TurnState = {
   placed: boolean;
   /** V2: cards whose play has finished this turn. */
   played: number;
+  /** The modules' acts done this turn (mechanic.ts Acts), which are no card's play. Absent while none is. */
+  acts?: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */

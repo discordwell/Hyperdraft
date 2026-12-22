@@ -1,0 +1,27 @@
+## The plan
+
+Melt what you burned into armour, steel and fire.
+
+Early, burn the dearest card you hold. The Old River and Red Sky Dragon are there to be melted as much as to be played: in the hearth they are 10 and 8 damage waiting for Molten Steel.
+
+In the middle, hold the table with hurt: Ring of the Hammer damages everything by 1, which grows Red Mask, pays Forge Maiden in Armor and opens Finishing Cut. Anvil Brute melts a stone and hits a minion for its price at once. Smelt turns a stone into Armor and a card; Shield Rush then deals all your Armor to one minion.
+
+Late, count Molten Steel: 2 mana, damage equal to the printed cost of the stone you melt, to any target. Two of them with two dear stones are 16 to 18 damage. Ember Blade has +1 Attack for each stone you have melted.
+
+## What to keep
+
+Forge Maiden, Red Mask, Ring of the Hammer, and one card of 8 or more to burn on turn one.
+
+## Lines
+
+- Red Mask, then Ring of the Hammer with three minions about: the Mask gets +1 for each one hurt, itself too.
+- The Wounded General after any damage: 10 Attack and Charge. Ring of the Hammer first costs 1.
+- Master of the Forge in play: what you melt comes to your hand as cheap as it had become. Molten Steel on The Old River gives you the damage and the 9/9.
+- Last One Standing keeps one minion of your choice: play it with your own best in play.
+- An old Red Sky Dragon taken back clears a side and stays as a 7/7.
+
+## Traps
+
+- Each melt is a mana less every turn. Before you have six stones, melt only to save yourself or for a card that cannot wait.
+- The printed cost counts, not the cheaper one: an old dear stone melts for just as much.
+- Shield Rush does not use the Armor up.

@@ -12,7 +12,7 @@ import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, GameState, ModuleWord, RunState } from "./state.ts";
+import type { EffectSource, EncounterState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -204,13 +204,21 @@ export type OfferPlace = {
 export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true };
 
 /**
- * Where a module's acts between fights are listed (`HubActs.menu`): the board, a reward screen (the run's opening choice
- * or another), or the Fence, the shop with its removal (ask T3-button-screens; LN2066 (3): an act that answers the deck,
- * such as pelagic's button, stands after a buy and a removal too). A module's acts are asked at the Fence only where it
- * says so (`HubActs.atFence`). `opening` is false there: the run's opening choice is a reward screen's, and a menu that
- * reads `opening` past the board reads the Fence as any later screen (only-skating's stash offer).
+ * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening
+ * choice or another; the Fence, the shop with its removal (ask T3-button-screens; LN2066 (3): an act that answers the
+ * deck, such as pelagic's button, stands after a buy and a removal too), where only a module that says so is asked
+ * (`HubActs.atFence`); or a stop of the map whose kind is the module's act (content `StopDoes` mech, last-train A1): the
+ * act's name and the stop, so the module lists what that stop offers (a Pick-up's riders, The Offer's prices) and
+ * nothing of the board's own (a Berth's card). A stop's offers are listed only by the module the kind names, only
+ * while the player stands there with its next row ahead (`stopActHere`), and only until one is taken (`MapState.acted`).
+ * `opening` is false at the Fence and at a stop: the run's opening choice is a reward screen's, so a menu that reads
+ * `opening` past the board reads both as any later screen (only-skating's stash offer).
  */
-export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; readonly opening: boolean } | { readonly screen: "fence"; readonly opening: false };
+export type HubAt =
+  | { readonly screen: "board" }
+  | { readonly screen: "reward"; readonly opening: boolean }
+  | { readonly screen: "fence"; readonly opening: false }
+  | { readonly screen: "stop"; readonly act: string; readonly stop: StopId; readonly opening: false };
 export const ON_BOARD: HubAt = { screen: "board" };
 export const AT_FENCE: HubAt = { screen: "fence", opening: false };
 
@@ -252,6 +260,12 @@ export type HubActs<R extends Json = Json> = {
    * them. Absent: the module lists only what is to be taken, and the first listed is taken (delve's forge).
    */
   readonly leave?: { readonly worth?: (game: Game, payload: string) => number };
+  /**
+   * What a stop of the module's act holds, in its words, as the map says it before the stop is chosen (the map's
+   * `MapStopView.says`; last-train A1: a Pick-up's "one more flatcar", or its riders' scrip at the cap). Absent: the
+   * map says nothing of such a stop but its kind's word.
+   */
+  readonly says?: (game: Game, run: RunState, r: R | null, act: string) => string;
   /**
    * The module's acts are listed at the Fence too (`HubAt` fence; ask T3-button-screens), after its own actions, and
    * taken there as on the board: none leaves the Fence, and the Fence's own one-way rule (a buy or removal that leaves
@@ -450,6 +464,14 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }) => void;
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
   };
+  /**
+   * What of its state in the fight decides what the rest of the fight can come to, for the players that search a turn
+   * (sim model.ts outcomeKey): two positions it says the same of are one to them, and they go on from the first they
+   * found. A count kept for telling, a number that only names a follower and an order nothing reads each make every order
+   * of the same cards a position of its own, and leaving them out is what lets a search look at more turns. What it gives
+   * is read and never kept. Absent: all of its state.
+   */
+  readonly position?: (es: EncSim, s: S) => Json;
   /** How a card of the hand may be played (`Plays`). Absent: at the foe its face aims at, or at none. */
   readonly plays?: Plays<S>;
   /** What the player may do in the turn that is no card's play (`Acts`). Absent: nothing. */
@@ -706,7 +728,7 @@ export const COUNT_MOVES: readonly CountMove[] = ["out", "keeps", "stops", "spur
 export type CountGate = "card" | "turn-end" | "foes" | "turn-start";
 export const COUNT_GATES: readonly CountGate[] = ["card", "turn-end", "foes", "turn-start"];
 
-/** What raises or lowers a count: a card's play, or the turn (its end's rule, the foes' turn, the next turn's start). */
+/** What raises or lowers a count: a card's play or another act of the player's in the turn, or the turn (its end's rule, the foes' turn, the next turn's start). */
 export type CountSource = "card" | "turn";
 
 /**
@@ -1368,17 +1390,56 @@ export function observeMech(es: EncSim): Record<string, Json> | undefined {
 
 /**
  * What each module offers on this screen now (the board by default), as actions with the offer each names, defining
- * first; empty for a game with no hub. At the Fence only the modules that say so (`HubActs.atFence`) are asked.
+ * first; empty for a game with no hub. At the Fence only the modules that say so (`HubActs.atFence`) are asked. On a
+ * map's board, the module whose act the stop stood on holds (`stopActHere`) lists that stop's offers first, then its
+ * board's own.
  */
 export function hubOffers(game: Game, run: RunState, at: HubAt = ON_BOARD): readonly { readonly action: Extract<Action, { t: "mech" }>; readonly offer: HubOffer }[] {
   const out: { action: Extract<Action, { t: "mech" }>; offer: HubOffer }[] = [];
+  const here = at.screen === "board" ? stopActHere(game, run) : null;
   for (const m of modulesOf(game)) {
     const hub = m.hub;
     if (hub === undefined || (at.screen === "fence" && hub.atFence !== true)) continue;
+    const atStop = here !== null && here.id === m.id ? stopOffers(game, run, here) : [];
     const offers = guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m), at));
-    for (const offer of offers) out.push({ action: { t: "mech", id: m.id, payload: offer.payload }, offer });
+    for (const offer of [...atStop, ...offers]) out.push({ action: { t: "mech", id: m.id, payload: offer.payload }, offer });
   }
   return out;
+}
+
+/** A module's act at a stop of the map (content `StopDoes` mech): the module, the act's name and the stop. */
+export type StopAct = { readonly id: MechanicId; readonly act: string; readonly stop: StopId };
+
+/**
+ * The module act the stop the player stands on offers (content `StopDoes` mech; last-train A1): its kind's, while the
+ * board lists the stop's next row and none of its offers is taken (`MapState.acted`); else null. Entering such a stop
+ * ends its own day, as a rest does (run/map.ts `enterMechStop`), so its offers stand on the next day's board, beside the
+ * ways on, and go once the player travels on.
+ */
+export function stopActHere(game: Game, run: RunState): StopAct | null {
+  const map = run.map;
+  const rules = game.content.map;
+  if (map === undefined || rules === undefined || map.at === null) return null;
+  const here = map.stops.find((s) => s.id === map.at);
+  if (here === undefined || run.day !== here.row + 2 || map.acted?.includes(here.id) === true) return null;
+  const does = rules.kinds[here.kind]?.does;
+  return does?.does === "mech" ? { id: does.id, act: does.act, stop: here.id } : null;
+}
+
+/** What a stop of a module's act offers now (its module's `hub.menu` at the stop), whether or not the player stands there; empty where the module has no hub. */
+export function stopOffers(game: Game, run: RunState, at: StopAct): readonly HubOffer[] {
+  const m = modulesOf(game).find((x) => x.id === at.id);
+  const hub = m?.hub;
+  if (m === undefined || hub === undefined) return [];
+  return guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m), { screen: "stop", act: at.act, stop: at.stop, opening: false }));
+}
+
+/** What a stop of a module's act holds, in its module's words (`HubActs.says`), for the map before the stop is chosen; empty where the module says nothing. */
+export function stopSays(game: Game, run: RunState, id: MechanicId, act: string): string {
+  const m = modulesOf(game).find((x) => x.id === id);
+  const says = m?.hub?.says;
+  if (m === undefined || says === undefined) return "";
+  return guardedAt(game, run, null, m, "hub.says", () => says(game, run, mechRunState(run, m), act));
 }
 
 /**
