@@ -8,7 +8,6 @@ import json
 import os
 import re
 import threading
-import time
 from pathlib import Path
 from typing import Any, Optional
 
@@ -16,7 +15,6 @@ from src.table.game import Setup
 from src.table.match import Match, Standing
 
 FOLDER = Path(os.environ.get("HYPERDRAFT_TABLE_DIR", "storage/table"))
-KEEP_S = 14 * 24 * 3600
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
 _writing = threading.Lock()
@@ -61,13 +59,3 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     record = json.loads(path.read_text())
     setup = Setup(**{**record["setup"], "decks": tuple(record["setup"]["decks"])})
     return Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"]), record.get("guest")
-
-
-def tidy(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
-    """Drop matches nobody has touched for two weeks."""
-    now, dropped = now or time.time(), 0
-    for path in (folder or FOLDER).glob("*.json"):
-        if now - path.stat().st_mtime > KEEP_S:
-            path.unlink(missing_ok=True)
-            dropped += 1
-    return dropped
