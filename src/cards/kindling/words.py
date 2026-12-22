@@ -4,9 +4,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from src.engine import faults
-from src.engine.kindling_core import ANY, CHARM, KIN, MIRROR, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
-
-ALL = 99  # so much heals everything
+from src.engine.kindling_core import ALL, ANY, CHARM, KIN, MIRROR, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
 
 _EACH = {
     "lights": "light it holds", "haunts": "haunt it carries", "kinds": "different light it holds", "hurt": "damage on it",
@@ -43,10 +41,10 @@ _ALWAYS = {
     "drink": "It heals {n} each time its attack does damage.", "claws when hurt": "Its attacks do {n} more damage while it is hurt.",
     "claws when new": "Its attacks do {n} more damage in the turn it comes to the front.",
     "small claws": "Small creatures' attacks do {n} more damage.", "all claws": "Your creatures' attacks do {n} more damage.",
+    "all claws when new": "Whoever comes to the front does {n} more damage that turn.",
     "all hide": "Attacks do {n} less damage to your creatures.", "all free step": "Your creatures step back for free, and nothing holds them.",
     "dear step": "Stepping back costs {n} more light.", "hold foes": "The enemy in front cannot step back.",
-    "rooted": "The enemy cannot pull it off the front.",
-    "one feed": "While it is in front, neither side may feed more than one card a turn.", "leaves lights": "When it falls, the next one to come to the front gets its lights.",
+    "rooted": "The enemy cannot pull it off the front.", "leaves lights": "When it falls, the next one to come to the front gets its lights.",
     "dim": "When it falls, {n} candle fewer goes out.", "bench safe": "While it is in front, the enemy cannot hurt your bench.",
     "comes home": "When it falls, its card comes back to your hand and it leaves no ghost.",
     "feeds": "Each side may feed {n} more card a turn.", "ghost light": "A ghost gives {n} more light when it is eaten.",
@@ -159,7 +157,8 @@ def attack_more(a: Attack) -> str:
     """What an attack does besides its damage."""
     said = []
     for d in a.does:
-        said.append(f"{_n(d.n)} more {_IF[d.when]}" if d.op == "harder" else _do(d, (a.aim,), ""))
+        said.append(f"{_IF[d.when]} already, it falls" if d.op == "harder" and d.n == ALL else
+                    f"{_n(d.n)} more {_IF[d.when]}" if d.op == "harder" else _do(d, (a.aim,), ""))
     if isinstance(a.hit, Per):
         said.insert(0, attack_hit(a))
     elif a.times > 1:

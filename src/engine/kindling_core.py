@@ -49,6 +49,7 @@ class Per:
 
 
 Amount = Union[int, Per]
+ALL = 99  # so much heals everything, or fells whatever it hits
 MIRROR = Per(1, "mirror")  # an attack as hard as the hardest of theirs could hit
 
 
@@ -301,7 +302,7 @@ def own(st: State, b: Being, what: str) -> int:
 
 
 #: what a creature gives to all of its side, or takes from the other
-AURAS = frozenset(("all claws", "small claws", "all hide", "all free step", "hold foes", "dear step", "feeds", "ghost light"))
+AURAS = frozenset(("all claws", "all claws when new", "small claws", "all hide", "all free step", "hold foes", "dear step", "feeds", "ghost light"))
 _auras: dict[Card, dict[str, int]] = {}
 
 
@@ -399,6 +400,8 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     n = _mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
     for d in a.does:
         if d.op == "harder" and holds(st, side, b, d.when):
+            if d.n == ALL and on is not None:
+                return left(st, on)
             n += amount(st, side, b, d.n)
     if n <= 0:
         return 0
@@ -408,7 +411,7 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     if b.hurt:
         n += own(st, b, "claws when hurt")
     if b.stood == st.turn:
-        n += own(st, b, "claws when new")
+        n += own(st, b, "claws when new") + aura(st, side, "all claws when new")
     if on is not None:
         n -= own(st, on, "hide") + aura(st, 1 - side, "all hide") + on.guard
     return max(n, 0)
@@ -435,10 +438,7 @@ def step_cost(st: State, side: int) -> int:
 def feeds(st: State, side: int) -> int:
     """How many cards a side may still feed this turn."""
     s = st.sides[side]
-    able = s.feeds + aura(st, side, "feeds")
-    if able > 1 and any(x.front is not None and own(st, x.front, "one feed") for x in st.sides):
-        able = 1
-    return able - s.fed
+    return s.feeds + aura(st, side, "feeds") - s.fed
 
 
 def fits(lights: tuple[str, ...], needs: tuple[str, ...]) -> bool:

@@ -1,7 +1,7 @@
 """Every creature, charm, crystal and place of Kindling, as data. ``words.py`` puts each into words."""
 from __future__ import annotations
 
-from src.engine.kindling_core import ANY, CHARM, KIN, MIRROR, PLACE, Attack, Book, Card, Do, Haunt, Per, Power
+from src.engine.kindling_core import ALL, ANY, CHARM, KIN, MIRROR, PLACE, Attack, Book, Card, Do, Haunt, Per, Power
 
 CARDS: dict[str, Card] = {}
 E, R, L, S, M = "ember", "rain", "leaf", "sun", "moon"
@@ -131,8 +131,8 @@ small("quillkit", "Quillkit", S, 5, hit("Scratch", 0, 2), art=_r("isperilet"),
       powers=[on("grown up", Do("draw", 2))])
 grown("gatepaw", "Gatepaw", (S, S), ("quillkit",), 9, hit("Pounce", 2, 4), art=_r("isperatra"),
       powers=[always("all hide", 1)])
-vast("judge", "The Quiet Judge", (S, S, S, ANY), ("gatepaw",), 15, hit("Verdict", 4, Per(3, "foe size", 1)),
-     art=_r("isperia_supreme_judge_ex"), powers=[always("one feed")])
+vast("judge", "The Quiet Judge", (S, S, S, ANY), ("gatepaw",), 15, hit("Verdict", 4, 4, Do("harder", ALL, when="foe hurt")),
+     art=_r("isperia_supreme_judge_ex"))
 vast("nightreader", "Nightreader", (L, S, S, ANY), ("gatepaw",), 14, hit("Read Aloud", 3, Per(1, "hand", 2)),
      art=_r("sphinx_of_magosi"), powers=[on("dawn", Do("draw", 1, when="bench"))])
 
@@ -209,12 +209,12 @@ grown("sunplume", "Sunplume", (E, E), ("downy", "emberchick"), 7, hit("Fan the F
 vast("twinblade", "Twinblade", (E, E, S, S), ("helmbeak", "sunplume"), 11, hit("Both Blades", 4, 3, times=2),
      art=_r("aurelia_the_warleader_ex"), powers=[on("came", Do("hurt", 3, "foe"))])
 vast("highsun", "Highsun", (S, S, S, ANY), ("helmbeak", "sunplume"), 12, hit("High Noon", 4, 7), art=_r("razia_boros_archangel"),
-     powers=[on("grown", Do("relight", 1))])
+     powers=[on("grown", Do("relight", 1)), on("came", Do("hurt", 1, "foe bench"))])
 
 # ── Loners: they never grow ──────────────────────────────────────────────────
 _of("Loners", "glow")
 small("sparkwright", "Sparkwright", E, 5, hit("Zap", 0, 1), art=_r("goblin_electromancer"),
-      powers=[on("charm", Do("hurt", 1, "foe"))])
+      powers=[on("charm", Do("hurt", 1, "foe", when="front"))])
 small("prismweasel", "Prism Weasel", R, 4, hit("Rainbow", 0, Per(2, "kinds")), art=_r("beamsplitter_mage"))
 small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), aim=(), powers=[on("laid", Do("seek", 3))])
 small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"), aim=("other",),
@@ -275,6 +275,6 @@ place("stairtree", "Stairway Tree", L, on("laid", Do("light", 1, "self", L)), ar
 place("tangle", "The Tangle", L, always("ghost light", 1), art=_r("korozda_the_tangle"))
 place("moonhouse", "Moonless House", M, always("dear step", 1), art=_r("duskmantle_house_of_shadow"))
 place("redtent", "The Red Tent", E, always("small claws", 1), art=_r("rix_maadi_dungeon_palace"))
-place("sunfort", "Sunrise Fort", S, always("all hide", 1), art=_r("sunhome_fortress_of_the_legion"))
+place("sunfort", "Sunrise Fort", S, always("all claws when new", 2), art=_r("sunhome_fortress_of_the_legion"))
 
 BOOK = Book(CARDS, HAUNTS)
