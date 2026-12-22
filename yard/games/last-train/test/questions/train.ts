@@ -26,7 +26,7 @@ import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
-import { BLAST, STRIKE, aim, ashEvents, blast, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
+import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
 const t = trainTuning(game);
 const ENERGY = game.content.economy.energy;
@@ -40,8 +40,8 @@ const VALVE_SPENDS = Number(actOf("pressure_valve", "played", "spend").n);
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
-/** What a played Clinker's Rake makes with no Cinder to burn. */
-const RAKED = flatActs(KINDS.clinkers_rake.played[0]).flatMap((a) => (a.do === "heat" ? [a.n] : [])).at(-1)!;
+/** What a played Hot Box makes: a Steam Hammer carriage's Heat for one blow. */
+const BOXED = Number(actOf("hot_box", "played", "heat").n);
 const HAMMER_SPENDS = Number(actOf("steam_hammer", "coupled", "spend").n);
 /** A played Steam Hammer: what it deals with this much Heat, and the Heat it takes, at most `STEAM_TAKES`. */
 const STEAM = actOf("steam_hammer", "played", "hit");
@@ -781,8 +781,8 @@ export const PROOFS: Proofs = {
       { setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(8)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(1, null), sits(2, "boarder"), heatIs(SHOVEL))] },
       { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(8)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(1, null), sits(2, "drag"), heatIs(SHOVEL))] },
       {
-        setup: drovers([c("Rake", "clinkers_rake"), c("Hammer", "steam_hammer"), ...spares(8)]),
-        script: [play("Rake"), end("{Hammer}@1"), now(events(couples("Hammer", 1), ...fires("Hammer", 1, [], HAMMER), ...fires("Hammer", 1), "run:1"), heatIs(RAKED - HAMMER_SPENDS))],
+        setup: drovers([c("Box", "hot_box"), c("Hammer", "steam_hammer"), ...spares(8)]),
+        script: [play("Box"), end("{Hammer}@1"), now(events(couples("Hammer", 1), ...fires("Hammer", 1, [], HAMMER), ...fires("Hammer", 1), "run:1"), heatIs(BOXED - HAMMER_SPENDS))],
       },
       { setup: drovers([c("Steer", "ram"), ...spares(9)]), script: [play("Spare1"), end("{Steer}@1"), now(events(couples("Steer", 1), ...fires("Steer", 1, [], steers(BRACE)), ...fires("Steer", 1), "run:1"))] },
       { setup: drovers([c("Hopper", "ash_hopper"), cinder("Ash"), ...spares(8)]), script: [end("{Hopper}@1"), now(events(couples("Hopper", 1), ...fires("Hopper", 1, ["burned:1/Ash"], HOPPER), ...fires("Hopper", 1), "run:1"))] },
@@ -1071,13 +1071,14 @@ export const PROOFS: Proofs = {
   // ---- the highball -----------------------------------------------------------------------------------------------------
   "highball-before-foes": {
     says: "yes",
-    shows: "Of two Heelers the first is about to bite Daisy. A Highball's Steam Hammer beats it before it bites, and she takes nothing. Without the Highball she takes the bite.",
+    shows: "Of two Heelers the second is about to snap at Daisy, and the sight is on it. A Highball's Steam Hammer beats it before it does, and she takes nothing. Without the Highball she takes the hit.",
     plays: [":hb", ""].map((call): Play => ({
       setup: heelers([c("Blow", "blowdown"), c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spares(7)]),
       script: [
         play("Blow"),
+        aim(2),
         end(`{Shovel}@1,{Hammer}@2${call}`),
-        afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerB"] }, hpIs(DAISY - (call === "" ? hitsFor("heeler", 0) : 0))),
+        afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerA"] }, hpIs(DAISY - (call === "" ? blow("heeler", 1, 1) : 0))),
       ],
     })),
   },
@@ -1310,9 +1311,9 @@ export const PROOFS: Proofs = {
     shows: "Scalding Jet hits two Heelers in one activation, and Salvage Crew draws one card. A Headbutt activated twice draws two. Against the Hangman's Block a Headbutt hurts nobody, and no card comes.",
     plays: [
       {
-        // The second Heeler takes the back carriage, so the Jet activates once.
-        setup: heelers([c("Crew", "salvage_crew"), c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), ...spares(2), ...many("Next", "brace", 10)]),
-        script: [end("{Crew}@1,{Shovel}@2,{Jet}@3"), now(foeHp("HeelerA", healthOf("heeler") - JET), foeHp("HeelerB", healthOf("heeler") - JET), handIs("Next1", "Next2", "Next3", "Next4", "Next5", "Next6"))],
+        // The first Heeler takes the back carriage on turn 2, so the Jet activates once.
+        setup: heelers([...spares(5), c("Crew", "salvage_crew"), c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), ...many("Held", "brace", 2), ...many("Next", "brace", 10)]),
+        script: [end(), end("{Crew}@1,{Shovel}@2,{Jet}@3"), now(foeHp("HeelerA", healthOf("heeler") - JET), foeHp("HeelerB", healthOf("heeler") - JET), handIs("Next1", "Next2", "Next3", "Next4", "Next5", "Next6"))],
       },
       { setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Crew", "salvage_crew"), ...spares(12)]), script: [end("{Head}@1,{Shift}@2,{Crew}@3"), now(seen("drawnPast", 2))] },
       {

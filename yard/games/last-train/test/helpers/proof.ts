@@ -42,6 +42,12 @@ export { actOf } from "../../mechanics/train/cards.ts";
 /** A foe's health on Regular. */
 export const healthOf = (k: keyof typeof FOES): number => FOES[k].hp;
 
+/** The Company Town's health on Regular once it has paid for its first `built` models, with nothing else taken from it. */
+export function townAfter(built: number): number {
+  const { hp, step } = FOES.company_town.data.town!;
+  return healthOf("company_town") - Array.from({ length: built }, (_, i) => hp + step * i).reduce((n, x) => n + x, 0);
+}
+
 // ---- the setups --------------------------------------------------------------------------------------------------------
 
 /** A deck card: its label, its kind, and whether it is made better. */

@@ -25,6 +25,8 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { ComesRow } from "../ahead.tsx";
+import { ComesTable, comesFit } from "../ahead.tsx";
 import { useWhyNot } from "../wiki.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, faceOf } from "../shape.tsx";
@@ -32,7 +34,8 @@ import type { HandCard } from "../table.tsx";
 import { dropKey, laysOf, playsOf } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, phoneHandTabs, sheetHolds } from "./fight.tsx";
-import { TAP, TEXT_LEAST, lineH } from "./rect.tsx";
+import { BAR_H, TAP, TEXT_LEAST, lineH } from "./rect.tsx";
+import type { NotchFace } from "../lever.tsx";
 import { CHOOSE_LINE } from "./words.tsx";
 
 // ---- what a drop means on a phone ------------------------------------------------------------------------------------
@@ -191,8 +194,7 @@ function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number
 }
 
 /**
- * The hand's row of tabs in `row` (the layout's `phone.tabs`, or `phone.tabsWide` where HIGHBALL's place stands empty);
- * a row too long for its room scrolls along by finger.
+ * The hand's row of tabs in `row` (the layout's `phone.tabs`); a row too long for its room scrolls along by finger.
  */
 export function PhoneHand(props: { readonly row: Rect; readonly cards: readonly TabCard[]; readonly aim: number | null; readonly choosing: boolean; readonly onTap: (uid: number) => void; readonly onDown: (uid: number) => ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
   const tabs = phoneHandTabs(props.row, props.cards.map((c) => c.card.name));
@@ -270,50 +272,40 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
 
 // ---- the band's controls ---------------------------------------------------------------------------------------------
 
-/** The words' size on the band's controls: the display face, a tap's room. */
-const BAND_PX = 13;
-
-/** END TURN in the band's right corner, where the right thumb rests: the whistle and its two words. */
-export function PhoneEndTurn(props: { readonly r: Rect; readonly actionKey: ActionKey | null; readonly line: string }) {
-  const tip = useTip({ title: "End turn", line: props.line, key: "E" });
+/**
+ * The turn's working on a phone (the desk's DETAILS): what comes at Daisy, hit by hit, in the room a card's sheet takes,
+ * over the bar and the cards' row; what each carriage does stands on the carriages under it.
+ */
+export function PhoneDetails(props: { readonly room: Rect; readonly rows: readonly ComesRow[]; readonly close: () => void }) {
+  const tip = useTip({ title: "Hide the details", line: "Back to the train." });
+  const rows = comesFit(props.rows);
+  // One column of three rows, or two.
+  const cols = rows.length <= 3 ? [rows] : [rows.slice(0, 3), rows.slice(3)];
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} moveOn="end-turn" control={CONTROL.endTurn} style={{ ...at(props.r), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: "0 6px", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: BAND_PX, lineHeight: 1.05 }}>
-      <span aria-hidden="true" style={{ flex: "none", width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--game-whistle)", color: "var(--paper)", border: "2px solid var(--game-whistle-rim)" }}>
-        <Glyph name="whistle" size={20} />
-      </span>
-      <span style={{ textAlign: "left" }}>
-        END
-        <br />
-        TURN
-      </span>
-    </ActionButton>
+    <div data-region="comes" role="dialog" aria-label="What comes at Daisy this turn" style={{ ...at(props.room), boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--game-band) 94%, transparent)", borderBottom: "var(--stroke-hair) solid var(--line)", borderLeft: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: 8, color: "var(--paper)", padding: "4px 8px 4px 12px", display: "flex", alignItems: "flex-start", gap: 20 }}>
+      {rows.length === 0 ? <span style={{ alignSelf: "center", fontSize: 14 }}>Nothing comes at Daisy this turn.</span> : cols.map((col, i) => <ComesTable key={i} rows={col} least={70} row={Math.floor((props.room.h - 8) / 4)} px={13} />)}
+      <button type="button" {...tip} data-control="details-close" aria-label="Hide the details" onClick={props.close} style={{ marginLeft: "auto", flex: "none", minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
+        ×
+      </button>
+    </div>
   );
 }
 
-/** HIGHBALL beside END TURN while the engine offers it: its glyph, its word and its cost in energy under it. */
-export function PhoneHighball(props: { readonly r: Rect; readonly actionKey: ActionKey; readonly cost: number; readonly cinders: number; readonly line: string }) {
-  const tip = useTip({ title: `Highball: ${props.cost} energy`, line: props.line });
+/**
+ * What a notch does, while a finger is held on it: over the bar, a strip as wide as the phone, clear of every carriage,
+ * plate and intent, which show that notch's turn meanwhile.
+ */
+export function PhoneNotch(props: { readonly face: NotchFace }) {
+  const { face: f } = props;
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.highball} style={{ ...at(props.r), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: "0 6px", display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: BAND_PX, lineHeight: 1.05 }}>
-      <Glyph name="highball" size={22} />
-      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start" }}>
-        <span>HIGHBALL</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          <Glyph name="energy" size={14} />
-          {props.cost}
-          {props.cinders > 0 && (
-            <span data-highball-cinders={props.cinders} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 3 }}>
-              <Glyph name="cinder" size={15} />
-              {props.cinders}
-            </span>
-          )}
-        </span>
-      </span>
-    </ActionButton>
+    <div data-region="notch" data-words="line" role="status" style={{ position: "absolute", left: 0, right: 0, top: 0, minHeight: BAR_H, boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "var(--paper)", color: "var(--on-paper)", borderBottom: "2px solid var(--game-ink-plum)", padding: "4px 12px 5px", fontSize: 12.5, lineHeight: 1.28, pointerEvents: "none" }}>
+      <b className="display" style={{ fontSize: 14, marginRight: 8, textTransform: "uppercase" }}>{f.title}</b>
+      {f.why === null ? f.line : `${f.why} ${f.line}`}
+    </div>
   );
 }
 
-/** DONE, in END TURN's place while the engine lets the player stop a choice. */
+/** DONE, in the lever's place while the engine lets the player stop a choice. */
 export function PhoneDone(props: { readonly r: Rect; readonly actionKey: ActionKey }) {
   const tip = useTip({ title: "Done", line: "Stop choosing and go on." });
   return (
@@ -323,7 +315,7 @@ export function PhoneDone(props: { readonly r: Rect; readonly actionKey: ActionK
   );
 }
 
-/** The pending choice's prompt in HIGHBALL's place: what to pick and how many are left. */
+/** The pending choice's prompt over DONE: what to pick and how many are left. */
 export function PhoneChoice(props: { readonly r: Rect; readonly choice: { readonly choice: string; readonly remaining: number } }) {
   const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
   return (
@@ -342,7 +334,7 @@ export function GroundCount(props: { readonly r: Rect; readonly children: ReactN
   );
 }
 
-/** The band's ground under the hand, the gauge, HIGHBALL and END TURN. */
+/** The band's ground under the hand and the lever's foot. */
 export function PhoneBandGround(props: { readonly l: PhoneTrainLayout }) {
   return <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }} />;
 }

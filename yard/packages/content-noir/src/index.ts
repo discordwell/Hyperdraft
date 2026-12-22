@@ -13,6 +13,7 @@ import { acts, packs } from "./acts.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
 import { retired } from "./retired.ts";
 import { noirStatuses, noirWords } from "./words.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
 
 export const content: Content = {
   name: "noir",
@@ -38,7 +39,7 @@ export const content: Content = {
  * of the two tunings it had before, or of the build hosted before the doubled pool, continues on this one
  * (retired.ts).
  */
-export const noir: Game = { content, rules, retired, statuses: noirStatuses, words: noirWords };
+export const noir: Game = { content, rules, retired, anyBuild: true, statuses: noirStatuses, words: noirWords, deckKinds: DECK_KINDS };
 
 /**
  * The game with Act 1 as its only act (its boss then wins the run, rule 102), for the tests and tools that measure Act 1
@@ -53,6 +54,7 @@ export const examples: readonly Example[] = [wineCellarExample];
 export * from "./cards/starter.ts";
 export * from "./cards/index.ts";
 export * from "./cards/junk.ts";
+export * from "./deck-kinds.ts";
 export * from "./favors.ts";
 export * from "./relics/index.ts";
 export * from "./act1/index.ts";

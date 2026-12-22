@@ -277,6 +277,7 @@ export function portOf(es: EncSim): TrainPort {
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
+    pay: (foe, n) => loseHp(es, enemy(foe), n, { src: "enemy", enemy: foe as EnemyUid }),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

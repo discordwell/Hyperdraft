@@ -45,15 +45,17 @@ const GETS_UP: NonNullable<EnemyDef["getsUp"]> = { after: 2, healthBps: 5000 };
 // 58% of Hard runs, its Act 3 elites cost it 5.4 HP (the elite band 14 to 21) and its Act 3 fights no more than Act 2's:
 // power meets power (BRIEF 5.10). The Lamplighter's palm stays 5 and its lamp's 6 (at 6, The New Lamp's opening reads 25
 // for a starter deck, over Act 3's ordinary band: lint 8).
-const brassPole = action("brass_pole", "Brass Pole", [attack(11)], "club");
+// Since nobody swings on turn 1 (Tuning.firstInWait) a fight has one turn of blows fewer, so every regular's hits are a
+// quarter harder again, and the elites', whose fights are long, as they were.
+const brassPole = action("brass_pole", "Brass Pole", [attack(14)], "club");
 /** Rule 145 (run-whole.md R7): the first Chalked Palm an encounter adds stays the act, any later one leaves with the encounter. */
-const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(5), { op: "addJunk", card: CHALKED_PALM, to: "discard" }], "fist");
+const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(6), { op: "addJunk", card: CHALKED_PALM, to: "discard" }], "fist");
 /** Advance 1 on its case's meter; with no meter, a Flare: so a Lamplighter is never two quiet turns (lint 16). */
-const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(6)] }], "flame");
+const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(8)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
-export const HYMNAL = action("hymnal", "Hymnal", [attack(11)], "club");
+export const HYMNAL = action("hymnal", "Hymnal", [attack(14)], "club");
 const stands = action("stands", "Just Stands There", []);
-const showYouOut = action("show_you_out", "Show You Out", [attack(11), apply("grit", 1, self)], "club");
+const showYouOut = action("show_you_out", "Show You Out", [attack(17), apply("grit", 1, self)], "club");
 
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
@@ -69,17 +71,17 @@ export const act3Enemies: readonly EnemyDef[] = [
   // and the hardest he hits.
   {
     id: USHER, name: "Usher", acts: [3], role: "bruiser", hp: 46, getsUp: GETS_UP,
-    pattern: cycle([showYouOut, action("hush", "Hush", [attack(14)], "club")], [showYouOut]),
+    pattern: cycle([showYouOut, action("hush", "Hush", [attack(21)], "club")], [showYouOut]),
     triggers: [],
   },
   // Grows: every enemy +1 Grit every other turn (act3-staged.md section 2.1: 40 HP, Hymnal 9; the committed sample was 34 and 6).
   { id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 48, getsUp: GETS_UP, pattern: cycle([HOLD_THE_NOTE], [HYMNAL, HOLD_THE_NOTE]), triggers: [] },
   // Grows: nothing. He waits, and the people around him grow. He leaves when named (the Man in the Rain's step).
-  { id: HOLLOW_MAN, name: "Dead Man", acts: [3], role: "wall", hp: 96, getsUp: GETS_UP, pattern: cycle([stands], [action("reaches", "Reaches for You", [attack(15)], "reach"), stands]), triggers: [] },
+  { id: HOLLOW_MAN, name: "Dead Man", acts: [3], role: "wall", hp: 96, getsUp: GETS_UP, pattern: cycle([stands], [action("reaches", "Reaches for You", [attack(19)], "reach"), stands]), triggers: [] },
   // A Tenant. Grows: +2 Grit a strike. Rule 140: when any step fills, it goes back into the dark.
   {
     id: GUEST_FROM_BELOW, name: "Faceless Guest", acts: [3], role: "tenant", hp: 31, getsUp: GETS_UP,
-    pattern: cycle([], [action("strikes", "Strikes", [attack(9), apply("grit", 2, self)], "reach")]),
+    pattern: cycle([], [action("strikes", "Strikes", [attack(11), apply("grit", 2, self)], "reach")]),
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
   // Grows: Bleeding on you.
@@ -87,7 +89,7 @@ export const act3Enemies: readonly EnemyDef[] = [
     id: PALE_CRAWLER, name: "Pale Crawler", acts: [3], role: "bruiser", hp: 50,
     // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 1 Bleeding a Bite (section 2.1 said 2): two
     // Crawlers opening the Spur killed 4 of 5.
-    pattern: cycle([], [action("bite_and_bleed", "Bite", [attack(15), apply("bleeding", 1, player)], "bite"), action("into_the_dark", "Sinks into the Coal", [gainBlock(15)])]),
+    pattern: cycle([], [action("bite_and_bleed", "Bite", [attack(19), apply("bleeding", 1, player)], "bite"), action("into_the_dark", "Sinks into the Coal", [gainBlock(15)])]),
     triggers: [],
   },
   // Counted with the boss (act3-staged.md section 2.2): his meter stands him up out of the glass. Story v2 C10: Hale's

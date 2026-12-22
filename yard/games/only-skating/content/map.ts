@@ -169,16 +169,17 @@ export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly 
   return out;
 })();
 
-/**
- * The heal between acts the story's seams ask (story 8: full on Regular, near-full on Hard), as core's share of what is
- * missing in basis points (`Economy.bossHealMissing`). Core holds one share for every seam, so every seam must ask the same.
- */
-export const SEAM_HEAL: { readonly regular: number; readonly hard: number } = (() => {
-  const heals = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [step] : [])));
-  const first = heals[0];
-  if (first === undefined || heals.some((h) => h.regular !== first.regular || h.hard !== first.hard)) throw new Error("content/map.ts: the story's seams ask no heal, or two different heals");
-  return { regular: Math.round(first.regular * 10000), hard: Math.round(first.hard * 10000) };
-})();
+/** The heal between acts the story's seams ask (story 8), into each act, as core's share of what is missing in basis points. */
+const SEAM_HEALS: ReadonlyMap<number, { readonly regular: number; readonly hard: number }> = new Map(
+  story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [[seam.to, { regular: Math.round(step.regular * 10000), hard: Math.round(step.hard * 10000) }] as const] : []))),
+);
+/** What most seams ask, the first's (`Economy.bossHealMissing`): full on Regular, near-full on Hard. */
+export const SEAM_HEAL = [...SEAM_HEALS.values()][0]!;
+/** An act's own, where its seam asks another share (`ActDef.healsIn`). */
+export function healsInto(act: number): { readonly healsIn?: typeof SEAM_HEAL } {
+  const own = SEAM_HEALS.get(act);
+  return own === undefined || (own.regular === SEAM_HEAL.regular && own.hard === SEAM_HEAL.hard) ? {} : { healsIn: own };
+}
 
 /** The scenes whose lines the pack plays: the map's and the seams'. */
 const SEAM_SOURCES: readonly Scene[] = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "closing" || step.kind === "opening" ? [sceneOf(step.scene)] : [])));
@@ -228,6 +229,7 @@ export const MAP: MapRules = {
   // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
   waits: ["rooms"],
   // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or Old No, and up on the
-  // row before the Rests. The page beside it is dealt as if it were not there.
-  detours: [{ act: 1, from: 3, road: ["door", "under", "stash", "under_hard"], ways: [2] }],
+  // row before the Rests. The page beside it is dealt as if it were not there. Every stop of that third row has the hole
+  // in it, so every run stands before the door once and says yes or no.
+  detours: [{ act: 1, from: 3, road: ["door", "under", "stash", "under_hard"], ways: [2], mouths: "row" }],
 };

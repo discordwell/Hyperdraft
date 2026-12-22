@@ -72,12 +72,12 @@ describe("rule 70: a repeat's later hits land on the next enemy (LN447)", () => 
     expect(hpOf(play(off, filledOff, 2, 1))).toEqual([[2, 200]]);
   });
 
-  it("Double Cross: its Paired second hit lands on the next enemy once the first puts the target down", () => {
+  it("Blackjack: its later Paired hits land on the next enemy once the first puts the target down", () => {
     const paired = (game: Game) => {
-      const s = start(game, { case: "r70_dummy_post", deck: deck("double_cross") });
+      const s = start(game, { case: "r70_dummy_post", deck: deck("blackjack") });
       return edit(s, (c) => void (enc(c).piles.hand[0]!.paired = true));
     };
-    expect(hpOf(play(g, paired(g), 1, 1))).toEqual([[2, 192]]);
+    expect(hpOf(play(g, paired(g), 1, 1))).toEqual([[2, 190]]);
     expect(hpOf(play(off, paired(off), 1, 1))).toEqual([[2, 200]]);
   });
 });
@@ -142,13 +142,10 @@ describe("the hand shows the numbers the play deals (LN446)", () => {
     expect(handText(g, s, 1)).toBe("Pocket. Deal 7 damage. Paired: deal 7 damage, then 5, then 5 instead.");
   });
 
-  it("By the Book and Double Cross between two Exposed Dummies: the second part's hit moves on at 12, and the hand says 12", () => {
+  it("By the Book between two Exposed Dummies: the second part's hit moves on at 12, and the hand says 12", () => {
     const exposed = (s: GameState) => withStatus(withStatus(s, 1, "exposed", 2), 2, "exposed", 2);
     const filled = exposed(play(g, start(g, { case: "r70_steps_dummies", deck: deck("r70_fill_two", "by_the_book") }), 1));
     expect(hitsOf(g, filled, 2, 1)).toEqual([[1, 12], [2, 12]]);
     expect(handText(g, filled, 2)).toBe("Deal 12 damage. If 2 or more steps are filled, deal 12 damage.");
-    const paired = exposed(edit(start(g, { case: "r70_two_dummies", deck: deck("double_cross") }), (c) => void (enc(c).piles.hand[0]!.paired = true)));
-    expect(hitsOf(g, paired, 1, 1)).toEqual([[1, 12], [2, 12]]);
-    expect(handText(g, paired, 1)).toBe("Deal 12 damage. Paired: deal 12 damage again.");
   });
 });

@@ -61,14 +61,14 @@ describe("what loads before the title", () => {
     for (const f of ["src/app/App.tsx", "src/app/Title.tsx", "src/stage/Stage.tsx", "src/ui/Tip.tsx"]) expect([...by.keys()]).toContain(join(SHELL, f));
   });
 
-  /** The stage's canvas and the library it draws with. */
-  const FIGHT = /^pixi\.js|stage\/canvas\.tsx$/;
+  /** The stage's canvas and what it draws with, in two dimensions or three; the wiki's pages and its search. */
+  const LATE = /^pixi\.js|^three(?:\/|$)|stage\/canvas\.tsx$|shell\/src\/wiki\/(?:Panel|search|questions)\.tsx?$/;
 
-  it("leaves the stage's canvas for behind the title", () => {
-    expect(lateIn(join(SHELL, "src/main.tsx"), FIGHT)).toEqual([]);
+  it("leaves the stage's canvas and the wiki for behind the title", () => {
+    expect(lateIn(join(SHELL, "src/main.tsx"), LATE)).toEqual([]);
   });
 
   it.each(clients.map((c) => [relative(YARD, c), c]))("so does %s", (_, client) => {
-    expect(lateIn(client, FIGHT)).toEqual([]);
+    expect(lateIn(client, LATE)).toEqual([]);
   });
 });

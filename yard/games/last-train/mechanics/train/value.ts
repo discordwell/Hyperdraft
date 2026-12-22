@@ -23,10 +23,10 @@
 //   own rules where they decide where the train's hits land: what the engine sends off leaves the copy (`settleFoes`:
 //   the Town's models as it falls, the hook car under fork F6's arms `run` and `flatcar`), so the runs end where the
 //   fight does; and between runs the Company Town makes its one move (foes.ts `town`: its next model, bigger than the
-//   last, while fewer than `townModels` stand). While the Town stands, a run's hits on a model take nothing the fight
-//   needs (`replaced`: the Town builds another), a model the next run fells sheds its `FOE_ALIVE`, and a felled model
-//   stays down for the rest of its run, so the car's next hit lands where the train aims next: a model stands in the way
-//   (`FoeView.inWay`), so on the Town once no model does.
+//   last, while fewer than `townModels` stand, paid for out of its own health, which counts as taken). While the Town
+//   stands, a run's hits on a model take nothing the fight needs (`replaced`: the Town builds another), a model the next
+//   run fells sheds its `FOE_ALIVE`, and a felled model stays down for the rest of its run, so the car's next hit lands
+//   where the train aims next: a model stands in the way (`FoeView.inWay`), so on the Town once no model does.
 // - Heat at what the spenders make of it: the train's in the runs, and the hand's each turn after its run, at the share
 //   of turns the hand plays one (`HandRates.spend`, `perHeat`, `blast`): a Steam Hammer's 4 a Heat, up to its 5. None
 //   where no card of the fight spends it.
@@ -140,7 +140,8 @@ export function blockShare(block: number, hits: number, typicalHits: number): nu
 
 /**
  * Whether a standing foe's health is not the fight's: a Company Town's model while the Town stands (promise 20: they
- * leave with it; `townModels`). The Town builds another as they fall, so a hit on one takes nothing the fight needs.
+ * leave with it; `townModels`). A hit on one takes nothing the fight needs; felling it does, for the Town pays for the next
+ * out of its own health on its move (`playRuns`).
  * `standing`: the foes standing now.
  */
 export function replaced(standing: readonly FoeView[], uid: number): boolean {
@@ -248,6 +249,10 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       const x = hp.get(uid);
       if (x !== undefined) x.flagged += n;
       at.seen = null;
+    },
+    pay: (uid, n) => {
+      const x = hp.get(uid);
+      if (x !== undefined) x.hp = Math.max(0, x.hp - n);
     },
     addFoe: (key, health) => {
       const uid = Math.max(0, ...foes.map((f) => f.uid)) + 1;
@@ -374,9 +379,14 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
     turn.felled += c.at.ran.felled;
     endOf(c, turn);
     dealt += turn.dmg;
-    // The foes' turn: the Company Town's one move builds its next model while fewer than `townModels` stand. Its shelling
-    // lands nothing on the copy (`foeHit`): the Block share prices the foes' hits.
-    for (const f of c.ctx.port.foes()) if (f.role === "town") enemyOpApply(c.ctx, "town", 0, f.uid);
+    // The foes' turn: the Company Town's one move builds its next model while fewer than `townModels` stand, out of its own
+    // health, which the fight no longer needs taken. Its shelling lands nothing on the copy (`foeHit`): the Block share
+    // prices the foes' hits.
+    for (const f of c.ctx.port.foes()) {
+      if (f.role !== "town") continue;
+      enemyOpApply(c.ctx, "town", 0, f.uid);
+      dealt += f.hp - c.hp.get(f.uid)!.hp;
+    }
     // A foe's Block lasts to its own turn, and its Flag falls by one as that ends.
     for (const x of c.hp.values()) {
       x.block = 0;
@@ -516,9 +526,11 @@ function hitsOf(es: EncSim, e: EncSim["enc"]["enemies"][number]): { readonly sho
   const landed = (n: number): number => computeHit(n, e.statuses as unknown as StatusStacks, es.enc.player.statuses as unknown as StatusStacks, true, factors, table);
   const of = (effect: readonly Op[]): number => effect.reduce((n, op) => (op.op === "attack" && typeof op.amount === "number" ? n + landed(op.amount) * (typeof op.times === "number" ? op.times : 1) : n), 0);
   const actions = def.pattern.actions;
-  const typical = actions.reduce((n, a) => n + of(a.effect), 0) / actions.length;
+  const does = (a: (typeof actions)[number]): readonly Op[] => (es.run.difficulty === "hard" ? (a.hardEffect ?? a.effect) : a.effect);
+  const typical = actions.reduce((n, a) => n + of(does(a)), 0) / actions.length;
   const intent = e.intent;
-  const shown = intent === null || intent.hesitate ? 0 : of(actions.find((a) => a.id === intent.action)?.effect ?? []);
+  const next = intent === null || intent.hesitate ? undefined : actions.find((a) => a.id === intent.action);
+  const shown = next === undefined ? 0 : of(does(next));
   return { shown, typical };
 }
 

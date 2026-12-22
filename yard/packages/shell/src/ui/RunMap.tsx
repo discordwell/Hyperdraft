@@ -61,6 +61,11 @@ export type RunMapProps = {
    */
   readonly inks?: Partial<MapInks>;
   /**
+   * The term's page (`t:<id>`) behind a kind in the key whose word names another thing: a last stop named by who waits
+   * there. Absent: the word's own (`useKindTerm`).
+   */
+  readonly keyPages?: Readonly<Record<string, string>>;
+  /**
    * The key of the kinds under the map: the shell's (absent or true), or none (false), each stop still saying its kind
    * in its label and tooltip (ask G2-map-key: a game whose screen list draws its map with no legend).
    */
@@ -285,7 +290,7 @@ export function RunMap(props: RunMapProps) {
       {props.legend !== false && (
         <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 16, rowGap: 4, flexWrap: "wrap" }}>
           {kinds.map((k) => (
-            <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} />
+            <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} at={props.keyPages?.[k]} />
           ))}
         </div>
       )}
@@ -378,11 +383,12 @@ function ShutMark(props: { readonly road: MapShut; readonly x: number; readonly 
 
 /**
  * The game's term for a kind of stop, by the kind's word: the one it names whole, else the one whose page game.ts
- * `WikiParts.thingPage` names for it; null where the game has none.
+ * `WikiParts.thingPage` names for it; null where the game has none. `at`: that page, given (`RunMapProps.keyPages`).
  */
-export function useKindTerm(word: string): CompiledTerm | null {
+export function useKindTerm(word: string, at?: string): CompiledTerm | null {
   const terms = useTerms();
   const page = useContext(StoreContext)?.game.wiki?.thingPage?.(word) ?? null;
+  if (at !== undefined) return terms?.terms.find((t) => termPage(t.id) === at) ?? null;
   return termNamed(terms, word) ?? terms?.terms.find((t) => termPage(t.id) === page) ?? null;
 }
 
@@ -391,8 +397,8 @@ export function useKindTerm(word: string): CompiledTerm | null {
  * the game's term for it (`useKindTerm`), and a click opens that page. With no such term it is its word alone. Regression
  * (2026-12-22): a player who pointed at a kind in the key, to learn what the stop holds, was told nothing.
  */
-function KeyItem(props: { readonly glyph: string; readonly word: string }): ReactNode {
-  const term = useKindTerm(props.word);
+function KeyItem(props: { readonly glyph: string; readonly word: string; readonly at: string | undefined }): ReactNode {
+  const term = useKindTerm(props.word, props.at);
   const tip = useTip({ title: props.word, line: term?.short ?? "" }, { page: term === null ? null : termPage(term.id), focusable: false });
   return (
     <span {...(term === null ? {} : tip)} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>

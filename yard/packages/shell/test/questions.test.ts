@@ -7,7 +7,8 @@ import type { GameTerm, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
 import { questionAsked, questionsLike } from "../src/wiki/questions.ts";
-import { answerLocal, rankPages, termPages } from "../src/wiki/search.ts";
+import { termPages } from "../src/wiki/pages.ts";
+import { answerLocal, rankPages } from "../src/wiki/search.ts";
 
 const term = (id: string, name: string, short: string, forms?: readonly string[]): GameTerm => ({ id, name, kind: "term", short, page: [], rules: [], makes: [], reads: [], ...(forms === undefined ? {} : { forms }) });
 const TERMS: GameTerms = {

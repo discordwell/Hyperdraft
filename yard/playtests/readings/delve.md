@@ -1,11 +1,9 @@
-# Delve!: the build of 22 December 2026, 07:20 (ebfc43dcd), read by 07:45
+# Delve!: the build of 22 December 2026, 12:03 (e416678ac), read by 12:46
 
-It stands for 9d2388baa too, hosted at 08:15: of 49 runs of both builds on the same seeds 42 came out alike to the last card and point of health, 6 of the others ended the same way, and 34 of 41 were won where it was 33. Caught Out still stands still on seed 2000150.
-
-- **This build is much easier than the one of 06:14 (08fe50136), and it is the game, not the player.** With cards drawn at random a quick test player won 55 of 100 runs, and 26 of the same 100 before (sure). With its own picks the strongest won 53 of 58 and 36 of 51 before; the player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) 48 of 57 and 38 of 58.
-- **On Hard, two fights in three take no health at all** (985 of 1479), as many in Act 3 as in Act 1. The Shield-bearer asks most, 18 of 68 health, then the Mason, 13. No fight ended more than 4 runs of either player.
-- **Light the Room carries runs.** Taken in Act 1 it won 62 of 63, without it 39 of 49 (likely; the build before leaned the same way). With it the lights feed the walls: in one fight a wall had 7 health on turn 3, 343 on turn 6 and 823 on turn 8.
-- **A fight can stand still for ever.** Caught Out (Act 1), seed 2000150 on Hard: behind such a wall nobody can hurt anybody, wolf after wolf comes, and turn 101 is like turn 8. A person might find a way to hit; the test player found none in 100 turns. Worth a limit on a wall's health, or foes that give up.
-- **Raise the Fold went from a mainstay to a trap:** 7 of 13 runs that took it in Act 1 won, 94 of 99 that did not (likely).
-- **Two of six kinds of deck win about as often as a free choice; the bar is three.** Forced, lamplight won 30 of 37 and edge 38 of 47; quarry 25 of 40 and lode 23 of 37 fall short (likely), mason 21 of 37 and cairn 26 of 47 (sure). Free choice: 53 of 58.
-- How: 375 runs on Hard in 17 minutes and 200 more with random cards, by test players that see only what a player sees; both skip playing ahead between fights, which on 13 runs played both ways changed nothing on balance. "Sure" is something luck does less than once in 1000 tries, "likely" less than once in 20.
+- **On Hard the strongest test player won 25 of 60 runs, so 30 to 54 in 100**; on bf03d2afc, the commit before its Act 3 was changed, 27 of the same 60. The lost ones ended in Act 1 (1), Act 2 (13) and Act 3 (21). No one fight ended many more than the rest: 8 at The Mason, Act 2's boss, is the most.
+- The player with a person's habits won 26 of 60, so 32 to 56 in 100. The lost ones ended in Act 1 (2), Act 2 (11) and Act 3 (21).
+- **Choosing cards matters: with three cards in four taken at random the same player won 8 of 60.** It falls mostly in Act 2 then (35 runs), where an ordinary fight takes 25 of 70 health against 10 with cards it chose.
+- **On Regular the strongest won 49 of 60**, so twice as often as on Hard.
+- **Act 3's four changed things are nearer each other now.** The Shield-bearer takes 28 health (9 before) and ended 5 of the 18 runs that met it; the Hall Miners 23 (44 before); the Mender at the Wall 32 (36); the Lamp-thief 24 (16). The Shield-bearer went from the easiest of Act 3's hard fights to the one that ends most runs, for the player with habits too (6 of 22).
+- The Keystone, an ordinary fight of Act 3, ended 7 of the 38 strongest runs that met it and 10 of 44 of those with habits. Those came with about 41 of 70 health, the ones that won it with about 64, so it is the way there that decides it.
+- How: 240 runs, 180 of them on Hard and 60 on Regular, in 27 minutes, by test players that see only what a player sees, in their quick form (they do not play ahead between fights).

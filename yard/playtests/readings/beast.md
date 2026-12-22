@@ -1,11 +1,9 @@
-# Everybody Back In: the build of 22 December 2026, 08:03 (27bc6686e), read by 08:50
+# Everybody Back In: the build of 22 December 2026, 12:02 (4104a24a9), read by 12:26
 
-The build of 08:46 (4c45a3e7a) changes some cards and is being played now; this page is made again from it.
-
-- **On Hard the test players hardly win: the strongest 1 of 34 runs, the player with a person's habits none of 34.** Take the rate lightly. In this game the test player plays its cards well and chooses its decks badly, so a person who knows the cards wins more often. Where runs end, and what a fight takes, is the part to trust.
-- **O-5, Act 2's boss, and the Front Gate, the last one, are the walls.** O-5 ended 10 of the 25 strongest runs that met it: they came with 39 health, those that won with 53, and it takes 27. The Front Gate ended 9 of 10, which came with 55 of 70 on average, and once with all 70.
-- The player with habits (takes every gift and every hard fight, improves cards rather than rests) falls earlier: 9 runs in Act 1 and 20 in Act 2. Cell Nine, the fight of Act 1's day 10, ended 6 of them, five of which came to it with 12 health or less; Through the Walls, a hard fight of Act 2, ended 6 of the 10 that met it.
-- **The twelve cards with jobs of their own have not changed how far a run gets**, as far as 30 runs can tell: the strongest won 0.2 fights a run fewer than on the build of 07:12 (between 2.3 fewer and 2.0 more, 13 pairs on the same seeds), the other 1.6 more (2.0 fewer to 5.2 more, 17 pairs).
-- **A middling card in the deck costs little at the Doorman** (24 boards of the rules before, each played with the same shuffles): 42 wins in 100 with the deck as it was, 40 with three middling cards more, 29 with three dead ones. The same measure on this build is being made.
-- Kinds of deck: 45 forced runs so far, one win, too few to tell the six apart.
-- How: 90 runs on Hard in 18 minutes, by test players that see only what a player sees.
+- **On Hard our test players cannot win it: 1 of 132 runs, with a deck of Creeped Out.** The strongest player's own choice 0 of 12, the player with habits 0 of 12; with a kind of deck forced Creeped Out 1 of 26, the Crowd 0 of 27, Bars 0 of 21, the Show 0 of 15, the Giveaway 0 of 10, the Volume 0 of 9. The shortest runs come in first and the longest are won more often, so the true rate is a little higher. In this game the test player plays its cards well and chooses its decks badly; where runs end, and what a fight takes, is the part to trust.
+- **Act 2 is where it ends: 92 of the 131 lost runs, 18 in Act 1, 21 in Act 3.** On the seeds played on both builds 1 of twenty gets to Act 3, where 7 did on the build before (753e07f22).
+- **The new rules for the common foes did what they were for.** An ordinary fight of Act 2 takes 13 of 70 health where it took 10, and lasts 2.8 turns against 2.0; only 13 in 100 are free, where 28 were. In Act 3 17 in 100 are free against 51. The price is that a run comes to each boss with less.
+- **O-5, Act 2's boss, is still the wall:** it ended 21 of the 43 runs that met it. They come with 43 health on average and it takes 33.
+- The ordinary rooms that end runs are Held (13 of 81), Cell Nine in Act 1 (11 of 131), the Control Room (10 of 53) and the Meeting (8 of 31). Each takes 10 to 15 health, so it is not one of them that is too hard but several in a row with no rest between.
+- **Most of the new rules do not yet make the player play otherwise.** With a rule known and with it unknown, on the same shuffles, the strongest player picks the same cards in nine turns of ten or more for most of these foes. The ones that do ask for another turn are Office Security's net and the White Room.
+- How: 132 runs on Hard, and 70 rooms of Acts 2 and 3 fought again on the same shuffles with each foe's rule off, known and unknown, by test players that see only what a player sees.

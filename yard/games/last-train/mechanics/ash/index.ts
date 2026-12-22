@@ -65,7 +65,7 @@ export function ashValue(es: EncSim, s: AshState): number {
 
 // ---- the Cinders ----------------------------------------------------------------------------------------------------
 
-const LIFETIME = { encounter: "encounter", act: "act", never: "run" } as const;
+const LIFETIME = { encounter: "encounter", act: "act", never: "run", shop: "run" } as const;
 
 /** A new Cinder on top of the draw pile, as core's `addJunk` puts one there, with its `cardGained` event. */
 function landCinder(es: EncSim): CardUid {

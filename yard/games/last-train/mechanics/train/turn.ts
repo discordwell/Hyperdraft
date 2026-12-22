@@ -1,7 +1,7 @@
 // The start of a fight (`freshTrain`), and the start of a turn, in the two halves core calls it in. Its end is whistle.ts.
 //
 // `turnStarts`, once your Block has gone or been kept and before the draw:
-// 1. The turn's tally is fresh. What a card left until now is over.
+// 1. The turn's tally is fresh, but for Cinders thrown since the last bill. What a card left until now is over.
 // 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back, come to the hand; those
 //    that will couple again leave the piles, so the draw takes none of them.
 // 3. On the fight's first turn, the fight's start is heard. The foes are settled: what left with one that fell in their
@@ -59,7 +59,8 @@ export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, c
 export function turnStarts(ctx: TrainCtx): void {
   const { s, port } = ctx;
   const played = s.turn.cards;
-  s.turn = freshTurn();
+  // Cinders a carriage threw in the foes' turn, once the last bill was told, are billed with this turn's (whistle.ts).
+  s.turn = { ...freshTurn(), thrown: s.turn.thrown };
   s.fight.lately = s.fight.ended;
   s.fight.ended = 0;
   blockToHeat(ctx);

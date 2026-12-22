@@ -199,7 +199,7 @@ describe("the act's chart", () => {
     });
     for (const s of [ways, act2]) {
       const html = draw(modelOf(s));
-      const map = layerOf(modelOf(s)).map!;
+      const map = chartWords(layerOf(modelOf(s)).map!, s.run.act);
       const key = tips(/<div[^>]*data-region="map-key"[\s\S]*?<\/div>/.exec(html)![0]);
       expect(key.map((x) => x.title).sort()).toEqual([...new Set(map.stops.map((x) => map.kinds[x.kind]!))].sort());
       for (const x of key) expect([x.title, terms.terms.find((t) => `t:${t.id}` === x.page)?.short]).toEqual([x.title, x.line]);

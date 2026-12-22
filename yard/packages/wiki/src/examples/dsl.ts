@@ -46,7 +46,7 @@ export function inCase(c: string, o: InCase): RunExampleSetup {
   return {
     difficulty: o.difficulty ?? "regular",
     seed: o.seed ?? 1,
-    start: { at: "case", day, case: id, soured: o.soured ?? false },
+    start: { at: "case", day, case: id, soured: o.soured ?? false, acting: true },
     ...(o.act === undefined ? {} : { act: o.act }),
     hp: o.hp ?? 70,
     gold: o.gold ?? 99,

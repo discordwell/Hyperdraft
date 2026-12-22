@@ -69,7 +69,8 @@ export const NEUTRAL_KINDS = {
   // (mechanics/course/ops/row.ts; the part's report asks the skeleton's shape to read `hits`).
   luckyfind: { name: "Lucky Find", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hits", who: "front", size: s(1), times: 1 }, { op: "oreOnFall", n: 1 }] } },
   commission: { name: "Keld's Commission", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "guard", size: s(1) }, { op: "forgeFree" }] } },
-  crust: { name: "Crust of Bread", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "mend", size: s(2) }] } },
+  // 2026-12-22: it mends before it hits, since a fight its hit ends takes no op after it.
+  crust: { name: "Crust of Bread", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "mend", size: s(2) }, { op: "hitPer", who: "front", count: "lost", per: 1 }] } },
   clear: { name: "Clear the Rubble", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hitPer", who: "every", count: "hand", per: dig(1) }, { op: "exhaustJunk" }] } },
   // A3 r2 (the critics B1 and R8; LN141): Guard doubled and Guard spent (2026-12-22). Dig In doubles what Wren holds;
   // Counterweight spends it on a hit, so defence pays once, not twice. Break Guard answers a foe's Guard.

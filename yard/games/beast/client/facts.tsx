@@ -24,19 +24,20 @@
 // the frames' own finished runs. Every page reads content through the run's own game (acts.ts `gameOf`, `gameAt`).
 
 import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, createLog, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, step, travel } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, dealsOf, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
-import { COUNTED, FIGHT_KEYS, fightId } from "../content/keys.ts";
+import { BAG, COUNTED, FIGHT_KEYS, fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
-import { hypeDrawn, statusesShown } from "./cage.tsx";
+import { playsLeft } from "./fight.tsx";
+import { freeNow, hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
@@ -46,8 +47,9 @@ import { INTRO } from "./intro.ts";
 import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
-import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
-import { endingPagesOf } from "./views.tsx";
+import { heldNow } from "./table.tsx";
+import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -62,7 +64,7 @@ const cageOf = (o: BeastObs): CageView | null => o.turn?.cage ?? ((fightOf(o)?.m
 const dareOf = (o: BeastObs): DareView | null => o.turn?.dare ?? ((fightOf(o)?.mech?.[DARE] as DareView | undefined) ?? null);
 
 /** A status by the glyph its chip is drawn with (`data-status`): the Counting Man's count, under the classic Grit key, is his count's. */
-const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : (key as GlyphName));
+const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : key === BAG ? "deck" : (key as GlyphName));
 
 /** An intent chip as the state holds it (page.ts `FigureFacts`). */
 type Chip = { readonly glyph: string; readonly n: number | null; readonly times: number };
@@ -97,6 +99,12 @@ function partChips(p: PartView): Chip[] {
  * apart from the fight's own drawing of it, so screen.truth holds the one to the other on every frame.
  */
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
+  const own = moveChips(x, turn);
+  // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
+  return turn?.field?.next !== true || turn.field.by !== uidOf(x.uid) ? own : { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), { glyph: "discard", n: 1, times: 1 }] };
+}
+
+function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const uid = uidOf(x.uid);
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
@@ -139,8 +147,9 @@ export const facts: FactsTable<Shape> = {
   // The game's own budgets (an invented, advisory target: `screen.words-at-rest-other`), round 1's: the title is his
   // video's cover, the manifest's title and hook, its three choices and the cover's line (40); the new-run page the
   // shell's with the tunings beside the difficulties (30); the ending in the parity sheet's words under the dress's six
-  // words that stand on every dressed page (30). The rest are the client template's.
-  budgets: { title: 40, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
+  // words that stand on every dressed page (30), and what beat him with what the run did to his wins in a row (ran.tsx,
+  // 2026-12-22: 14 more, and 8 on the title). The rest are the client template's.
+  budgets: { title: 48, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 44 },
   truth: (o) => {
     const run = o.run;
     const t: Record<string, number> = {
@@ -159,14 +168,23 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view === "board") Object.assign(t, { [VALUE.cells]: o.block.length, "rest-heal": o.screen.restHeals });
     if (o.paid !== undefined) t[VALUE.paid] = o.paid.pay;
     if (o.paid?.tier !== undefined) t[VALUE.paidTier] = o.paid.tier.n;
+    if (o.paid !== undefined) t[VALUE.paidAll] = paidAll(o.paid);
+    o.paid?.extra?.forEach((x, i) => (t[VALUE.paidExtra(i)] = Math.abs(x.n)));
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
     // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in the Cardboard Box
     // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
-    const boxed = e.standing?.length ?? 0;
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - boxed, [VALUE.box]: boxed });
+    // Those a thing took lie there too, and its line says them (mechanics/cage/foes; 2026-12-22).
+    const back = e.standing?.length ?? 0;
+    const boxed = back - heldNow(o).length;
+    const toPlay = playsLeft(gameAt(o), e);
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
+    // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
+    // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
+    if (e.pending === null) t[VALUE.free] = freeNow(e.hand, toPlay);
+    if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
@@ -181,9 +199,9 @@ export const facts: FactsTable<Shape> = {
     }
     const cage = cageOf(o);
     if (cage !== null) {
-      Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
-      if (cage.own > 0) t[VALUE.own] = cage.own;
-      if (cage.nextDraw !== null) t[VALUE.nextDraw] = cage.nextDraw;
+      Object.assign(t, { [VALUE.bars]: barsDrawn(cage), [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
+      cage.pays.rungs.forEach((x, i) => Object.assign(t, { [VALUE.pays(i + 1)]: x.least, ...(x.most === x.least ? {} : { [VALUE.paysMost(i + 1)]: x.most }) }));
+      cage.pays.shut.forEach((n, i) => (t[VALUE.cellPays(i)] = n));
       const hype = hypeDrawn(cage, o.hype);
       if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;
@@ -192,9 +210,9 @@ export const facts: FactsTable<Shape> = {
         Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
       }
     }
-    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
+    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
     // Each end of the turn offered now: the health it takes and the things it lets out; and the hits after the press.
-    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars });
+    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
     const pressed = o.turn?.ends.find((x) => x.payload === "press");
     if (pressed !== undefined) Object.assign(t, { [VALUE.hits]: pressed.hits.total, [VALUE.hitsPast]: pressed.hits.afterBlock });
     return t;
@@ -211,7 +229,9 @@ export const facts: FactsTable<Shape> = {
     // While the hand waits on a choice the turn is null, and which of the discard pile are out cannot be told: none is placed.
     if (o.turn !== null) for (const c of e.discard) at[WHERE.card(uidOf(c.uid))] = out.has(uidOf(c.uid)) ? "played" : "discard";
     const boxed = new Set((e.standing ?? []).map(uidOf));
-    for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = boxed.has(uidOf(c.uid)) ? "box" : "exhausted";
+    // One a thing took lies in no pile the page draws: that thing's line names it.
+    const held = new Set(heldNow(o));
+    for (const c of e.exhausted) if (!held.has(uidOf(c.uid))) at[WHERE.card(uidOf(c.uid))] = boxed.has(uidOf(c.uid)) ? "box" : "exhausted";
     // The cards a look shows while it waits (the shell's shared look, ui/Sort.tsx): each leaves the look on its answer.
     if (e.pending?.choice === "scryPlace") for (const c of [...e.pending.window, ...e.pending.revealed]) at[WHERE.card(uidOf(c.uid))] = "look";
     const inside = inCageNow(o);
@@ -290,8 +310,8 @@ export const PLAN_SEEDS: readonly number[] = [2, 8, 13, 3, 6, 9, 10, 11, 12, 14,
  * costs the frames a seed and never a screen.
  */
 export const LATER_SEEDS: readonly number[] = [2, RUN_SEED, 1, 3, 4, 5, 6, 8];
-/** The cold open's moments are played from this seed's: the Hall Moths, and two Surprise!, two Put Up Bars and Duck in the first hand. */
-export const OPENING_SEED = 1;
+/** The cold open's moments are played from this seed's: The Moth Catcher's moth, and two Surprise!, two Put Up Bars and Duck in the first hand. */
+export const OPENING_SEED = 4;
 
 /** A step the script asked for and the engine refused, or a moment the play never reached. */
 class Missed extends Error {}
@@ -871,7 +891,10 @@ export function script(variant: string | null = null): { readonly frames: readon
       see(s);
       sceneFrames(s);
       if (inFight(s)) {
-        s = sizedPast(s) ? won(s) : fightOut(rested(s));
+        // The frames' player answers no thing's question and may lose any room to one (2026-12-22): the walk goes on as if
+        // it had won, for what it frames is the pages, not its play.
+        const fought = sizedPast(s) ? null : fightOut(rested(s));
+        s = fought === null || (fought.screen.screen === "over" && fought.screen.result === "lost") ? won(s) : fought;
         continue;
       }
       const o = packObs(s);
@@ -894,7 +917,9 @@ export function script(variant: string | null = null): { readonly frames: readon
 
   moment("Act 1's boss", () => {
     if (atBoss === null) throw new Missed("the run on the plan never stood in Act 1's boss room");
-    let s = fightOut(rested(atBoss));
+    // The frames' player may lose him where no door can be held (2026-12-22): the page after him is framed all the same.
+    const fought = fightOut(rested(atBoss));
+    let s = fought.screen.screen === "over" ? won(atBoss) : fought;
     for (let i = 0; i < 6 && s.screen.screen === "reward" && !offers(s, "bossRelic"); i++) s = press(s, choiceOf(packObs(s), []));
     if (!offers(s, "bossRelic")) throw new Missed(`Act 1's boss won offers no trophies (${s.screen.screen})`);
     push(FRAME.bossTrophies, pastScenes(s));
@@ -1066,7 +1091,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-discard", f.save as S, [`drawer:${DRAWER.discard}`]);
   });
 
-  // The cold open's cage, from seed 1's first hand: Surprise! twice, Put Up Bars twice and Duck among three moths.
+  // The cold open's cage, from `OPENING_SEED`'s first hand: Surprise! twice, Put Up Bars twice and Duck, with one moth out.
   const opening = () => pastScenes(newRunOf(OPENING_SEED));
   // A moth run into the cage in the middle of the turn, its push over the bars: both ends offered (2.6).
   moment("a moth in the cage", () => {
@@ -1170,7 +1195,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     const shown = (cageIn(s)?.things ?? []).filter((x) => !x.marks.some((m) => m.id === "hiding")).map((x) => x.uid);
     const [a, b, c] = [shown[0], shown[1] ?? shown[0], shown[2] ?? shown[1] ?? shown[0]];
     if (a === undefined) throw new Missed("every thing of the coat rack hides");
-    s = play(play(play(s, mask!, a), prize!, b!), selfie!, c!);
+    // The prize first: a thing Spooked hears its noise twice, and the first of the moths in would bring the other.
+    s = play(play(play(s, prize!, b!), mask!, a), selfie!, c!);
     const marks = new Set((cageIn(s)?.things ?? []).flatMap((x) => x.marks.map((m) => m.id)));
     if (!["spooked", "prize", "hiding"].every((m) => marks.has(m as "spooked"))) throw new Missed(`the marks shown are ${[...marks].join(", ")}`);
     push("marks", s);
@@ -1208,15 +1234,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("block-hundred", pastScenes(s));
   });
 
-  // A guard's Cut the Bars (2.7, 13.1 `cut`): his second move, shown over bars put up in an empty cage.
-  moment("Cut the Bars", () => {
-    let s = enter(fight("guards"), { variant, seed: OPENING_SEED });
-    for (let i = 0; i < 3 && inFight(s) && !cuts(s); i++) {
-      s = playBy(s, (x) => (cageIn(x)?.things.some((t) => t.inCage) ?? false));
-      s = press(s, bestEnd(s).payload === "hold" ? HOLD : PRESS);
-    }
-    if (!cuts(s)) throw new Missed("no guard showed Cut the Bars");
-    push("guard-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
+  // A move that cuts the bars (2.7, 13.1 `cut`): SCP-106's first, shown over bars put up in an empty cage. (The night
+  // guard's second until 2026-12-22, when his cut came to answer a run-in.)
+  moment("a cut of the bars", () => {
+    const s = enterLater(fight("a2_rot"), variant);
+    if (!cuts(s)) throw new Missed("SCP-106 showed no cut");
+    push("bars-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
   });
 
   // The Grey Man's room, his first turn (his line is the dress's caption), and his second, his count on.
@@ -1295,11 +1318,34 @@ export function script(variant: string | null = null): { readonly frames: readon
     );
   });
 
+  // His sponsors (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the contracts on the new-run page,
+  // a run that plays one, its lost ending, and the end card of a run won on Hard under another.
+  moment("the sponsors", () => {
+    const [first, second] = dealsOf(game);
+    if (first === undefined) return;
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const opened = pastScenes(engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh));
+    push("fight-deal", opened);
+    push("fight-deal-deck", opened, ["drawer:deck"]);
+    // Two of a hand of a whole deck played, so its places and its count are read part full; and under the deal that loses
+    // a found card, the hand after one is gone, its starters marked.
+    push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
+    const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
+    if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
+    // The deal with the longest name, which the lost page's one button says.
+    const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
+    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.endCard, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
+      const f = out.find((x) => x.id === from);
+      if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
+      out.push({ id, tags: [...f.tags, ...tags], save: stateUnder(game, f.save as S, deal.tuning, "hard") });
+    }
+  });
+
   for (const name of COMPOSED) if (!out.some((f) => f.tags.includes(composeTag(name as Composed)))) missed.push(`compose:${name}: no frame`);
   return { frames: out, missed, history };
 }
 
-/** Whether a guard of the room shows Cut the Bars now. */
+/** Whether a thing of the room shows a cut of the bars now. */
 function cuts(s: S): boolean {
   return (fightOf(packObs(s))?.enemies ?? []).some((x) => x.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut") === true);
 }

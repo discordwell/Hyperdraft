@@ -1,12 +1,18 @@
+import { useCallback } from "react";
 import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import { PORTER, figureOf, makeCast, makeFallen } from "./cast.ts";
-import type { Rect, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
+import { figureOf, makeCast, makeFallen } from "./cast.ts";
+import { PORTER } from "./names.ts";
+import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Room } from "./hero.ts";
+import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { makeWorld } from "./world.ts";
+
+// One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
+export { shots } from "./stills.ts";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
 export const cast = (key: string) => {
@@ -49,7 +55,7 @@ export function inFight(key: string) {
     animate: (time: number, attack: number, hit: number, act: Act | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;
       const his = act === null || to === null ? act : { ...act, to: { across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
-      const [across, up] = animate(time, attack, hit, his, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end) }) ?? [0, 0];
+      const [across, up] = animate(time, attack, hit, his, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size }) ?? [0, 0];
       return [across * size, up * size];
     },
   };
@@ -67,11 +73,14 @@ export function roomOf(scene: CagedScene): Room {
   const hero = scene.figures.find((f) => f.id === "hero");
   if (hero === undefined || scene.cage === undefined) return ROOM;
   const far = (x: number): number => (x - hero.feet.x) / (hero.height * 0.92);
-  return { cage: [far(scene.cage.x), far(scene.cage.x + scene.cage.w)], end: far(scene.rect.w) - 0.5 };
+  return { cage: [far(scene.cage.x), far(scene.cage.x + scene.cage.w)], end: far(scene.rect.w) - 0.5, wide: scene.rect.w / (hero.height * 0.92) };
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
-  return <Stage {...props} />;
+  // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
+  const { onApi } = props;
+  const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
+  return <Stage {...props} onApi={told} />;
 }
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
 export const stills = makeStills(show);

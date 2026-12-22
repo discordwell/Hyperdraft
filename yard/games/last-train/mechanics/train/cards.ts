@@ -78,6 +78,18 @@ function faceAt(k: Kind, tier: 0 | 1): CardFace {
   return { cost: k.cost[tier], keywords: [], effect: [k.aimed[tier] ? { ...op, target: { sel: "chosen" as const } } : op] };
 }
 
+/** Whether an act makes Heat, grows it or answers for it, or only says when: a card of these alone does nothing until another spends Heat. */
+const makesHeat = (a: Act): boolean =>
+  a.do === "heat" || a.do === "boiler" || (a.do === "multiply" && a.what === "heat") || (a.do === "activate" && a.who === "heaters") || (a.do === "while" && a.what === "moreHeat") || a.do === "on" || a.do === "if" || a.do === "burn";
+const spendsHeat = (a: Act): boolean => a.do === "spend" && a.what === undefined;
+
+/** What core's offers read of a kind (core CardDef `onlyMakes`, `spends`), from the acts of its faces: whether Heat is all it makes, and whether it spends Heat. */
+function heatOf(k: Kind): Pick<ActionCardDef, "onlyMakes" | "spends"> {
+  const acts = [...k.played, ...k.coupled].flatMap(flatActs);
+  if (acts.some(spendsHeat)) return { spends: ["heat"] };
+  return acts.every(makesHeat) ? { onlyMakes: "heat" } : {};
+}
+
 /** The card definition of a kind: both chassis faces, and its train data. */
 export function cardDefOf(key: CardKey): ActionCardDef {
   const { name, rarity, cost: _cost, ...data } = CARDS[key];
@@ -91,6 +103,7 @@ export function cardDefOf(key: CardKey): ActionCardDef {
     symbols: [],
     base: faceAt(k, 0),
     upgraded: faceAt(k, 1),
+    ...heatOf(k),
     mech: { [TRAIN]: { key, ...data } satisfies CardData },
   } as ActionCardDef;
 }

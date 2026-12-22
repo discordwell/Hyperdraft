@@ -12,7 +12,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "../../../../packages/core/src/index.ts";
+import { firstFight } from "../facts.tsx";
+import type { Action, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { actionKey, createCard, createLog, encSim, legalAction, newRun, observe, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CINDER, card } from "../../content/keys.ts";
@@ -30,6 +31,7 @@ import { highballCost } from "../../mechanics/train/payload.ts";
 import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { NO_RIDING } from "../rail/parts.ts";
 import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
 import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
 import { hardLine } from "../hard.ts";
@@ -104,6 +106,10 @@ function look(s: LtState): LtObs {
       highballCost: highballCost(ctx),
       end: ahead(END),
       highball: ahead(HIGHBALL),
+      wide: null,
+      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now." }, wide: { energy: 3, cinders: 0, why: "Not now." } },
+      unreached: {},
+      fewerCinders: 0,
       aim: aimOf(ctx),
       aimed: [],
     },
@@ -112,7 +118,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: laidOn(t) };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t) };
 }
 
 /** The stub client the store renders the page with: the test's engine, the game's own art, glyphs and skin. */
@@ -286,12 +292,11 @@ describe("the fight page", () => {
         }
         const bare = els.filter((e) => isControl(e) && !anchorsTip(e)).map((e) => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.tag);
         expect(bare).toEqual([]);
-        // The money, the steam, and END TURN on the whistle's disc with its plain words.
+        // The money, the steam, and End turn on the lever with its plain words.
         expect(select(els, `[data-value-of="${VALUE.gold}"]`).length).toBe(1);
         const end = select(els, `[data-control="${CONTROL.endTurn}"]`);
         expect(end.length).toBe(1);
-        expect(end[0]!.text).toContain("END TURN");
-        expect(select(els, `[data-glyph="whistle"]`).length).toBeGreaterThan(0);
+        expect(end[0]!.text.replace(/\s/g, "")).toContain("ENDTURN");
       });
 
   it("draws each coupled card on its carriage and each marked card on its carriage as the lift's button, never in the hand", () => {
@@ -314,7 +319,7 @@ describe("the fight page", () => {
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
   });
 
-  it("shows the energy left with the laid cards paid, and HIGHBALL with its cost while the engine offers it", () => {
+  it("shows the energy left with the laid cards paid, and HIGHBALL with its price, pressed only while the engine offers it", () => {
     const store = storeOf(laidOne);
     const o = store.getSnapshot().model.obs!;
     const els = elements(drawn(store, boxes[2]!.box));
@@ -322,12 +327,10 @@ describe("the fight page", () => {
     expect(o.fight!.energy).toBeLessThan(look(firstTurn).fight!.energy);
     const hb = endsOf(o.legal).highball;
     const button = select(els, `[data-control="${CONTROL.highball}"]`);
-    if (hb === null) expect(button).toEqual([]);
-    else {
-      expect(button.length).toBe(1);
-      expect(button[0]!.attrs["data-action-key"]).toBe(hb);
-      expect(button[0]!.text).toContain(String(o.fight!.highballCost));
-    }
+    expect(button.length).toBe(1);
+    expect(button[0]!.text).toContain(String(o.fight!.highballCost));
+    expect(button[0]!.attrs["data-action-key"]).toBe(hb ?? undefined);
+    expect("disabled" in button[0]!.attrs).toBe(hb === null);
   });
 
   it("rings the carriage the forecast activates first", () => {
@@ -541,8 +544,8 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
 describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
   /** A Hard run's first fight with the Ear Tag dealt into the hand, in the first card's place. */
   const hard = (() => {
-    const g = structuredClone(newRun(game, { seed: seed(7), difficulty: "hard" }));
-    if (g.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight on Hard");
+    const g = structuredClone(firstFight(game, newRun(game, { seed: seed(7), difficulty: "hard" })));
+    if (g.screen.screen !== "encounter") throw new Error("no fight on Hard");
     const tag = Number(Object.entries(g.run.deck).find(([, c]) => (c.card as string) === (game.content.hardJunk as string))?.[0] ?? -1);
     if (tag < 0) throw new Error("Hard dealt no Ear Tag");
     const piles = g.screen.enc.piles;
@@ -609,7 +612,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     const end = select(elements(drawn(storeOf(coupledAndLaid), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
     expect(line).toMatch(/laid couple on and activate once, then the foes act\./);
-    expect(line).toMatch(/whole train runs as your next turn starts/);
+    expect(line).toMatch(/whole train activates as your next turn starts/);
     expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });
@@ -623,19 +626,23 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
     uids.forEach((uid, i) => ((g.run.deck as Record<number, { card: unknown }>)[uid]!.card = card(kinds[i]!)));
     return { g, uids };
   }
-  /** The laid chip's and, after the whistle, the coupled chip's tooltip lines on a flatcar, and the cars after it. */
-  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly laid: string; readonly coupled: string; readonly cars: Readonly<Record<string, number>>; readonly uids: readonly number[] } {
+  /** The laid chip's and, after the whistle, the coupled chip's tooltip lines on a flatcar, the swaps told, and the cars after it. */
+  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly laid: string; readonly coupled: string; readonly swaps: readonly (readonly [number, number])[]; readonly uids: readonly number[]; readonly cars: Readonly<Record<string, number>> } {
     const { g, uids } = dealt(kinds);
     const on = withLaid(g, uids.map((card, i) => ({ card, flatcar: at[i]! })));
     const els = elements(drawn(storeOf({ inner: on, seam: [] }), boxes[2]!.box));
     const line = select(els, `[data-action-key="${liftKey(uids[at.indexOf(flatcar)]!)}"]`)[0]?.attrs["data-tip-line"] ?? "";
-    const next = took(on, END);
+    const whistle = step(game, on, legalAction(game, on, END)!.action);
+    if (!whistle.ok) throw new Error("the turn does not end");
+    const next = whistle.state;
     // The Yard Bull's Drag sits the rear cars out and their chips say so; with it cleared each says what it does.
     const clear = structuredClone(next);
     (trainOf(clear) as { drag: number }).drag = 0;
     const after = elements(drawn(storeOf({ inner: clear, seam: [] }), boxes[2]!.box));
     const coupled = select(after, `[data-card-zone="${ZONE.car(flatcar)}"]`)[0]?.parent?.attrs["data-tip-line"] ?? "";
-    return { laid: line, coupled, cars: { ...trainOf(next)!.cars } as Record<string, number>, uids };
+    const told = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? told(x.children) : [x]));
+    const swaps = told(whistle.events).flatMap((e) => (e.e === "mech" && e.ev === "swap" ? [[e.about!.block! + 1, e.n] as const] : []));
+    return { laid: line, coupled, swaps, cars: { ...trainOf(next)!.cars } as Record<string, number>, uids };
   }
 
   // The train's words read where a car stands (ask T7-car-words, words.ts `carWords`), drawn on its laid card and its car.
@@ -651,7 +658,9 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
   it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
     expect(r.laid).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
-    expect(r.cars).toEqual({ "1": r.uids[2], "2": r.uids[1], "3": r.uids[0] });
+    // It activates as it couples and in the pass after, and swaps the same two each time: they are back where they were.
+    expect(r.swaps).toEqual([[1, 3], [1, 3]]);
+    expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1], "3": r.uids[2] });
     // After the swap it stands between the same two flatcars, and says so.
     expect(r.coupled).toContain("Swap carriages 1 and 3. Activate both.");
   });

@@ -319,17 +319,19 @@ describe("the acts of a Played face", () => {
 
   it("burns one Cinder or every one, and does the else with none", () => {
     const { f, ctx } = fight();
-    playCard(ctx, held(f, 1, "clinkers_rake"), null);
-    expect(ctx.s.heat).toBe(2);
+    const start = hp(f);
+    playCard(ctx, held(f, 1, "clinkers_rake"), 100);
+    expect(start - hp(f)).toBe(3);
     held(f, 2, "cinder");
     held(f, 3, "cinder");
-    playCard(ctx, held(f, 4, "clinkers_rake"), null);
-    expect([ctx.s.heat, f.burned]).toEqual([8, [2]]);
+    playCard(ctx, held(f, 4, "clinkers_rake"), 100);
+    expect([start - hp(f), f.burned]).toEqual([3 + 9, [2]]);
+    const before = hp(f);
     playCard(ctx, held(f, 5, "ash_hopper"), 100);
-    expect([hp(f), f.burned]).toEqual([59, [2, 3]]);
+    expect([before - hp(f), f.burned]).toEqual([16, [2, 3]]);
     // T5 r1 finding 11: with no Cinder to burn, the Ash Hopper's Played face still hits.
     playCard(ctx, held(f, 6, "ash_hopper"), 100);
-    expect(hp(f)).toBe(53);
+    expect(hp(f)).toBe(before - 16 - 6);
   });
 
   it("draws, counting every card past the hand, and throws Cinders for the ash", () => {
@@ -575,15 +577,15 @@ describe("the acts of a Coupled face", () => {
     expect([ctx.s.heat, ctx.s.turn.highballs]).toEqual([0, []]);
   });
 
-  it("blasts at 12 Heat or more, and does nothing under it (Well Done)", () => {
+  it("blasts at 8 Heat or more, and does nothing under it (Well Done)", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "well_done");
-    ctx.s.heat = 11;
+    ctx.s.heat = 7;
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f)]).toEqual([11, 75]);
-    ctx.s.heat = 12;
+    expect([ctx.s.heat, hp(f)]).toEqual([7, 75]);
+    ctx.s.heat = 8;
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f)]).toEqual([0, 75 - 48]);
+    expect([ctx.s.heat, hp(f)]).toEqual([0, 75 - 32]);
   });
 
   it("sets alight the carriage ahead, and upgraded the ones either side (Kerosene); one alight already keeps its count", () => {

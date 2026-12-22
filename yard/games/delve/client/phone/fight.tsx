@@ -246,9 +246,13 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const want = Math.floor(Math.min(fit, lerp(BLOCK.short, BLOCK.tall, fy)));
   // A course too long for blocks a finger can press keeps them at a finger's size and scrolls in its window.
   const block = Math.max(BLOCK.least, want);
-  const scrolls = n * block + (n - 1) * BLOCK_GAP > room + 0.5;
+  // Before it scrolls it gives up its gaps: under Double or Nothing the last act's twelve blocks and the seam at their end
+  // stand whole on a phone 750 wide (2026-12-22).
+  const close = n < 2 ? BLOCK_GAP : Math.max(0, Math.min(BLOCK_GAP, Math.floor((room - n * block) / (n - 1))));
+  const scrolls = n * block + (n - 1) * close > room + 0.5;
+  const gap = scrolls ? BLOCK_GAP : close;
   const blockTop = handTop - GAP - block;
-  const course: CourseBox = { x: courseX, y: blockTop - MARKS_H, block, gap: BLOCK_GAP, marks: MARKS_H, cell: block };
+  const course: CourseBox = { x: courseX, y: blockTop - MARKS_H, block, gap, marks: MARKS_H, cell: block };
   const courseView: Rect = { x: courseX, y: course.y, w: room, h: MARKS_H + block };
   const work: Rect = { x: workX, y: blockTop, w: workW, h: handBottom - blockTop };
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };

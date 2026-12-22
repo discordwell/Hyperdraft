@@ -1,10 +1,17 @@
 // The train's motion (rail/travel.ts, rail/ride.ts), stepped as the stage steps it: how fast it goes and how each car
 // rides. What it draws is looked at, not tested here.
 
-import { describe, expect, it } from "vitest";
+import { Container, Sprite } from "pixi.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeGear } from "../rail/gear.ts";
+import { landFiles } from "../rail/land.ts";
+import type { Going } from "../rail/parts.ts";
 import { HARD, RUN } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
+import { inPainting } from "../rail/scenery.ts";
 import { Travel } from "../rail/travel.ts";
+import { ART } from "../shape.tsx";
+import { SIZES } from "../sizes.tsx";
 
 /** A fight's highball: a second of cruising, the whistle, three cars fired, then four seconds more; `see` on each frame. */
 function highball(fps: number, cars: number, see: (t: Travel, ride: Ride) => void = () => {}): Travel {
@@ -117,5 +124,63 @@ describe("how a foe keeps up", () => {
     // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
     expect(changes).toBeGreaterThan(3);
     expect(changes).toBeLessThan(12);
+  });
+});
+
+describe("the wheels on a drawing", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Regression (2026-12-22, the two lines joined): the build sends the engine at three quarters of its painting's size
+  // and a car at under half (client/sent.ts), and the wheels, cut in the painting's px, stood off both, too large.
+  it("stand where the painting has them at whatever size the picture is sent", () => {
+    vi.stubGlobal("Image", class { width = 4096; height = 4096; onload: (() => void) | null = null; set src(_: string) { queueMicrotask(() => this.onload?.()); } });
+    const gear = makeGear();
+    return Promise.resolve().then(() => {
+      for (const art of [ART.engine, ART.car("headbutt"), ART.flat]) {
+        const { w, h } = art === ART.flat ? { w: 1144, h: 255 } : SIZES[`char.${art}.idle`]!;
+        const at = { id: "engine", art, x: 0, y: 0, w: 500, h: 160, turn: 0 };
+        const going = { moving: true, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [at] } as unknown as Going;
+        const wheels = (share: number): number[][] => {
+          const layer = new Container();
+          const drawn = { art, pose: "idle", w: w * share, h: h * share };
+          inPainting(drawn, layer);
+          gear.dress("engine", drawn, layer, going);
+          const out: number[][] = [];
+          const walk = (c: Container): void => {
+            if (c instanceof Sprite) {
+              const m = c.getGlobalTransform();
+              out.push([m.tx, m.ty, Math.hypot(m.a, m.b)]);
+            }
+            c.children.forEach((x) => walk(x as Container));
+          };
+          walk(layer);
+          return out;
+        };
+        const whole = wheels(1);
+        expect(whole.length, art).toBeGreaterThan(0);
+        for (const [x] of whole) expect(x).toBeLessThan(w);
+        wheels(0.45).forEach((xs, i) => xs.forEach((v, k) => expect(v, `${art} ${i}`).toBeCloseTo(whole[i]![k]! * 0.45, 3)));
+      }
+    });
+  });
+});
+
+describe("the land going by", () => {
+  const all = (act: number, but = ""): Record<string, string> =>
+    Object.fromEntries(["far", "floor", "gorge", "line", "mist", "near", "rim", "sheet", "side-track", "sky", "track"].filter((key) => key !== but).map((key) => [`../../art/land/${act}-${key}.webp`, `/assets/${act}-${key}.webp`]));
+
+  it("asks for each picture of its act by its own address", () => {
+    for (const act of [1, 2, 3] as const) {
+      const files = landFiles(act, all(act));
+      expect(Object.keys(files!), `act ${act}`).toEqual(expect.arrayContaining(["sheet", "side-track", "sky"]));
+      for (const [key, url] of Object.entries(files!)) expect(url).toBe(`/assets/${act}-${key}.webp`);
+    }
+  });
+
+  // Regression (2026-12-22, a run played on a build of a checkout without the art): the page asked for a picture named "undefined".
+  it("asks for none where the build has not all of them", () => {
+    expect(landFiles(1, {})).toBeNull();
+    expect(landFiles(1, all(1, "sheet"))).toBeNull();
+    expect(landFiles(4 as never, all(4))).toBeNull();
   });
 });

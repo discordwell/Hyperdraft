@@ -215,7 +215,9 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
  *   press draws, shows or marks one (not there before it, as an element nor in its place), which closes what that press
  *   opened (a step back, or more); or, past the first part, the way back of the part under it stays, as it was, made
  *   anew in its place or moved, or drawn over it (a drawer's one BACK; a stack of screens, each BACK in one spot), and
- *   pressing it is a step back to that press's control. The proof backs out of each in turn, through every element of
+ *   pressing it is a step back to that press's control. A press that only picks its own control, which stays marked
+ *   `data-selected="true"` (a card of an opened deck), opened nothing: the way back of the part it stands in may leave
+ *   that part whole. The proof backs out of each in turn, through every element of
  *   each control that is drawn: a list two presses away has two ways back.
  * - Of several gestures in turn (`steps`), the first made is held to these rules, as `firstControl` reads it; a later
  *   click's `via` is pressed in turn as `clicksOf` reads it.
@@ -236,6 +238,9 @@ export const encounterTag = (id: string): string => `case:${id}`;
  * new run opens it. The intro question (harness/readers/intro.ts) is asked of these frames.
  */
 export const INTRO_TAG = "intro";
+
+/** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
+export const DEALS_TAG = "deals";
 
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
@@ -560,6 +565,11 @@ export type ShellHooks = {
    */
   press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
+  /**
+   * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere. Absent on a page with no such rule.
+   */
+  pressable?(): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

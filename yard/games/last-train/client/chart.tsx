@@ -23,8 +23,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, gameForRun, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -44,7 +44,7 @@ import { MarkSaid, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
-import { offerPrice } from "../mechanics/train/runstate.ts";
+import { TRAIN_ACTS, offerPrice } from "../mechanics/train/runstate.ts";
 import type { Trouble } from "../mechanics/types.ts";
 import type { BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
@@ -388,6 +388,8 @@ export function runParts(m: Model): RunParts {
         continue;
       }
     }
+    // Buck's cards are drawn as cards, over the page (gift.tsx).
+    if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
     plain.push(l.key);
   }
   return { stops: stopsOpen(m.legal), choice, berth, offer, plain };
@@ -511,17 +513,17 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
 }
 
 export function OfferCard(props: { readonly item: OfferItem; readonly face: ReturnType<typeof faceOf>; readonly size?: { readonly w: number; readonly h: number } }) {
-  const phone = useForm() === "phone";
   const tip = useTip(props.item.tip);
   const { key, price } = props.item;
   // At a desk the price under the card says what it is, pointed at; a finger holds the card, whose own words say it.
+  const desk = useForm() === "desk";
   const pays = useTip({ title: `Pays ${price}`, line: props.item.tip.line }, { focusable: false, page: "t:the-offer" });
   return (
     <span className="col" style={{ alignItems: "center", gap: 2 }}>
       <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "offer" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         <Card face={props.face} w={(props.size ?? BERTH_FACE).w} h={(props.size ?? BERTH_FACE).h} zone="offer" kindWord={false} />
       </ActionButton>
-      <span className="display" {...(phone ? {} : pays)} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
+      <span className="display" {...(desk ? pays : {})} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
         <Glyph name="gold" size={18} />
         <span>+{price}</span>
       </span>

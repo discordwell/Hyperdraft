@@ -58,6 +58,8 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over()) burnHand(ctx);
   for (const n of s.turn.highballs) port.emit("highball", n);
   if (s.turn.thrown > 0) port.emit("throw", s.turn.thrown);
+  // Billed. One a carriage throws in the foes' turn is billed with the next turn's (index.ts `turnStart`).
+  s.turn.thrown = 0;
   if (!port.over() && s.next.draw > 0) port.emit("later", s.next.draw);
   if (!port.over() && s.next.energy > 0) port.emit("laterEnergy", s.next.energy);
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);

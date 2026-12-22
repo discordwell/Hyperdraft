@@ -10,12 +10,14 @@
 
 import type { Rarity } from "@yard/core";
 import { andList, hasEnergyPool, healthWord, mechFoeBody, pluralOf, relicWord, wordsOf } from "@yard/core";
-import { plainSentence } from "./behaviour.ts";
+import { besides, plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
 import { healthSaid, roleSaid } from "./cases.ts";
 import { slugOf } from "./glossary.ts";
 import { RARITY_ORDER, relicRarity } from "./model.ts";
+import type { OwnPart } from "./own.ts";
+import { placed } from "./own.ts";
 import type { Rule } from "./rules.ts";
 
 export type ManualBlock =
@@ -65,8 +67,10 @@ function enemyRow(model: Model, e: EnemyFacts): string[] {
   const hard = e.hpHard.map((h) => h.hp).filter((hp, i, all) => all.indexOf(hp) === i);
   const hp = mechFoeBody(model.game, e.def.id) ?? (hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`);
   // What its game's module data says of it (own.ts `enemyParts`: the third game's push and class; looker-rules F4).
-  const own = (model.own.enemyParts?.(e.def.id) ?? []).flatMap((p) => p.lines);
-  return [e.def.name, roleSaid(model.game, e.def.role), hp, [...e.behaviour.sentences.map(plainSentence), ...own].join(" ")];
+  const { first, moves, after } = placed(model.own.enemyParts?.(e.def.id) ?? []);
+  const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
+  const kit = moves.length > 0 ? [...lines(moves), ...besides(model.game, e.def).map(plainSentence)] : e.behaviour.sentences.map(plainSentence);
+  return [e.def.name, roleSaid(model.game, e.def.role), hp, [...lines(first), ...kit, ...lines(after)].join(" ")];
 }
 
 /** The manual, from the model: the game's own (`WikiOwn.manual`). */
@@ -245,9 +249,13 @@ export function rulesLeftOut(manual: Manual, model: Model): number[] {
 }
 
 /** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
-/** The names laterActNames gives that the manual mentions; a card's or relic's name may hold one (Bootlegger's Truck holds Act 2's Bootlegger), which is no mention. */
+/**
+ * The names laterActNames gives that the manual mentions. A card's or relic's name may hold one (Bootlegger's Truck holds
+ * Act 2's Bootlegger), and so may a heading, which is the manual's own words ("Special cards" and Act 2's Special):
+ * neither is a mention.
+ */
 export function laterActMentions(model: Model, md: string): string[] {
-  const plain = [...Object.values(model.game.content.cards), ...Object.values(model.game.content.relics)].reduce((t, x) => t.split(x.name).join(""), md);
+  const plain = [...Object.values(model.game.content.cards), ...Object.values(model.game.content.relics)].reduce((t, x) => t.split(x.name).join(""), md.replace(/^#+ .*$/gm, ""));
   return laterActNames(model).filter((n) => plain.includes(n));
 }
 

@@ -34,6 +34,7 @@ export type FakeEntry =
   | { readonly e: "flag" | "rattle"; readonly foe: number; readonly n: number }
   | { readonly e: "addFoe"; readonly key: string; readonly hp: number; readonly uid: number }
   | { readonly e: "sendOff"; readonly foes: readonly number[] }
+  | { readonly e: "pay"; readonly foe: number; readonly n: number }
   | { readonly e: "mech"; readonly ev: string; readonly n: number; readonly about?: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } };
 
 export type FakeFight = {
@@ -249,6 +250,11 @@ export function fakePort(f: FakeFight): TrainPort {
       const x = f.foes.find((y) => y.uid === foe);
       if (x !== undefined) x.rattled += n;
       f.log.push({ e: "rattle", foe, n });
+    },
+    pay: (foe, n) => {
+      const x = f.foes.find((y) => y.uid === foe);
+      if (x !== undefined) x.hp = Math.max(0, x.hp - n);
+      f.log.push({ e: "pay", foe, n });
     },
     addFoe: (key, hp) => {
       const uid = 100 + f.foes.length;

@@ -63,11 +63,12 @@ export function foeParts(id: string): OwnPart[] {
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
     lines.push(`Each turn it builds ${one(model)}, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
-    lines.push(`With ${numberWord(t.townModels)} standing, it hits you and your back carriage for ${d.town.shell} each instead.`);
+    lines.push("It pays for each out of its own health, as much as the model has. So every model you beat brings it nearer its fall.");
+    lines.push(`With ${numberWord(t.townModels)} standing, or too little health left for the next, it hits you and your back carriage for ${d.town.shell} each instead.`);
     lines.push(`When ${inside(foe.name)} falls, its models go with it and the fight is won.`);
   }
   const town = Object.values(FOES).find((f) => f.data.town?.model === id);
-  if (town?.data.town !== undefined) lines.push(`${town.name} builds it. The first has ${town.data.town.hp} health, and each after it has ${town.data.town.step} more.`);
+  if (town?.data.town !== undefined) lines.push(`${town.name} builds it out of its own health. The first has ${town.data.town.hp} health, and each after it has ${town.data.town.step} more.`);
   if (d.role === "hook") {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");
@@ -137,6 +138,9 @@ export const STOPS: readonly OwnStop[] = [
   { id: "unknown", name: MAP.unknown ?? "Unknown", line: `You see what it is when you reach it. In Act ${OFFER_ACT} it is ${inside(kind("deal").word)}.`, said: ["Unknown"] },
 ];
 
+/** What core keeps out of a reward and the shop (CardDef `onlyMakes`). */
+const ONLY_HEAT = "A card that only makes Heat comes once you hold a card that spends Heat, or beside one.";
+
 /** The run between fights, a section each. */
 export function runParts(): OwnPart[] {
   const rows = MAP.rows;
@@ -150,7 +154,7 @@ export function runParts(): OwnPart[] {
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
         `The first row is always a fight. The last is always Water.`,
         `Each act has ${counted("pickup")} Pick-ups. Acts ${and(HARD_ACTS.map(String))} have ${counted("hard")} hard fights each. Act ${OFFER_ACT} has The Offer.`,
-        `On row ${rowOf("a1-switch")} of Act 1 Buck climbs aboard with a carriage of his own, whichever stop you take. He brings three cards, and you may keep one.`,
+        `On row ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
         `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
       ],
     },
@@ -158,9 +162,10 @@ export function runParts(): OwnPart[] {
       title: "After a fight",
       lines: [
         `Win a fight, and you heal ${eco.healAfterCase.regular} health. When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`}.`,
-        `A fight pays ${pays("normal")}, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
+        `A fight pays ${pays("normal")} money, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
         `You are offered ${numberWord(eco.offerSize ?? 0)} cards. Take one, or skip them.`,
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
+        ONLY_HEAT,
         `Some cards you are offered are already better ones, marked +: ${and(better)}.`,
         `A hard fight also offers ${numberWord(eco.eliteRelicOffer)} fittings, and you take one.`,
       ],
@@ -173,9 +178,10 @@ export function runParts(): OwnPart[] {
       title: "The shop",
       lines: [
         `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.${(eco.fence.attacks ?? 0) > 0 ? " At least one of the cards is an attack." : ""}`,
-        `A common card costs ${eco.cardPrice.common}, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
+        `A common card costs ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
         `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
-        `Taking a card out of your deck costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
+        ONLY_HEAT,
+        `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
       ],
     },
     {

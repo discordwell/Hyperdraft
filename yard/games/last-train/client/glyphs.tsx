@@ -59,6 +59,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a carriage" },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
   grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
+  // Flagged: a signal flag on its stick, hung over the foe to hit (the shell names it by the status's id).
+  exposed: { svg: `${line("M6 22V3")}${fill("M7.5 4h12.5l-3.5 4.5L20 13H7.5Z")}`, title: "Flagged" },
   arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },
   // Left behind: the train never stops, so a beaten foe falls away to the right.
   flee: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Left behind" },
@@ -76,6 +78,11 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // The turn as it is laid out (ahead.tsx): one that falls, a cow's skull; the foe the carriages hit first, a sight.
   falls: { svg: `${fill("M7 6.5C9 5 15 5 17 6.5c1.2 1 1.6 3 1 5l-1.6 3.2-.9 4.8c-.2 1-6.8 1-7 0l-.9-4.8L6 11.5c-.6-2-.2-4 1-5Z")}${line("M6.6 7.5C4 7.5 2 6 1.8 3M17.4 7.5C20 7.5 22 6 22.2 3", 2.4)}<circle cx="9.3" cy="11" r="1.7" fill="var(--plate)"/><circle cx="14.7" cy="11" r="1.7" fill="var(--plate)"/><path d="M10.6 17.4h.1M13.3 17.4h.1" stroke="var(--plate)" stroke-width="1.6" stroke-linecap="round"/>`, title: "Falls" },
   aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
+
+  // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).
+  light: { svg: `${line("M2 20.5h20", 2.6)}${fill("M12.5 1.5c.6 3.4 5.8 5.6 5.8 11 0 3.3-2.6 5.5-6.3 5.5s-6.3-2.2-6.3-5.4c0-2.6 1.4-4 2.3-5.8.8.9 1.3 1.8 1.5 2.9C11.300 7.600 12.900 5 12.500 1.500Z")}`, title: "Sets alight" },
+  // In the way: a figure before the line, its arm out.
+  "in-the-way": { svg: `${line("M4 4v16M20 8v8")}${fill("M9 5h6v14H9Z")}${line("M4 12h3")}`, title: "In the way" },
 
   // ---- the chart ----
   elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },

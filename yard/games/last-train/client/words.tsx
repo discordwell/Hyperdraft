@@ -2,6 +2,8 @@
 // mark every rules sentence and are the one place a rule's word is explained): what each kind of card means on its kind
 // tag, and the plate's word for Block, which is the Block term's own.
 
+import { game } from "../content/index.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 import { terms } from "../wiki/terms.ts";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
@@ -23,3 +25,35 @@ export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { w
 
 /** The Heat count's line over the train: the wiki's own. */
 export const HEAT_LINE: string = term("heat").short;
+
+const TRAIN = trainTuning(game);
+
+// ---- the lever ---------------------------------------------------------------------------------------------------------
+
+/**
+ * What End turn does, in the turn's own order (whistle.ts). Regression (early slice, verifier r3 finding 2): it said the
+ * cars fire in order and then the foes act, so a Brace car's Block was looked for before a hit that came first.
+ */
+export const END_TURN_LINE = `The cards you laid couple on${TRAIN.firesAtCoupling ? " and activate once" : ""}, then the foes act. Your whole train activates as your next turn starts, after the draw.`;
+
+/** What a Highball does, in the same order. */
+export const HIGHBALL_LINE = `The cards you laid couple on${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes one more pass before the foes act, and your Drag is gone.`;
+
+/** What Wide open does, and what it costs him a turn later. */
+export const WIDE_LINE = `Sets your whole train alight, then makes one more pass: every carriage activates twice, in it and in your next turn's. As that turn ends they all burn up. Each is destroyed, and deals ${TRAIN.burnUp} damage to every foe.`;
+
+/** The Cinders a pull throws. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
+export const throwsLine = (cinders: number): string => ` It throws ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} onto your next draw.`;
+export const highballLine = (cinders: number): string => `${HIGHBALL_LINE}${throwsLine(cinders)}`;
+
+/** What Runaway Boiler does as the turn ends there. */
+export const burnsLine = (n: number): string => (n === 0 ? "" : ` Your boiler burns you for ${n}.`);
+
+/** Said beside the lever the first time it can be pulled past End turn, and the reminder that stays. */
+export const LEVER_LESSON = "Pull it further for one more pass. All the way sets the train on fire.";
+export const LEVER_REMINDER = ["Further: one more pass.", "All the way: fire."] as const;
+
+/** Said the first time there are two foes to set the sight on. */
+export const SIGHT_LESSON = { mouse: "Press a foe to aim your carriages at it.", touch: "Tap a foe to aim your carriages at it." } as const;
+/** The way to move the sight, on a foe it can be moved to. */
+export const AIM_HERE = { mouse: "Press it to aim your carriages at it.", touch: "Tap it to aim your carriages at it.", keys: "Press it to aim your carriages at it." } as const;

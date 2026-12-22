@@ -139,8 +139,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
 
 /**
  * A foe's train data. `at`: where it stands (a foe Ahead lays Drag; Alongside hits named cars; Aboard boards them).
- * `town`: the Town's model, the model's health and how much bigger each model is than the last (10.2: by the number built,
- * never by a turn); `hard` is those numbers on Hard (`foeDataOf` gives a fight its difficulty's).
+ * `town`: the Town's model, the model's health (what the Town pays for it out of its own, foe-words/first.ts
+ * `townBuilds`), how much more each has than the last (`step`), by the number built, never by a turn (10.2), and what it
+ * shells for; `hard` is those numbers on Hard (`foeDataOf` gives a fight its difficulty's).
  *
  * What is a foe's own, each a badge with its rule on the foe:
  * - `smoke`: its intent is hidden until something hits it this turn (3.9; the Drovers).
@@ -187,8 +188,9 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `drag`: lay n Drag. `board:<car>`: board the named car, or the nearest without a boarder (n unused, 0).
  * - `hook`: the hook takes the rearmost car's card onto the hook (n unused). `pull`: the Devil pulls off the car that hurt
  *   him most last run, its card to the discard pile (n unused).
- * - `town`: the Company Town's move: fewer than `townModels` of its models standing, it builds the next, else it shells
- *   Daisy and the rearmost car for n each. Its words say both, so what is shown is what happens.
+ * - `town`: the Company Town's move: fewer than `townModels` of its models standing, it builds the next out of its own
+ *   health, else (or with too little left for it) it shells Daisy and the rearmost car for n each. Its words say both, so
+ *   what is shown is what happens.
  * - `light:<car>`: sets the named car alight, for one turn end (n unused).
  * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, unless you Highball this turn. `kick`: kicks
  *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a
@@ -275,7 +277,8 @@ export type EndStep = "laid" | "lever" | "end";
  *   any laid card does.
  * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballs`: the cars that ran in each highball this turn (the
  *   whistle's and a hand's), told to the ash at the whistle. `highballed`: how many there were, those that throw nothing
- *   among them. `thrown`: Cinders thrown this turn by acts, told to the ash there too.
+ *   among them. `thrown`: Cinders thrown by acts and not billed yet, told to the ash there too: this turn's, and any a
+ *   carriage threw in the foes' turn before it.
  * - `aimed`: the player has moved the sight this turn.
  * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
  *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
@@ -414,6 +417,7 @@ export type TrainState = {
  *   train is a flatcar short meanwhile (LN286; promise 23).
  * - `berths`: by the Berth fitting's key, the card chosen for it (null until chosen, between fights).
  * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
+ * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
  * - `riders`: the riders aboard, by key, in the order picked up. `owed`: the rules the run owes or is owed, by key, and for
  *   how many more fights each. Their rules are the content's (content/riders.ts), read as a fitting's are.
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
@@ -424,6 +428,7 @@ export type TrainRun = {
   readonly backCar: "home" | "taken";
   readonly berths: Readonly<Record<string, number | null>>;
   readonly gift?: readonly string[];
+  readonly brought?: number;
   readonly riders?: readonly string[];
   readonly owed?: Readonly<Record<string, number>>;
   readonly cows?: number;
@@ -619,6 +624,8 @@ export type TrainPort = {
   readonly burn: (uid: number) => void;
   /** The foe gains (or loses, n below 0) Strength. */
   readonly strength: (foe: number, n: number) => void;
+  /** A foe pays health of its own: no hit, and Block meets none of it. What the Company Town's next model costs it. */
+  readonly pay: (foe: number, n: number) => void;
   /** Brings in a foe at this health (core `addEnemy`): the Company Town's next model, a foe called. */
   readonly addFoe: (key: string, hp: number) => number;
   /** Sends foes off as fled (core `defeatEnemies`): the Town's models when it falls (LN284). */

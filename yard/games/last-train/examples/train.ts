@@ -610,7 +610,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
   // ---- train.run, train.whistle, train.highball: section 9 ----------------------------------------------------------
   {
     id: "worked-example",
-    title: "The Rail Gang, played card for card: Coal Shovel and Steam Hammer coupled on turn 1, Salvage Crew on turn 2, and two Highballs fell the Gang on turn 4 with Daisy at 56",
+    title: "The Rail Gang, played card for card: Coal Shovel and Steam Hammer coupled on turn 1, Salvage Crew on turn 2, and two Highballs fell the Gang on turn 4 with Daisy at 66",
     teaches: [],
     // content/keys.ts `EXAMPLE`: the Rail Gang, Daisy at 80, four carriages, the starter and the owner's three. The
     // two shuffles are test/example.test.ts's, so each hand is section 9's.
@@ -624,19 +624,19 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     }),
     script: [
       { expect: [{ check: "enemyHp", enemy: "Gang", is: EXAMPLE.foeHp }, { check: "hand", is: ["Shovel", "Hammer", "Head1", "Brace1", "Brace2"] }] },
-      // Turn 1: a Brace, then the Shovel and the Hammer laid: 3 Heat, then 16 for 2 of it. The Gang lays 1 Drag and hits 8.
+      // Turn 1: a Brace, then the Shovel and the Hammer laid: 3 Heat, then 16 for 2 of it. The Gang lays 1 Drag, and the Brace takes its hit.
       play("Brace1"),
       end("{Shovel}@1,{Hammer}@2"),
-      { expect: [{ check: "enemyHp", enemy: "Gang", is: 83 }, { check: "hp", is: 77 }, seen("heat", 4), car(1, "coal_shovel"), car(2, "steam_hammer")] },
+      { expect: [{ check: "enemyHp", enemy: "Gang", is: 83 }, { check: "hp", is: 80 }, seen("heat", 4), car(1, "coal_shovel"), car(2, "steam_hammer")] },
       // Turn 2: the Shovel activated and the Hammer sat out for the Drag. Two Headbutts, and the Crew laid on carriage 4.
       play("Head2", "Gang"),
       play("Head3", "Gang"),
       end("{Crew}@4"),
-      { expect: [{ check: "enemyHp", enemy: "Gang", is: 55 }, { check: "hp", is: 65 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
+      { expect: [{ check: "enemyHp", enemy: "Gang", is: 55 }, { check: "hp", is: 72 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
       // Turn 3: a Headbutt, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and two Cinders.
       play("Head5", "Gang"),
       end(":hb"),
-      { expect: [{ check: "enemyHp", enemy: "Gang", is: 17 }, { check: "hp", is: 56 }, seen("heat", 7), seen("drag", 1)] },
+      { expect: [{ check: "enemyHp", enemy: "Gang", is: 17 }, { check: "hp", is: 66 }, seen("heat", 7), seen("drag", 1)] },
       // Turn 4: a Headbutt, then a Highball whose Hammer fells the Gang.
       play("Head3", "Gang"),
       end(":hb"),

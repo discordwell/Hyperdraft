@@ -15,7 +15,9 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { Arm, Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
-import { symbolsAt } from "./data.ts";
+import { isPlain, symbolsAt } from "./data.ts";
+import { standing } from "./effects.ts";
+import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -32,6 +34,22 @@ export function blessingSize(es: EncSim, id: BlessingId, key: string, or: number
 /** Whether the fight's spot pays this kind's bonus now: it wears the kind and the Teeming have not eaten its bonus. */
 export const spotPays = (s: LineState, k: Kind): boolean => s.spot.bonus && s.spot.kinds.includes(k);
 
+/** The kinds of a print that are the turn's second trick of their kind: what Bell-Metal Bearings adds to. */
+export const seconds = (s: LineState, print: BarRead): readonly Kind[] => KINDS.filter((k) => print[k] > 0 && s.printed[k] === 1);
+
+/** The kind a card is a trick of on this ground: its own, or the first the spot favours for a plain card under Locals Only; null for one of none. */
+export function kindHere(es: EncSim, s: LineState, d: CardLine, tier: number): Kind | null {
+  return d.kind ?? (holds(es, "locals_only") && isPlain(d, tier) ? (s.spot.kinds[0] ?? null) : null);
+}
+
+/** What a card prints on this ground: its own symbols, or one of the spot's kind for a plain card under Locals Only. */
+export function symbolsHere(es: EncSim, s: LineState, d: CardLine, tier: number): Bar {
+  const own = symbolsAt(d, tier);
+  const kind = barSize(own) > 0 ? null : kindHere(es, s, d, tier);
+  if (kind !== null && isPlain(d, tier)) own[kind] = 1;
+  return own;
+}
+
 /**
  * What one play of a card puts on the bar: its print at its tier, plus a Wind Up waiting (on a spin trick), Bell-Metal
  * Bearings (the second trick of a kind a turn), Again (the first trick a turn, twice) and the Ultimate bonus (the second trick of
@@ -39,13 +57,13 @@ export const spotPays = (s: LineState, k: Kind): boolean => s.spot.bonus && s.sp
  */
 export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Bar {
   const t = lineTuning(es.game);
-  const out = symbolsAt(d, tier);
+  const out = symbolsHere(es, s, d, tier);
   if (barSize(out) === 0) return out;
   if (out.spin > 0) out.spin += s.windUps;
   // 2026-12-20, LN663 (T5 r7 finding 3): the owner's Bell-Metal Bearings, built as given: the second trick of a kind she
   // plays in a turn puts a third of that kind on the bar, for any kind. Before it, the first spin trick each turn had one
   // more spin, a 720 from one 540 with nothing arranged.
-  if (holds(es, "bell_metal_bearings")) for (const k of KINDS) if (out[k] > 0 && s.printed[k] === 1) out[k] += t.parts.bellMetal;
+  if (holds(es, "bell_metal_bearings")) for (const k of seconds(s, out)) out[k] += t.parts.bellMetal;
   if (s.tricksThisTurn === 0 && blessingWorks(es, "again")) {
     const times = blessingSize(es, "again", "times", 2);
     for (const k of KINDS) out[k] *= times;
@@ -69,15 +87,29 @@ export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
   s.tricksThisTurn += 1;
   s.grip += add.hands;
   addBlock(es, PLAYER, block);
+  symbolParts(es, add);
 }
 
-/** The Block these symbols give as a trick puts them on the bar: a grind spot's, Organ Trucks', Brass Kicktail's and Bone's. Reads; writes nothing. */
-export function blockOf(es: EncSim, s: LineState, add: BarRead): number {
+/** Her parts that gave Block for symbols put on the bar (`symbolBlock`) are seen to. */
+export function symbolParts(es: EncSim, add: BarRead): void {
+  const p = lineTuning(es.game).parts;
+  if (holds(es, "organ_trucks")) partDid(es, "organ_trucks", add.grind * p.organTrucks);
+  if (holds(es, "brass_kicktail")) partDid(es, "brass_kicktail", add.spin * p.brassKicktail);
+}
+
+/** The Block symbols give as they go on the bar, whatever puts them there: a grind spot's, Organ Trucks' and Brass Kicktail's. Reads; writes nothing. */
+export function symbolBlock(es: EncSim, s: LineState, add: BarRead): number {
   const t = lineTuning(es.game);
   let block = 0;
   if (spotPays(s, "grind")) block += add.grind * t.spot.grindBlock;
   if (holds(es, "organ_trucks")) block += add.grind * t.parts.organTrucks;
   if (holds(es, "brass_kicktail")) block += add.spin * t.parts.brassKicktail;
+  return block;
+}
+
+/** The Block a trick's symbols give as it puts them on the bar: theirs (`symbolBlock`), and Bone's. Reads; writes nothing. */
+export function blockOf(es: EncSim, s: LineState, add: BarRead): number {
+  let block = symbolBlock(es, s, add);
   // Bone (the codex arm's): Block on a turn she plays two kinds, as the second kind of the turn goes on.
   const kinds = KINDS.filter((k) => s.printed[k] > 0 || add[k] > 0).length;
   if (kindsOn(s.printed).length < 2 && kinds >= 2 && blessingWorks(es, "bone")) block += blessingSize(es, "bone", "block", 0);
@@ -91,6 +123,13 @@ export function spinTimes(t: LineTuning, arm: Arm, spin: number, spinSpot: boole
   return spin < t.seven20 ? 1 + c.step * spin : c.at720 + c.past * (spin - t.seven20);
 }
 
+/** The bar as a landing counts it: under Grip Tape Halo each kind on it is one more. Decay, Grip and what a card counts read the bar itself. */
+export function barLanded(es: EncSim, bar: BarRead): BarRead {
+  if (!holds(es, "grip_tape_halo")) return bar;
+  const more = lineTuning(es.game).parts.halo;
+  return Object.fromEntries(KINDS.map((k) => [k, bar[k] > 0 ? bar[k] + more : 0])) as Bar;
+}
+
 /**
  * The line's additions to the multiplier on this bar (LN665, LN666): `adds.perTrick` for each symbol on it, and
  * `adds.kinds` by how many kinds it holds, on top of spin's own figure (`spinTimes`).
@@ -101,18 +140,18 @@ export function mixAdds(t: LineTuning, bar: BarRead): number {
 
 /**
  * What a line's multiplier is made of beside the 1 it starts at: each trick on the bar, the spins (`spins`, with one more
- * where a blessing counts it), the kinds, and what cards add (`more`, `effects.ts` `timesMore`), a card's spins counted
- * with the spins. A part that adds nothing is left out. Whatever else ever adds to the multiplier goes in here, and the
+ * where a blessing counts it), the kinds, and what cards and parts add (`more`, `effects.ts` `timesMore`), what they add
+ * for spins and for kinds counted with those. A part that adds nothing is left out. Whatever else ever adds to the multiplier goes in here, and the
  * screen's sum and the landing have it.
  */
 export function timesParts(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean, more: readonly TimesPart[] = []): readonly TimesPart[] {
   const kinds = kindsOn(bar).length;
-  const spun = more.reduce((n, p) => n + (p.what === "spin" ? p.adds : 0), 0);
+  const own = (what: TimesPart["what"]): number => more.reduce((n, p) => n + (p.what === what ? p.adds : 0), 0);
   const parts: readonly TimesPart[] = [
     { what: "tricks", n: barSize(bar), adds: t.adds.perTrick * barSize(bar) },
-    { what: "spin", n: spins, adds: spinTimes(t, arm, spins, spinSpot) - 1 + spun },
-    { what: "kinds", n: kinds, adds: t.adds.kinds[kinds] ?? 0 },
-    ...more.filter((p) => p.what !== "spin"),
+    { what: "spin", n: spins, adds: spinTimes(t, arm, spins, spinSpot) - 1 + own("spin") },
+    { what: "kinds", n: kinds, adds: (t.adds.kinds[kinds] ?? 0) + own("kinds") },
+    ...more.filter((p) => p.what !== "spin" && p.what !== "kinds"),
   ];
   return parts.filter((p) => p.adds !== 0);
 }
@@ -134,13 +173,14 @@ const SESSION_SAVES: readonly Kind[] = ["spin", "grind", "hands"];
  * What decay would take now (promises 10, 15, 48, 53): one symbol of each kind held, less what flips save by the arm's
  * rule (session: a flip spent in place, spin saved first, then grind, then Hands), plus a flip spot's and Folded Deck's
  * saves and Afterglow's, none under the Kick's Bailiff (`noSaves`), nothing under Four Under, no spin under Edge.
+ * Nothing comes off while a card says so (`holdBar`).
  * Session: a flip spent saves one symbol, and one more for each of a flip spot, Folded Deck and Afterglow. Codex: every
  * kind decays, flips too, and each flip held saves one kind (one more for each of a flip spot and Folded Deck) and stays.
  */
 export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readonly flipsSpent: number } {
   const t = lineTuning(es.game);
   const takes = emptyBar();
-  if (s.riding === "fourUnder") return { takes, flipsSpent: 0 };
+  if (s.riding === "fourUnder" || standing(es, s, "holdBar") > 0) return { takes, flipsSpent: 0 };
   const edge = blessingWorks(es, "edge");
   const more = (spotPays(s, "flip") ? t.spot.flipSaves : 0) + (holds(es, "folded_deck") ? t.parts.foldedDeck : 0);
   if (t.bargain === "codex") {

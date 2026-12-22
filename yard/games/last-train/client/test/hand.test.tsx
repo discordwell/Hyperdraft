@@ -9,6 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, observe, playerView, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -23,6 +24,7 @@ import type { TrainState } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { NO_RIDING } from "../rail/parts.ts";
 import { trainLayout } from "../layout.tsx";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { skins } from "../skin.tsx";
@@ -35,12 +37,12 @@ function look(s: LtState): LtObs {
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, aim: null, aimed: [] } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null }, wide: { energy: 0, cinders: 0, why: null } }, unreached: {}, fewerCinders: 0, aim: null, aimed: [] } };
 }
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [] };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: NO_RIDING, lays: [] };
 }
 
 const client = {
@@ -87,8 +89,8 @@ function withHand(s: GameState, n: number): GameState {
   return out;
 }
 
-const fight = newRun(game, { seed: seed(7), difficulty: "regular" });
-if (fight.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight");
+const fight = firstFight(game, newRun(game, { seed: seed(7), difficulty: "regular" }));
+if (fight.screen.screen !== "encounter") throw new Error("no fight");
 
 const box = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", true);

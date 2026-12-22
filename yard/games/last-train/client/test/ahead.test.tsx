@@ -10,7 +10,9 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { legalActions } from "../../../../packages/core/src/index.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
@@ -19,6 +21,7 @@ import { SIGHT, countAfter, shownAhead } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
+import { DROP, ZONE } from "../shape.tsx";
 import type { LtState, Shape } from "../shape.tsx";
 import { layoutOfModel } from "../table.tsx";
 
@@ -71,8 +74,11 @@ describe("the turn the page shows", () => {
         const next = press(s, keysOf(s).find((x) => x.startsWith("endTurn:") && !x.endsWith(":hb"))!);
         const after = client.engine.observe(next);
         const then = after.inner.screen.view === "encounter" ? after.inner.screen : null;
-        // The page after a fight she loses shows no foe, so there is nothing to hold the numbers to.
-        if (after.inner.run.hp <= 0) break;
+        // A turn she falls in says so on her own plate, and the fight is over.
+        if (after.inner.run.hp <= 0) {
+          expect(said["hero"], `${key} turn ${turn}: Daisy`).toBe("falls");
+          break;
+        }
         for (const e of enc.enemies) {
           const id = `e${e.uid}`;
           const hp = then?.enemies.find((x) => x.uid === e.uid)?.hp ?? null;
@@ -88,18 +94,18 @@ describe("the turn the page shows", () => {
       }
     });
 
-  it("follows HIGHBALL while it is rested on, says its Cinders on the control, and a card held over a carriage as if it were laid", () => {
+  it("follows the lever's notch rested on, says the Cinders it throws beside its price, and a card held over a carriage as if it were laid", () => {
     let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
     s = press(s, keysOf(s).find((x) => x === "endTurn:")!);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const f = m.obs!.fight!;
-    const hb = page(store).find((e) => e.attrs["data-highball-cinders"] !== undefined);
-    expect(hb?.attrs["data-highball-cinders"]).toBe(String(f.highball!.cinders));
+    const priced = page(store).filter((e) => e.attrs["data-cinders"] !== undefined)[0];
+    expect(priced?.attrs["data-cinders"]).toBe(String(f.highball!.cinders));
     expect(shownAhead(m, null, null)).toBe(f.end);
     const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
-    expect(shownAhead(m, { on: "highball", turn: turn(s) }, null)).toBe(f.highball);
+    for (const notch of ["end", "highball", "wide"] as const) expect(shownAhead(m, { on: "lever", notch, turn: turn(s) }, null), notch).toBe(f[notch]);
     const [, card1, flatcar] = /^lay:(\d+)@(\d+)$/.exec(keysOf(s).find((x) => x.startsWith("lay:"))!)!;
     const lay = { card: Number(card1), flatcar: Number(flatcar) };
     const held = shownAhead(m, null, { lay })!;
@@ -107,14 +113,14 @@ describe("the turn the page shows", () => {
     expect(held).not.toEqual(f.end);
   });
 
-  // Regression (a player's run, 2026-12-22): HIGHBALL goes as it is pressed and the browser tells no one the pointer has
+  // Regression (a player's run, 2026-12-22): the button went as it was pressed and the browser told no one the pointer had
   // left it, so the turn after read as another highball would leave it: "10", and 12 came.
-  it("reads END TURN's on the turn after a highball, though nothing said the pointer left HIGHBALL", () => {
+  it("reads End turn's on the turn after a highball, though the mouse still stands on Highball", () => {
     let s = start("a2_gang", ["rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
     const hb = keysOf(s).find((x) => x.endsWith(":hb"))!;
     const was = client.engine.observe(s).inner.screen;
-    const rest = { on: "highball" as const, turn: was.view === "encounter" ? was.turn : 0 };
+    const rest = { on: "lever" as const, notch: "highball" as const, turn: was.view === "encounter" ? was.turn : 0 };
     const m = storeOf(press(s, hb)).getSnapshot().model;
     expect(m.obs!.fight!.highball).not.toBeNull();
     expect(m.obs!.fight!.highball).not.toEqual(m.obs!.fight!.end);
@@ -154,27 +160,39 @@ describe("the turn the page shows", () => {
     expect(felled).toBeGreaterThan(0);
   });
 
-  // Regression (played, 2026-12-21): the sight stood on a Rustler about to jump off the train, and the dog took the hit.
-  it("stands the sight on the foe the turn's first hit lands on, who may not be the one aimed at now", () => {
-    let s = start("a1_rustlers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
-    let apart = 0;
-    for (let turn = 0; turn < 6 && s.inner.screen.screen === "encounter"; turn++) {
-      // A Headbutt on the first carriage and a card behind it for him to climb onto, and nothing after.
-      if (turn === 0) for (const n of [1, 2]) s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith(`@${n}`))!);
+  it("says it on the plates while the card is held there, by the hand's own drag", () => {
+    const s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const store = storeOf(s);
+    const key = keysOf(s).find((x) => x.startsWith("play:") && /:e\d+$/.test(x))!;
+    const [, uid, foe] = /^play:(\d+):(e\d+)$/.exec(key)!;
+    const then = client.engine.observe(press(s, key)).fight!.end!.foes[foe!.slice(1)]!;
+    expect(saidOf(page(store))[foe!]).toBeUndefined();
+    drags.set({ uid: Number(uid), from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 100, h: 140, over: DROP.foe(Number(foe!.slice(1))) });
+    try {
+      expect(saidOf(page(store))[foe!]).toBe(String(then.n));
+    } finally {
+      drags.set(null);
+    }
+    expect(saidOf(page(store))[foe!]).toBeUndefined();
+  });
+
+  it("stands the sight on the foe the carriages hit first: the weakest, and from the moment the player sets it on another, that one", () => {
+    let s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const lay = /^lay:(\d+)@1$/.exec(keysOf(s).find((k) => k.endsWith("@1"))!)!;
+    const play = keysOf(s).find((k) => k.startsWith("play:") && !k.startsWith(`play:${lay[1]}:`) && k.endsWith(":e2"))!;
+    s = press(press(s, play), lay[0]);
+    const seen = (): { readonly on: number | undefined; readonly first: number | undefined } => {
       const store = storeOf(s);
       const m = store.getSnapshot().model;
-      const f = m.obs!.fight!;
-      const first = f.end!.cars.find((w) => w.deals.length > 0)?.deals[0]!.foe ?? f.aim;
-      const plate = layoutOfModel(m, box, aspectOf)!.foes.find((x) => x.uid === first)?.plate;
-      const sight = page(store).find((e) => e.attrs["data-sight"] !== undefined);
-      if (plate !== undefined && m.obs!.inner.screen.view === "encounter" && m.obs!.inner.screen.enemies.length > 1) {
-        const left = Number(/left:([\d.]+)px/.exec(sight!.attrs["style"]!)![1]);
-        expect(left, `turn ${turn}`).toBeCloseTo(plate.x + plate.w - SIGHT - 6, 1);
-        if (first !== f.aim) apart++;
-      }
-      s = press(s, keysOf(s).find((k) => k.startsWith("endTurn:") && !k.endsWith(":hb"))!);
-    }
-    expect(apart).toBeGreaterThan(0);
+      const left = Number(/left:([\d.]+)px/.exec(page(store).find((e) => e.attrs["data-sight"] !== undefined)!.attrs["style"]!)![1]);
+      return {
+        on: layoutOfModel(m, box, aspectOf)!.foes.find((x) => Math.abs(x.plate.x + x.plate.w - SIGHT - 6 - left) < 1)?.uid,
+        first: m.obs!.fight!.end!.cars.find((w) => w.deals.length > 0)?.deals[0]!.foe,
+      };
+    };
+    expect(seen()).toEqual({ on: 2, first: 2 });
+    s = press(s, legalActions(game, s.inner).find((l) => l.action.t === "mech" && l.action.payload === "aim:1")!.key);
+    expect(seen()).toEqual({ on: 1, first: 1 });
   });
 
   it("says what the turn leaves with a card played from the moment it is played", () => {

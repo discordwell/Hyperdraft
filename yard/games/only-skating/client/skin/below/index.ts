@@ -20,13 +20,26 @@ export function belowRig(key: string, id: BelowId, rank: number) {
   root.add(base); base.add(figure.root);
   base.scale.setScalar(1/tall); base.position.y = -.5;
   let dead = false;
+  // As a figure goes, the stage leans it and shrinks it about its middle, which would lift what lies on the floor off it.
+  // One that has died stays level and on the ground it fell on.
+  const at = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3(), lean = new T.Euler();
+  let fell = 0;
+  const lie = (still: boolean) => {
+    // As the frame before was drawn: the stage leans and squashes it only once it has been posed.
+    root.matrixWorld.decompose(at, turn, size);
+    if (!still || fell === 0) fell = size.y;
+    if (!still) return;
+    base.rotation.z = -lean.setFromQuaternion(turn).z;
+    base.position.y = -.5*fell/Math.max(size.y, 1e-3);
+  };
   const show = (time: number, attack: number, hit: number, dying: number) => {
     const m = { time: time+rank*3.7, attack, hit, dying };
     figure.pose(m); tell(figure.root, m);
   };
   const animate = (time: number, attack: number, hit: number, act?: { readonly name: string; readonly at: number } | null) => {
-    if (act?.name === DIE) { dead = true; show(time, 0, 0, act.at); return; }
+    if (act?.name === DIE) { dead = true; lie(false); show(time, 0, 0, act.at); return; }
     if (act?.name === RISE) { show(time, 0, 0, 1-ease(0, 1, act.at)); return; }
+    if (dead) lie(true);
     show(time, dead ? 0 : attack, dead ? 0 : hit, dead ? 1 : 0);
   };
   const pose = (move: Move, t: number, a = +(move === 'attack'), h = +(move === 'hit')) => show(t, a, h, move === 'defeat' ? 1 : 0);

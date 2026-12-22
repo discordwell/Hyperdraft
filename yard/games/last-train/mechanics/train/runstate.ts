@@ -35,9 +35,11 @@
 //   `apply` takes each payload: `berth_<n>:<uid>`, `pick-up`, `offer:<uid>`, `buck`, `buck:<card key>`, `buck:pass`,
 //   `back-car`. `says` is what a Pick-up stop or The Offer holds, as the chart says it before the stop is chosen.
 //
-// Buck's three are commons, one of each kind of work: one that makes Heat (Coal Shovel), one that hits (Steam Hammer,
-// Cowhand or Trip Hammer), one that feeds or guards (Mail Car, Hot Box or Cowcatcher), the last two by the run's seed.
-// Leaving them pays nothing.
+// Buck comes before the first fight, and the card taken is in that fight's first hand (`TrainRun.brought`; index.ts
+// `init`), so the first thing a run lays is a carriage worth keeping. His three are commons, each of them a carriage that
+// does its work with no other card beside it: one that hits, one that grows or goes off, one that feeds or guards, each by
+// the run's seed. None is a card that waits for a partner: a Coal Shovel with nothing to spend its Heat, or a Steam Hammer
+// with none to spend, is an empty carriage in a deck of Headbutts and Braces. Leaving them pays nothing.
 
 import type { CardId, CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, createCard, deckCards, dropFromRun, emitMech, foundTier, gainPlace, loseForRun, moneyWord, removableAt, rngKeys, rollBelow, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
@@ -55,8 +57,8 @@ import { cardWords } from "./words.ts";
 /** The train's acts at the chart's stops and in its row scenes, by name (content/map.ts; core `StopDoes` mech, `RowScene.does`). */
 export const TRAIN_ACTS = { pickUp: "pick-up", offer: "offer", backCar: "back-car", buck: "buck" } as const;
 
-/** The commons Buck may hold out at the first switch, one from each row: what makes, what hits, what feeds or guards. */
-export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["coal_shovel"], ["steam_hammer", "cowhand", "trip_hammer"], ["mail_car", "hot_box", "cowcatcher"]];
+/** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what feeds or guards. */
+export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["mail_car", "hot_box", "cowcatcher"]];
 
 /** The Berth fittings in flatcar order. */
 const BERTH_KEYS = (Object.keys(BERTHS) as FittingKey[]).sort((a, b) => BERTHS[a]! - BERTHS[b]!);
@@ -98,7 +100,9 @@ export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): Tr
     }
   }
   const home = won && caseDataOf(es.game, es.enc.caseId)?.bringsBackCar === true;
-  return { ...r, flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths), ...(r.owed === undefined ? {} : { owed: lessOwed(r.owed) }) };
+  // The card Buck brought was for this fight's first hand (index.ts `init`).
+  const { brought: _brought, ...kept } = r;
+  return { ...kept, flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths), ...(r.owed === undefined ? {} : { owed: lessOwed(r.owed) }) };
 }
 
 /** What the run still owes, or is owed, after one fight more. */
@@ -267,17 +271,16 @@ function buckOffers(game: Game, gift: readonly string[]): readonly HubOffer[] {
   return [...cards, { payload: `${TRAIN_ACTS.buck}:${LEFT}`, name: "Leave it by the switch", price: "free", forced: true }];
 }
 
-/** Buck's cards answered: the one taken joins the deck, and none is held out any more. */
+/** Buck's cards answered: the one taken joins the deck and will be in the next fight's first hand, and none is held out any more. */
 function answerBuck(sim: Sim, r: TrainRun, key: string): TrainRun {
   const { gift = [], ...rest } = r;
-  if (key !== LEFT && !gift.includes(key)) throw new Error(`Buck holds out no ${key}`);
-  if (key !== LEFT) {
-    const def = card(key as CardKey);
-    const tier = foundTier(sim.game);
-    const uid = createCard(sim.state.run, def, tier, "run", gainPlace(sim.state));
-    sim.log.emit({ e: "cardGained", card: uid, def, tier, lifetime: "run" });
-  }
-  return rest;
+  if (key === LEFT) return rest;
+  if (!gift.includes(key)) throw new Error(`Buck holds out no ${key}`);
+  const def = card(key as CardKey);
+  const tier = foundTier(sim.game);
+  const uid = createCard(sim.state.run, def, tier, "run", gainPlace(sim.state));
+  sim.log.emit({ e: "cardGained", card: uid, def, tier, lifetime: "run" });
+  return { ...rest, brought: uid };
 }
 
 /** Whether a Pick-up now would find the train at its cap. */

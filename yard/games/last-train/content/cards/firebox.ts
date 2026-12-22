@@ -35,8 +35,8 @@ export const FIREBOX_CARDS = {
     name: "Well Done", rarity: "common", cost: [2, 2], paint: "azure", route: "firebox",
     played: [[{ do: "hit", n: 15, fells: [{ do: "energy", n: 2 }, { do: "draw", n: 1 }] }], [{ do: "hit", n: 20, fells: [{ do: "energy", n: 2 }, { do: "draw", n: 1 }] }]],
     coupled: [
-      [{ do: "if", when: { count: "heat", least: 12 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took" }] }],
-      [{ do: "if", when: { count: "heat", least: 12 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 6, per: "took" }] }],
+      [{ do: "if", when: { count: "heat", least: 8 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took" }] }],
+      [{ do: "if", when: { count: "heat", least: 8 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 6, per: "took" }] }],
     ],
   },
   firebox_blast: {

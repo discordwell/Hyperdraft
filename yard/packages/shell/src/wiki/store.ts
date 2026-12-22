@@ -1,4 +1,4 @@
-// The in-game wiki's state (wiki/Panel.tsx draws it): open or shut, the pages it has been to (the way back), and what
+// The in-game wiki's state (wiki/Layer.tsx draws it): open or shut, the pages it has been to (the way back), and what
 // it asks. One for the page, as the tooltips' is (ui/Tip.tsx `tips`). Opening it changes no game state: it takes away a
 // drag under way (the card springs back, nothing is dropped) and closes an open tooltip; closing it gives the keyboard's
 // focus back to what held it.

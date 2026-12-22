@@ -65,14 +65,15 @@ const level = (angle: number, low = 0): Partial<Body> => {
 export const MOTIONS = {
   /** A point struck down: raised over the shoulder in both hands, down into it, pulled free. */
   strike: { keys: [
-    [0, { yaw: 48, twist: 0, look: 62, lean: -2, hx: 5, hy: 15, hz: -2, ta: -20, haft: 1, hs: -4, y: 0, fx: 1, bx: -1 }],
-    [.3, { yaw: 40, twist: -26, look: 66, lean: -17, x: -2, y: -1, hx: -4, hy: 28, hz: 0, ta: -92, haft: 1, fx: 6, fy: 3, ft: -16, bx: -4 }, out],
-    [.4, { lean: -20, ta: -104, hy: 29 }],
-    [.5, { yaw: 62, twist: 22, look: 70, lean: 25, nod: 6, x: 3, y: -4, hx: 13, hy: 19, hz: -1, ta: 82, haft: 1, fx: 8, fy: 0, ft: 0, bx: -9, bt: 42 }, fall],
-    [.58, { lean: 28, hy: 17, ta: 88, y: -5 }, out],
-    [.72, { lean: 20, hx: 10, hy: 18, ta: 70, x: 2, y: -3 }],
-    [1, { yaw: 45, twist: 0, look: 55, lean: 4, nod: 0, x: 0, y: 0, hx: 9, hy: 14, hz: -3, ta: 10, haft: .6, fx: 2, bx: -2, bt: 0 }],
-  ] },
+    [0, { yaw: 42, twist: -12, look: 58, lean: 5, x: -1, y: 0, hx: 3, hy: 14, hz: -3, ta: -25, haft: 1, hs: -4, fx: 0, bx: 0 }],
+    [.18, { yaw: 26, twist: -30, look: 60, lean: -7, x: -3, y: -1, hx: -5, hy: 24, hz: 1, ta: -70, haft: 1, fx: 4, fy: 1, bx: -4 }, out],
+    [.3, { yaw: 20, twist: -40, look: 62, lean: -13, x: -4, y: -2, hx: -8, hy: 28, hz: 2, ta: -100, fx: 5, fy: 2, bx: -5 }],
+    [.42, { yaw: 38, twist: -14, look: 66, lean: 8, x: 0, y: 1, hx: 2, hy: 29, hz: 0, ta: -68, fx: 5, fy: 1, bx: -5 }, out],
+    [.5, { yaw: 65, twist: 18, look: 73, lean: 20, nod: 4, x: 3, y: -2, hx: 11, hy: 18, hz: -1, ta: 72, haft: 1, fx: 7, fy: 0, ft: 0, bx: -8, by: 0, bt: 38 }, fall],
+    [.58, { lean: 26, x: 4, y: -3, hx: 13, hy: 15, ta: 84 }, out],
+    [.74, { yaw: 56, twist: 6, look: 64, lean: 16, x: 1, y: -1, hx: 8, hy: 19, ta: 48 }],
+    [1, { yaw: 44, twist: 0, look: 54, lean: 3, nod: 0, x: 0, y: 0, hx: 9, hy: 14, hz: -3, ta: 8, haft: .6, fx: 1, bx: -1, bt: 0 }],
+  ], backs: { yaw: 20, twist: -40, look: 62, lean: -13, x: -4, y: -2, hx: -8, hy: 28, hz: 2, ta: -100, fx: 5, fy: 2, bx: -5 } },
   /** The heavy head: dropped low behind her, swung up over with a leap, and down with all of her on it. */
   heave: { keys: [
     [0, { yaw: 40, twist: -20, look: 60, lean: 8, y: -3, hx: -4, hy: 9, hz: -2, ta: -70, haft: 1, hs: -5 }],
@@ -97,23 +98,25 @@ export const MOTIONS = {
   ] },
   /** Down behind it: swung round from her back, planted, her shoulder set to it. */
   brace: { keys: [
-    [0, { yaw: 10, look: 40, lean: -4, hx: -3, hy: 20, hz: 1, ta: -50, gx: -2, gy: 18, gz: -5 }],
-    [.26, { yaw: 30, twist: -10, look: 60, lean: -14, y: 2, hx: 4, hy: 27, hz: -2, ta: -14, gx: 6, gy: 23, gz: -5, fx: 5, fy: 5, bx: -3 }, out],
-    [.5, { yaw: 66, twist: 0, look: 74, lean: 20, nod: 6, x: 0, y: -6, hx: 13, hy: 14, hz: -1, ta: 0, gx: 11, gy: 18, gz: -5, fx: 8, fy: 0, bx: -9, bt: 46 }, fall],
-    [.6, { lean: 26, y: -7, x: 1 }, out],
-    [.84, { lean: 22, y: -6, x: 1 }],
-    [1, { yaw: 40, look: 50, lean: 2, nod: 0, x: 0, y: 0, hx: 10, hy: 13, ta: 0, gx: 2, gy: 14, fx: 1, bx: -1, bt: 0 }],
+    [0, { yaw: 14, twist: -4, look: 44, lean: -2, x: -1, y: 0, hx: -4, hy: 18, hz: 1, ta: -18, gx: -2, gy: 17, gz: -5, ga: 0, fx: 0, bx: 0 }],
+    [.22, { yaw: 25, twist: -15, look: 58, lean: -11, x: -2, y: 1, hx: 3, hy: 25, hz: -1, ta: -8, gx: 5, gy: 22, gz: -5, fx: 4, fy: 1, bx: -3 }, out],
+    [.38, { yaw: 42, twist: -8, look: 66, lean: 2, x: -1, y: -1, hx: 8, hy: 20, hz: -1, ta: 0, gx: 8, gy: 18, gz: -5, fx: 5, bx: -5 }],
+    [.5, { yaw: 70, twist: 8, look: 76, lean: 23, nod: 7, x: 0, y: -5, hx: 11, hy: 14, hz: -1, ta: 0, gx: 9, gy: 15, gz: -5, ga: 0, fx: 7, fy: 0, ft: 0, bx: -8, by: 0, bt: 48 }, fall],
+    [.62, { yaw: 72, lean: 28, x: 1, y: -6, hx: 12, hy: 13, gx: 10, gy: 15 }, out],
+    [.84, { lean: 24, y: -5, x: 1, hx: 11, hy: 14, gx: 9, gy: 15 }],
+    [1, { yaw: 42, twist: 0, look: 50, lean: 3, nod: 0, x: 0, y: 0, hx: 9, hy: 13, hz: -4, ta: 0, gx: 2, gy: 14, gz: -4, fx: 1, bx: -1, bt: 0 }],
   ] },
   /** Stone on stone: turned to her heap, back with one in both hands, set down and patted home, a course at a time. */
   build: { keys: [
-    [0, { yaw: -20, look: -20, lean: -8, y: -5, hx: -5, hy: 8, hz: -4, gx: -8, gy: 8, gz: -6, ta: 0, haft: 0, fx: 2, bx: -4 }],
-    [.24, { yaw: 30, look: 40, lean: -6, y: 1, hx: 5, hy: 20, hz: -3, gx: 3, gy: 19, gz: -8, ta: 0 }, out],
-    [.5, { yaw: 60, look: 66, lean: 34, nod: 14, x: 2, y: -7, hx: 15, hy: 10, hz: -1, gx: 13, gy: 10, gz: -7, fx: 6, bx: -7, bt: 38 }, fall],
-    [.6, { hy: 14, gy: 14, lean: 26 }, out],
-    [.68, { hx: 15, hy: 13, gx: 14, gy: 12, lean: 30 }, fall],
-    [.76, { hy: 20, gy: 19, lean: 14, y: -3 }, out],
-    [.86, { hx: 14, hy: 19, gx: 13, gy: 18, lean: 18 }, fall],
-    [1, { yaw: 40, look: 50, lean: 2, nod: 0, x: 0, y: 0, hx: 9, hy: 14, hz: -4, gx: 2, gy: 13, gz: -5, fx: 1, bx: -1, bt: 0 }],
+    [0, { yaw: -30, twist: -4, look: -15, lean: -8, x: -1, y: -3, hx: -5, hy: 8, hz: -4, gx: -8, gy: 8, gz: -6, ta: 0, ga: 0, haft: 0, fx: 1, bx: -3 }],
+    [.18, { yaw: -4, twist: -8, look: 18, lean: -12, x: -2, y: -2, hx: 0, hy: 10, hz: -3, gx: -3, gy: 10, gz: -6, ta: 0, ga: 0, fx: 3, fy: 1, bx: -4 }, out],
+    [.32, { yaw: 30, twist: -6, look: 46, lean: -4, x: 0, y: 1, hx: 7, hy: 20, hz: -3, gx: 4, gy: 20, gz: -7, ta: 0, ga: 0 }, out],
+    [.42, { yaw: 54, twist: 8, look: 62, lean: 12, x: 2, y: -1, hx: 12, hy: 15, hz: -1, gx: 9, gy: 15, gz: -6, fx: 5, bx: -6 }, fall],
+    [.5, { yaw: 68, twist: 12, look: 70, lean: 24, nod: 8, x: 3, y: -4, hx: 14, hy: 11, hz: -1, gx: 11, gy: 11, gz: -6, fx: 7, fy: 0, ft: 0, bx: -8, by: 0, bt: 38 }, fall],
+    [.62, { lean: 20, x: 3, y: -4, hx: 14, hy: 13, gx: 11, gy: 13 }, out],
+    [.72, { yaw: 60, look: 64, lean: 10, x: 2, y: -2, hx: 13, hy: 18, gx: 10, gy: 18 }, out],
+    [.84, { hx: 12, hy: 17, gx: 10, gy: 17, lean: 14 }],
+    [1, { yaw: 42, look: 50, lean: 3, nod: 0, x: 0, y: 0, hx: 9, hy: 14, hz: -4, gx: 2, gy: 13, gz: -5, fx: 1, bx: -1, bt: 0 }],
   ] },
   /** Up on her toes, the light over her head at the full length of her arm, and held there. */
   light: { keys: [

@@ -35,11 +35,17 @@ import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand } fr
 const CARDS = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
 
 /** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
-function faceAt(def: CardDef, tier: number): CardFace {
+function viewAt(def: CardDef, tier: number): CardFaceView {
   const at = def.type === "junk" ? null : tier > 0 ? def.upgraded : def.base;
   const text = cardTextAt({ game, combat: null }, def, tier);
-  const face: CardFaceView = { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: at?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
-  return faceOf(face, 0);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: at?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
+}
+const faceAt = (def: CardDef, tier: number): CardFace => faceOf(viewAt(def, tier), 0);
+
+/** A card held out by its kind (gift.tsx), as a found card starts. Null for a kind the pack lacks. */
+export function offeredFace(kind: string): CardFaceView | null {
+  const def = CARDS[kind];
+  return def === undefined ? null : viewAt(def, 0);
 }
 
 /** A card's face by its id, as an offer draws it: the wiki's page `c:<id>`. Null for an id the pack lacks. */
@@ -120,8 +126,8 @@ const TITLED: Readonly<Record<string, string>> = {
   ...(game.content.map?.unknown === undefined ? {} : { [game.content.map.unknown]: "t:map" }),
   [wordsOf(game).hero ?? ""]: "t:health",
   "End turn": "t:end-of-turn",
-  Paid: "t:scrip",
-  Costs: "t:scrip",
+  Paid: "t:money",
+  Costs: "t:money",
   Sold: "t:shop",
   "Remove a card": "t:shop",
   "A carriage picked up": "t:pick-up",

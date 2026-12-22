@@ -6,7 +6,7 @@
 import type { GameShape, TestClock } from "../game.ts";
 import { introFacts } from "../game.ts";
 import type { AudioProbe, GamePageFacts, Rect, ShellHooks, StageCueRecord } from "../page.ts";
-import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
+import { ATTR, DEALS_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
@@ -15,6 +15,7 @@ import { sendOf } from "../app/store.ts";
 import { artErrors } from "../art/resolve.ts";
 import { glyphErrors } from "../ui/Glyph.tsx";
 import { gestureFor } from "../app/gesture.ts";
+import { allSettled } from "../ui/settle.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -117,6 +118,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       await untilIdle();
     },
     place: async (tags) => {
+      store.openDeals(tags.includes(DEALS_TAG));
       const page = tagValue(tags, "page");
       if (page === "newRun") store.openNewRun();
       const drawer = tagValue(tags, "drawer");
@@ -194,6 +196,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     revision: () => store.getSnapshot().shell.revision,
     act,
     idle,
+    pressable: () => store.settling === null || allSettled(store.settling, document, performance.now()),
     settle: async () => {
       store.settleNow();
       await untilIdle();

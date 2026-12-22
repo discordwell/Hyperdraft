@@ -111,7 +111,7 @@ const room = (held: readonly TrophyKey[], specs: readonly ThingSpec[] = [MOTH, M
 const cell = (heads: number, hundred = false): Cell => ({ heads, kinds: Array.from({ length: heads }, () => "moth"), classes: [], row: 0, hundred });
 /** A fight's start as the cage runs it: the families' `init` with the block, then the first turn's start. */
 function start(r: ReturnType<typeof room>, block: readonly Cell[] = []): void {
-  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block });
+  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block, ahead: 0 });
   turnStartRules(r.s, r.port, r.ctx, 1);
 }
 const told = (r: ReturnType<typeof room>, k: TrophyKey): number[] => r.said(`trophies:${k}`).map((e) => e.n);
@@ -221,8 +221,8 @@ describe("P-trophies: the rules, played on a fake room", () => {
     applyCardEv(r.s, r.port, "aimed", 0, 2, r.ctx);
     expect(r.fright(2)).toBe(2 * TROPHY_NUMBERS.seekers_lamp.times);
     const [one, , three] = r.port.things();
-    expect(pushOf(r.s, one!, r.ctx)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
-    expect(pushOf(r.s, three!, r.ctx)).toBe(MOTH.push);
+    expect(pushOf(r.s, r.port, r.ctx, one!)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
+    expect(pushOf(r.s, r.port, r.ctx, three!)).toBe(MOTH.push);
   });
 
   // A3 r2 (judge-sameness 1.4): Foam Finger pays for the run-in after another this turn, not for every run-in (The

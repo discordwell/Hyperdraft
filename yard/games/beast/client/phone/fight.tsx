@@ -241,7 +241,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
     const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
     const height = Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
-    const s: Stand = { id: thingFigure(uid), feet: { x, y: thingsGround }, height, intent: crowded ? intentIn(line) : { x, y: thingsGround - height - 4 } };
+    const s: Stand = { id: thingFigure(uid), feet: { x, y: thingsGround }, height, intent: crowded ? intentIn(line) : { x, y: thingsGround - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
     intents.set(uid, crowded ? { x: line.x + 4, y: line.y + 2, w: line.w - 8, h: INTENT_H - 4 } : { x: line.x, y: Math.round(s.intent.y - INTENT_H), w: line.w, h: INTENT_H });
     homes.push(boxOf(s, size(uid).reach), ...(crowded ? [] : [intents.get(uid)!]));
@@ -299,7 +299,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     if (k > 0) at -= HUDDLE * Math.min(w, wide[k - 1]! * fit);
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
-    const s: Stand = { id: thingFigure(uid), feet: { x: at + w / 2, y: ground }, height, intent: crowded ? home.intent : { x: at + w / 2, y: ground - height - 4 } };
+    const s: Stand = { id: thingFigure(uid), feet: { x: at + w / 2, y: ground }, height, intent: crowded ? home.intent : { x: at + w / 2, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
     at += w;
     high = Math.max(high, Math.min(cageMost, s.height + 2 * CAGE_PAD));
     stands.set(s.id, s);
@@ -366,9 +366,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     ends,
     undo: slots.undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
-    // the hand is its choices; DONE is the whole ends' column, where END TURN was.
+    // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,
-    done: ends,
+    done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
     exhausted: slots.discard,
     piles: { draw: slots.draw, discard: slots.discard, played: slots.discard },
     refusal,
@@ -401,6 +401,8 @@ function equalTabs(count: number, hand: Rect): readonly HandSlot[] {
 /** A tab's words: the card's name at 12 px, its marks under it at 11 (its Loud number, what it mainly does and how much). */
 export const TAB_NAME_PX = 12;
 export const TAB_PAD = 4;
+/** What a tab's border and padding take of its width: a name measured without the border broke "DUCK" over two lines (2026-12-22). */
+export const TAB_IN = 2 * (TAB_PAD + 2);
 /** Between two tabs: the shell's `PHONE.gap` (8) less what the hand's row cannot spare, so a finger between two finds one. */
 export const TAB_GAP = 6;
 const TAB_MARKS_H = 13;
@@ -418,7 +420,7 @@ export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number 
   const longest = Math.max(0, ...words.map((x) => x.length));
   let per = longest;
   while (wrap(name, px, textW(per, px, "display") + 0.01, "display").lines > lines) per++;
-  return Math.ceil(textW(per, px, "display") + 2 * TAB_PAD);
+  return Math.ceil(textW(per, px, "display") + TAB_IN);
 }
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */
@@ -519,8 +521,8 @@ export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
 export const SHEET_TITLE_PX = 16;
 export const SHEET_RULES_PX = 13;
-/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face. */
-export const ACT_W = 132;
+/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
+export const ACT_W = 180;
 
 /** A raised face's size in a sheet's room: as tall as the room lets it be, at the card's 1.4, up to the desk's card. */
 export function readFace(sheet: Pick<Rect, "h">): { readonly w: number; readonly h: number } {

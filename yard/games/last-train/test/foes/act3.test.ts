@@ -8,11 +8,11 @@ import { foeData, opened, opens, shown, theFoes } from "../helpers/pack.ts";
 
 describe("Act 3's foes", () => {
   theFoes(ACT3_FOES, {
-    tie_burner: { at: "ahead", hard: ["200", "drag 1, hit 11, +1", "hit 19, +1"], regular: ["170", "drag 1, hit 10, +1", "hit 18, +1"] },
-    outrider: { at: "alongside", hard: ["65", "hit 11, +1", "car:rear 11, +1"], regular: ["55", "hit 10, +1", "car:rear 10, +1"] },
-    coyote: { at: "aboard", hard: ["105", "board:rear, +1", "again", "car:mine 13, +1", "hit 13, +1"], regular: ["89", "board:rear, +1", "again", "car:mine 12, +1", "hit 12, +1"] },
-    drover: { at: "alongside", hard: ["300", "hit 21, +1", "drag 1, hit 14, +1", "car:front 25, +1"], regular: ["255", "hit 20, +1", "drag 1, hit 13, +1", "car:front 24, +1"] },
-    devil: { at: "alongside", hard: ["380", "hit 18, +1", "drag 1, hit 12, +1", "pull, hit 14, +1", "hit 12x2, +1"], regular: ["323", "hit 17, +1", "drag 1, hit 11, +1", "pull, hit 13, +1", "hit 11x2, +1"] },
+    tie_burner: { at: "ahead", hard: ["140", "drag 1, hit 7, +1", "hit 10, +1"], regular: ["119", "drag 1, hit 6, +1", "hit 9, +1"] },
+    outrider: { at: "alongside", hard: ["54", "hit 7, +1", "car:rear 7, +1"], regular: ["46", "hit 6, +1", "car:rear 6, +1"] },
+    coyote: { at: "aboard", hard: ["80", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["68", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },
+    drover: { at: "alongside", hard: ["250", "hit 16, +1", "drag 1, hit 11, +1", "car:front 19, +1"], regular: ["213", "hit 15, +1", "drag 1, hit 10, +1", "car:front 18, +1"] },
+    devil: { at: "alongside", hard: ["300", "hit 15, +1", "drag 1, hit 10, +1", "pull, hit 12, +1", "hit 10x2, +1"], regular: ["255", "hit 14, +1", "drag 1, hit 9, +1", "pull, hit 11, +1", "hit 9x2, +1"] },
   });
 
   it("starts the two Outriders a move apart, and the Coyotes together", () => {
@@ -22,6 +22,6 @@ describe("Act 3's foes", () => {
 
   it("hides the Drovers' next move until something hits them that turn, and puts nothing on top of their own health on Hard", () => {
     expect(foeData("drover").smoke).toBe(true);
-    expect([shown(opened("a3_drovers", "hard"))[0]![0], shown(opened("a3_drovers", "regular"))[0]![0]]).toEqual([300, 255]);
+    expect([shown(opened("a3_drovers", "hard"))[0]![0], shown(opened("a3_drovers", "regular"))[0]![0]]).toEqual([250, 213]);
   });
 });

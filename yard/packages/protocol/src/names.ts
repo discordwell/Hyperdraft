@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, EnemyUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, enemyUid, facesTaken, modulesOf, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, enemyUid, facesTaken, modulesOf, moneyWord, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -55,6 +55,10 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
   switch (a.t) {
     case "play":
       return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
+    case "answer": {
+      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.intent?.answer?.gold : undefined;
+      return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
+    }
     case "endTurn":
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
       return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
@@ -108,6 +112,12 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "buyRelic": {
       const item = screen.view === "fence" ? screen.relics.find((r) => r.relic === a.relic) : undefined;
       return item === undefined ? `buy ${a.relic}` : `buy ${item.name} for ${item.price}`;
+    }
+    case "tradeCard": {
+      // The card comes at the tier of the one given (core run/fence.ts), so it is named without one here.
+      const got = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card)?.card.name : undefined;
+      const starting = screen.view === "fence" && screen.trade !== undefined && obs.run.deck.find((c) => c.uid === a.give)?.rarity === "starter";
+      return `trade ${look.card(a.give)}${starting ? ` and ${screen.trade.starter} ${moneyWord(w)}` : ""} for ${got ?? a.card}`;
     }
     case "removeCard": {
       const price = screen.view === "fence" ? ` for ${screen.removalPrice}` : "";

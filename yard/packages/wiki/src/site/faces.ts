@@ -4,6 +4,7 @@
 // model; the art itself is filled in by the game's client (html.ts picture).
 
 import { mechFoeBody, relicWord, wordsOf } from "@yard/core";
+import { foeHealth } from "../behaviour.ts";
 import type { Term } from "../glossary.ts";
 import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
@@ -65,12 +66,12 @@ export function rarityName(rarity: string): string {
 }
 
 /**
- * Whether a card's upgraded face reads differently from its face: its words or its cost. A face that differs only by its
+ * Whether a card's upgraded face reads differently from its face: its words, its cost or its head. A face that differs only by its
  * tier's name gets no + and no second face (W1 r1 p1, looker-screen 4: on 63 of the fourth game's cards the + changed
  * nothing but the metal in the title).
  */
 export function upgradeShows(c: CardFacts): boolean {
-  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost);
+  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost || c.upgradedHead !== c.head);
 }
 
 /**
@@ -80,13 +81,14 @@ export function upgradeShows(c: CardFacts): boolean {
 export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boolean, link: boolean): string {
   const text = upgraded ? (c.upgraded ?? c.text) : c.text;
   const cost = upgraded ? c.upgradedCost : c.cost;
+  const head = upgraded ? c.upgradedHead : c.head;
   // Named as every screen names it at that tier (core cardLabel, X4c): "Jab+", "Pick (bluesilver)".
   const name = esc(upgraded && c.upgradedName !== null ? c.upgradedName : c.name);
   const title = link ? a(from, cardPath(c), name, "cf-title") : `<span class="cf-title">${name}</span>`;
   return `<article class="cardface cf-${c.def.type}${upgraded ? " cf-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(c.def.rarity)}
 <div class="cf-bar">${cost === null ? "" : `<span class="cf-cost" title="Energy">${cost}</span>`}${title}</div>
 ${picture(c.art, "", "cf-art")}
-<div class="cf-type">${esc(c.typeName)}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
+<div class="cf-type">${head === null ? esc(c.typeName) : rich(head, roPlay(model, from))}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
 <p class="cf-text">${rich(text, roPlay(model, from))}</p>
 <div class="cf-syms">${symbolChips(model, from, c.symbols)}</div>
 </article>`;
@@ -147,8 +149,8 @@ export function hpSaid(model: Model, e: EnemyFacts): string {
   // A creature with a body of its own is said by it (core mechanic.ts `foeBody`: Pelagic's "1/5").
   const body = mechFoeBody(model.game, e.def.id);
   if (body !== null) return body;
-  const hard = [...new Set(e.hpHard.map((h) => h.hp))];
-  return `${e.hpRegular} ${healthSaid(model.game)}${hard.length === 1 && hard[0] !== e.hpRegular ? `, ${hard[0]} on Hard` : ""}`;
+  const { regular, hard } = foeHealth(model.game, e.def);
+  return `${regular} ${healthSaid(model.game)}${hard === null ? "" : `, ${hard} on Hard`}`;
 }
 
 /** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */

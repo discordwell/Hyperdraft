@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
-import { answerLocal, rankPages, termPages } from "../src/wiki/search.ts";
+import { termPages } from "../src/wiki/pages.ts";
+import { answerLocal, rankPages } from "../src/wiki/search.ts";
 
 /** A Block keyword, a Guard that stands only inside a thing's name, and the things' names, read before any term. */
 const benchWikiTerms: GameTerms = {
@@ -47,5 +48,14 @@ describe("a name that holds a term's word", () => {
     ];
     expect(rankPages("what does Scaffold Guard do", pages, c)[0]?.id).toBe("c:scaffold_guard");
     expect(rankPages("what is guard", pages, c)[0]?.id).toBe("t:guard");
+  });
+});
+
+// Regression (2026-12-22): "who is the Goon" was answered "HP 18.", its page's first line, and nothing of what it does.
+describe("a question of who a foe is", () => {
+  it("is answered with all its page says", () => {
+    const pages: AskPage[] = [{ id: "e:goon", kind: "foe", title: "Goon", text: "HP 18.\nPunch 7\nGrab: 3 damage", links: [] }];
+    const file = { v: 1, game: "bench", title: "Bench", build: "", pages } as const;
+    expect(answerLocal("who is the Goon", file, null)).toMatchObject({ answer: "HP 18.\nPunch 7\nGrab: 3 damage", pages: ["e:goon"] });
   });
 });

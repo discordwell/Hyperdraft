@@ -1,7 +1,7 @@
 // The words the first foes say: Drag, a boarding, a fire, the Hangman's hook, the Devil's reach and the Company Town's
 // move.
 
-import type { FoeCar, TrainCtx } from "../../types.ts";
+import type { FoeCar, FoeView, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
 import { byRole, foeOwn } from "../foes.ts";
 import { holding } from "../holds.ts";
@@ -28,11 +28,28 @@ function hook(ctx: TrainCtx): void {
   if (ctx.t.hook === "flatcar") ctx.s.flatcars -= 1;
 }
 
-function town(ctx: TrainCtx, { n, by }: Said): void {
+/**
+ * The health of the model the Town builds on its move, which it pays out of its own; null when it shells instead: `most`
+ * stand, or the model would take the last of it. Paid for, a model felled is always a step towards the Town's fall:
+ * built free, a train whose every hit a model met fought models for thirty turns.
+ */
+export function townBuilds(town: { readonly hp: number; readonly step: number }, built: number, standing: number, health: number, most: number): number | null {
+  const next = town.hp + town.step * built;
+  return standing < most && next < health ? next : null;
+}
+
+/** What the Town `by` builds now (`townBuilds`), among `foes`; undefined for a foe with no town data. */
+function buildsNow(ctx: TrainCtx, by: number | null, foes: readonly FoeView[]): number | null | undefined {
   const own = by === null ? undefined : foeOwn(ctx, by)?.town;
-  if (by === null || own === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
-  if (byRole(ctx.port.foes(), "model").length < ctx.t.townModels) {
-    ctx.port.addFoe(own.model, own.hp + own.step * ctx.s.built);
+  return own === undefined ? undefined : townBuilds(own, ctx.s.built, byRole(foes, "model").length, foes.find((f) => f.uid === by)?.hp ?? 0, ctx.t.townModels);
+}
+
+function town(ctx: TrainCtx, { n, by }: Said): void {
+  const next = buildsNow(ctx, by, ctx.port.foes());
+  if (by === null || next === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
+  if (next !== null) {
+    ctx.port.pay(by, next);
+    ctx.port.addFoe(foeOwn(ctx, by)!.town!.model, next);
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
     return;
@@ -89,9 +106,9 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   town: {
     does: town,
     // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
-    says: (n) => `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your back carriage for ${n}`,
-    // It shells the rear car once its models stand at their most.
-    names: (ctx, _said, foes) => (byRole(foes, "model").length >= ctx.t.townModels ? foesCar(ctx, "rear", null) : null),
+    says: (n) => `builds a model out of its own health, while it can and fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your back carriage for ${n}`,
+    // It shells the rear car when it builds no model.
+    names: (ctx, { by }, foes) => (buildsNow(ctx, by, foes) === null ? foesCar(ctx, "rear", null) : null),
   },
 };
 

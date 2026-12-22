@@ -3,7 +3,7 @@
 // strings are checked by content-noir's text test. Unit: operations and text (U2).
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardDef, CardFace, Effect, HabitFace, Keyword, Op, Passives, RelicDef, TextCtx } from "../../src/index.ts";
+import type { ActionDef, CardDef, CardFace, Effect, HabitFace, Keyword, Op, Passives, RelicDef, TextCtx, Words } from "../../src/index.ts";
 import {
   actionId,
   actionText,
@@ -116,6 +116,7 @@ describe("card text forms", () => {
       "Deal 3 damage for each different symbol among the other cards in your hand.",
     );
     expect(text([{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }])).toBe("Gain Grit equal to your Drunk.");
+    expect(text([dmg(0, { amount: { base: 4, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "player" }, every: 5 } } })])).toBe("Deal 4 damage, plus 1 for each 5 Grit you have.");
   });
 
   it("an upgrade that changes the cost prints Costs N first", () => {
@@ -211,6 +212,10 @@ describe("intent text forms", () => {
     expect(actionText(tc, action("Bite", [{ op: "attack", amount: 2, times: 1 }]), "enemy")).toBe("Bite 2");
     expect(actionText(tc, action("Two Swings", [{ op: "attack", amount: 7, times: 2 }]), "enemy")).toBe("Two Swings 7x2");
     expect(actionText(tc, action("Size Up", [apply("grit", 1, { sel: "self" })]), "enemy")).toBe("Size Up: gains 1 Grit");
+    const grows: Op = { op: "applyStatus", status: "grit", stacks: { base: 1, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "self" }, every: 6 } }, target: { sel: "self" } };
+    expect(actionText(tc, action("Size Up", [grows]), "enemy")).toBe("Size Up: gains 1 or more Grit");
+    const es = makeEs({ enemies: [{ statuses: { grit: 13 } }] });
+    expect(actionText({ ...tc, combat: { es, ctx: ctxFrom({ src: "enemy", enemy: enemyUid(1) }) } }, action("Size Up", [grows]), "enemy")).toBe("Size Up: gains 3 Grit");
     expect(actionText(tc, action("Count the Money", [{ op: "gainBlock", amount: 10, target: { sel: "self" } }, apply("grit", 1, { sel: "self" })]), "enemy")).toBe(
       "Count the Money: gains 10 Block and 1 Grit",
     );
@@ -355,6 +360,14 @@ describe("the hard setting's junk", () => {
 // Builder B's line (harness unit HU, ask beast T7-junk-words): JunkCardDef.says was added to the content and no text
 // read it, so a junk card still said only its rule.
 describe("a junk card that says what it is for", () => {
+  it("says first that it can't be played, where the game words that", () => {
+    const g = makeGame();
+    const junk = Object.values(g.content.cards).find((c) => c.type === "junk");
+    if (junk === undefined) throw new Error("the fixture has no junk card");
+    const said = (words: Partial<Words>): string => cardText({ game: { ...g, words } as typeof g, combat: null }, { ...junk, id: "other" } as CardDef, false);
+    expect(said({ unplayed: "Can't be played." })).toBe(`Can't be played. ${said({})}`);
+  });
+
   it("says it after its rule, and its rule alone where the content gives none", () => {
     const g = makeGame();
     const junk = Object.values(g.content.cards).find((c) => c.type === "junk");

@@ -225,8 +225,8 @@ describe("the pages between fights on a phone", () => {
         const { markup, model } = onPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
         expect(tagsWith(markup, { "data-region": region }).length, where).toBeGreaterThan(0);
-        // At the shop the deck's removal keys are drawn only once the deck is opened by its control (LN539).
-        const hidden = id === "shop" ? new Set(model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").map((l) => l.key)) : new Set<string>();
+        // At the shop a card's removal is drawn only once the deck is open and the card picked (LN539; shop-removal.test.tsx).
+        const hidden = region === "shop" ? new Set(model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").map((l) => l.key)) : new Set<string>();
         for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(`data-action-key="${l.key}"`);
         // No word a player reads is under the phone's least, and none is the workshop's.
         expect(smallText(markup, 11), where).toEqual([]);
@@ -265,7 +265,7 @@ describe("the pages between fights on a phone", () => {
   // Pick-up) and nothing for a Fight, a Find, an Unknown or the line's end. The desk's key says all of them.
   it("gives every kind of stop in the open key its term, so the key held lists what each one is", () => {
     const seen = new Set<string>();
-    for (const id of ["run-ways", "run-offer", "rest"]) {
+    for (const id of ["run-ways", "run-offer", "rest", "seam-1"]) {
       const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
       const dealt = chartWords(mapOf(pageObs(model)?.inner)!);
       // No frame's chart is dealt an Unknown: one stands at its end.
@@ -297,7 +297,10 @@ describe("the pages between fights on a phone", () => {
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
         if (id === "reward" || id === "shop" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
-        for (const t of [...markup.matchAll(/<button [^>]*data-action-key="(?:removeCard|upgrade):[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
+        for (const t of [...markup.matchAll(/<button [^>]*data-action-key="upgrade:[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
+        const strips = [...markup.matchAll(/<button [^>]*data-control="pick-out:[^>]*[;"]width:(\d+)px[^>]*>/g)].map((m) => Number(m[1]));
+        expect(strips.length > 0, where).toBe(id === "shop-remove");
+        for (const w of strips) expect(w, where).toBeGreaterThanOrEqual(TAP);
       }
   });
 
@@ -459,7 +462,10 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     const { model } = onPhone("fight-aboard", PHONES[1]!, "touch");
     const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, ...l.action.action }] : []));
     expect(plays.length).toBeGreaterThan(0);
+    const screen = pageObs(model)!.inner.screen;
+    const strong = new Set((screen.view === "encounter" ? screen.enemies : []).flatMap((e) => ((e.statuses["grit" as never] ?? 0) > 0 ? [e.uid] : [])));
     const card = plays[0]!.card as unknown as number;
+    expect(plays.some((p) => (p.card as unknown as number) === card && strong.has(p.target!)), "a foe with Strength to play it at").toBe(true);
     const aim = (s: Parameters<NonNullable<Parameters<typeof drawnAt>[4]>>[0]) => s.send({ kind: "local", msg: { t: "aim", card } });
     for (const size of PHONES) {
       const { markup } = onPhone("fight-aboard", size, "touch", aim);
@@ -480,7 +486,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const inside = markup.slice(at, end < 0 ? undefined : end);
         expect(inside, where).toContain(`data-action-key="${p.key}"`);
         const explainers = [...inside.matchAll(/<[a-z]+ [^>]*data-tip="([^"]*)"[^>]*>/g)].filter((m) => !m[0].includes("data-action-key")).map((m) => m[1]);
-        expect(explainers, where).toContain("Strength");
+        expect(explainers.includes("Strength"), where).toBe(strong.has(p.target!));
       }
       // Put down, the plate explains again: no rule, no mark.
       const rest = onPhone("fight-aboard", size, "touch").markup;

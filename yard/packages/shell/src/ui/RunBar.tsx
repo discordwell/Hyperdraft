@@ -18,15 +18,18 @@ import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
+import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
- * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's.
+ * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's. `here`: what
+ * it opens is the page already on the screen, so it stands pressed and a press does nothing. Regression (the Beast's
+ * player of whole runs, 2026-12-22): the map's button on the map laid a second, smaller map beside it.
  */
-export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined }) {
+export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
   const tip = useTip(props.tip);
   const phone = useForm() === "phone";
   const body = (
@@ -44,7 +47,7 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
       {body}
     </button>
   );
@@ -70,7 +73,7 @@ export const RULES_TIP = { title: "Rules", line: "What the game's words mean. As
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
 /**
- * The game's rules (wiki/Panel.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
+ * The game's rules (wiki/Layer.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
@@ -116,7 +119,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   if (!rules && !plan) return null;
   const m = phone ? PHONE.edge : 12;
   return (
-    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)", display: "flex", gap: 8 }}>
+    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
       {plan && (
         <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>
           PLAN A RUN
@@ -131,8 +134,16 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   );
 }
 
-/** The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the tooltip's. */
+/**
+ * The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the
+ * tooltip's. A run with a deal shows the deal's own mark and name in its place, its face the tooltip's.
+ */
 function VariantMark(props: { readonly name: string | null }) {
+  const deal = useStore().deal();
+  return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} />;
+}
+
+function TuningMark(props: { readonly name: string | null }) {
   const store = useStore();
   const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
   const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });

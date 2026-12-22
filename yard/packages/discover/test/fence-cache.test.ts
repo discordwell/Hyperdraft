@@ -99,7 +99,7 @@ const job = (seed: number, planted = false): CensusJob => ({
   game: stuckRef,
   bot: planted ? { ...spec, lookahead: { ...spec.lookahead, fightTurns: 1_000_000_000, actions: Number.MAX_SAFE_INTEGER } } : spec,
   difficulty: "hard",
-  arm: { id: planted ? "planted" : "plain", player: "strongest", added: [], draft: "none" as const, dealAny: [] },
+  arm: { id: planted ? "planted" : "plain", player: "strongest", added: [], draft: "none" as const },
   seeds: [seed],
   engine: [],
 });
@@ -107,7 +107,7 @@ const read = (file: string): Progress => JSON.parse(readFileSync(file, "utf8")) 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("a tool's pool on a warm cache", () => {
-  const cacheDir = join(dir, "census-cache");
+  const cacheDir = join(dir, "growth-cache");
 
   it("fences only the chunks it played, and leaves a cold chunk running when too few were played", async () => {
     // Warm the cache, then record every row as the beast's were seen: a hundredth of a second.
@@ -118,8 +118,8 @@ describe("a tool's pool on a warm cache", () => {
     expect(rows).toHaveLength(12);
     writeFileSync(join(cacheDir, "cache.jsonl"), `${rows.map((l) => JSON.stringify({ ...JSON.parse(l), ms: 10 })).join("\n")}\n`);
 
-    const file = join(dir, "census.progress.json");
-    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file, tool: "discover:census", game: "stuck" });
+    const file = join(dir, "growth.progress.json");
+    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file, tool: "discover:growth", game: "stuck" });
     const work = pool.all("census", [...Array.from({ length: 12 }, (_, i) => job(1_000_001 + i)), job(1_000_101, true)]);
     work.catch(() => {});
     let p: Progress | null = null;
@@ -141,7 +141,7 @@ describe("a tool's pool on a warm cache", () => {
   }, 600_000);
 
   it("draws its fence over the chunks it played, never the cached ones", async () => {
-    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file: null, tool: "discover:census", game: "stuck" });
+    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file: null, tool: "discover:growth", game: "stuck" });
     await pool.all("census", Array.from({ length: 16 }, (_, i) => job(1_000_001 + i)));
     const p = pool.progress!.read();
     await pool.close();

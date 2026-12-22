@@ -8,13 +8,15 @@
 //
 // A game's own stage (`StageTable.renderer`, game.ts `Theatre`: a 3D stage) draws only where it may (cinema/available.ts:
 // WebGL2, no `?nowebgl`), is given each cue's beats without the game's event it was made from, and gives way to the 2D
-// stage when it throws, so the 2D stage is always there to fall back on and the screen checks read it.
+// stage when it throws or will not come (cinema/later.tsx), so the 2D stage is always there to fall back on and the
+// screen checks read it.
 
 import type { ErrorInfo, ReactNode } from "react";
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ArtTable, StageCue, StageProps, StageTable } from "../game.ts";
+import type { StageCue, StageProps, StageScene, StageTable } from "../game.ts";
+import type { ShellParts } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
-import { later, useLater } from "../app/later.ts";
+import { later, useLater, useLostPart } from "../app/later.ts";
 import { unavailable } from "../cinema/available.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
 import { StageMarks } from "./marks.tsx";
@@ -28,19 +30,15 @@ const inPage = (): boolean => typeof location === "undefined" || new URLSearchPa
 
 /** What this table's fights are drawn with and the title is not, or null where the page has it all. */
 export function stagePart(table: StageTable): Later<unknown> | null {
-  if (table.renderer !== undefined && !unavailable()) return null;
+  if (table.renderer !== undefined && !unavailable()) return table.renderer.part ?? null;
   return inPage() ? null : CANVAS;
-}
-
-/** Loads every pose of the figures named, once the canvas that draws them is here (`ShellParts.load`). */
-export function loadFigures(game: { readonly art: ArtTable; readonly stage: StageTable }, figures: readonly string[]): void {
-  if (stagePart(game.stage) === CANVAS) void CANVAS.want().then(() => CANVAS.now().it?.loadFigures(game, figures));
 }
 
 export function Stage(props: StageProps) {
   const Theatre = props.table.renderer;
   // Read once a stage: WebGL2 does not come or go while a page stands.
-  const [drawable] = useState(() => Theatre !== undefined && !unavailable());
+  const [able] = useState(() => Theatre !== undefined && !unavailable());
+  const drawable = !useLostPart(Theatre?.part ?? null) && able;
   const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
   return (
     <>
@@ -81,6 +79,12 @@ class TheatreFallback extends Component<{ readonly fallback: ReactNode; readonly
   }
 }
 
+/** Loads the pictures of figures the canvas will stand (`ShellParts.load`), once the canvas is here to keep them. */
+export const loadFigures: NonNullable<ShellParts["load"]> = (game, figures) => {
+  if (stagePart(game.stage) !== CANVAS) return;
+  void CANVAS.want().then(() => CANVAS.now().it?.loadFigures(game, figures));
+};
+
 /** The 2D stage: its canvas once it is here, the page's own drawing of the scene until then and where it will not come. */
 export function StandardStage(props: StageProps) {
   const [alone] = useState(inPage);
@@ -93,17 +97,17 @@ export function StandardStage(props: StageProps) {
   // At motion off nothing walks in: the figures stand in their places from the first frame.
   return (
     <StageBox scene={props.scene} bleed={props.bleed}>
-      <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={levelOf(props.motion()) === "off"} left={props.bleed?.left ?? 0} right={props.bleed?.right ?? 0} />
+      <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={levelOf(props.motion()) === "off"} {...props.bleed} />
     </StageBox>
   );
 }
 
-/** Where the stage stands on the page: the scene's place and what it bleeds past its sides. */
-export function StageBox(props: { readonly scene: StageProps["scene"]; readonly bleed: StageProps["bleed"] | undefined; readonly children: ReactNode }) {
-  const at = props.scene.rect;
+/** Where the stage stands on the page: the scene's box, and what it bleeds past its sides (`StageProps.bleed`). */
+export function StageBox(props: { readonly scene: StageScene; readonly bleed: StageProps["bleed"]; readonly children: ReactNode }) {
+  const { rect, hidden } = props.scene;
   const { left, right } = props.bleed ?? { left: 0, right: 0 };
   return (
-    <div data-region={props.scene.hidden === true ? undefined : "stage"} aria-hidden="true" style={{ position: "absolute", left: at.x - left, top: at.y, width: left + at.w + right, height: at.h, overflow: "hidden" }}>
+    <div data-region={hidden === true ? undefined : "stage"} aria-hidden="true" style={{ position: "absolute", left: rect.x - left, top: rect.y, width: left + rect.w + right, height: rect.h, overflow: "hidden" }}>
       {props.children}
     </div>
   );
@@ -117,7 +121,7 @@ export function StageInPage(props: StageProps) {
   useLayoutEffect(() => latest.current.onPresent(props.scene.figures.map((f) => f.id)), [props.scene]);
   return (
     <StageBox scene={props.scene} bleed={props.bleed}>
-      <StageFallback scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} left={props.bleed?.left ?? 0} right={props.bleed?.right ?? 0} />
+      <StageFallback scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} {...props.bleed} />
     </StageBox>
   );
 }

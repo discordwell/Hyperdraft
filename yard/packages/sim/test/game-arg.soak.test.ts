@@ -38,7 +38,6 @@ const COMMANDS: readonly (readonly [string, readonly string[], RegExp | null])[]
   ["coverage", ["4", "2", "1", ...W, "--out", o("coverage.json"), ...G], null],
   ["fights", ["--bot", "greedy", "--runs", "2", ...W, "--out", o("fights.json"), ...G], null],
   ["card-arms", ["--cards", "b_hit", "--bot", "greedy", "--runs", "2", ...W, "--out", o("arms.json"), ...G], null],
-  ["dial", ["--eps", "0,1", "--runs", "2", ...W, "--out", o("dial.json"), ...G], null],
   ["forks-search", ["--runs", "1", ...W, "--out", o("forks-search.json"), ...G], null],
   ["forks", ["--cached", "--runs", "1", "--no-confirm", "--forks", "1", ...G], null],
   ["sim-spread", ["--bot", "greedy", "--runs", "2", "--samples", "1", ...W, "--out", o("spread.json"), ...G], null],
@@ -47,14 +46,12 @@ const COMMANDS: readonly (readonly [string, readonly string[], RegExp | null])[]
   ["tune-eval", ["harvest", "--runs", "2", ...W, "--file", o("states.json"), ...G], null],
   ["tune-eval", ["score", "--file", o("states.json"), ...W, ...G], null],
   ["record-hand-run", ["1", "1", o("hand.txt"), ...G], null],
-  ["players-record", ["--root", join(SIM, "..", ".."), "--runs", o("no-runs"), "--out", o("players.json"), ...G], null],
   ["digest", ["--out", o("digest.txt"), ...W, ...G], null],
   ["fit", ["--runs", "1,1", "--rounds", "1", "--samples", "2", "--race", "off", "--census-runs", "1", ...W, "--dir", o("fit"), "--write", o("fit/table.json"), ...G], null],
   // The probe's energy card loops: loops.ts plays it and exits 1 on its own verdict, which is the probe's to have.
   ["loops", ["200", "1", ...G], /loops in 200 random decks/],
   ["sim-bench", ["--starter", ...W, ...G], /probe has no STAND-IN bench/],
   ["build-value", ["--relics", o("relics.json"), "--runs", "1", "--skills", "greedy", ...W, "--out", o("build-value.json"), ...G], /probe has no STAND-IN bench/],
-  ["calibrate", ["--bot", "greedy", "--salts", "1", ...W, ...G], /give probe's with --record/],
   ["trace", [...W, ...G], /probe has no trace/],
 ];
 

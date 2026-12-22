@@ -37,6 +37,12 @@ export const STATUSES: StatusTable = [
   { id: RATTLED, behaviour: "dealsLess", ticks: "sideEnd", name: "Rattled", note: "Rattled: its hits deal a quarter less, for this many turns" },
 ];
 
+/**
+ * How much Strength brings a foe 1 more with each move that gives it any (`grow`): its hits grow slowly at first and then
+ * faster than any train's Block, so waiting behind Block is lost in the end.
+ */
+export const PRESS = 6;
+
 /** Every foe at Hard's numbers. */
 export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
 
@@ -90,7 +96,7 @@ export function effectOf(m: Move): Op[] {
     if ("everyFoe" in d) return { op: "applyStatus", status: STRENGTH, stacks: d.everyFoe, target: { sel: "allEnemies" } };
     return { op: "gainBlock", amount: d.block, target: { sel: "self" } };
   });
-  if (m.grow !== undefined) ops.push({ op: "applyStatus", status: STRENGTH, stacks: m.grow, target: { sel: "self" } });
+  if (m.grow !== undefined) ops.push({ op: "applyStatus", status: STRENGTH, stacks: { base: m.grow, per: 1, of: { count: "statusStacks", status: STRENGTH, target: { sel: "self" }, every: PRESS } }, target: { sel: "self" } });
   return ops;
 }
 

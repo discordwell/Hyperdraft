@@ -7,7 +7,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
+import type { CaseId, EncSim, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState, createLog, encSim, finishEncounter, goldBounds, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -17,13 +17,16 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
-import type { CageState } from "../../mechanics/types.ts";
-import { CAGE } from "../../mechanics/types.ts";
+import { trophyId } from "../../content/keys.ts";
+import { cagePort } from "../../mechanics/cage/port.ts";
+import { stepOf } from "../../mechanics/cage/steps.ts";
+import type { CageState, DareState } from "../../mechanics/types.ts";
+import { CAGE, DARE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import { paidLine, paidTitle } from "../views.tsx";
+import { paidAll, paidLine, paidTitle } from "../views.tsx";
 
 const [DEV] = seedsOf("dev", 1);
 const CASE = (key: string): CaseId => caseId(`beast_${key}`);
@@ -32,7 +35,7 @@ const CASE = (key: string): CaseId => caseId(`beast_${key}`);
  * The room's fight on a run's plan, won with every thing it holds behind one door: its reward page follows. Keyed as the
  * plan keys it (run/map.ts `travel`): an act's boss by its case alone, any other fight by the act and the day.
  */
-function wonIn(key: string, day = 1): GameState {
+function wonIn(key: string, day = 1, during: (es: EncSim) => void = () => {}): GameState {
   const state = cloneState(newRun(game, { seed: seed(DEV!), difficulty: "regular" }));
   const map = state.run.map!;
   const first = map.stops.find((x) => x.row === 0)!;
@@ -46,8 +49,9 @@ function wonIn(key: string, day = 1): GameState {
   const es = encSim({ game, state, log: createLog(false) });
   const s = es.enc.mech![CAGE] as unknown as CageState;
   const kinds = es.enc.enemies.map((e) => e.enemy as string);
-  s.cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: 1, hundred: false }];
+  s.cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: cagePort(es, null).row(), hundred: false }];
   s.cornered = {};
+  during(es);
   es.enc.outcome = "victory";
   finishEncounter(es);
   return state;
@@ -104,5 +108,88 @@ describe("the reward page after a plain fight", () => {
     expect(paid.tier).toBeUndefined();
     expect(paid.pay).toBe(state.run.gold - game.content.economy.startGold);
     expect(page(state)).not.toContain("data-paid-tier");
+  });
+});
+
+// Regression (the first player, shot 0087, 2026-12-22): the line said "= +3" while the purse went from 23 to 31. What a
+// room's bonus, a trophy or a won dare paid stood nowhere, so the line did not add up to what the purse gained.
+describe("the reward page's sum is what the purse gained", () => {
+  const gained = (state: GameState): number => state.run.gold - game.content.economy.startGold;
+  const total = (markup: string, n: number): boolean => markup.includes(`data-value-of="${VALUE.paidAll}">${n}<`);
+
+  it("with the room's bonus, by its name", () => {
+    const state = wonIn("laundry");
+    const paid = engine.observe(state).paid!;
+    const bonus = stepOf(game, CASE("laundry"))!.name;
+    expect(gained(state)).toBeGreaterThan(paid.pay);
+    expect(paidAll(paid)).toBe(gained(state));
+    const markup = page(state);
+    expect(markup).toContain(bonus);
+    expect(total(markup, gained(state))).toBe(true);
+    expect(paidTitle(paid)).toBe(`${gained(state)} prize money: ${paid.pay} for your cells and ${gained(state) - paid.pay} for ${bonus}`);
+  });
+
+  it("with the Donation Box's money and a dare won as the room cleared, each by its name", () => {
+    const state = wonIn("guards", 1, (es) => {
+      es.run.relics.push(trophyId("donation_box"));
+      es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
+      const s = es.enc.mech![CAGE] as unknown as CageState;
+      s.marks = [{ kind: "door", heads: 2 }] as unknown as CageState["marks"];
+      (es.enc.mech![DARE] as unknown as DareState).open = [{ bet: 2, forfeit: 5, pays: 4, card: 0, from: 0 }];
+    });
+    const paid = engine.observe(state).paid!;
+    expect(paid.extra).toMatchObject([{ name: "Dares won", n: 4 }, { name: "Donation Box", n: 2 }]);
+    expect(paidAll(paid)).toBe(gained(state));
+    const markup = page(state);
+    for (const x of paid.extra!) expect(markup).toContain(x.name);
+    expect(total(markup, gained(state))).toBe(true);
+  });
+
+  it("with a bonus taken in place of the prize money, less what was given up for it", () => {
+    const won = wonIn("barricade");
+    const before = engine.observe(won).paid!;
+    expect(paidAll(before)).toBe(gained(won));
+    const offer = engine.legal(engine.observe(won as BeastState)).find((l) => (l.key as string).includes("step:"))!;
+    const r = engine.step(won as BeastState, offer.key);
+    if (!r.ok) throw new Error(r.reason);
+    const paid = engine.observe(r.state).paid!;
+    expect(gained(r.state)).toBeLessThan(gained(won));
+    expect(paidAll(paid)).toBe(gained(r.state));
+    expect(total(page(r.state), gained(r.state))).toBe(true);
+  });
+
+  // Regression (the player of whole runs, 2026-12-22, on an older build): a won dare's 10 and a bonus's 5 reached the purse
+  // and stood nowhere, so the Filing Room said +4 for 19. Every room, by every way it pays, before and after its offer.
+  it.each([
+    ["its cells and its own pay", [], false],
+    ["a dare won twice over", ["double"], true],
+    ["the Donation Box", ["donation_box"], false],
+    ["Mixed Bag", ["mixed_bag"], false],
+    ["all of them", ["double", "donation_box", "mixed_bag"], true],
+  ] as const)("in every room, with %s", (_, trophies, dare) => {
+    const wrong = (Object.keys(game.content.cases) as CaseId[]).flatMap((id) => {
+      const won = wonIn(id.replace(/^beast_/, ""), 1, (es) => {
+        for (const t of trophies) es.run.relics.push(trophyId(t));
+        es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
+        const s = es.enc.mech![CAGE] as unknown as CageState;
+        s.cells = s.cells.map((c) => ({ ...c, classes: c.classes.map((x, i) => (i === 0 ? "keter" : x)) }));
+        if (!dare) return;
+        s.marks = [{ kind: "door", heads: 1 }] as unknown as CageState["marks"];
+        (es.enc.mech![DARE] as unknown as DareState).open = [{ bet: 1, forfeit: 5, pays: 4, card: 0, from: 0 }];
+      });
+      const taken = engine.legal(engine.observe(won as BeastState)).flatMap((l) => {
+        if (!(l.key as string).includes("step:")) return [];
+        const r = engine.step(won as BeastState, l.key);
+        return r.ok ? [r.state as GameState] : [];
+      });
+      return [won, ...taken].flatMap((s) => {
+        // The run's last fight ends the run, on a page that sums no pay.
+        if (s.screen.screen !== "reward") return [];
+        const paid = engine.observe(s as BeastState).paid;
+        const said = paid === undefined ? 0 : paidAll(paid);
+        return said === gained(s) ? [] : [`${id}: ${said} said, ${gained(s)} gained`];
+      });
+    });
+    expect(wrong).toEqual([]);
   });
 });

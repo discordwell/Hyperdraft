@@ -21,6 +21,7 @@ import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
+import { landingOn } from "../playback.ts";
 import { inLine } from "../skin/plays.ts";
 import { godsOfRun } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
@@ -165,6 +166,19 @@ describe("a landing", () => {
     expect(beatsOf(land.laid, "defeat").map((d) => d.who)).toContain(FIG.foe(1));
   });
 
+  // Regression (2026-12-22): a landing of 122 on a foe with 52 health left said 52 over him, the engine's hit being only as
+  // big as it takes to fell him; the number is what she landed.
+  it("says the whole of what it brings over the foe it fells, and over the next what the first left of it", () => {
+    const l = lineOfThree();
+    const s = edit(game, l.state, (es) => {
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const deals = landingOn(observe(game, s), 1)!.deals;
+    expect(deals).toBeGreaterThan(2);
+    const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
+    expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
+  });
+
   it("puts what it set off before its blow on the blow, so nothing stands between her wind-up and the hit", () => {
     const land = take(spins(boots(), 4), "endTurn:land:2");
     const landed = landingCue(land.laid);
@@ -221,16 +235,31 @@ describe("the golden hand", () => {
 });
 
 describe("the undercity's people", () => {
+  const MANY = FIG.foe(1 as never);
   const robe = (level: MotionLevel) => take(edit(game, plays(fightOf(game, fight("a1-under-robe"), STARTER, { seed: SEED }), ["ollie", "ollie", "ollie"], ["ollie", "ollie", "ollie"], level).state, (es) => {
     es.enc.enemies[0]!.hp = 1;
   }), "endTurn:land:1", level).laid;
 
   it("Brother Many comes apart before he goes, a click cutting it short, and the Handfuls get up out of him", () => {
     const laid = robe("light");
-    const end = only(laid.filter((c) => c.beats.some((b) => b.beat === "defeat")), "ends");
-    expect(end.beats).toMatchObject([{ beat: "pose", who: FIG.foe(1 as never), pose: "die" }, { beat: "hold", press: "ends" }, { beat: "defeat", how: "fall" }]);
+    const end = only(laid.filter((c) => beatsOf([c], "pose").some((b) => b.pose === "die")), "ends");
+    expect(end.beats).toMatchObject([{ beat: "hit", who: MANY }, { beat: "pose", who: MANY, pose: "die" }, { beat: "hold", press: "ends" }]);
     expect(beatsOf(laid, "pose").filter((b) => b.pose === "rise")).toHaveLength(2);
     expect(beatsOf(laid, "arrive")).toEqual([]);
+  });
+
+  // The regression (found on the page, 2026-12-22): his end was laid on the cue of his defeat, which takes a figure off
+  // the stage from its first frame, and the Handfuls' getting up on the cue that puts them there, before they stood on it.
+  it("his end is all but over before his defeat takes him off the stage, and a Handful stands there before it gets up", () => {
+    const laid = robe("light");
+    const gone = laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!, end = laid.find((c) => beatsOf([c], "pose").some((b) => b.pose === "die"))!;
+    const die = only(beatsOf([end], "pose"), "ends");
+    expect(gone.at - end.at - die.after!).toBeGreaterThan(0.8 * die.ms!);
+    for (const c of laid.filter((x) => beatsOf([x], "pose").some((b) => b.pose === "rise"))) {
+      const who = only(beatsOf([c], "pose"), "poses").who;
+      const came = laid.find((x) => { const e = eventOf(x); return e?.e === "arrived" && FIG.foe(e.enemy) === who; })!;
+      expect(came.at, who).toBeLessThan(c.at);
+    }
   });
 
   it("with motion off he falls and they come in as anyone does", () => {

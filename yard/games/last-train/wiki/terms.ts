@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FOES } from "../content/foes.ts";
+import { FOES, PRESS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
@@ -493,6 +493,7 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.loose,
+      // 2026-12-22: the game's one word for it since the lane of that day; it was "knocked loose".
       name: "destroyed",
       kind: "keyword",
       forms: ["[Dd]estroy(?:ed|s)?", "[Kk]nocked loose"],
@@ -571,7 +572,7 @@ export const terms: GameTerms = {
       name: "alongside",
       kind: "term",
       forms: ["[Ff]oes? alongside"],
-      short: "A foe riding beside your train. It hits you, or the carriage its next move names.",
+      short: "A foe riding beside your train. It goes for one of your carriages, or for you.",
       page: [`${foesAt("alongside")} ride alongside.`, "Your Block meets a hit on a carriage. If any gets past, the carriage is destroyed."],
       rules: ["train.foes", "train.car-hit"],
     }),
@@ -582,7 +583,7 @@ export const terms: GameTerms = {
       forms: ["[Ff]oes? aboard", "climbs (?:onto|on)(?= your)", "stands on(?= (?:it|a carriage))"],
       short: "A foe that climbs onto one of your carriages. That carriage does nothing until you beat the foe.",
       page: [
-        `${foesAt("aboard")} climb aboard, each onto the carriage its move names or the one nearest it. It climbs once, early in the fight, and never again.`,
+        `${foesAt("aboard")} climb aboard, each onto the carriage it is going for or the one nearest it. It climbs once, early in the fight, and never again.`,
         "The carriage it stands on sits out every pass and every Highball, and can't be activated.",
         "Set your sight on it, and your other carriages hit it until it falls.",
         "With no carriage to climb onto, it hits you. It also hits you once you take its carriage off the train.",
@@ -625,7 +626,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Strength"],
       short: "Each of the foe's hits does that much more. It never wears off.",
-      page: ["Most foes gain 1 with every move they make, so a long fight gets harder.", "The number over a foe already counts it.", `${foe("hangman")} also gains ${t.hangmanStep} for each card its hook holds, and loses that when the ${foe("hook_car")} falls.`],
+      page: [`Most foes gain 1 with every move they make, and 1 more for each ${PRESS} they already have. So a long fight gets harder, and then much harder: Block alone holds for a while, not for ever.`, "The number over a foe already counts it.", `${foe("hangman")} also gains ${t.hangmanStep} for each card its hook holds, and loses that when the ${foe("hook_car")} falls.`],
       rules: [],
     }),
     row({
@@ -662,11 +663,12 @@ export const terms: GameTerms = {
       name: "model",
       kind: "term",
       forms: ["models?"],
-      short: `What ${inside(foe("company_town"))} builds. It builds one whenever fewer than ${numberWord(t.townModels)} stand, and each is tougher than the last.`,
+      short: `What ${inside(foe("company_town"))} builds out of its own health. It builds one whenever fewer than ${numberWord(t.townModels)} stand, and each is tougher than the last.`,
       page: [
         `The first has ${town.hp} health, and each after it ${town.step} more.`,
         "They stand in the way, so your carriages hit them before the Town. A card you play can hit the Town past them.",
-        `With ${numberWord(t.townModels)} standing, the Town shells you and your back carriage for ${town.shell} each instead.`,
+        "Each costs the Town as much health as the model has, so every model you beat brings the Town nearer its fall.",
+        `With ${numberWord(t.townModels)} standing, or too little health left for the next, the Town shells you and your back carriage for ${town.shell} each instead.`,
         `You don't have to beat them. When ${inside(foe("company_town"))} falls, the fight is won and they go with it.`,
       ],
       rules: ["train.end", "train.in-the-way"],
@@ -710,6 +712,7 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.money,
+      // 2026-12-22: the game's one word for it since the lane of that day; it was "scrip".
       name: "money",
       kind: "term",
       forms: ["[Mm]oney"],
@@ -723,7 +726,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Pick-ups?"],
       short: "A stop where riders climb aboard with a carriage of their own. Your train is one carriage longer for the rest of the run.",
-      page: [`Your train takes ${MOST} carriages at most. At ${MOST}, the riders pay you ${t.pickUpAtCap} instead.`],
+      page: [`Your train takes ${MOST} carriages at most. At ${MOST}, the riders pay you ${t.pickUpAtCap} money instead.`],
       rules: ["train.cars", "train.pick-up-cap"],
     }),
     row({
@@ -760,7 +763,7 @@ export const terms: GameTerms = {
       forms: ["The Offer"],
       short: "A stop in Act 2 that buys one card from your deck for what the shop would ask for it.",
       page: [
-        `A starter or common card brings ${eco.cardPrice.common}, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
+        `A starter or common card brings ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
         "The card is gone for the rest of the run. You can sell none and roll on.",
         "The map shows it as Unknown until you reach it.",
       ],
@@ -772,7 +775,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Hh]ard fights?"],
       short: "A tougher fight that pays more money and a fitting. Acts 1 and 3 have them.",
-      page: [`It pays ${pays("elite")}, where a plain fight pays ${pays("normal")}.`, `It offers you ${numberWord(eco.eliteRelicOffer)} fittings, and you can take one or leave them.`],
+      page: [`It pays ${pays("elite")} money, where a plain fight pays ${pays("normal")}.`, `It offers you ${numberWord(eco.eliteRelicOffer)} fittings, and you can take one or leave them.`],
       rules: [],
     }),
     row({
@@ -826,7 +829,7 @@ export const terms: GameTerms = {
       short: "The foe at the end of an act. Beat it, and the train rolls on to the next act.",
       page: [
         `${foe("hangman")} waits at the end of Act 1, and ${inside(foe("company_town"))} at the end of Act 2. Beat the last one, in Act 3, and you have won the run.`,
-        `A boss pays ${pays("boss")} and offers you rare cards only. The last one pays nothing.`,
+        `A boss pays ${pays("boss")} money and offers you rare cards only. The last one pays nothing.`,
         `After it you heal ${mended(eco.bossHealMissing.regular)}.`,
       ],
       rules: [],
@@ -875,7 +878,7 @@ export const terms: GameTerms = {
     [`t:${T.deck}`]: ["my cards", "all my cards", "starting deck", "starter deck", "starting cards", "deck size"],
     [`t:${T.drawPile}`]: ["deck runs out", "run out of cards", "reshuffle", "shuffled", "shuffle"],
     [`t:${T.block}`]: ["shield", "shields", "armor", "armour", "defend", "defense", "defence", "protect", "block damage"],
-    [`t:${T.loose}`]: ["lost my card", "lost a card", "lose a carriage", "lost a carriage", "fell off", "falls off", "knocked off", "knocked loose", "broken", "breaks", "car destroyed", "destroy a car", "soak", "soaks"],
+    [`t:${T.loose}`]: ["lost my card", "lost a card", "lose a carriage", "lost a carriage", "fell off", "falls off", "knocked off", "knocked loose", "knock loose", "come loose", "broken", "breaks", "car destroyed", "destroy a car", "soak", "soaks"],
     [`t:${T.uncouple}`]: ["detach", "take a carriage off", "take a car off", "remove a carriage", "take off the train", "move a carriage", "swap a card out"],
     [`t:${T.intent}`]: ["intent", "going to do", "will it do", "telegraph", "icon over"],
     [`t:${T.ahead}`]: ["in front of the train", "blocking the track", "foe in front", "enemy in front"],

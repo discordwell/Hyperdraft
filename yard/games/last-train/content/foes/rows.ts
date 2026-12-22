@@ -4,7 +4,12 @@
 // A move is what it does, in order: a hit on Daisy, a hit on a carriage (core's attack flagged with a `CarFlag`, which the
 // train's `beforeBlock` meets), Block, Strength for every foe, or a word to the train (mechanics/types.ts `TrainEnemyEv`:
 // Drag, a boarding, a carriage set alight and the rest, each with one row in mechanics/train/foe-words/). `grow` is
-// Strength the foe gives itself after the move, so its hits grow with the moves it has made and never with a turn count.
+// Strength the foe gives itself after the move, and 1 more for each `PRESS` it has by then (content/foes.ts), so its hits
+// grow with the moves it has made and never with a turn count. Its plate says the number each move will give.
+//
+// A row that ends in `grown:` holds the numbers the foe has against the whole pool of cards the game is designed for (its
+// health; its hits, in the order of its moves): this build deals 41 kinds, and against those numbers a fight of Act 3 cost
+// a good deck a third of its health. They come back as the cards do.
 //
 // A foe's own standing rules (it stands in the way, it flies, it pricks, it goes mad) are its `data`, each a field of
 // `FoeData` with its badge; no move says one.
@@ -22,7 +27,7 @@ export type Does =
   | { readonly block: number }
   | { readonly everyFoe: number };
 
-/** A move: its name, how its hits are done (only a move that hits), what it does in order, and the Strength it gives its foe after. */
+/** A move: its name, how its hits are done (only a move that hits), what it does in order, and the Strength it gives its foe after (and `PRESS`'s). */
 export type Move = { readonly name: string; readonly how?: HowDone; readonly does: readonly Does[]; readonly grow?: number };
 
 /**

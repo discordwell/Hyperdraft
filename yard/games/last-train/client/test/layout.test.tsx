@@ -475,6 +475,21 @@ describe("a card's crate on a bare carriage", () => {
 
 // T7 r2 looker-screen 8, first-timer 3: when a Heeler fell the Rustler moved about 300 px in one step, when the Hook Car
 // fell the Hangman's plate jumped 148 px, and when the Yard Bull (ahead) fell the whole train moved left.
+describe("a carriage burning up", () => {
+  it("leaves every other carriage, its card over it and the engine where they were, until the step has played", () => {
+    for (const { box } of boxes) {
+      const cars = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [String(i + 1), ART.car("headbutt")]));
+      const foes = [{ uid: 1, kind: "yard_bull", place: { at: "alongside" } as const }];
+      const before = trainLayout(box, { flatcars: 8, cars, foes }, aspectOf);
+      const during = trainLayout(box, { flatcars: 8, cars: { ...cars, "1": ART.empty, "2": ART.empty }, foes, held: [1, 2] }, aspectOf);
+      expect(during.engine.box).toEqual(before.engine.box);
+      expect(during.cars.slice(2)).toEqual(before.cars.slice(2));
+      expect(during.cars.map((c) => [c.box.x, c.box.w])).toEqual(before.cars.map((c) => [c.box.x, c.box.w]));
+      expect(during.foes).toEqual(before.foes);
+    }
+  });
+});
+
 describe("a foe felled this fight", () => {
   it("keeps its place, so the train and every foe still standing stay where they stood, and draws nothing of it", () => {
     const fights: readonly (readonly { readonly kind: string; readonly at: FoePlace["at"] }[])[] = [
@@ -511,6 +526,9 @@ describe("a foe felled this fight", () => {
     const reward = { inner: { screen: { view: "reward" } } } as never;
     expect(fallenBy(both, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([{ uid: 1, kind: "heeler" }]);
     expect(fallenBy(reward, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
+    // Regression (2026-12-22): of two foes that burned in one END TURN, the second ran to the first one's place as it fell.
+    const heelers = enc([{ uid: 1, enemy: "heeler" }, { uid: 2, enemy: "heeler" }]);
+    expect(fallenBy(heelers, reward, [{ e: "defeated", enemy: 1, how: "killed" }, { e: "defeated", enemy: 2, how: "killed" }] as never, []).map((f) => f.uid)).toEqual([1, 2]);
   });
 
   // Regression (played, 2026-12-21): the Company Town's felled models each kept a place for the rest of the fight, and by the

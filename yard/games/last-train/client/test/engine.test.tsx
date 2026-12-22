@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RngKey } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, actionKey, buildExampleState, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, actionKey, buildExampleState, cloneState, contentHash, createLog, encounterKey, gameForRun, initialRun, legalAction, observe, rngKeys, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
@@ -47,8 +47,8 @@ const coreTakes = (s: GameState, payload: string): boolean => legalAction(played
 const actTaken = (s: GameState, payload: string): boolean => legalAction(played(s), s, actionKey({ t: "mech", id: TRAIN, payload })) !== null;
 
 /**
- * The legal actions on a fight's turn against core: exactly one END TURN, and HIGHBALL at most once; every lay and every
- * lift core takes offered, and no other; and the energy shown is the pack's.
+ * The legal actions on a fight's turn against core: exactly one END TURN, and HIGHBALL and Wide open at most once each;
+ * the sight's moves; every lay and every lift core takes offered, and no other; and the energy shown is the pack's.
  */
 function checkTurn(s: LtState, o: LtObs): void {
   const inner = s.inner;
@@ -59,8 +59,7 @@ function checkTurn(s: LtState, o: LtObs): void {
   }
   const ends = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "endTurn").map((l) => l.key as string);
   expect(ends[0]).toBe(END);
-  expect(ends.slice(1).every((k) => k === `${END}:hb`)).toBe(true);
-  expect(ends.length).toBeLessThanOrEqual(2);
+  expect(ends.slice(1)).toEqual([`${END}:hb`, `${END}:wo`].filter((k) => ends.includes(k)));
   for (const k of ends) expect(legalAction(played(inner), inner, k), k).not.toBeNull();
   const lifts = o.legal.filter((l) => l.action.t === "lift").map((l) => l.key as string);
   expect(lifts).toEqual(o.lays.filter((l) => actTaken(inner, liftPayload(l.card))).map((l) => liftKey(l.card) as string));
@@ -73,8 +72,8 @@ function checkTurn(s: LtState, o: LtObs): void {
       expect(offered.has(layKey(lay)), `${layKey(lay)} offered: ${offered.has(layKey(lay))}, core takes: ${takes}`).toBe(takes);
     }
   }
-  // The order the page draws them in: plays, END TURN, HIGHBALL, lays, lifts.
-  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : 0) : l.action.t === "lay" ? 2 : 3));
+  // The order the page draws them in: plays, the lever's notches, the sight's moves, lays, lifts.
+  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : l.action.action.t === "mech" ? 2 : 0) : l.action.t === "lay" ? 3 : 4));
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(o.fight!.energy).toBe(inner.screen.enc.player.energy);
 }
@@ -199,20 +198,30 @@ describe("a whole run by keys", () => {
         const started = events(a.log).flatMap((e) => (e.e === "actStarted" ? [`${ACT_CARD}${(e as { act: number }).act}`] : []));
         expect(a.state.seam.filter((p) => !p.panel.startsWith(ACT_CARD))).toEqual(crossed);
         expect(a.state.seam.filter((p) => p.panel.startsWith(ACT_CARD)).map((p) => p.panel)).toEqual(started);
-        // The step's narration tells none of it: each page says its own as it comes (pages.tsx `over`). Regression (a
-        // player's run, 2026-12-22): a screen reader heard "[scene/a1-close]" and the whole scene before its first page.
-        if (crossed.length > 0) {
-          const told = engine.narrate(a.log, a.before, a.after).join(" ");
-          for (const p of crossed as readonly { readonly panel: string; readonly lines: readonly { readonly says: string }[] }[]) {
-            expect(told).not.toContain(p.panel);
-            for (const l of p.lines) expect(told).not.toContain(l.says);
-          }
-        }
       }
       if (run.state.inner.run.act > 1) expect(run.steps.some((a) => a.state.seam.length > 0)).toBe(true);
       replays(run, seedN, difficulty);
     });
   }
+});
+
+// Regression (a player's run, 2026-12-22): a screen reader heard "[scene/a1-close]" and the whole scene the moment the act
+// ended, before its first page. Each page says its own as it comes (pages.tsx `over`).
+describe("a scene between acts", () => {
+  it("is not told with the step that crosses into the next act", () => {
+    const at = start(seedsOf("dev", 1)[0]!, "hard").inner;
+    const options = Object.keys(game.content.relics).slice(0, 2) as never;
+    const map = at.run.map!;
+    const boss = map.stops.find((x) => x.kind === LAST_STOP)!;
+    const won: GameState = { ...at, run: { ...at.run, day: boss.row, map: { ...map, at: boss.id } }, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options }], later: [], followUps: [], bossClosed: true } };
+    const a = act({ inner: won, seam: [] }, "leaveRelic" as ActionKey);
+    expect(a.state.inner.run.act).toBe(2);
+    const told = engine.narrate(a.log, a.before, a.after).join(" ");
+    const lines = a.state.seam.flatMap((p) => p.lines.map((l) => l.says));
+    expect(lines.length).toBeGreaterThan(2);
+    for (const l of lines) expect(told).not.toContain(l);
+    for (const p of a.state.seam) expect(told).not.toContain(p.panel);
+  });
 });
 
 /** A pack's turn from `s`: the first play the pack offers, then the most cards laid in hand order on the lowest free flatcars, highballed where it can be. */

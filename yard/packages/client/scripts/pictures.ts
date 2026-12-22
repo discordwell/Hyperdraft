@@ -4,19 +4,17 @@
 // small enough is copied as it is, and so is every one on a machine with no browser to press them (press.ts), said in the
 // step's last line. What was pressed once is kept under node_modules/.cache, by the picture's own bytes.
 //
-// The tables are committed, like the catalog: the site's build has no art folder. They are made again when the paintings
-// they were made from change.
+// The tables are committed, like the catalog. They are made again when the paintings they were made from change.
 
-import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { rowOf } from "../src/shared/assets/shapes.ts";
 import { copySize, shapeOf, wholeShape } from "../src/stage/shape.ts";
 import type { Press } from "./press.ts";
 import { openPress } from "./press.ts";
-import { LIGHTER, QUALITY, servedWidth } from "./picture-sizes.ts";
-
-const sha = (b: Buffer | string): string => createHash("sha256").update(b).digest("hex");
+import { sha } from "./paintings.ts";
+import { smallWidth, LIGHTER, pressedAnyway, qualityOf, servedWidth } from "./picture-sizes.ts";
 
 /** A WebP's or PNG's size, read from its head; null for a file that is neither. */
 export function sizeOf(b: Buffer): { readonly w: number; readonly h: number } | null {
@@ -39,61 +37,63 @@ async function each<T>(list: readonly T[], n: number, fn: (t: T) => Promise<void
   await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) await fn(list[i++]!); }));
 }
 
-export type Picture = { readonly stem: string; readonly file: string };
+/** A painting: its name, its file's name, and where that file is on this machine. */
+export type Picture = { readonly stem: string; readonly file: string; readonly at: string };
 
 /**
- * Puts every picture into `out` by its own name, pressed to its served width. Returns the files' new names and a line for
- * the log. `press` is opened only when something is not in the cache yet.
+ * Puts every picture into `out` by its own name, pressed to its served width, and beside each card's and
+ * face's its small copy (small-copy.ts). Returns the files' new names, what each is
+ * called in a build (`made`, by its new name: the painting's hash and how it was pressed, so the same painting keeps its
+ * name whichever browser pressed it), and a line for the log. `press` is opened only when something is not in the cache yet.
  */
-export async function placePictures(from: string, pictures: readonly Picture[], out: string, cache: string, press: () => Promise<Press | null>): Promise<{ readonly files: Readonly<Record<string, string>>; readonly said: string }> {
+export async function placePictures(pictures: readonly Picture[], out: string, cache: string, press: () => Promise<Press | null>): Promise<{ readonly files: Readonly<Record<string, string>>; readonly made: Readonly<Record<string, string>>; readonly said: string }> {
   mkdirSync(cache, { recursive: true });
   const files: Record<string, string> = {};
+  const made: Record<string, string> = {};
   const plain: string[] = [];
   let pressed = 0;
   let was = 0;
   let is = 0;
-  await each(pictures, 6, async ({ stem, file }) => {
-    const src = join(from, file);
+  await each(pictures, 6, async ({ stem, file, at: src }) => {
     const bytes = readFileSync(src);
-    was += bytes.length;
     const size = sizeOf(bytes);
-    const w = size === null ? 0 : servedWidth(stem, size.w, size.h);
-    if (size === null || w === size.w) {
-      copyFileSync(src, join(out, file));
-      files[stem] = file;
-      is += bytes.length;
-      return;
-    }
-    const h = Math.round((size.h * w) / size.w);
-    const kept = join(cache, `${sha(bytes).slice(0, 24)}-${w}x${h}-${Math.round(QUALITY * 100)}.webp`);
-    if (!existsSync(kept)) {
-      const p = await press();
-      if (p === null) {
-        copyFileSync(src, join(out, file));
-        files[stem] = file;
-        is += bytes.length;
-        plain.push(`${stem} (${size.w} wide, drawn at most ${w})`);
-        return;
+    /** The painting `w` wide, pressed once and kept; null with no browser on this machine. */
+    const copy = async (w: number, quality: number): Promise<string | null> => {
+      const h = Math.round((size!.h * w) / size!.w);
+      const kept = join(cache, `${sha(bytes).slice(0, 24)}-${w}x${h}-${Math.round(quality * 100)}.webp`);
+      if (!existsSync(kept)) {
+        const p = await press();
+        if (p === null) return null;
+        const tmp = `${kept}.${process.pid}`;
+        writeFileSync(tmp, await p.shrink(src, w, h, quality));
+        renameSync(tmp, kept);
       }
-      const tmp = `${kept}.${process.pid}`;
-      writeFileSync(tmp, await p.shrink(src, w, h, QUALITY));
-      renameSync(tmp, kept);
-    }
-    if (statSync(kept).size > bytes.length * LIGHTER) {
-      copyFileSync(src, join(out, file));
-      files[stem] = file;
+      return kept;
+    };
+    const put = (name: string, from: string, to: string, by: string) => {
+      copyFileSync(from, join(out, to));
+      files[name] = to;
+      made[to] = by.slice(0, 8);
+    };
+    was += bytes.length;
+    const w = size === null ? 0 : servedWidth(stem, size.w, size.h);
+    const kept = size === null || (w === size.w && !pressedAnyway(stem)) ? null : await copy(w, qualityOf(stem));
+    if (kept === null && size !== null && w !== size.w) plain.push(`${stem} (${size.w} wide, drawn at most ${w})`);
+    if (kept === null || statSync(kept).size > bytes.length * LIGHTER) {
+      put(stem, src, file, sha(bytes));
       is += bytes.length;
-      return;
+    } else {
+      put(stem, kept, `${stem}.webp`, sha(basename(kept)));
+      is += statSync(kept).size;
+      pressed++;
     }
-    const name = `${stem}.webp`;
-    copyFileSync(kept, join(out, name));
-    files[stem] = name;
-    is += statSync(kept).size;
-    pressed++;
+    const less = size === null ? null : smallWidth(stem, size.w, size.h);
+    const small = less === null ? null : await copy(less, qualityOf(stem));
+    if (small !== null) put(`${stem}.${SMALL_NAME}`, small, `${stem}.${SMALL_NAME}.webp`, sha(basename(small)));
   });
   const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
   const said = `${pressed} of ${pictures.length} pictures pressed to the size they are drawn (${mb(was)} to ${mb(is)})${plain.length === 0 ? "" : `; no browser on this machine to press the other ${plain.length}, so they went in as they are: ${plain.slice(0, 6).join(", ")}${plain.length > 6 ? " and more" : ""}`}`;
-  return { files, said };
+  return { files, made, said };
 }
 
 /** The pictures a room is made of: each has a tiny copy. */
@@ -111,11 +111,11 @@ const madeFrom = (path: string): string | null => (existsSync(path) ? (/^\/\/ ma
  * Writes the two tables where the paintings they come from have changed. `into` is src/shared/assets/. Returns a line for
  * the log, empty when both stand.
  */
-export async function writeTables(from: string, pictures: readonly Picture[], into: string, press: () => Promise<Press | null>): Promise<string> {
+export async function writeTables(pictures: readonly Picture[], into: string, press: () => Promise<Press | null>): Promise<string> {
   const said: string[] = [];
   const rooms = pictures.filter((p) => ROOM.test(p.stem)).sort((a, b) => (a.stem < b.stem ? -1 : 1));
   const figures = pictures.filter((p) => p.stem.startsWith("char.")).sort((a, b) => (a.stem < b.stem ? -1 : 1));
-  const hashOf = (l: readonly Picture[]) => sha(l.map((p) => `${p.stem} ${sha(readFileSync(join(from, p.file)))}`).join("\n")).slice(0, 16);
+  const hashOf = (l: readonly Picture[]) => sha(l.map((p) => `${p.stem} ${sha(readFileSync(p.at))}`).join("\n")).slice(0, 16);
   const table = async <T>(name: string, list: readonly Picture[], what: string, make: (p: Press, file: string) => Promise<T>, text: (rows: ReadonlyMap<string, T>) => string): Promise<void> => {
     const path = join(into, name);
     const hash = hashOf(list);
@@ -126,7 +126,7 @@ export async function writeTables(from: string, pictures: readonly Picture[], in
       return;
     }
     const rows = new Map<string, T>();
-    await each(list, 6, async (x) => { rows.set(x.stem, await make(p, join(from, x.file))); });
+    await each(list, 6, async (x) => { rows.set(x.stem, await make(p, x.at)); });
     writeFileSync(path, head(what, hash) + text(new Map(list.map((x) => [x.stem, rows.get(x.stem)!]))));
     said.push(`${name} made again (${list.length})`);
   };

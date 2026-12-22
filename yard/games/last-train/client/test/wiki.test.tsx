@@ -21,7 +21,7 @@ import { bossName, underOf } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
-import { termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
 import client from "../index.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
@@ -106,7 +106,7 @@ describe("a thing's wiki page", () => {
       ["Put Brace on carriage 2", "c:brace"],
       ["Rides on carriage 2", "t:berth"],
       ["Taken by the hook: Brace", "t:hook"],
-      ["Money: 30", "t:scrip"],
+      ["Money: 30", "t:money"],
       ["Highball: 2 energy", "t:highball"],
       ["Draw pile", "t:draw-pile"],
       ["End turn", "t:end-of-turn"],
@@ -123,7 +123,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|New run|Regular|Take it again|Rules|Settings|Skip|Start|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|(?:Show|Hide) the details)$/;
+  const NO_PAGE = /^(Back|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
@@ -182,7 +182,7 @@ describe("the ask box", () => {
 
   // Regression (2026-12-22): a foe answered with its health alone, and only by its whole name ("Repossessor", "Model T-Bone").
   it("answers of a foe by the short of its name, with every move it makes", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     for (const [kind, ...asked] of [
       ["yard_bull", "What does the bull do?", "how do I beat the yard bull"],
       ["rail_gang", "what does the gang do"],

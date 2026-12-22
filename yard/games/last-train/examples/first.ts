@@ -46,6 +46,9 @@ const TOWN = FOES.company_town.hp;
 const MODEL = FOES.company_town.data.town!.hp;
 /** How much bigger the Town's second model is. */
 const STEP = FOES.company_town.data.town!.step;
+/** The Town once it has paid for its first model out of its own health, and for its second. */
+const TOWN_BUILT = TOWN - MODEL;
+const TOWN_BUILT_2 = TOWN_BUILT - MODEL - STEP;
 
 export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   {
@@ -56,11 +59,11 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     script: [
       end("{Butt1}@1"),
       // The laid Headbutt hit the Town, alone in the room. Its first model came, and the turn's pass hits that.
-      { expect: [hpOf("Town", TOWN - 2), hpOf("Model", MODEL - 2)] },
+      { expect: [hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
       play("Butt2", "Town"),
-      { expect: [hpOf("Town", TOWN - 2 - 6), hpOf("Model", MODEL - 2)] },
+      { expect: [hpOf("Town", TOWN_BUILT - 2 - 6), hpOf("Model", MODEL - 2)] },
       play("Powder"),
-      { expect: [hpOf("Town", TOWN - 2 - 6 - 6), hpOf("Model", MODEL - 2 - 6)] },
+      { expect: [hpOf("Town", TOWN_BUILT - 2 - 6 - 6), hpOf("Model", MODEL - 2 - 6)] },
     ],
   },
   {
@@ -145,11 +148,11 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     script: [
       end("{Butt}@1"),
       play("Kerosene"),
-      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("Town", TOWN - 2), hpOf("Model", MODEL - 2)] },
+      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
       end(),
       { expect: [events("build:2", ...acts("Butt", 1, 2), ...acts("Butt", 1, 2, [], 1), "run:1"), seen("repeats", 1), seen("flatcars.0.alight", 1), hpOf("Model", MODEL - 6)] },
       end(),
-      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("Town", TOWN - 2 - T.burnUp), hpOf("Model", MODEL - 6 - T.burnUp), hpOf("Second", MODEL + STEP - T.burnUp)] },
+      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("Town", TOWN_BUILT_2 - 2 - T.burnUp), hpOf("Model", MODEL - 6 - T.burnUp), hpOf("Second", MODEL + STEP - T.burnUp)] },
     ],
   },
   {
@@ -160,7 +163,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     script: [
       end("{Butt}@1,{Cowhand}@2"),
       // Each activation of the Cowhand's hits, then takes a cow aboard: 2 at the Town, then 3 at its model.
-      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN - 2 - 2), hpOf("Model", MODEL - 2 - 3)] },
+      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN_BUILT - 2 - 2), hpOf("Model", MODEL - 2 - 3)] },
       play("Cut"),
       { expect: [events("uncouple:0@1/Cowhand", "cows:2@0/Butt"), seen("flatcars.0.cows", 2), seen("flatcars.0.chip", "Deal 4 damage.")] },
       end(),

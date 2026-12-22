@@ -361,7 +361,7 @@ describe("P-dread: its trophies", () => {
 
   it("Creepy Doll: every thing starts the fight Creeped Out 2, which lands with the first card of turn 1", () => {
     const r = room(["creepy_doll"]);
-    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [] });
+    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [], ahead: 0 });
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
     turnStartRules(r.s, r.port, r.ctx, 1);
     bare(r);
@@ -539,10 +539,10 @@ describe("P-dread: words and worth", () => {
   // Each card says what its words do, in its own words, at both faces (L52: the words are rendered from the effects).
   it("each card says its Dread words", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
-      under_bed: ["Give a thing Creeped Out 4.", "Give a thing Creeped Out 6."],
+      under_bed: ["Give a thing Creeped Out 4. Frighten it 2.", "Give a thing Creeped Out 4. Frighten it 1 for each Creeped Out on it."],
       cold_spot: ["Give every loose thing Creeped Out 1, and 1 more for every 2 quiet cards played before it this turn.", "Give every loose thing Creeped Out 1, and 1 more for each quiet card played before it this turn."],
       look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 4."],
-      overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "Give every loose thing Creeped Out 2."],
+      overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "every loose thing gains Creeped Out 1 with each of your first 2 cards each turn"],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
       flicker: ["then turn all Creeped Out into three times as much Fright.", "then turn all Creeped Out into four times as much Fright."],
       boo: ["Frighten it by twice its Creeped Out.", "Frighten it by three times its Creeped Out."],

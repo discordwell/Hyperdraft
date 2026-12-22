@@ -15,6 +15,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SCENE_OVER } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
@@ -22,14 +23,17 @@ import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
-import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
+import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
+import { stagingOf } from "../staged.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
 import { engine, seamOf } from "../engine.tsx";
+import { gestures } from "../gestures.tsx";
 import { slice } from "../slice.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
+import { SEL } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { BLOCK_WORDS, KINDS } from "../words.tsx";
@@ -78,11 +82,16 @@ function readable(html: string): string {
 }
 
 /**
- * Every legal key drawn as a control with that key, the run's money drawn with its value, and nothing a player reads
- * in the workshop's words (page-at.tsx `workshopWord`).
+ * Every legal key drawn as a control with that key, or behind one its gesture presses first, the run's money drawn with
+ * its value, and nothing a player reads in the workshop's words (page-at.tsx `workshopWord`).
  */
 function expectPage(m: Model, html: string): void {
-  for (const l of m.legal) expect(html, l.key).toContain(`data-action-key="${l.key}"`);
+  for (const l of m.legal) {
+    // The control that takes it, or the one it stands behind (LN539: the shop's deck opens on a press).
+    const g = gestures(l, m.obs!);
+    const ways = g.kind === "click" ? [g.at, ...(g.via ?? [])] : [SEL.action(l.key)];
+    expect(ways.some((w) => html.includes(w.slice(1, -1))), l.key).toBe(true);
+  }
   expect(html).toContain(`data-value-of="gold">${m.obs!.inner.run.gold}<`);
   expect(workshopWord(readable(html))).toBeNull();
 }
@@ -109,9 +118,9 @@ function doesAt(s: GameState, stop: string): string | null {
  * One seeded run of the pack to its end, Daisy at full health between steps: each fight by its first play else the
  * plain end of the turn; on the chart Water until a drink has come back to the chart (its engine shed once, then its
  * drink, taken at half health), a hard fight until one has paid its fittings, the shop once, then the first stop open;
- * the first state of each page kept.
+ * the first state of each page kept. `tough`: at a health no foe gets through, for the end of a run won.
  */
-function walk(n: number): Seen {
+function walk(n: number, tough = false): Seen {
   const seen: Seen = {};
   let s = newRun(game, { seed: seed(n), difficulty: "regular" });
   const tried = new Set<string>();
@@ -153,7 +162,7 @@ function walk(n: number): Seen {
     if (!r.ok) throw new Error(`refused ${JSON.stringify(a)}`);
     const panels = seamOf(r.events);
     if (panels.length > 0) seen.seam ??= { after: r.state, panels };
-    s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
+    s = { ...r.state, run: { ...r.state.run, ...(tough ? { hp: 9999, maxHp: 9999 } : { hp: r.state.run.maxHp }) } };
   }
   if (s.screen.screen === "over" && s.screen.result === "won") seen.won = s;
   return seen;
@@ -173,9 +182,9 @@ function lost(from: GameState): GameState {
 }
 
 const seen = walk(7);
-const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map(walk).find(want));
-/** A run won: the first of a few seeds whose walk wins. */
-const won = more((x) => x.won !== undefined)?.won;
+const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map((n) => walk(n)).find(want));
+/** A run won. */
+const won = walk(7, true).won;
 /** A drink at Water: the first of a few seeds' walks. */
 const rested = more((x) => x.rest !== undefined)?.rest;
 
@@ -200,8 +209,7 @@ describe("the pages between fights", () => {
   });
 
   it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {
-    // Her deck open (LN539: it opens on a press of the removal's one control; test/shop-removal.test.tsx holds it shut).
-    const m = modelOf(seen.shop!, { removing: true });
+    const m = modelOf(seen.shop!);
     expect(route(m)).toEqual({ view: "service", service: "fence" });
     const html = draw(m, Shop);
     expectPage(m, html);
@@ -335,16 +343,14 @@ describe("the act seam", () => {
     }
   });
 
-  it("finds a scene's own painted picture by its key, else the one nearest it", () => {
+  // Regression (a player's run, 2026-12-22): the Devil riding beside the cab was one picture four times in a run.
+  it("finds a picture for every scene the run plays, and no two scenes' the same", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
-    expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
-    expect(panelKey("scene/a1-mid")).toBe("panel/a1_mid");
-    expect(panelKey("scene/a1-close")).toBe("panel/devil_rides_up");
-    expect(panelKey("scene/a2-close")).toBe(backdropOf(2));
-    // Every scene the run plays, an act's seams and its chart's rows, is shown over a painted picture.
     const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
     expect(scenes.size).toBeGreaterThan(8);
     for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
+    const seen = [...scenes].map((x) => { const key = panelKey(x); return key.startsWith("panel/") ? key : JSON.stringify(stagingOf(x)); });
+    expect(new Set(seen).size).toBe(scenes.size);
   });
 });
 
@@ -379,25 +385,43 @@ describe("a page's piles as the window is dragged", () => {
 // and the shed 96 by 146, and the Ash Hopper's words ran past them. Each card's copies are one pile, each copy the
 // control of its own action, and the faces stand at the least that holds every card's words or larger.
 describe("a deck's copies as piles, on the Cash Cow's page and in the engine shed", () => {
+  /** A deck by what its copies share: the card and its words. */
+  const kindsOf = <C extends { readonly card: unknown; readonly text: string }>(deck: readonly C[]): ReadonlyMap<string, readonly C[]> => {
+    const out = new Map<string, C[]>();
+    for (const c of deck) out.set(`${c.card}:${c.text}`, [...(out.get(`${c.card}:${c.text}`) ?? []), c]);
+    return out;
+  };
   const sizes = [[1024, 768], [1280, 720], [1440, 900]] as const;
 
-  it("draws the starter deck's copies as one pile a card, each copy its own control, at the hand's face on every size", () => {
+  it("draws the starter deck's copies as one pile a card, each copy its own control, none under the least face", () => {
     // Her deck open (LN539), as a press of the removal's control opens it.
     const m = modelOf(seen.shop!, { removing: true });
     const o = m.obs!.inner;
-    const kinds = new Set(o.run.deck.map((c) => `${c.card}:${c.text}`));
+    const kinds = kindsOf(o.run.deck);
     for (const [w, h] of sizes) {
       const html = draw(m, Shop, w, h);
       expectPage(m, html);
-      expect((html.match(/data-pile="/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
-      // Each copy a whole face, at the hand's size where the page is wide enough, never under the least face.
+      expect([...html.matchAll(/data-take-out-pile="(\d+)"/g)].map((x) => Number(x[1])).sort(), `${w}x${h}`).toEqual([...kinds.values()].map((c) => c.length).filter((n) => n > 1).sort());
+      for (const c of o.run.deck) expect(html, `${w}x${h}`).toContain(`data-control="${TAKE_OUT.pick(c.uid as unknown as number)}"`);
       const faces = [...html.matchAll(/data-card-zone="remove"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)].map((x) => Number(x[1]));
       expect(faces.length, `${w}x${h}`).toBe(o.run.deck.length);
       for (const f of faces) expect(f, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
-      const r = boxFor({ w, h }, "desk", true);
-      if (!r.ok) throw new Error("no box");
-      expect(deckRows(r.box, [...kinds].map((k) => o.run.deck.filter((c) => `${c.card}:${c.text}` === k).length)).face.w, `${w}x${h}`).toBe(SLOT.w);
     }
+  });
+
+  it("keeps a Berth's card out of its copies' pile, its carriage on it, and says why a card that can't go stays", () => {
+    const m0 = modelOf(seen.shop!, { removing: true });
+    const kinds = kindsOf(m0.obs!.inner.run.deck);
+    const [rides, stays] = [...kinds.values()].filter((c) => c.length > 1).map((c) => c[0]!.uid as unknown as number);
+    const m = { ...m0, obs: { ...m0.obs!, berths: [{ flatcar: 2, card: rides! }] }, legal: m0.legal.filter((l) => l.key !== `removeCard:${stays}`) };
+    const html = draw(m, Shop);
+    expect((html.match(/data-berth-mark="2"/g) ?? []).length).toBe(1);
+    const piled = [...html.matchAll(/data-take-out-pile="(\d+)"/g)].reduce((n, x) => n + Number(x[1]), 0);
+    const alone = [...kinds.values()].filter((c) => c.length > 1).reduce((n, c) => n + c.length, 0);
+    expect(piled).toBe(alone - 2);
+    expect(html).not.toContain(`data-control="${TAKE_OUT.pick(stays!)}"`);
+    expect((html.match(/data-stays-in=""/g) ?? []).length).toBe(1);
+    expect(html).toContain("It&#x27;s your last attack.");
   });
 
   it("draws each card of the shed as its copies stand, beside the one the work makes, each copy a control of its own", () => {

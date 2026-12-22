@@ -31,6 +31,7 @@ import { OBSERVED_CHECKS, examplePayload } from "./types.ts";
 import type { Labels } from "./checks.ts";
 import { failsCheck } from "./checks.ts";
 import type { ExampleFailure } from "./run.ts";
+import { alreadyActing } from "./run.ts";
 
 /** One action as it ran: the states either side and its events. */
 export type RunTraceStep = { readonly at: number; readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] };
@@ -191,7 +192,7 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   if (start.at === "morning") startDay(sim);
   if (start.at === "case") {
     sim.log.open("day", "follow");
-    playCase(sim, start.case, start.soured);
+    playCase(start.acting === true ? { ...sim, game: alreadyActing(game) } : sim, start.case, start.soured);
     sim.log.close();
   }
   finishEndedEncounters(sim);

@@ -10,7 +10,7 @@
 // What it leaves out, always: which things go well together, ranks, advice. A surprise (what an event does, the last
 // boss) goes under `hidden`, which the page opens only on a press.
 
-import { standsAt } from "./odds.ts";
+import { laidAt, standsAt } from "./odds.ts";
 
 /** A kind of stop: "fight", "hard", "shop", or any other id of the game's own. */
 export type StopId = string;
@@ -55,7 +55,16 @@ export type Pool = {
 };
 
 /** A thing in a pool. `weight`: how many times likelier it comes than another of its rarity (absent, 1). `acts`: the acts it is in the pool (absent, every act). */
-export type Held = { readonly id: string; readonly weight?: number; readonly acts?: readonly number[] };
+export type Held = {
+  readonly id: string;
+  readonly weight?: number;
+  readonly acts?: readonly number[];
+  /**
+   * Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for.
+   * `beside`: it has that weight as well once a thing of the set lies in the same offer.
+   */
+  readonly leans?: { readonly once: string; readonly weight: number; readonly beside?: true };
+};
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */
 export type Draw = {
@@ -73,11 +82,13 @@ export type Draw = {
 
 /** What a stop lays before him at once. No thing stands in one offer twice. */
 export type Offer = {
-  /** `choose`: he takes `take` of them. `given`: he gets them all, and none is his to pick. `buy`: they are for sale. */
-  readonly how: "choose" | "given" | "buy";
+  /** `choose`: he takes `take` of them. `given`: he gets them all, and none is his to pick. `buy`: they are for sale. `trade`: a card of his pays for one. */
+  readonly how: "choose" | "given" | "buy" | "trade";
   readonly draws: readonly Draw[];
   /** How many of them he may take (absent, 1). */
   readonly take?: number;
+  /** The least and the most it shows, where how he fights decides it: the page says these, and the odds count the `draws`. */
+  readonly span?: { readonly least: number; readonly most: number };
   /** How often the stop makes this offer, out of 1 (absent, always). Offers of one stop are rolled apart. */
   readonly chance?: number;
   /** The acts it is made in (absent, every act). */
@@ -86,8 +97,19 @@ export type Offer = {
   readonly price?: Readonly<Record<Rarity, string>>;
   /** The chance that a thing of it comes improved, by act, out of 1. */
   readonly improved?: readonly number[];
+  /** The id of one of `RunPlan.keeps`: one place of the offer, one of its last draw's, may be kept for a group of things he has enough of. */
+  readonly keeps?: string;
   /** One line for what the fields above cannot say. */
   readonly note?: string;
+};
+
+/** How a game brings more of what he has: once he has taken `of` things of one group, an offer keeps a place for another of it with this chance. */
+export type Keep = {
+  /** The groups, each a pool: the place kept is drawn from it, by the odds of the draw whose place it takes. */
+  readonly pools: readonly string[];
+  readonly of: number;
+  /** How often an offer keeps the place, out of 1, while he has enough of any group: for one of those, each as likely as he has things of it. */
+  readonly chance: number;
 };
 
 /** A chance that climbs until it is used: a rare comes likelier with every common, and starts over when one comes. */
@@ -114,11 +136,17 @@ export type Stop = {
   readonly offers?: readonly Offer[];
   /** No one of `Act.who` stands at this kind of stop twice in an act. */
   readonly once?: true;
-  readonly hidden?: readonly Hidden[];
+  /** What the page keeps shut of it. `offers`: those it makes that the page tells only there; the odds count them all the same. */
+  readonly hidden?: readonly (Hidden & { readonly offers?: readonly Offer[] })[];
 };
 
 /** Something the page keeps shut until he presses it: the title says what is behind, and gives none of it away. */
-export type Hidden = { readonly title: string; readonly lines: readonly string[] };
+export type Hidden = {
+  readonly title: string;
+  readonly lines: readonly string[];
+  /** What has a name of its own behind it, after the lines: a choice with its answers, a boss's next form with its moves. */
+  readonly named?: readonly { readonly name: string; readonly lines: readonly string[] }[];
+};
 
 /** Who may stand at a stop: a fight by name, and how often it is the one, out of 1. */
 export type Who = {
@@ -171,6 +199,9 @@ export type RunPlan = {
   readonly kinds: readonly Kind[];
   readonly things: readonly Thing[];
   readonly pools: Readonly<Record<string, Pool>>;
+  /** Groups of things by name, one of which taken changes what comes after it (`Held.leans`). */
+  readonly sets?: Readonly<Record<string, readonly string[]>>;
+  readonly keeps?: Readonly<Record<string, Keep>>;
   readonly luck?: Readonly<Record<string, Luck>>;
   /** Every kind of stop, in the page's order. */
   readonly stops: readonly Stop[];
@@ -207,9 +238,18 @@ export function planFaults(plan: RunPlan): string[] {
     for (const h of p.holds) {
       if (!things.has(h.id)) out.push(`the pool ${id} holds ${h.id}, which is no thing of the plan`);
       if (h.weight !== undefined && !(h.weight >= 0)) out.push(`${h.id} weighs ${h.weight} in the pool ${id}`);
+      if (h.leans === undefined) continue;
+      if (plan.sets?.[h.leans.once] === undefined) out.push(`${h.id} leans on ${h.leans.once} in the pool ${id}, which is no set of the plan`);
+      if (!(h.leans.weight >= 0)) out.push(`${h.id} comes to weigh ${h.leans.weight} in the pool ${id}`);
     }
   }
+  for (const [id, of] of Object.entries(plan.sets ?? {})) for (const t of of) if (!things.has(t)) out.push(`the set ${id} holds ${t}, which is no thing of the plan`);
+  for (const [id, k] of Object.entries(plan.keeps ?? {})) {
+    if (!share(k.chance)) out.push(`${id} keeps a place with the chance ${k.chance}: a chance is from 0 to 1`);
+    for (const p of k.pools) if (plan.pools[p] === undefined) out.push(`${id} keeps a place for ${p}, which is no pool of the plan`);
+  }
   const offer = (at: string, o: Offer): void => {
+    if (o.keeps !== undefined && plan.keeps?.[o.keeps] === undefined) out.push(`an offer of ${at} keeps a place by ${o.keeps}, which the plan does not have`);
     if (o.draws.length === 0) out.push(`an offer of ${at} draws nothing`);
     if (o.chance !== undefined && !share(o.chance)) out.push(`an offer of ${at} has the chance ${o.chance}: a chance is from 0 to 1`);
     for (const d of o.draws) {
@@ -226,7 +266,7 @@ export function planFaults(plan: RunPlan): string[] {
     }
   };
   for (const o of plan.opens ?? []) offer("the run's start", o);
-  for (const s of plan.stops) for (const o of s.offers ?? []) offer(s.name, o);
+  for (const s of plan.stops) for (const o of laidAt(s)) offer(s.name, o);
   for (const k of plan.kinds) {
     const most = Math.max(0, ...plan.things.filter((t) => t.kind === k.id).map((t) => t.forms.length));
     if (k.steps !== undefined && most > k.steps.length) out.push(`a ${k.one} has ${most} forms and the plan names ${k.steps.length} steps`);

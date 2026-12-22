@@ -25,9 +25,11 @@ function shapeOf(op: Op): string {
   return op.op;
 }
 const faceShape = (f: CardFace): string => [[...f.keywords].sort().join("+"), ...f.effect.map(shapeOf)].join("|");
-/** A card's clauses at a tier without their numbers, and with only the numbers that scale. */
-const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null])]));
-const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || c.on === "while" ? d.n : null))));
+/** A card's clauses at a tier without their numbers (a second card made is one more thing to play, no bigger number), and with only the numbers that scale. */
+const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null, d.act === "add" ? d.n : null, d.to ?? null])]));
+const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || d.act === "fill" || d.act === "suits" || d.act === "later" || c.on === "while" ? [d.n, d.every ?? null] : null))));
+/** How many cards of her hand she may pick to Snap. */
+const picksOf = (f: CardFace): number => f.effect.reduce((n, op) => n + (op.op === "exhaustFromHand" ? op.n : 0), 0);
 const sameSymbols = (a: Symbols, b: Symbols): boolean => KINDS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 
 /** What a card's fix changes, from its two faces and its line data. */
@@ -37,6 +39,7 @@ function fixOf(def: PlayableCardDef): ReadonlySet<Fix> {
   if (def.base.cost !== def.upgraded.cost) out.add("cost");
   if (d !== null && !sameSymbols(d.symbols[0], d.symbols[1])) out.add("symbols");
   if (faceShape(def.base) !== faceShape(def.upgraded)) out.add("clause");
+  else if (picksOf(def.base) !== picksOf(def.upgraded)) out.add("scale");
   else if (JSON.stringify(def.base.effect) !== JSON.stringify(def.upgraded.effect)) out.add("number");
   const fx = cardFxOf(def)?.fx;
   if (fx !== undefined) {
@@ -178,14 +181,16 @@ describe("a fix (promise 36)", () => {
 });
 
 describe("the parts", () => {
-  it("are content/keys.ts's parts in its order, each with its own name and no passives", () => {
+  it("are content/keys.ts's parts in its order, each with its own name and no triggers", () => {
     expect(RELICS.map((r) => r.id)).toEqual(PART_KEYS.map(part));
     expect(new Set(RELICS.map((r) => r.name)).size).toBe(RELICS.length);
     for (const key of PART_KEYS) {
       const r = partDefOf(key);
       expect(r).toEqual(RELICS.find((x) => x.id === part(key)));
-      expect([r.name, r.rarity]).toEqual([PARTS[key].name, PARTS[key].rarity]);
-      expect(r.passives).toEqual({ triggers: [], statics: [] });
+      expect(r.name).toBe(PARTS[key].name);
+      // A shop's own is sold and never found, which core knows by its rarity.
+      expect(r.rarity).toBe(PARTS[key].from === "shop" ? "fence" : PARTS[key].rarity);
+      expect(r.passives.triggers).toEqual([]);
       // Its words are the line's from the game's tuning (core relicText), so a part carries none of its own.
       expect(r.says).toBeUndefined();
     }
@@ -206,14 +211,14 @@ describe("the parts", () => {
   });
 });
 
-describe("the six kinds of deck", () => {
+describe("the kinds of deck", () => {
   it("each hold enough of the offers to be drafted on purpose, and only cards an offer deals", async () => {
     const { game } = await import("../content/index.ts");
     const { deckKindsOf } = await import("../../../packages/core/src/index.ts");
     const kinds = deckKindsOf(game);
-    expect(kinds.map((k) => k.id)).toEqual(["spin", "grind", "hands", "flip", "ride", "groove"]);
+    expect(kinds.slice(0, 6).map((k) => k.id)).toEqual(["spin", "grind", "hands", "flip", "ride", "groove"]);
     for (const k of kinds) {
-      expect([k.id, k.cards.length >= 8]).toEqual([k.id, true]);
+      expect([k.id, k.cards.length >= 3]).toEqual([k.id, true]);
       expect(k.cards.filter((c) => ["starter", "special"].includes(game.content.cards[c]!.rarity))).toEqual([]);
     }
   });

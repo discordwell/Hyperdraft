@@ -2,8 +2,9 @@
 // its board, a turn ended. One file for the pack's own test, the acts' foes (test/foes/) and the fittings' test.
 
 import { expect, it } from "vitest";
-import type { Difficulty, EnemyDef, GameState, Op } from "../../../../packages/core/src/index.ts";
+import type { Amount, Difficulty, EnemyDef, GameState, Op } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, step } from "../../../../packages/core/src/index.ts";
+import { PRESS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { FoeRows } from "../../content/foes/rows.ts";
 import type { FightKey, FoeKey } from "../../content/keys.ts";
@@ -11,13 +12,19 @@ import { FIGHTS, STARTER, card, fight, foe } from "../../content/keys.ts";
 import type { CaseData, FoeData, Trouble } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 
-/** A move's part as the acts' tables write it: "hit 5", "car:rear 8", "drag 2", "board:rear", "block 6", "+1" (its Strength). */
+/** A move's part as the acts' tables write it: "hit 5", "car:rear 8", "drag 2", "board:rear", "block 6", "+1" (its Strength, and 1 more for each `PRESS` it has). */
 export function said(op: Op): string {
   if (op.op === "attack") return `${op.flags?.join("+") ?? "hit"} ${String(op.amount)}${op.times === 1 ? "" : `x${String(op.times)}`}`;
   if (op.op === "mech") return op.n === 0 ? op.ev : `${op.ev} ${String(op.n)}`;
   if (op.op === "gainBlock") return `block ${op.amount}`;
-  if (op.op === "applyStatus") return `${op.target.sel === "self" ? "" : "every foe "}+${String(op.stacks)}`;
+  if (op.op === "applyStatus") return `${op.target.sel === "self" ? "" : "every foe "}+${stacksOf(op.stacks, op.status)}`;
   return op.op;
+}
+
+/** The Strength a move gives: a bare number for one that presses, and one that does not says so. */
+function stacksOf(n: Amount, status: string): string {
+  const pressed = typeof n !== "number" && n.per === 1 && n.of.count === "statusStacks" && n.of.status === status && n.of.target.sel === "self" && n.of.every === PRESS;
+  return pressed ? String(n.base) : `${JSON.stringify(n)}, with no press`;
 }
 
 /** A foe as the tables write it: its health, then each move, the ones it makes once before an "again". */

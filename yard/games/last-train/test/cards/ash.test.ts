@@ -7,8 +7,8 @@ import { theCards } from "../helpers/cards.ts";
 
 describe("the Ash cards", () => {
   theCards(ASH_CARDS, {
-    clinkers_rake: { says: "Play: Burn a Cinder in your hand to gain # Heat; without one, gain #. Couple for #: Burn a Cinder in your hand to generate # Heat." },
-    ash_blanket: { says: "Play: Gain # Block, and # more for each Cinder in your hand. Couple: Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
+    clinkers_rake: { says: "Play: Burn a Cinder in your hand to deal # damage and draw a card; without one, deal # damage. Couple for #: Burn a Cinder in your hand to deal # damage and draw a card." },
+    ash_blanket: { says: "Play: Gain # Block, and # more for each Cinder in your hand. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
     open_her_up: {
       says: "Play: Highball now. Couple: Activate the next carriage and throw # Cinder onto your next draw.",
       plus: "Play: Highball now. It throws no Cinders. Couple: Activate the next carriage twice and throw # Cinder onto your next draw.",

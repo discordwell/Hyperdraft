@@ -32,14 +32,15 @@ const act2Closing: readonly EndingSlot[] = [
 
 export const act2Def: ActDef = {
   act: 2,
+  gold: { normal: { min: 14, max: 24 }, elite: { min: 30, max: 44 }, boss: { min: 90, max: 110 } },
   // Story v3 7.2 and 11: ACT TWO · BLACK WATER (C11; it was Dry Work).
   name: "Black Water",
   coldOpens: act2ColdOpens,
   opensOn: A2_11,
   boss: act2BossDef,
-  others: { bosses: fightBosses },
+  others: { bosses: fightBosses, midpoints: fightLeads("midpoint") },
   midpoint: A2_MIDPOINT,
-  elites: [...act2EliteLeads],
+  elites: [...act2EliteLeads, ...fightLeads("elite")],
   pool: [...act2PoolLeads, ...fightLeads("pool")],
   street: [act2StreetLeads[0].id, ...act2StreetLeads.slice(1).map((l) => l.id)],
   // Act2-staged.md section 3, renamed by story v2 C7: the special police from day 5, the strike broken from day 9 (rule 185,

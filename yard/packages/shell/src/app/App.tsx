@@ -20,6 +20,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
+import { Settling, pressSettled, watchSettling } from "../ui/settle.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
@@ -49,7 +50,7 @@ import { Title } from "./Title.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
-import { WikiLayer } from "../wiki/Panel.tsx";
+import { WikiLayer } from "../wiki/Layer.tsx";
 import { wiki } from "../wiki/store.ts";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
 
@@ -371,6 +372,10 @@ export function App() {
   /** The thing a finger's tap during a replay landed on, once its tap ended the replay: its click may press it. */
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // When each control came into the open, for a game that has them settle before they take a press (ui/settle.ts).
+  const settleMs = store.game.settleMs;
+  const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
+  useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
   // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
   const heldFocus = useRef<HTMLElement | null>(null);
@@ -386,6 +391,7 @@ export function App() {
   }, [ask !== null]);
   const { views } = store.game;
   store.hasStage = Stage !== null;
+  store.settling = settling;
   const s = snap.shell;
   const route = routeOf(views, snap);
   const kind = pageKindOf(s, route);
@@ -432,7 +438,7 @@ export function App() {
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
-      // Nor while the game's wiki is open over the page: its keys are its own (wiki/Panel.tsx).
+      // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
       if (!asking.current && !waiting.current && !wiki.isOpen()) void routeKey(store, e);
     };
     window.addEventListener("keydown", onKey);
@@ -454,7 +460,7 @@ export function App() {
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
   const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
-  // The game's wiki open over all of it leaves every layer under it inert (wiki/Panel.tsx).
+  // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
   const inert = { page: under.page || wikiOpen, panel: under.panel || wikiOpen };
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
@@ -498,7 +504,7 @@ export function App() {
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits} />
-      {/* The game's wiki, over every layer but the tooltips' (wiki/Panel.tsx). */}
+      {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}
       <TipLayer />
@@ -524,6 +530,12 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
+        if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp)) {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+          return;
+        }
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;

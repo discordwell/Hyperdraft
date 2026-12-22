@@ -14,7 +14,8 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { keepsakeArt } from "../shape.tsx";
 import { KIT_RING } from "../skin.tsx";
 import { ListedRows } from "./hand.tsx";
-import { TAP } from "./rect.tsx";
+import { BAR_GAP } from "./pages.tsx";
+import { SIDE, TAP } from "./rect.tsx";
 
 /**
  * The phone's own rules for the game's parts, drawn with the run bar on every page: the game's own bar items, and every
@@ -23,6 +24,7 @@ import { TAP } from "./rect.tsx";
  * figures under it stay in sight on a phone's short stage.
  */
 export const PHONE_BAR_CSS = [
+  `[data-form="phone"] [data-region="run-bar"] { gap: ${BAR_GAP}px !important; padding: 0 ${SIDE}px !important; }`,
   `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-kit-folded], [data-kit-taken], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
   // The forge's head never shrinks under its words: its least height stood in for its words' own in a short panel, and
   // its line lay over the first raise (verify-r1).
@@ -33,8 +35,13 @@ export const PHONE_BAR_CSS = [
   `[data-form="phone"] [data-next-fight] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,
   `[data-form="phone"] [data-region="ending"] { gap: 8px !important; padding: 8px 12px !important; }`,
-  `[data-form="phone"] [data-region="ending"] > div { padding: 10px 16px !important; gap: 10px !important; }`,
+  `[data-form="phone"] [data-region="ending"] > div { padding: 10px 16px !important; gap: 8px !important; }`,
   `[data-form="phone"] [data-region="ending"] h1 { font-size: 26px !important; }`,
+  // A won run's wagers on a phone 300 px high (views.tsx `Ending`, its `low`): the slab is all the room under the bar.
+  `[data-form="phone"] [data-region="ending"]:has(> [data-low]) { padding: 2px 4px !important; }`,
+  `[data-form="phone"] [data-region="ending"] > [data-low] { padding: 6px 10px !important; gap: 6px !important; }`,
+  `[data-form="phone"] [data-region="ending"] [data-low] h1 { font-size: 20px !important; }`,
+  `[data-form="phone"] [data-ending]:not(:has([data-region="deals"])) button { font-size: 14px !important; padding: 0 14px !important; }`,
   `[data-form="phone"] [data-region="ending"] p { font-size: 15px !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
 ].join("\n");
@@ -133,7 +140,7 @@ export function PhoneOre(props: { readonly items: readonly { readonly metal: num
   };
   const tip = useTip(words, { acts: false, page: "t:ore" });
   return (
-    <span {...tip} role="img" aria-label={`${total} ore${dug === 0 ? "" : `, and ${dug} dug in this fight`}`} data-ore-folded={String(props.items.length)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    <span {...tip} role="img" aria-label={`${total} ore${dug === 0 ? "" : `, and ${dug} more from this fight`}`} data-ore-folded={String(props.items.length)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <Glyph name="seam" size={18} />
       <span>{total}</span>
       {dug > 0 && <span style={{ padding: "0 3px", border: "var(--stroke-hair) dashed var(--line)", borderRadius: 4 }}>{`+${dug}`}</span>}

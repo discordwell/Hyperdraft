@@ -20,7 +20,7 @@ function job(dir: string, id: string, round: number, full: boolean, done: boolea
   const folder = gateJobFolder(dir, id, round);
   const key = `${round}`.padStart(12, "a");
   mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, `${key}.spec.json`), JSON.stringify({ chunks: [{ id: "census", lab: "census", cmd: ["node", "census.ts", ...(full ? ["--full"] : [])] }] }));
+  writeFileSync(join(folder, `${key}.spec.json`), JSON.stringify({ chunks: [{ id: "routes", lab: "routes", cmd: ["node", "routes.ts", ...(full ? ["--full"] : [])] }] }));
   planJob(gateJobPlanFile(dir, id, round), { stage: id, round, part: -1, cwd: folder, argv: ["node"], out: join(folder, `${key}.json`), log: join(folder, `${key}.log`) });
   if (done) writeFileSync(join(folder, `${key}.json`), "{}");
 }
@@ -45,14 +45,14 @@ describe("how a round's measures job is asked", () => {
   it("reads what each measure said it made again, and a result that says nothing as not marked, never fresh", () => {
     const dir = join(root, "told");
     mkdirSync(join(dir, "lab"), { recursive: true });
-    writeFileSync(join(dir, "lab", "census.json"), JSON.stringify({ making: { version: 1, mode: "changed", whyAll: null, made: ["arm:drive-home", "arm:pick"], stood: [{ id: "arm:base", on: "abc", at: "2026-12-14" }], sample: null, lines: ["2 arms made again, 1 stood"] } }));
+    writeFileSync(join(dir, "lab", "routes.json"), JSON.stringify({ making: { version: 1, mode: "changed", whyAll: null, made: ["arm:drive-home", "arm:pick"], stood: [{ id: "arm:base", on: "abc", at: "2026-12-14" }], sample: null, lines: ["2 arms made again, 1 stood"] } }));
     writeFileSync(join(dir, "lab", "growth.json"), JSON.stringify({ tool: "discover:growth" }));
     job(dir, "T5", 1, true, true);
     job(dir, "T5", 2, false, true);
-    const spec = { chunks: [{ id: "census", lab: "census" }, { id: "growth", lab: "growth" }] };
+    const spec = { chunks: [{ id: "routes", lab: "routes" }, { id: "growth", lab: "growth" }] };
     writeFileSync(join(gateJobFolder(dir, "T5", 2), `${"2".padStart(12, "a")}.spec.json`), JSON.stringify(spec));
     expect(toldOf(dir, spec)).toEqual([
-      { lab: "census", mode: "changed", made: 2, stood: 1, why: "2 arms made again, 1 stood" },
+      { lab: "routes", mode: "changed", made: 2, stood: 1, why: "2 arms made again, 1 stood" },
       { lab: "growth", mode: "unsaid", made: 0, stood: 0, why: "made before measures said what they made again: its readings are not marked" },
     ]);
     const s = initState(run, run.created);
@@ -60,17 +60,17 @@ describe("how a round's measures job is asked", () => {
     recordRead(dir, s, t, "T5", 2);
     recordRead(dir, s, t, "T5", 2);
     expect(s.stages["T5"]!.measured?.reads.length).toBe(1);
-    expect(t.rows.map((r) => r.key)).toEqual(["measured|T5|r2|census", "measured|T5|r2|growth"]);
-    expect(measuredLines(s)).toEqual(["- T5 measured round 2 changed only (census: 2 made, 1 stood; growth: not said)"]);
+    expect(t.rows.map((r) => r.key)).toEqual(["measured|T5|r2|routes", "measured|T5|r2|growth"]);
+    expect(measuredLines(s)).toEqual(["- T5 measured round 2 changed only (routes: 2 made, 1 stood; growth: not said)"]);
   });
 });
 
 describe("the measures job's spec", () => {
   it("asks each measure `--full` at the first full measure and none after", () => {
     const runs = join(root, "spec-runs");
-    const cmds = (full: boolean) => (gateJobSpec("stub", runs, "T5", ["census", "strength", "player-cause", "fight-ends"], full)!["chunks"] as { id: string; cmd: string[] }[]).map((c) => [c.id, c.cmd.includes("--full")] as const);
+    const cmds = (full: boolean) => (gateJobSpec("stub", runs, "T5", ["growth", "strength", "player-cause", "fight-ends"], full)!["chunks"] as { id: string; cmd: string[] }[]).map((c) => [c.id, c.cmd.includes("--full")] as const);
     const full = cmds(true);
-    expect(full.filter(([id]) => id === "census" || id === "strength")).toEqual([["census", true], ["strength", true]]);
+    expect(full.filter(([id]) => id === "growth" || id === "strength")).toEqual([["growth", true], ["strength", true]]);
     // sim:cause and sim:ends take `--full` too (builder B), so their reading says it was made in full.
     expect(full.filter(([id]) => id === "player-cause" || id === "fight-ends").every(([, f]) => f)).toBe(true);
     expect(cmds(false).every(([, f]) => !f)).toBe(true);

@@ -15,7 +15,8 @@ import { game } from "../../content/index.ts";
 import { card } from "../../content/keys.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
-import { choiceAt, frames } from "../facts.tsx";
+import { engine } from "../engine.tsx";
+import { choiceAt, firstFight, frames } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { LtState } from "../shape.tsx";
 import { ACT_CARD, troubleOf } from "../shape.tsx";
@@ -163,7 +164,7 @@ describe("this client's scripted frames", () => {
   });
 
   it("finds a card that asks a choice from the hand, played from a hand of five on a fight's first turn", () => {
-    const first = saveOf("intro").inner;
+    const first = firstFight(game, saveOf("intro").inner);
     expect(choiceAt(game, first) === null).toBe(!Object.values(game.content.cards).some((c) => opsIn(c).some((op) => CHOICE_OPS.has(op))));
     // The pack with Headbutt's faces first putting one card of the hand on top of the draw pile (core's topdeck).
     const cards = game.content.cards as unknown as Readonly<Record<string, CardDef>>;
@@ -176,7 +177,7 @@ describe("this client's scripted frames", () => {
     expect(s!.screen.screen === "encounter" && s!.screen.enc.pending?.choice.choice).toBe("topdeck");
   });
 
-  it("builds what the pack seldom deals on a fight: a foe aboard, a foe in each place, Drag laid, the hook holding a card, the Town's two models, ten carriages, hands of 10 and 15", () => {
+  it("builds what the pack seldom deals on a fight: a foe aboard, a foe in each place, Drag laid, the hook holding a card, the Town's two models, ten carriages, hands of 10 and 15, a card kept for the next turn", () => {
     expect(Object.keys(trainOf(saveOf("fight-aboard").inner).boarders).length).toBeGreaterThan(0);
     expect(trainOf(saveOf("fight-drag").inner).drag).toBeGreaterThan(0);
     expect(trainOf(saveOf("fight-hook").inner).hook.length).toBeGreaterThan(0);
@@ -189,6 +190,7 @@ describe("this client's scripted frames", () => {
     const ten = trainOf(saveOf("fight-ten-flatcars").inner);
     expect(ten.flatcars).toBe(10);
     expect(Object.keys(ten.cars).length).toBeGreaterThanOrEqual(6);
+    expect(engine.observe(saveOf("fight-next-turn")).fight!.end!.next.draw).toBeGreaterThan(0);
     for (const n of [10, 15]) {
       const s = saveOf(`fight-hand-${n}`).inner;
       expect(s.screen.screen === "encounter" && s.screen.enc.piles.hand.length, String(n)).toBe(n);

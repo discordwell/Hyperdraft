@@ -18,6 +18,7 @@ import { EAR_TAG, game } from "../content/index.ts";
 import { ACTS, ROOMS } from "../content/fights.ts";
 import { CHART } from "../content/map.ts";
 import { FLAGGED, RATTLED, STRENGTH } from "../content/foes.ts";
+import type { CardKey } from "../content/keys.ts";
 import { BUILDS, CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_DEFS } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
@@ -114,6 +115,18 @@ describe("the probe pack", () => {
     expect([STARTER.filter((k) => k === "headbutt").length, STARTER.filter((k) => k === "brace").length, STARTER.length]).toEqual([5, 5, 10]);
     expect(c.hardJunk).toBe(EAR_TAG.id);
     expect([EAR_TAG.type, EAR_TAG.leaves]).toEqual(["junk", "never"]);
+  });
+
+  // Regression: a Coal Shovel was sold and paid out to a deck with nothing that uses Heat (core CardDef `onlyMakes`).
+  it("tells the offers which cards only make Heat and which spend it", () => {
+    const said = (k: CardKey) => {
+      const c = CARD_DEFS.find((x) => x.id === card(k))!;
+      if (c.type === "junk") throw new Error(`${k} is offered nowhere`);
+      return [k, c.onlyMakes ?? "more than Heat", c.spends?.includes("heat") === true ? "spends it" : "spends none"];
+    };
+    for (const k of ["bellows", "coal_shovel", "runaway_boiler", "stokers_pride"] as const) expect(said(k)).toEqual([k, "heat", "spends none"]);
+    for (const k of ["firebox_blast", "pressure_valve", "scalding_jet", "steam_hammer", "well_done"] as const) expect(said(k)).toEqual([k, "more than Heat", "spends it"]);
+    for (const k of ["hot_box", "headbutt"] as const) expect(said(k)).toEqual([k, "more than Heat", "spends none"]);
   });
 
   it("offers every card but the starter's after fights and in the shop, and nothing it offers is a card no run may hold", () => {

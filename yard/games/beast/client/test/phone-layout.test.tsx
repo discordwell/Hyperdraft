@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
@@ -23,9 +24,11 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, HUDDLE, LINE, TAB_PAD, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
-import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
+import { bagStep } from "../bag.tsx";
+import { bagTrait } from "../../mechanics/cage/bag-words.ts";
+import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -203,6 +206,15 @@ describe("the fight on a phone", () => {
         }
   });
 
+  // Regression (the fresh player, 2026-12-22): DONE of a card's choice lay where END TURN stands. The pick closed the choice,
+  // and the click he meant for DONE ended his turn.
+  it("a choice's DONE stands on no part of END TURN's place", () => {
+    for (const s of SIZES) for (let n = 1; n <= MOST_THINGS; n++) {
+      const l = fightAt(s, n, PATTERNS[0]!);
+      expect(overlap(l.done, l.ends, 0), `${at(s)}, ${n} things`).toBe(false);
+    }
+  });
+
   it("stands every figure on the stage under the captions, clear of him, the cage, each other and the corner", () => {
     for (const s of SIZES)
       for (let n = 1; n <= MOST_THINGS; n++)
@@ -289,7 +301,10 @@ describe("the fight on a phone", () => {
         for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
         for (const act of [false, true]) expect(sheetHolds(phoneCardSheet(box, act).words, f.name, f.text), `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).not.toBeNull();
       }
-      keep({ size: s, parts: sheetParts(phoneCardSheet(box, true), 0) }, "a card's sheet");
+      const sheet = phoneCardSheet(box, true);
+      keep({ size: s, parts: sheetParts(sheet, 0) }, "a card's sheet");
+      // Under TAKE and BUY stands what the card does to the bag (bag.tsx), on one line: seen over the button's edges at 132 (2026-12-22).
+      for (const cards of [22, 28, 37]) expect(wrap(bagStep({ cards, free: 25, over: Math.max(0, cards - 25) }, 1), 12, sheet.act!.w - 8).lines, `${at(s)}: the bag under TAKE, ${cards} cards`).toBe(1);
     }
   });
 
@@ -306,7 +321,7 @@ describe("the fight on a phone", () => {
           expect(least(r), `${at(s)}: tab ${k + 1} of ${n}`).toBeGreaterThanOrEqual(TAP);
           // In the face the tab draws it in: the display face, in capitals. Regression (beast-wiki, 2026-12-20): measured
           // in the body face, "Surprise!" was cut mid-glyph on a tab of a hand of nine at 750 by 340 in Chromium.
-          const name = wrap(names[k]!, tabs.px, r.w - 2 * TAB_PAD, "display");
+          const name = wrap(names[k]!, tabs.px, r.w - TAB_IN, "display");
           expect(name.fits && name.lines <= tabs.lines, `${at(s)}: "${names[k]}" whole on its tab (${r.w} px)`).toBe(true);
           if (k > 0) expect(r.x, `${at(s)}: tab ${k + 1} after tab ${k}`).toBeGreaterThan(tabs.slots[k - 1]!.x + tabs.slots[k - 1]!.w);
         });
@@ -320,6 +335,11 @@ describe("the fight on a phone", () => {
     for (const s of PHONE_SIZES) expect(scrollFrom.get(at(s)) ?? Infinity, at(s)).toBeGreaterThan(5);
     const starter = (["surprise", "put_up_bars", "duck", "hello", "surprise"] as const).map((k) => played.content.cards[kindId(k)]!.name);
     for (const s of SIZES) expect(phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), starter).scrolls, `${at(s)}: a starting hand`).toBe(false);
+    // Regression (2026-12-22): "Duck" broke over two lines at a finger's width, where the tab's border was left out of its need.
+    for (const s of SIZES) {
+      const tabs = phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), [...starter, ...starter]);
+      tabs.slots.forEach((r, k) => expect(wrap([...starter, ...starter][k]!, tabs.px, r.w - TAB_IN, "display").fits, `${at(s)}: "${[...starter, ...starter][k]}" of ten`).toBe(true));
+    }
   });
 });
 
@@ -348,14 +368,17 @@ describe("the pages between fights on a phone", () => {
 
   it("lays the reward, its cards at a read face's width and its trophies' words whole", () => {
     for (const s of SIZES) {
-      for (const cards of [1, 2, 3]) {
-        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+      // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
+      for (const cards of [1, 2, 3, 4, 5]) {
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+        // The Doorman's sentence on the run's first card, and the bag's longest figures after it (bag.tsx, 2026-12-22).
+        for (const bag of [`The Doorman, your last fight: ${bagTrait(25).says} 10 → 11 of 25 free`, "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);
-        expect(page.face.w, `${at(s)}: a card's face`).toBeGreaterThanOrEqual(136);
+        expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);
         // A room's bonus (A4) a finger's row of its own above the way out.
-        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
+        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
         keep(bonus, `the reward, ${cards} cards and a bonus`);
         expect(bonus.parts.find((x) => x.name === "bonus 1")?.r.h, `${at(s)}: the bonus`).toBe(TAP);
       }
@@ -369,7 +392,7 @@ describe("the pages between fights on a phone", () => {
     }
   });
 
-  it("lays Nan's hatch, the take-out and Ruth's page", () => {
+  it("lays Nan's hatch and Ruth's page", () => {
     for (const s of SIZES) {
       const shop = phoneShopLayout(s, { bar: RUN_BAR, cards: game.content.economy.fence.cards, trophies: game.content.economy.fence.relics, removal: true, story: true });
       keep(shop, "the shop");
@@ -384,7 +407,6 @@ describe("the pages between fights on a phone", () => {
         const r = (name: string): Rect => seven.parts.find((p) => p.name === name)!.r;
         expect(r("shelf").y + r("shelf").h - (r("price 1").y + r("price 1").h), `${at(s)}: the room left under the prices`).toBeLessThanOrEqual(4);
       }
-      for (const cards of [5, 12, 24]) keep(phoneTakeOutLayout(s, { cards, ends: true }), `the take-out, ${cards} cards`);
       for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
     }
   });
@@ -398,11 +420,16 @@ describe("the pages between fights on a phone", () => {
           for (const caught of [0, 3, MOST_THINGS]) keep(phoneEndingLayout(s, { bar: RUN_BAR, last, won, caught, block: true, buttons: last ? 2 : 1 }), `the ending, ${last ? "last" : "a"} page, ${won ? "won" : "lost"}, ${caught} caught`);
       // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller, the card unchanged.
       for (const buttons of [3, 4, 5])
-        for (const titleChars of [TITLE.length, 24]) {
-          const title = phoneTitleLayout(s, { buttons, titleChars, hookChars: 140 });
-          keep(title, `the title, ${buttons} buttons`);
-          if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
-        }
+        for (const titleChars of [TITLE.length, 24])
+          for (const ran of [false, true]) {
+            const title = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140 });
+            keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
+            if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
+            // With a save this build does not load said on the card too, his runs give their room before the card is cut.
+            const refused = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
+            keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
+            if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
+          }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);
   });

@@ -11,7 +11,7 @@
 // so that a fact is in it. A scene's `states` is what its picture or its talk makes plain; section 8 gives the
 // pictures. A way out with no words is one its picture carries: its `when` says what the picture shows.
 //
-// A scene's `day` is its row on the chart of the line (6.2): 0 where the act's line comes in, 2 the first switch, 6
+// A scene's `day` is its row on the chart of the line (6.2): 0 where the act's line comes in, 1 the first switch, 6
 // the junction every line crosses, 10 the last junction, 11 the water towers, 12 the end of the line. A pool scene's
 // row is the lowest it can stand on. A run can deal it on any later row before the boss, after that row's scene, so a
 // piece says nothing that a later row makes untrue (LN275; `test/story.test.ts`, "the rows a run deals"). Who is away
@@ -147,12 +147,26 @@ const act1: Scene[] = [
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
     ],
   },
+  // 7.1: the first of the damned, picked up at the first switch out of the yards on every run, at a walk. It plays before
+  // the first fight, so the card he brings is on the train in it.
+  {
+    key: "a1-switch", act: 1, day: 1, slot: "office", title: "The First Switch", fight: false,
+    meets: meet(["ox", "ox"]), states: ["world.guard"],
+    lines: [
+      say("stoker", "Slow's all right. Slow's not stopped.", { when: "as she eases the throttle for the old ox at the switch" }),
+      say("ox", "I'm Buck. I laid this track, and I never thought I'd get to ride on it."),
+      say("player", "Where does it go?"),
+      say("ox", "Up, and out over his cattle guard. Nobody's ever gone out that way but him. I'd like to see it done once."),
+      // 2026-12-22: Buck's line over the card he brings (mechanics/train/runstate.ts `BUCKS_CARDS`), the words asked for: keep them.
+      say("ox", "This was lying by the switch. Couple it on and see what it does."),
+    ],
+  },
   // The cold opens: a run sees one. The dogs are the first fight every run meets (content/fights.ts): what they go for is
   // what a carriage at the back is for, so the stoker says it.
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
-    // What they do, in the order they do it (a player's run, 2026-12-22: "They always go for the back carriage." was said
-    // as both of them bit Daisy).
-    opening: say("stoker", "CowTrans heelers! They bite, then go for the back carriage."),
+    // What the two of them do on turn 1 and by turns after it (a player's run, 2026-12-22: "They always go for the back
+    // carriage." was said as both of them bit Daisy), short enough for the smallest phone.
+    opening: say("stoker", "CowTrans heelers! One for you, one for the back carriage."),
     close: say("stoker", "They've never chased anything that didn't stop.") },
   { key: "a1-first-irons", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Brand Crew", fight: true,
     opening: say("stoker", "Brand crew on the roof! They'll put the Boss's iron on every carriage we've got."),
@@ -166,20 +180,6 @@ const act1: Scene[] = [
       say("trader", "Anybody who pays, dear. You'll be paying later, I expect, so the first one's free."),
       say("player", "You could come with us."),
       say("trader", "And leave Cow Hell? Dear, I've never had so many customers."),
-    ],
-  },
-  // 7.1: the first of the damned, picked up at the first switch on every run, at a walk. It plays as the train
-  // reaches row 2, whichever line it took: he throws the switch she chose.
-  {
-    key: "a1-switch", act: 1, day: 2, slot: "office", title: "The First Switch", fight: false,
-    meets: meet(["ox", "ox"]), states: ["world.guard"],
-    lines: [
-      say("stoker", "Slow's all right. Slow's not stopped.", { when: "as she eases the throttle for the old ox at the switch" }),
-      say("ox", "I'm Buck. I laid this track, and I never thought I'd get to ride on it."),
-      say("player", "Where does it go?"),
-      say("ox", "Up, and out over his cattle guard. Nobody's ever gone out that way but him. I'd like to see it done once."),
-      // 2026-12-22: Buck's line over the card he brings (mechanics/train/runstate.ts `BUCKS_CARDS`), the words asked for: keep them.
-      say("ox", "This was lying by the switch. Couple it on and see what it does."),
     ],
   },
   // The first offer. It plays as the train reaches the junction, whichever stop it takes there. The first hint at the
@@ -641,6 +641,14 @@ export const story: Bible = {
     { path: "again/a3-first-ties", text: "He's lit the ties again. He's burning up his own line to stop us.", story: true },
     { path: "again/a3-pack", text: "The coyotes are back. I think they like it up there.", story: true },
     { path: "again/a3-smoke", text: "Them again. I'm not going back down that road.", story: true },
+    // The Slag Run opened by itself (content/starts.ts; client/start.tsx): the page it waits on, what the crew say as fire,
+    // cows and the lever's last pull are first there to see, and the page after it.
+    { path: "start/slag/who", text: "You're a cow who stole the Devil's train. Every card you lay is a carriage, and activates each turn.", story: true },
+    { path: "start/slag/fire", text: "An alight carriage activates twice each turn, then burns up.", story: true },
+    { path: "start/slag/cows", text: "Each cow adds 1 to every number on her carriage.", story: true },
+    { path: "start/slag/wide", text: "Pull that lever all the way and the whole train burns.", story: true },
+    { path: "start/slag/won", text: "That's the slag behind us, and it wasn't even our train.", story: true },
+    { path: "start/slag/run", text: "This train was a loan. A run starts with three bare carriages, and you build your own all the way out of Cow Hell.", story: false },
     // 6.1: the chart's key, the game's own plain words for the kinds of stop. T7 sets the final words.
     { path: "chart/key/fight", text: "Fight", story: false },
     { path: "chart/key/hard-fight", text: "Hard fight", story: false },

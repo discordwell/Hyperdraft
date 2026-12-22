@@ -21,6 +21,7 @@ import { AGAIN } from "../ran.ts";
 import { ENDING_LINE_PX, phoneEndingLayout, phoneTitleLayout } from "../phone/pages.tsx";
 import { PHONE_GRID, inside, least, meets, TAP } from "../phone/rect.tsx";
 import type { Shape } from "../shape.tsx";
+import { START_LINK } from "../start.tsx";
 import { boxAt } from "./page-at.tsx";
 
 const past = (runs: string): Past => [...runs].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST);
@@ -101,7 +102,7 @@ describe("his runs, remembered", () => {
   it("stands both endings and the title's marks whole on every phone, each control a finger tall and nothing over another", () => {
     const lines = [{ by: "The Devil", text: "Back in line, nine hundred and four." }, { by: "Daisy", text: "I'll take it again." }];
     for (const s of PHONE_GRID)
-      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 })]) {
+      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK })]) {
         const solid = l.parts.filter((p) => p.kind !== "area" && p.layer !== -1);
         for (const p of solid) {
           expect(inside(p.r, s), `${p.name} at ${s.w}x${s.h}`).toBe(true);

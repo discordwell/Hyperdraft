@@ -1,13 +1,12 @@
-// Figures stood in front of a story scene's picture, where the picture is a place alone and somebody in it speaks (the
-// first switch, where Buck climbs into the cab; the Company Town over its works; the ending's field and the cab with its
-// fire going out). They are the figures the fights already draw, so nothing here is new art, and a scene the art run
-// paints whole of its own (`panel/<id>`) needs none of this. Regression (a player's look, 2026-12-21): Buck introduced
-// himself in an empty cab, and the Company Town spoke from an empty skyline.
+// Figures stood in front of a picture that is a place alone: the first switch, where Buck climbs into the cab, a scene
+// the art run has not painted whole (`panel/<id>`), an act's title and the last page with the run's own train on the line,
+// and the Cash Cow beside it. They are the figures the fights and the story already draw. Regression (a player's look,
+// 2026-12-21): Buck introduced himself in an empty cab, and the Company Town spoke from an empty skyline.
 //
 // Places are shares of the picture's own box, so a figure keeps its spot on the floor however the window crops the
 // picture: the layer is laid as `object-fit: cover` lays the picture under it.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { aspectOf } from "./art.tsx";
 import { CAR, COUPLING } from "./layout.tsx";
@@ -29,8 +28,8 @@ export type Stood = {
   readonly dusk?: number;
 };
 
-/** A scene's picture and who stands in it. `under`: what lies between the picture and the figures (a morning sky, the dark of a fire going out). */
-export type Staging = { readonly picture: string; readonly stood: readonly Stood[]; /** Where it is cut, for one with somebody high in it (`LOW`). */ readonly low?: number; /** The part of its width a narrow window keeps, 0 its left end to 1 its right (`FOCUS`). */ readonly focus?: number; readonly under?: ReactNode; readonly over?: ReactNode };
+/** A scene's picture and who stands in it. */
+export type Staging = { readonly picture: string; readonly stood: readonly Stood[]; /** Where it is cut, for one with somebody high in it (`LOW`). */ readonly low?: number; /** The part of its width a narrow window keeps, 0 its left end to 1 its right (`FOCUS`). */ readonly focus?: number; /** A painted scene: shown whole, none of it cut, over itself dimmed where the window is another shape. */ readonly whole?: true };
 
 /** The pictures' width over height: a place (1672 by 941) and the cab (1672 by 836). */
 const PLACE = 1672 / 941;
@@ -85,23 +84,35 @@ const LOW = 0.78;
  */
 const FOCUS = 0.5;
 
-/** The figures of a staging in front of its picture, the picture laid again with them (cover): the layer of `ScenePicture.front`. */
+/** How a painted scene fills the room its own shape leaves beside or above it: the painting again, spread, dimmed and out of focus. */
+const AROUND: CSSProperties = { position: "absolute", inset: -40, filter: "blur(22px) brightness(0.62)" };
+
+/**
+ * The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`.
+ * A place fills the window and is cut to it; a painted scene stands in it whole (`Staging.whole`). Regression (2026-12-22,
+ * the live build at 1728 by 934 and on a phone): the Devil's lifted hat and the Company Town's roof were cut off, and on
+ * a phone Clinker was cut in half at the first switch, as he spoke.
+ */
 export function Front(props: { readonly s: Staging }) {
   const ratio = props.s.picture === "panel/home_cab" ? CAB : PLACE;
-  const low = props.s.low ?? LOW;
-  const focus = props.s.focus ?? FOCUS;
+  const whole = props.s.whole === true;
+  const low = whole ? 0.5 : (props.s.low ?? LOW);
+  const focus = whole ? 0.5 : (props.s.focus ?? FOCUS);
   return (
-    <div aria-hidden="true" data-staged={props.s.stood.map((f) => f.art).join(" ")} style={{ position: "absolute", inset: 0, overflow: "hidden", containerType: "size" }}>
-      <div style={{ position: "absolute", left: pct(focus), top: pct(low), transform: `translate(${pct(-focus)}, ${pct(-low)})`, width: `max(100cqw, calc(100cqh * ${ratio}))`, aspectRatio: String(ratio) }}>
-        {/* The picture again under the figures: they stand in it wherever it is cut, and a light laid over it mixes with it. */}
+    <div aria-hidden="true" data-staged={props.s.stood.map((f) => f.art).join(" ")} {...(whole ? { "data-whole": "" } : {})} style={{ position: "absolute", inset: 0, overflow: "hidden", containerType: "size" }}>
+      {whole && (
+        <span style={AROUND}>
+          <Art artKey={props.s.picture} w={400} h={400} fit="cover" alt="" />
+        </span>
+      )}
+      <div style={{ position: "absolute", left: pct(focus), top: pct(low), transform: `translate(${pct(-focus)}, ${pct(-low)})`, width: `${whole ? "min" : "max"}(100cqw, calc(100cqh * ${ratio}))`, aspectRatio: String(ratio) }}>
+        {/* The picture again under the figures: they stand in it wherever it is cut. */}
         <span style={{ position: "absolute", inset: 0 }}>
           <Art artKey={props.s.picture} w={400} h={400} fit="fill" alt="" />
         </span>
-        {props.s.under}
         {props.s.stood.map((f, i) => (
           <Figure key={i} f={f} ratio={ratio} />
         ))}
-        {props.s.over}
       </div>
     </div>
   );
@@ -111,6 +122,8 @@ export function Front(props: { readonly s: Staging }) {
 
 /** The rail's row on every act's place (style packet, section 3), as a share of the picture. */
 const RAIL = 0.39;
+/** A train's wheels on that rail: every train in a scene stands on it (a player's run, 2026-12-22: they stood in the grass, the only track behind them). */
+const ON_RAIL = RAIL + 0.004;
 /** Daisy on the engine's footplate, as the fights stand her (layout.tsx `DECK`, `COW`), for an engine `h` tall with its front at `x`. */
 function engineWith(x: number, feet: number, h: number): readonly Stood[] {
   const w = (h * aspectOf(ART.engine)) / PLACE;
@@ -120,43 +133,10 @@ function engineWith(x: number, feet: number, h: number): readonly Stood[] {
   ];
 }
 
-const tint = (background: string, more: CSSProperties = {}): ReactNode => <span style={{ position: "absolute", inset: 0, background, ...more }} />;
-
-/** A morning over the line: the Devil's sky painted out from the horizon up, the field and the rails as they are. */
-const MORNING = (
-  <>
-    {tint("linear-gradient(180deg, var(--game-morning-high) 0%, var(--game-morning-low) 36%, transparent 38.6%)")}
-    {tint("var(--game-morning-light)", { mixBlendMode: "soft-light", opacity: 0.55 })}
-  </>
-);
-
-/** The cab with its fire going out: the whole place darker, and what is left of the glow low in the firebox's mouth. */
-const EMBERS = (
-  <>
-    {tint("var(--game-fire-out)", { mixBlendMode: "multiply" })}
-    <span style={{ position: "absolute", left: "13.4%", top: "52%", width: "12.6%", height: "40%", borderRadius: "50%", background: "var(--game-fire-dark)", opacity: 0.86 }} />
-    <span style={{ position: "absolute", left: "15%", top: "80%", width: "9%", height: "10%", borderRadius: "50%", background: "radial-gradient(closest-side, var(--game-heat), var(--game-ember) 55%, transparent)", opacity: 0.8 }} />
-  </>
-);
-
-/** Who stands in each scene, by its key; a scene with none here is its picture alone. */
+/** Who stands in each scene the art run has not painted whole, by its key; a scene with none here is its picture alone. */
 export const STAGINGS: Readonly<Record<string, Staging>> = {
   // Buck climbs into the cab: Clinker at the fire, Daisy at the throttle.
-  "a1-switch": { picture: "panel/home_cab", focus: 0.94, stood: [{ art: "stoker", x: 0.29, feet: 0.95, h: 0.42, turned: true }, { art: ART.hero, x: 0.525, feet: 0.95, h: 0.42 }, { art: "ox", x: 0.815, feet: 0.965, h: 0.52 }] },
-  // The hook lifts the last carriage away with Buck in it.
-  "a1-late": { picture: "bg/low_country/line", stood: [...engineWith(0.02, RAIL + 0.32, 0.3), { art: "enemy/hook_car", x: 0.86, feet: RAIL + 0.32, h: 0.36 }, { art: "car_empty", x: 0.655, feet: 0.63, h: 0.065, tilt: -9 }, { art: "ox", x: 0.64, feet: 0.575, h: 0.17, tilt: -9 }] },
-  "a2-open": { picture: "bg/steerworks/flats", stood: [{ art: "enemy/company_town", x: 0.68, feet: 0.86, h: 0.66 }, ...engineWith(0.03, 0.8, 0.22)] },
-  "a2-late": { picture: "bg/steerworks/flats", stood: [{ art: "enemy/company_town", x: 0.67, feet: 0.88, h: 0.72 }, { art: "ox", x: 0.17, feet: 0.9, h: 0.36, turned: true }] },
-  // He sits his horse on the ridge and watches his town go dark.
-  "a2-close": { picture: "bg/steerworks/flats", low: 0.6, stood: [{ art: "enemy/company_town", x: 0.3, feet: 0.84, h: 0.56, dusk: 0.62 }, { art: "enemy/devil_rider", x: 0.8, feet: RAIL + 0.03, h: 0.24, dusk: 0.45 }, { art: "stoker", x: 0.62, feet: 0.89, h: 0.3 }] },
-  "a3-mid": { picture: "bg/over_the_moon/trestles", stood: [{ art: "herd", x: 0.62, feet: RAIL + 0.01, h: 0.1, dusk: 0.35 }, { art: "herd", x: 0.77, feet: RAIL + 0.01, h: 0.11, dusk: 0.3 }, { art: "herd", x: 0.92, feet: RAIL + 0.01, h: 0.1, dusk: 0.35 }, ...engineWith(0.04, 0.84, 0.28), { art: "ox", x: 0.7, feet: 0.92, h: 0.34, turned: true }] },
-  "a3-late": { picture: "bg/over_the_moon/trestles", low: 0.42, stood: [{ art: "enemy/devil_rider", x: 0.78, feet: RAIL + 0.03, h: 0.29, dusk: 0.4 }, ...engineWith(0.05, 0.82, 0.32), { art: "stoker", x: 0.66, feet: 0.84, h: 0.3 }] },
-  // ---- the ending (bible a3-end), a picture a line ----
-  "a3-end-1": { picture: "bg/over_the_moon/trestles", stood: [{ art: "herd", x: 0.84, feet: 0.8, h: 0.24, turned: true }, { art: "herd", x: 0.66, feet: 0.9, h: 0.27, turned: true }, ...engineWith(0.03, 0.8, 0.32)] },
-  "a3-end-2": { picture: "bg/low_country/line", under: MORNING, stood: engineWith(0.2, 0.74, 0.34) },
-  "a3-end-3": { picture: "bg/low_country/line", under: MORNING, stood: [...engineWith(0.05, 0.62, 0.24), { art: "herd", x: 0.6, feet: 0.74, h: 0.24 }, { art: "herd", x: 0.86, feet: 0.8, h: 0.27 }, { art: "ox", x: 0.68, feet: 0.94, h: 0.34 }] },
-  "a3-end-4": { picture: "panel/home_cab", under: EMBERS, stood: [{ art: "stoker", x: 0.36, feet: 0.95, h: 0.42, turned: true }, { art: ART.hero, x: 0.62, feet: 0.95, h: 0.42 }] },
-  "a3-end-5": { picture: "bg/over_the_moon/trestles", stood: [{ art: "villain", x: 0.5, feet: 0.95, h: 0.62 }] },
+  "a1-switch": { picture: "panel/home_cab", whole: true, stood: [{ art: "stoker", x: 0.29, feet: 0.95, h: 0.42, turned: true }, { art: ART.hero, x: 0.525, feet: 0.95, h: 0.42 }, { art: "ox", x: 0.815, feet: 0.965, h: 0.52 }] },
 };
 
 /**
@@ -182,10 +162,13 @@ function trainWith(cars: readonly string[], at: { readonly x: number; readonly w
  * The Cash Cow's pitch, under what she sells: she and her handcar keep up beside the run's own train on the act's line.
  * Regression (a player's run, 2026-12-22): she was a line of words over a page more than half empty.
  */
-export const shopStaging = (picture: string, cars: readonly string[]): Staging => ({ picture, low: 0.36, focus: 0.5, stood: [...trainWith(cars, { x: 0.03, w: 0.94, feet: RAIL + 0.004, h: 0.15 }), { art: "trader", x: 0.5, feet: 0.615, h: 0.25 }] });
+export const shopStaging = (picture: string, cars: readonly string[]): Staging => ({ picture, low: 0.36, focus: 0.5, stood: [...trainWith(cars, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.15 }), { art: "trader", x: 0.5, feet: 0.615, h: 0.25 }] });
+
+/** The rail's row in the last page's field. */
+const FIELD_RAIL = 0.551;
 
 /** An act's title: the run's own train on that act's line, on its way in. Regression (a player's run, 2026-12-22): it was a field with no train in it. */
-export const actStaging = (picture: string, cars: readonly string[]): Staging => ({ picture, low: 0.1, focus: 0, stood: trainWith(cars, { x: 0.03, w: 0.94, feet: RAIL + 0.004, h: 0.27 }) });
+export const actStaging = (picture: string, cars: readonly string[]): Staging => ({ picture, low: 0.1, focus: 0, stood: trainWith(cars, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.27 }) });
 
 /**
  * The run's last page: the train the run built, at rest in the field with its fire out, and a cow of the herd for each
@@ -193,21 +176,13 @@ export const actStaging = (picture: string, cars: readonly string[]): Staging =>
  * was a row of bare carriages, whatever he had put on them.
  */
 export function atRest(cars: readonly string[]): Staging {
-  const n = cars.length;
-  const herd: Stood[] = Array.from({ length: Math.max(1, Math.ceil((n - 2) / 2)) }, (_, i) => ({ art: "herd", x: 0.88 - i * 0.2, feet: 0.8 + (i % 2) * 0.07, h: 0.2 + (i % 2) * 0.03, ...(i % 2 === 1 ? { turned: true as const } : {}) }));
-  const train = trainWith(cars, { x: 0.03, w: 0.94, feet: RAIL + 0.004, h: 0.3 }).filter((f) => f.art !== ART.hero);
-  return { picture: "bg/low_country/line", under: MORNING, low: 0.4, stood: [...train, ...herd, { art: ART.hero, x: 0.16, feet: 0.93, h: 0.3 }] };
+  const herd: Stood[] = Array.from({ length: Math.min(4, Math.max(1, Math.ceil((cars.length - 2) / 2))) }, (_, i) => ({ art: "herd", x: 0.86 - i * 0.17, feet: 0.7 + (i % 2) * 0.07, h: 0.16 + (i % 2) * 0.03, ...(i % 2 === 1 ? { turned: true as const } : {}) }));
+  const train = trainWith(cars, { x: 0.03, w: 0.94, feet: FIELD_RAIL, h: 0.3 }).filter((f) => f.art !== ART.hero);
+  return { picture: "panel/last_field", low: 0.5, stood: [...train, ...herd, { art: "ox", x: 0.36, feet: 0.86, h: 0.27 }, { art: ART.hero, x: 0.16, feet: 0.9, h: 0.26 }] };
 }
 
-/**
- * Where a window wider than a painted scene cuts it, by the scene: from the sky more than from the ground, where its
- * people stand low; a scene not here is cut a little more from the sky than from the ground.
- */
-const PAINTED: Readonly<Record<string, number>> = {};
-const PAINTED_LOW = 0.6;
-
-/** A painted scene as a staging of nobody: its picture, cut where its people are whole. */
-export const painted = (picture: string): Staging => ({ picture, stood: [], low: PAINTED[picture.replace(/^panel\//, "")] ?? PAINTED_LOW });
+/** A painted scene as a staging of nobody: its picture, whole. */
+export const painted = (picture: string): Staging => ({ picture, whole: true, stood: [] });
 
 /** The staging of a panel's scene, or null: by the scene's key (content/seams.ts names each panel `scene/<key>`). */
 export const stagingOf = (panel: string): Staging | null => STAGINGS[panel.replace(/^(scene|panel)\//, "")] ?? null;

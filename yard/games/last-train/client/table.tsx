@@ -7,9 +7,11 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { aimedAt } from "../mechanics/train/aim.ts";
 import { dataOf } from "../mechanics/train/data.ts";
+import { parsePayload } from "../mechanics/train/payload.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
-import type { FoeData, FoeRole } from "../mechanics/types.ts";
+import type { FoeData, FoeRole, Lever } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { rulesAt } from "../mechanics/train/rulebook.ts";
 import { carWords } from "../mechanics/train/words.ts";
@@ -118,7 +120,10 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
     const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
     return kind !== null && !hasOwnCar(kind) && Number(f) <= n ? [Number(f)] : [];
   });
-  return { flatcars: n, cars, foes, ...(laden.length === 0 ? {} : { laden }) };
+  // A carriage that burns up leaves its place as it was until the step has played: a train that drew in at each of eight
+  // would have the rest, and the cards over them, on the move the whole time.
+  const held = (m.shown?.fight?.train.flatcars ?? []).flatMap((f) => (f.alight !== null && cars[String(f.flatcar)] === ART.empty ? [f.flatcar] : []));
+  return { flatcars: n, cars, foes, ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
 }
 
 /** The train's layout for the page's box, or null off a fight. */
@@ -192,7 +197,7 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
 /** A status's words for its tooltip, by its behaviour in the game's table. */
 const STATUS_LINE: Readonly<Record<string, string>> = {
   hitBonus: "Each of its hits deals that much more.",
-  takesMore: "Each hit on it deals that much more.",
+  takesMore: "Every hit on it deals half again as much, for that many turns.",
   dealsLess: "Each of its hits deals that much less.",
   overTime: "Loses that much health each turn.",
 };
@@ -216,6 +221,7 @@ export function trainGlyph(ev: string): string {
   if (ev.startsWith("board:")) return "board";
   if (ev === "hook" || ev === "pull") return ev;
   if (ev === "town") return "build";
+  if (ev.startsWith("light:")) return "light";
   return "act";
 }
 
@@ -245,7 +251,8 @@ const HOOK_STEP = trainTuning(game).hangmanStep;
  */
 // T7 r2's cold read: "hooks your rear car off the train, and ... hits 3 harder for each car on the hook" did not read
 // cold (3 of 3 readers): "the car on the hook" was not known. Said by what the player saw: the car taken off.
-export const HOOK_LINE = `takes your back carriage off the train. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
+const HOOK_TAKES = "takes your back carriage off the train";
+export const HOOK_LINE = `${HOOK_TAKES}. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
 
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[]): { readonly title: string; readonly line: string } {
@@ -259,9 +266,10 @@ export function hookedLine(names: readonly string[]): { readonly title: string; 
  * (mechanics/train/foes.ts `enemyOpText`) said plainly where the cold read found it did not read (T7 r1,
  * words.cold-read-list: "lays 2 Drag", "boards your rear car", "hooks your rear car"); the claim is the same.
  */
-export function trainLine(ev: string, n: number, text: string): string {
+export function trainLine(ev: string, n: number, text: string, hangman = true): string {
   if (ev === "drag") return `adds ${n} Drag to your train`;
-  if (ev === "hook") return HOOK_LINE;
+  // Regression (a player's run, 2026-12-22): with the Hangman Express felled, his hook still said how much harder he hits.
+  if (ev === "hook") return hangman ? HOOK_LINE : HOOK_TAKES;
   return text;
 }
 
@@ -279,7 +287,7 @@ const DRAG_RULE = "That many of your back carriages sit out every pass until you
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
 
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView, drags: string | null = null): IntentChip {
+function chipOf(p: PartView, i: IntentView, drags: string | null = null, hangman = true): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -310,17 +318,17 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null): Intent
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text)) };
+      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, hangman)) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
 /** A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, hangman = true): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.map((p) => chipOf(p, i, drags)), unread: false };
+  return { chips: i.parts.map((p) => chipOf(p, i, drags, hangman)), unread: false };
 }
 
 /**
@@ -351,7 +359,7 @@ const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.
  * (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
  * train's view).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, hangman = true): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   // T7 r2's cold read: "Its next move is hidden." did not read cold (2 of 3).
@@ -360,7 +368,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid)), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid), hangman), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------
@@ -384,6 +392,9 @@ export type TrainCard = {
   readonly line: string;
   readonly paint: Paint | null;
   readonly sits: FlatcarView["sits"];
+  /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
+  readonly cows: number;
+  readonly alight: number | null;
 };
 
 /** What a flatcar holds as the page draws it: the card coupled there, the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none), and whether it fires next. */
@@ -414,7 +425,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const next = nextToFire(m.obs);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const deck = (m.obs ?? o)?.inner ?? null;
-  const card = (uid: number): Omit<TrainCard, "line" | "sits"> => {
+  const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "alight"> => {
     const kind = deck === null ? null : cardKind(deck, uid);
     return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
   };
@@ -425,13 +436,13 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
     const held = views.map((vs) => vs.find((x) => x.flatcar === f && x.card?.uid === uid)).find((x) => x !== undefined) ?? null;
-    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null };
+    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, alight: held?.alight ?? null };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
     const line = laid === null || laid.kind === null ? "" : (carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const stays = views[0]!.find((x) => x.flatcar === f)?.laid?.stays === true;
-    const marked = laid === null ? null : { ...laid, line, sits: null, lift, stays };
+    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, alight: null, lift, stays };
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }
@@ -452,10 +463,18 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): readonly {
   return legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.card === uid ? [{ key: l.key, target: l.action.action.target as number | null }] : []));
 }
 
-/** The end of the turn the page offers: END TURN and HIGHBALL, each by its key. */
-export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: ActionKey | null; readonly highball: ActionKey | null } {
-  const ends = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "endTurn" ? [{ key: l.key, hb: l.action.action.payload.endsWith(":hb") }] : []));
-  return { endTurn: ends.find((e) => !e.hb)?.key ?? null, highball: ends.find((e) => e.hb)?.key ?? null };
+/** The ends of the turn the page offers: the lever at End turn, at Highball and at Wide open, by their keys. */
+export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: ActionKey | null; readonly highball: ActionKey | null; readonly wide: ActionKey | null } {
+  const at = (lever: Lever): ActionKey | null => legal.find((l) => l.action.t === "inner" && l.action.action.t === "endTurn" && parsePayload(l.action.action.payload)?.lever === lever)?.key ?? null;
+  return { endTurn: at("end"), highball: at("highball"), wide: at("wide") };
+}
+
+/** The foes the sight can be moved to now, each with the act that moves it there. */
+export function aimsOf(legal: readonly Legal<Shape>[]): ReadonlyMap<number, ActionKey> {
+  return new Map(legal.flatMap((l) => {
+    const foe = l.action.t === "inner" && l.action.action.t === "mech" ? aimedAt(l.action.action.payload) : null;
+    return foe === null ? [] : [[foe, l.key] as const];
+  }));
 }
 
 /**

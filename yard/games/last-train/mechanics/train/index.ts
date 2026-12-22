@@ -1,8 +1,8 @@
 // The defining module, `train`: the units' functions as core's `Mechanic`. Its own work is the fight's state, the moments
 // the engine calls, and the acts a player takes inside a turn. Every member works on port.ts `ctxOf`.
 //
-// - `init`: each Berth's card is moved to the top of the draw pile, so the opening hand holds it (it may order the pile,
-//   never change it).
+// - `init`: each Berth's card, and the card Buck has just brought, is moved to the top of the draw pile, so the opening
+//   hand holds it (it may order the pile, never change it).
 // - `hooks.turnStart` and `hooks.afterDraw`: `turn.ts`. The draw (`draw`) is asked by every reader of the coming one, so it
 //   writes nothing: what was promised for it (`next`) is spent after the draw.
 // - `hooks.turnEnd`: `whistle.ts`. `cardOp`: `acts.ts` `playCard`. A foe's hit and what you keep of your Block: `hits.ts`.
@@ -55,8 +55,8 @@ import { playCard } from "./acts.ts";
 /** The train's state in the run, as the contract hands it over. */
 const runOf = (es: EncSim): TrainRun | null => (es.run.mech?.[TRAIN] ?? null) as unknown as TrainRun | null;
 
-/** Each Berth's card on top of the draw pile, the first flatcar's topmost (LN284): the pile's order changes, never its cards. */
-function berthsOnTop(es: EncSim, cards: readonly number[]): void {
+/** These cards on top of the draw pile, the first topmost (LN284): the pile's order changes, never its cards. */
+function onTop(es: EncSim, cards: readonly number[]): void {
   const pile = es.enc.piles.unseen;
   const top = cards.filter((uid) => pile.includes(uid as CardUid)) as CardUid[];
   if (top.length === 0) return;
@@ -140,7 +140,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     const t = trainTuning(es.game);
     const r = run ?? trainRunInit(es.game, es.run);
     const s = freshTrain(fightFlatcars(t, r, boltedOf(es.game, es.run)), r.cows);
-    berthsOnTop(es, berthsIn(es, s).map((b) => b.card));
+    onTop(es, [...berthsIn(es, s).map((b) => b.card), ...(r.brought === undefined ? [] : [r.brought])]);
     return s;
   },
   run: { init: trainRunInit, close: closes, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },

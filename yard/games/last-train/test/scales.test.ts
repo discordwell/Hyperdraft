@@ -110,7 +110,7 @@ describe("scales: what each train card grows with (12.6)", () => {
     expect(COUNTS).not.toContain("turns");
   });
 
-  it("a fixed spend grows with nothing: Scalding Jet, Pressure Valve, Clinker's Rake and Steam Hammer's Coupled face", () => {
+  it("a fixed spend grows with nothing: Scalding Jet, Pressure Valve and Steam Hammer's Coupled face; nor does a Cinder burned one at a time: Clinker's Rake", () => {
     for (const k of ["scalding_jet", "pressure_valve", "clinkers_rake"] as const) expect([k, dataScales(dataOfKind(k))]).toEqual([k, []]);
     const coupledHammer: CardData = { ...dataOfKind("steam_hammer"), played: dataOfKind("steam_hammer").coupled };
     expect(dataScales(coupledHammer)).toEqual([]);

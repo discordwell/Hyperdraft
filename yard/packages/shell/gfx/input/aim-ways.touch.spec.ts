@@ -4,8 +4,8 @@
 // while it is held (picked up, or mid-drag) the screen shows where it can go: a ring round the target that is not there
 // at rest, whatever of the page draws it. A card that goes anywhere on the stage picks up by a press too since LN4015
 // (ui/PlayHere.tsx); the hand pass plays those (../hand-walk.ts), and this one takes a card with a target.
-// Until 2026-12-22 it read the ring only as a solid outline on the foe's plate, so Last Train, which rings the figure,
-// failed it with every way working.
+// Until 2026-12-22 it read the ring only as a solid outline on the foe's plate, so a game that rings the figure failed it
+// with every way working.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";

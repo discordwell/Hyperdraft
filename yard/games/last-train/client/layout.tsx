@@ -116,6 +116,8 @@ export function feetAlongside(rail: number, bandTop: number, h: number): number 
 }
 /** Between two plates of one row. */
 const PLATE_GAP = 8;
+/** The furthest a foe alongside stands off its plate's middle, past what its own width allows, where the lever's rim holds the plate left. */
+const PLATE_LEAN = 24;
 /**
  * The room an intent's chips take over a head (three chips and their labels), its gap over the head, and how far under
  * the rail an intent stands where it stands under it. Regression (the early slice's players): a boss's intent stood 6 px
@@ -157,14 +159,8 @@ export const COUNT = { w: 56, h: 26 } as const;
 /** How far under the rail a flatcar's drop box reaches. */
 export const DROP_UNDER = 8;
 
-/** The band's columns: the counters at the left, the hand's row, UNDO, HIGHBALL and END TURN at the right. */
+/** The band's columns: the counters at the left, the hand's row, the lever at the right (`endColumn`). */
 export const HAND_X = 150;
-/**
- * The band's right column: HIGHBALL over UNDO and END TURN, which take 194 px with the edge. Regression (T7 r1, the
- * gate's screen.clipping): at 236 the hand's five faces stood 124 px wide at 1024 by 768, and Cowcatcher's name ran
- * 1.08 px past its box; at 226 they stand 126, a width the face table measures (art/faces.ts `WIDTHS`).
- */
-export const END_COLUMN = 226;
 /** The slots the hand's row always shows. */
 export const SLOTS = 5;
 /**
@@ -189,7 +185,7 @@ export function slotOf(n: number, room: number): { readonly w: number; readonly 
   const w = room < WIDE_ROW ? undefined : SLOT_WIDE.find((x) => Math.max(n, SLOTS) * (x + SLOT.gap) - SLOT.gap <= room);
   return { w: w ?? SLOT.w, h: SLOT.h };
 }
-/** A row past the desk box's own at 1440 (`HAND_X`, `END_COLUMN`). */
+/** A row past the desk box's own at 1440 (`HAND_X`, `endColumn`). */
 const WIDE_ROW = 1100;
 /** The hand's row: its top under the band's edge, room under it for a picked card's outline. */
 const HAND_TOP = 8;
@@ -228,7 +224,7 @@ export function spread(wishes: readonly { readonly centre: number; readonly w: n
 /** A flatcar's picture on the desk's train: a bare one short, any other its card's car. */
 const deskArt = (art: string): string => (art === ART.empty ? ART.flat : art);
 
-/** A train by its flatcars' art: each one's length, and the whole row's with its couplings, as shares of the engine and tender's. */
+/** A train by its flatcars' art: each one's length (`car_empty` alone is short), and the whole row's with its couplings, as shares of the engine and tender's. */
 export function trainUnits(arts: readonly string[]): { readonly lens: readonly number[]; readonly units: number } {
   const lens = arts.map((art) => CAR * (art === ART.empty ? BARE : 1));
   return { lens, units: 1 + CAR + COUPLING + lens.reduce((sum, len) => sum + len + COUPLING, 0) };
@@ -291,7 +287,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // At most AHEAD_MOST of the width, and never less than the widest of them takes and a share of its own for each other,
   // unless that leaves the train too short for its cars' chips to stand apart: then they stand closer.
   const arts = Array.from({ length: flatcars }, (_, i) => input.cars[String(i + 1)] ?? ART.empty);
-  const { lens, units } = trainUnits(arts);
+  const held = new Set(input.held ?? []);
+  const { lens, units } = trainUnits(arts.map((art, i) => (held.has(i + 1) ? ART.flat : art)));
   const trainLeast = (units * CHIP.least) / (CAR + COUPLING);
   const aheadRoom = Math.min(Math.max(Math.min(aheadTotal, AHEAD_MOST * W), Math.max(0, ...aheadW) + AHEAD_OWN * Math.max(0, ahead.length - 1)), HI - LO - AHEAD_GAP - trainLeast);
   // Too many to stand apart: each stands nearer the one before, the first at the edge and the last at the room's end.
@@ -319,7 +316,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   let at = x0 + El + gap;
   const carSpots = lens.map((share, i) => {
     const n = i + 1;
-    const spot = vehicle(FIG.car(n), deskArt(arts[i]!), at, share * El);
+    const spot = vehicle(FIG.car(n), held.has(n) ? ART.empty : deskArt(arts[i]!), at, share * El);
     at += share * El + gap;
     return { n, spot };
   });
@@ -396,7 +393,10 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const heroRight = Math.max(heroPlate.x + heroPlate.w, heroMost.centre + heroMost.w / 2);
   const from = alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(heroRight + PLATE_GAP, to - alongWant));
   const nAlong = Math.max(1, alongside.length);
-  const alongPlateW = Math.min(PLATE.w, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
+  // The lever's rim stands up over the band at the ground's right end: a plate ends left of it, and a figure stands no
+  // further right than keeps it over its plate.
+  const plateTo = Math.min(to, leverRim(leverPlace(box.size)).x - PLATE_GAP);
+  const alongPlateW = Math.min(PLATE.w, (plateTo - from - PLATE_GAP * (nAlong - 1)) / nAlong);
   /**
    * Each foe alongside's middle: its figure's, from the ground's left to its right, the steps between them equal; where
    * the figures are too wide for that to keep a plate's step between them, one plate's step apart in the ground's middle.
@@ -404,21 +404,21 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const alongCentres: number[] = (() => {
     if (alongside.length < 2) return [from + (to - from) / 2];
     const first = from + alongW[0]! / 2;
-    const last = to - alongW.at(-1)! / 2;
+    const lastW = alongW.at(-1)!;
+    const last = Math.min(to - lastW / 2, plateTo - alongPlateW / 2 + Math.max(0, (lastW - alongPlateW) / 2) + PLATE_LEAN);
     const step = (last - first) / (alongside.length - 1);
     const plateStep = alongPlateW + PLATE_GAP;
     if (step >= plateStep) return alongW.map((_, i) => first + step * i);
-    const left = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
+    const left = from + (plateTo - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
     return alongW.map((_, i) => left + plateStep * i);
   })();
   // Each plate under its foe's middle, held inside the ground and clear of the next.
-  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), from, to, PLATE_GAP);
+  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), from, plateTo, PLATE_GAP);
 
   // ---- every foe's spot, its plate and the point its intent stands on (the intent's bottom middle)
   const intentAt = (x: number, bottom: number): Rect => ({ x: x - INTENT.w / 2, y: bottom - INTENT.h, w: INTENT.w, h: INTENT.h });
   /** A middle `x` for a thing `w` wide, moved in as little as keeps it inside the box's edges. */
   const inside = (x: number, w: number): number => Math.max(LO + w / 2, Math.min(HI - w / 2, x));
-  const meets = (a: Rect, b: Rect): boolean => a.x < rightOf(b) && b.x < rightOf(a) && a.y < bottomOf(b) && b.y < bottomOf(a);
   const rowPlates = [heroPlate, ...rowPlate.values(), ...[...rowChip.values()].map(chipBox)];
   const foeSpots: FoeSpot[] = foes.map((f) => {
     const p = f.place;
@@ -492,7 +492,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     const top = under === undefined ? trainTop : spot.box.y;
     return { ...spot, flatcar: n, drop: { x: spot.box.x - gap / 2, y: top, w: spot.box.w + gap, h: rail + DROP_UNDER - top }, chip };
   });
-  const hand: Rect = { x: HAND_X, y: bandTop + HAND_TOP, w: W - HAND_X - END_COLUMN, h: HAND_H };
+  const hand: Rect = { x: HAND_X, y: bandTop + HAND_TOP, w: W - HAND_X - endColumn(box.size), h: HAND_H };
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };
   // The Drag over the caboose's roof, as a car's chip stands over its car. Regression (T7 r1 p1, looker-screen 5): on
   // its side, at ten flatcars, the count covered most of the caboose.
@@ -515,7 +515,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     hand,
     slots: (n: number): readonly HandSlot[] => handRow(n, hand.w, slotOf(n, hand.w), SLOT.gap, SLOTS),
     counters: { x: 0, y: bandTop, w: HAND_X, h: BAND },
-    endColumn: { x: W - END_COLUMN, y: bandTop, w: END_COLUMN, h: BAND },
+    endColumn: { x: W - endColumn(box.size), y: bandTop, w: endColumn(box.size), h: BAND },
   };
 };
 
@@ -538,6 +538,7 @@ export function captionRoom(l: TrainLayout, more: readonly Rect[] = []): Rect | 
     l.drag,
     l.engine.box,
     l.caboose.box,
+    leverRim(leverPlace(l.stage)),
     ...l.foes.flatMap((f) => [f.plate, f.box, intentRect(f.intent)]),
     ...l.cars.flatMap((c) => [chipBox(c.chip), c.box]),
   ];
@@ -567,4 +568,58 @@ function freeStretch(taken: readonly Rect[], top: number, bottom: number, W: num
 /** An intent's room over its point (the bottom middle of its chips): what the layout keeps clear of the chips. */
 export function intentRect(at: Point): Rect {
   return { x: at.x - INTENT.w / 2, y: at.y - INTENT.h, w: INTENT.w, h: INTENT.h };
+}
+
+// ---- the lever ---------------------------------------------------------------------------------------------------------
+
+/**
+ * Where the lever stands: its hub, and the design px one unit of its drawing takes (lever.tsx draws it in units round the
+ * hub, its arm lying to the left).
+ */
+export type LeverPlace = { readonly hub: Point; readonly k: number };
+
+/** How far the lever's casting reaches from its hub, in its units, and where its rim steps up over the band (left of the hub); `press`: how far from the hub a press on a notch over End turn's reaches; `shoulder`: how high over the hub End turn's notch ends. */
+export const LEVER = { left: 201, top: 215, press: 218, right: 26, foot: 24, step: 116, shoulder: 128 } as const;
+
+/** The lever on a desk: in the box's bottom right corner, its rim over the band's edge at the right end alone. */
+export function leverPlace(size: { readonly w: number; readonly h: number }): LeverPlace {
+  const side = size.w < 1200 ? 0 : 12;
+  return { k: 1, hub: { x: size.w - side - LEVER.right, y: size.h - 8 - LEVER.foot } };
+}
+
+/**
+ * The band's right column, the lever's. Regression (T7 r1, the gate's screen.clipping): at 236 the hand's five faces stood
+ * 124 px wide at 1024 by 768, and Cowcatcher's name ran 1.08 px past its box; at 227 they stand 126, a width the face table
+ * measures (art/faces.ts `WIDTHS`).
+ */
+export const endColumn = (size: { readonly w: number; readonly h: number }): number => Math.ceil(size.w - leverRect(leverPlace(size)).x);
+
+/** What the lever fills with every notch's press room, for what must keep clear of it on a phone. */
+export const leverPress = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - LEVER.press * p.k, w: (LEVER.left + LEVER.right) * p.k, h: (LEVER.press + LEVER.foot) * p.k });
+
+/**
+ * The lever's press room as it curves: rows of it from its top down, each as wide as the lever is at that row's foot, so
+ * a plate or an intent may stand in the corner over its shoulder. lever.tsx `hitOf` is the shape: End turn's notch reaches
+ * `left` from the hub up to `shoulder` over it, the other two `press`.
+ */
+export function leverRows(p: LeverPlace): readonly Rect[] {
+  const rows = 6;
+  const from = (up: number): number => (up >= LEVER.shoulder ? Math.sqrt(LEVER.press ** 2 - up ** 2) : LEVER.left);
+  const rect = (top: number, foot: number): Rect => ({ x: p.hub.x - from(foot) * p.k, y: p.hub.y - top * p.k, w: (from(foot) + LEVER.right) * p.k, h: (top - foot) * p.k });
+  const high = (LEVER.press - LEVER.shoulder) / rows;
+  return [...Array.from({ length: rows }, (_, i) => rect(LEVER.press - i * high, LEVER.press - (i + 1) * high)), rect(LEVER.shoulder, -LEVER.foot)];
+}
+
+/** The part of the lever that stands over the band's edge: its rim, from where it steps up to its right end. */
+export const leverRim = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.step * p.k, y: p.hub.y - LEVER.top * p.k, w: (LEVER.step + LEVER.right) * p.k, h: LEVER.top * p.k });
+
+/** The box the lever's casting fills. */
+export const leverRect = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - LEVER.top * p.k, w: (LEVER.left + LEVER.right) * p.k, h: (LEVER.top + LEVER.foot) * p.k });
+
+/** Whether two rects overlap. */
+export const meets = (a: Rect, b: Rect): boolean => a.x < rightOf(b) && b.x < rightOf(a) && a.y < bottomOf(b) && b.y < bottomOf(a);
+
+/** The first of some places whole inside a box and clear of every rect drawn there, or null. */
+export function firstClear<T extends { readonly rect: Rect }>(places: readonly T[], taken: readonly Rect[], size: { readonly w: number; readonly h: number }): T | null {
+  return places.find(({ rect: r }) => r.x >= EDGE && r.y >= BAR_H + 2 && rightOf(r) <= size.w - EDGE && bottomOf(r) <= size.h && !taken.some((t) => meets(r, t))) ?? null;
 }

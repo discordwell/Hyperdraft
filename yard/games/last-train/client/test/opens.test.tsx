@@ -6,6 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { createCard, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, LogEntry } from "../../../../packages/shell/src/game.ts";
@@ -75,13 +76,20 @@ function beforePicture(): { readonly state: GameState; readonly key: ActionKey }
   throw new Error("no fight opens on a picture");
 }
 
-/** The run back on the chart, each page left as it is and Water's drink taken. */
+/** Buck's cards left by the switch, where he holds them out: the ways on open after them. */
+const pastBuck = (s: GameState): GameState => {
+  const left = observe(game, s).legal.find((l) => l.action.t === "mech" && l.action.payload === "buck:pass");
+  return left === undefined ? s : take(s, left.key).state;
+};
+
+/** The run back on the chart, each page left as it is, Buck's cards left and Water's drink taken. */
 function toChart(from: GameState): GameState {
   let s = from.screen.screen === "encounter" ? winFight(from).state : from;
   for (let i = 0; i < 60 && s.screen.screen !== "board"; i++) {
     const legal = observe(game, s).legal;
     s = take(s, (legal.find((l) => /^(skip|leave|done|finish)/.test(l.key)) ?? legal[0]!).key).state;
   }
+  s = pastBuck(s);
   return observe(game, s).legal.some((l) => l.key === "offDuty:rest") ? take(s, "offDuty:rest").state : s;
 }
 
@@ -172,8 +180,7 @@ describe("a foe the opening pass fells", () => {
   // Regression (found in a played run, 2026-12-21): the first pass of a train with cards on its Berths felled a Coyote
   // before the player's first turn; the page never drew him, the fight waited for him to be drawn, and it never opened.
   it("is drawn and stands there before he falls, and the fight opens", async () => {
-    let s = newRun(game, { seed: seed(5), difficulty: "regular" });
-    s = structuredClone(toChart(s)) as GameState;
+    const s = structuredClone(toChart(firstFight(game, newRun(game, { seed: seed(5), difficulty: "regular" })))) as GameState;
     const berths = ["coal_shovel", "steam_hammer", "double_shift"] as const;
     const uids = berths.map((k) => createCard(s.run, card(k), 1, "run", "start") as unknown as number);
     s.run.relics.push(...(["berth_1", "berth_2", "berth_3", "brass_bell"] as const).map(fitting));
@@ -217,10 +224,15 @@ describe("a scene over the chart", () => {
     const { store, run } = opened(s);
     const over = (): string | undefined => client.views.over(store.getSnapshot().model)?.name;
     expect(over()).toBe("scene:1");
-    for (let i = 0; i < 9 && over() !== undefined; i++) store.send({ kind: "local", msg: { t: "seam" } });
+    const gift = (): string | undefined => store.getSnapshot().legal.find((l) => (l.key as string).endsWith("buck:pass"))?.key;
+    for (let i = 0; i < 9 && over() !== undefined && over() !== "scene:3"; i++) store.send({ kind: "local", msg: { t: "seam" } });
+    // The last picture holds out Buck's cards, and stands until they are answered.
+    expect(gift()).toBeDefined();
+    expect(store.press(gift()!)).toBeNull();
+    await run(1000);
     expect(over()).toBeUndefined();
-    const way = store.getSnapshot().legal.find((l) => (l.key as string).startsWith("travel:"))!.key;
-    expect(store.press(way as string)).toBeNull();
+    // The answer opens the run's first fight.
+    expect(store.getSnapshot().model.obs!.inner.screen.view).toBe("encounter");
     for (let i = 0; i < 20; i++) {
       expect(over(), `${i * 100} ms on`).toBeUndefined();
       await run(100);
@@ -253,11 +265,13 @@ describe("a foe's blow on a carriage", () => {
   // Regression (two players' looks, 2026-12-21): the carriage was gone before any number stood, and one number over Daisy
   // was all that was said of a blow her Block and the carriage had both met.
   it("is told as it is taken: her Block spent, what the carriage takes, the carriage knocked loose, and the rest on her", () => {
-    let s = start("a1_heelers", ["brace", "brace", "brace", "headbutt", "headbutt"]);
+    let s = start("a1_heelers", ["brace", "brace", "headbutt", "headbutt", "headbutt"]);
     const kind = (u: number) => String(s.inner.run.deck[u as never]!["card" as never]);
     const lay = handOf(s).find((u) => kind(u) === (card("headbutt") as string))!;
-    for (const k of [layKey({ card: lay, flatcar: 1 }) as string, "end"]) s = told(s, k === "end" ? keysOf(s).find((x) => x.startsWith("endTurn:"))! : k).state;
-    s = told(s, `play:${handOf(s).find((u) => kind(u) === (card("brace") as string))!}`).state;
+    // From turn 3 on one heeler bites her and the other goes for the carriage: two Braces last past the first and not the second.
+    for (let turn = 1; turn < 3; turn++) s = told(s, "endTurn:").state;
+    for (const u of handOf(s).filter((x) => kind(x) === (card("brace") as string))) s = told(s, `play:${u}`).state;
+    s = told(s, layKey({ card: lay, flatcar: 1 }) as string).state;
     const { events } = told(s, keysOf(s).find((x) => x.startsWith("endTurn:"))!);
     const at = (test: (e: LtEvent) => boolean) => events.findIndex(test);
     const hit = at((e) => e.e === "hit" && ((e as { taken?: number }).taken ?? 0) > 0);

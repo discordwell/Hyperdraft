@@ -11,8 +11,8 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -48,6 +48,8 @@ export type PlayRates = {
   readonly pays?: Readonly<Record<string, Features>>;
   /** What Drunk takes from the deck being read (deckRates; never in a table). Absent, Drunk is read as the table's `drink` weight alone. */
   readonly drunk?: DrunkRead;
+  /** The deck being read, where a module of the game says what a whole deck is worth (core Mechanic.deckWorth; ratesIn sets it, never a table): a card is then priced by what the deck is worth with it over without it. */
+  readonly deck?: readonly DeckCard[];
 };
 
 /**
@@ -72,14 +74,19 @@ export type DrunkRead = {
 /** What the refit says about the table it wrote. */
 export type TableAbout = Readonly<Record<string, unknown>>;
 
+/** The game a table was fitted on: its id (`--game`), its content's name and, where the fit wrote it, its content's hash. */
+export type FittedOn = { readonly game: string; readonly name: string; readonly content?: string };
+
 export type PolicyTable = {
   readonly version: 1;
+  /** Null in a table fitted on no game (the prior). Absent in one written before 2026-12-22. own-table.ts reads it. */
+  readonly fitted?: FittedOn | null;
   readonly about: TableAbout;
   readonly weights: RunWeights;
   readonly rates: PlayRates;
   /**
    * Its weights price a card or relic in the deck it would join (deckRates; the doubled pool's U4, 2026-12-19). A table
-   * without it was fitted on each card's face alone and is read so (the newcomer's, fitted to the players' own picks).
+   * without it was fitted on each card's face alone and is read so.
    */
   readonly readsDeck?: true;
 };
@@ -93,8 +100,12 @@ export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRate
 
 /** The rates a policy prices with in the deck the run holds: read in that deck where its table says (deckRates). */
 export function ratesIn(game: Game, p: Pick<RunPolicy, "rates" | "readsDeck">, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
-  return p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
+  const rates = p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
+  return deckWorthOf(game) === undefined ? rates : { ...rates, deck };
 }
+
+/** What the game's modules say a whole deck is worth (core Mechanic.deckWorth), or undefined where none does. */
+const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -143,9 +154,12 @@ function countKey(c: Count): string {
   }
 }
 
-/** A count's mean where a card is played (rates.counts), or 1 when the census never saw it. */
+/** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
+const UNREAD: Readonly<Record<string, number>> = { spentThisEncounter: 5, turn: 4, comingIn: 0.6 };
+
+/** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
-  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? 1;
+  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? UNREAD[c.count] ?? 1;
 }
 
 function amountOf(a: Amount, rates: PlayRates, localBlock = 0): number {
@@ -164,6 +178,10 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond["paired"] ?? 0.35;
     case "targetDefeated":
       return rates.cond["targetDefeated"] ?? 0.3;
+    case "targetAboutToAttack": {
+      const p = rates.cond["targetAboutToAttack"] ?? 0.6;
+      return c.is ? p : 1 - p;
+    }
     case "hasMeter":
       return rates.cond["meter"] ?? 0.2;
     case "passed":
@@ -305,6 +323,27 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // The next card played is spent as well (rule 7): one spend more, which the table prices as a spend limit of one.
         add(x, taught ? "spend" : "misc", mult);
         break;
+      case "twice":
+        // The next card's words again, for nothing: about a card and the energy it cost. A guess.
+        add(x, "draw", mult);
+        add(x, "energy", mult);
+        break;
+      case "spread":
+        // Each other enemy gets about what one card puts on a man.
+        add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "turnAround":
+        // His attack stopped, and about 8 of it on each of the others.
+        add(x, "intent", mult);
+        add(x, "dmg", 8 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "drawUntil":
+        // Played last, a hand of one or two cards shows two symbols: two more cards or so for four.
+        add(x, "draw", Math.max(1, op.symbols - 2) * mult);
+        break;
+      case "hunch":
+        add(x, "fill", mult);
+        break;
       case "topdeck":
         if (taught) putBack += op.n;
         else add(x, "misc", mult);
@@ -410,7 +449,11 @@ export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Rec
         if (op.on === "optional") bump("optionalFilled", mult);
         break;
       case "setPaired":
-        bump("paired", mult);
+        // A whole hand is about three cards that were not Paired.
+        bump("paired", (op.all === true ? 3 : 1) * mult);
+        break;
+      case "hunch":
+        bump("hunch", mult);
         break;
       case "if": {
         const p = condShare(op.cond, rates);
@@ -501,6 +544,9 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
       if (s.field === "healAfterCase") return add(x, "heal", (s.set !== undefined ? s.set - healBase : (s.delta ?? 0)) * perTurn / turns);
       return add(x, "misc", (s.field === "studyUpgrades" ? 3 : s.field === "offDutyPerAct" ? 2 : 1) * (s.delta ?? 1) * perTurn / turns);
+    case "blockStays":
+      // About half a turn's Block is left when the blows are done, and is there again next turn: a guess.
+      return add(x, "block", 4 * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
     case "energyCarry":
@@ -570,6 +616,10 @@ export function hookKey(t: Trigger): string {
 /** A hook's fires an encounter: its own rate, or for a status hook the census never split, its unit's. */
 export function hookRate(rates: PlayRates, key: string): number | undefined {
   const own = rates.hooks[key];
+  // No census has read who attacks: about six in ten of the enemies on the board, each turn.
+  // Nor who plays what Paired: the cards played, by the share of plays that are.
+  if (own === undefined && key === "pairedPlayed") return rates.turns * 3 * (rates.cond["paired"] ?? 0.35);
+  if (own === undefined && key === "enemyAttacked") return rates.turns * (rates.counts["enemies"] ?? 1.5) * 0.6;
   if (own !== undefined || !key.startsWith("statusApplied.")) return own;
   return rates.hooks[key.split(".").slice(0, 2).join(".")];
 }
@@ -694,6 +744,12 @@ export function priorWeights(game: Game, prior: RunWeights): RunWeights {
 export function cardFeatures(game: Game, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const def = game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined) return { junk: 1 };
+  // A game that prices the whole deck: the card is what it does to the deck's worth, weighed as a relic's worth a fight is.
+  const whole = rates.deck === undefined || def.type === "junk" ? undefined : deckWorthOf(game);
+  if (whole !== undefined) {
+    const deck = rates.deck as readonly CoreDeckCard[];
+    return { misc: (whole(game, [...deck, { card: def.id, upgraded }]) - whole(game, deck)) * (Math.max(1, deck.length) / Math.max(1, rates.plays)) };
+  }
   const x = { ...faceFeatures(def, upgraded, rates, game.content.tuning) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
   if (def.type === "habit" && game.content.tuning.habitInPlayFirst === true && rates.pays !== undefined) ownTextFires(upgraded ? def.upgraded : def.base, rates, x);
@@ -1590,6 +1646,8 @@ export function eliteRisk(hp: number, rates: PlayRates): { readonly death: numbe
 /** The features of taking or buying a card into a deck of `deckSize` cards with these symbol shares on `day`. */
 function gainFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = cardFeatures(game, card, upgraded, rates, shares);
+  // A price read in the whole deck holds what one more card dilutes.
+  if (rates.deck !== undefined) return x;
   add(x, "takeDeck", Math.max(0, deckSize - 16));
   add(x, "takeDay", day / Math.max(1, game.content.economy.daysPerAct));
   return x;
@@ -1601,7 +1659,8 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
  * of 2026-12-05 (take -3.0) skipped a free scry that draws, which no competent player does (bots-check D1's test).
  */
 function takeFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
-  return { ...gainFeatures(game, deckSize, day, card, upgraded, rates, shares), take: replacesItself(game, card, upgraded) ? 0 : 1 };
+  const x = gainFeatures(game, deckSize, day, card, upgraded, rates, shares);
+  return rates.deck !== undefined ? x : { ...x, take: replacesItself(game, card, upgraded) ? 0 : 1 };
 }
 
 /** A take's features, summed over the cards it gives: a card with a partner (core `RewardOffer`) is priced as both, the second into a deck one larger. */
@@ -1699,7 +1758,9 @@ type Buy = { readonly x: Features; readonly v: number; readonly group: "card" | 
  * above zero; shelves are drawn without replacement, so the chance that item
  * i is the best is the chance it is shown and every better item of its shelf
  * is not, times every better item of each other shelf not shown. The
- * half-price slot is left out.
+ * half-price slot is left out. A first shelf that is traded for (core
+ * `FenceDef.trade`) is priced in the deck's own cards: each card on it by the
+ * one of the deck best given for it.
  */
 export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   const eco = game.content.economy;
@@ -1708,8 +1769,8 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
   const owned = new Set(b.relics);
   const buys: Buy[] = [];
   // Each shelf's pool as core rolls it (run/fence.ts rollFenceStock): a card only the shop sells is on the second shelf alone.
-  const cardPool = rewardCards(game);
-  const secondPool = eco.fence.secondShelf === undefined ? [] : fenceOnlyCards(game);
+  const cardPool = ofUse(game, b.deck, [], rewardCards(game));
+  const secondPool = eco.fence.secondShelf === undefined ? [] : ofUse(game, b.deck, [], fenceOnlyCards(game));
   const relicPool = Object.values(game.content.relics).filter((r) => r.rarity !== "boss" && !owned.has(r.id));
   const shelf = (group: "card" | "second", pool: readonly RewardCard[], priceOf: (c: RewardCard) => number) => {
     for (const c of pool) {
@@ -1719,7 +1780,24 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
       buys.push({ x, v: dot(p.weights, x), group });
     }
   };
-  shelf("card", cardPool, (c) => eco.cardPrice[c.rarity]);
+  if (eco.fence.trade === undefined) shelf("card", cardPool, (c) => eco.cardPrice[c.rarity]);
+  else {
+    // What is given up weighs the same whatever it is given for, so each rarity has one card of the deck best given for it.
+    const give = new Map<string, { readonly card: string; readonly upgraded: boolean; readonly gold: number; readonly v: number }>();
+    const may = removableAt(game, b.deck);
+    for (const [i, c] of b.deck.entries()) {
+      const worth = may[i] ? tradeWorth(game, c.card) : null;
+      if (worth === null || worth.gold > gold) continue;
+      const v = dot(p.weights, givenFeatures(game, c.card, c.upgraded, worth.gold, p.rates, shares));
+      if (v > (give.get(worth.rarity)?.v ?? -Infinity)) give.set(worth.rarity, { ...c, gold: worth.gold, v });
+    }
+    for (const c of cardPool) {
+      const g = give.get(c.rarity);
+      if (g === undefined || g.card === c.id) continue;
+      const x = tradeFeatures(game, g.card, c.id, g.upgraded, g.gold, p.rates, shares);
+      buys.push({ x, v: dot(p.weights, x), group: "card" });
+    }
+  }
   shelf("second", secondPool, (c) => secondShelfPrice(game, c));
   for (const r of relicPool) {
     const price = eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "common" | "uncommon" | "rare")];
@@ -1768,6 +1846,18 @@ function buyCardFeatures(game: Game, deckSize: number, day: number, card: string
   add(x, "buyCard", 1);
   add(x, "price", price / 100);
   return x;
+}
+
+/** A card of the deck given up in a trade, and the gold that goes with it: its own worth lost. The deck is no smaller for it. */
+function givenFeatures(game: Game, give: string, upgraded: boolean, gold: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+  const x = scaled(cardFeatures(game, give, upgraded, rates, shares), -1);
+  if (gold > 0) add(x, "price", gold / 100);
+  return x;
+}
+
+/** A trade (core `tradeCard`): what the card got does, at the tier of the one given, less what is given up. No price of one more card in the deck. */
+function tradeFeatures(game: Game, give: string, card: string, upgraded: boolean, gold: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+  return scaled(cardFeatures(game, card, upgraded, rates, shares), 1, givenFeatures(game, give, upgraded, gold, rates, shares));
 }
 
 function buyRelicFeatures(game: Game, deckSize: number, day: number, def: RelicDef, price: number, rates: PlayRates): Features {
@@ -1855,6 +1945,10 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
           const item = screen.relics.find((r) => r.relic === a.relic && !r.sold);
           const def = game.content.relics[a.relic];
           return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : buyRelicFeatures(game, obs.run.deck.length, obs.run.day, def, item.price, rates) };
+        }
+        if (a.t === "tradeCard") {
+          const give = obs.run.deck.find((c) => c.uid === a.give);
+          return { legal, x: give === undefined ? { unknown: 1 } : tradeFeatures(game, give.card, a.card, give.upgraded, tradeWorth(game, give.card)?.gold ?? 0, rates, shares) };
         }
         if (a.t === "removeCard") {
           const card = obs.run.deck.find((c) => c.uid === a.card);
