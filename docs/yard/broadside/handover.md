@@ -61,6 +61,7 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 2. When the owner has picked, in this order: say so to the lead of the harness, who moves `yard/games/broadside/rules/` to `packages/run` with the ship's words taken out; nobody here touches that folder meanwhile. Then the new folder `yard/games/<id>/`, with `"rules": "own"` in its `game.json` and its colours in skin files.
 3. From its first day every pool, chance, price and count of stops of the new game stands in one table, which the game and `wiki/plan.ts` both read: the wiki a run is planned from (`docs/yard/BRIEF.md` 5.103, `docs/yard/coordinators.md` of 2026-12-22, 08:20 and 09:01). That page never says what goes well with what.
 4. Each kind of stop decides for itself whether you choose, are given or find, with the world's reason: a yard offers, a wreck gives what it had, a town asks. No "always one of three" by habit.
-5. A run: `run.md` holds what the closed game knew of its length, its coins and its aims.
+5. The title renders without a browser (nothing read from `window` or `document` while it renders, only in an effect), so that it stands after half a second: a still of her first, the 3D behind it.
+6. A run: `run.md` holds what the closed game knew of its length, its coins and its aims.
 
 The closed game before this one, Student Driver, is whole on `student-driver/main`. Nobody works on it.
