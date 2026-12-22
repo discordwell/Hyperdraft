@@ -43,8 +43,9 @@ const names: readonly string[] = [
 describe("the keywords", () => {
   it("explain only terms the rules text a player sees says", () => {
     // A keyword is marked in rules text and nowhere else, so one no card, part or gift says is never seen.
-    const shown = new Set(texts.flatMap((t) => keywordsIn(t, words.keywords).map((k) => k.keyword.name)));
-    expect(Object.keys(words.keywords).filter((k) => !shown.has(k))).toEqual([]);
+    // One said both ways ("Land:", "when you land") is two keywords that mark each other's.
+    const shown = new Set(texts.flatMap((t) => keywordsIn(t, words.keywords).map((k) => k.keyword.name.toLowerCase())));
+    expect(Object.keys(words.keywords).filter((k) => !shown.has(k.toLowerCase()))).toEqual([]);
   });
 
   it("mark a capitalised term only where the text says it so", () => {
@@ -91,16 +92,16 @@ describe("the keywords", () => {
 
 describe("the kind tags", () => {
   it("give every kind of card the pack deals its line", () => {
-    for (const type of new Set(cards.map((c) => c.type))) expect(words.kinds?.[type], type).toBeDefined();
+    for (const kind of new Set(cards.map((c) => faceKind({ type: c.type, card: c.id })))) expect(words.kinds?.[kind], kind).toBeDefined();
   });
 
   it("call a card a trick exactly when it puts a symbol on the bar", () => {
-    // The face's tag (table.tsx `faceKind`): `trick` for a card the pool files under a kind, `plain` for a line card of none.
+    // The face's tag (table.tsx `faceKind`): `trick` for a card the pool files under a kind, `plain` for a line card of none, `style` for one that stays in play.
     for (const c of cards) {
       if (c.type === "junk") continue;
       const line = cardLineOf(game, c);
       const kind = faceKind({ type: c.type, card: c.id });
-      expect(kind, c.name).toBe(line === null ? c.type : line.kind !== null ? "trick" : "plain");
+      expect(kind, c.name).toBe(c.type === "habit" ? "style" : line === null ? c.type : line.kind !== null ? "trick" : "plain");
       expect(words.kinds?.[kind], `${c.name}: ${kind}`).toBeDefined();
     }
   });

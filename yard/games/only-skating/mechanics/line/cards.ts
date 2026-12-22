@@ -41,6 +41,8 @@ export type PoolCard = {
   readonly pocket?: ByTier<boolean>;
   /** What it does besides, by the registry's words (`effects.ts`). */
   readonly fx?: ByTier<readonly Clause[]>;
+  /** Snap: once played, it is gone until the next fight. */
+  readonly snap?: true;
   /** A Style: it stays in play until the fight ends and joins no line. */
   readonly style?: true;
 };
@@ -57,6 +59,13 @@ const when = (on: Moment, ...does: readonly Do[]): Clause => ({ on, do: does });
 const does = (act: ActKey, n = 1, per?: CountKey): Do => (per === undefined ? { act, n } : { act, n, per });
 const put = (kind: Kind, n = 1): Do => ({ act: "put", n, kind });
 const reads = (count: Reader["count"], pays: Reader["pays"], per: number): Reader => ({ count, pays, per: same(per) });
+
+/**
+ * The rarity of a card no offer deals, which is what core's `special` is: each of these is a near copy of a card that is
+ * dealt, the same job at another number (docs/yard/only-skating/engines.md, "Out of the offers"). They stay playable, so
+ * a run that holds one goes on, and a test can still play a plain trick.
+ */
+const OUT: Rarity = "special";
 
 export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // ---- the starter (LN77, LN661) and the plain cards ----
@@ -78,32 +87,31 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
 
   // ---- spin: the Carver's ----
   frontside_180: { name: "Frontside 180", rarity: "common", kind: "spin", cost: same(0), points: same(4), symbols: sym({ spin: 1 }), draw: adds(1) },
-  kick_turn: { name: "Kick Turn", rarity: "common", kind: "spin", cost: same(1), points: same(7), symbols: sym({ spin: 1 }, { spin: 2 }), block: same(3) },
+  kick_turn: { name: "Kick Turn", rarity: OUT, kind: "spin", cost: same(1), points: same(7), symbols: sym({ spin: 1 }, { spin: 2 }), block: same(3) },
   three_sixty: { name: "360", rarity: "common", kind: "spin", cost: less(1), points: same(5), symbols: sym({ spin: 2 }) },
-  revert: { name: "Revert", rarity: "common", kind: "spin", cost: same(1), points: same(8), symbols: sym({ spin: 1 }, { spin: 1, flip: 1 }) },
-  pivot: { name: "Pivot", rarity: "common", kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1 }), block: same(5), draw: adds(1) },
+  pivot: { name: "Pivot", rarity: OUT, kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1 }), block: same(5), draw: adds(1) },
   // T5 r7 finding 11 (LN546): Body Varial played as Varial does, as dealt; it gives up a point for a card.
   body_varial: { name: "Body Varial", rarity: "common", kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1, flip: 1 }, { spin: 2, flip: 1 }), draw: same(1) },
   // 2026-12-20, LN650: 6.3's fix gave the next spin trick two more spins, a number alone; fixed, it costs nothing.
   wind_up: { name: "Wind Up", rarity: "common", kind: "spin", cost: less(1), points: same(3), symbols: sym({ spin: 1 }), acts: ["windUp"] },
   five_forty: { name: "540", rarity: "uncommon", kind: "spin", cost: less(2), points: same(6), symbols: sym({ spin: 3 }) },
   // 6.3's McTwist and Caballerial, named by their spin: each is a skater's name (research belongs skate-47, skate-48).
-  inverted_540: { name: "Inverted 540", rarity: "uncommon", kind: "spin", cost: same(2), points: same(12), symbols: sym({ spin: 2, flip: 1 }, { spin: 3, flip: 1 }) },
+  inverted_540: { name: "Inverted 540", rarity: OUT, kind: "spin", cost: same(2), points: same(12), symbols: sym({ spin: 2, flip: 1 }, { spin: 3, flip: 1 }) },
   // 2026-12-20, LN650: 6.3's fix read 5 more a spin, a number alone; fixed, it prints a flip beside its spin, the flip
   // that carries the spins through a ride (5.2, the Carver's route).
   carve: { name: "Carve", rarity: "uncommon", kind: "spin", cost: same(1), points: same(3), symbols: sym({ spin: 1 }, { spin: 1, flip: 1 }), reader: reads("otherSpins", "points", 3) },
-  fakie_360: { name: "Fakie 360", rarity: "uncommon", kind: "spin", cost: same(1), points: same(6), symbols: sym({ spin: 1, hands: 1 }, { spin: 2, hands: 1 }) },
+  fakie_360: { name: "Fakie 360", rarity: OUT, kind: "spin", cost: same(1), points: same(6), symbols: sym({ spin: 1, hands: 1 }, { spin: 2, hands: 1 }) },
   nine_hundred: { name: "900", rarity: "rare", kind: "spin", cost: less(3), points: same(8), symbols: sym({ spin: 4 }) },
 
   // ---- grind: the Scab's. Every card that prints a grind gives Block (LN607) ----
-  fifty_fifty: { name: "Fifty-Fifty", rarity: "common", kind: "grind", cost: same(1), points: same(5), symbols: sym({ grind: 1 }, { grind: 2 }), block: same(5) },
-  boardslide: { name: "Boardslide", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(6), draw: adds(1) },
-  nosegrind: { name: "Nosegrind", rarity: "common", kind: "grind", cost: less(1), points: same(6), symbols: sym({ grind: 1 }), block: same(4) },
+  fifty_fifty: { name: "Fifty-Fifty", rarity: OUT, kind: "grind", cost: same(1), points: same(5), symbols: sym({ grind: 1 }, { grind: 2 }), block: same(5) },
+  boardslide: { name: "Boardslide", rarity: OUT, kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(6), draw: adds(1) },
+  nosegrind: { name: "Nosegrind", rarity: OUT, kind: "grind", cost: less(1), points: same(6), symbols: sym({ grind: 1 }), block: same(4) },
   // 2026-12-20, LN650: 6.3's fix gave 7 Block for 3, a number alone; fixed, it prints two grinds.
   rail_ride: { name: "Rail Ride", rarity: "common", kind: "grind", cost: same(0), points: same(2), symbols: sym({ grind: 1 }, { grind: 2 }), block: same(3) },
   smith: { name: "Smith", rarity: "common", kind: "grind", cost: same(1), points: same(5), symbols: sym({ spin: 1, grind: 1 }, { spin: 1, grind: 2 }), block: same(3) },
   feeble: { name: "Feeble", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ flip: 1, grind: 1 }, { flip: 1, grind: 2 }), block: same(4) },
-  crooked_grind: { name: "Crooked Grind", rarity: "uncommon", kind: "grind", cost: same(2), points: same(8), symbols: sym({ grind: 2 }, { grind: 3 }), block: same(8) },
+  crooked_grind: { name: "Crooked Grind", rarity: OUT, kind: "grind", cost: same(2), points: same(8), symbols: sym({ grind: 2 }, { grind: 3 }), block: same(8) },
   // 2026-12-13, LN608: the owner's example, a card that gives Block by the grinds the line holds, built as given. 2026-12-20,
   // LN650: 6.3's fix read 4 Block a grind, a number alone; fixed, it costs nothing.
   dig_in: { name: "Dig In", rarity: "uncommon", kind: "grind", cost: less(1), points: same(0), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "block", 3) },
@@ -111,22 +119,22 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // 6.3's Grinder's Due, renamed: "due" is the Bailiff's Dues (LN450). 2026-12-20, LN650: 6.3's fix read 6 more a grind,
   // a number alone; fixed, it draws a card.
   darkslide: { name: "Darkslide", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "points", 4), block: same(2), draw: adds(1) },
-  lockdown: { name: "Lockdown", rarity: "uncommon", kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1, hands: 1 }), block: same(5) },
-  scab_over: { name: "Scab Over", rarity: "rare", kind: "grind", cost: less(2), points: same(0), symbols: sym({ grind: 2 }), acts: ["scabOver"], block: same(6) },
+  lockdown: { name: "Lockdown", rarity: OUT, kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1, hands: 1 }), block: same(5) },
+  scab_over: { name: "Scab Over", rarity: OUT, kind: "grind", cost: less(2), points: same(0), symbols: sym({ grind: 2 }), acts: ["scabOver"], block: same(6) },
 
   // ---- Hands: the Catch's ----
-  tail_grab: { name: "Tail Grab", rarity: "common", kind: "hands", cost: same(1), points: same(5), symbols: sym({ hands: 1 }, { hands: 2 }) },
-  melon: { name: "Melon", rarity: "common", kind: "hands", cost: same(1), points: same(6), symbols: sym({ hands: 1 }), block: same(3), draw: adds(1) },
+  tail_grab: { name: "Tail Grab", rarity: OUT, kind: "hands", cost: same(1), points: same(5), symbols: sym({ hands: 1 }, { hands: 2 }) },
+  melon: { name: "Melon", rarity: OUT, kind: "hands", cost: same(1), points: same(6), symbols: sym({ hands: 1 }), block: same(3), draw: adds(1) },
   stalefish: { name: "Stalefish", rarity: "common", kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), draw: same(1) },
   hang_on: { name: "Hang On", rarity: "common", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 2 }, { hands: 3 }) },
   one_foot: { name: "One Foot", rarity: "common", kind: "hands", cost: same(0), points: same(2), symbols: sym({ hands: 1 }), draw: adds(1) },
   // T5 r7 finding 11 (LN546): Nosebone played as Casper does, as dealt; it gives up a point for Block, as Hands keeps her on.
   nosebone: { name: "Nosebone", rarity: "common", kind: "hands", cost: same(1), points: same(4), symbols: sym({ flip: 1, hands: 1 }, { flip: 1, hands: 2 }), block: same(3) },
-  indy: { name: "Indy", rarity: "uncommon", kind: "hands", cost: same(2), points: same(10), symbols: sym({ hands: 2 }, { hands: 2, spin: 1 }) },
+  indy: { name: "Indy", rarity: OUT, kind: "hands", cost: same(2), points: same(10), symbols: sym({ hands: 2 }, { hands: 2, spin: 1 }) },
   // 2026-12-20, LN650: 6.3's fix read 6 more a Hands, a number alone; fixed, it prints two Hands, so two Grip.
   hold_tight: { name: "Hold Tight", rarity: "uncommon", kind: "hands", cost: same(1), points: same(2), symbols: sym({ hands: 1 }, { hands: 2 }), reader: reads("handsWithGrip", "points", 4) },
   japan: { name: "Japan", rarity: "uncommon", kind: "hands", cost: less(1), points: same(4), symbols: sym({ spin: 1, hands: 1 }), block: same(2) },
-  madonna: { name: "Madonna", rarity: "uncommon", kind: "hands", cost: same(2), points: same(8), symbols: sym({ grind: 1, hands: 1 }, { grind: 1, hands: 2 }), block: same(4) },
+  madonna: { name: "Madonna", rarity: OUT, kind: "hands", cost: same(2), points: same(8), symbols: sym({ grind: 1, hands: 1 }, { grind: 1, hands: 2 }), block: same(4) },
   // 2026-12-20, LN650: 6.3's fix read 3 Block a Hands, a number alone; fixed, it prints a grind beside its Hands, a join
   // to the kind that blocks (LN546, LN607).
   late_grab: { name: "Late Grab", rarity: "uncommon", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 1 }, { hands: 1, grind: 1 }), reader: reads("handsWithGrip", "block", 2) },
@@ -136,17 +144,17 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
 
   // ---- flip: the Kick's ----
   kickflip: { name: "Kickflip", rarity: "common", kind: "flip", cost: same(1), points: same(9), symbols: sym({ flip: 1 }), draw: adds(1) },
-  heelflip: { name: "Heelflip", rarity: "common", kind: "flip", cost: less(1), points: same(8), symbols: sym({ flip: 1 }), draw: same(1) },
+  heelflip: { name: "Heelflip", rarity: OUT, kind: "flip", cost: less(1), points: same(8), symbols: sym({ flip: 1 }), draw: same(1) },
   pop_shove_it: { name: "Pop Shove-It", rarity: "common", kind: "flip", cost: same(0), points: same(5), symbols: sym({ flip: 1 }), draw: adds(1) },
-  late_flip: { name: "Late Flip", rarity: "common", kind: "flip", cost: same(0), points: same(4), symbols: sym({ flip: 1 }, { flip: 2 }), draw: same(1) },
-  varial: { name: "Varial", rarity: "common", kind: "flip", cost: same(1), points: same(5), symbols: sym({ spin: 1, flip: 1 }, { spin: 1, flip: 2 }) },
-  pressure_flip: { name: "Pressure Flip", rarity: "common", kind: "flip", cost: same(1), points: same(8), symbols: sym({ flip: 1 }, { flip: 2 }), block: same(3) },
+  late_flip: { name: "Late Flip", rarity: OUT, kind: "flip", cost: same(0), points: same(4), symbols: sym({ flip: 1 }, { flip: 2 }), draw: same(1) },
+  varial: { name: "Varial", rarity: OUT, kind: "flip", cost: same(1), points: same(5), symbols: sym({ spin: 1, flip: 1 }, { spin: 1, flip: 2 }) },
+  pressure_flip: { name: "Pressure Flip", rarity: OUT, kind: "flip", cost: same(1), points: same(8), symbols: sym({ flip: 1 }, { flip: 2 }), block: same(3) },
   double_flip: { name: "Double Flip", rarity: "uncommon", kind: "flip", cost: same(2), points: same(16), symbols: sym({ flip: 2 }, { flip: 3 }) },
   // 2026-12-20, LN650: 6.3's fix read 8 more a flip, a number alone; fixed, it costs nothing.
   showboat: { name: "Showboat", rarity: "uncommon", kind: "flip", cost: less(1), points: same(3), symbols: sym({ flip: 1 }), reader: reads("otherFlips", "points", 5) },
-  hardflip: { name: "Hardflip", rarity: "uncommon", kind: "flip", cost: less(1), points: same(6), symbols: sym({ flip: 1, grind: 1 }), block: same(3) },
-  casper: { name: "Casper", rarity: "uncommon", kind: "flip", cost: same(1), points: same(5), symbols: sym({ flip: 1, hands: 1 }, { flip: 2, hands: 1 }) },
-  laser_flip: { name: "Laser Flip", rarity: "uncommon", kind: "flip", cost: less(2), points: same(12), symbols: sym({ flip: 2 }), draw: same(1) },
+  hardflip: { name: "Hardflip", rarity: OUT, kind: "flip", cost: less(1), points: same(6), symbols: sym({ flip: 1, grind: 1 }), block: same(3) },
+  casper: { name: "Casper", rarity: OUT, kind: "flip", cost: same(1), points: same(5), symbols: sym({ flip: 1, hands: 1 }, { flip: 2, hands: 1 }) },
+  laser_flip: { name: "Laser Flip", rarity: OUT, kind: "flip", cost: less(2), points: same(12), symbols: sym({ flip: 2 }), draw: same(1) },
   triple_flip: { name: "Triple Flip", rarity: "rare", kind: "flip", cost: less(3), points: same(24), symbols: sym({ flip: 3 }), draw: same(1) },
 
   // ---- the engines (docs/yard/only-skating/engines.md): what makes each kind its own way to play ----
@@ -154,21 +162,48 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   windmill: { name: "Windmill", rarity: "common", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1 }), fx: [[when("land", put("spin"))], [when("land", put("spin", 2))]] },
   overrotate: { name: "Overrotate", rarity: "common", kind: "spin", cost: same(0), points: same(0), symbols: sym({ spin: 2 }, { spin: 3 }), fx: same([when("play", does("lose", 3))]) },
   backspin: { name: "Backspin", rarity: "uncommon", kind: "spin", cost: less(1), points: same(0), symbols: sym({ spin: 1 }), fx: same([when("play", does("points", 1, "before"))]) },
-  vertigo: { name: "Vertigo", rarity: "uncommon", kind: "spin", style: true, cost: less(2), fx: same([when("turn", put("spin"))]) },
+  blur: { name: "Blur", rarity: "common", kind: "spin", cost: same(0), points: same(2), symbols: sym({ spin: 1 }, { spin: 2 }), fx: same([when("seven20", does("hand"))]) },
+  big_spin: { name: "Big Spin", rarity: "common", kind: "spin", cost: same(2), points: same(10), symbols: sym({ spin: 2 }, { spin: 3 }), fx: same([when("held", does("cheaper", 1, "landings"))]) },
+  revert: { name: "Revert", rarity: "common", kind: "spin", cost: less(1), points: same(5), symbols: sym({ spin: 1 }), fx: same([when("play", does("turn"))]) },
+  red_mist: { name: "Red Mist", rarity: "uncommon", kind: "spin", style: true, cost: less(1), fx: same([when("fell", does("draw", 2), does("energy", 2))]) },
+  centrifuge: { name: "Centrifuge", rarity: "uncommon", kind: "spin", style: true, cost: less(1), fx: same([when("while", does("pastTwo"))]) },
+  storm_eye: { name: "Eye of the Storm", rarity: "rare", kind: "spin", cost: less(1), points: same(0), symbols: sym({ spin: 2 }), fx: same([when("while", does("allSpin"))]) },
+  kinetic: { name: "Kinetic", rarity: "rare", kind: "spin", style: true, cost: less(2), fx: same([when("while", does("keepSpins"))]) },
+  vertigo: { name: "Vertigo", rarity: "uncommon", kind: "spin", style: true, cost: same(1), fx: [[when("turn", put("spin"))], [when("turn", put("spin", 2))]] },
   // Grind: sit on the rail behind a growing wall, let them hurt themselves on it, then throw it.
-  handrail: { name: "Handrail", rarity: "common", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("ride", does("block", 4))], [when("ride", does("block", 3, "grinds"))]] },
-  sparks: { name: "Sparks", rarity: "common", kind: "grind", style: true, cost: same(1), fx: [[when("hit", does("strike", 2, "grinds"))], [when("hit", does("strike", 3, "grinds"))]] },
-  slow_grind: { name: "Slow Grind", rarity: "uncommon", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(3), fx: [[when("ride", does("times", 2))], [when("ride", does("times", 2), does("block", 4))]] },
+  handrail: { name: "Handrail", rarity: "common", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("ride", does("block", 8))], [when("ride", does("block", 5, "grinds"))]] },
+  sparks: { name: "Sparks", rarity: "common", kind: "grind", style: true, cost: same(1), fx: [[when("hit", does("strike", 4, "grinds"))], [when("hit", does("strike", 6, "grinds"))]] },
+  not_a_scratch: { name: "Not a Scratch", rarity: "common", kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1 }), block: same(5), fx: same([{ ...when("play", does("draw"), does("energy")), if: "untouched" }]) },
+  body_armour: { name: "Body Armour", rarity: "common", kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1, hands: 1 }), fx: same([when("play", does("block", 3, "grip"))]) },
+  wax: { name: "Wax", rarity: "uncommon", kind: "grind", style: true, cost: less(1), fx: same([when("while", does("freeGrind"))]) },
+  wallride: { name: "Wallride", rarity: "uncommon", kind: "grind", cost: less(2), points: same(6), symbols: sym({ grind: 1 }), block: same(12), fx: same([when("land", does("scabOver"))]) },
+  rot: { name: "Rot", rarity: "rare", kind: "grind", style: true, cost: same(1), fx: [[when("ride", does("drain", 3, "grinds"))], [when("ride", does("drain", 5, "grinds"))]] },
+  gravel_rash: { name: "Gravel Rash", rarity: "rare", kind: "grind", style: true, cost: same(1), fx: [[when("blockGained", does("nick", 0.5, "gained"))], [when("blockGained", does("nick", 1, "gained"))]] },
+  slow_grind: { name: "Slow Grind", rarity: "uncommon", kind: "grind", cost: less(1), points: same(4), symbols: sym({ grind: 1 }), block: same(3), fx: same([when("ride", does("times", 3))]) },
   dead_weight: { name: "Dead Weight", rarity: "uncommon", kind: "grind", cost: less(1), points: same(0), symbols: sym({ grind: 1 }), block: same(4), fx: same([when("play", does("points", 1, "block"))]) },
   // Hands: hang on. Being hit is fuel, and Grip is money.
   take_the_hit: { name: "Take the Hit", rarity: "common", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 1 }), fx: [[when("hurt", does("points", 2, "lost"))], [when("hurt", does("points", 3, "lost"))]] },
-  death_grip: { name: "Death Grip", rarity: "common", kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), fx: same([when("ride", does("grip"))]) },
+  death_grip: { name: "Death Grip", rarity: "common", kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), fx: same([when("ride", does("grip", 2))]) },
+  white_knuckles: { name: "White Knuckles", rarity: "common", kind: "hands", cost: same(0), points: same(2), symbols: sym({ hands: 1 }), fx: [[{ ...when("play", does("draw", 2)), spend: 2 }], [{ ...when("play", does("draw", 2)), spend: 1 }]] },
+  long_game: { name: "Long Game", rarity: "common", kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), fx: same([when("play", does("scry", 1, "grip"))]), draw: same(1) },
+  yank: { name: "Yank", rarity: "uncommon", kind: "hands", cost: less(1), points: same(5), symbols: sym({ hands: 1 }), fx: same([{ ...when("land", does("halve")), spend: 1 }]) },
+  crash_test: { name: "Crash Test", rarity: "uncommon", kind: "hands", style: true, cost: less(1), fx: same([when("hurt", does("grip"))]) },
+  hangtime: { name: "Hangtime", rarity: "rare", kind: "hands", style: true, cost: less(1), fx: same([when("while", does("hang"))]) },
+  ambidextrous: { name: "Ambidextrous", rarity: "rare", kind: "hands", style: true, cost: same(1), fx: [[when("while", does("gripTimes", 0.5))], [when("while", does("gripTimes", 1))]] },
   let_go: { name: "Let Go", rarity: "uncommon", kind: "hands", cost: less(1), points: same(0), symbols: sym({ hands: 1 }), fx: same([{ ...when("play", does("points", 7, "spent")), spend: "all" }]) },
   grudge: { name: "Grudge", rarity: "uncommon", kind: "hands", style: true, cost: same(1), fx: [[when("gripSpent", does("points", 8))], [when("gripSpent", does("points", 4, "hands"))]] },
   // Flip: many tricks a turn, the last one again.
   sticky_feet: { name: "Sticky Feet", rarity: "common", kind: "flip", cost: same(0), points: same(3), symbols: sym({ flip: 1 }), fx: [[when("land", does("top"))], [when("land", does("hand"))]] },
-  quick_feet: { name: "Quick Feet", rarity: "common", kind: "flip", style: true, cost: same(1), fx: [[when("third", does("draw", 2))], [when("third", does("draw", 2), does("energy"))]] },
+  quick_feet: { name: "Quick Feet", rarity: "common", kind: "flip", style: true, cost: less(1), fx: same([when("third", does("draw", 2), does("energy"))]) },
   flip_out: { name: "Flip Out", rarity: "uncommon", kind: "flip", cost: same(0), points: same(0), symbols: sym({ flip: 1 }), fx: [[when("play", does("points", 3, "tricksThisTurn"))], [when("play", does("points", 3, "tricksInLine"))]] },
+  switch_up: { name: "Switch Up", rarity: "common", kind: "flip", cost: less(1), points: same(5), symbols: sym({ flip: 1 }), fx: same([when("play", does("redeal"))]) },
+  clean_catch: { name: "Clean Catch", rarity: "uncommon", kind: "flip", style: true, cost: same(1), fx: [[when("while", does("flipTimes", 0.25))], [when("while", does("flipTimes", 0.5))]] },
+  ghost_ride: { name: "Ghost Ride", rarity: "uncommon", kind: "flip", cost: less(1), points: same(2), symbols: sym({ flip: 1 }), fx: same([when("ride", does("again"))]) },
+  kitchen_sink: { name: "Kitchen Sink", rarity: "uncommon", kind: "flip", cost: less(2), points: same(4), symbols: sym({ flip: 1 }), fx: same([when("play", does("fill"))]) },
+  deja_vu: { name: "Déjà Vu", rarity: "rare", kind: "flip", style: true, cost: less(2), fx: same([when("first", does("twice"))]) },
+  // No kind of its own: the bar, whole.
+  everything_at_once: { name: "Everything at Once", rarity: "rare", kind: null, snap: true, cost: less(1), fx: same([when("play", does("double"))]) },
+  powerslide: { name: "Powerslide", rarity: "common", kind: null, cost: same(0), fx: [[when("play", does("block", 5, "onBar"), does("clear"))], [when("play", does("block", 7, "onBar"), does("clear"))]] },
   double_take: { name: "Double Take", rarity: "uncommon", kind: "flip", cost: less(1), points: same(0), symbols: sym({ flip: 1 }), fx: same([when("play", does("again"))]) },
 
   // ---- the readers 6.3 adds for the gods' road, the long ride and the mix (5.2): plain cards ----
@@ -217,7 +252,7 @@ function faceAt(key: CardKey, tier: 0 | 1): CardFace {
   if (n(c.draw) > 0) ops.push({ op: "draw", n: n(c.draw) });
   if (n(c.energy) > 0) ops.push({ op: "gainEnergy", n: n(c.energy) });
   if (n(c.energyNext) > 0) ops.push({ op: "delay", effect: [{ op: "gainEnergy", n: n(c.energyNext) }] });
-  const keywords: Keyword[] = c.pocket?.[tier] === true ? ["pocket"] : [];
+  const keywords: Keyword[] = [...(c.pocket?.[tier] === true ? (["pocket"] as const) : []), ...(c.snap === true ? (["exhaust"] as const) : [])];
   return { cost: c.cost[tier], keywords, effect: ops };
 }
 

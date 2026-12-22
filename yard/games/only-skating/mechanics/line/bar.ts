@@ -101,15 +101,18 @@ export function mixAdds(t: LineTuning, bar: BarRead): number {
 
 /**
  * What a line's multiplier is made of beside the 1 it starts at: each trick on the bar, the spins (`spins`, with one more
- * where a blessing counts it), and the kinds. A part that adds nothing is left out. Whatever else ever adds to the
- * multiplier goes in here, and the screen's sum and the landing have it.
+ * where a blessing counts it), the kinds, and what cards add (`more`, `effects.ts` `timesMore`), a card's spins counted
+ * with the spins. A part that adds nothing is left out. Whatever else ever adds to the multiplier goes in here, and the
+ * screen's sum and the landing have it.
  */
-export function timesParts(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean): readonly TimesPart[] {
+export function timesParts(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean, more: readonly TimesPart[] = []): readonly TimesPart[] {
   const kinds = kindsOn(bar).length;
+  const spun = more.reduce((n, p) => n + (p.what === "spin" ? p.adds : 0), 0);
   const parts: readonly TimesPart[] = [
     { what: "tricks", n: barSize(bar), adds: t.adds.perTrick * barSize(bar) },
-    { what: "spin", n: spins, adds: spinTimes(t, arm, spins, spinSpot) - 1 },
+    { what: "spin", n: spins, adds: spinTimes(t, arm, spins, spinSpot) - 1 + spun },
     { what: "kinds", n: kinds, adds: t.adds.kinds[kinds] ?? 0 },
+    ...more.filter((p) => p.what !== "spin"),
   ];
   return parts.filter((p) => p.adds !== 0);
 }

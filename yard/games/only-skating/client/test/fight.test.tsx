@@ -31,7 +31,7 @@ import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
 import { edit, endTurn, fightOf, read } from "../../test/helpers/fight.ts";
-import { AIMED_LOOK, AIM_LINE, PLAY_LINE, clickOnCard, clickPlay, playAt, playsOf, putsBack } from "../fight.tsx";
+import { AIMED_LOOK, AIM_LINE, PLAY_LINE, clickOnCard, freePlay, playAt, playsOf, putsBack } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -347,6 +347,14 @@ describe("the fight's gestures", () => {
         const m = page(state, size);
         for (const l of legal) {
           const g = gestures(l, engine.observe(state));
+          // A click that needs one before it (a card picked up, then the stage) is drawn once that one is done.
+          const via = g.kind === "click" ? (g.via ?? []) : [];
+          for (const sel of via) expect(drawn(m, sel), `${l.key}: ${sel} at ${size.join("x")}`).toBe(true);
+          if (via.length > 0) {
+            const up = page(state, size, (store) => store.send({ kind: "local", msg: { t: "aim", card: l.action.card as number } }));
+            for (const at of g.kind === "click" ? [g.at] : []) expect(drawn(up, at), `${l.key}: ${at} at ${size.join("x")}`).toBe(true);
+            continue;
+          }
           const at = g.kind === "drag" ? [g.from, g.to] : g.kind === "click" ? [g.at] : [];
           for (const sel of at) expect(drawn(m, sel), `${l.key}: ${sel} at ${size.join("x")}`).toBe(true);
         }
@@ -354,7 +362,7 @@ describe("the fight's gestures", () => {
     }
   });
 
-  it("drags a landing from the line onto its foe, clicks a card with no foe, and presses the sticker for a ride", () => {
+  it("drags a landing from the line onto its foe, clicks a card with no foe and then the stage, and presses the sticker for a ride", () => {
     const s = troopersWithALine();
     const obs = engine.observe(s);
     let clicked = 0;
@@ -363,7 +371,7 @@ describe("the fight's gestures", () => {
       if (l.key.startsWith("endTurn:land:")) expect(g).toEqual({ kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(Number(l.key.split(":")[2]))) });
       else if (l.key === END.ride) expect(g).toEqual({ kind: "click", at: SEL.control(CONTROL.endTurn) });
       else if (l.action.t === "play" && l.action.target === null) {
-        expect(g).toEqual({ kind: "click", at: SEL.handCard(l.action.card as number) });
+        expect(g).toEqual({ kind: "click", at: SEL.control(CONTROL.playHere), via: [SEL.handCard(l.action.card as number)] });
         clicked++;
       }
     }
@@ -378,22 +386,25 @@ describe("a card with no foe", () => {
   const hand: readonly CardKey[] = ["pressure_flip", "ollie", "ollie", "brace", "boneless"];
   const withFlip = (): GameState => lay(fightOf(game, fight("a1-orders"), [...STARTER, "pressure_flip"]), hand, []);
 
-  it("plays Pressure Flip by a click on it and by a drag onto the stage, its click its gesture", () => {
+  // The owner, 2026-12-12 (BRIEF 5.99): "sometimes I will click on a card and I don't actually want to play it". So one
+  // click never spends a card, and the stage takes it on the next.
+  it("picks Pressure Flip up on a click, and plays it on a click on the stage or a drag there", () => {
     const s = withFlip();
     const uid = uidInHand(s, "pressure_flip");
     const legal = engine.legal(engine.observe(s));
     const plays = playsOf(legal, uid);
     expect(plays.map((p) => p.target)).toEqual([null]);
     const key = plays[0]!.key;
-    // A mouse's click on it plays it at once; a drop on the stage, or on a foe's place, plays it too.
-    expect(clickPlay(plays)).toBe(key);
-    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "play", key });
+    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
+    expect(freePlay(plays)).toBe(key);
     expect(playAt(plays, DROP.stage)).toBe(key);
-    // Its gesture is the click, on the card the page draws, which says so.
     const g = gestures(legal.find((l) => l.key === key)!, engine.observe(s));
-    expect(g).toEqual({ kind: "click", at: SEL.handCard(uid) });
+    expect(g).toEqual({ kind: "click", at: SEL.control(CONTROL.playHere), via: [SEL.handCard(uid)] });
+    // The page draws the card, which says so, and the stage takes a click only while the card is up.
     const m = page(s, [1440, 900]);
     expect(drawn(m, SEL.handCard(uid))).toBe(true);
+    expect(drawn(m, SEL.control(CONTROL.playHere))).toBe(false);
+    expect(drawn(page(s, [1440, 900], (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } })), SEL.control(CONTROL.playHere))).toBe(true);
     expect(tagsWith(m, "data-tip-line").map((t) => t.value)).toContain(PLAY_LINE);
     // The play takes it out of the hand and puts a flip on the bar.
     const r = engine.step(s, key);
@@ -403,13 +414,13 @@ describe("a card with no foe", () => {
 
   // The fight unit, 2026-12-20: a press that lifted a card into a drag and let it go back over its own slot was a click
   // on it, and played the card that had just sprung back.
-  it("plays nothing on a click that ends a drag, and a finger's tap on a fanned card's spine shows the card first and never plays it", () => {
+  it("plays nothing on a click that ends a drag, and a finger's tap on a fanned card's spine shows the card first", () => {
     const plays = [{ key: "play:9" as never, target: null }];
     expect(clickOnCard({ lifted: true, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "none" });
     expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: false, plays })).toEqual({ t: "show" });
-    expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: true, plays })).toEqual({ t: "none" });
-    // A tap on a whole card plays it, as a click does.
-    expect(clickOnCard({ lifted: false, touch: true, spine: false, aimed: false, plays })).toEqual({ t: "play", key: "play:9" });
+    expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: true, plays })).toEqual({ t: "pick" });
+    // A tap on a whole card picks it up, as a click does.
+    expect(clickOnCard({ lifted: false, touch: true, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
     // A card with nothing to play does nothing; one with a foe is picked up, and put back by its next click.
     expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays: [] })).toEqual({ t: "none" });
     expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays: [{ key: "play:9:e1" as never, target: 1 }] })).toEqual({ t: "pick" });

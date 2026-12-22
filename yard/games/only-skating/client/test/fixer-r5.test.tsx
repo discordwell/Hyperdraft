@@ -25,7 +25,7 @@ import client from "../index.tsx";
 import { PhoneFight, nameInSight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
 import { CARD_W_LEAST, INTENT_ROOM, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
-import { DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
 import { handUid, lay } from "./pack.tsx";
 
 function phoneBox(w: number, h: number): DesignBox {
@@ -48,8 +48,9 @@ function storeOf(state: GameState): Store<Shape> {
 }
 
 /** A fight drawn by one view (the desk's or the phone's) on `box`, as markup. */
-function fightMarkup(state: GameState, view: ComponentType<ViewProps<Shape>>, box: DesignBox): { readonly html: string; readonly store: Store<Shape> } {
+function fightMarkup(state: GameState, view: ComponentType<ViewProps<Shape>>, box: DesignBox, up: number | null = null): { readonly html: string; readonly store: Store<Shape> } {
   const store = storeOf(state);
+  if (up !== null) store.send({ kind: "local", msg: { t: "aim", card: up } });
   const m = store.getSnapshot().model;
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(view, { box, model: m, send: () => undefined }))));
   return { html, store };
@@ -128,19 +129,20 @@ describe("Grip beside the bar (LN600)", () => {
 // ---- the verifier's finding 9: the phone's taps had no test (LN503) -------------------------------------------------------
 
 describe("a finger's tap on a hand card (LN503)", () => {
-  it("plays a card with one play and no foe: its control carries that play's key", () => {
+  // The owner, 2026-12-12 (BRIEF 5.99): a tap never spends a card.
+  it("picks up a card with one play and no foe, and the stage then carries that play's key", () => {
     const s = lay(fightOf(game, fightKey("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], []);
     const uid = handUid(s, "ollie");
     const plays = playsOf(client.engine.legal(client.engine.observe(s)), uid);
-    expect(plays).toHaveLength(1);
-    expect(plays[0]!.target).toBeNull();
-    const html = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
-    const card = [...html.matchAll(/<[a-zA-Z][^>]*>/g)].find((t) => t[0].includes(` data-card-uid="${uid}"`) && t[0].includes(' data-card-zone="hand"'))!;
-    const before = html.slice(0, card.index);
-    const control = before.slice(before.lastIndexOf("<button")).match(/^<button[^>]*>/)![0];
-    expect(control).toContain(` data-action-key="${plays[0]!.key}"`);
-    expect(control).not.toContain(" disabled");
-    expect(tapPick(plays, null, uid)).toBeNull();
+    expect(plays.map((p) => p.target)).toEqual([null]);
+    expect(tapPick(plays, null, uid)).toEqual({ t: "aim", card: uid });
+    const idle = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
+    expect(idle).not.toContain(` data-control="${CONTROL.playHere}"`);
+    expect(idle).not.toContain(` data-action-key="${plays[0]!.key}"`);
+    const held = fightMarkup(s, PhoneFight, phoneBox(844, 390), uid).html;
+    const stage = [...held.matchAll(/<button[^>]*>/g)].map((t) => t[0]).find((t) => t.includes(` data-control="${CONTROL.playHere}"`))!;
+    expect(stage).toContain(` data-action-key="${plays[0]!.key}"`);
+    expect(stage).not.toContain(" disabled");
   });
 
   describe("on a copy of the pack where Carve takes a foe", () => {
