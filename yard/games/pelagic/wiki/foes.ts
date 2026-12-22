@@ -3,14 +3,18 @@
 // is comes from the hunts' own data (content/foes.ts, content/fights.ts), and test/wiki-foes.test.ts plays each hunt
 // against its page.
 //
+// A foe's moves are told here alone (packages/wiki/src/own.ts `foe`): the kit's words for a move give what is written on it,
+// and a hunter has Grown before the first one lands.
+//
 // A page tells of its own act alone, so no line on a foe of an early act names one of a later.
 
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
-import type { OwnPart } from "../../../packages/wiki/src/own.ts";
+import type { OwnFoe, OwnPart } from "../../../packages/wiki/src/own.ts";
 import type { FightKey, Kin, Turn } from "../content/foes.ts";
 import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, kinKey } from "../content/foes.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS, KIN, hunterOf } from "../content/keys.ts";
+import { KINDS } from "../content/map.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import { numberWord, ragesThrough } from "../mechanics/fall/words.ts";
@@ -90,7 +94,7 @@ function turnLines(key: FightKey): string[] {
   });
   const more = `${grows} stronger`;
   const all = ragesThrough(given(HUNTERS, key));
-  const begins = `From turn ${from} it frenzies${all ? ", and every strike of its has Through" : ""}.`;
+  const begins = `From turn ${from} it frenzies${all ? ", and all its strikes have Through" : ""}.`;
   const frenzy =
     h.frenzy.length === 1
       ? `${begins} Every turn it makes ${turnSaid(h.frenzy[0], start, all)}, ${more} with each turn that passes.`
@@ -130,7 +134,7 @@ function hunterParts(key: FightKey): OwnPart[] {
   const food = given(FIGHT_SPECS, key).food;
   return [
     { title: "Who it is", lines: [given(WHO, key)] },
-    { title: "Turn by turn", place: "moves", lines: ["This is what lands each turn, with what it Grows on turn 1 counted. Every light strike has Through.", ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
+    { title: "Turn by turn", place: "moves", lines: ["The numbers count what it Grows on turn 1. Every light strike has Through.", ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
     { title: "Who comes", lines: arrivalLines(key) },
     { title: "What it eats", lines: [...(food === undefined ? [] : [`The whale lies here, so the fall opens on ${food} food.`]), ...mealLines(key)] },
   ];
@@ -138,21 +142,34 @@ function hunterParts(key: FightKey): OwnPart[] {
 
 // ---- a kin ------------------------------------------------------------------------------------------------------------------
 
+/** What a kin does from the turn it comes, round and round. */
+function roundLines(kin: Kin, act: 1 | 2 | 3): string[] {
+  const k = KIN_SPECS[kin];
+  const [power] = k.bodies[act - 1]!;
+  const does = k.moves.map((m) => (m === "strike" ? `strikes for ${power}` : m === "wait" ? "waits, so it can block in your next turn" : `eats up to ${m.eat} food`));
+  const [first, ...more] = does;
+  const always = more.every((x) => x === first);
+  const round = always ? `It ${first} every turn. A strike taps it, so after its first strike it never blocks.` : `On the turn it comes it ${first}. ${more.map((x, i) => `On the ${i === 0 ? "next" : "one after"} it ${x}.`).join(" ")} Then it begins again.`;
+  return [
+    round,
+    ...(k.moves[0] === "wait" ? [] : ["One that is there as the fight starts waits on turn 1 and begins on turn 2."]),
+    ...(k.moves.some((m) => typeof m === "object") ? ["If the fall is empty as your turn starts, it skips its meal and does what comes after it.", "It grows +1/+1 for each food it eats."] : []),
+  ];
+}
+
+/** The hunters of an act a kin comes with. */
+const huntsWith = (kin: Kin, act: 1 | 2 | 3): string[] => FIGHTS.filter((f) => f.act === act && Object.values(kinOf(f.key)).includes(kin)).map((f) => huntOf(f.key).name);
+
 function kinParts(kin: Kin, act: 1 | 2 | 3): OwnPart[] {
   const k = KIN_SPECS[kin];
-  const hunts = FIGHTS.filter((f) => f.act === act && Object.values(kinOf(f.key)).includes(kin)).map((f) => huntOf(f.key).name);
-  const strikesAlways = k.moves.every((m) => m === "strike");
-  const eats = k.moves.some((m) => typeof m === "object");
+  const hunts = huntsWith(kin, act);
   const does = [
     ...(k.threads === undefined ? [] : [`What it hits, or what hits it, is Stung ${k.threads}.`]),
     ...(k.shell === undefined ? [] : [`It has a shell, so each hit on it is ${k.shell} smaller.`]),
-    ...(strikesAlways ? ["It strikes every turn, and is tapped by it, so after its first strike it never blocks."] : []),
-    ...(eats ? ["It grows +1/+1 for each food it eats. If the fall is empty as your turn starts, it skips its Eat."] : []),
-    "On turn 1 it only waits.",
   ];
   return [
+    { title: "Turn by turn", place: "moves", lines: [...roundLines(kin, act), ...does] },
     { title: "Who it is", lines: [KIN_WHO[kin]] },
-    { title: "What else it does", lines: does },
     ...(hunts.length === 0 ? [] : [{ title: "Where it comes", lines: [`In this act it comes with ${and(hunts)}.`] }]),
   ];
 }
@@ -164,5 +181,15 @@ const PARTS: ReadonlyMap<string, readonly OwnPart[]> = new Map([
   ...KIN.flatMap((k) => ([1, 2, 3] as const).map((act) => [idOf(kinKey(k, act)), kinParts(k, act)] as const)),
 ]);
 
-/** What a foe's page says beside its moves, by its id. */
+/** What a foe's page says, by its id. */
 export const enemyParts = (id: string): readonly OwnPart[] => PARTS.get(id) ?? [];
+
+/** A hunter is told by the stop it waits at. */
+const FIGHT_KIND = { normal: KINDS.fight.word, elite: KINDS.hard.word, boss: "Boss" } as const;
+const FOES: ReadonlyMap<string, OwnFoe> = new Map([
+  ...FIGHTS.map((f) => [idOf(hunterOf(f.key)), { role: FIGHT_KIND[f.tier], line: given(WHO, f.key) }] as const),
+  ...KIN.flatMap((k) => ([1, 2, 3] as const).filter((act) => huntsWith(k, act).length > 0).map((act) => [idOf(kinKey(k, act)), { role: "Kin", line: KIN_WHO[k] }] as const)),
+]);
+
+/** What kind of foe it is, by the stop he meets it at, and who it is; null for a kin in an act where no hunt brings it. */
+export const foe = (id: string): OwnFoe | null => FOES.get(id) ?? null;

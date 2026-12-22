@@ -68,7 +68,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
   // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
   // (mechanics/course/foes/hungry.ts).
-  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"] },
+  // 2026-12-22 (the first turn): the second sits turn one out. Both at once were 28 on Hard with nothing laid, past
+  // every wall.
+  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"], turnOne: { 1: "waits" } },
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled a Stone Hound and a Mender,
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).

@@ -70,6 +70,19 @@ export function runParts(game: Game): readonly OwnPart[] {
 
 const BY_ID: ReadonlyMap<string, FightKey> = new Map(FIGHTS.map((f) => [idOf(f.key), f.key]));
 
+/** What winning a fight gives, as its page says it; null for the last, which the kit says wins the run. */
+export function pays(game: Game, id: string): string | null {
+  const fight = FIGHTS.find((f) => idOf(f.key) === id);
+  if (fight === undefined || fight.key === "boss-3") return null;
+  const eco = game.content.economy;
+  const t = fallTuning(game);
+  const of = `one of ${numberWord(eco.offerSize)} cards`;
+  const pass = `Pass the cards, and you heal ${t.pass.heal} and get ${t.pass.catch} catch more.`;
+  if (fight.tier === "normal") return `${t.catch.normal} catch, and ${of}. ${pass}`;
+  if (fight.tier === "elite") return `${t.catch.elite} catch, ${eco.eliteRelicOffer === 1 ? "a keepsake" : `one of ${numberWord(eco.eliteRelicOffer)} keepsakes`}, and ${of}, none of them common. ${pass}`;
+  return `${t.catch.boss} catch, one of two keepsakes that only this boss gives, and ${of}, all of them rare. ${pass} Between the acts you get back ${share(eco.bossHealMissing.regular)} of the health you have lost.`;
+}
+
 /** What a fight's own page says of it: its deeds, and what each pays. */
 export function caseParts(game: Game, id: string): readonly OwnPart[] {
   const key = BY_ID.get(id);

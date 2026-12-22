@@ -34,19 +34,23 @@ export type Habits = { readonly [K in Habit]?: Careful } & {
 };
 
 /**
- * The players `--habits` names. A whole run of `full` comes out at about 82 of 100 rests that make cards better: the
+ * The whole person. A whole run comes out at about 82 of 100 rests that make cards better: the
  * steps are by health because a person who is hurt heals more, and a run that is worn down heals more than that.
  */
+const FULL = {
+  rest: [[0.25, 0.7], [0.5, 0.25], [0.95, 0.14]],
+  hard: [[Infinity, 0.14]],
+  gift: 0,
+  everywhere: true,
+  pass: [0.15, 0.29, 0.47],
+  meets: true,
+} as const satisfies Habits;
+
+/** The players `--habits` names. `giftless` is the whole person who walks past every gift. */
 export const HABITS = {
   bold: { rest: 0.2, hard: 0.25, gift: 0 },
-  full: {
-    rest: [[0.25, 0.7], [0.5, 0.25], [0.95, 0.14]],
-    hard: [[Infinity, 0.14]],
-    gift: 0,
-    everywhere: true,
-    pass: [0.15, 0.29, 0.47],
-    meets: true,
-  },
+  full: FULL,
+  giftless: { ...FULL, gift: [[Infinity, 1]] },
 } as const satisfies Record<string, Habits>;
 
 /** One of `HABITS`, and after it the habits to leave out: "full-gift", "full-pass-meets". It shows what a habit costs. */

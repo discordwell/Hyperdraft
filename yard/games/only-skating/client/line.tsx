@@ -190,6 +190,21 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
   );
 }
 
+/**
+ * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
+ * them, so she knows it before she spends a huge one on what stands now.
+ */
+export function NextIn(props: { readonly next: LineView["next"]; readonly style: CSSProperties }) {
+  const who = props.next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: "Clear the room and they step in. Nothing of a landing carries on to them, and they do nothing the turn they come." }));
+  if (props.next.length === 0) return null;
+  return (
+    <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
+      Next in: {who}
+    </span>
+  );
+}
+
 /** The room the line's counts take beside its chips at most. */
 export const COUNTS_W = 590;
 
@@ -501,8 +516,8 @@ function Claim(props: { readonly says: Says }) {
 
 /**
  * The claims of one end of the turn: the health it takes off each foe left standing, and the health and coin the step
- * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it; the tooltip says
- * he falls.
+ * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it, or gets back up
+ * with a health of its own; the tooltip says which.
  */
 export function claimsOf(end: End): readonly Says[] {
   const on = [end.key as string];
@@ -521,8 +536,9 @@ export function tookWords(took: readonly Took[], name: (uid: number) => string):
   return took
     .map((t) => {
       const who = name(t.uid);
-      if (t.falls) return `${who} takes ${t.hp} and falls`;
       const healed = t.healed ?? 0;
+      if (t.up !== undefined) return `${who} takes ${t.hp + healed}, falls and gets back up with ${t.up}`;
+      if (t.falls) return `${who} takes ${t.hp} and falls`;
       if (healed === 0) return `${who} takes ${t.hp}`;
       return t.hp === 0 ? `their turn heals ${who} back up by ${healed}` : `${who} takes ${t.hp + healed}, and their turn heals ${healed} of it`;
     })
@@ -552,6 +568,9 @@ export const LETS_GO_PHONE = 16;
 /** The heart is the lit button's own colour: on it, it is drawn dark. */
 const ON_LIT: CSSProperties = { filter: "brightness(0)" };
 const PULSE = "@keyframes skate-land-ready { 0%, 100% { box-shadow: 0 0 0 0 var(--hot); } 50% { box-shadow: 0 0 14px 5px var(--hot); } }";
+
+/** The health the foe it is landed on gets back up with after it, or null where he stands or stays down. */
+export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
 
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
@@ -608,6 +627,12 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
           <>
             <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
             {props.foeHp} → {leavesAt(e, props.foeHp)}
+            {upAt(e) !== null && (
+              <span data-up={upAt(e)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4 }}>
+                <Glyph name="gets_up" size={phone ? 10 : 14} />
+                {upAt(e)}
+              </span>
+            )}
           </>
         )}
       </span>
@@ -673,11 +698,11 @@ export function rideBadges(end: End | null): readonly GlyphName[] {
 }
 
 /**
- * Why she cannot ride, in two or three words drawn over the sticker while it is off (Grabbed, Whistled, or the pack's own
+ * Why she cannot ride, in two or three words drawn over the sticker while it is off (Whistled, or the pack's own
  * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100).
  */
-export function offWords(line: Pick<LineView, "marks"> | null): string {
-  if (line?.marks.grabbedBy != null) return "Grabbed: land on him";
+export function offWords(line: Pick<LineView, "marks"> | null, choosing = false): string {
+  if (choosing) return "Finish choosing first";
   if (line?.marks.whistled === true) return "Whistled: land the line";
   return "Can't ride: land the line";
 }
@@ -697,10 +722,12 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
  * right edge, on at most two lines: on a phone UNDO stands right over the sticker, and the words over it took UNDO from a
  * finger (T7 r5, the verifier's finding 1: UNDO gave 48 by 14 under "Whistled: land the line").
  *
+ * While a card waits for her to choose (`choosing`), that is what holds it.
+ *
  * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
  * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
@@ -708,7 +735,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
   const over = props.over === true && key === null;
   const quiet = over || props.playing === true;
   const why = props.turn?.noRide ?? "You can't ride now.";
-  const off = quiet ? null : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
   const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && end.after.takes >= hp ? ` ${afterLine(end, hp)}` : "";

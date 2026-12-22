@@ -2,7 +2,7 @@ import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.t
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { marks, pearlCount, type Mark } from "../skin/marks.ts";
 import { p, water } from "../skin/palette.ts";
-import { BodyNumbers, asPrinted } from "./body.tsx";
+import { BodyNumbers } from "./body.tsx";
 import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
 
 export const DRAW = {
@@ -33,13 +33,14 @@ function cost(face: CardFace) {
   const colours = pipsOf(head.cost);
   const words = generic ? [`${generic} mana`] : [];
   for (const c of new Set(colours)) words.push(`${pips[c]} ${title(c)}`);
+  if (head.free) words.push("nothing now");
   if (!words.length) return null;
   return <span data-cost="" aria-label={`costs ${words.join(" and ")}`} style={{
     display: "inline-flex", flexDirection: "column", alignItems: "center", flex: "none",
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: 13, fontWeight: 800,
     lineHeight: 1, padding: 1, gap: 1,
   }}>
-    {generic > 0 && <span style={{ display: "flex", alignItems: "center", gap: 1 }}>
+    {(generic > 0 || head.free) && <span style={{ display: "flex", alignItems: "center", gap: 1 }}>
       {mark("generic", COST_MARK)}{generic}
     </span>}
     {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COST_MARK }}>
@@ -61,9 +62,10 @@ function rarity(face: CardFace) {
 function band(face: CardFace, small = false) {
   const head = headOfFace(face);
   if (head?.body) {
-    const { power, toughness } = head.body;
-    if (small) return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: 12, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums" }}>{power}/{toughness}</span>;
-    return <BodyNumbers n={asPrinted({ power, toughness })} size={18} />;
+    const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = head.body;
+    const grown = powerIs === "more" || toughnessIs === "more";
+    if (small) return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: grown ? p.leaf : p.paper, borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: 12, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums" }}>{power}/{toughness}</span>;
+    return <BodyNumbers n={{ power, toughness, powerIs, toughnessIs }} size={18} />;
   }
   // A source's picture is its colour already.
   if (head?.kind !== "source" || small) return null;

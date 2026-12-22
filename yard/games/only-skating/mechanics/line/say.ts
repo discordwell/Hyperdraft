@@ -26,8 +26,10 @@ export function kindCount(k: Kind, n: number): string {
   return n === 1 ? `a ${KIND_WORD[k].one}` : `${numberWord(n)} ${KIND_WORD[k].many}`;
 }
 
-/** Symbols as a list, `first`'s kind first and the rest in `KINDS` order ("a flip and a grind"); "" for none. */
+/** Symbols as a list, `first`'s kind first and the rest in `KINDS` order ("a flip and a grind"), "two of each kind" for as many of all four; "" for none. */
 export function symbolWords(s: Symbols, first: Kind | null = null): string {
+  const each = s.spin ?? 0;
+  if (each > 0 && KINDS.every((k) => s[k] === each)) return `${numberWord(each)} of each kind`;
   const order = first === null ? KINDS : [first, ...KINDS.filter((k) => k !== first)];
   return andList(order.filter((k) => (s[k] ?? 0) > 0).map((k) => kindCount(k, s[k]!)));
 }

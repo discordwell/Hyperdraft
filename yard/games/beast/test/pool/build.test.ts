@@ -232,25 +232,25 @@ describe("P-build: the Build's rules, played", () => {
 describe("P-build: the words", () => {
   it("each card says what it does at both faces, Not You in the fixer's F7 words", () => {
     expect(Object.fromEntries(cardsOf("P-build").map((k) => [k, [textOf(k, 0), textOf(k, 1)]]))).toMatchObject({
-      measure: ["Put up 5 bars. This turn, a shut door takes only the bars it needs. Quiet.", "Put up 5 bars. This turn, a shut door leaves up every bar it did not need, and half of those it did, rounded down. Quiet."],
+      measure: ["Put up 5 bars. This turn, a shut door takes only the bars it needs. Quiet.", "Put up 5 bars. This turn, a shut door takes only half the bars it needs, rounded up. Quiet."],
       brace: ["Gain 6 Block. This turn, holding the door costs 1 health for each bar short. Quiet.", "Gain 6 Block. This turn, holding the door costs 1 health for every 2 bars short. Quiet."],
-      not_you: ["The thing in the cage that pushes least goes back out at half its nerve. Put up 4 bars, and as many more as it pushed. Quiet.", "The thing in the cage that pushes least goes back out 1 short of its nerve. Put up 4 bars, and as many more as it pushed. Quiet."],
+      not_you: ["The cage's weakest pusher gets out at half its nerve. Put up 4 bars, and as many more as it pushed. Quiet.", "The cage's weakest pusher gets out 1 short of its nerve. Put up 4 bars, and as many more as it pushed. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
-        "Put up 6 bars. The cage's two hardest pushers fight: take the weaker's push off both this turn and gain it as Block. Quiet.",
-        "Put up 6 bars. The cage's two hardest pushers fight: take the weaker's push off both this turn and gain it as Block. Again while two push. Quiet.",
+        "Put up 6 bars. The two hardest pushers fight: take the weaker's push off both as your Block. Quiet.",
+        "Put up 6 bars. The two hardest pushers fight: take the weaker's push off both as your Block. Again while two push. Quiet.",
       ],
       deluxe_cage: [
-        "For the rest of the fight, every card that puts up bars puts up half again as many. Put up 4 bars. Used up. Quiet.",
-        "For the rest of the fight, every card that puts up bars puts up twice as many. Put up 4 bars. Used up. Quiet.",
+        "This fight, every card that puts up bars puts up half again as many. Put up 4 bars. Used up. Quiet.",
+        "This fight, every card that puts up bars puts up twice as many. Put up 4 bars. Used up. Quiet.",
       ],
       check_locks: [
         "Draw a card, and 1 more for each cell shut this fight. Put up 3 bars for each card this draws. Quiet.",
-        "Draw a card, and 1 more for each cell shut this fight. Put up 5 bars for each card you have drawn this turn after your five. Quiet.",
+        "Draw a card, and 1 more for each cell shut this fight. Put up 5 bars for each card drawn after your five. Quiet.",
       ],
       scaffolding: [
-        "For the rest of the fight, a shut door takes only the bars it needs, and puts up 4 bars for each other copy of this card down. Put up 4 bars. Used up. Quiet.",
-        "For the rest of the fight, a shut door takes only the bars it needs, and puts up 4 more. Put up 4 bars. Used up. Quiet.",
+        "This fight, a shut door takes only the bars it needs, and puts up 4 for each other copy down. Put up 4 bars. Used up. Quiet.",
+        "This fight, a shut door takes only the bars it needs, and puts up 4 more. Put up 4 bars. Used up. Quiet.",
       ],
       double_up: ["Put up 3 bars. Double your bars. Quiet.", "Put up 6 bars. Double your bars. Quiet."],
     });

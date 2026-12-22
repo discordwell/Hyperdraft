@@ -20,7 +20,8 @@
 //   meet  does not know a foe's own rule in its first fight against it (first-meeting.ts)
 //
 // `--habits full-gift` is the whole person without one of these, or more ("full-pass-meets"): there the player under it
-// does as it likes, so two rows of runs say what that habit costs.
+// does as it likes, so two rows of runs say what that habit costs. `--habits giftless` is the whole person but for one
+// thing: it walks past every gift, so the two played over the same seeds say what the gifts are worth.
 //
 // The habits pick nothing themselves. At those decisions they take the other side out of the legal actions, and the
 // player under them chooses among what is left by its own lights (which hard fight, which gift, which card), so they sit

@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -108,14 +108,18 @@ const burnable = (game: Game, run: RunState, good: boolean): CardInstance[] => {
   return deck.filter((card, i) => may[i] && card.lifetime === "run" && (!good || GOOD.includes(game.content.cards[card.card]!.rarity)));
 };
 
-/** The draw an answer names at a stop: its key holds the stop and the change's place in the answer. */
+/**
+ * The draw an answer names at a stop: its key holds the stop and the change's place in the answer. Each card and relic
+ * keeps a place of its own in the order, so what a lit lantern showed ahead still stands on arrival. Regression (a first
+ * player, 2026-12-22): one card taken on the way dealt the whole order anew, and a stop gave other things than it had said.
+ */
 const keyAt = (run: RunState, stop: MapStop, what: string) => rngKeys.event(run.act, stop.id, what);
 
 /** The cards an answer makes better: named on the page, a different card each while the deck has them. */
 function bettered(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "better" | "everyBetter" }>): CardInstance[] {
   const able = deckCards(run).filter(card => canBetter(game, card));
   if (change.do === "everyBetter") return able.filter(card => card.card === cardKey(change.card));
-  const order = shuffled(chartSeed(run.map!), keyAt(run, stop, "better"), able);
+  const order = [...able].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "better"), 0, card => String(card.uid)));
   const fresh = order.filter((card, i) => order.findIndex(other => other.card === card.card) === i);
   return [...fresh, ...order.filter(card => !fresh.includes(card))].slice(0, change.n);
 }
@@ -130,7 +134,7 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
 
 /** The relic an answer gives, or null when none is left; `pick` tells a wreck's two apart. */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
-  const order = shuffled(chartSeed(run.map!), keyAt(run, stop, "relic"), relicPool(game, run, ["common", "uncommon", "rare"]));
+  const order = [...relicPool(game, run, ["common", "uncommon", "rare"])].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "relic"), 0, id => id));
   return order[change.pick ?? 0] ?? null;
 }
 

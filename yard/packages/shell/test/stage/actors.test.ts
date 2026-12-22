@@ -52,7 +52,7 @@ describe("the mesh", () => {
     const v = viewWith({ idle: { ...ART, bottom: 200, right: 80, feetX: 40, headLeft: 20, headRight: 60, height: 200, width: 80 } });
     const inner = v as unknown as { mesh: { visible: boolean } | null };
     const r = { who: "e1", kind: "fighter", height: 200, side: -1, dark: false, rides: null, looks: { hit: "flash", defeat: "ink" } } as unknown as Rig;
-    const at = (body: Body | null): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body, sx: 1, sy: 1, pose: "idle", from: null, ink: false, stone: false, flash: false, drain: 0, split: 0, pool: 0, value: 1, rim: 0, alpha: 1 });
+    const at = (body: Body | null): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, low: false, skew: 0, body, sx: 1, sy: 1, pose: "idle", from: null, ink: false, stone: false, flash: false, drain: 0, split: 0, pool: 0, value: 1, rim: 0, alpha: 1 });
     const fills = { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never;
     v.draw(r, at(null), fills, null);
     expect(v.body.renderable).toBe(true);
@@ -140,7 +140,7 @@ describe("what the game's scenery draws on a figure", () => {
   // Regression (2026-12-22): a locomotive's wheels, cut for its picture, were laid on the stand-in it has until that comes.
   it("lies on the figure's picture and on no stand-in", () => {
     const r = { who: "e1", kind: "fighter", height: 340, side: -1, dark: false, rides: null, looks: { hit: "flash", defeat: "ink" } } as unknown as Rig;
-    const at: Sample = { x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose: "idle", from: null, ink: false, stone: false, flash: false, drain: 0, split: 0, pool: 0, value: 1, rim: 0, alpha: 1 };
+    const at: Sample = { x: 500, y: 600, ground: 600, rotation: 0, low: false, skew: 0, body: null, sx: 1, sy: 1, pose: "idle", from: null, ink: false, stone: false, flash: false, drain: 0, split: 0, pool: 0, value: 1, rim: 0, alpha: 1 };
     const fills = { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never;
     const v = viewWith({ idle: ART });
     v.draw(r, at, fills, null);

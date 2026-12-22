@@ -9,7 +9,7 @@
 
 import type { CaseDef, EnemySlot, Example, Game, GameState, RunExample } from "@yard/core";
 import { buildExampleState, caseId, cardId, newRun, observe, runRunExample, seed, step } from "@yard/core";
-import { BIG_SAL, BIG_SAL_OFFICE, GOON, MUGGER, TUESDAY, bigSalOffice, noir, twelveDollars, wineCellarExample } from "@yard/content-noir";
+import { BIG_SAL, BIG_SAL_OFFICE, GOON, MUGGER, RAGMAN_PAYING, TUESDAY, bigSalOffice, noir, twelveDollars, wineCellarExample } from "@yard/content-noir";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { exampleAction } from "../../run/teach/guided.ts";
 import { endTurn, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
@@ -79,8 +79,9 @@ export type Reference = { readonly id: ReferenceId; readonly title: string; read
 const card = (label: string, id: string) => ({ label, card: cardId(id), upgraded: false });
 
 /**
- * Twelve Dollars on its sixth turn: the crowd done, Who paid him at 2 of 3, the Peacoat marked and swinging twice, the
- * two Goons off the boat (the coin says turn 6), the first Goon's Grab leaving you Exposed before the second's Punch.
+ * Twelve Dollars on its sixth turn: the crowd done, Who paid him at 2 of 4, one dip still up, the Peacoat marked and
+ * swinging twice, the two Goons off the boat (the coin says turn 6), the first Goon's Grab leaving you Exposed before the
+ * second's Punch.
  */
 const elite: RunExample = {
   kind: "run",
@@ -89,6 +90,8 @@ const elite: RunExample = {
   teaches: [],
   setup: inCase("twelve_dollars_and_a_watch", {
     day: 10,
+    // The Ragman pays for it by now, so there is a second dip in the crowd and a second Goon on the boat.
+    flags: [RAGMAN_PAYING],
     deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Knuckle", "knuckle_up"), card("Gin", "bathtub_gin"), card("Duck", "duck"), card("Snoop", "snoop"), card("Jab", "jab"), card("Friend", "mutual_friend"), card("Haymaker", "haymaker"), card("DuckB", "duck")],
     shuffles: [["Skin", "Cheap", "Knuckle", "Gin", "Duck", "Snoop", "Jab", "Friend", "Haymaker", "DuckB"]],
     coins: [{ wave: 1, later: true }],
@@ -100,11 +103,11 @@ const elite: RunExample = {
     // Turn 2: the Peacoat is down off the steps; Haymaker into him, a lens on the crowd.
     play("DuckB"), play("Haymaker", "Peacoat"), endTurn("Snoop"),
     // Turn 3: the crowd done, and Who paid him at 1.
-    play("Duck"), play("Friend", "Peacoat"), endTurn("Snoop", "Skin"),
+    play("Duck"), play("Friend", "Peacoat"), endTurn("Snoop", "Jab"),
     // Turn 4: Who paid him at 2.
     play("DuckB"), play("Skin", "Peacoat"), play("Cheap", "PickB"), endTurn("Haymaker"),
-    // Turn 5: the Goons' tell; Block up, nothing spent.
-    play("Duck"), play("DuckB"), play("Friend", "Peacoat"), endTurn(),
+    // Turn 5: the Goons' tell; Block up, nothing spent, and the second dip bleeds out.
+    play("Duck"), play("DuckB"), endTurn(),
     // Turn 6: the Goons are in; the Peacoat marked again.
     play("Skin", "Peacoat"),
   ],

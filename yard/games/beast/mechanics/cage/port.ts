@@ -9,13 +9,13 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, resume, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, holdsWholeDeck } from "./deals.ts";
-import { cageOps, hidersIn, thingDataOf } from "./data.ts";
+import { cageOps, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { cageSay, thingName } from "./words.ts";
@@ -37,7 +37,9 @@ export const stacksOf = (e: EnemyState, id: StatusKey): number => (e.statuses as
 export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; readonly times: number } => largestHit(moveShown(es, e));
 
 /** The move a thing shows, or undefined for none and for one it loses. */
-const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action));
+const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : moveOf(es, e));
+const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action);
+const watchedNow = (es: EncSim, uid: number): boolean => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid]?.watched === true;
 
 function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
@@ -88,13 +90,13 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
-    ...(d.still === true ? { still: true as const } : {}),
     ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
     ...(d.parts === undefined ? {} : { parts: d.parts }),
     hit,
     times,
-    blow: () => blowOf(es, e, move),
+    // A move only his look holds back is still its own to lose (cage/foes/scp_173.ts).
+    blow: () => blowOf(es, e, move ?? (watchedNow(es, e.uid) ? moveOf(es, e) : undefined)),
     bonus: stacksOf(e, CORNERED) + stacksOf(e, COUNTED),
     star: stacksOf(e, STARSTRUCK) > 0,
     stars: stacksOf(e, STARSTRUCK),
@@ -122,7 +124,7 @@ export function quietBlock(game: Game, face: CardFace | null): boolean {
 export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
   if (card === null) return null;
   const def = defOf(es.game, es.run, card);
-  if (def.type === "junk") return { uid: card, kind: def.id, name: def.name, usedUp: false, aimed: false };
+  if (def.type === "junk") return { uid: card, kind: def.id, name: def.name, usedUp: false, aimed: false, junk: true };
   const tier = es.run.deck[card]?.tier ?? 0;
   const face = tier > 0 ? def.upgraded : def.base;
   return { uid: card, kind: def.id, name: def.name, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack", words: cageOps(face.effect).map((o) => o.ev), ...(quietBlock(es.game, face) ? { quietBlock: true as const } : {}) };
@@ -192,6 +194,10 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     star: (uid) => touch(find(uid) !== undefined),
     hesitate: () => {
+      touched = true;
+      return true;
+    },
+    resume: () => {
       touched = true;
       return true;
     },
@@ -296,6 +302,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       if (find(uid) !== undefined) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
     },
     hesitate: (uid) => hesitate(es, asUid(uid)),
+    resume: (uid) => resume(es, asUid(uid)),
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
@@ -310,14 +317,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       if (n > 0) loseHp(es, PLAYER, n);
     },
     health: () => es.run.hp,
-    row: () => {
-      const map = es.run.map;
-      const at = map?.at ?? null;
-      const stop = at === null ? undefined : map!.stops.find((x) => x.id === at);
-      // The run's row: every row of the acts before this one, then the plan's row plus one, so a cell shut in Act 1
-      // reads the rows climbed since across the seam (ask G2-cell-act; A4 r1, the integrator).
-      return stop === undefined ? 0 : (es.run.act - 1) * (es.game.content.map?.rows ?? 0) + stop.row + 1;
-    },
+    row: () => runRow(es.game, es.run),
     emit: (ev, n, foe) => {
       const about = { ...(foe === undefined ? {} : { foe: asUid(foe) }), ...(card === null ? {} : { card }) };
       // The log's line names the thing and gives a count's new total ("Hall Moth 1 runs into the cage.", "You put up 6

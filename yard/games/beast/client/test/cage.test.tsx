@@ -21,7 +21,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
-import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain, viewOf } from "../../test/helpers/foe-fight.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -322,7 +322,7 @@ describe("the cage's parts on a fight", () => {
     expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: { perHead: 0 } });
     expect(markup).not.toContain(`data-value-of="${VALUE.dareBet(0)}"`);
     const chip = walk(markup).elements.find((a) => a["data-dare"] === "0")!;
-    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no panic in the cage");
+    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no panic");
     expect(chip["data-tip-line"]).toMatch(/^If it does, you get 10 prize money\. If it doesn't, you lose 7 health/);
     for (const tier of [0, 1]) expect([betOf(null, { card: kindId("dont_flinch"), tier }), cardNumbers(null, { card: kindId("dont_flinch"), tier })[0]]).toEqual([null, { glyph: "dare", n: null }]);
   });
@@ -712,10 +712,13 @@ describe("what the cage's parts must show (each held here, as nothing else held 
       const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
       expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
     }
-    const burst = foeFight([{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }], [], { bars: 5 });
+    // One bar short of what a crawler pushes.
+    const row = [{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }] as const;
+    const short = viewOf(foeFight(row)).push - 1;
+    const burst = foeFight(row, [], { bars: short });
     const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
-    expect([press.does, press.hits.bars]).toEqual(["burst", 5]);
-    expect(endLine(press)).toContain("Getting out, its hits and SCP-079's break 5 bars first");
+    expect([press.does, press.hits.bars]).toEqual(["burst", short]);
+    expect(endLine(press)).toContain(`Getting out, its hits and SCP-079's break ${short} bars first`);
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets

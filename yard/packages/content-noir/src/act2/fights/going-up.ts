@@ -27,7 +27,7 @@ export const goingUp: Fight = {
   kase: {
     id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
     mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on"),
-    place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
+    place: { plate: "bg/case/going_up", mirror: false, ways: [] },
     opening: { who: { by: "person", person: CLEO }, says: "Step in or step off." },
     people: [{ who: CLEO, at: { x: 0.035, lift: 0.05 } }],
     enemies: [slot(CLERK), slot(FITCH), slot(BOUNCER, ELEVENTH)],
@@ -35,7 +35,7 @@ export const goingUp: Fight = {
     scene: { name: "The Elevator", pattern: cycle([], [action("the_doors_open", "The Doors Open", [{ op: "call", upTo: HOLDS }])]) },
     beats: [
       together(
-        step(ELEVENTH, "Eleventh floor", [symbols(5, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { person: CLEO } }),
+        step(ELEVENTH, "Eleventh floor", [symbols(5, "boot", "key")], { at: 0.12, pose: "look", faces: "left", subject: { person: CLEO } }),
         step("what_fitch_is_carrying", "What Fitch is carrying", [symbols(5, "lens", "lips")], { at: 0.28, pose: "look" }),
       ),
     ],
