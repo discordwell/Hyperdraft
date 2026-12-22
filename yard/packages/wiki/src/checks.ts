@@ -134,7 +134,7 @@ function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
 }
 
 export function claimResults(model: Model, tracks: Tracks): ClaimResults {
-  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: b.caseSwaps ?? [] })));
+  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: b.caseSwaps ?? [] }), b.setByFight));
   return {
     enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [])] as const)),
     unsaid: new Map(
