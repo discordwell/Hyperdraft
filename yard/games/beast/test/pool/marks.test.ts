@@ -267,7 +267,7 @@ describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () 
   });
 
   it("Cut to Black's words open with its answer, as no Frighten card does (the fixer's F9)", () => {
-    for (const t of [0, 1] as const) expect(textAt("cut_to_black", t)).toMatch(/^Pick a thing: its next move takes no hit bonus from Cornered or the count\. /);
+    for (const t of [0, 1] as const) expect(textAt("cut_to_black", t)).toMatch(/^Pick a thing: Cornered and the count add nothing to its next move\. /);
   });
 });
 
