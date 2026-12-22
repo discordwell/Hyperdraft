@@ -219,6 +219,12 @@ export function effectWorth(effect: Effect): number {
       case "giveBoth":
         v += 3;
         break;
+      case "hunch":
+        v += 4;
+        break;
+      case "twice":
+        v += 8;
+        break;
       case "setDrunk":
         v += 1;
         break;

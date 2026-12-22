@@ -699,7 +699,7 @@ describe("section 6.1 to 6.3 tables", () => {
     ["smoking_gun", "attack", 1, ["boot", "lens"], "rare", "neutral"],
     ["bluff", "skill", 1, ["lips", "lips"], "common", "grifter"],
     ["mark", "skill", 1, ["lips", "key"], "uncommon", "grifter"],
-    ["rumor_mill", "skill", 2, ["lips", "book"], "uncommon", "bridge"],
+    ["rumor_mill", "skill", 1, ["lips", "book"], "uncommon", "bridge"],
     ["con_artist", "habit", 1, ["lips"], "rare", "grifter"],
     ["every_angle", "attack", 1, ["lens", "lips"], "uncommon", "grifter"],
     ["pick_the_lock", "skill", 0, ["key"], "common", "fixer"],

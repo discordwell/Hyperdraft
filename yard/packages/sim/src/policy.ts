@@ -143,9 +143,12 @@ function countKey(c: Count): string {
   }
 }
 
-/** A count's mean where a card is played (rates.counts), or 1 when the census never saw it. */
+/** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter. */
+const UNREAD: Readonly<Record<string, number>> = { spentThisEncounter: 5 };
+
+/** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
-  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? 1;
+  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? UNREAD[c.count] ?? 1;
 }
 
 function amountOf(a: Amount, rates: PlayRates, localBlock = 0): number {
@@ -309,6 +312,18 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // The next card played is spent as well (rule 7): one spend more, which the table prices as a spend limit of one.
         add(x, taught ? "spend" : "misc", mult);
         break;
+      case "twice":
+        // The next card's words again, for nothing: about a card and the energy it cost. A guess.
+        add(x, "draw", mult);
+        add(x, "energy", mult);
+        break;
+      case "spread":
+        // Each other enemy gets about what one card puts on a man.
+        add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "hunch":
+        add(x, "fill", mult);
+        break;
       case "topdeck":
         if (taught) putBack += op.n;
         else add(x, "misc", mult);
@@ -414,7 +429,11 @@ export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Rec
         if (op.on === "optional") bump("optionalFilled", mult);
         break;
       case "setPaired":
-        bump("paired", mult);
+        // A whole hand is about three cards that were not Paired.
+        bump("paired", (op.all === true ? 3 : 1) * mult);
+        break;
+      case "hunch":
+        bump("hunch", mult);
         break;
       case "if": {
         const p = condShare(op.cond, rates);
@@ -505,6 +524,9 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
       if (s.field === "healAfterCase") return add(x, "heal", (s.set !== undefined ? s.set - healBase : (s.delta ?? 0)) * perTurn / turns);
       return add(x, "misc", (s.field === "studyUpgrades" ? 3 : s.field === "offDutyPerAct" ? 2 : 1) * (s.delta ?? 1) * perTurn / turns);
+    case "blockStays":
+      // About half a turn's Block is left when the blows are done, and is there again next turn: a guess.
+      return add(x, "block", 4 * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
     case "energyCarry":
@@ -574,6 +596,8 @@ export function hookKey(t: Trigger): string {
 /** A hook's fires an encounter: its own rate, or for a status hook the census never split, its unit's. */
 export function hookRate(rates: PlayRates, key: string): number | undefined {
   const own = rates.hooks[key];
+  // No census has read who attacks: about six in ten of the enemies on the board, each turn.
+  if (own === undefined && key === "enemyAttacked") return rates.turns * (rates.counts["enemies"] ?? 1.5) * 0.6;
   if (own !== undefined || !key.startsWith("statusApplied.")) return own;
   return rates.hooks[key.split(".").slice(0, 2).join(".")];
 }

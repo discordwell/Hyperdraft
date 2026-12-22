@@ -31,7 +31,7 @@ import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { defeatedWord, encounterWord, wordsOf } from "./words.ts";
+import { blockWord, defeatedWord, encounterWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 import { walkMove } from "../engine/walk.ts";
 
@@ -401,6 +401,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever an enemy ${defeatedWord(wordsOf(tc.game))} on your turn, ${cond}${body}.`;
     case "enemyArrived":
       return `Whenever an enemy arrives, ${cond}${body}.`;
+    case "enemyAttacked":
+      return `Whenever an enemy attacks you, ${cond}${body}.`;
     case "playerStepFilled":
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":
@@ -446,6 +448,8 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return economyText(tc, mod);
     case "spendFromWindow":
       return "The front card of your window may be one of the cards you spend.";
+    case "blockStays":
+      return `Your ${blockWord(wordsOf(tc.game))} stays from turn to turn.`;
     case "enemyStatusesStay":
       return `${andList(statusKit(statusTableOf(tc.game)).sideEnd.map((d) => d.name))} on enemies do not drop.`;
     case "deadSpendWild":

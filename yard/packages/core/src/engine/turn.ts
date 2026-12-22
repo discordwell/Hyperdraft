@@ -43,7 +43,7 @@ export function startPlayerTurn(es: EncSim): void {
   // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
   // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const kept = Math.min(player.block, mechKeptBlock(es));
+    const kept = hasStatic(es, "blockStays") ? player.block : Math.min(player.block, mechKeptBlock(es));
     const removed = player.block - kept;
     if (removed > 0) {
       player.block = kept;

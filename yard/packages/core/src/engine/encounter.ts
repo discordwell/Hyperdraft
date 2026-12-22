@@ -276,8 +276,11 @@ export function needsTarget(face: CardFace): boolean {
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  const twice = es.enc.turnState.nextPlayTwice === true;
+  delete es.enc.turnState.nextPlayTwice;
   const { face, ctx } = startCardPlay(es, uid, target, how);
-  runEffect(es, playedEffect(es, face), ctx, { done: "cardPlayed", card: uid });
+  const effect = playedEffect(es, face);
+  runEffect(es, twice ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
 }
 
 /**
