@@ -1,136 +1,124 @@
-"""FORGE-Δ and the FORGE cards with an ability, as data.
-
-The numbers are the old definitions' (src/cards/clankers/CLAN/clan_forge.py);
-each effect is what the core runs and what `rules_text` prints.
-"""
+"""FORGE-Δ: one tall robot. Many mounts, many guns, and what a hit does not need goes on into the workshop."""
 from __future__ import annotations
 
-from src.engine.clankers_core import (
-    ACTIVATED,
-    ADD_COUNTER,
-    ADD_ON,
-    ARMOR_KEYWORD,
-    ATTACHED_TO_THIS,
-    CHASSIS,
-    CHASSIS_ENTERS,
-    COMBAT_DAMAGE,
-    CORE,
-    COUNTER_INTEGRITY,
-    DEAL_DAMAGE,
-    DEAL_POWER_DAMAGE,
-    DISCOUNT,
-    DRAW,
-    ENTERS,
-    GAIN_SCRAP,
-    HAND,
-    HOST,
-    HOST_ATTACKS,
-    HOST_DESTROYS,
-    INTEGRITY,
-    MODULAR,
-    PER_ATTACHED_WEAPON,
-    PER_SCRAP,
-    POWER,
-    PRICE,
-    PUT_ONTO_FLOOR,
-    READY_SELF,
-    REASSEMBLE,
-    RECLAIM,
-    RESOLVES,
-    SCRAP_HEAP,
-    SCRAP_TOP,
-    SELF,
-    SHIELD,
-    STATIC,
-    STRUCTURE,
-    TARGET,
-    TRANSIENT,
-    UNTIL_END_OF_COMBAT,
-    UNTIL_END_OF_TURN,
-    WEAPON,
-    YOURS,
-    Card,
-    Condition,
-    Cost,
-    Effect,
-    Keyword,
-    NEEDS_EXHAUSTED,
-    Target,
-)
+from src.cards.clankers.CLAN.data.kit import in_yard, maker, my_robots, weld_from_yard
+from src.engine import clankers_core as C
 
-FORGE = "forge"
-
-HEAVY = Condition(kind=CHASSIS, min_printed_integrity=5)  # "chassis with printed integrity 5 or more"
-YOUR_CHASSIS = Target((CHASSIS,))
-ANY_CHASSIS = Target((CHASSIS,), whose="any")
+_ = maker("forge")
+chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
+    "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
 
-def _chassis(name: str, cost: int, power: int, integrity: int, weapon_slots: int, add_on_slots: int,
-             *effects: Effect) -> Card:
-    return Card(name, CHASSIS, FORGE, cost=cost, power=power, integrity=integrity, weapon_slots=weapon_slots,
-                add_on_slots=add_on_slots, effects=effects)
+def _third_part(s, i, holder, c, r, yard):
+    return -1 if c.kind in C.PARTS and r is not None and len(r.parts) >= 2 else 0
 
 
-def _weapon(name: str, cost: int, power_bonus: int, *effects: Effect, slot_cost: int = 1,
-            keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, WEAPON, FORGE, cost=cost, power_bonus=power_bonus, slot_cost=slot_cost, keywords=keywords,
-                effects=effects)
+def _tallest(s, i, holder, r):
+    most = max((len(o.parts) for o in s.seats[i].floor), default=0)
+    return 3 if most and r is next(o for o in s.seats[i].floor if len(o.parts) == most) else 0
 
 
-def _add_on(name: str, cost: int, power_bonus: int, integrity_bonus: int, *effects: Effect,
-            keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, ADD_ON, FORGE, cost=cost, power_bonus=power_bonus, integrity_bonus=integrity_bonus,
-                keywords=keywords, effects=effects)
+def _first_weld(s, i, holder, c, r, yard):
+    return -2 if c.kind in C.PARTS and s.seats[i].welded == 0 else 0
 
 
-def _other(name: str, kind: str, cost: int, *effects: Effect) -> Card:
-    return Card(name, kind, FORGE, cost=cost, effects=effects)
+def _grow(s, i, r, p, new):
+    r.plus += 1
+    r.extra += 1
+
+
+def _again(s, i, r, p, target):
+    r.ready = True
+    s.fought = False
+
+
+def _swing(s, i, target):
+    mine = C.find(s, target)[1]
+    C.ask(s, i, "swing", "Big Swing", mine.id)
+
+
+def _swing_options(s, q):
+    rid = q.ctx[0]
+    if not C.has(s, rid):
+        return []
+    return [(o.id, f"Big Swing: {C.named(s, rid)} hits their {C.named(s, o.id)}") for o in s.seats[1 - q.seat].floor] + [
+        (C.SEATS[1 - q.seat], f"Big Swing: {C.named(s, rid)} hits their workshop")]
+
+
+def _swing_do(s, q, pick):
+    i, r = C.find(s, q.ctx[0])
+    n = C.power(s, i, r)
+    if pick in C.SEATS:
+        C.hurt(s, 1 - i, n, r.card.name)
+    else:
+        C.hurt(s, 1 - i, C.strike(s, 1 - i, C.find(s, pick)[1], n, (i, r)), r.card.name)
+
+
+C.ASKS["swing"] = C.Asking("What does it hit?", _swing_options, _swing_do)
+
+
+def _melt(s, i, target):
+    s.yard = [p for p in s.yard if p.id != target]
+    s.seats[i].compute += 2
+
+
+def _boost(n):
+    def run(s, i, target):
+        C.find(s, target)[1].turn += n
+    return run
+
+
+def _more_next_turn(s, i, r, p, by):
+    s.seats[i].bonus += 2
 
 
 CARDS = (
-    Card("FORGE-Δ", CORE, FORGE, core_integrity=25,
-         effects=(Effect(PRICE, DISCOUNT, 1, applies=YOURS, condition=HEAVY, floor=1),)),
-    # Chassis
-    _chassis("Ironclad Foreman", 4, 4, 5, 2, 3, Effect(ENTERS, GAIN_SCRAP, 2)),
-    _chassis("Smelter Frame", 3, 3, 5, 2, 3,
-             Effect(ATTACHED_TO_THIS, ADD_COUNTER, 1, condition=Condition(kind=WEAPON), counter=COUNTER_INTEGRITY)),
-    _chassis("Tungsten Walker", 7, 6, 7, 3, 4, Effect(PRICE, DISCOUNT, 1, applies=SELF, per=PER_SCRAP, floor=0)),
-    _chassis("Iron Spire", 4, 3, 6, 1, 4, Effect(ENTERS, SCRAP_TOP, condition=Condition(kind=CHASSIS), may=True)),
-    _chassis("Foundryman", 5, 4, 6, 2, 3, Effect(STATIC, POWER, 1, applies=SELF, per=PER_ATTACHED_WEAPON)),
-    _chassis("Salvager-7", 2, 1, 4, 1, 2,
-             Effect(ACTIVATED, PUT_ONTO_FLOOR, cost=Cost(scrap=2, phase=REASSEMBLE), exhausted=True,
-                    targets=(Target((CHASSIS,), zone=SCRAP_HEAP),))),
-    _chassis("Plant Foreman", 3, 2, 5, 1, 3, Effect(CHASSIS_ENTERS, DRAW, 1, condition=HEAVY)),
-    # Weapons
-    _weapon("Modular Railgun", 4, 4, slot_cost=2, keywords=(Keyword(MODULAR),)),
-    _weapon("Forge-Cannon", 5, 5, Effect(STATIC, INTEGRITY, 1, applies=HOST), slot_cost=2),
-    _weapon("Heavy Spike", 2, 2, keywords=(Keyword(RECLAIM, 2),)),
-    _weapon("Anvil Drone", 3, 3, Effect(HOST_ATTACKS, COMBAT_DAMAGE, 1, applies=HOST)),
-    _weapon("Recoil Mount", 2, 2,
-            Effect(ACTIVATED, DEAL_DAMAGE, 1, cost=Cost(compute=1, exhaust_self=True), targets=(ANY_CHASSIS,))),
-    _weapon("Salvage Cleaver", 3, 3, Effect(HOST_DESTROYS, GAIN_SCRAP, 2)),
-    _weapon("Apex Coilgun", 5, 6, slot_cost=2, keywords=(Keyword(MODULAR),)),
-    # Add-ons
-    _add_on("Sacrificial Plating", 2, 0, 3, keywords=(Keyword(RECLAIM, 3),)),
-    _add_on("Thick Hide", 3, 0, 3, keywords=(Keyword(ARMOR_KEYWORD, 2),)),
-    _add_on("Tungsten Carapace", 4, 1, 4, keywords=(Keyword(ARMOR_KEYWORD, 3),)),
-    _add_on("Lugnut Cradle", 1, 0, 1, Effect(STATIC, INTEGRITY, 1, applies=HOST, per=PER_ATTACHED_WEAPON)),
-    _add_on("Brace Plate", 2, 0, 2, keywords=(Keyword(RECLAIM, 2),)),
-    _add_on("Foundry Bracer", 3, 1, 3,
-            Effect(HOST_ATTACKS, POWER, 1, applies=HOST, duration=UNTIL_END_OF_COMBAT)),
-    _add_on("Reactor Shell", 4, 1, 4,
-            Effect(ACTIVATED, READY_SELF, cost=Cost(scrap=2, phase=REASSEMBLE), needs=NEEDS_EXHAUSTED)),
-    # Transients
-    _other("Forge Stoke", TRANSIENT, 1, Effect(RESOLVES, GAIN_SCRAP, 2)),
-    _other("Hammer-On", TRANSIENT, 2,
-           Effect(RESOLVES, POWER, 3, applies=TARGET, duration=UNTIL_END_OF_TURN, targets=(YOUR_CHASSIS,))),
-    _other("Iron Audit", TRANSIENT, 3,
-           Effect(RESOLVES, PUT_ONTO_FLOOR, exhausted=True, targets=(Target((CHASSIS,), zone=HAND),))),
-    _other("Big Swing", TRANSIENT, 4,
-           Effect(RESOLVES, DEAL_POWER_DAMAGE, targets=(YOUR_CHASSIS, Target((CHASSIS, CORE), whose="any")))),
-    # Structures
-    _other("Compounding Buttress", STRUCTURE, 3, Effect(STATIC, POWER, 1, applies=YOURS, condition=HEAVY)),
-    _other("Reinforced Bay", STRUCTURE, 2, Effect(CHASSIS_ENTERS, SHIELD, 1, condition=Condition(kind=CHASSIS))),
-    _other("Heavy Forge", STRUCTURE, 4,
-           Effect(PRICE, DISCOUNT, 1, applies=YOURS, condition=Condition(kind=WEAPON), floor=1)),
+    C.Card("FORGE-Δ", C.CORE, "forge", text="From the third part on a robot, each part costs 1 less.",
+           on={"prices": _third_part}),
+    # chassis
+    chassis("Carbon-Steel Drudge", 2, 1, 5, 4),
+    chassis("Salvager-7", 2, 2, 3, 2, "When you build it, weld a part from the yard for nothing.",
+            on={"build": lambda s, i, r, p: weld_from_yard(s, i, "Salvager-7")}),
+    chassis("Smelter Frame", 3, 2, 5, 3, "When you weld a part on it, its chassis gets +1/+1 for good.",
+            on={"welded_here": _grow}),
+    chassis("Ironclad Foreman", 4, 3, 7, 2, "The first part you weld each turn costs 2 less.",
+            on={"prices": _first_weld}),
+    chassis("Foundryman", 4, 2, 7, 3, "+1 power for each weapon on it.",
+            on={"power": lambda s, i, r, p: sum(1 for x in r.parts if x.card.kind == C.WEAPON)}),
+    chassis("Heavy Assembly", 5, 4, 9, 5),
+    chassis("Tungsten Walker", 8, 7, 10, 4, "Costs 1 less for each part in the yard.",
+            on={"price": lambda s, i: -len(s.yard)}),
+    chassis("Apex Hulk", 7, 7, 9, 3, "It may attack the turn you build it.", quick=True),
+    # weapons
+    weapon("Buzzsaw Arm", 1, 2, 1),
+    weapon("BUZZSAW MK-III", 3, 4, 2, "Before its robot hits another, it cuts the outermost part off it.",
+           on={"cuts": True}),
+    weapon("Modular Railgun", 2, 3, 1, "When it comes off, it goes back to your hand.", keeps="hand"),
+    weapon("Anvil Drone", 3, 3, 2, "Each time its robot attacks, +2 power for good.",
+           on={"attacks": lambda s, i, r, p: setattr(p, "plus", p.plus + 2)}),
+    weapon("Forge-Cannon", 4, 8, 3, size=2),
+    weapon("Apex Coilgun", 5, 5, 3, "What its robot gets through to the workshop is doubled.", size=2,
+           on={"doubles": 2}),
+    # armour and gadgets
+    armour("Sacrificial Plating", 1, 0, 3, "When it comes off, you have 2 more compute next turn.",
+           on={"comes_off": _more_next_turn}),
+    armour("Tungsten Carapace", 4, 1, 10, "Every hit on its robot is 1 smaller.", hard=1),
+    gadget("Lugnut Cradle", 1, 0, 3, "Its robot has two more mounts.", on={"mounts": 2}),
+    gadget("Reactor Shell", 3, 2, 3, "", acts=(C.Act("Ready it, and you may attack again", _again, cost=3),)),
+    # programs and machines
+    program("Forge Stoke", 0, "Melt a part in the yard: 2 more compute this turn.", _melt, in_yard),
+    program("Hammer-On", 1, "A robot of yours has +4 power this turn.", _boost(4), my_robots),
+    program("Big Swing", 4, "A robot of yours hits a robot or the workshop with all its power. Nothing hits back.",
+            _swing, my_robots),
+    machine("Compounding Buttress", 3, "Your robot with the most parts has +3 power.", aura=_tallest),
+)
+
+DECKS = (
+    C.DeckList("forge", "Forge", "FORGE-Δ", "One tall robot with every gun you own on it.", "Heavy Assembly", (
+        *["Carbon-Steel Drudge"] * 2, *["Salvager-7"] * 3, *["Smelter Frame"] * 3, *["Ironclad Foreman"] * 2,
+        *["Foundryman"] * 2, *["Heavy Assembly"] * 2, "Tungsten Walker", "Tungsten Walker", "Apex Hulk",
+        "Apex Hulk", "Buzzsaw Arm", *["BUZZSAW MK-III"] * 2, *["Modular Railgun"] * 3, *["Anvil Drone"] * 2,
+        *["Forge-Cannon"] * 2, *["Apex Coilgun"] * 2, *["Sacrificial Plating"] * 2, "Tungsten Carapace",
+        "Tungsten Carapace", "Lugnut Cradle", "Reactor Shell", "Forge Stoke", "Hammer-On", "Big Swing",
+        "Compounding Buttress")),
 )

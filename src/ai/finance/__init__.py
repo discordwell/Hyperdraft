@@ -1,1 +1,1 @@
-"""Finance's bots on the shared core: the ladder's registry (``registry``); FIN-9 adds the port and the planner bot."""
+"""Finance's bots over ``src.engine.finance_core``: the port, the search and the ladder's registry."""

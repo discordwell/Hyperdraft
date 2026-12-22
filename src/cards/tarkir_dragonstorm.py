@@ -28,6 +28,7 @@ from typing import Callable
 from src.cards.interceptor_helpers import (
     create_target_choice,
     create_modal_choice,
+    make_as_enters,
     make_etb_trigger,
     make_death_trigger,
     make_saga_setup,
@@ -4786,7 +4787,7 @@ def mistrise_village_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
     register_activated_ability(obj, cost="{U}, {T}", effect_fn=arm,
                                description="{U}, {T}: The next spell you cast this turn can't be countered.")
-    return [make_etb_trigger(obj, enters),
+    return [make_as_enters(obj, enters),
             # Heard from any zone: the land may be gone when the spell is cast.
             Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
                         filter=next_cast, handler=uncounterable, duration='forever')]

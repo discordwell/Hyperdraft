@@ -114,6 +114,7 @@ async def _page(seated: Seated, since: int) -> dict[str, Any]:
         "game": match.setup.game,
         "level": match.setup.level,
         "decks": _decks_of(match),
+        "run": match.setup.options.get("run"),  # the draft this match belongs to
         "last": len(match.steps) - 1,
         "steps": [dataclasses.asdict(s) for s in match.steps[max(0, since + 1):]],
         "turn": None if over else ("you" if mine else "foe"),  # in a watched match nobody here is to move
@@ -211,9 +212,14 @@ async def seat(ask: Open) -> Seated:
     at = mine if mine is not None else (1 - theirs if theirs is not None else seed % 2)
     setup = Setup(ask.game, (you, foe) if at == 0 else (foe, you), None if ask.guest == "you" else at, ask.level, seed,
                   ask.options, None if ask.guest is None else at if ask.guest == "you" else 1 - at)
+    return await deal(setup)
+
+
+async def deal(setup: Setup) -> Seated:
+    """Open the match of a whole setup (a draft's match brings its own lists)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
-    seated = _seated[match.id] = Seated(match, None if ask.guest is None else Guest(new_code()))
+    seated = _seated[match.id] = Seated(match, None if setup.guest is None else Guest(new_code()))
     await seated.save()
     seated.drive()
     return seated
@@ -236,12 +242,14 @@ async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, A
     seated = await _at(match_id)
     match, sat = seated.match, seated.guest and seated.guest.guest.name
     empty = seated.guest is not None and sat is None
-    owed = match.turn_of == "you" and not seated.thinking and not watched(seated)
 
-    def news() -> bool:  # a step, or the guest sitting down
-        return len(match.steps) - 1 > since or bool(empty and seated.guest.guest.name)
+    def owed() -> bool:
+        return match.turn_of == "you" and not seated.thinking and not watched(seated)
 
-    if (empty or not owed) and match.ended is None:
+    def news() -> bool:  # a step, the guest sitting down, or the move coming back to the person who asks
+        return len(match.steps) - 1 > since or (bool(seated.guest.guest.name) if empty else owed())
+
+    if (empty or not owed()) and match.ended is None:
         await seated.until(news, min(max(wait, 0.0), MAX_WAIT_S))
     return await _page(seated, since)
 
