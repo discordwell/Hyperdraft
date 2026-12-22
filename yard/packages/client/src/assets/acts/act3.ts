@@ -141,6 +141,9 @@ export const act3Look: ActLook = {
   },
   painted: { buckled_shoes: "judge_amory", hobnailed_boots: "commissioner_haig", crocodile_shoes: "mr_lindauer", red_sandals: "bishop_carrow", man_under_a_towel: "gray_spats", ward_sleeper: "quiet_sleeper", the_other_sloane: "other_mr_sloane", night_sorter: "mail_sorter", orderly: "clinic_orderly", window_dummy: ["window_dummy_1", "window_dummy_2"], hired_mourner: ["hired_mourner_1", "hired_mourner_2"], tall_man_in_gray_gloves: ["gray_glove_1", "gray_glove_2"], old_tuesday: "tuesday", the_colonel: "seance_colonel", the_widow: "seance_widow", the_typist: "seance_typist", the_banker: "seance_banker", the_priest: "seance_priest", the_man_at_the_gate: "the_tollman" },
   keeps: { buckled_shoes: "towel", hobnailed_boots: "towel", crocodile_shoes: "towel", red_sandals: "towel", man_under_a_towel: "towel" },
+  // One make of chair, five times: each by how much of his picture it takes with its steam and its raised hand (its height on
+  // the canvas, in pixels, over 583). A chair larger than the others would say who sits in it.
+  tall: { buckled_shoes: 0.92, hobnailed_boots: 0.93, crocodile_shoes: 0.98, red_sandals: 1.09, man_under_a_towel: 0.82 },
   rooms: { the_bailiff_calls: "the_bailiff_comes_up" },
   standsAs: {},
   wears: { mr_pryce: "chairman", mrs_sabo: "landlady", mrs_sabo_supper: "mrs_sabo", nurse_marrow: "housekeeper" },

@@ -198,8 +198,12 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
     return who === undefined ? "somebody who owes you one" : `${game.content.favors?.[who]?.name ?? who}, who owes you one`;
   }
   if (!("holds" in p)) return "";
-  const { name } = cardDef(game.content, p.holds);
-  return (p.n ?? 1) === 1 ? `a dead card in your deck (${name})` : `${p.n} dead cards in your deck (${name})`;
+  const def = cardDef(game.content, p.holds);
+  const many = (p.n ?? 1) === 1 ? "a dead card" : `${p.n} dead cards`;
+  // What it does that a dead card does not is said here too: he has no other sight of it before he takes it.
+  const forGood = def.type === "junk" && def.leaves === "never" ? " for good" : "";
+  const asks = def.type === "junk" && def.lastBossAsks !== undefined ? `, and ${def.lastBossAsks * (p.n ?? 1)} more on the last boss's biggest step` : "";
+  return `${many} in your deck${forGood} (${def.name})${asks}`;
 }
 
 export function giftWords(game: Game, run: RunState | null, g: CallerGift): string {

@@ -112,6 +112,9 @@ const ALONE: Readonly<Record<string, number>> = { "char.gray_spats.towel": 479 }
 const SURE = 0.65;
 const SAME = 0.06;
 
+/** The rooms it rains in (the stage draws the rain, never the painting), by their key in the manifest. */
+const RAINS: Readonly<Record<string, { readonly raining: boolean }>> = { "bg/case/the_man_in_the_rain": { raining: true } };
+
 /** Painted to its frame's edge, with nothing to cut out; and who has a body: a face, a light to read, a way he looks. */
 const WHOLE = /^(?:bg|card)\./;
 const SOMEBODY = /^(?:char|person)\./;
@@ -228,7 +231,7 @@ try {
     background: (r) => r.kind === "bgCase",
     height: (id) => height(`char.${id}.idle`),
     person: (id) => height(`person.${id}`),
-    scenes: PLATE_SCENES,
+    scenes: { ...PLATE_SCENES, ...RAINS },
   };
   const manifestFile = join(pool, "manifest.json");
   const was = JSON.parse(readFileSync(manifestFile, "utf8")) as Manifest;
