@@ -73,9 +73,9 @@ import type { Lesson, Points, Spoken } from "./taught.tsx";
 import { Ticket, useHurry, useTaught } from "./taught.tsx";
 import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, HIGHBALL_LINE, LEVER_LESSON, LEVER_REMINDER, SIGHT_LESSON, WIDE_LINE, burnsLine, throwsLine } from "./words.tsx";
 import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
-import type { FlatcarCards, HandCard as HeldCard, TrainCard } from "./table.tsx";
+import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
-import { aimsOf, badgeOf, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foeRole, foesOf, heroPlate, hookedLine, intentOf, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, waysOf } from "./table.tsx";
+import { aimsOf, badgeOf, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foesOf, heroPlate, holdsFor, hookedLine, intentOf, laysOf, layoutOfModel, onDecoy, placesOf, playsOf, presentedHand, stageAim, stageDrop, waysOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -337,12 +337,12 @@ export function hookLoadRect(plate: Rect, cards: number, h: number = HOOK_LOAD.h
 }
 
 /**
- * The cards the Hangman's hook holds, on the hook car that holds them: the hook's glyph and each card's picture, what
+ * The cards a hook holds (the Hangman's, his widow's), on the foe that holds them: the hook's glyph and each card's picture, what
  * they do behind a hover. Regression (T7 r2 first-timer 4): the hooked card vanished, its flatcar read "free", and the
  * Strength it gave the engine was never said (LN286: the count of cards on the hook, with a sentence).
  */
-function HookLoad(props: { readonly names: readonly string[]; readonly kinds: readonly (string | null)[]; readonly rect: Rect }) {
-  const tip = useTip(hookedLine(props.names), { focusable: false });
+function HookLoad(props: { readonly names: readonly string[]; readonly kinds: readonly (string | null)[]; readonly by: Holds; readonly rect: Rect }) {
+  const tip = useTip(hookedLine(props.names, props.by), { focusable: false });
   return (
     <span {...tip} data-hook-load={props.names.length} role="img" aria-label={hookedLine(props.names).title} className="plate" style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: HOOK_LOAD.gap, padding: `0 ${HOOK_LOAD.gap}px`, borderRadius: 6, overflow: "hidden", boxSizing: "border-box" }}>
       <Glyph name="hook" size={22} />
@@ -746,10 +746,11 @@ export function Fight(props: Props) {
   // The cards on the Hangman's hook, by name (the train's view), and each one's kind for its picture.
   const hook = fight?.train.hook ?? [];
   const hookKinds = hook.map((name) => (o.inner.run.deck.find((c) => c.name === name)?.card as string | undefined) ?? null);
-  const hangman = [...foes.values()].some((x) => foeRole(String(x.enemy)) === "hangman");
+  // The foe who hits harder for each carriage held, while he stands.
+  const holds = [...foes.values()].flatMap((x) => holdsFor(String(x.enemy)) ?? []).find((h) => [...foes.values()].some((x) => String(x.enemy) === h.kind)) ?? null;
   const plateOf = (e: EnemyView, place: FoePlace) => {
     const uid = e.uid as unknown as number;
-    const p = placed(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, hangman), place);
+    const p = placed(onDecoy(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds), fight?.decoy), place);
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${burntLine(turn, uid)}${why === undefined ? "" : ` ${why}`}` };
   };
@@ -901,7 +902,7 @@ export function Fight(props: Props) {
                 <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={plateAt} actionKey={key ?? sightKey} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
               </Measured>
             </span>
-            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(plateAt, hook.length, phone === null ? undefined : PHONE.tap)} />}
+            {hook.length > 0 && holdsFor(String(e.enemy)) !== null && <HookLoad names={hook} kinds={hookKinds} by={holdsFor(String(e.enemy))!} rect={hookLoadRect(phone === null && badge !== null ? { ...plateAt, x: plateAt.x + 2 * SIGHT, w: plateAt.w - 2 * SIGHT } : plateAt, hook.length, phone === null ? undefined : PHONE.tap)} />}
           </div>
         );
       })}

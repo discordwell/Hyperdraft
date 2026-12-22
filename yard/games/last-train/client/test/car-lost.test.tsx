@@ -17,7 +17,7 @@ import { movesOf } from "../../../../packages/wiki/src/behaviour.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { hookLoadRect, lostLine } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { enemyPlate, hookedLine, trainLine } from "../table.tsx";
+import { enemyPlate, holdsFor, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
@@ -88,6 +88,17 @@ describe("the Hangman's hook", () => {
     expect(r.y + r.h).toBeLessThanOrEqual(plate.y);
     expect(r.x).toBeGreaterThanOrEqual(plate.x);
     expect(r.x + r.w).toBeLessThanOrEqual(plate.x + plate.w);
+  });
+
+  // Regression (found as the page was joined, 2026-12-22): the Widow's hook took a carriage, and no page showed whose it
+  // was or why she hit harder.
+  it("says the same of Her Hook, for the Hangman's Widow", () => {
+    const hers = holdsFor("her_hook")!;
+    expect(hookedLine(["Brace"], hers).line).toBe(`The Hangman's Widow hits ${step} harder for each carriage the hook has taken. Fell Her Hook, and the card drops into your discard pile.`);
+    expect(trainLine("hook", 0, "", hers)).toContain(`The Hangman's Widow hits ${step} harder for each carriage it takes, until Her Hook falls`);
+    const widow = { uid: 2, enemy: "hangmans_widow", name: "The Hangman's Widow", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: step }, intent: null } as unknown as EnemyView;
+    expect(enemyPlate(widow, null, false, ["Brace"], null, hers).statuses.map((c) => c.tip)).toEqual([`Each of its hits deals that much more. ${step} of it is for the carriage its hook took.`]);
+    expect(holdsFor("rustler")).toBeNull();
   });
 
   it("marks a hooked carriage's card as dropped once the Hook Car has fallen", () => {

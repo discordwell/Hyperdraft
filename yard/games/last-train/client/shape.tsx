@@ -146,6 +146,8 @@ export type FightObs = {
    * marks move to the carriage a card is laid on the moment it is laid.
    */
   readonly aimed: readonly number[];
+  /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
+  readonly decoy?: number;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
   readonly after?: Readonly<Record<string, IntentView>>;
 };
