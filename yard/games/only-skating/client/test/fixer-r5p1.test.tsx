@@ -290,8 +290,8 @@ describe("a fanned spine on the desk (the gate's clipping, T7 r5 p1)", () => {
     const hidden = (c: string) => c.includes("line-height:1;visibility:hidden");
     expect(named("Handplant").length).toBeGreaterThan(0);
     expect(named("Handplant").every(hidden)).toBe(true);
-    expect(named("Long Rail").length).toBeGreaterThan(0);
-    expect(named("Long Rail").some((c) => !hidden(c))).toBe(true);
+    expect(named("Sticky Feet").length).toBeGreaterThan(0);
+    expect(named("Sticky Feet").some((c) => !hidden(c))).toBe(true);
   });
 });
 
