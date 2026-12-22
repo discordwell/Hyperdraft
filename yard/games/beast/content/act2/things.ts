@@ -181,8 +181,8 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
     moves: [rots("Corrode", "reach", 4, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 14, 1, 2)), rots("Rot the Bars", "reach", 9, 1, 4)],
   },
-  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside, and
-  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 1 more.
+  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
+  // reaches for the switch and brings the shutters down. Her hits rise by her own rule (mechanics/cage/foes/director.ts).
   director: {
     // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
     // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
@@ -190,9 +190,13 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     // 2026-12-22, the Hard tuning: her count 2 to 1, then her nerve 200 to 175 (193 on Hard, still past that first turn).
     // On 33 arrivals from whole Hard runs, two shuffles each, the search player beat her 59% of the time before, 73% at
     // a count of 1 and 74% at both (14 points more, 4 to 23), and lost 22 health in her room, not 32.
-    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe", counts: 1,
+    // 2026-12-22, later: the count of 1 a move, made or lost, went for her rule, and Shutters Down (11) is said a turn
+    // ahead. In the players' fights it took 13 health a time with her guard still loose, and 3 without him: he makes no
+    // move that turn now. What that took off her went onto hits he sees coming (6, 3 twice and 11 before): the same 55
+    // boards of players' Hard runs lose 24 of 47 health to her, 25 before, and 14 of the runs end there, 16 before.
+    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe",
     opener: [calls("Security to the Lift", 0)],
-    moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
+    moves: [hit("Hold Him", "fist", 9), hit("Stand Aside", "fist", 4, 2), ...woundUp("Reach for the Switch", hit("Shutters Down", "club", 21))],
   },
 };
 
