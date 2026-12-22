@@ -23,9 +23,9 @@ export const NAME_INK = 0.15;
 /**
  * The title's sizes in the order tried: on one line down to 14 px (13 narrow), then a title of two words or more on two
  * lines, then smaller on one line and on two (the tidy look, 2026-12-06: a title stepped down on one line to 11 px where
- * two lines at 14 read better); then up to three lines, at 11 px and at 10, where a word too wide for the line at 11
- * still stands whole (2026-12-22, a game's lead of "Hurri-cane" in a full hand); last, down to 9 px, a word wider than
- * the line broken at a syllable with a hyphen. Regression (ask T7-name-break, the third game's slice, 2026-12-11): the
+ * two lines at 14 read better); then up to three lines at 11 px and under, where a word too wide for the line still stands
+ * whole, its letters closer and then smaller down to 9 (2026-12-22, a game's lead of "Hurri-cane" in a full hand, and
+ * again of "Cannon-ball"); last, from 11 px again, a word wider than the line broken at a syllable with a hyphen. Regression (ask T7-name-break, the third game's slice, 2026-12-11): the
  * last step broke a word anywhere, "EVERYB / ODY / BACK IN" and "CROWD / BARRIE+ / R" on 72 px faces in the deck drawer,
  * and "HELLO, EVERYBOD / Y!". 9 px stays over every size's text floor (targets.ts `screen.text-floor`, 8 px at 1024 by
  * 768, where the design box is drawn at its own size, and 7.5 at 1280 by 720, where it is drawn at 0.94).
@@ -33,7 +33,9 @@ export const NAME_INK = 0.15;
 export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
-  const last = [...[11, 10].map((n) => ({ px: n, wrap: true, three: true as const })), ...[11, 10, 9].map((n) => ({ px: n, wrap: true, three: true as const, syllables: true as const }))];
+  const three = (px: number, track?: string): NameStep => ({ px, wrap: true, three: true, ...(track === undefined ? {} : { track }) });
+  const whole = [three(11), three(11, "0em"), three(10), three(10, "0em"), three(10, "-0.05em"), three(9, "0em"), three(9, "-0.05em")];
+  const last = [...whole, ...[11, 10, 9].map((n) => ({ ...three(n), syllables: true as const }))];
   if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11]), ...last];
   return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...last];
 }
@@ -51,7 +53,7 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
  * three lines, before its tracking or the row under the cost was tried.
  */
 export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
-  const steps = nameSteps(narrow, words).filter((n) => n.px >= least);
+  const steps = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
   const tighter = (s: NameStep): readonly NameStep[] => [s, { ...s, track: "0em" }, { ...s, track: "-0.05em" }];
   const own = (s: readonly NameStep[]): readonly NameStep[] => s.map((n) => ({ ...n, own: true as const }));
   const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];
