@@ -496,11 +496,11 @@ export function diskFigure(plan: ArtPlan, making: number | null): DiskFigure | n
   return { pictures: making + redo, why: `the content is the scaffold's, so the pictures this catalog makes: ${making}, and the redo allowance of ${redo}` };
 }
 
-/** The bytes of one finished picture: measured from the game's own art run where it has finals, else from the first game's. */
+/** The bytes of one finished picture: measured from the game's own art run where it has finals, else from an earlier run. */
 function pictureBytes(m: Manifest): { readonly bytes: number; readonly how: string } {
   const run = m.art === undefined ? null : join(m.root, m.art.run);
   const finals = run === null || !existsSync(join(run, "final")) ? [] : readdirSync(join(run, "final"), { recursive: true, encoding: "utf8" }).filter((f) => /\.(png|jpe?g|webp)$/.test(f));
-  if (finals.length < 20) return { bytes: 4.06e9 / 458, how: "Four Dollars' art run: 4.06 GB for 458 finished pictures" };
+  if (finals.length < 20) return { bytes: 4.06e9 / 458, how: "an earlier art run: 4.06 GB for 458 finished pictures" };
   const all = duBytes(run!);
   return { bytes: all / finals.length, how: `measured: the art run's ${bytesText(all)} over ${finals.length} finished pictures` };
 }
