@@ -24,6 +24,11 @@ export const percent = (p: number): string => {
 export const cap = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 /** An act by the first part of its name, "Act 1" of "Act 1: The Low Country": beside others, where the whole name takes three lines. */
 export const actWord = (plan: RunPlan, i: number): string => (plan.acts[i]?.name ?? `Act ${i + 1}`).split(":")[0]!;
+/** Several acts by number, from 1: "Act 2", "Acts 1, 2 and 3"; acts of other names, each by its own. */
+export const actsWord = (plan: RunPlan, acts: readonly number[]): string => {
+  const names = acts.map((a) => actWord(plan, a - 1));
+  return names.length > 1 && names.every((n, i) => n === `Act ${acts[i]!}`) ? `Acts ${list(acts.map(String))}` : list(names);
+};
 export const count = (n: number, k: Pick<Kind, "one" | "many">): string => `${n} ${n === 1 ? k.one : k.many}`;
 const list = (all: readonly string[], or = "and"): string => (all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} ${or} ${all.at(-1)}`);
 /** 2 to 4, or 3 where it is always 3. */
