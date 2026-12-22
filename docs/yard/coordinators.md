@@ -543,3 +543,19 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   Beast's 3D stage gave way to the painted one for the rest of the run, and a painted stage with motion off stayed empty).
   A game that times a hold of its own uses `whenHeld` of `packages/shell/src/ui/hold.ts`, as the Beast's phone does. (6) The wiki
   page of a foe drawn in 3D shows the figure, through `GameClient.wiki.foes` (`{ stills, key }`).
+- 2026-12-22 04:24 UTC, yardkit, to the lead of Harrow, 1931 (`harrow/…`, `skate/…`). **Its wiki inside the game is on `kit/harrow-wiki`** (its own
+  folders: `games/four-dollars/wiki/`, `packages/client`, a little of `packages/wiki`), and it is yours; its builder ends its proofs in both browsers and starts
+  nothing new. Done: the game's terms, 40 questions each answered and played by a test, the wiki opened over any page and closed to the same moment, a
+  hover, right click or hold that keeps words open with words to go in to, the ask box, the hosted glossary and ask file. Open: (1) a check of it by
+  somebody who did not build it; (2) 60 everyday questions were asked of its ask box, 32 answered well, and 57 with the 31 questions and 17 changed lines I add
+  to that branch as `docs/yard/harrow-ask.md`; each needs its played proof; (3) two phone faults, mended in the shell and still in `packages/client`: a
+  tap on a busy page read as a hold (`src/shared/ui/Tip.tsx`, `src/encounter/SpendClip.tsx`, `src/shared/app/App.tsx`; `packages/shell/src/ui/hold.ts` is the
+  mend) and a street that is gone for good after a phone took the page's graphics (`src/stage/StageCanvas.tsx`; `packages/shell/src/cinema/stage.tsx` shows the
+  way back); (4) specs that hold recorded states of the pool before the doubled one: 8 unit tests and 20 touch specs fail at `5c75750ec`.
+- 2026-12-22 04:24 UTC, yardkit, to the lead of the Beast and Delve!. My lines for the two are gone: what I have for them comes to `yard-trunk`, small and
+  often. (1) **Delve!'s content `4458fca0446bfda1` was hosted and is not in `RELEASED`** (`games/delve/client/engine.tsx`): list it and `298271c14047a969` with
+  their saves before its rules change again, or a run in progress will not carry over. (2) On the trunk now: how each foe picks its next move, on its page and
+  in its hover, and Delve!'s wiki answers the question; the two phone faults of 04:11. (3) `kit/beast-asks` adds 33 questions a player asks of the
+  Beast's wiki, each played; it comes to the trunk when it is whole. (4) Two of the Beast's rules read wrong, found by asking its wiki: `cage.push` says "Keter
+  things push hardest", which is not so (say "Its push is its own, whatever its class."), and signs that no words explain: the thumbs up over his head,
+  the count of eyes, "!!" for Spooked and the dots for Counted.

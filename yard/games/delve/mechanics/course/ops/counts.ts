@@ -23,7 +23,7 @@
 import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, OpOf, Tier } from "../../types.ts";
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
-import { sizeAt } from "../tiers.ts";
+import { sizeAt, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { is } from "./family.ts";
@@ -43,11 +43,14 @@ export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
 /** A thing that stands, on the course or beside it (a thing beside the course is never flat). */
 const stands = (b: Built): boolean => b.at < 0 || onCourse(b);
 
+/** How many lights a card is at its own metal, `own`: what its `light` op says (absent: one), none for a card without one. */
+const lightsOf = (d: CourseCardData, own: Tier): number => d.ops.reduce((n, op) => (op.op === "light" ? n + stepsAt(op.n ?? 1, own) : n), 0);
+
 /**
- * Whether a card is a light (S10): its ops hold `light`, or it feeds the kind `light`. The one test of a light: every
- * reader of light (the count below, `isLit`, the leaf, the players' records) asks it (A4 r2, LN444).
+ * Whether a card is a light (S10): its ops hold `light`. The one test of a light: every reader of light (the count below,
+ * `isLit`, the leaf, the players' records) asks it (A4 r2, LN444).
  */
-export const isLight = (d: CourseCardData): boolean => d.feeds === "light" || d.ops.some((op) => op.op === "light");
+export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "light");
 
 /**
  * Whether a card is a wall: it stands with a wall's health (its face says "Wall"), or it feeds the kind `wall`. A4 r2
@@ -56,10 +59,10 @@ export const isLight = (d: CourseCardData): boolean => d.feeds === "light" || d.
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
-/** How many of `kind` a thing counts as while it stands (S10): its `feedsAs` (absent 1) for the kind it feeds; one for a light or a wall. */
-export function feedWeight(d: CourseCardData, kind: FeedKind): number {
-  if (d.feeds === kind) return d.feedsAs ?? 1;
-  if (kind === "light") return isLight(d) ? 1 : 0;
+/** How many of `kind` a card counts as at its own metal, `own`, while it stands (S10): the lights it is; its `feedsAs` (absent 1) for the kind it feeds; one for a wall. */
+export function feedWeight(d: CourseCardData, kind: FeedKind, own: Tier): number {
+  if (kind === "light") return lightsOf(d, own);
+  if (d.feeds === kind) return stepsAt(d.feedsAs ?? 1, own);
   return kind === "wall" && isWall(d) ? 1 : 0;
 }
 
@@ -82,7 +85,7 @@ export function doubling(c: CourseState, data: (card: string) => CourseCardData,
  */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
   let n = kind === "light" && c.litAlways ? 1 : 0;
-  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(data(b.card), kind) + (kind === "light" && b.lamp === true ? 1 : 0);
+  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(data(b.card), kind, b.tier) + (kind === "light" && b.lamp === true ? 1 : 0);
   return n;
 }
 
@@ -289,7 +292,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "kinds": {
       // The integrator (2026-12-12; LN159, `cards.words`): "an edge", the keyword whose tooltip names the edges, in place
       // of every edge by name (Tinker's Kit said itself in 48 words).
-      const list = "a Cairn, a wall, a light, an edge, a card that gives Cracks";
+      const list = "a Cairn, a wall, a light, an edge, a card giving Cracks";
       return [`kind laid or standing this Work (${list})`, `kinds laid or standing this Work (${list})`];
     }
     case "cracksFront":
@@ -306,22 +309,6 @@ export function countWords(count: Count, say?: CountSay): string {
 
 /** `k` of a count, as a person says it: "one Cairn standing on the course", "two lights set this fight". */
 const countedWords = (k: number, nouns: readonly [string, string]): string => `${numberWord(k)} ${k === 1 ? nouns[0] : nouns[1]}`;
-
-/** `n` of a kind as a person says it: "a Cairn", "two Cairns". */
-const asKind = (kind: FeedKind, n: number): string => (n === 1 ? `a ${FED_WORDS[kind][0]}` : `${numberWord(n)} ${FED_WORDS[kind][1]}`);
-
-/**
- * The words of what a card counts as (`feeds`, S10 `feedsAs`, S14 `footing`), one sentence each without the last full
- * stop, for words.ts `courseText` to say beside its ops (the integrator joins them; P-cairn's suggestion of the same in
- * its scratch). A wall says its kind by its own words ("A wall with ..."), so only a thing that is no wall says what it
- * feeds: Waymark and Standing Stone count as a Cairn, Heaped Cairn as two, Set the Foot for the cards to its right.
- */
-export function fieldWords(d: CourseCardData): readonly string[] {
-  const out: string[] = [];
-  if (d.feeds !== undefined && d.wall === undefined) out.push(`it counts as ${asKind(d.feeds, d.feedsAs ?? 1)}`);
-  if (d.footing !== undefined) out.push(`in the Work you lay it in, it counts as ${asKind(d.footing, 1)} for the cards to its right`);
-  return out;
-}
 
 // ---- the ops -----------------------------------------------------------------------------------------------------------
 

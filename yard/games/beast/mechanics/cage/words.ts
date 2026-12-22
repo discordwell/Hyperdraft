@@ -17,8 +17,8 @@
 // This file reads the fight through the rules (rules.ts), the port (port.ts) and the data (data.ts), and never through
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
-import type { Amount, CardDef, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
-import { blockWord, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
+import { blockWord, faceOf, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, TROPHY_KEYS, key } from "../types.ts";
@@ -33,11 +33,13 @@ import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
+import type { AmountNow } from "./now.ts";
+import { amountsNow } from "./now.ts";
 import { cagePort } from "./port.ts";
 import { partLeft } from "./parts.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunners, pushOf, short, spareShare, spookedOn } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -172,7 +174,7 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `frighten ${who} ${num}`;
     case "spook":
       // A3 r1 (B7): Spooked stacks, each once more.
-      return `${a ? "make a thing Spooked" : "it is Spooked"}: every Loud number lands on it once more for each Spooked`;
+      return `${a ? "make a thing Spooked" : "it is Spooked"}${k > 1 ? ` ${timesWord(k)}` : ""}: every Loud number lands on it once more for each Spooked`;
     case "star":
       // A3 r1 (B6): it stacks, and softens its hits until it is caged (content/statuses.ts: no tick, no cap).
       return `${a ? "make a thing Starstruck" : "it is Starstruck"}: its hits are ${said.softer === null ? "softer" : `${said.softer} softer`} until it is caged`;
@@ -183,9 +185,9 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "scareByPush":
       return `frighten ${who} by ${shareOf(k, "the push in the cage")}`;
     case "scareByStatuses":
-      // T5 r8, looker-first-timer F8: "status" was a word no screen used; the card names them. TT-0.4 (A3 r1): from the list
-      // the rule counts (rules.ts `STATUS_LIST`), so the words and the count cannot part.
-      return `frighten ${who} ${num} for each of these on it: ${statusNames().join(", ")}`;
+      // 2026-12-22, the owner's round: "mark" is the game's word for all eight, and its tip names them from the list the
+      // rule counts (wiki/terms.ts; rules.ts `statusNames`), so the words and the count cannot part.
+      return `frighten ${who} ${num} for each kind of mark on it`;
     case "doubleFright":
       return a ? "pick a thing and double its Fright" : "double its Fright";
     case "scareLoose":
@@ -265,7 +267,7 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "drawByDrawn":
       return `draw ${draws}, and 1 more for each card a card has drawn you this turn`;
     case "runNow":
-      return "of the loose things at half their nerve or more, the one with the most nerve runs into the cage now";
+      return `of the loose things at half their nerve or more, the ${k > 1 ? `${numberWord(k)} with the most nerve run` : "one with the most nerve runs"} into the cage now`;
     case "shutNow":
       return "if the bars hold, shut the door now: a new cage stands";
     case "lockOne":
@@ -299,7 +301,32 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   scareByUsed: { floor: "scare", each: "for each card used up this fight" },
   // A3 r2 (judge-bold B21): Peer Pressure's floor and its heads, one clause.
   scareByHeads: { floor: "scare", each: "for each head in the cage" },
+  // 2026-12-22: the marks' and the aims' readers.
+  scareByStatuses: { floor: "scare", each: "for each kind of mark on it" },
+  scareByStar: { floor: "scare", each: "for each Starstruck on it" },
+  scareByStars: { floor: "scare", each: "for each Starstruck on any loose thing" },
+  scareByAims: { floor: "scare", each: "for each time you have already aimed a card at it this turn" },
+  scareByLost: { floor: "scare", each: "for each point its hits lose" },
+  hypeByMarks: { floor: "hype", each: "for each kind of mark on it" },
 };
+
+/** The words that take off what the reader before them counted, said in its sentence. */
+const CASHED: Readonly<Record<string, { readonly by: string; readonly says: string }>> = {
+  unstar: { by: "scareByStar", says: "then take them off" },
+  unstarLoose: { by: "scareByStars", says: "then take them all off" },
+};
+
+/**
+ * A card that hits more than once (ops/aims.ts `aimAgain`) is its act written once for each hit: the act of one hit, how
+ * many there are, and where on its face the last one ends; null for a card that hits once.
+ */
+function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly times: number; readonly end: number } | null {
+  const again = effect.flatMap((op, i) => (op.op === "mech" && op.id === CAGE && op.ev === "aimAgain" ? [i] : []));
+  if (again.length === 0) return null;
+  const first = effect.findIndex((op) => op.op === "mech" && op.id === CAGE && op.ev === "aimed") + 1;
+  const act = effect.slice(first, again[0]);
+  return { act, times: again.length + 1, end: again[again.length - 1]! + 1 + act.length };
+}
 
 /** A whole number's words as core words an amount: "6 bars", or the amount per a count as core says it. */
 const quantityOf = (tc: TextCtx, n: Amount) => (noun: (n: number) => string): string => quantity(tc, n, noun);
@@ -353,14 +380,11 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
   return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held });
 }
 
-/**
- * A card's whole words at a tier (13.1 `cardText`), or null for a card the cage does not word (junk, and a card that
- * carries no cage word). Sentences in this order: another module's word first (a dare card opens with its dare), then
- * each of its operations in order (a power's rule leads its face), a reader said with its floor; "Used up." where the
- * face is used up; "Stays in your hand." where it stays (core `pocket`); its Loud last, "Loud N." or "Quiet.". `aimed` leads an aimed card's face and says nothing: the first
- * aimed word names "a thing", and the words after it say "it".
- */
-export function cageCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
+/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`). */
+type Clause = { ev: string; text: string; op: number; floor: number | null };
+
+/** A face's words, clause by clause, as `cageCardText` joins them: another module's first, each clause of its own, its Loud's last. Null for a card the cage does not word. */
+function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly string[]): { readonly face: CardFace; readonly lead: readonly string[]; readonly body: readonly Clause[]; readonly loud: string | null } | null {
   if (card.type === "junk") return null;
   const face = tier > 0 ? card.upgraded : card.base;
   const isCage = (op: Op): op is Extract<Op, { op: "mech" }> => op.op === "mech" && op.id === CAGE;
@@ -369,10 +393,19 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   const said = saidIn(game, held);
   const aimedCard = face.effect.some((op) => isCage(op) && op.ev === "aimed");
   const lead: string[] = [];
-  const body: { ev: string; text: string }[] = [];
+  const body: Clause[] = [];
   let loud: string | null = null;
   let named = false;
-  for (const op of face.effect) {
+  const hits = hitsOf(face.effect);
+  if (hits !== null) {
+    // One hit's acts in one clause, what a mark does left to its own tip, then how many there are.
+    const act = hits.act.flatMap((op, i) => (isCage(op) ? [clauseOf(op.ev, typeof op.n === "number" ? op.n : 0, quantityOf(tc, op.n), i === 0 ? "a thing" : "it", said).split(":")[0]!] : [chassisClause(tc, op)]));
+    const last = { ev: "aimAgain", op: hits.end - 1, floor: null };
+    body.push({ ...last, text: `${act.join(" and ")}, ${timesWord(hits.times)}` }, { ...last, text: "each time counts as a card you aim at it" });
+    named = true;
+  }
+  for (const [i, op] of face.effect.entries()) {
+    if (i < (hits?.end ?? 0)) continue;
     if (op.op !== "mech") {
       // A3 r2 (judge-true-text TT-6): Gift Card's draw and Block are one sentence, so it does not open "Draw a card." as
       // Encore and Check the Locks do, which stay (page.look-alike).
@@ -380,6 +413,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
       if (op.op === "block" && prev !== undefined && prev.ev === "draw" && body.length === 1) {
         prev.text = `${prev.text} and ${coreClause(tc, op)}`;
         prev.ev = "block";
+        prev.op = i;
         continue;
       }
       // A put-back after a draw, one sentence: "on top" is of the pile just drawn from, and Triple Dog Dare's last words
@@ -387,9 +421,10 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
       if (op.op === "topdeck" && prev !== undefined && prev.ev === "draw") {
         prev.text = `${prev.text}, then put ${op.n === 1 ? "a card" : `${op.n} cards`} back on top for next turn`;
         prev.ev = op.op;
+        prev.op = i;
         continue;
       }
-      body.push({ ev: op.op, text: chassisClause(tc, op) });
+      body.push({ ev: op.op, text: chassisClause(tc, op), op: i, floor: null });
       continue;
     }
     if (!isCage(op)) {
@@ -416,6 +451,13 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     if (more !== undefined && last !== undefined && last.ev === more.floor) {
       last.text = `${last.text}, and ${times === 1 ? q(() => "") : k * times} more ${more.each}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
+      continue;
+    }
+    const cashed = CASHED[op.ev];
+    if (cashed !== undefined && last !== undefined && last.ev === cashed.by) {
+      last.text = `${last.text}, ${cashed.says}`;
+      last.ev = op.ev;
       continue;
     }
     // A3 r2 (page.look-alike): Going Live's floor of Hype and the big noise as Hype, one clause, so a card that stays in
@@ -423,6 +465,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     if (op.ev === "hypeByNoise" && last !== undefined && last.ev === "hype") {
       last.text = `${last.text}, and Hype equal to ${k === 100 ? "all the big noise this turn" : shareOf(k, "the big noise this turn")}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
     // A3 r1 (the fixer's F2): Squeeze In's floor of bars and its share of the push, one clause, so a used-up card does not
@@ -430,28 +473,53 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     if (op.ev === "barsByPush" && last !== undefined && last.ev === "bars") {
       last.text = `${last.text}, and bars equal to ${shareOf(k, "the push in the cage")}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
     // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
     if (op.ev === "tickNow" && last !== undefined && last.ev === "creepLoose") {
       last.text = `${last.text}, then turn all Creeped Out into ${asFright(k)}`;
       last.ev = op.ev;
+      last.op = i;
       continue;
     }
     // What a calm pays, said with the floor before it: Hold Still's bars, Quiet on Set!'s card (LN743).
     if (op.ev === "barsByCalm" && last !== undefined && last.ev === "bars") {
       last.text = `${last.text}, and as many more as ${shareOf(k, "the panic calmed")}`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
     if (op.ev === "drawByCalm" && last !== undefined && last.ev === "draw") {
       last.text = `${last.text}, and 1 more for every ${q(() => "")} panic calmed`;
       last.ev = op.ev;
+      [last.floor, last.op] = [last.op, i];
       continue;
     }
-    body.push({ ev: op.ev, text: times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said) });
+    body.push({ ev: op.ev, text: times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said), op: i, floor: null });
   }
-  const sentences = [...lead, ...body.map((b) => b.text)].map(sentence);
+  return { face, lead, body, loud };
+}
+
+/**
+ * A card's whole words at a tier (13.1 `cardText`), or null for a card the cage does not word (junk, and a card that
+ * carries no cage word). Sentences in this order: another module's word first (a dare card opens with its dare), then
+ * each of its operations in order (a power's rule leads its face), a reader said with its floor; "Used up." where the
+ * face is used up; "Stays in your hand." where it stays (core `pocket`); its Loud last, "Loud N." or "Quiet.". `aimed` leads an aimed card's face and says nothing: the first
+ * aimed word names "a thing", and the words after it say "it". Read in a run or a fight (`now`), a clause that counts
+ * something ends with the whole it would give now.
+ */
+export function cageCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
+  const said = clausesOf(game, card, tier, held);
+  if (said === null) return null;
+  const { face, lead, body, loud } = said;
+  // The number a count makes now, at the end of its clause: "Gain 1 Block for each Hype (6 now)."
+  const read = now === undefined ? null : amountsNow(face, now);
+  const numbered = body.map((b) => {
+    const amount = read?.(b) ?? null;
+    return amount === null ? b.text : `${b.text} (${amount.n} now)`;
+  });
+  const sentences = [...lead, ...numbered].map(sentence);
   if (face.keywords.includes("exhaust")) sentences.push("Used up.");
   // A3 r1 (synthesis 9.6): core's `pocket`, a card that stays in his hand as the turn ends (Air Horn, Wall of Sound).
   // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played; core's
@@ -459,6 +527,16 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   if (face.keywords.includes("pocket")) sentences.push("Not played, it stays in your hand as your turn ends.");
   if (loud !== null) sentences.push(sentence(loud));
   return sentences.join(" ");
+}
+
+/** The numbers a hand card's counts make now, in its face's order: what its words say, for a narrow face's chips. */
+export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
+  const inst = es.run.deck[uid];
+  const def = inst === undefined ? undefined : es.game.content.cards[inst.card];
+  const said = inst === undefined || def === undefined ? null : clausesOf(es.game, def, inst.tier, es.run.relics);
+  if (said === null) return [];
+  const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
+  return said.body.flatMap((b) => read(b) ?? []);
 }
 
 // ---- the rules, one an entry, as section 2 says them -------------------------------------------------------------
@@ -513,7 +591,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   // A4 r3 (the integrator; LN698, LN701, LN741): the antimemetic field, one rule with two strengths (field.ts).
   { id: "cage.field", text: "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in." },
   // Promise 18 (13.5, G2: no card is refused by its target; index.ts `canPlay`, rules.ts `pickLock`, `pickRunner`).
-  { id: "cage.picks", text: "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits." },
+  { id: "cage.picks", text: "A card you aim can go on any loose thing. One that acts on it twice or more counts each time as a card you aim at it, and its Loud lands once. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits." },
   // A4 r3, the fixer (2026-12-21; LN746): a cell holds whichever shut it, A Hundred Days's too, and a thing that gets out
   // says so on it (content/act3/things.ts `HUNDRED_DAYS_ON`, each said in its hover; cage/gate.ts `gateCleared`). The rule
   // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
@@ -665,7 +743,7 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   fewHype: "Too little Hype to draw a card.",
   // A card put back waits on the draw pile for the next hand (cage.put-back), so a draw that finds only those says "this turn".
   noCard: "There is no card left to draw this turn.",
-  noStatus: "It is not Cornered, Spooked or Starstruck and holds no prize, so it takes no Fright for one.",
+  noStatus: "It has no mark on it, so it takes no Fright for one.",
   noFright: "It has no Fright to double.",
   // T5 r8, looker-screen S5: Slam the Door that shuts nothing says the door stays open, and why.
   shutEmpty: "The cage is empty, so the door stays open.",
@@ -922,7 +1000,14 @@ export type CageView = {
    * is not in his hand). T5 r5 triage F6: read from the whole deck, the line named a play of a card in the draw pile or
    * used up, which a player read as a play he had now (promise 10).
    */
-  readonly picks: { readonly runNow: number | null; readonly lockOne: number | null };
+  readonly picks: {
+    readonly runNow: number | null;
+    /** The thing Last One In would take with it where the one in his hand is made better and takes two; absent where none fits. */
+    readonly runNext?: number;
+    readonly lockOne: number | null;
+  };
+  /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
+  readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
@@ -990,8 +1075,10 @@ export function cageView(
   forgets: ReadonlyMap<number, number> = new Map(),
   waiting: readonly string[] = [],
   doorman: number | null = null,
+  runs = 1,
   walked = 0,
 ): CageView {
+  const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
   const lines = things.map((th): CageThing => {
     const marks: ThingMark[] = [];
     const spooked = spookedOn(s, th.uid);
@@ -1049,12 +1136,17 @@ export function cageView(
     padlock: ctx.r.padlock && spareShare(s, ctx) < 100,
     padded: ctx.r.padded,
     chalk: s.chalk.ready + s.chalk.pending,
-    picks: { runNow: hand.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null },
+    picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
     things: lines,
     ...(waiting.length > 0 ? { waiting } : {}),
   };
+}
+
+/** The most things a Last One In in his hand runs in. */
+function runsInHand(es: EncSim): number {
+  return Math.max(1, ...es.enc.piles.hand.flatMap((h) => cageOps(faceOf(es.game, es.run, h.uid)?.effect ?? []).flatMap((o) => (o.ev === "runNow" ? [o.n] : []))));
 }
 
 /** What each thing on the board forgets at its move (its moves' `forget`, the most of them), by uid: none for most. */
@@ -1082,9 +1174,12 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const things = port.things();
   const names = new Map(things.map((th) => [th.uid, thingName(es, th.uid)]));
   const line = s.waiting ?? [];
-  const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const past = queueOf(es.game, es.run.flags);
-  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid)), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), line.filter((e) => past.includes(e)).length) as unknown as Json;
+  const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
+  const hand = es.enc.piles.hand.map((h) => h.uid);
+  const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
+  const view = cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length);
+  return { ...view, ...(Object.keys(now).length > 0 ? { now } : {}) } as unknown as Json;
 }
 
 /**
@@ -1167,7 +1262,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
   if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);
   const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? `thing ${uid}`;
-  if (v.picks.runNow !== null) lines.push(`  Last One In would run ${name(v.picks.runNow)} into the cage.`);
+  if (v.picks.runNow !== null) lines.push(`  Last One In would run ${name(v.picks.runNow)}${v.picks.runNext === undefined ? "" : ` and ${name(v.picks.runNext)}`} into the cage.`);
   if (v.picks.lockOne !== null) lines.push(`  A Hundred Days would shut ${name(v.picks.lockOne)} in a cell of its own.`);
   if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);

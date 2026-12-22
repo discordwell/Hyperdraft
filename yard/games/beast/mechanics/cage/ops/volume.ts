@@ -23,8 +23,9 @@ import { CAGE, POOL_WORDS } from "../../types.ts";
 import { CAGE_TUNING } from "../tuning.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
+import { panicIn } from "../now.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, Points, Quantity, WordAct } from "./family.ts";
+import type { Family, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.volume`). */
@@ -95,6 +96,12 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     default:
       throw new Error(`the Volume has no word ${String(ev)}`);
   }
+}
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  return ev === "aimByNoise" ? n * fight.s.noise : ev === "mosh" ? pct(panicIn(fight.s), n) : null;
 }
 
 // ---- the points --------------------------------------------------------------------------------------------------------
@@ -237,6 +244,7 @@ export const volume: Family = {
   apply,
   text,
   worth,
+  now,
   grows,
   line,
   counts: (): readonly CountDef[] => [],
