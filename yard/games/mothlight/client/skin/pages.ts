@@ -7,7 +7,7 @@ const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
 /** What a right click holds open on a page or in the deck, where a card has an upgrade to show. */
-const PAIR = `body:has(.shore, [data-region="drawer-deck"]) .tip[data-pinned]:has([data-upgrade])`;
+const PAIR = `body:has(.shore, .road-pick, [data-region="drawer-deck"]) .tip[data-pinned]:has([data-upgrade])`;
 const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
@@ -34,10 +34,10 @@ ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; fo
 ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
-body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .shore .tag) { filter: brightness(0.42) saturate(0.8); }
+body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
-.card { --kind: #44607c; }
+.card { --kind: #44607c; isolation: isolate; }
 .card[data-card-kind="attack"] { --kind: #a8404a; }
 .card[data-card-kind="skill"] { --kind: #1f7183; }
 .card[data-card-kind="habit"] { --kind: #6b4a8f; }
@@ -139,28 +139,17 @@ ${fireInks}
 }
 .shore button.thing:focus-visible { outline-offset: ${u(6)}; }
 
-.stop-mark { position: relative; display: grid; place-items: center; width: ${u(112, 52)}; aspect-ratio: 1; border-radius: 50%; background: rgba(${NIGHT}, 0.66); border: 1.5px solid rgba(${MOON}, 0.34); color: rgb(${MOON}); transition: border-color 160ms, color 160ms, transform 200ms; }
-@media (hover: hover) { .thing:hover .stop-mark { border-color: rgb(${LAMP}); color: rgb(${LAMP}); transform: translateY(${u(-6)}); } }
-.healed { display: inline-flex; align-items: center; gap: ${u(12)}; font-family: var(--font-display); font-size: ${u(52, 26)}; line-height: 1; }
-.healed svg { color: #ee6a5f; }
-.shore[data-region="ending"] h1 { font-size: ${u(54, 24)}; line-height: 1.2; }
 
 /* Cards to choose: the cards are the page */
 .deal { display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; width: 100%; max-height: 100%; }
-.deal[data-scrolls] { overflow-y: auto; align-content: flex-start; padding: ${u(16)} 0; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
+.deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
 .deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
-.market { display: flex; flex-direction: column; align-items: center; gap: ${u(20, 10)}; width: 100%; max-height: 100%; min-height: 0; }
-.market > .deal { min-height: 0; }
-.market > .deal:first-child { flex: none; }
-.market[data-scrolls] { overflow-y: auto; scrollbar-width: none; }
-.market[data-scrolls] > .deal { flex: none; max-height: none; }
 @media (hover: hover) {
   .shore button.deal-card:not(:disabled):is(:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
-.tag { display: flex; align-items: center; justify-content: center; gap: ${u(6, 3)}; margin-top: ${u(10, 4)}; font-family: var(--font-display); font-size: ${u(26, 15)}; line-height: 1; }
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
@@ -209,10 +198,10 @@ ${fireInks}
 [data-region="drawer-deck"] h2 { font-size: 30px; text-transform: lowercase; }
 [data-region="drawer-deck"] h2::first-letter { text-transform: uppercase; }
 .deck { display: flex; flex-wrap: wrap; gap: 26px 18px; justify-content: center; align-content: flex-start; padding: 14px 4px 30px; }
-.deck-pile { position: relative; isolation: isolate; }
+.deck-pile { position: relative; }
 .deck-pile > .under { position: absolute; border-radius: 10px; background: var(--card); border: 1.5px solid var(--card-frame); inset: 0; }
 .shore .deck-pile > .edge { position: absolute; top: 0; width: 4px; height: calc(100% - 24px); min-width: 0; min-height: 0; padding: 0; border: none; background: none; }
-.deck-pile > .count { position: absolute; right: -9px; bottom: -11px; min-width: 38px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; background: #14284a; color: #fff4d6; border: 1.5px solid var(--card); font-family: var(--font-display); font-size: 18px; line-height: 1; z-index: 1; }
+.deck-pile > .count { position: absolute; right: -9px; bottom: -11px; min-width: 38px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; background: #14284a; color: #fff4d6; border: 1.5px solid var(--card); font-family: var(--font-display); font-size: 18px; line-height: 1; z-index: 2; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }

@@ -1,6 +1,6 @@
 // The deck: every card a run owns, copies in one pile with their number, fights first.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -35,8 +35,8 @@ export function pilesOf<C extends Owned>(deck: readonly C[]): readonly Copies<C>
 export function Pile({ of, keys = [], children }: { readonly of: number; readonly keys?: readonly (ActionKey | null)[]; readonly children: ReactNode }) {
   return (
     <div className="deck-pile" data-copies={of}>
-      {Array.from({ length: Math.min(3, of - 1) }, (_, i) => (
-        <span key={i} className="under" style={{ transform: `translate(${(i + 1) * 4}px, ${(i + 1) * -5}px)`, zIndex: -1 - i } as CSSProperties} />
+      {Array.from({ length: Math.min(3, of - 1) }, (_, i) => Math.min(3, of - 1) - i).map((back) => (
+        <span key={back} className="under" style={{ transform: `translate(${back * 4}px, ${back * -5}px)` }} />
       ))}
       {children}
       {keys.map((k, i) => (

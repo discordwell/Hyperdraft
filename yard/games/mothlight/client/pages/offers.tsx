@@ -77,7 +77,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   const { face, size, gap, cols, scrolls } = props.fit;
   const w = face.w * size;
   return (
-    <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 16 : 1) }}>
+    <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1) }}>
       {props.cards.map((c) => (
         <div key={c.face.uid}>
           <Pile of={1 + (c.copies?.length ?? 0)} {...(c.copies === undefined ? {} : { keys: c.copies })}>
