@@ -34,7 +34,7 @@ import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
 import { askOf, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
-import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
+import { betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { boutsNow, doorBars } from "./ops/build.ts";
@@ -478,9 +478,9 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     const k = typeof op.n === "number" ? op.n : 0;
     const q = quantityOf(tc, op.n);
     if (op.ev === "aimed" || op.ev === "dared") continue;
-    // A card says what it does: with the whole deck in his hand it draws nothing, and under Same Again Porridge a card
+    // A card says what it does: under two of the deals it draws nothing (deals.ts), and under Same Again Porridge a card
     // that would be used up on its second play is gone on its first.
-    if (DRAWS.has(op.ev) && holdsWholeDeck(game)) continue;
+    if (DRAWS.has(op.ev) && drawsNothing(game)) continue;
     if (op.ev === "usedUpOn" && goneOncePlayed(game, card)) continue;
     if (op.ev === "loud") {
       // A3 r2 (TT-4): the Loud the run's trophies give it for good: The Bullhorn's on a card of the big noise's size as
@@ -761,6 +761,10 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
   if (holdsWholeDeck(game)) {
     const plays = numberWord(game.content.economy.playsPerTurn.limit);
     said.set("cage.hand", `Your whole deck is your hand, and it stays there as your turn ends. You can play ${plays} cards a turn. There is no energy: every card is free. What you play waits in the discard pile until nothing you hold can be played, even if that is in the next fight.`);
+    said.set("cage.first-hand", null);
+  }
+  if (holdsOne(game)) {
+    said.set("cage.hand", "You hold one card. As you play it, the next comes up from your draw pile. There is no energy: every card is free, and no card is played twice in a turn, unless something gives it back to you. When Buffering comes up you can play no more cards this turn, and the cage bursts whatever your bars. It never comes up first in a turn.");
     said.set("cage.first-hand", null);
   }
   if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
@@ -1279,6 +1283,8 @@ export type CageView = {
   readonly giving?: { readonly loud: number; readonly draw: number };
   /** The cards he starts his next turn with, where some come back beside his five (box.ts `nextHand`); absent while none do. */
   readonly nextHand?: number;
+  /** While he holds one card and the next comes up as he plays it (deals.ts `comesNext`): how many cards it comes from, and how many of those are Buffering. */
+  readonly next?: { readonly of: number; readonly stops: number };
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
@@ -1477,10 +1483,11 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const giving = givingNow(es, s, port);
   const better = betterNow(es, s);
   const next = nextHand(es, s);
+  const comes = comesNext(es);
   const end = endForecast(es);
   const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(next === null ? {} : { nextHand: next }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }) } as unknown as Json;
 }
 
 /** What the card asking for cards to use up would make of those given so far (`CageView.giving`), or null where none asks or its Loud is not by them. */
@@ -1546,6 +1553,14 @@ function thingLine(x: CageThing): string {
   return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of nerve ${x.nerve}${past}; ${where}.${out}${asks}${marks}${family}`;
 }
 
+/** What comes up once he plays the one card he holds, and the odds that it stops him (`CageView.next`). */
+export function nextSaid({ of, stops }: NonNullable<CageView["next"]>): string {
+  if (of === 0) return "No card is left to come up this turn.";
+  if (stops === of) return "The next card up is Buffering.";
+  if (stops === 0) return of === 1 ? "One card is left to come up, and it isn't Buffering." : `The next card is one of ${of}, and none of them is Buffering.`;
+  return `The next card is one of ${of}, and ${stops === 1 ? "one of them is" : `${numberWord(stops)} of them are`} Buffering.`;
+}
+
 /** The text game's lines for the view (`narrate`): the cage, what the end of the turn does, Hype, the big noise, what is down, the cells, each thing. */
 export function cageNarrate(view: Json, words: Words): readonly string[] {
   void words;
@@ -1593,6 +1608,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}, the Loud of your cards of Loud ${v.bigLoud} or more.`);
   if (v.fight.length > 0) lines.push(`  This fight: ${v.fight.join("; ")}.`);
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
+  if (v.next !== undefined) lines.push(`  ${nextSaid(v.next)}`);
   if (v.nextHand !== undefined) lines.push(`  Your next hand: ${v.nextHand} cards, those that come back among them.`);
   if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);
   const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? `thing ${uid}`;

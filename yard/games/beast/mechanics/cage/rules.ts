@@ -623,6 +623,11 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   return mark;
 }
 
+/** The cage bursts in the middle of his turn, whatever the bars (deals.ts, One More Crisp); an empty one has nothing to let out. */
+export function burstNow(s: CageState, port: CagePort, ctx: RuleCtx): void {
+  if (s.inCage.length > 0) burst(s, port, ctx);
+}
+
 /** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Gaffer Tape, Steel Bars' weld), and never more than stand. Returns the bars it took. */
 function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
   const cuts = acts("cut") ? at.cut({ s, ctx }, Math.max(0, n)) : Math.max(0, n);

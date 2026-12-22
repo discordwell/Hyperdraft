@@ -35,13 +35,13 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
-import { comeBack, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
+import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, stopsHim, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, quietBlock, woundNow } from "./port.ts";
-import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, frightenShort, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -212,6 +212,15 @@ function nothingWhy(face: CardFace): string {
   return REFUSED.nothing();
 }
 
+/** Why a pool word of this face is refused by its family now (Final Round on an empty cage, or at a price that would end the run), or null. */
+function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
+  for (const { ev, n } of cageOps(face.effect)) {
+    const why = poolRefusal(ev, { s, port: cagePort(es, null), ctx: ruleCtx(es), n: Number.isFinite(n) ? n : 0 });
+    if (why !== null) return why;
+  }
+  return null;
+}
+
 /**
  * The payload a turn ends on: `hold`, or `press` for anything else the module took (`none` is `press`). `shut` and
  * `burst` are `press` typed as what it does ("End turn: shut the door on two"), each taken only while press does that
@@ -347,10 +356,12 @@ export const cage: Mechanic = {
   secondWay: false,
   atZero: "stays",
   // Every loose thing, one kept waiting at its nerve too, and nothing in the cage (cage/foes; 2026-12-22). A4 r3 (the
-  // act-three author): no card aims at a figure that stands aside, as no rule reads one (port.ts `things`).
+  // act-three author): no card aims at a figure that stands aside, as no rule reads one (port.ts `things`). Under One
+  // More Crisp, with nobody loose, what is in the cage: the card he holds can always be played.
   aimable: (es: EncSim, s: Json, enemy: EnemyUid): boolean => {
+    const can = (inside: boolean) => (e: { readonly uid: EnemyUid; readonly enemy: string }): boolean => cageOf(s).inCage.includes(e.uid) === inside && thingDataOf(es.game, e.enemy)?.aside !== true;
     const e = es.enc.enemies.find((x) => x.uid === enemy);
-    return e !== undefined && !cageOf(s).inCage.includes(enemy) && thingDataOf(es.game, e.enemy)?.aside !== true;
+    return e !== undefined && (can(false)(e) || (holdsOne(es.game) && can(true)(e) && !es.enc.enemies.some(can(false))));
   },
   // 13.1 `writes`: its own state; enemies' health (Fright, a burst's half nerve); statuses (Cornered, Starstruck, the
   // count); intents (a prize); the defeated (a door); arrivals (a boss's call); the hand (draws); his health (a held door).
@@ -362,7 +373,7 @@ export const cage: Mechanic = {
   init: (es: EncSim): Json => {
     const t = cageTuning(es.game);
     const kept = keptOf(es);
-    openingBlock(es, t.firstHandBlock);
+    openingBlock(es, t.firstHandBlock && !holdsOne(es.game));
     const waiting = queueAt(es);
     const s = emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0);
     const room = openOneHand(es);
@@ -449,8 +460,14 @@ export const cage: Mechanic = {
       if (es.enc.turn === 1) openTrousers(es, keptOf(es));
       const back = comeBack(es);
       if (back > 0) cagePort(es, null).emit("back", back);
+      neverFirst(es);
       turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn);
       gateTurnStart(es, cageOf(s));
+    },
+    // One More Crisp (deals.ts): the next card comes up as one is done, and Buffering bursts the cage as it does.
+    cardDone: nextUp,
+    cardDrawn: (es: EncSim, s: Json, card: CardUid): void => {
+      if (stopsHim(es, card)) burstNow(cageOf(s), cagePort(es, null), ruleCtx(es));
     },
     afterDraw: (es: EncSim, s: Json): void => {
       if (acts("afterDraw")) at.afterDraw({ ...pointOf(es, cageOf(s)), turn: es.enc.turn });
@@ -467,7 +484,10 @@ export const cage: Mechanic = {
   // Last One In a loose thing at half its nerve or more; any other used-up card something it would do.
   canPlay: (es: EncSim, s: Json, card: CardUid, face: CardFace): string | null => {
     const st = cageOf(s);
+    // One More Crisp (deals.ts): the one card he holds may always be played, for nothing too, or no next one would come up.
+    if (holdsOne(es.game) && st.inCage.length === 0) return null;
     const evs = cageOps(face.effect).map((o) => o.ev);
+    if (holdsOne(es.game)) return refusedByPool(es, st, face);
     if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty();
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
@@ -476,11 +496,8 @@ export const cage: Mechanic = {
     // A card a thing on the board keeps him from playing (cage/foes; 2026-12-22).
     const kept = st.foes === undefined ? null : foesShut(pointOf(es, st), cardInfo(es, card)!);
     if (kept !== null) return kept;
-    // A pool word its family refuses now (Final Round on an empty cage, or at a price that would end the run).
-    for (const { ev, n } of cageOps(face.effect)) {
-      const why = poolRefusal(ev, { s: st, port: cagePort(es, null), ctx: ruleCtx(es), n: Number.isFinite(n) ? n : 0 });
-      if (why !== null) return why;
-    }
+    const why = refusedByPool(es, st, face);
+    if (why !== null) return why;
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
     return spentForNothing(es, st, face) ? nothingWhy(face) : null;
   },
@@ -509,7 +526,7 @@ export const cage: Mechanic = {
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
   // Enormous Trousers (deals.ts): his deck is his hand, so all of it stays, and a turn draws what he does not hold.
   keepsHand: (es: EncSim) => (holdsWholeDeck(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),
-  draw: (es: EncSim, _s: Json, chassis: number): number => trousersDraw(es, chassis),
+  draw: (es: EncSim, _s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : trousersDraw(es, chassis)),
   standing: heldBack,
   foes: FOE_RULES,
   enemyOp: {

@@ -42,7 +42,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cageLine, cageTrophyText, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
+import { cageLine, cageTrophyText, nextSaid, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -998,7 +998,7 @@ export function Ends(props: EndsProps) {
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - ENDS_UNDER - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} room={cage?.oneHand} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} room={cage?.oneHand} next={cage?.next} risks={(cage?.push ?? 0) > 0} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
       {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
@@ -1043,14 +1043,30 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
   );
 }
 
+/**
+ * What playing on risks in a run that holds one card (deals/one-more-crisp.ts), in the place of his free cards: how many
+ * of the cards the next one comes from are Buffering. Lit while something is in the cage to lose. `inControl` as there.
+ */
+export function NextCard(props: { readonly next: NonNullable<CageView["next"]>; readonly risks: boolean; readonly inControl?: "wide" | "narrow" }) {
+  const { of, stops } = props.next;
+  const small = props.inControl !== undefined;
+  const tip = useTip({ title: "Play it, and the next comes up", line: `${nextSaid(props.next)}${stops > 0 ? " Buffering ends your turn, and the cage bursts." : ""}` });
+  const hot = props.risks && stops > 0;
+  return (
+    <span {...(small ? {} : tip)} data-next-card={`${stops}/${of}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, ...(small ? { fontSize: 11, lineHeight: 1, padding: "1px 4px" } : { fontSize: 16, lineHeight: 1.25, padding: "0 8px" }), borderRadius: 4, whiteSpace: "nowrap", flex: "none", ...(hot ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) }}>
+      {of === 0 ? "LAST CARD" : stops === 0 ? `NEXT ${of} SAFE` : props.inControl === "narrow" ? `BUFFERING ${stops}/${of}` : `BUFFERING ${stops} IN ${of}`}
+    </span>
+  );
+}
+
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly room: CageView["oneHand"]; readonly next: CageView["next"]; readonly risks: boolean; readonly disabled: boolean }) {
   const o = props.o;
   const tip = useTip({ title: o.name, line: endLine(o, props.held, props.holdOff), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <Leaving room={props.room} />
-      <FreeCards n={props.free} />
+      {props.next === undefined ? <FreeCards n={props.free} /> : <NextCard next={props.next} risks={props.risks} />}
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
         <DiscFace size={props.disc - (props.room === undefined ? 0 : 16)} mark="next" />
         <span className="display" style={LABEL}>

@@ -189,7 +189,7 @@ export const facts: FactsTable<Shape> = {
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
     // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
-    if (e.pending === null) t[VALUE.free] = freeNow(e.hand, toPlay);
+    if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, toPlay);
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);
@@ -1339,6 +1339,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
     const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
     if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
+    // The deal that holds one card, two plays in: the next one's odds stand where the free cards are counted.
+    const holds = dealsOf(game).find((d) => d.id === "one-more-crisp");
+    if (holds !== undefined) {
+      const next = (s: S): S => {
+        const l = packObs(s).legal.find((x) => x.action.t === "play");
+        return l === undefined ? s : press(s, asKey(l.key));
+      };
+      push("fight-deal-one", next(next(enter(fight("moths"), { variant: holds.tuning, seed: RUN_SEED, difficulty: "hard" }))));
+    }
     // The deal with the longest name, which the lost page's one button says.
     const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.endCard, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
