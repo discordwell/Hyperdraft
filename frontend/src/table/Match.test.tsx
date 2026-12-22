@@ -100,6 +100,21 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
   });
 
+  it('Escape puts a dragged card back though the button is still down', async () => {
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(imp.dataset.fate).toBe('dies'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    point('pointermove', window, 52, 22);
+    point('pointerup', window, 52, 22);
+    await waitFor(() => expect(imp.dataset.fate).toBeUndefined());
+    expect(moves()).toEqual([]);
+  });
+
   it('a card pulled before the last move has come back comes along once it has', async () => {
     const answer = fetch;
     let come = () => {};
@@ -221,6 +236,21 @@ describe('a match in the page', () => {
       press(table(), type, 200, 80);
       await waitFor(() => expect(moves()).toEqual(['rock']));
     });
+  });
+
+  it('a card let go on its own ghost, where it is shown to go, is played', async () => {
+    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['rock'] } }) };
+    await sit('Rock');
+    under(document.querySelector('.t-board')!);
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('[data-ghost]')).toHaveAccessibleName('Rock'));
+    under(document.querySelector('[data-ghost]')!);
+    point('pointermove', window, 52, 24);
+    point('pointerup', window, 52, 24);
+    await waitFor(() => expect(moves()).toEqual(['rock']));
   });
 
   it('a unit put down that asks for a target stands where it was put, nothing else moves, and a click beside keeps it in hand', async () => {
