@@ -41,6 +41,9 @@ export type TakeOutWords = {
   readonly stays?: string;
 };
 
+/** Where a card is drawn: its size, its zone, `large` for the one picked standing beside the deck, `selected` for it in the deck. */
+export type TakeOutAt = Size & { readonly zone: string; readonly large: boolean; readonly selected: boolean };
+
 const DESK = { side: 260, small: { w: 124, h: 173 }, big: { w: 200, h: 279 }, gap: 12 } as const;
 const HAND = { side: 170, small: { w: 92, h: 128 }, big: { w: 116, h: 162 }, gap: 8 } as const;
 /** What stands under the picked card on a phone: what it means in two lines, the button, the gaps. */
@@ -60,8 +63,8 @@ export function TakeOut(props: {
   readonly onBack: () => void;
   /** Told as the card is taken, for a page that says which one went. */
   readonly onTaken?: (uid: number) => void;
-  /** A card as the game draws its own, where that is more than the shell's face: `at` the size, in `zone`. */
-  readonly draw?: (card: TakeOutCard, at: Size, zone: string) => ReactNode;
+  /** A card as the game draws its own, where that is more than the shell's face: in the deck, and large once it is picked. */
+  readonly draw?: (card: TakeOutCard, at: TakeOutAt) => ReactNode;
 }) {
   const phone = useForm() === "phone";
   const box = useDesignBox();
@@ -92,7 +95,8 @@ export function TakeOut(props: {
   };
   const card = props.cards.find((c) => c.uid === picked) ?? null;
   const tip = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
-  const draw = props.draw ?? ((c: TakeOutCard, size: Size, zone: string) => <Card face={c.face} w={size.w} h={size.h} zone={zone} selected={zone === props.zone && picked === c.uid} pick tips kindWord={false} />);
+  const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />);
+  const inDeck = (c: TakeOutCard) => draw(c, { ...at.small, zone: props.zone, large: false, selected: picked === c.uid });
   // On a phone the picked card gives way to what stands under it, on a page a few hundred px tall.
   const tall = phone && box !== null ? Math.min(HAND.big.h, box.size.h - props.top - 2 * PHONE.edge - HAND_REST) : at.big.h;
   const big = { w: Math.round((tall * at.big.w) / at.big.h), h: tall };
@@ -129,11 +133,11 @@ export function TakeOut(props: {
             {props.cards.map((c) =>
               c.key === null ? (
                 <Stays key={c.uid} card={c}>
-                  {draw(c, at.small, props.zone)}
+                  {inDeck(c)}
                 </Stays>
               ) : (
                 <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked((p) => (p === c.uid ? null : c.uid))} style={BARE}>
-                  {draw(c, at.small, props.zone)}
+                  {inDeck(c)}
                 </UiButton>
               ),
             )}
@@ -144,7 +148,7 @@ export function TakeOut(props: {
       <div className="col" {...(card === null ? {} : { "data-take-out-picked": "" })} style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
         {card !== null && card.key !== null && (
           <>
-            {draw(card, big, `${props.zone}-picked`)}
+            {draw(card, { ...big, zone: `${props.zone}-picked`, large: true, selected: false })}
             <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3 }}>{props.words.gone}</span>
             <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
               <ActionButton actionKey={card.key} control={TAKE_OUT.take} onPressed={() => props.onTaken?.(card.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
