@@ -20,12 +20,14 @@ import type { Settlement } from "../feats.ts";
 import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
+import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds } from "./bar.ts";
 import { lastOfHers, stampsFor, takesNow, waitsNow } from "./company.ts";
 import { chipperView } from "./chipper.ts";
-import { crowdView } from "./crowd.ts";
+import { crowdCards, crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
+import { growing } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
@@ -72,11 +74,16 @@ const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement
   return { settled: settle(input), owed: input.debts.length };
 };
 
-/** The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`. No outlines while it says nothing. */
+/**
+ * The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`; with nothing
+ * left to count, that the feat the bar holds pays nobody while his Bailiff is away (`debt/away.ts`). No outlines then.
+ */
 export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar } {
   const { settled, owed } = settlementNow(es, s);
   const words = counterWords(settled, owed);
-  return { words, missing: words === null ? emptyBar() : { ...settled.missing } };
+  if (words !== null) return { words, missing: { ...settled.missing } };
+  const unpaid = away(es, barLanded(es, s.bar))[0];
+  return { words: unpaid === undefined ? null : awayWords(unpaid.god), missing: emptyBar() };
 }
 
 // ---- the Land button (2.3, promise 3) -------------------------------------------------------------------------------------
@@ -147,6 +154,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
+  const unpaid = away(es, barLanded(es, s.bar))[0];
+  if (unpaid !== undefined) words.push(awayWords(unpaid.god));
   words.push(...yoursWords(es, s, foe, landing, settled));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
@@ -368,6 +377,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     missing: counter.missing,
     notches: s.notches,
     company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
+    grows: growing(es, s),
     beats: beats === null ? null : cardName(es, beats),
     sent: es.enc.enemies.flatMap((e) => {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
@@ -411,8 +421,8 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (m.long !== null) out.push(`  Too long: ${longSays(m.long)}`);
   for (const c of v.cards) if (c.framed !== undefined) out.push(`  In a frame: ${c.name} scores only if you land on the foe who has it.`);
   const c = v.crowd;
-  if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${x.tricks} in your deck)`).join(", ")}. Each one in a landing adds ${figure(c.step)} more than the last.`);
-  if (c !== null && c.called !== null) out.push(`  The crowd wants ${KIND_WORD[c.called].many}: ${c.n === 0 ? "none" : c.n} in the line, +${figure(c.adds)}. The next adds ${figure(c.next)}.`);
+  if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${crowdCards(x.tricks)} in your deck)`).join(", ")}. Each card of that kind in a landing adds ${figure(c.step)} more than the last.`);
+  if (c !== null && c.called !== null) out.push(`  The crowd wants ${KIND_WORD[c.called].many}: ${c.n === 0 ? "none" : crowdCards(c.n)} in the line, +${figure(c.adds)}. The next adds ${figure(c.next)}.`);
   if (v.tricksThisTurn > 0) out.push(`  Tricks this turn: ${v.tricksThisTurn}.`);
   if (v.ride.words !== "") out.push(`  ${v.ride.words}`);
   if (v.skate !== null) out.push("  You can skate with her.");

@@ -21,7 +21,7 @@ import { Yours } from "../yours.tsx";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
-import type { ActionKey, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, Intent, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
@@ -100,9 +100,25 @@ export function skateAt(l: FightLayout): { readonly x: number; readonly y: numbe
  * is a tap wide on a phone, with the row's gap.
  */
 export function intentX(f: FightLayout["foes"][number], chips: number): number {
-  const w = chips * PHONE.tap + Math.max(0, chips - 1) * PHONE.u * 6;
+  const w = intentW(chips);
   if (chips === 0 || w > f.plate.w) return f.intent.x;
   return Math.round(clamp(f.intent.x, f.plate.x + w / 2, f.plate.x + f.plate.w - w / 2));
+}
+
+/** How wide a row of chips stands on a phone, each a tap wide. */
+const intentW = (chips: number): number => chips * PHONE.tap + Math.max(0, chips - 1) * PHONE.u * 6;
+
+/**
+ * A foe's intent on a phone. Where the fight is so full that somebody's chips are wider than his plate (`joined`), each
+ * foe's stand on one plate and one press, which says them all: apart, nobody could tell whose chip was whose (the Last
+ * Park, 2026-12-22).
+ */
+function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean }) {
+  const { intent, foe: f } = props;
+  const chips = intent?.chips ?? [];
+  const joined = props.joined && chips.length > 1;
+  const tip = useTip({ title: props.name, line: chips.map((c) => c.tip).join(" ") }, { focusable: false });
+  return <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} style={{ position: "absolute", left: joined ? f.intent.x : intentX(f, chips.length), top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />;
 }
 
 /** A foe's landing button on a phone, as `FootStack` holds it: a tap high over its plate, as wide as the plate at most. */
@@ -350,6 +366,7 @@ export function PhoneFight(props: Props) {
   const peekH = Math.min(Math.round(card.h * 1.5), l.bandTop + BAND_PAD + card.h - PHONE.bar - PHONE.gap);
   const peekW = Math.round((peekH * card.w) / card.h);
   const bandH = box.size.h - l.bandTop;
+  const joined = foes.some((e) => intentW(intentOf(e, enc)?.chips.length ?? 0) > (l.foes.find((x) => x.uid === (e.uid as number))?.plate.w ?? Infinity));
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none" }}>
       <PhoneBar {...props} fight {...(choice === null ? {} : { middle: <ChoicePrompt choice={choice} /> })} />
@@ -370,7 +387,7 @@ export function PhoneFight(props: Props) {
           <div key={uid}>
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
-            <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={PHONE.u} style={{ position: "absolute", left: intentX(f, intentOf(e, enc)?.chips.length ?? 0), top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} />
             {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: f.plate.x, y: f.intent.y }} size={24} />}
             <FootStack rect={f.plate} box={box} ring={end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
               <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} u={PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />

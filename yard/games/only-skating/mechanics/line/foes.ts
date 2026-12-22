@@ -50,7 +50,7 @@ export const LANTERN_PER = 2;
 export const OATH_PER = 3;
 
 export const STRONGBOX = FOE_STATUS.strongbox;
-export const STRONGBOX_STATUS: StatusDef = { id: STRONGBOX, behaviour: "hitBonus", ticks: "never", name: "Strongbox", note: "Each of its hits deals 1 more for each Strongbox: the coin it has taken from you." };
+export const STRONGBOX_STATUS: StatusDef = { id: STRONGBOX, behaviour: "hitBonus", ticks: "never", name: "Taken Coin", note: `Each of its hits deals 1 more for each Taken Coin: 1 for every ${STRONGBOX_PER} coin it takes from you.` };
 
 /** The statuses a game whose foes say the line's words states in its table (the pack's, the fixture's). */
 export const FOE_STATUSES: StatusTable = [
@@ -269,7 +269,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "collect":
         return "takes the Block you have left, and wears it";
       case "load":
-        return `takes up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
+        return `takes up to ${n} of your coin: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
       case "wages":
         return `loses ${n} of its own health for each one it calls`;
       case "aim":
@@ -513,7 +513,7 @@ function penance(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void
 /** The Pay Wagon's load: up to `k` of her coin into its strongbox, a stack of `strongbox` for each `STRONGBOX_PER`. */
 function load(es: EncSim, k: number, by: EnemyUid): void {
   needStatus(es.game, FOE_STATUS.strongbox, "a load");
-  const took = takeCoin(es, k, (t) => `${t} of your coin goes into the strongbox.`);
+  const took = takeCoin(es, k, (t) => `${t} of your coin goes into the wagon.`);
   const stacks = Math.floor(took / STRONGBOX_PER);
   if (stacks > 0) changeStacks(es, { unit: "enemy", uid: by }, STRONGBOX, stacks);
 }

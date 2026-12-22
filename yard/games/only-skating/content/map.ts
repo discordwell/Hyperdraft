@@ -12,7 +12,7 @@
 //   stop for each of the act's first fights (`opens`), so the page is shown after the act's opening and the fight
 //   starts when the player sets out for one (story 8.2, 8.3; B5.14-seams: no forced fight follows a boss);
 // - rows 1 to 7 (story 2 to 5 and 7 to 9): the pool's stops, two to four a row;
-// - row 8 (story 11): Rests only, so every road can rest before the boss.
+// - row 8 (story 11): Rests and Shops, and every road can rest before the boss.
 //
 // Home and the scenes of rows 6 and 10 are `scenes`, each played as the run comes to the next row of stops, whatever
 // stop it then takes. The act's opening and closing cutscenes, and Act 1's intro and call, are not the map's.
@@ -215,7 +215,10 @@ export const MAP: MapRules = {
   width: [2, 4],
   spacing: {
     through: { 0: "first" },
-    beforeLast: ["rest"],
+    // A Rest or a Shop before the boss, and always a way to the Rest: a row of Rests alone was a choice of nothing
+    // (2026-12-22), and coin left at an act's end had nowhere to go.
+    beforeLast: ["rest", "shop"],
+    lastFork: "rest",
     notTwice: ["hard", "stash", "rest", "shop"],
     // A hard fight from the story's row 5, where every act has one that may stand (Act 2's are its rows 5 and 9); a
     // Stash, a Rest or a Shop from its row 2, after home; a follow-up's stop from its row 3, the first a follow-up
@@ -228,7 +231,9 @@ export const MAP: MapRules = {
   // Every act's page holds a hard fight or three, each reached by more than one road, so a road can choose one (LN325:
   // a part stands behind a hard fight; B5.24-harder-offered). Synthesis 8 asks two or three an act (LN552); Act 3 holds
   // one hard fight until ask T3-page-adds adds the page's two more, so the least stays one until then.
-  counts: { hard: { least: 1, most: 3, ways: 2 } },
+  // A Shop lies ahead of every stop up to the fourth row, whichever side of the page she took (2026-12-22: an act came
+  // with none, and 400 coin in her hand).
+  counts: { hard: { least: 1, most: 3, ways: 2 }, shop: { ahead: 3 } },
   // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
   // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
   once: true,
