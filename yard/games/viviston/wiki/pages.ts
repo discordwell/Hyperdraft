@@ -39,7 +39,7 @@ export const RULE_LIST: readonly Rule[] = [
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
 export const FIGHT_RULES = Object.entries(FIGHT_TERMS).map(([id, t]) => ({ id, name: t.name, forms: t.forms, short: t.short }));
-export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: BEGINS.names[how as keyof typeof BEGINS.names], short: `${line}.` }));
+export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: (BEGINS.names satisfies Readonly<Record<keyof typeof BEGIN_WORDS, string>>)[how as keyof typeof BEGIN_WORDS], short: `${line}.` }));
 
 export type Stop = Exclude<StopKind, "gate">;
 export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"];

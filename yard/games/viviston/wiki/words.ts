@@ -179,7 +179,7 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "between", group: "run", mark: "go", name: "Between two acts", forms: [], short: `${share(n.mend).replace(/^./, (c) => c.toUpperCase())} of the blood she is missing comes back.`, more: ["The next act has a chart of its own, and what was left behind is out of reach."] },
   { id: "undo", group: "run", mark: "undo", name: "Undo", forms: ["undo"], short: "Takes back the last thing you did, as many times as you like.", more: ["It stops at the last time you saw something new: a roll, a stop, a draw."] },
 ];
-export const BEGINS = { group: "How the next fight begins", names: { seen: "Seen", tired: "Tired", unseen: "Unseen", rested: "Rested" } } as const;
+export const BEGINS = { group: "How the next fight begins", names: { seen: "Seen", tired: "Tired", unseen: "Unseen", rested: "Rested", wounded: "Wounded" } } as const;
 
 /** What each kind of stop gives, a line for each thing, with the chance where there is one. */
 export const STOP_LINES = {

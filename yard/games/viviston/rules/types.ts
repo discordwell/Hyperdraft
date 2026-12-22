@@ -26,6 +26,10 @@ export type Rules = Record<string, number> & {
   grown: number;
   /** Hands she has in a graveyard beyond her arms. */
   lift: number;
+  /** More than 0: a wreck she eats is stripped as well. */
+  feasts: number;
+  /** More than 0: in quiet water a part that has grown further can grow its other way too, for so many days more. */
+  bothWays: number;
   /** What foes' hits do, as a share of Hard's. */
   foeHits: number;
 };
@@ -43,52 +47,61 @@ export type Family = "start" | "taken" | "grown";
 /** How a part grew further: its own way, or the metal's. */
 export type Way = "own" | "metal";
 
-export type Face<U extends Use = Use> = {
-  /** Hands it wants. Null: it cannot be played. */
-  readonly hands: number | null;
-  readonly does: readonly U[];
-};
+/** What a part is as it stands in a fight: its grip, how many of her places it takes, and its words. */
+export type Face = { /** What growing this way is called; empty for the part as it is. */ readonly called: string; readonly grip: number; readonly places: number; readonly text: string };
 
-/** A part. It is a card in a fight and a place on her body. */
-export type Card<U extends Use = Use> = Face<U> & {
+/** A part, as far as the run knows it. It is a hand in a fight and a place on her body; what it does there is the fight's. */
+export type Card = Face & {
+  readonly name: string;
   readonly rarity: Rarity;
   readonly family: Family;
-  /** The one place it is found, when that is not wherever its family is: a signal that names it, ports, or the wrecks that carry it. */
-  readonly only?: "signal" | "port" | "wreck";
   /** What it looks like on her: a name in the ship's `KINDS`. */
   readonly looks: string;
-  readonly build: string;
   /** What this part does that no other does: for whoever adds the next one. */
   readonly job: string;
-  /** The two ways it can grow further, once: what each changes of the face. Null: it cannot. */
-  readonly ways: Readonly<Record<Way, Partial<Face<U>>>> | null;
+  /** What it is once it has grown further, each of its two ways. Null: it cannot. */
+  readonly ways: Readonly<Record<Way, Face>> | null;
 };
 
 /** `plain`: in lifeboats and ports. `ship`: locked up in the one ship that `frees` them. `signal`: only by the signal that names them. */
 export type Tier = "plain" | "ship" | "signal";
 
-export type Hook<U extends Use = Use, On extends string = string> = {
-  readonly on: On;
+/** What somebody aboard can wait for between fights. `gained`: they come aboard themselves. */
+export type Moment = "gained" | "stop" | "day" | "fightWon" | "hardWon" | "grafted" | "eaten" | "stripped" | "furthered" | "wentHome" | "port" | "dealt" | "quiet" | "healed" | "signal" | "actBegun";
+export type Hook<U extends Use = Use> = {
+  readonly on: Moment;
   /** Only every so many times; absent, each time. */
   readonly every?: number;
   readonly does: readonly U[];
 };
 
-/** Somebody who came aboard. */
-export type Person<U extends Use = Use> = {
-  readonly tier: Tier;
-  /** What they look like on her: a name in the ship's `KINDS`. */
-  readonly looks: string;
+/** A rule with its words: every `{x}` in them is printed from `n`. */
+export type Worded = { readonly n: Readonly<Record<string, number>>; readonly text: string };
+/** What somebody does between fights. */
+export type RunRule<U extends Use = Use> = Worded & {
   /** What holds as long as they are aboard. */
   readonly always?: readonly U[];
   readonly when?: readonly Hook<U>[];
 };
 
-/** A kind of arm. `plain` is what she sets out with; every other is a boss's. What a hand of it does in a fight is the fight's. */
+/** Somebody who came aboard. Their rule is the fight's or the run's. */
+export type Person<U extends Use = Use> = {
+  readonly tier: Tier;
+  /** What they look like on her: a name in the ship's `KINDS`. */
+  readonly looks: string;
+  /** One of the few who change a whole run. */
+  readonly great?: true;
+  readonly fight?: Worded;
+  readonly run?: RunRule<U>;
+};
+
+/** A kind of arm, which is a place for a hand. `plain` is what she sets out with. */
 export type Arm<U extends Use = Use> = {
   readonly looks: string;
-  readonly always?: readonly U[];
-  readonly when?: readonly Hook<U>[];
+  /** The act whose boss leaves it. */
+  readonly boss?: number;
+  readonly fight?: Worded;
+  readonly run?: RunRule<U>;
 };
 
 /** A kind of foe, as far as the run knows it: what it may carry. What it does is the fight's. */
@@ -174,6 +187,8 @@ export type CardInDeck = {
   level: 0 | 1;
   /** Which way it grew further; null at level 0. */
   way: Way | null;
+  /** It has grown its other way as well. */
+  both?: true;
   /** Where it joined her: `start`, a foe's id, `port`, `quiet`, `graveyard`, or a signal's id. All but `start` take a rack. */
   readonly from: string;
 };
@@ -315,6 +330,8 @@ export type RunState = {
   awaits: Exclude<Known, "weak">[];
   /** Signals still to come because a choice promised them, and the act it was made in. */
   promises: { readonly id: string; readonly act: number }[];
+  /** What the last fight left for the next one, which only the fight reads. */
+  carry: Readonly<Record<string, Json>>;
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
@@ -332,6 +349,7 @@ export type RunState = {
 export type Act = { readonly key: string } & (
   | { readonly do: "go"; readonly stop: string }
   | { readonly do: "graft"; readonly wreck: number; readonly card: string }
+  /** With `rules.feasts` it is stripped as well, and there is no `strip`. */
   | { readonly do: "eat"; readonly wreck: number }
   | { readonly do: "strip"; readonly wreck: number }
   | { readonly do: "arm"; readonly kind: string }

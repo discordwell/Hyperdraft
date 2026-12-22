@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import type { StopKind } from "../rules/types.ts";
 import type { Pt } from "./shapes.ts";
 import { dealt, smooth } from "./shapes.ts";
+import { painted } from "./art.ts";
 import { PAINTS, ink } from "./theme.ts";
 
 const HAND = <><path d="M13.4 25V12.2M20.4 24V7.4M27.4 24V8.4M34 26V13.6" fill="none" stroke="currentColor" strokeWidth={5.4} strokeLinecap="round" /><path d="M11.4 31.5C8.2 28.4 5.6 25.8 3.6 24.6" fill="none" stroke="currentColor" strokeWidth={5.2} strokeLinecap="round" /><path d="M10.7 23.5H36.7V32C36.7 40.5 31.6 45.4 24 45.4S10.7 40.5 10.7 32Z" fill="currentColor" /></>;
@@ -100,11 +101,16 @@ function hull(id: string): string {
 }
 export const FoeShape = ({ id, w = 90 }: { readonly id: string; readonly w?: number }) => {
   const d = useMemo(() => hull(id), [id]);
+  const url = painted(`foe/${id}`);
+  // The painted ship as a lookout sees her against the light: her outline and no more.
+  if (url !== null) return <span className="hf-foe" data-painted="true" style={{ width: w, height: w * 0.5, backgroundImage: `url("${url}")` }} />;
   return <svg className="hf-foe" viewBox="0 0 100 38" width={w} height={w * 0.38} aria-hidden="true"><path d={d} fill="currentColor" /></svg>;
 };
 /** The same, cut in two: a wreck in her hands. */
 export function WreckShape({ id, w = 160 }: { readonly id: string; readonly w?: number }) {
   const d = useMemo(() => hull(id), [id]);
+  const url = painted(`foe/${id}`);
+  const whole = url === null ? <path d={d} /> : <image href={url} width="100" height="44" preserveAspectRatio="xMidYMid meet" />;
   const cut = `wreck-${id.replace(/\W/g, "")}`;
   return (
     <svg className="hf-foe" viewBox="0 0 100 44" width={w} height={w * 0.44} aria-hidden="true">
@@ -112,7 +118,7 @@ export function WreckShape({ id, w = 160 }: { readonly id: string; readonly w?: 
         <clipPath id={`${cut}a`}><path d="M0 0H53L47 12L55 20L49 30L54 44H0Z" /></clipPath>
         <clipPath id={`${cut}b`}><path d="M100 0H55L49 12L57 20L51 30L56 44H100Z" /></clipPath>
       </defs>
-      <g fill="currentColor"><g clipPath={`url(#${cut}a)`} transform="rotate(7 30 30) translate(-1 1)"><path d={d} /></g><g clipPath={`url(#${cut}b)`} transform="rotate(-9 72 30) translate(1.5 2)"><path d={d} /></g></g>
+      <g fill="currentColor"><g clipPath={`url(#${cut}a)`} transform="rotate(7 30 30) translate(-1 1)">{whole}</g><g clipPath={`url(#${cut}b)`} transform="rotate(-9 72 30) translate(1.5 2)">{whole}</g></g>
     </svg>
   );
 }
@@ -125,7 +131,14 @@ const TONE = [["#f0d3c1", "#b98577"], ["#d9a988", "#8f5a47"], ["#a8745a", "#5f3a
 const COAT = ["#3f5f63", "#6f1d3b", "#7b7a6d", "#46506a", "#8a6a4c", "#5b4a5e"] as const;
 const from = <T,>(of: readonly T[], r: number): T => of[Math.floor(r * of.length) % of.length] as T;
 
+/** Somebody: their old identity photograph where there is one, whole when it is large. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
+  const url = painted(`face/${id}`);
+  if (url === null) return <DrawnFace id={id} size={size} />;
+  const large = size >= 90;
+  return <span className="hf-photo" data-large={large} style={{ width: size, height: large ? size * 1.25 : size, backgroundImage: `url("${url}")` }} />;
+}
+function DrawnFace({ id, size }: { readonly id: string; readonly size: number }) {
   const r = dealt(`face/${id}`);
   const [light, dark] = from(TONE, r());
   const hair = from(HAIR, r());

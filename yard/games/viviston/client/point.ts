@@ -18,8 +18,10 @@ export type Pointing = {
   readonly on: { readonly part: string; readonly x: number; readonly y: number } | null;
   /** A part drawn small whose whole card shows beside it. */
   readonly peek: { readonly card: CardOffer; readonly el: HTMLElement } | null;
+  /** The part pointed at, whose two ways further are read beside it. */
+  readonly card: CardOffer | null;
 };
-const none: Pointing = { maybe: null, will: null, lit: null, el: null, on: null, peek: null };
+const none: Pointing = { maybe: null, will: null, lit: null, el: null, on: null, peek: null, card: null };
 let now: Pointing = none;
 const hears = new Set<() => void>();
 const tell = (next: Pointing): void => {

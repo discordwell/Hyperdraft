@@ -1,44 +1,20 @@
-// Every name in the game, by id. A writer changes this file and words.ts, and nothing else. All but the title stand in.
+// Every name in the game, by id. Parts have theirs in `parts/`; ships and people have theirs in `story/`.
 
+import type { StopKind } from "../rules/types.ts";
+import { PEOPLE } from "../story/people.ts";
 import type { ARMS } from "./arms.ts";
-import type { CARDS } from "./cards.ts";
-import type { FOES } from "./foes.ts";
+import { CARDS } from "./cards.ts";
+import { FOE_NAMES } from "./foes.ts";
 import type { SALVAGE } from "./salvage.ts";
 import type { SIGNALS } from "./signals.ts";
 import type { TRADERS } from "./traders.ts";
-import type { StopKind } from "../rules/types.ts";
-import { TAKEN } from "../story/names.ts";
-import { PEOPLE } from "../story/people.ts";
 
 export const TITLE = "HOLD FAST";
 
-export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
-  shove: "Shove", brace: "Brace", reach: "Reach", muster: "Muster", hook: "Boarding Hook", deckgun: "Deck Gun",
-  plating: "Belt Plating", shutter: "Blast Shutter", scatter: "Scattergun", ram: "Ram Prow", winch: "Winch", lamp: "Search Lamp",
-  chaff: "Chaff Locker", torpedo: "Torpedo", grapnel: "Grapnel", ladder: "Boarding Ladder", broadside: "Broadside", turret: "Twin Turret",
-  bulkhead: "Bulkhead", derrick: "Derrick", magazine: "Magazine", drill: "Drill Head", screen: "Point Screen", capstan: "Capstan",
-  mainbattery: "Main Battery", citadel: "Citadel", conning: "Conning Tower", barrage: "Rolling Barrage", knuckle: "Knuckle", callus: "Callus",
-  clutch: "Clutch", gulp: "Gulp", rush: "Rush of Blood", hum: "Hum", lungful: "Lungful", chorus: "Chorus",
-  swarm: "Many Fingers", scab: "Scab", bloom: "Bloom", heart: "Second Heart", gullet: "Gullet", hydra: "All of Us at Once",
-  shrapnel: "Shrapnel", grudge: "A Grudge",
-  sorryGun: TAKEN.sorryGun.name, nightWatchman: TAKEN.nightWatchman.name, stillTicking: TAKEN.stillTicking.name, captainsChair: TAKEN.captainsChair.name, goodSilver: TAKEN.goodSilver.name, niceGun: TAKEN.niceGun.name,
-};
-
-/** Their ships are named for good manners. */
-export const FOE_NAMES: Record<keyof typeof FOES, string> = {
-  cutter: "Mind Your Manners", picket: "Papers, Please", privateer: "Finders Keepers", tender: "After You", lancer: "Straight to the Point", gatewarden: "Proper Distance",
-  bailiff: "The Usual Channels", proctor: "Not in Front of the Children", gatekeeper: "Know Your Station", tollkeeper: "Exact Change Only", monitor: "Queue Here",
-  minelayer: "Wipe Your Feet", frigate: "Speak When Spoken To", sweeper: "Tidy As You Go", gunboat: "Elbows Off the Table", inquisitor: "A Word in Private", censor: "Least Said",
-  provider: "Waste Not", blockade: "One at a Time", cordon: "No Exceptions", destroyer: "Quite Enough of That", cruiser: "As Your Father Did",
-  escort: "Two Steps Behind", bomber: "Your Own Good", carrier: "Many Hands", herald: "By Appointment", chancellor: "With Regret", marshal: "Everyone in Step",
-  dreadnought: "Everything in Its Place", dowager: "What Will People Say",
-};
-
-export const PEOPLE_NAMES: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(PEOPLE).map(([id, p]) => [id, p.name]));
+const namesOf = (of: Readonly<Record<string, { readonly name: string }>>): Record<string, string> => Object.fromEntries(Object.entries(of).map(([id, x]) => [id, x.name]));
 
 export const ARM_NAMES: Record<keyof typeof ARMS, string> = {
-  plain: "A Plain Arm", claw: "The Claw", longarm: "The Long Arm", fist: "The Fist", surgeonsarm: "The Surgeon's Arm", lantern: "The Lantern Arm",
-  crane: "The Crane",
+  plain: "A Plain Arm", davit: "The Davit", shyOne: "The Shy One", nightWatch: "The Night Watch", backDoor: "The Back Door", redArm: "The Red Arm", crane: "The Crane",
 };
 
 export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
@@ -68,5 +44,5 @@ export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
 export const STOP_NAMES: Record<StopKind, string> = { gate: "Open water", fight: "Fight", hard: "Hard fight", port: "Port", quiet: "Quiet water", lifeboat: "Lifeboat", graveyard: "Graveyard", signal: "Signal", boss: "Boss" };
 export const ACT_NAMES = ["The Lanes", "The Ring", "The Roads"] as const;
 
-/** But for the signals, no id is used twice, so one table serves them all. */
-export const NAMES: Readonly<Record<string, string>> = { ...CARD_NAMES, ...FOE_NAMES, ...PEOPLE_NAMES, ...ARM_NAMES, ...SALVAGE_NAMES, ...TRADER_NAMES };
+/** But for the signals and the foes, no id is used twice, so one table serves them all. */
+export const NAMES: Readonly<Record<string, string>> = { ...namesOf(CARDS), ...FOE_NAMES, ...namesOf(PEOPLE), ...ARM_NAMES, ...SALVAGE_NAMES, ...TRADER_NAMES };

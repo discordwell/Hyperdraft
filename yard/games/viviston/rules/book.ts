@@ -57,6 +57,8 @@ export type Numbers = {
 
 export type Book = {
   readonly tongue: Tongue<Hands>;
+  /** Whether a stop of this kind may show this part of its own accord: a few have one place of their own. */
+  readonly mayShow: (id: string, at: "port" | "quiet" | "graveyard" | "signal") => boolean;
   readonly cards: Readonly<Record<string, Card>>;
   readonly people: Readonly<Record<string, Person>>;
   readonly arms: Readonly<Record<string, Arm>>;

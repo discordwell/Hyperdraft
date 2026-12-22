@@ -1,15 +1,9 @@
 // Every sentence in the game. Verbs are said here once each; no other file holds a line a player reads.
 
 import type { RunWords } from "../rules/run-verbs.ts";
-import type { FightWords } from "../rules/stand-in.ts";
 import type { Begin, Known } from "../rules/types.ts";
-import type { Phrases } from "../rules/verbs.ts";
-import type { Moment } from "./numbers.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
-const nth = (n: number): string => ["", "", "second", "third", "fourth", "fifth", "sixth"][n] ?? `${n}th`;
-const after = (what: string) => (every: number): string => (every === 1 ? `After ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}` : `After every ${nth(every)} ${what}`);
-const when = (what: string) => (every: number): string => (every === 1 ? `When we ${what}` : `Every ${nth(every)} time we ${what}`);
 const further = (way: "own" | "metal" | null): string => (way === null ? "" : way === "own" ? ", grown further our way" : ", grown further the metal's way");
 
 export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
@@ -40,6 +34,7 @@ export const RUN_WORDS: RunWords = {
   card: (name, way) => `${name}${further(way)} joins us`,
   lose: (name) => `${name} leaves us`,
   further: () => "One part grows further",
+  twin: () => "It has a twin, as it was before",
   home: () => "Somebody goes home",
   parts: (family, rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of our own"}`,
   person: () => "Somebody comes aboard",
@@ -54,25 +49,6 @@ export const RUN_WORDS: RunWords = {
   heals: (percent) => `Quiet water heals ${percent}% more`,
   prices: (n) => (n < 0 ? `Everything in a port costs ${many(-n, "container")} less` : `Everything in a port costs ${many(n, "container")} more`),
   grows: (n) => `We have ${many(n, "part")} more to choose from when we grow one`,
-  lifts: (n) => `We have ${many(n, "hand")} more in a graveyard`,
+  feasts: () => "A wreck we eat is stripped as well",
+  bothWays: (n) => `In quiet water a part that has grown further can grow its other way too, for ${many(n, "day")} more`,
 };
-
-/** The stand-in fight's; they go with it. */
-export const FIGHT_WORDS: FightWords = {
-  hit: (n) => `Hit for ${n}`,
-  sweep: (n) => `Hit them all for ${n}`,
-  guard: (n) => `Stop ${n}`,
-  grip: () => "Get a grip on it",
-  draw: (n) => `Draw ${many(n, "card")}`,
-  hand: (n) => `${many(n, "hand")} more this turn`,
-  harder: (n) => `Every hit does ${n} more`,
-  tougher: (n) => `Everything that stops harm stops ${n} more`,
-  draws: (n) => `Draw ${many(n, "card")} more each turn`,
-};
-
-const MOMENTS: Record<Moment, (every: number) => string> = {
-  gained: () => "", stop: when("make a stop"), day: after("day"), fightWon: after("fight"), hardWon: after("hard fight"), grafted: when("graft a part"), eaten: when("eat a wreck"), stripped: when("strip a wreck"),
-  furthered: when("grow a part further"), wentHome: when("let somebody go home"), port: when("come to a port"), dealt: when("make a deal"), quiet: when("come to quiet water"), healed: when("heal in quiet water"),
-  signal: when("follow a signal"), actBegun: after("boss"), fightBegun: () => "As a fight begins", turnBegun: (every) => (every === 1 ? "Each turn" : `Every ${nth(every)} turn`),
-};
-export const PHRASES: Phrases = { when: MOMENTS, unplayable: "Cannot be played." };

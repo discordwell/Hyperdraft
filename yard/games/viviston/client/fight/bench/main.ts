@@ -4,20 +4,22 @@ import type { Fight } from "../seam.ts";
 import { mount } from "../mount.ts";
 import { lasts } from "../play.ts";
 import { STARTER_BODY } from "../../start.ts";
-import { partsOf } from "../../her.ts";
+import { boxPart, partsOf } from "../../her.ts";
 import { createShip } from "../../ship.ts";
 import type { Ship } from "../../ship.ts";
 import { toy } from "./toy.ts";
 
 const q = new URLSearchParams(location.search), $ = (id: string) => document.getElementById(id) as HTMLElement;
 let see = toy.start({ seed: +(q.get("seed") ?? 2), fight: q.get("fight") ?? "pikes", deck: q.get("deck") ?? "plain" }) as Fight;
-let ship: Ship | null = null;
-if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high" }); void ship.set(partsOf(STARTER_BODY)); ship.arms(false); const at = innerHeight * 0.66; ship.view({ from: "side", zoom: 0.8 / 0.86, x: 0, y: at / innerHeight - 0.5 }); }
+let ship: Ship | null = null, lifted: readonly string[] = [];
+const body = { ...STARTER_BODY, containers: see.things.filter((t) => t.kind === "crate").length };
+const parts = () => partsOf(body).map((p) => (lifted.includes(p.id) ? { ...p, hurt: 0.97 } : p));
+if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high" }); void ship.set(parts()); ship.arms(false); const at = innerHeight * 0.66; ship.view({ from: "side", zoom: 0.8 / 0.86, x: 0, y: at / innerHeight - 0.5 }); }
 const back: Fight[] = [];
 let played: { n: number; key: string; events: readonly never[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {
   rules: toy, calm: q.has("calm"), say: () => undefined,
-  her: { place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how) },
+  her: { place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
   act(key) {
     const r = toy.step(see, key), ms = lasts(r.events);
     before = see; if (key === "end") back.length = 0; else back.push(see);

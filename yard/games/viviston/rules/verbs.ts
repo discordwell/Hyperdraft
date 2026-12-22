@@ -1,8 +1,9 @@
-// The registry of verbs. A verb is one entry: what it does, how it is said, what it is worth, what it makes and what
-// it reads. Cards, people, arms, salvage and signals are lists of verbs in use; their text and their worth come from
-// here and are written nowhere else. The run brings its verbs (run-verbs.ts) and the fight brings its own.
+// The registry of verbs. A verb is one entry: what it does, how it is said and what it is worth. Salvage, signals and what
+// people do between fights are lists of verbs in use; their text and their worth come from here and are written nowhere
+// else. What a part does is the fight's: here it has its words, its grip and its places.
 
-import type { Arm, Card, CardInDeck, Face, Family, Hook, Person, Rarity, Rules, Use, Way } from "./types.ts";
+import { fill } from "./fill.ts";
+import type { Arm, Card, CardInDeck, Face, Family, Person, Rarity, Rules, Use, Way } from "./types.ts";
 
 /** What a verb may look at when it is weighed, or asked whether it can be done. */
 export type Look = {
@@ -38,15 +39,6 @@ export type Verb<P, C = never> = {
   words(p: P, t: Tongue<C>): string;
   /** In points of blood: done once, or standing for a whole run. A price is worth less than nothing. */
   worth(p: P, at: Look, t: Tongue<C>): number;
-  /** The things it makes more of, and the things it is better for having: cards that share one belong together. */
-  makes?: readonly string[];
-  reads?: readonly string[];
-  /** It asks the player for cards of the deck, so what it is said with can wait for the answer. */
-  picks?: true;
-  /** What the player must point at to say it. */
-  aims?: "foe" | "place";
-  /** The verbs it holds inside, whose things it makes and reads too. */
-  inner?(p: P): readonly Use[];
 };
 
 /** Gives a verb its types; use it for every entry of a table. */
@@ -58,33 +50,25 @@ export type VerbTable = Readonly<Record<string, Verb<any, any>>>;
 /** Every way a table's verbs can be used: content written with it cannot name a wrong verb or a wrong number. */
 export type UseOf<T extends VerbTable> = { [K in keyof T & string]: { readonly v: K } & (T[K] extends Verb<infer P, infer _> ? P : never) }[keyof T & string];
 
-/** A piece of a card's text. `changed`: growing further put it there. */
+/** A piece of a part's text. `changed`: growing further put it there. */
 export type Span = { readonly text: string; readonly changed: boolean };
 
 /** A part as it is read: as it is taken (`way` null), or grown further one of its two ways. */
-export type CardView = {
+export type CardView = Face & {
   readonly id: string;
   readonly way: Way | null;
   readonly name: string;
-  readonly hands: number | null;
+  /** The same as `places`, for the pages that still ask so. */
+  readonly hands: number;
   readonly handsChanged: boolean;
-  readonly text: string;
+  readonly gripChanged: boolean;
+  readonly placesChanged: boolean;
   readonly spans: readonly Span[];
   readonly rarity: Rarity;
   readonly family: Family;
   readonly looks: string;
-  readonly build: string;
-  readonly aims: "foe" | "place" | null;
   /** It can still grow further. */
   readonly more: boolean;
-};
-
-/** The sentences around the verbs, in the world's words. */
-export type Phrases = {
-  /** Joins a person's moment to what they do then: "After a fight, heal 4". */
-  readonly when: Readonly<Record<string, (every: number) => string>>;
-  /** A card that cannot be played. */
-  readonly unplayable: string;
 };
 
 export type Lexicon = {
@@ -93,15 +77,8 @@ export type Lexicon = {
   readonly people: Readonly<Record<string, Person>>;
   readonly arms: Readonly<Record<string, Arm>>;
   readonly names: Readonly<Record<string, string>>;
-  readonly phrases: Phrases;
-  /** How often each moment comes in a run, to weigh what waits for it. */
-  readonly often: Readonly<Record<string, number>>;
-  /** What a hand is worth, in points of blood: a card pays for the hands it wants. */
-  readonly hand: number;
-  /** What a card that cannot be played costs, by taking a place in the hand. */
-  readonly dead: number;
-  /** What each card that shares a thing with it adds to a card. */
-  readonly fit: number;
+  /** In points of blood, over a whole run: what a part, or a person, is worth to her. For the test players and the odds; no rule reads it. */
+  readonly worth: { card(id: string, way: Way | null): number; person(id: string): number };
 };
 
 /** The registry at work, for one game's content. */
@@ -113,27 +90,16 @@ export type Tongue<C> = {
   idle(uses: readonly Use[], at: Look): boolean;
   words(uses: readonly Use[]): string;
   worth(uses: readonly Use[], at: Look): number;
-  makes(uses: readonly Use[]): readonly string[];
-  reads(uses: readonly Use[]): readonly string[];
-  /** What must be pointed at to say these, or null. */
-  aims(uses: readonly Use[]): "foe" | "place" | null;
-  /** Whether saying this asks the player to pick cards of the deck. */
-  picks(use: Use): boolean;
   /** The base numbers as these people and arms bend them. */
   rules(base: Rules, people: readonly string[], arms: readonly string[]): Rules;
-  face(id: string, way: Way | null): Face;
   /** Whether a part can grow further at all. */
   more(id: string): boolean;
   card(id: string, way: Way | null): CardView;
-  /** What a card brings to a deck: what it does for its hands, and what the deck has that goes with it. */
-  cardWorth(id: string, way: Way | null, at: Look): number;
+  cardWorth(id: string, way: Way | null): number;
   /** What a person or a kind of arm does, in words. */
   personWords(id: string): string;
-  personWorth(id: string, at: Look): number;
+  personWorth(id: string): number;
 };
-
-/** How many partners in a deck still make a card better. */
-const PARTNERS = 4;
 
 export function tongue<C>(lex: Lexicon): Tongue<C> {
   const verbOf = (u: Use): Verb<Use, C> => {
@@ -143,19 +109,14 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
   };
   const cardOf = (id: string): Card => {
     const c = lex.cards[id];
-    if (!c) throw new Error(`no card "${id}"`);
+    if (!c) throw new Error(`no part "${id}"`);
     return c;
   };
-  const personOf = (id: string): Pick<Person, "always" | "when"> => {
+  const ruleOf = (id: string): Pick<Person, "fight" | "run"> => {
     const a = lex.people[id] ?? lex.arms[id];
     if (!a) throw new Error(`nobody "${id}"`);
     return a;
   };
-  const kinds = (uses: readonly Use[], of: "makes" | "reads"): string[] => [
-    ...new Set(uses.flatMap((u) => [...(verbOf(u)[of] ?? []), ...kinds(verbOf(u).inner?.(u) ?? [], of)])),
-  ];
-  const faces = new Map<string, Face>();
-  const aims = (uses: readonly Use[]): "foe" | "place" | null => uses.map((u) => verbOf(u).aims).find((a) => a !== undefined) ?? null;
 
   const t: Tongue<C> = {
     name: (id) => lex.names[id] ?? id,
@@ -170,67 +131,30 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     idle: (uses, at) => uses.length > 0 && uses.every((u) => verbOf(u).idle?.(at, u, t) ?? false),
     words: (uses) => uses.map((u) => `${verbOf(u).words(u, t)}.`).join(" "),
     worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
-    makes: (uses) => kinds(uses, "makes"),
-    reads: (uses) => kinds(uses, "reads"),
-    aims,
-    picks: (u) => verbOf(u).picks === true,
     rules(base, people, arms) {
       const rules = { ...base };
-      for (const id of [...people, ...arms]) for (const u of personOf(id).always ?? []) verbOf(u).rule?.(rules, u);
+      for (const id of [...people, ...arms]) for (const u of ruleOf(id).run?.always ?? []) verbOf(u).rule?.(rules, u);
       return rules;
-    },
-    face(id, way) {
-      const key = `${id}+${way ?? ""}`;
-      const had = faces.get(key);
-      if (had) return had;
-      const c = cardOf(id);
-      const face: Face = { hands: c.hands, does: c.does, ...(way ? c.ways?.[way] : {}) };
-      faces.set(key, face);
-      return face;
     },
     more: (id) => cardOf(id).ways !== null,
     card(id, way) {
       const c = cardOf(id);
-      const f = t.face(id, way);
-      const before = t.face(id, null);
-      const say = (x: Face): string => [...(x.hands === null ? [lex.phrases.unplayable] : []), t.words(x.does)].filter(Boolean).join(" ");
-      const text = say(f);
+      const f: Face = way === null ? c : (c.ways?.[way] ?? c);
       return {
-        id, way, text, name: t.name(id), hands: f.hands, handsChanged: f.hands !== before.hands, spans: marked(say(before), text),
-        rarity: c.rarity, family: c.family, looks: c.looks, build: c.build, aims: f.hands === null ? null : aims(f.does), more: way === null && t.more(id),
+        id, way, called: f.called, text: f.text, grip: f.grip, places: f.places, name: t.name(id), hands: f.places, handsChanged: f.places !== c.places, gripChanged: f.grip !== c.grip, placesChanged: f.places !== c.places, spans: marked(c.text, f.text),
+        rarity: c.rarity, family: c.family, looks: c.looks, more: way === null && c.ways !== null,
       };
     },
-    cardWorth(id, way, at) {
-      const f = t.face(id, way);
-      const others = at.deck.filter((c) => c.id !== id).map((c) => t.face(c.id, c.way).does);
-      const partners = (mine: readonly string[], theirs: "makes" | "reads"): number =>
-        mine.reduce((sum, k) => sum + Math.min(PARTNERS, others.filter((o) => t[theirs](o).includes(k)).length), 0);
-      return t.worth(f.does, at) - (f.hands === null ? lex.dead : f.hands * lex.hand) + lex.fit * (partners(t.makes(f.does), "reads") + partners(t.reads(f.does), "makes"));
-    },
+    cardWorth: (id, way) => lex.worth.card(id, way),
     personWords(id) {
-      const a = personOf(id);
-      return [...(a.always ? [t.words(a.always)] : []), ...(a.when ?? []).map((h) => hookWords(h))].join(" ");
+      const { fight, run } = ruleOf(id);
+      const said = fight ?? run;
+      return said ? fill(said.text, said.n) : "";
     },
-    personWorth(id, at) {
-      const a = personOf(id);
-      const often = (on: string): number => lex.often[on] ?? 1;
-      const run = t.worth(a.always ?? [], at) + (a.when ?? []).reduce((sum, h) => sum + (t.worth(h.does, at) * often(h.on)) / (h.every ?? 1), 0);
-      return (run * (4 - at.act)) / 3;
-    },
+    personWorth: (id) => lex.worth.person(id),
   };
-  function hookWords(h: Hook): string {
-    const when = lex.phrases.when[h.on];
-    if (!when) throw new Error(`no words for the moment "${h.on}"`);
-    const says = when(h.every ?? 1);
-    // A moment with no words is now, and goes without saying.
-    return says === "" ? t.words(h.does) : `${says}, ${clause(t.words(h.does))}`;
-  }
   return t;
 }
-
-const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
-/** Sentences as one, to stand after the moment they wait for. */
-const clause = (s: string): string => lower(s).replace(/\. (.)/g, (_, c: string) => `, ${c.toLowerCase()}`);
 
 /** `after` in pieces, those that `before` does not have marked. */
 export function marked(before: string, after: string): Span[] {

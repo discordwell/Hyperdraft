@@ -1,28 +1,35 @@
 // The game, put together: its content, its fight and the rules of a run. The page imports this.
 
+import type { Rule } from "../fight/types.ts";
 import type { Book } from "../rules/book.ts";
 import type { Hands } from "../rules/run-verbs.ts";
 import { runOf } from "../rules/run.ts";
-import { standIn } from "../rules/stand-in.ts";
+import type { Arm, Person } from "../rules/types.ts";
 import { type Lexicon, tongue as makeTongue } from "../rules/verbs.ts";
 import { ARMS } from "./arms.ts";
-import { CARDS, STARTER } from "./cards.ts";
-import { FOES, GROUPS } from "./foes.ts";
+import { bridge } from "./bridge.ts";
+import { CARDS, PARTS, STARTER } from "./cards.ts";
+import { FOES, GROUPS, KINDS } from "./foes.ts";
 import { NAMES } from "./names.ts";
-import { DEAD, FIT, HAND, NUMBERS, OFTEN } from "./numbers.ts";
+import { NUMBERS } from "./numbers.ts";
+import { mayShow } from "./parts/found.ts";
 import { PEOPLE } from "./people.ts";
 import { SALVAGE } from "./salvage.ts";
 import { SIGNALS } from "./signals.ts";
 import { TRADERS } from "./traders.ts";
 import { VERBS } from "./verbs.ts";
-import { PHRASES } from "./words.ts";
+import { cardWorth, personWorth } from "./worths.ts";
 
-export const lexicon: Lexicon = { verbs: VERBS, cards: CARDS, people: PEOPLE, arms: ARMS, names: NAMES, phrases: PHRASES, often: OFTEN, hand: HAND, dead: DEAD, fit: FIT };
+export const lexicon: Lexicon = { verbs: VERBS, cards: CARDS, people: PEOPLE, arms: ARMS, names: NAMES, worth: { card: cardWorth, person: personWorth } };
 export const tongue = makeTongue<Hands>(lexicon);
 
+/** What each of them does in a fight. Whoever's rule is the run's alone is not there. */
+const inFights = (of: Readonly<Record<string, Person | Arm>>): Record<string, Rule<any>> =>
+  Object.fromEntries(Object.entries(of).flatMap(([id, x]) => (x.fight && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
+
 export const book: Book = {
-  tongue, cards: CARDS, people: PEOPLE, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, numbers: NUMBERS,
-  door: standIn({ tongue, foes: FOES, people: PEOPLE }),
+  tongue, mayShow, cards: CARDS, people: PEOPLE, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, numbers: NUMBERS,
+  door: bridge({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, name: tongue.name }),
 };
 
 /** The rules of a run of this game. */

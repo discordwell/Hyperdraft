@@ -14,7 +14,7 @@ const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blo
 const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);
 const ahead = (s: RunState): number => (4 - s.act) / 3;
 
-const worthOf = (s: RunState, c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way, lookOf(book, s));
+const worthOf = (_s: RunState, c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way) / 6;
 const usual = (s: RunState): number => s.deck.reduce((n, c) => n + worthOf(s, c), 0) / s.deck.length;
 
 /** What a part is worth to her: how much better it is than what she would draw instead, less the container it puts overboard. */
@@ -31,7 +31,7 @@ export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; wo
   return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: (worthOf(s, { id: c.id, way }) - worthOf(s, c)) * h.plays * ahead(s) + 3 }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
 const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => worthOf(s, a) - worthOf(s, b))[0] as CardInDeck;
-const personWorth = (s: RunState, id: string): number => tongue.personWorth(id, lookOf(book, s));
+const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
 
 /** What the best of `n` strangers who ask one at a time is worth, taken when they are better than what is still to come. */
 function hope(s: RunState, n: number): number {

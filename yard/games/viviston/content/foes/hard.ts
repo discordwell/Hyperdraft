@@ -5,7 +5,7 @@ import { CARRIES } from "../parts/found.ts";
 
 /** What is it worth to know? */
 export const seenAndNotHeard = foe({
-  act: 1, hull: 64, pull: 11, wreck: 12, parts: CARRIES.seenAndNotHeard, n: { first: 7, big: 14, small: 7 },
+  act: 1, hull: 54, pull: 11, wreck: 12, parts: CARRIES.seenAndNotHeard, n: { first: 6, big: 11, small: 5 },
   text: "We can't tell where it will fire until a hand is on it.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x });
@@ -15,7 +15,7 @@ export const seenAndNotHeard = foe({
 
 /** What would you mind least having done to you? */
 export const ifEveryoneDidThat = foe({
-  act: 1, hull: 76, pull: 10, wreck: 12, parts: CARRIES.ifEveryoneDidThat, n: { first: 7, hit: 8, thrown: 10, tires: 1, mends: 4 },
+  act: 1, hull: 60, pull: 11, wreck: 12, parts: CARRIES.ifEveryoneDidThat, n: { first: 7, hit: 8, thrown: 10, tires: 1, mends: 4 },
   text: "Does back what we did most last turn: throws, squeezes, or mends.",
   plan: (_f, turn, roll, n, c) => {
     let threw = 0, held = 0, kept = 0;
@@ -41,7 +41,7 @@ export const ifEveryoneDidThat = foe({
 
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
-  act: 1, hull: 46, pull: 9, wreck: 12, parts: CARRIES.handsToYourself, n: { first: 6, big: 12, small: 6, prick: 3 },
+  act: 1, hull: 44, pull: 10, wreck: 12, parts: CARRIES.handsToYourself, n: { first: 6, big: 11, small: 6, prick: 4 },
   text: "A hand on it when the turn ends comes away with a wound of {prick}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });

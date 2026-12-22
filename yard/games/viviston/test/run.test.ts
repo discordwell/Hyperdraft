@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { pilot, play } from "../players/run.ts";
 import { book, run } from "../content/index.ts";
+import { CARRIES, PLACED } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
@@ -113,7 +114,7 @@ describe("what a fight pays", () => {
     const held = press(s, "f:hold");
     const page = pageOf(held);
     if (!("ask" in page) || page.ask !== "wrecks") return expect.fail("no wrecks");
-    expect(page.wrecks).toHaveLength(2);
+    expect(page.wrecks.map((w) => w.foe)).toEqual(book.groups[page.group]?.foes);
     for (const w of page.wrecks) {
       expect(w.parts).toHaveLength(book.numbers.shows.fight);
       for (const c of w.parts) expect(book.foes[w.foe]?.parts).toContain(c.id);
@@ -121,7 +122,7 @@ describe("what a fight pays", () => {
     const one = press(held, `graft:0:${page.wrecks[0]?.parts[0]?.id}`);
     expect(one.deck).toHaveLength(held.deck.length + 1);
     expect(one.asks).toHaveLength(1);
-    expect(press(one, "eat:1").asks).toHaveLength(0);
+    expect(press(one, ...page.wrecks.slice(1).map((_, i) => `eat:${i + 1}`)).asks).toHaveLength(0);
     expect(press(s, "f:slip").asks).toHaveLength(0);
   });
 
@@ -143,9 +144,11 @@ describe("what a fight pays", () => {
     const page = pageOf(hard);
     if (!("ask" in page) || page.ask !== "aboard") return expect.fail("nobody came");
     expect(press(hard, "on").people.map((p) => p.id)).toContain(page.who);
-    const boss = press(find((x, p) => isAt("fight")(x, p) && x.place.at === "fight" && x.place.rank === "boss" && x.act === 1), "f:slip");
+    const freed = press(find((x, p) => isAt("fight")(x, p) && x.place.at === "fight" && x.place.rank === "boss" && x.act === 1), "f:slip");
+    expect(pageOf(freed)).toMatchObject({ ask: "aboard", who: "bernadette" });
+    const boss = press(freed, "on");
     const arms = quick.legal(boss).filter((a) => a.do === "arm");
-    expect(arms).toHaveLength(3);
+    expect(arms.map((a) => (a.do === "arm" ? book.arms[a.kind]?.boss : 0))).toEqual([1, 1, 1]);
     const after = press(boss, arms[1]?.key as string);
     expect(after.arms).toHaveLength(boss.arms.length + 1);
     expect(pageOf(after)).toMatchObject({ at: "seam", mends: Math.round((after.bloodMax - after.blood) / 2) });
@@ -237,7 +240,7 @@ describe("the content", () => {
       for (const p of f.parts) expect(book.cards[p]?.family).toBe("taken");
     }
     for (const g of Object.values(book.groups)) for (const f of g.foes) expect(book.foes[f]).toBeDefined();
-    const carried = new Set(Object.values(book.foes).flatMap((f) => f.parts));
-    expect(Object.keys(book.cards).filter((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity !== "burden" && (book.cards[id]?.only ?? "wreck") === "wreck" && !carried.has(id))).toEqual([]);
+    const carried = new Set<string>(Object.values(CARRIES).flat());
+    expect(Object.keys(book.cards).filter((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity !== "burden" && !carried.has(id) && !(id in PLACED))).toEqual([]);
   });
 });

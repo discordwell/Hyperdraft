@@ -50,7 +50,15 @@ export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing
 /** What a deal costs now. */
 export const asked = (rules: Rules, d: Deal): number => Math.max(1, d.price + rules.price);
 
-export const furtherable = (book: Book, s: RunState): readonly CardInDeck[] => s.deck.filter((c) => c.level === 0 && book.tongue.more(c.id));
+/** The parts that can grow further now. In quiet water, with somebody aboard who knows how, those too that have grown one way. */
+export function furtherable(book: Book, s: RunState): readonly CardInDeck[] {
+  const more = otherWay(book, s);
+  const again = s.place.at === "quiet" && more > 0 && Math.max(0, s.place.done + 1 + more - s.lights) * book.numbers.dark < s.blood;
+  return s.deck.filter((c) => book.tongue.more(c.id) && (c.level === 0 || (again && !c.both)));
+}
+const otherWay = (book: Book, s: RunState): number => (s.place.at === "quiet" ? rulesOf(book, s).bothWays : 0);
+/** Days that growing this part takes beyond what the next thing in quiet water does. */
+export const daysMore = (book: Book, s: RunState, c: CardInDeck | undefined): number => (c?.level === 1 ? otherWay(book, s) : 0);
 
 /** Hands she has among the wrecks of a graveyard, and how many are full. */
 export const liftOf = (book: Book, s: RunState, things: readonly Thing[]): { hands: number; held: number } => ({

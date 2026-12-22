@@ -11,7 +11,7 @@ import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
 import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
 import { grains } from './grain.ts';
-import { PAINTS, crateShape, letters, looks } from './look.ts';
+import { PAINTS, crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 
 export type Origin = 'cargo' | 'grown' | 'taken';
@@ -130,7 +130,7 @@ const yard = new Yard();
 type Kept = Map<number, { mark: number; patch: Patch | null }>;
 
 // ---- one built ship: her skin, her membranes, her crates
-type Hull = { plan: Plan; group: THREE.Group; shade: THREE.Group; triangles: number; dispose(): void };
+type Hull = { plan: Plan; skin: THREE.BufferGeometry; group: THREE.Group; shade: THREE.Group; triangles: number; dispose(): void };
 
 function attrs(g: THREE.BufferGeometry, pos: Float32Array, nor: Int16Array, q: Float32Array, mat: Uint8Array, bake: Uint8Array, anim: Uint8Array, idx: Uint32Array): void {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('q', new THREE.BufferAttribute(q, 3));
@@ -184,7 +184,40 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   // ---- wounds: one at each of five ribs, on both sides of her
   const open = [0, 0, 0, 0, 0], wounds = WOUNDS.map(() => new THREE.Vector4());
   common['wounds'] = { value: wounds };
+  const outs = WOUNDS.map(() => new THREE.Vector3(0, 0, 1)), skinHigh = new THREE.DataTexture(new Float32Array(17 * 170 * 4), 17, 170, THREE.RGBAFormat, THREE.FloatType);
+  common['woundOut'] = { value: outs }; common['sites'] = { value: skinHigh };
   const look: Looks = looks(common);
+  const dishShape = dishes(), dropShape = drops(rng('drops')), sore = new THREE.Group();
+  for (const [g, m] of [[dishShape, look.hole], [dropShape, look.drop]] as const) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; sore.add(o); }
+  /** Where the five are on this hull, and how high her skin stands round each: the hollow of a wound is let into it. */
+  function sites(h: Hull): void {
+    const N = 17, W = 0.8, d = skinHigh.image.data as Float32Array, top = new Float32Array(N * N * 10).fill(-9), pos = h.skin.getAttribute('position').array as Float32Array, anim = h.skin.getAttribute('anim').array as Uint8Array;
+    const X: THREE.Vector3[] = [], T: THREE.Vector3[] = [];
+    WOUNDS.forEach((x, i) => {
+      const p = h.plan.body.at(x, WOUND_PHI, 1.03), n = h.plan.body.frame(x, WOUND_PHI, 1).n;
+      wounds[i]!.set(p[0], p[1], p[2], wounds[i]!.w); outs[i]!.set(...n).normalize();
+      X.push(new THREE.Vector3(1, 0, 0).addScaledVector(outs[i]!, -outs[i]!.x).normalize()); T.push(new THREE.Vector3().crossVectors(outs[i]!, X[i]!));
+    });
+    for (let v = 0; v < pos.length / 3; v++) {
+      if (anim[v * 4 + 3]! > 0 && anim[v * 4 + 1]! > 150) continue;
+      const x = pos[v * 3]!, y = pos[v * 3 + 1]!, z = pos[v * 3 + 2]!, side = z < 0 ? 5 : 0;
+      for (let i = 0; i < 5; i++) {
+        const w = wounds[i]!, dx = x - w.x; if (dx > 1 || dx < -1) continue;
+        const dy = y - w.y, dz = Math.abs(z) - w.z, a = outs[i]!, up = dx * a.x + dy * a.y + dz * a.z; if (up < -0.42 || up > 0.42) continue;
+        const u = Math.round(((dx * X[i]!.x + dy * X[i]!.y + dz * X[i]!.z + W) / (2 * W)) * 16), t = Math.round(((dx * T[i]!.x + dy * T[i]!.y + dz * T[i]!.z + W) / (2 * W)) * 16);
+        if (u < 0 || t < 0 || u >= N || t >= N) continue;
+        const o = ((i + side) * N + t) * N + u; if (up > top[o]!) top[o] = up;
+      }
+    }
+    // cells no vertex fell in take the mean of their neighbours
+    for (let i = 0; i < 10; i++) for (let pass = 0; pass < 20; pass++) {
+      let left = 0; const was = top.slice(i * N * N, (i + 1) * N * N);
+      for (let t = 0; t < N; t++) for (let u = 0; u < N; u++) { if (was[t * N + u]! > -9) continue; let s = 0, n = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const q = u + a, r = t + b; if (q < 0 || r < 0 || q >= N || r >= N) continue; const k = was[r * N + q]!; if (k > -9) { s += k; n++; } } if (n > 0) top[(i * N + t) * N + u] = s / n; else left++; }
+      if (left === 0) break;
+    }
+    for (let k = 0; k < top.length; k++) d[k * 4] = Math.max(-0.42, top[k]!);
+    skinHigh.needsUpdate = true;
+  }
 
   // ---- building
   const memory = new Map<string, readonly [number, number]>();
@@ -220,7 +253,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       triangles += n * (shape.index!.count / 3);
     }
     if (keep === cache) { facts.triangles = Math.round(triangles); facts.build = performance.now() - t0; facts.blocks = patches.length; facts.rebuilt = ask.length; facts.crates = P.crates.length; }
-    return { plan: P, group, shade, triangles, dispose() { g.dispose(); sheet.g.dispose(); for (const o of [...group.children, ...shade.children]) if (o instanceof THREE.InstancedMesh) o.dispose(); } };
+    return { plan: P, skin: g, group, shade, triangles, dispose() { g.dispose(); sheet.g.dispose(); for (const o of [...group.children, ...shade.children]) if (o instanceof THREE.InstancedMesh) o.dispose(); } };
   }
 
   // ---- what each part is doing
@@ -230,12 +263,12 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let folded = 0, foldTo = 0;
   const write = (P: Plan, t: THREE.DataTexture, still: boolean) => {
     const d = t.image.data as Float32Array;
-    for (let i = 0; i < ARMS; i++) { const o = (i + 1) * 4, a = P.arms[i]!; d.set([1 - folded * 0.97, 0, 0, 0], o); d.set([a[0], a[1] + 0.42, a[2] * 0.6, 0], o + MOST * 4); d.set([0, 0, 0, 0], o + MOST * 8); }
+    for (let i = 0; i < ARMS; i++) { const o = (i + 1) * 4, a = P.arms[i]!; d.set([1 - folded, 0, 0, 0], o); d.set([a[0], a[1] + 0.06, a[2] * 0.97, 0], o + MOST * 4); d.set([0, 0, 0, 0], o + MOST * 8); }
     for (const p of P.placed) {
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
-      d.set([(l ? l.grow : 1) * (ARMED.has(p.part.kind) ? 1 - 0.97 * folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
-      { const n = p.frame.n, q = 0.42; d.set(p.part.kind === 'container' ? [...p.root, 0] : [p.root[0] - n[0] * q, p.root[1] - n[1] * q, p.root[2] - n[2] * q, 0], o + MOST * 4); }
+      d.set([(l ? l.grow : 1) * (ARMED.has(p.part.kind) ? 1 - folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
+      { const n = p.frame.n, q = 0.06; d.set(p.part.kind === 'container' ? [...p.root, 0] : [p.root[0] - n[0] * q, p.root[1] - n[1] * q, p.root[2] - n[2] * q, 0], o + MOST * 4); }
       d.set(l ? [l.push.x, l.push.y, l.push.z, l.whole] : [0, 0, 0, 0], o + MOST * 8);
     }
     t.needsUpdate = true;
@@ -329,7 +362,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       if (s.kind === 'flash') put(s.a, s.size * (0.4 + 1.2 * Math.sqrt(q)) * (1 - q)); else for (let k = 0; k < 7; k++) { const w = clamp(q * 1.15 - k * 0.022); put(s.a.clone().lerp(s.b, w), s.size * (1 - k / 8)); }
     }
     discs.count = n; discs.instanceMatrix.needsUpdate = true;
-    scene.clear(); scene.add(hull.group); if (n > 0) scene.add(discs);
+    scene.clear(); scene.add(hull.group); if (wounds.some((w) => w.w > 0.015)) scene.add(sore); if (n > 0) scene.add(discs);
     renderer.setRenderTarget(null); renderer.render(scene, cam);
     facts.frame = performance.now() - start;
   }
@@ -371,7 +404,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     for (const p of next) if (!lives.has(p.id)) lives.set(p.id, { grow: 1, from: 1, born: now, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), whole: 0 });
     parts = next; feel();
     hull?.dispose(); hull = h; shadowAge = 99;
-    WOUNDS.forEach((x, i) => { const p = h.plan.body.at(x, WOUND_PHI, 1.03); wounds[i]!.set(p[0], p[1], p[2], wounds[i]!.w); });
+    sites(h);
     want = aim(wanted, h.plan, size.w / Math.max(1, size.h));
     draw();
   }
@@ -469,7 +502,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     wire(on) { look.flesh.wireframe = on; look.sheet.wireframe = on; look.crate.wireframe = on; dirty = true; },
     draw() { shadowAge = 99; draw(); },
     dispose() {
-      gone = true; cancelAnimationFrame(raf); hull?.dispose(); shadow.dispose(); states.dispose(); blank.dispose(); shape.dispose(); for (const m of Object.values(look)) m.dispose(); for (const t of Object.values(G)) t.dispose(); (common['letters']!.value as THREE.Texture).dispose(); discs.dispose();
+      gone = true; cancelAnimationFrame(raf); hull?.dispose(); shadow.dispose(); states.dispose(); blank.dispose(); shape.dispose(); dishShape.dispose(); dropShape.dispose(); skinHigh.dispose(); for (const m of Object.values(look)) m.dispose(); for (const t of Object.values(G)) t.dispose(); (common['letters']!.value as THREE.Texture).dispose(); discs.dispose();
       yard.leave(); renderer.dispose(); if (own) canvas.remove();
     },
   };

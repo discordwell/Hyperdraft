@@ -1,85 +1,29 @@
-// Stand-in foes and who stands with whom. \`parts\` is what a kind of foe may carry: a wreck shows some of these.
+// Every kind of foe and who stands with whom. What a foe does is written in `foes/`, for the fight; who is locked up in it
+// is the story's.
 
-import type { StandInFoe } from "../rules/stand-in.ts";
-import type { Group } from "../rules/types.ts";
-import type { PersonId } from "../story/people.ts";
-import type { CARDS } from "./cards.ts";
+import type { FoeKind } from "../fight/types.ts";
+import type { Foe, Group } from "../rules/types.ts";
+import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
+import * as ACT1 from "./foes/act1.ts";
+import * as LAST from "./foes/bosses.ts";
+import * as NAMED from "./foes/hard.ts";
+import { GROUPS as WRITTEN } from "./groups.ts";
 
-type F = StandInFoe & { readonly parts: readonly (keyof typeof CARDS)[]; readonly frees?: PersonId };
+const isFoe = (x: unknown): x is FoeKind => typeof x === "object" && x !== null && "hull" in x && "plan" in x;
 
-export const FOES = {
-  cutter: { blood: 20, hit: 5, parts: ["hook", "lamp", "chaff"] },
-  picket: { blood: 28, hit: 6, parts: ["deckgun", "shutter", "ladder"] },
-  privateer: { blood: 34, hit: 8, parts: ["ram", "grapnel", "turret"] },
-  tender: { blood: 22, hit: 3, parts: ["winch", "plating", "capstan", "magazine"] },
-  lancer: { blood: 25, hit: 9, parts: ["torpedo", "drill"] },
-  gatewarden: { blood: 62, hit: 12, parts: ["turret", "derrick", "screen", "mainbattery"], frees: "tam" },
-  bailiff: { blood: 70, hit: 10, parts: ["hook", "bulkhead", "capstan", "citadel"], frees: "pim" },
-  proctor: { blood: 55, hit: 14, parts: ["broadside", "drill", "magazine", "barrage"], frees: "ulla" },
-  gatekeeper: { blood: 96, hit: 13, parts: ["mainbattery", "bulkhead", "turret", "derrick"], frees: "bernadette" },
-  tollkeeper: { blood: 88, hit: 14, parts: ["barrage", "capstan", "broadside", "magazine"], frees: "bernadette" },
-  monitor: { blood: 48, hit: 10, parts: ["deckgun", "broadside", "shutter", "screen"] },
-  minelayer: { blood: 42, hit: 9, parts: ["scatter", "torpedo", "magazine"] },
-  frigate: { blood: 56, hit: 12, parts: ["turret", "plating", "bulkhead"] },
-  sweeper: { blood: 36, hit: 8, parts: ["chaff", "capstan", "derrick", "lamp"] },
-  gunboat: { blood: 45, hit: 13, parts: ["ram", "drill", "deckgun"] },
-  inquisitor: { blood: 110, hit: 16, parts: ["conning", "drill", "screen", "derrick"], frees: "keepDry" },
-  censor: { blood: 106, hit: 18, parts: ["citadel", "broadside", "magazine"], frees: "sixtieth" },
-  provider: { blood: 118, hit: 14, parts: ["barrage", "bulkhead", "winch", "capstan"], frees: "lunt" },
-  blockade: { blood: 152, hit: 18, parts: ["citadel", "conning", "bulkhead", "derrick"], frees: "obuya" },
-  cordon: { blood: 142, hit: 20, parts: ["mainbattery", "barrage", "drill", "broadside"], frees: "obuya" },
-  destroyer: { blood: 78, hit: 15, parts: ["turret", "drill", "torpedo", "broadside"] },
-  cruiser: { blood: 99, hit: 17, parts: ["bulkhead", "magazine", "mainbattery"] },
-  escort: { blood: 66, hit: 12, parts: ["screen", "derrick", "plating", "capstan"] },
-  bomber: { blood: 60, hit: 19, parts: ["torpedo", "scatter", "barrage"] },
-  carrier: { blood: 87, hit: 14, parts: ["broadside", "conning", "winch"] },
-  herald: { blood: 176, hit: 23, parts: ["conning", "broadside", "derrick"], frees: "bashir" },
-  chancellor: { blood: 188, hit: 21, parts: ["citadel", "screen", "capstan", "turret"], frees: "colin" },
-  marshal: { blood: 195, hit: 25, parts: ["mainbattery", "drill", "bulkhead"], frees: "esperanza" },
-  dreadnought: { blood: 272, hit: 26, parts: ["mainbattery", "citadel", "barrage", "conning"] },
-  dowager: { blood: 248, hit: 28, parts: ["mainbattery", "barrage", "conning", "citadel"] },
-} as const satisfies Record<string, F>;
+/** The foes as the fight takes them, by id. */
+export const KINDS: Readonly<Record<string, FoeKind>> = Object.fromEntries(Object.entries({ ...ACT1, ...NAMED, ...LAST }).filter((e): e is [string, FoeKind] => isFoe(e[1])));
 
-type G = Group & { readonly foes: readonly (keyof typeof FOES)[] };
+type Told = { readonly name: string; readonly prisoner?: string; readonly frees?: string | null };
+const TOLD: Readonly<Record<string, Told>> = { ...SHIPS, ...HARD, ...BOSSES };
 
-export const GROUPS: Readonly<Record<string, G>> = {
-  fight1a: { act: 1, rank: "fight", soft: true, foes: ["cutter", "cutter"] },
-  fight1b: { act: 1, rank: "fight", soft: true, foes: ["picket", "cutter"] },
-  fight1c: { act: 1, rank: "fight", soft: true, foes: ["tender", "picket"] },
-  fight1d: { act: 1, rank: "fight", soft: true, foes: ["privateer", "cutter"] },
-  fight1e: { act: 1, rank: "fight", foes: ["privateer", "tender"] },
-  fight1f: { act: 1, rank: "fight", foes: ["lancer", "picket"] },
-  fight1g: { act: 1, rank: "fight", foes: ["picket", "picket"] },
-  fight1h: { act: 1, rank: "fight", foes: ["lancer", "privateer"] },
-  hardGatewarden: { act: 1, rank: "hard", foes: ["gatewarden"] },
-  hardBailiff: { act: 1, rank: "hard", foes: ["bailiff"] },
-  hardProctor: { act: 1, rank: "hard", foes: ["proctor"] },
-  bossGatekeeper: { act: 1, rank: "boss", foes: ["gatekeeper"] },
-  bossTollkeeper: { act: 1, rank: "boss", foes: ["tollkeeper"] },
-  fight2a: { act: 2, rank: "fight", soft: true, foes: ["sweeper", "minelayer"] },
-  fight2b: { act: 2, rank: "fight", soft: true, foes: ["monitor", "sweeper"] },
-  fight2c: { act: 2, rank: "fight", soft: true, foes: ["minelayer", "minelayer"] },
-  fight2d: { act: 2, rank: "fight", soft: true, foes: ["gunboat", "sweeper"] },
-  fight2e: { act: 2, rank: "fight", foes: ["frigate", "sweeper"] },
-  fight2f: { act: 2, rank: "fight", foes: ["gunboat", "monitor"] },
-  fight2g: { act: 2, rank: "fight", foes: ["frigate", "minelayer"] },
-  fight2h: { act: 2, rank: "fight", foes: ["monitor", "monitor"] },
-  hardInquisitor: { act: 2, rank: "hard", foes: ["inquisitor"] },
-  hardCensor: { act: 2, rank: "hard", foes: ["censor"] },
-  hardProvider: { act: 2, rank: "hard", foes: ["provider"] },
-  bossBlockade: { act: 2, rank: "boss", foes: ["blockade"] },
-  bossCordon: { act: 2, rank: "boss", foes: ["cordon"] },
-  fight3a: { act: 3, rank: "fight", soft: true, foes: ["escort", "escort"] },
-  fight3b: { act: 3, rank: "fight", soft: true, foes: ["carrier", "escort"] },
-  fight3c: { act: 3, rank: "fight", soft: true, foes: ["bomber", "escort"] },
-  fight3d: { act: 3, rank: "fight", soft: true, foes: ["destroyer", "escort"] },
-  fight3e: { act: 3, rank: "fight", foes: ["destroyer", "bomber"] },
-  fight3f: { act: 3, rank: "fight", foes: ["cruiser", "escort"] },
-  fight3g: { act: 3, rank: "fight", foes: ["cruiser", "bomber"] },
-  fight3h: { act: 3, rank: "fight", foes: ["carrier", "destroyer"] },
-  hardHerald: { act: 3, rank: "hard", foes: ["herald"] },
-  hardChancellor: { act: 3, rank: "hard", foes: ["chancellor"] },
-  hardMarshal: { act: 3, rank: "hard", foes: ["marshal"] },
-  bossDreadnought: { act: 3, rank: "boss", foes: ["dreadnought"] },
-  bossDowager: { act: 3, rank: "boss", foes: ["dowager"] },
-};
+export const FOES: Readonly<Record<string, Foe>> = Object.fromEntries(Object.entries(KINDS).map(([id, k]): [string, Foe] => {
+  const who = TOLD[id]?.prisoner ?? TOLD[id]?.frees;
+  return [id, { parts: k.parts, ...(who ? { frees: who } : {}) }];
+}));
+export const FOE_NAMES: Readonly<Record<string, string>> = { clerk: "Clerk", ...Object.fromEntries(Object.entries(TOLD).map(([id, t]) => [id, t.name])) };
+
+/** An act that nobody has written yet meets the first one's groups. */
+const again = (act: number): Record<string, Group> =>
+  Object.values(WRITTEN).some((g) => g.act === act) ? {} : Object.fromEntries(Object.entries(WRITTEN).filter(([, g]) => g.act === 1).map(([id, g]) => [`${id}${act}`, { ...g, act }]));
+export const GROUPS: Readonly<Record<string, Group>> = { ...WRITTEN, ...again(2), ...again(3) };

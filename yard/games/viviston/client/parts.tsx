@@ -4,7 +4,7 @@
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { tongue } from "../content/game.ts";
-import type { Can, Observation } from "../rules/observe.ts";
+import type { Can, Observation, Room } from "../rules/observe.ts";
 import { SIEGE, harderAt } from "../rules/siege.ts";
 import type { CardOffer, Held } from "../rules/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -15,18 +15,19 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { PartCard, PartTile } from "./card.tsx";
+import { Does, Grip, Hide, PartCard, PartTile } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
+import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { Body, Maybe } from "./her.ts";
-import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
+import { boxPart, cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, Tendon, under, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Mark } from "./marks.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
-import { BAR, UNDO, WHY, days } from "./words.ts";
+import { BAR, ROOM, UNDO, WHY, days } from "./words.ts";
 
 export type Props = ViewProps<Shape>;
 export type PageOf<K extends string> = Extract<Observation["page"], { readonly at: K }>;
@@ -68,10 +69,11 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Tendon />
       <Bar {...props} obs={obs} />
       <main className="hf-main">{props.children}</main>
-      {model.local.says !== null && at !== "end" && <p className="hf-says">{model.local.says}</p>}
+      {model.local.says !== null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
       <footer className="hf-foot">{props.last !== true && <Undo />}{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
+      {!isPhone(box) && at !== "chart" && <Ways />}
     </div>
   );
 }
@@ -91,7 +93,7 @@ export function Peeked({ box }: { readonly box: DesignBox }) {
 /** A part drawn small that is only to be read. */
 export function Tile({ card, w, send }: { readonly card: CardOffer; readonly w: number; readonly send: Send<Shape> }) {
   const el = useRef<HTMLSpanElement>(null);
-  const show = (): void => { if (el.current !== null) point.at({ will: point.get().will, peek: { card, el: el.current } }); };
+  const show = (): void => { if (el.current !== null) point.at({ will: point.get().will, card, peek: { card, el: el.current } }); };
   return <span ref={el} className="hf-tile-at" data-solid="" onPointerEnter={show} onPointerLeave={(e) => { if (e.pointerType !== "touch") point.leave(); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); }}><PartTile card={card} w={w} /></span>;
 }
 
@@ -115,8 +117,8 @@ export function OnHer({ box, obs, send }: { readonly box: DesignBox; readonly ob
   const arm = on.part.startsWith("arm:") ? obs.arms[Number(on.part.slice(4))] : undefined;
   const at = { left, top: Math.max(barOf(box) + 6, Math.min(box.size.h - w * 1.45, y - w * 0.5)) };
   if (card !== undefined) return <div className="hf-onher" style={at}><PartCard card={card} w={w} /></div>;
-  if (person !== undefined) return <div className="hf-onher hf-paper hf-note" style={at}><Face id={person.id} size={w * 0.4} /><b>{nameOf(person.id)}</b><span>{tongue.personWords(person.id)}</span></div>;
-  if (arm !== undefined) return <div className="hf-onher hf-paper hf-note" style={at}><b>{nameOf(arm)}</b><span>{tongue.personWords(arm)}</span></div>;
+  if (person !== undefined) return <div className="hf-onher hf-paper hf-note" style={at}><Face id={person.id} size={w * 0.4} /><b>{nameOf(person.id)}</b><Lines id={person.id} /></div>;
+  if (arm !== undefined) return <div className="hf-onher hf-paper hf-note" style={at}><b>{nameOf(arm)}</b><Lines id={arm} /></div>;
   return null;
 }
 
@@ -152,7 +154,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   const el = useRef<HTMLSpanElement>(null);
   const peek = props.peek === true && card !== undefined;
   const shows = peek || maybe !== undefined || will !== undefined || lit !== undefined;
-  const enter = (): void => { if (shows) point.at({ maybe: maybe ?? null, will: will ?? null, lit: lit ?? null, el: el.current, peek: peek && el.current !== null ? { card, el: el.current } : null }); };
+  const enter = (): void => { if (shows) point.at({ maybe: maybe ?? null, will: will ?? null, lit: lit ?? null, el: el.current, card: card ?? null, peek: peek && el.current !== null ? { card, el: el.current } : null }); };
   const why = can !== undefined && !can.open && can.why !== null ? WHY[can.why] : undefined;
   return (
     <span
@@ -174,8 +176,44 @@ export const Go = (props: { readonly k: string; readonly children: ReactNode; re
   <Choice k={props.k} className={props.quiet === true ? "hf-plain" : "hf-go"} control="go-on" moveOn="on" will={props.will}>{props.children}<Mark name="go" size={18} /></Choice>
 );
 
+/** What somebody gives her, and under it what they ask for it. */
+export function Lines({ id }: { readonly id: string }) {
+  const { gives, asks } = linesOf(id);
+  return <span className="hf-lines"><span>{gives}</span>{asks !== null && <span data-asks="true">{asks}</span>}</span>;
+}
+
+/**
+ * What a part that joins does to her racks, said before the press: which container goes overboard for it, or that a rack
+ * is free. The container is the one the bar shows going, and it glows on her while this is pointed at.
+ */
+export function Exchange({ obs, room }: { readonly obs: Observation; readonly room: Room }): ReactNode {
+  if (room.why !== null) return WHY[room.why];
+  const next = nextRack(bodyOf(obs));
+  if (next === null) return null;
+  if (!room.overboard) return <span className="hf-swap"><i className="hf-rack" data-holds="nothing" />{ROOM.takes(obs.racks.free)}</span>;
+  return <span className="hf-swap" data-overboard="true" data-solid="" onPointerEnter={(e) => point.at({ lit: boxPart(next.at), el: e.currentTarget })} onPointerLeave={() => point.leave()}><Box i={next.at} size={17} />{ROOM.overboard}</span>;
+}
+
+/** Both ways the part pointed at can go further, one at each side of the foot: names and words, always in the same place. */
+function Ways() {
+  const { card } = usePoint();
+  if (card === null || card.level > 0) return null;
+  return <>{waysOf(card.id).map((c, i) => <Further key={c.way} card={c} side={i === 0 ? "left" : "right"} />)}</>;
+}
+function Further({ card, side }: { readonly card: CardOffer; readonly side: "left" | "right" }) {
+  const face = faceOf(card);
+  const [w, h] = [430, 92];
+  return (
+    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} data-side={side} style={{ width: w, height: h }}>
+      <Hide family={card.way === "metal" ? "taken" : "grown"} id={`${card.id}/${card.way}`} w={w} h={h} />
+      <Grip face={face} size={34} />
+      <span className="hf-words"><b>{face.name}: {face.way}</b><span><Does face={face} /></span></span>
+    </span>
+  );
+}
+
 export function Person({ id, size, children, words = true }: { readonly id: string; readonly size: number; readonly children?: ReactNode; readonly words?: boolean }) {
-  return <span className="hf-person"><Face id={id} size={size} /><span><b>{nameOf(id)}</b>{words && <span>{tongue.personWords(id)}</span>}{children}</span></span>;
+  return <span className="hf-person"><Face id={id} size={size} /><span><b>{nameOf(id)}</b>{words && <Lines id={id} />}{children}</span></span>;
 }
 
 // ---------------------------------------------------------------------------
@@ -251,7 +289,7 @@ function Lights({ purse, max, will }: { readonly purse: Purse; readonly max: num
 }
 
 const PersonMark = ({ held, size }: { readonly held: Held; readonly size: number }) => {
-  const tip = useTip({ title: nameOf(held.id), line: tongue.personWords(held.id) });
+  const tip = useTip({ title: nameOf(held.id), line: lineOf(held.id) });
   const count = Object.values(held.counts)[0];
   return <span className="hf-aboard" {...tip} onPointerEnter={(e) => { point.at({ lit: personPart(held.id) }); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { point.leave(); tip.onPointerLeave?.(e); }}><Face id={held.id} size={size} />{count !== undefined && count > 0 && <b>{count}</b>}</span>;
 };

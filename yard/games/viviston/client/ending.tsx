@@ -1,10 +1,10 @@
 // The last page, won or lost: what the story says of it, her as she left and as she became, what arrived, how many lights,
 // and who is still aboard. Then once more.
 
-import { tongue } from "../content/game.ts";
 import { PICTURES } from "../story/seams.ts";
 import { useWhole } from "./art.ts";
 import { nameOf, names } from "./engine.ts";
+import { lineOf } from "./face.ts";
 import { partsOf } from "./her.ts";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
@@ -55,4 +55,4 @@ export function EndPage(props: Props) {
   );
 }
 const Whole = ({ url, says, name }: { readonly url: string | null; readonly says: string; readonly name: string }) => <figure data-whole={name}><span style={url === null ? undefined : { backgroundImage: `url("${url}")` }} /><figcaption>{says}</figcaption></figure>;
-const Still = ({ id, size }: { readonly id: string; readonly size: number }) => <span {...useTip({ title: nameOf(id), line: tongue.personWords(id) })}><Face id={id} size={size} /></span>;
+const Still = ({ id, size }: { readonly id: string; readonly size: number }) => <span {...useTip({ title: nameOf(id), line: lineOf(id) })}><Face id={id} size={size} /></span>;

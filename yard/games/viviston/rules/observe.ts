@@ -3,7 +3,7 @@
 
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
-import { asked, choiceNo, daysCost, eatOf, furtherable, grafted, healOf, liftOf, roomOf, rulesOf } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, grafted, healOf, liftOf, roomOf, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import type { Act, Ask, Begin, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
@@ -95,6 +95,8 @@ export type Page =
       readonly graft: Room;
       /** Blood it would give now, exactly. */
       readonly eat: number;
+      /** Eating it strips it as well (`strip.n`), and stripping it alone is not offered. */
+      readonly feasts: boolean;
       /** Containers it would give now, exactly. */
       readonly strip: Can & { readonly n: number };
     }
@@ -229,14 +231,14 @@ function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refus
   if (ask) {
     switch (ask.ask) {
       case "wrecks":
-        return { ...ask, graft: roomFor(s), eat: Math.min(missing, eatOf(book, s)), strip: { ...can(free <= 0 && "racks"), n: Math.min(Math.max(0, free), rules.strip) } };
+        return { ...ask, graft: roomFor(s), eat: Math.min(missing, eatOf(book, s)), feasts: rules.feasts > 0, strip: { open: free > 0 && rules.feasts === 0, why: free <= 0 ? "racks" : null, n: Math.min(Math.max(0, free), rules.strip) } };
       case "aboard":
       case "arm":
         return ask;
       case "parts":
         return { ...ask, take: roomFor(s) };
       case "further":
-        return { ask: "further", uid: ask.uid, cards: furtherable(book, s).map((c) => c.uid), back: ask.back, days: ask.pays.days, price: priceOf(s, rules, ask.pays.deal) };
+        return { ask: "further", uid: ask.uid, cards: furtherable(book, s).map((c) => c.uid), back: ask.back, days: ask.pays.days + daysMore(book, s, s.deck.find((c) => c.uid === ask.uid)), price: priceOf(s, rules, ask.pays.deal) };
       case "home":
         return { ask: "home", back: ask.back, cards: s.deck.map((c) => ({ uid: c.uid, frees: c.from !== "start" })) };
     }

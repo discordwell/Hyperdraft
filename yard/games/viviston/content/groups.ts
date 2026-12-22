@@ -23,7 +23,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // The Greaser's wreck is always loose, and the Wrecker is waiting for it.
   lanesSlippery: fight(1, "greaser", "picket", "wrecker"),
   // Everything to do with a Fireship is a thing let go of; one takes what is held, one what isn't.
-  lanesFinders: fight(1, "bailiff", "fireship", "wrecker"),
+  lanesFinders: fight(1, "bailiff", "fireship", "wrecker", "tagalong"),
   // Hands go to free hands while two guns are out of reach behind each other.
   lanesShortHanded: fight(1, "limpet", "picket", "tagalong", "limpet"),
   // Throwing needs hands and the Limpet has the best one.
@@ -31,7 +31,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
   lanesNothingToday: fight(1, "bumboat", "picket", "tagalong", "picket"),
   // Two want what is held, and one can't be.
-  lanesInventory: fight(1, "bailiff", "greaser", "picket", "bailiff"),
+  lanesInventory: fight(1, "bailiff", "greaser", "picket", "greaser"),
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),

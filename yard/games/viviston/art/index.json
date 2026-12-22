@@ -2,13 +2,13 @@
  "ship/body-0": {
   "w": 2048,
   "h": 1024,
-  "top": 0.112,
+  "top": 0.1122,
   "stand": true
  },
  "ship/body-4": {
   "w": 2048,
   "h": 1024,
-  "top": 0.0876,
+  "top": 0.0909,
   "stand": true
  },
  "ship/box-moss": {
@@ -50,37 +50,67 @@
  "ship/body-2": {
   "w": 2048,
   "h": 1024,
-  "top": 0.1137,
+  "top": 0.1138,
   "stand": true
  },
  "part/stand-heart": {
   "w": 512,
   "h": 512,
-  "top": 0.2407,
+  "top": 0.2229,
   "stand": true
  },
  "part/stand-coil": {
   "w": 512,
   "h": 512,
-  "top": 0.2668,
+  "top": 0.2472,
   "stand": true
  },
  "part/stand-gun": {
   "w": 512,
   "h": 512,
-  "top": 0.2026,
+  "top": 0.1832,
   "stand": true
  },
  "part/stand-horns": {
   "w": 512,
   "h": 512,
-  "top": 0.1329,
+  "top": 0.1202,
   "stand": true
  },
  "part/stand-plates": {
   "w": 512,
   "h": 512,
-  "top": 0.2326,
+  "top": 0.2141,
+  "stand": true
+ },
+ "hand/arm-pale": {
+  "w": 1024,
+  "h": 256,
+  "top": 0.1201,
+  "stand": true
+ },
+ "hand/arm-dark": {
+  "w": 1024,
+  "h": 256,
+  "top": 0.1201,
+  "stand": true
+ },
+ "hand/arm-metal": {
+  "w": 1024,
+  "h": 256,
+  "top": 0.1201,
+  "stand": true
+ },
+ "hand/plain-open": {
+  "w": 512,
+  "h": 512,
+  "top": 0.1123,
+  "stand": true
+ },
+ "hand/plain-shut": {
+  "w": 512,
+  "h": 512,
+  "top": 0.0899,
   "stand": true
  }
 }

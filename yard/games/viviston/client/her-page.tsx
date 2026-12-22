@@ -5,6 +5,7 @@ import type { Observation } from "../rules/observe.ts";
 import type { CardOffer } from "../rules/types.ts";
 import { PartCard } from "./card.tsx";
 import { nameOf } from "./engine.ts";
+import { lineOf, waysOf } from "./face.ts";
 import { armPart, cardPart, personPart } from "./her.ts";
 import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import { Face, Mark } from "./marks.tsx";
@@ -61,12 +62,12 @@ function TileOn({ card, part, w, send }: { readonly card: Observation["deck"][nu
   );
 }
 function Aboard({ id, size }: { readonly id: string; readonly size: number }) {
-  const tip = useTip({ title: nameOf(id), line: tongue.personWords(id) });
+  const tip = useTip({ title: nameOf(id), line: lineOf(id) });
   const on = lights(personPart(id));
   return <span {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(e); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Face id={id} size={size} /></span>;
 }
 function Arm({ kind, i, size }: { readonly kind: string; readonly i: number; readonly size: number }) {
-  const tip = useTip({ title: nameOf(kind), line: tongue.personWords(kind) });
+  const tip = useTip({ title: nameOf(kind), line: lineOf(kind) });
   const on = lights(armPart(i));
   return <span className="hf-arm-mark" {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(e); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Mark name="own" size={size} /></span>;
 }
@@ -74,7 +75,7 @@ function Arm({ kind, i, size }: { readonly kind: string; readonly i: number; rea
 /** A part as it is and as both ways would leave it, side by side. */
 export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly card: CardOffer; readonly send: Props["send"] }) {
   const phone = isPhone(box);
-  const { ways } = { ways: tongue.more(card.id) };
+  const ways = waysOf(card.id).length > 0;
   const w = phone ? 206 : 270;
   const shown: readonly { readonly tag: string; readonly card: CardOffer; readonly now: boolean }[] = [
     ...(ways ? [{ tag: PAIR.own, card: { id: card.id, level: 1 as const, way: "own" as const }, now: card.way === "own" }] : []),

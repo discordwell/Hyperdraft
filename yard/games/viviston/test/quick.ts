@@ -23,7 +23,7 @@ export const quickDoor: FightDoor<Quick> = {
   guess: (f, seed) => ({ ...f, setup: { ...f.setup, seed } }),
   see: (f) => ({ foes: f.setup.foes }),
   result: ({ setup, how }) => ({
-    blood: how === "graze" ? Math.max(1, setup.blood - 10) : setup.blood, containers: how === "graze" ? Math.max(0, setup.containers - 1) : setup.containers, turns: 1, earned: [], counts: {},
+    blood: how === "graze" ? Math.max(1, setup.blood - 10) : setup.blood, containers: how === "graze" ? Math.max(0, setup.containers - 1) : setup.containers, turns: 1, earned: [], carry: {}, counts: {},
     wrecks: how === "slip" ? [] : setup.foes.map((foe) => ({ foe, parts: book.foes[foe]?.parts ?? [] })),
   }),
 };

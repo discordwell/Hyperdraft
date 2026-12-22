@@ -1,0 +1,72 @@
+// The fight in plain words: how a turn goes, what happens when it ends, and what each word on a part means. The numbers
+// are the engine's own. What a single part does beyond its words is in exact.ts.
+
+import { RULES as LAW, STACKING } from "../fight/engine.ts";
+import type { Term } from "./shape.ts";
+
+const nth = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const turns = (n: number): string => (n === 1 ? "one turn" : `${["", "", "two", "three", "four"][n] ?? n} turns`);
+const { dark, drift, foes, least, ribs } = LAW;
+
+/** What she can do in a turn, and then what happens when it is over, in the order in which it happens. */
+export const TURN = {
+  hers: [
+    "The free places are filled with hands from the top of the deck. The ships show what they will do.",
+    "Each hand may do one thing: take hold of something, take something out of another hand, throw what it holds, or hit, if its words say so.",
+    "What a hand took hold of this turn it can throw next turn at the earliest.",
+    "Letting go is free, and so is putting what she holds in front of another rib. If something stands there, the two change places.",
+    "The page shows the whole end of the turn before you end it.",
+  ],
+  ends: [
+    "Every hand works on what it holds, all at once. A ship loses hull by all the grip on it, a wound gets smaller by it. Containers, wrecks, shells and plates lose nothing.",
+    "In the last fight the city fires.",
+    "Every wound bleeds what the hands have left of it. Ships that bleed lose hull if no hand is on them.",
+    "If no ship is left, she has won. If her blood is at 0 she is lost, even when no ship is left.",
+    "What is in the air comes down. Then each ship that is not caught does what it showed.",
+    "Every hand that holds something loses 1 grip, unless another hand holds that hand. At 0 it lets go.",
+    "What has drifted long enough is gone. Empty hands go among the spent.",
+    `From the ${nth[dark] ?? dark} turn on, a light goes out in Viviston.`,
+  ],
+} as const;
+
+/** `forms`: how any sentence says it. `inFight`: how the words of a part, a person or a ship say it; elsewhere these words mean other things. */
+export type Word = Term & { readonly inFight?: readonly string[]; readonly more: readonly string[] };
+export const WORDS: Readonly<Record<string, Word>> = {
+  hand: { name: "Hand", forms: ["hands?"], short: "One of her arms, and one card. It can take hold of one thing at a time.", more: ["A ship, a wound, a container, a wreck, a shell, a plate, or another hand that is holding something.", "Several hands may hold the same thing. A hand that still holds something when the turn ends stays where it is, so one fewer is drawn."] },
+  place: { name: "Place", forms: [], inFight: ["places?"], short: "Room for one hand. She has as many as she has arms, and fills the free ones each turn.", more: ["Most hands take one, a few take two. The last hand drawn may take one more place than is free.", `No ship can leave her with fewer than ${least}.`] },
+  grip: { name: "Grip", forms: ["grips?"], short: "The number on a hand. It is how strongly it holds, and for how many turns.", more: ["When the turn ends, that much comes off the ship or the wound it holds. Then the number falls by 1. At 0 the hand lets go.", "Each time a hand is drawn it has its full number again."] },
+  act: { name: "Act", forms: [], inFight: ["acts?"], short: "The one thing a hand may do in a turn: take hold, take over from another hand, throw, or hit.", more: ["Letting go is not one, nor is putting something in front of a rib."] },
+  grab: { name: "Grab, hold", forms: ["grab(?:s|bed|bing)?"], inFight: ["holds?", "holding", "held"], short: "An empty hand takes hold of something, and has it until it lets go.", more: ["A container lies on her back until a hand takes it: only the top one of a stack can be reached.", "Grabbed off her back, a container stands in front of its own rib, if nothing stands there."] },
+  thing: { name: "Thing", forms: [], inFight: ["things?"], short: "A container, a wreck, a shell or a plate. Never a ship, a wound or a hand.", more: ["Being held does not make it smaller. Being shot at does."] },
+  squeeze: { name: "Squeeze", forms: ["squeez(?:es?|ed|ing)"], short: "What a hand does to what it holds when the turn ends: a ship loses as much hull as the hand has grip, a wound gets that much smaller.", more: ["All hands do it at once, before anything bleeds or fires. It does nothing to a container, a wreck, a shell or a plate, unless a part says so."] },
+  tire: { name: "Tire", forms: [], inFight: ["tir(?:es?|ed|ing)"], short: "A hand that holds something loses 1 grip as the turn ends.", more: ["A hand that another hand holds does not.", "When a part says that something costs it grip, that is not tiring, and holding the hand does not stop it."] },
+  slip: { name: "Slip", forms: ["slips?", "slipp(?:ed|ing)"], short: "A hand has no grip left and loses what it held.", more: ["It counts as letting go for every part that speaks of letting go."] },
+  "let-go": { name: "Let go", forms: ["lets? go(?: of)?", "letting go(?: of)?"], short: "A hand stops holding, whatever the reason: it was opened, it threw, another hand took over, its grip ran out, or what it held is gone.", more: ["It does nothing more that turn. A hand that was holding this hand lets go too."] },
+  limp: { name: "Limp", forms: ["limp"], short: "A hand that has let go this turn. It does nothing until the turn ends.", more: ["Then it goes among the spent."] },
+  spent: { name: "Spent", forms: ["the spent"], inFight: ["spent"], short: "Where empty hands go when the turn ends. When the deck is out, they are shuffled and become the deck.", more: ["Nothing brings a hand back from there before the turn ends, unless a part says so."] },
+  come: { name: "A new hand comes", forms: [], inFight: ["(?:new )?hands? comes?", "come as well"], short: "It is drawn from the deck at once, though every place is full.", more: ["It can act this turn. If it still holds something when the turn ends it takes a place like any other, and fewer are drawn."] },
+  pass: { name: "Pass", forms: [], inFight: ["pass(?:es|ed)?", "takes? from another hand"], short: "One hand takes what another hand holds.", more: ["It is the taker's one act. The giver has let go."] },
+  throw: { name: "Throw", forms: ["throws?", "threw", "thrown"], short: "What a hand holds flies at a ship. Both lose the smaller of their two numbers.", more: ["A container or a wreck is gone after it, whatever was left. A ship that lives through being thrown is free again.", "A ship can be thrown if it is caught now and was caught when the last turn ended."] },
+  hit: { name: "Hit", forms: [], inFight: ["hits?"], short: "Harm done without holding. A shot does it to what it reaches.", more: ["A hand that hits has used its one act, and has let go."] },
+  hurt: { name: "Hurt", forms: [], inFight: ["hurts?"], short: "A ship loses hull, whatever took it.", more: [] },
+  foe: { name: "Foe", forms: ["foes?"], short: "An enemy ship.", more: [`At most ${foes} are there at once.`] },
+  hull: { name: "Hull", forms: ["hulls?"], short: "What a ship has left. At 0 it breaks.", more: ["If hands held it, its wreck is in the strongest of them. If not, the wreck drifts."] },
+  pull: { name: "Pull", forms: ["pull"], short: "The number beside a ship's hull: this much grip on it, and it is caught.", more: ["The grip of all hands on it is added up."] },
+  caught: { name: "Caught", forms: ["caught", "catch(?:es)?"], short: "Hands hold a ship with at least as much grip as it has pull. It does nothing when the turn ends.", more: ["She can put it in front of a rib, and it takes what comes there.", "The turn after, she can throw it, if it is still caught.", "It is asked before the hands lose grip, so a ship that is caught when you end the turn does not fire in it."] },
+  weakest: { name: "Weakest", forms: ["weakest"], short: "The ship with the least hull. Of two that are equal, the one further left.", more: ["Who that is is asked at the moment it happens, not when you end the turn."] },
+  next: { name: "Next foe", forms: [], inFight: ["next foe", "the next"], short: "The ship to the right. After the last comes the first.", more: [] },
+  shot: { name: "Shot", forms: ["shots?"], short: "What a ship fires at a rib. The line shows where, the number how hard.", more: ["What stands in front of the rib loses that much. What it cannot stop goes on and opens a wound."] },
+  shell: { name: "Shell", forms: ["shells?"], short: "A shot that is in the air for a turn. A hand can take it before it comes down, and throw it.", more: [] },
+  rib: { name: "Rib", forms: ["ribs?"], short: `One of ${ribs} places along her side where shots land.`, more: ["Room for one thing in front of it, and for one wound.", `Containers lie on them in stacks. The first goes on rib ${STACKING[0] + 1}, then ${STACKING.slice(1).map((r) => r + 1).join(", ")}, and round again.`] },
+  bare: { name: "Bare", forms: ["bare"], short: "Nothing stands in front of that rib. A shot at it reaches her.", more: ["Whether it has a wound does not matter."] },
+  stand: { name: "Stand", forms: [], inFight: ["stands?", "standing"], short: "To be in front of a rib and take what comes there.", more: ["It needs a hand on it, unless a part says otherwise. One thing for each rib."] },
+  wound: { name: "Wound", forms: ["wounds?", "wounded"], short: "A hole in her side, with a number. When a turn ends, she loses that much blood.", more: ["A hand on it makes it smaller first, by its grip. At 0 it is closed.", "A shot that gets through at the same rib makes it larger. A new one bleeds when the next turn ends, so there is always one turn to put a hand on it."] },
+  bleed: { name: "Bleed", forms: ["bleeds?", "bleeding"], short: "She loses blood, each turn, by the number of every wound.", more: ["A ship can bleed too: it loses that much hull at each end of a turn when no hand is on it."] },
+  open: { name: "Open wound", forms: ["open wounds?"], short: "A wound that no hand is on.", more: [] },
+  number: { name: "Number", forms: [], inFight: ["numbers?", "larger", "smaller"], short: "How much is left of a container, a wreck, a shell, a plate or a wound.", more: ["It is what it stops when it is shot at, and what it does when it is thrown."] },
+  break: { name: "Break", forms: ["breaks?", "broken", "broke"], short: "A ship, or something she holds, is down to nothing.", more: ["A ship leaves a wreck. A container leaves nothing."] },
+  plate: { name: "Plate", forms: ["plates?"], short: "Armour that some hands grow. It can be held, thrown and shot at. It pays nothing when the fight ends.", more: [] },
+  drift: { name: "Drift", forms: ["drifts?", "drifting", "adrift"], short: `No hand is on it. It can be taken for ${turns(drift)}, and then it is gone.`, more: ["The turn in which it was let go of is the first of them."] },
+  finger: { name: "Finger", forms: ["fingers?"], short: "A small hand with a grip of 1. It takes no place, and is gone once it has let go.", more: ["No deck has one. Some parts make them in a fight."] },
+  pays: { name: "Pay", forms: [], inFight: ["pays?"], short: "What she still holds when the fight ends is hers. Each wreck gives one thing of three, each container goes back on a rack.", more: ["What drifts then is lost. When the last ship breaks, the turn goes on until you end it, so a free hand can still take its wreck.", "Every number is its own again after a fight. Nothing grown in it is carried on."] },
+};

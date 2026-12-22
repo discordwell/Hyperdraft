@@ -128,7 +128,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
     put(leaf);
   };
   /** Half the width of a part's picture, in her lengths. */
-  const sizeIn = (t: Thing): number => { const size = t.part.size ?? 1, near = { "part/stand-heart": 0.046, "part/stand-coil": 0.046, "part/stand-gun": 0.068, "part/stand-horns": 0.08, "part/stand-plates": 0.05 }[t.pic ?? ""]; return (near ?? 0.085) * Math.sqrt(size); };
+  const sizeIn = (t: Thing): number => { const size = t.part.size ?? 1, near = { "part/stand-heart": 0.052, "part/stand-coil": 0.052, "part/stand-gun": 0.07, "part/stand-horns": 0.085, "part/stand-plates": 0.05 }[t.pic ?? ""]; return (near ?? 0.085) * Math.sqrt(size); };
 
   function frame(): void {
     drawn = 0; gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);

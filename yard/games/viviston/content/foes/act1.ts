@@ -18,7 +18,7 @@ function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): void {
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
-  act: 1, hull: 32, pull: 7, wreck: 6, parts: CARRIES.picket, n: { hit: 16, every: 2 },
+  act: 1, hull: 34, pull: 7, wreck: 6, parts: CARRIES.picket, n: { hit: 16, every: 2 },
   text: "Fires {hit} every other turn.",
   plan: (f, turn, roll, n) => {
     const wait = turn === 1 ? n.every - (f.slot % n.every) : (turn + f.slot) % n.every;
@@ -28,7 +28,7 @@ export const picket = foe({
 
 /** What can't be held? */
 export const greaser = foe({
-  act: 1, hull: 24, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 7, share: 2 },
+  act: 1, hull: 18, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 7, share: 2 },
   text: "Slides out of every hand. Squeezing does half. Hit it.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
   on: {
@@ -63,7 +63,7 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 
 /** What hides behind another? */
 export const tagalong = foe({
-  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 4, hit: 7 },
+  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 4, hit: 8 },
   text: "Out of reach behind the biggest ship until that one is caught.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
   on: {
@@ -82,7 +82,7 @@ export const bumboat = foe({
 
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
-  act: 1, hull: 36, pull: 8, wreck: 7, parts: CARRIES.wrecker, n: { first: 6, hit: 8, more: 4 },
+  act: 1, hull: 36, pull: 8, wreck: 7, parts: CARRIES.wrecker, n: { first: 6, hit: 7, more: 3 },
   text: "Takes a loose wreck instead of firing. Each one makes its shot {more} larger.",
   plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
   on: {
@@ -116,7 +116,7 @@ export const limpet = foe({
 
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
-  act: 1, hull: 24, pull: 5, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 14, more: 8, tires: 2 }, light: true,
+  act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 12, more: 6, tires: 2 }, light: true,
   text: "Goes off after {fuse:word} turns, {more} harder each turn. Tires hands by {tires}. Can be thrown at once.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {

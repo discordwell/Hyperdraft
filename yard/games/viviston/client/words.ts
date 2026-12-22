@@ -49,6 +49,7 @@ export const WHY: Readonly<Record<No, string>> = {
   grown: "Nothing in her can grow further.",
   done: "Done.",
   price: "She cannot pay that.",
+  nothing: "It would change nothing now.",
   blood: "The city is dark, and those days would cost her more blood than she has to give.",
 };
 
@@ -96,11 +97,11 @@ export const WRECKS = {
 } as const;
 
 export const ROOM = {
-  takes: "It takes a rack.",
-  overboard: "It takes a rack, and a container goes overboard.",
+  takes: (n: number): string => `It takes a rack for good. ${n === 1 ? "One is" : `${n} are`} free.`,
+  overboard: "This container goes overboard for it, for good.",
 } as const;
 
-export const ABOARD = { hard: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard" } as const;
+export const ABOARD = { hard: "was locked up in there", boss: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard" } as const;
 export const ARM = { title: "She grows another arm" } as const;
 export const PARTS = { grow: "What shall we grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {

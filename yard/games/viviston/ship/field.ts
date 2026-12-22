@@ -72,8 +72,8 @@ export function lattice(x: number, y: number, z: number): number {
 }
 
 export class Field {
-  prims = new Float32Array(0);
-  tables = new Float32Array(0);
+  prims: Float32Array = new Float32Array(0);
+  tables: Float32Array = new Float32Array(0);
   readonly cap: number;
   readonly dF: Float32Array; readonly dM: Float32Array; readonly dC: Float32Array;
   readonly flesh: Skin; readonly metal: Skin;

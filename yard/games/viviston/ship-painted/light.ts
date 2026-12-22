@@ -15,7 +15,7 @@ vec3 lit(vec3 c,vec3 n0,vec3 n,float thin,float wet,float open){
  vec3 h=normalize(KEY+vec3(0,0,1)),r=vec3(2.*n.z*n.xy,2.*n.z*n.z-1.);
  float nh=max(dot(n,h),0.),face=clamp(n.z,0.,1.),f=.05+.95*pow(1.-face,4.5),see=smoothstep(.0,.10,lum+.02)*open;
  float sheen=smoothstep(.16,.0,abs(r.y-.62+r.x*.22))*smoothstep(-.9,.2,r.z)*.16;
- o+=KEYC*wet*see*(pow(nh,140.)*1.5+pow(nh,26.)*.16+sheen*(.4+lum*2.));
+ o+=KEYC*wet*see*(pow(nh,160.)*.62+pow(nh,22.)*.13+sheen*(.25+lum*1.6));
  o+=COLD*f*(.10+.55*smoothstep(-.35,.7,n.y*.75-n.x*.3))*open*(.35+wet*.4);
  o+=c*thin*(vec3(.9,.62,.55)*.35+vec3(.2,.5,.55)*.25)*(1.-.5*d1);
  return o;}

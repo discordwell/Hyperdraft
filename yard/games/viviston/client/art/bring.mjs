@@ -1,11 +1,11 @@
-// node client/art/bring.mjs <folder> : takes the paintings of <folder>/{foe,face,log,part,hand,ship}/*.png that are new
+// node client/art/bring.mjs <folder> : takes the paintings of <folder>/{foe,face,log,part,person,arm,hand,ship}/*.png that are new
 // and puts them here as webp, each at the size it is shown and under 200 KB. Wants ImageMagick's `convert`.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SIZE = { foe: 1000, face: 560, log: 1080, part: 512, hand: 512, ship: 2048 };
+const SIZE = { foe: 1000, face: 560, log: 1080, part: 512, person: 512, arm: 512, hand: 512, ship: 2048 };
 const from = process.argv[2], here = dirname(fileURLToPath(import.meta.url));
 if (!from) throw new Error("Which folder are the paintings in?");
 for (const [folder, size] of Object.entries(SIZE)) {

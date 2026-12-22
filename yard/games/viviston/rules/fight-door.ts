@@ -27,6 +27,8 @@ export type FightSetup = {
   readonly rules: Rules;
   /** What was done at the last stops changes how it begins. */
   readonly begins: readonly Begin[];
+  /** What the last fight she won left for this one (`FightResult.carry`). */
+  readonly carry: Readonly<Record<string, Json>>;
 };
 
 /** Something the player may do. `moves`: it changes where something of hers will be, or points. */
@@ -43,11 +45,13 @@ export type FightResult = {
   readonly blood: number;
   /** Containers she still has. */
   readonly containers: number;
-  /** The wrecks in her hands as it ended. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. */
+  /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. */
   readonly wrecks: readonly { readonly foe: string; readonly parts: readonly string[] }[];
   readonly turns: number;
   /** Run verbs the fight said, done once it is won. */
   readonly earned: readonly Use[];
+  /** Kept for the next fight. */
+  readonly carry: Readonly<Record<string, Json>>;
   /** What each person counts now, by their id. */
   readonly counts: Readonly<Record<string, Record<string, number>>>;
 };
@@ -85,8 +89,9 @@ export const pocket = (earned: Use[], blood: Pick<Hands, "blood" | "bloodMax">):
   days: (n) => void earned.push({ v: "days", n }),
   lights: (n) => void earned.push({ v: "lights", n }),
   card: (id, level, way) => void earned.push({ v: "card", id, ...(level === 1 ? { way } : {}) }),
-  lose: (id) => void earned.push({ v: "lose", id }),
+  lose: (id, uid) => void earned.push({ v: "lose", id, ...(uid === undefined ? {} : { uid }) }),
   further: () => void earned.push({ v: "further" }),
+  twin: () => void earned.push({ v: "twin" }),
   home: () => void earned.push({ v: "home" }),
   know: (what) => void earned.push({ v: "know", what }),
   parts: (family, rarity) => void earned.push({ v: "parts", family, rarity }),

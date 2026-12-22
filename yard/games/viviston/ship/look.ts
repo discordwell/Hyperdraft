@@ -45,16 +45,28 @@ vec3 bend(vec3 n, vec3 w, vec2 dh){
 }
 `;
 
+/** A wound is a slanting slit with pointed ends. Both the skin that parts and the hollow under it (hole, below) go by this one measure of it. */
+const GASH = /* glsl */ `
+uniform vec4 wounds[5]; uniform vec3 woundOut[5];
+void slot4(int i, out vec3 X, out vec3 T, out vec3 A, out vec2 half2, out float slant){
+  A = woundOut[i]; X = normalize(vec3(1.,0.,0.) - A*A.x); T = cross(A, X); float w = wounds[i].w;
+  half2 = vec2(.035+.20*w, .13+.40*w); slant = float(i)==1. ? -.30 : float(i)==3. ? -.15 : float(i)==2. ? .55 : .38;
+}
+// 1 at the edge of it, 0 in the middle; big far away. The sides of her are alike, so one table serves both
+float gash(vec3 p, int i, out vec3 away){
+  vec4 w = wounds[i]; away = vec3(0.); if (w.w < .015) return 9.;
+  float side = p.z < 0. ? -1. : 1.; p.z = abs(p.z);
+  vec3 X,T,A; vec2 h; float sl; slot4(i,X,T,A,h,sl); vec3 d = p - w.xyz; away = A*vec3(1.,1.,side);
+  float v = dot(d,T), u = dot(d,X) + v*sl; vec2 k = vec2(u,v)/h;
+  return sqrt(k.x*k.x+.0025) + k.y*k.y + max(0., abs(dot(d,A)) - .42)*8.;
+}
+// how far the lips stand up round it
+float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25,k))*(.030+.085*w); }
+`;
+
 const MOVE = /* glsl */ `
 uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT;
-uniform vec4 wounds[5];
-// a wound is a slanting slit: 1 deep in it, lip is round it, away is the way out of her there
-float gash(vec3 p, out float lip, out vec3 away){
-  float g=0.; lip=0.; away=vec3(0.);
-  for(int i=0;i<5;i++){ vec4 w=wounds[i]; if(w.w<.01) continue;
-    vec3 d=vec3(p.x-w.x, p.y-w.y, abs(p.z)-abs(w.z)); d.x += d.y*.45; float k=length(d*vec3(1./(.10+w.w*.20),1./(.26+w.w*.34),1.1)), s=min(1.,w.w*3.), a=smoothstep(1.15,.1,k)*s, b=smoothstep(2.3,1.2,k)*smoothstep(.5,1.2,k)*s;
-    if (a+b>0.) away=normalize(vec3(0.,w.y*.35,w.z*sign(p.z)*sign(w.z))); g=max(g,a); lip=max(lip,b); }
-  return g; }
+${GASH}
 // the whole of her: a slow bend that runs from bow to stern, and what a blow does to it
 vec3 whole(vec3 p){
   p.y += .055*sin(p.x*.34 - time*.55)*breathe; p.z += .04*sin(p.x*.27 - time*.42+1.)*breathe;
@@ -75,13 +87,13 @@ void main(){
   int part = int(anim.w*255.+.5); float own = anim.y, u = anim.x;
   vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0), push = texelFetch(states, ivec2(part,2), 0);
   if (part > 0) {
-    float near = smoothstep(.0,.32, distance(p, root.xyz)); p = mix(root.xyz, p, 1. - (1.-st.x)*own*near);
+    float near = smoothstep(.0,.32, distance(p, root.xyz)); float gone = (1.-st.x)*own*near; p = mix(root.xyz, p, 1.-gone); n = normalize(mix(n, normalize(vec3(.001, root.y*.8, root.z)), gone*step(st.x,.9)*.9));
     p = mix(p, root.xyz, st.z*.22*own*near);
     p += push.xyz*own*mix(1., pow(u,1.3), push.w);
   }
   float metal0 = mat.w;
   #ifndef SHEET
-  { float lip; vec3 away; float ga = gash(position, lip, away)*(1.-metal0); p += away*(lip*.07 - ga*.24); }
+  for (int i=0;i<5;i++){ vec3 away; float k = gash(position, i, away); p += away*lips(k, wounds[i].w)*(1.-metal0); }
   #endif
   float metal = mat.w, soft = (1.-metal)*(1.-mat.y*.9);
   // breath: a swell that runs along her; the free ends drift
@@ -101,7 +113,7 @@ const FLESH = /* glsl */ `
 ${COMMON}
 uniform sampler3D pores, cords, cloud; uniform mediump sampler2DArray painted;
 in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ; out vec4 outColor;
-uniform vec4 wounds[5];
+${GASH}
 vec2 dh;
 float g(sampler3D t, vec3 c, float amp){ vec4 s=texture(t,c); vec3 e=(s.rgb*2.-1.)*8.*amp; dh += vec2(dot(e,dFdx(c)), dot(e,dFdy(c))); return s.a; }
 void main(){
@@ -156,8 +168,17 @@ void main(){
   vec3 base = cSkin*skin + cWet*wet + cBone*bone + cTen*ten + cMet*metal;
   base *= mix(vec3(1.), vec3(.55,.40,.46), vState.z);                       // a wound greys and darkens
   float gore = 0., rim = 0.;
-  for (int i=0;i<5;i++){ vec4 w=wounds[i]; if (w.w<.01) continue; vec3 d=vec3(vPos.x-w.x, vPos.y-w.y, abs(vPos.z)-abs(w.z)); d.x += d.y*.45; float s=min(1.,w.w*3.), k=length(d*vec3(1./(.10+w.w*.20),1./(.26+w.w*.34),1.1)); k += ((fine-.5)*.55+(mid-.5)*.4)*smoothstep(.2,1.,k); gore=max(gore, smoothstep(1.02,.86,k)*s); rim=max(rim, smoothstep(2.1,1.,k)*s); }
-  gore *= 1.-metal; ao *= 1.-.55*gore; base = mix(base, C(.60,.38,.43), rim*.65); base = mix(base, mix(C(.10,.03,.07), C(.36,.13,.20), smoothstep(.35,.75,fi+.25*(mid-.5))), gore); wet = max(wet, gore); skin *= 1.-gore;
+  #ifndef SHEET
+  for (int i=0;i<5;i++){
+    vec3 away; float k = gash(vPos, i, away); if (k > 4.) continue;
+    k += ((fine-.5)*.34+(mid-.5)*.22)*smoothstep(.3,.9,k); if (k < 1. && metal < .5) discard;
+    float e = smoothstep(1.55,1.,k); vec2 dk = vec2(dFdx(k),dFdy(k)); vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy,N0), r2 = cross(N0,dx); float det = dot(dx,r1);
+    vec3 gk = sign(det)*(dk.x*r1+dk.y*r2)/max(1e-7,abs(det)); N = normalize(N - normalize(gk+1e-5)*e*e*1.15*(1.-metal));   // the edge rolls in
+    gore = max(gore, smoothstep(1.42,1.03,k)); rim = max(rim, smoothstep(2.5,1.1,k));
+  }
+  #endif
+  gore *= 1.-metal; rim *= 1.-metal; ao = mix(ao, 1., gore*.6);
+  base = mix(base, C(.70,.40,.42)*(.85+.3*fi), rim*.62); base = mix(base, mix(C(.60,.24,.27), C(.80,.55,.52), smoothstep(.45,.7,fine)), gore*.9); wet = max(wet, gore); skin *= 1.-gore;
   float flesh = 1.-metal, live = skin + wet + ten*.7 + bone*.15;
 
   // ---- how it shines
@@ -197,7 +218,7 @@ void main(){
   float gl = glow*(1.-ink*.0)*(.75+.25*sin(time*1.3+vPos.x*4.)) ;
   col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
-  col += C(.95,.62,.62)*gore*gore*smoothstep(.5,.75,mid)*(.16+.07*sin(time*2.4+vPos.x*3.));
+  col += C(1.,.60,.56)*(rim*rim*.06+gore*.11)*(.8+.2*sin(time*2.4+vPos.x*3.));
   float li = vState.y; col += li*(C(.70,1.,.92)*(.10+.65*pow(1.-nv,2.2)) + base*.35);
   col += vState.w*C(1.,.97,.90)*(.35+.9*pow(1.-nv,2.));
   #ifdef SHEET
@@ -258,15 +279,81 @@ void main(){
   outColor = vec4(film(col),1.);
 }`;
 
+// The hollow of a wound: a dish of raw red under the parted skin. sites is how high the skin stands round each, so that the dish meets it.
+const HOLE_V = /* glsl */ `
+in vec3 dish; uniform sampler2D sites;
+${MOVE}
+out vec3 vW, vN, vD; out float vSize;
+float high(int i, vec2 uv){ vec2 g = clamp((uv+.8)/1.6*16., 0., 15.99); ivec2 a = ivec2(g); vec2 f = g-vec2(a); int row = i*17; 
+  #define S(I,J) texelFetch(sites, ivec2(a.x+I, row+a.y+J), 0).r
+  return mix(mix(S(0,0),S(1,0),f.x), mix(S(0,1),S(1,1),f.x), f.y); }
+float deepAt(float r, float w){ return (.04+.25*w)*pow(max(0.,1.-r*r),.62); }
+vec3 spot(float t, float r, int i, float side){
+  vec3 X,T,A; vec2 h; float sl; slot4(i,X,T,A,h,sl); float w = wounds[i].w, c = cos(t), v = h.y*sqrt(r)*sin(t), u = h.x*r*c*abs(c) - v*sl;
+  float deep = deepAt(r, w);
+  vec3 p = wounds[i].xyz + X*u + T*v + A*(high(i + (side<0.?5:0), vec2(u,v)) + lips(max(r,1.), w)*.75 - .022 - deep);
+  p.z *= side; return p;
+}
+void main(){
+  int i = int(dish.z+.5); float side = 1.; if (i >= 5) { i -= 5; side = -1.; }
+  if (wounds[i].w < .015) { gl_Position = vec4(2.,2.,2.,1.); return; }
+  float t = dish.x, r = dish.y, e = .04; vec3 p = spot(t,r,i,side), a = spot(t+e,max(r,.05),i,side)-spot(t-e,max(r,.05),i,side), b = spot(t,r+e,i,side)-spot(t,max(0.,r-e),i,side);
+  vec3 A = woundOut[i]*vec3(1.,1.,side), n = normalize(cross(a,b)); if (dot(n,A) < 0.) n = -n; if (r < .05) n = A;
+  p = whole(p); vW = p; vN = n; vD = vec3(t, r, float(i)); vSize = wounds[i].w; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
+  // it is let into her where she may be thinner than it is deep, so it stands in the depth of the picture where the skin does
+  vec4 s = projectionMatrix*viewMatrix*vec4(p + A*(r < 1. ? deepAt(r, vSize) : 0.),1.); gl_Position.z = s.z/s.w*gl_Position.w;
+}`;
+const HOLE_F = /* glsl */ `
+${COMMON}
+uniform sampler3D pores, cords, cloud; in vec3 vW, vN, vD; in float vSize; out vec4 outColor;
+void main(){
+  vec3 V = normalize(cameraPosition-vW), N0 = normalize(vN); float r = vD.y;
+  vec2 dh = vec2(0.); vec3 c1 = vec3(cos(vD.x)*1.1, sin(vD.x)*1.1, r*.22 + vD.z), c2 = vW*.8; vec4 a = texture(cloud,c1), b = texture(pores,c2), v = texture(cords, vW*.35);
+  { vec3 e = (a.rgb*2.-1.)*8.*.030; dh += vec2(dot(e,dFdx(c1)),dot(e,dFdy(c1))); e = (b.rgb*2.-1.)*8.*.012; dh += vec2(dot(e,dFdx(c2)),dot(e,dFdy(c2))); }
+  vec3 N = bend(N0, vW, dh); float cut = r + (a.a-.5)*.35, deep = smoothstep(.95,.15,cut);
+  vec3 base = mix(C(.62,.22,.23), C(.44,.08,.11), smoothstep(.35,.62,a.a)); base = mix(base, C(.84,.66,.60), smoothstep(.80,.95,cut)*.85);   // under the skin a pale band, then the red
+  base = mix(base, C(.76,.46,.44), smoothstep(.60,.70,a.a)*.6*(1.-deep)); base = mix(base, C(.24,.02,.05), deep*deep*.92); base = mix(base, C(.20,.05,.16), smoothstep(.3,.55,v.a)*.5);
+  float ao = mix(1.,.24,deep), nv = sat(dot(N,V)); 
+  vec3 kd = clamp((vec3(dot(N,keyDir))+vec3(.5,.25,.2))/1.4,0.,1.);
+  vec3 col = base*(KEY*kd*.36*ao + RIM*sat(dot(N,rimDir))*.12*ao + amb(N)*ao*.75);
+  col += (spec(N,V,keyDir,.15,vec3(.045))*KEY*.9 + spec(N,V,rimDir,.15,vec3(.045))*RIM*.4)*mix(1.,.6,deep) + room(reflect(-V,N),.14)*fres(vec3(.045),nv,.14)*mix(1.,.55,deep);
+  float beat = .72+.28*sin(time*2.4+vW.x*3.);
+  col += C(1.,.25,.27)*pow(deep,3.)*beat*(.02+.08*vSize) + C(1.,.62,.56)*smoothstep(.7,1.,cut)*.07*beat;
+  outColor = vec4(film(col),1.);
+}`;
+// What leaves it: drops that let go of the lower lip, hang, and drift away.
+const DROP_V = /* glsl */ `
+in vec4 drop; uniform sampler2D sites;
+${MOVE}
+out vec3 vN, vW; out float vR;
+void main(){
+  int i = int(drop.x+.5); float side = 1.; if (i >= 5) { i -= 5; side = -1.; } float w = wounds[i].w;
+  float q = fract(drop.y + time*(.10+.07*drop.z)), s = (.020+.034*drop.w*drop.w)*(.45+w*.85)*smoothstep(0.,.10,q)*smoothstep(1.,.55,q);
+  if (w < .04 || drop.w*.9 > w + .35) { gl_Position = vec4(2.,2.,2.,1.); return; }
+  vec3 X,T,A; vec2 h; float sl; slot4(i,X,T,A,h,sl); vec3 down = normalize(vec3(0.,-1.,0.) - A*dot(A,vec3(0.,-1.,0.)));
+  float v = (drop.z-.5)*h.y*.8, u = (fract(drop.z*7.31)-.5)*h.x*.9 - v*sl, go = q*q;
+  vec3 c = wounds[i].xyz + X*(u - go*(.25+.5*drop.w)) + T*v + A*(.03 + .16*q + go*.42) + down*(q*.10 + go*(.55+.75*drop.z));
+  vec3 n = normal; float pull = exp(-q*5.)*1.6; vec3 p = position; p += (A*.5+vec3(0.,-1.,0.))*dot(p, normalize(A*.5+vec3(0.,-1.,0.)))*pull;   // drawn out while it still holds on
+  p = c + p*s; p.z *= side; n.z *= side; p = whole(p); vW = p; vN = n; vR = q; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
+}`;
+const DROP_F = /* glsl */ `
+${COMMON}
+in vec3 vN, vW; in float vR; out vec4 outColor;
+void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition-vW); float nv = sat(dot(N,V));
+  vec3 base = mix(C(.72,.06,.10), C(.36,.02,.07), nv*.7), col = base*(KEY*(sat(dot(N,keyDir))*.34+.10) + amb(N)*.6 + RIM*.05) + C(1.,.30,.26)*pow(1.-nv,2.)*.35;
+  col += spec(N,V,keyDir,.10,vec3(.045))*KEY + spec(N,V,rimDir,.12,vec3(.045))*RIM*.6 + room(reflect(-V,N),.08)*fres(vec3(.045),nv,.08);
+  outColor = vec4(film(col),1.); }`;
+
 const DEPTH_F = /* glsl */ `precision highp float; out vec4 c; void main(){ c = vec4(1.); }`;
 
 export type Shared = Record<string, THREE.IUniform>;
-export type Looks = { flesh: THREE.ShaderMaterial; sheet: THREE.ShaderMaterial; crate: THREE.ShaderMaterial; fleshDepth: THREE.ShaderMaterial; crateDepth: THREE.ShaderMaterial };
+export type Looks = { flesh: THREE.ShaderMaterial; sheet: THREE.ShaderMaterial; crate: THREE.ShaderMaterial; fleshDepth: THREE.ShaderMaterial; crateDepth: THREE.ShaderMaterial; hole: THREE.ShaderMaterial; drop: THREE.ShaderMaterial };
 export function looks(u: Shared): Looks {
   const m = (vertexShader: string, fragmentShader: string, more: Partial<THREE.ShaderMaterialParameters> = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, vertexShader, fragmentShader, ...more });
   return {
     flesh: m(VERT, FLESH), crate: m(CRATE_V, CRATE_F),
     sheet: m(VERT, FLESH, { defines: { SHEET: 1 }, side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+    hole: m(HOLE_V, HOLE_F, { side: THREE.DoubleSide }), drop: m(DROP_V, DROP_F),
     fleshDepth: m(VERT, DEPTH_F, { side: THREE.DoubleSide }), crateDepth: m(CRATE_V, DEPTH_F, { side: THREE.DoubleSide }),
   };
 }
@@ -316,3 +403,17 @@ export function crateShape(): THREE.BufferGeometry {
   return g;
 }
 export const PAINTS = ['#4d7fae', '#5f8a4e', '#a8403a', '#d8d2c2', '#5b8fb8', '#c9a63c'];
+
+/** The dishes of ten wounds, five on each side, in one shape: the way round, how far out, which. */
+export function dishes(): THREE.BufferGeometry {
+  const N = 44, R = [0, 0.12, 0.28, 0.45, 0.6, 0.73, 0.84, 0.92, 0.98, 1.05, 1.2, 1.4], d: number[] = [], idx: number[] = [];
+  for (let i = 0; i < 10; i++) { const b = d.length / 3; for (const r of R) for (let k = 0; k <= N; k++) d.push((k / N) * Math.PI * 2, r, i); for (let r = 0; r + 1 < R.length; r++) for (let k = 0; k < N; k++) { const a = b + r * (N + 1) + k; idx.push(a, a + 1, a + N + 2, a, a + N + 2, a + N + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('dish', new THREE.Float32BufferAttribute(d, 3)); g.setAttribute('position', new THREE.Float32BufferAttribute(d, 3)); g.setIndex(idx); return g;
+}
+/** The drops of ten wounds. */
+export function drops(roll: () => number): THREE.InstancedBufferGeometry {
+  const s = new THREE.IcosahedronGeometry(1, 2), g = new THREE.InstancedBufferGeometry(), d: number[] = [];
+  g.setAttribute('position', s.getAttribute('position')); g.setAttribute('normal', s.getAttribute('normal'));
+  for (let i = 0; i < 10; i++) for (let k = 0; k < 9; k++) d.push(i, (k + roll() * 0.6) / 9, roll(), roll());
+  g.setAttribute('drop', new THREE.InstancedBufferAttribute(new Float32Array(d), 4)); g.instanceCount = 90; return g;
+}

@@ -15,6 +15,10 @@ export type Her = {
   place(part: string): (Spot & { readonly r: number }) | null;
   wound(rib: number, how: number): void;
   hit(at: { readonly x: number; readonly y: number }, how: number): void;
+  /** The containers on her back, as she is drawn: their part ids. */
+  boxes(): readonly string[];
+  /** These of them are not on her back any more. */
+  lifted(boxes: readonly string[]): void;
 };
 export type Voice = (what: string, n?: number) => void;
 export type Options = {
@@ -69,6 +73,8 @@ export class Stage {
   private hot: string | null = null;
   private fx: Fx[] = [];
   private shut = new Map<string, number>();
+  /** Which of her containers each of the fight's is. */
+  private berths = new Map<string, string>(); private away = "";
   private frame = 0; private last = 0; now = 0; private quake = 0;
   private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
@@ -106,6 +112,17 @@ export class Stage {
     } else if (this.playing === null && s.see !== was.see) this.view = clone(s.see);
     if (this.grab !== null && ![...s.legal].some((k) => k.split(":")[1] === this.grab?.id)) this.grab = null;
   }
+  /** The fight's containers and the ones on her back are the same ones: from the bow to the stern, the lower before the upper. */
+  private moor(v: Fight): void {
+    const { her } = this.o, mine = v.things.filter((q) => q.kind === "crate" && q.home !== null).sort((a, b) => (a.home as number) - (b.home as number) || (parseInt(a.id.slice(1), 10) || 0) - (parseInt(b.id.slice(1), 10) || 0));
+    if (this.berths.size === 0 && mine.length > 0) {
+      const hers = her.boxes().flatMap((id) => { const p = her.place(id); return p === null ? [] : [{ id, ...p }]; }).sort((a, b) => (Math.abs(a.x - b.x) > 14 * this.k ? b.x - a.x : b.y - a.y));
+      if (hers.length === 0) return;
+      mine.forEach((q, i) => { const b = hers[i]; if (b !== undefined) this.berths.set(q.id, b.id); });
+    }
+    const still = new Set(mine.flatMap((q) => this.berths.get(q.id) ?? [])), gone = her.boxes().filter((b) => !still.has(b)), key = gone.join();
+    if (this.berths.size > 0 && key !== this.away) { this.away = key; her.lifted(gone); }
+  }
   private get busy(): boolean { return this.playing !== null; }
 
   // ---- where things belong ----
@@ -135,6 +152,7 @@ export class Stage {
     for (const q of v.things) {
       const held = handsOn(v, q.id).length > 0;
       if (q.land !== undefined && q.land !== null) at.set(q.id, typeof q.land === "number" ? { x: this.rib(q.land).x + 58 * this.k, y: this.bar + 262 * this.k } : { x: 0, y: 0 });
+      else if (q.home !== null && this.berths.has(q.id)) at.set(q.id, this.o.her.place(this.berths.get(q.id) as string) ?? this.rib(q.home));
       else if (q.home !== null) { const n = stacks[q.home]!++, r = this.rib(q.home); at.set(q.id, { x: r.x + (n % 2 ? 26 : -26) * this.k, y: r.y - (112 + 32 * Math.floor(n / 2)) * this.k }); }
       else if (q.rib !== null) at.set(q.id, this.frontOf(q.rib));
       else if (held) at.set(q.id, { x: this.rib(loose % RIBS).x - 78 * this.k * (1 + Math.floor(loose++ / RIBS)), y: this.bar + 330 * this.k });
@@ -282,6 +300,7 @@ export class Stage {
     const dt = Math.min(0.05, Math.max(0.001, t / 1000 - this.last)); this.last = t / 1000; this.now += dt;
     if (this.shown === null || this.view === null || document.hidden) return;
     this.playOn();
+    this.moor(this.view);
     const v = this.view, at = (this.home = this.layout(v));
     for (const [id, to] of at) {
       const q = this.pos.get(id);
@@ -410,7 +429,8 @@ export class Stage {
     const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null, drifts = !held && q.left !== null && (q.land === undefined || q.land === null);
     g.save(); g.globalAlpha = alpha * (drifts ? [0.55, 0.75, 0.95][Math.min(2, q.left ?? 2)]! : 1); g.translate(p.x + j.x, p.y + j.y);
     if (drifts && !this.o.calm) g.rotate(0.12 * Math.sin(this.now * 0.6 + p.x));
-    if (q.kind === "crate") box(g, +q.id.slice(1) || 0, stowed ? 50 * this.k : 98 * z);
+    if (stowed && this.berths.has(q.id)) { /* she carries it herself */ }
+    else if (q.kind === "crate") box(g, +q.id.slice(1) || 0, stowed ? 50 * this.k : 98 * z);
     else if (q.kind === "shell") shell(g, 27 * z, this.now);
     else if (q.kind === "plate") plate(g, 50 * z);
     else wreck(g, q.of ?? "pike", 54 * z);
@@ -456,7 +476,7 @@ export class Stage {
       if (!hot) t.setLineDash([7 * this.z, 9 * this.z]);
       t.beginPath();
       if (verb === "put") t.roundRect(s.x - 58 * this.z, s.y - 40 * this.z, 116 * this.z, 80 * this.z, 12 * this.z);
-      else if (thingOf(this.view as Fight, to)?.home != null) t.roundRect(s.x - 29 * this.k, s.y - 20 * this.k, 58 * this.k, 40 * this.k, 5 * this.k);
+      else if (thingOf(this.view as Fight, to)?.home != null) t.roundRect(s.x - 36 * this.k, s.y - 25 * this.k, 72 * this.k, 50 * this.k, 4 * this.k);
       else t.arc(s.x, s.y, to[0] === "w" ? 58 * this.z : s.r - 5 * this.z, 0, 7);
       t.stroke(); t.restore();
     }

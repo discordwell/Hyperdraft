@@ -11,8 +11,8 @@ const places = JSON.parse(readFileSync(join(here, 'places.json'), 'utf8'));
 const im = (args, input) => execFileSync('convert', ['-limit', 'thread', '2', ...args], { input, maxBuffer: 1 << 29 });
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-export function load(file, w, h, crop) {
-  const args = [file, ...(crop ? ['-crop', crop, '+repage'] : []), '-resize', `${w}x${h}!`, '-depth', '8', 'rgba:-'];
+export function load(file, w, h, crop, turn = 0) {
+  const args = [file, ...(crop ? ['-crop', crop, '+repage'] : []), ...(turn ? ['-background', '#04080c', '-rotate', String(turn), '-gravity', 'center', '-crop', '70%x70%+0+0', '+repage'] : []), '-resize', `${w}x${h}!`, '-depth', '8', 'rgba:-'];
   return { w, h, d: new Uint8ClampedArray(im(args)) };
 }
 const save = (file, { w, h, d }, q) => im(['-size', `${w}x${h}`, '-depth', '8', 'rgba:-', '-define', 'webp:exact=true', '-define', 'webp:method=5', '-define', 'webp:alpha-quality=90', '-quality', String(q), file], Buffer.from(d.buffer, d.byteOffset, d.byteLength));
@@ -56,10 +56,10 @@ function filled(mask, w, h) {
   return out;
 }
 /** Cuts a picture out of its near-black ground: what is dark and reached from the border goes. */
-function cutOut(p, dark = 11) {
+function cutOut(p, dark = 13) {
   const { w, h, d } = p, l = new Float32Array(w * h); for (let i = 0; i < l.length; i++) l[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2] * 0.92);
   // The ground is a soft light from the corner: known along the top and the left, and falling off between.
-  const near = blur(l, w, h, 1.5), far = blur(l, w, h, 12), side = (i) => { const x = i % w, y = (i / w) | 0; return Math.max(far[x], far[y * w]) * (1 - 0.5 * smooth(0, 700, Math.min(x, y))); }, ground = (i) => Math.max(8, side(i));
+  const near = blur(l, w, h, 1.5), far = blur(l, w, h, 12), ground = (i) => Math.max(7, far[Math.min(w - 1, Math.round(Math.hypot(i % w, ((i / w) | 0) * 1.25)))]);
   const body = filled(near.map((x, i) => (x > ground(i) + dark ? 1 : 0)), w, h), soft = blur(body, w, h, 1);
   for (let i = 0; i < l.length; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], 255 * smooth(0.5, 0.95, soft[i]));
   return p;
@@ -88,7 +88,7 @@ function relief(p, { flat, fine = 1, scale = 2 } = {}) {
     const x = i % w, y = (i / w) | 0, f = flat ? flat(x / w, y / h) : 1;
     // Where the body has holes, what stands between them is round by its own width as well as by the whole's.
     const round = H[i], rib = Math.min(own[i], 14 * k) * 0.9 * f; Z[i] = round; if (round > top) top = round;
-    T[i] = round * 0.8 + rib * (H[i] - own[i] > 3 ? 1 : 0.2) + fine * k * (26 * (l1[i] - l2[i] / Math.max(0.2, wt[i]) * Math.min(1, wt[i])) + 34 * (l2[i] / Math.max(0.2, wt[i]) - l3[i] / Math.max(0.2, wt3[i])) * smooth(0.3, 0.9, wt[i]));
+    T[i] = round * 0.8 + rib * (H[i] - own[i] > 3 ? 1 : 0.2) + fine * k * (15 * (l1[i] - l2[i] / Math.max(0.2, wt[i]) * Math.min(1, wt[i])) + 26 * (l2[i] / Math.max(0.2, wt[i]) - l3[i] / Math.max(0.2, wt3[i])) * smooth(0.3, 0.9, wt[i]));
   }
   const out = new Uint8ClampedArray(w * 2 * h * 2 * 4).fill(255), put = (tx, ty, x, y, v) => { const o = ((ty * h + y) * w * 2 + tx * w + x) * 4; out[o] = out[o + 1] = out[o + 2] = v; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -147,7 +147,7 @@ const cutPart = (name, file, w, h, crop, ring, middle) => {
   const p = load(join(from, file), w, h, crop), n = ring.length; if (middle !== undefined) p.middle = middle;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let inside = false, far = 1e9; for (let a = 0, b = n - 1; a < n; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = (x + 0.5) / w, Y = (y + 0.5) / h; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; const u = clamp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)); far = Math.min(far, Math.hypot(X - ax - u * (bx - ax), Y - ay - u * (by - ay))); }
-    p.d[(y * w + x) * 4 + 3] = 255 * smooth(-0.012, 0.03, inside ? far : -far);
+    p.d[(y * w + x) * 4 + 3] = 255 * smooth(-0.01, 0.075, inside ? far : -far);
   }
   finish('part', name, p, { say: { stand: true } });
 };
@@ -158,7 +158,7 @@ if (has('concept/ship-2-changed.png') && (only.length === 0 || wanted('stand-'))
   cutPart('stand-heart', two, 512, 512, '160x160+405+327', [[0.3, 0.06], [0.7, 0.04], [0.78, 0.3], [0.78, 0.7], [0.72, 0.96], [0.36, 0.94], [0.24, 0.6], [0.24, 0.25]]);
   cutPart('stand-coil', two, 512, 512, '160x160+800+330', [[0.24, 0.05], [0.78, 0.05], [0.82, 0.5], [0.76, 0.97], [0.26, 0.97], [0.2, 0.5]]);
   cutPart('stand-gun', two, 512, 512, '210x210+576+275', [[0.2, 0.28], [0.3, 0.24], [0.5, 0.3], [0.62, 0.32], [0.89, 0.27], [0.92, 0.31], [0.92, 0.42], [0.75, 0.48], [0.66, 0.56], [0.72, 0.74], [0.66, 0.92], [0.24, 0.92], [0.18, 0.7], [0.24, 0.52]]);
-  cutPart('stand-horns', two, 512, 512, '250x250+518+175', [[0.18, 0.12], [0.4, 0.13], [0.6, 0.27], [0.68, 0.22], [0.78, 0.4], [0.95, 0.46], [0.9, 0.56], [0.62, 0.6], [0.5, 0.52], [0.3, 0.42], [0.02, 0.32], [0.05, 0.25], [0.3, 0.25]]);
+  cutPart('stand-horns', two, 512, 512, '250x250+518+175', [[0.14, 0.08], [0.42, 0.08], [0.6, 0.27], [0.68, 0.22], [0.78, 0.4], [0.95, 0.46], [0.9, 0.56], [0.62, 0.6], [0.5, 0.52], [0.3, 0.42], [0.0, 0.36], [0.0, 0.2], [0.24, 0.2]]);
   cutPart('stand-plates', two, 512, 512, '150x150+598+438', [[0.08, 0.44], [0.24, 0.24], [0.6, 0.2], [0.88, 0.2], [0.93, 0.36], [0.8, 0.62], [0.52, 0.8], [0.3, 0.78], [0.08, 0.6]]);
   void box;
 }
@@ -167,5 +167,33 @@ for (const c of ['moss', 'brick', 'mustard', 'blue', 'white', 'plum']) {
   const name = `box-${c}`, file = join(from, 'ship', `${name}.png`); if (!wanted(name)) continue;
   if (existsSync(file)) { const box = im([file, '-trim', '-format', '%wx%h%O', 'info:']).toString().trim(); finish('ship', name, load(file, 512, 384, box), { fine: 0.5, say: { painted: true } }); }
   else { const at = { moss: '87x63+361+346', brick: '70x64+462+346', mustard: '76x64+546+344', blue: '69x64+641+344', white: '88x64+728+342', plum: '70x64+635+418' }[c]; finish('ship', name, load(join(from, 'concept/ship-1-freighter.png'), 512, 384, at), { fine: 0.5, say: { stand: true } }); }
+}
+// ---- arms: made straight and even, so that the ribbon they are drawn on gives them their outline. Hands: the wrist is at the bottom, in the middle.
+const HANDS = ['plain', 'claw', 'clamp', 'maw', 'hook', 'seam', 'tongue', 'coil', 'net', 'small', 'fist', 'eye', 'gun', 'shield', 'bell', 'jaw'];
+const even = (p, W, H) => {
+  const { w, h, d } = p, top = new Float32Array(w), low = new Float32Array(w); let a = 0, b = h - 1;
+  for (let x = 0; x < w; x++) { let t = -1, l = -1; for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 128) { if (t < 0) t = y; l = y; } if (t >= 0) { a = t; b = l; } top[x] = a; low[x] = b; }
+  const T = blur(top, w, 1, 24), L = blur(low, w, 1, 24), out = new Uint8ClampedArray(W * H * 4);
+  for (let x = 0; x < W; x++) { const u = Math.min(w - 1, Math.round((x * w) / W)), m = (T[u] + L[u]) / 2, r = ((L[u] - T[u]) / 2) * 1.04; for (let y = 0; y < H; y++) { const v = clamp(Math.round(m + ((y + 0.5) / H * 2 - 1) * r), 0, h - 1); for (let k = 0; k < 4; k++) out[(y * W + x) * 4 + k] = d[(v * w + u) * 4 + k]; } }
+  return { w: W, h: H, d: out };
+};
+for (const n of ['arm-pale', 'arm-dark', 'arm-metal']) {
+  if (!wanted(n)) continue; const file = join(from, 'hand', `${n}.png`);
+  if (existsSync(file)) { finish('hand', n, even(load(file, 2048, 512), 1024, 256), { say: { painted: true } }); continue; }
+  if (!has('concept/ship-3-horror.png')) continue;
+  // The great arm of the third painting, unrolled along its own middle.
+  const src = load(join(from, 'concept/ship-3-horror.png'), 1536, 1024), mid = [[566, 575], [592, 625], [640, 672], [700, 703], [765, 728], [826, 752]], half = [22, 27, 27, 25, 22, 19], W = 1024, H = 256, d = new Uint8ClampedArray(W * H * 4), pale = n === 'arm-pale' ? 1.7 : 1.1;
+  const at = (q, t) => { const i = Math.min(q.length - 2, Math.floor(t)), f = t - i, g = (k) => q[clamp(k, 0, q.length - 1)], c = (a, b, e, z) => 0.5 * (2 * b + (e - a) * f + (2 * a - 5 * b + 4 * e - z) * f * f + (3 * b - a - 3 * e + z) * f ** 3); return Array.isArray(q[0]) ? [0, 1].map((k) => c(g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k])) : c(g(i - 1), g(i), g(i + 1), g(i + 2)); };
+  for (let x = 0; x < W; x++) { const t = (x / W) * 4.99, c = at(mid, t), e = at(mid, Math.min(5, t + 0.05)), b = at(mid, Math.max(0, t - 0.05)), l = Math.hypot(e[0] - b[0], e[1] - b[1]), nx = -(e[1] - b[1]) / l, ny = (e[0] - b[0]) / l, r = at(half, t);
+    for (let y = 0; y < H; y++) { const v = ((y + 0.5) / H) * 2 - 1, X = clamp(c[0] + nx * v * r, 0, 1534), Y = clamp(c[1] + ny * v * r, 0, 1022), i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; for (let k = 0; k < 3; k++) { const s = (a, b2) => src.d[(b2 * 1536 + a) * 4 + k]; d[(y * W + x) * 4 + k] = 255 * Math.pow(((s(i, j) * (1 - f) + s(i + 1, j) * f) * (1 - g) + (s(i, j + 1) * (1 - f) + s(i + 1, j + 1) * f) * g) / 255, 1 / pale) * (n === 'arm-metal' ? [0.72, 0.8, 0.9][k] : 1); } d[(y * W + x) * 4 + 3] = 255; } }
+  finish('hand', n, { w: W, h: H, d }, { say: { stand: true } });
+}
+for (const n of HANDS) for (const how of ['open', 'shut']) {
+  const name = `${n}-${how}`, file = join(from, 'hand', `${name}.png`); if (!wanted(name)) continue;
+  if (existsSync(file)) finish('hand', name, load(file, 512, 512), { say: { painted: true } });
+  else if (n === 'plain' && has('concept/ship-3-horror.png')) {
+    const p = cutOut(load(join(from, 'concept/ship-3-horror.png'), 512, 512, how === 'open' ? '200x200+805+695' : '170x170+1046+702', -118), 12); for (let i = 0; i < p.d.length; i++) if (i % 4 !== 3) p.d[i] = 255 * Math.pow(p.d[i] / 255, 0.62);
+    finish('hand', name, p, { say: { stand: true } });
+  }
 }
 writeFileSync(join(art, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
