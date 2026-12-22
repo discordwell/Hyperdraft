@@ -21,7 +21,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
