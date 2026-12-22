@@ -8,7 +8,7 @@ You win by sinking the enemy Flagship. It has 25 hull, it lies somewhere in the 
 
 **The water** has five depths: Surface, Periscope, Mid, Deep, Crush. Each side has room for 6 boats at each. A boat's card says which depths it can reach. Both Flagships start at Mid and can go down to Deep; Flagship Leviathan can go down to Crush.
 
-**Dark or seen.** A boat the enemy has not found is a dark shape. The enemy sees the depth it lies at and the price that was paid for it, not what it is. Nobody can aim at a dark boat. What makes it seen:
+**Dark or seen.** A boat the enemy has not found is a dark shape. The enemy sees the depth it lies at and the price that was paid for it, not what it is. Nobody can aim at a dark boat. It is numbered, so that both sides can speak of it. What makes it seen:
 
 - The enemy **looks** at it. That costs 1 Sonar for each depth between it and the light, at least 1.
 - It fires, or it guards.
@@ -41,6 +41,7 @@ The side that goes second starts with 1 card, 1 Torpedo and 1 Sonar more. Nobody
 | Ram | Damage left over when it sinks a boat hits the enemy Flagship |
 | Escort | Guarding does not use up its torpedo |
 | Cover | Guards against any shot, whatever depths it crosses |
+| Aircraft | Cannot guard |
 | Pressure | +1 power for each depth it lies below the Surface |
 
 ## What a turn asks of you
@@ -53,7 +54,7 @@ The side that goes second starts with 1 card, 1 Torpedo and 1 Sonar more. Nobody
 ## What each fleet wants
 
 - **Wolfpack**: find one boat and let everybody fire at it. Every shot makes the next Pack shot bigger, and Saturation Strike takes the guards out of the sum for a turn.
-- **Silent Hunter**: stay unfound. A den in a Cold Layer, a Phantom that grows for every turn nobody finds it, and Black Sea Doctrine, which hurts the enemy Flagship for every boat still dark.
+- **Silent Hunter**: stay unfound. Its boats hit harder while they are dark. A den in a Cold Layer, a Phantom that grows for every turn nobody finds it, and Black Sea Doctrine, which hurts the enemy Flagship for every boat still dark.
 - **Carrier**: hide nothing and show everything. It holds the Surface with Drones and frigates, lights the depths from above, and its torpedoes lose nothing to distance.
 - **Deep Strike**: go down for profit. Its boats pay, draw, strike or come back when they dive, and hit hardest at Crush.
 

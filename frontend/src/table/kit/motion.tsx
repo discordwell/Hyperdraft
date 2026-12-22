@@ -33,7 +33,21 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return copy;
 }
 
+/** Words that float over the board, moved until they are wholly in the window. */
+export function within(el: HTMLElement | null): void {
+  if (!el) return;
+  const half = el.offsetWidth / 2 + 8;
+  const x = parseFloat(el.style.left);
+  el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
+}
+
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+
+/** The way of a thing that jumps to where it stands now, `high` pixels over the straight line. */
+const arc = (x: number, y: number, grown: number, high: number): Keyframe[] => Array.from({ length: 9 }, (_, i) => {
+  const t = i / 8, left = 1 - t;
+  return { translate: `${x * left}px ${y * left - high * 4 * t * left}px`, scale: String(1 + (grown - 1) * left), zIndex: 40 };
+});
 
 interface Drawn {
   step: Step | null;
@@ -51,6 +65,10 @@ class Mover extends Component<Drawn & { play: Play }> {
     if (!prev.step || !step || prev.board === board || still()) return null;
     const fates = fatesOf(prev.board, board, play.game.dies ?? diesByDefault);
     const stood: Map<string, Stood> = new Map();
+    for (const card of document.querySelectorAll<HTMLElement>('.t-announce-card')) {
+      const rect = card.querySelector('.t-announce-face')?.getBoundingClientRect();
+      if (rect) stood.set(`held:${card.dataset.card}`, { rect, copy: null });
+    }
     for (const key of play.keys()) {
       const el = play.el(key);
       if (!el || !key.startsWith('thing:')) continue;
@@ -71,7 +89,6 @@ class Mover extends Component<Drawn & { play: Play }> {
     const next = step === prev.step || (step.n === prev.step.n + 1 && step.kind !== 'undo');
     const board = play.el('zone:board')?.getBoundingClientRect();
     const fates = fatesOf(prev.board, now, play.game.dies ?? diesByDefault);
-    const announced = document.querySelector('.t-announce-card')?.getBoundingClientRect();
 
     // Where everything stands now, before any of it is set moving.
     const stands = new Map<string, DOMRect>();
@@ -82,13 +99,15 @@ class Mover extends Component<Drawn & { play: Play }> {
       const el = play.el(key)!;
       if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width) continue;
       const id = key.slice(6);
-      const from = landed?.id === id ? landed.rect : (next && step.source === id && step !== prev.step ? announced : undefined) ?? stood.get(key)?.rect ?? (next ? this.deck(fates.get(id)?.to) : undefined);
+      const from = landed?.id === id ? landed.rect : (next ? stood.get(`held:${id}`)?.rect : undefined) ?? stood.get(key)?.rect ?? (next ? this.deck(fates.get(id)?.to) : undefined);
       if (from?.width) {
         const a = centre(from);
         const b = centre(to);
         const grown = Math.min(3, Math.max(0.3, from.width / to.width));
         if (Math.hypot(a.x - b.x, a.y - b.y) > 2 || Math.abs(grown - 1) > 0.03) {
-          el.animate(
+          const leap = next ? Number(el.dataset.leap) || 0 : 0;
+          if (leap) el.animate(arc(a.x - b.x, a.y - b.y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(a.x - b.x, a.y - b.y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
+          else el.animate(
             [{ translate: `${a.x - b.x}px ${a.y - b.y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
             { duration: next ? 300 : 180, easing: 'cubic-bezier(.2,.8,.25,1)' },
           );
@@ -145,6 +164,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.style.animationDelay = `${Math.min(nth++, 6) * 50}ms`;
       float.onanimationend = () => float.remove();
       this.over.append(float);
+      within(float);
     }
   }
 

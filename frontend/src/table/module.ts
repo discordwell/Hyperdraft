@@ -1,6 +1,6 @@
 /** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
 import type { ComponentType, ReactNode } from 'react';
-import type { Beat, Board, Deck, Move, Page, Step } from './types';
+import type { Beat, Board, Deck, Move, Page, Step, Who } from './types';
 import type { Table } from './useTable';
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -52,6 +52,8 @@ export interface GameModule<B extends Board = Board> {
   name: string;
   /** One line for its door: what you do in it. */
   line: string;
+  /** The game it grew out of, told in small letters on its door. */
+  grewFrom?: string;
   theme: Theme;
   /** The address of a font stylesheet to load, if the game has its own. */
   fonts?: string;
@@ -72,6 +74,10 @@ export interface GameModule<B extends Board = Board> {
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
+  /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
+  signs?: (text: string) => ReactNode;
+  /** What it means to draw from an empty deck: said to who points at a deck. */
+  emptyDeck?: string;
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
@@ -81,8 +87,8 @@ export interface GameModule<B extends Board = Board> {
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
-  /** Why the match ended, in words: "Your hero fell". Default: the server's words. */
-  cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>) => string;
+  /** Why the match ended, in words: "Warrior's hero fell". `whose` names a side: "Your", "Warrior's". Default: the server's words. */
+  cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
@@ -101,6 +107,10 @@ export interface GameModule<B extends Board = Board> {
    * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
   dies?: (from: string, to: string | null) => boolean;
 }
+
+/** What is told of a card beside its face: by the game, or the text it was sent with. */
+export const aboutOf = (game: Pick<GameModule, 'about'>, card: Board['cards'][string], id: string, board: Board): About =>
+  game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
 
 /** Keeps the board's type inside the module and forgets it outside, where every game is the same. */
 export function defineGame<B extends Board>(game: GameModule<B>): GameModule {

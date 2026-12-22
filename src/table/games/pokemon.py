@@ -205,6 +205,8 @@ class Pokemon(TableGame):
             "new": m.came == g.turn, "evolved_this_turn": bool(m.grew) and m.grew == g.turn,
             "ability_used": bool(ability and ability.once and m.used == g.turn),
             "ability_silenced": card.ability is not None and ability is None}
+        if "confused" in m.status:
+            cards[m.id]["hurts_itself_on_tails"] = C.CONFUSION
         for c in (*m.cards[1:], *m.energy, *((m.tool,) if m.tool else ())):  # what lies on it, for who names it: a step, the log
             cards.setdefault(c, printed(g.cards[c]))
         return m.id

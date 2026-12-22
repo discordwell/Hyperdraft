@@ -8,9 +8,10 @@ import { Connect, Said } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, forget, introSeen, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, forget, introSeen, isLeft, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
 import { useOpening } from './opening';
+import { countMatch } from './record';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
 import { useTable, type Table } from './useTable';
@@ -39,8 +40,11 @@ function Match({ id }: { id: string }) {
   }, [loaded]);
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
+  const played = useRef(false); // here, and not only looked at once it was over
   useEffect(() => {
     if (!page || page.watch) return;
+    played.current ||= !page.over || isLeft(page);
+    if (played.current) countMatch(page);
     remember(page, turn);
     if (!page.guest) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
   }, [page, turn]);
@@ -262,13 +266,13 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
   return <Banner words={words} />;
 }
 
-/** Undo and End turn for a board that does not place them itself. */
+/** Undo and End turn for a board that does not place them itself. A board may measure itself first and place them a moment later. */
 function SpareControls() {
-  const { el, table } = usePlay();
+  const { table } = usePlay();
   const [spare, setSpare] = useState(false);
   useEffect(() => {
-    const own = el('controls');
-    setSpare(own === null || !!own.closest('.t-spare'));
-  }, [el, table.step]);
+    const timer = setTimeout(() => setSpare(![...document.querySelectorAll('.t-play .t-controls')].some((own) => !own.closest('.t-spare'))), 0);
+    return () => clearTimeout(timer);
+  }, [table.step]);
   return spare ? <div className="t-spare"><Controls /></div> : null;
 }

@@ -2,8 +2,10 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { GameModule } from './module';
-import { nameOf, type Teller } from './Log';
+import { causeOf, insideOf, resultOf, type Teller } from './Log';
+import { LEVEL_WORDS } from './types';
 import type { Table } from './useTable';
+import { GuestRecord, YourRecord } from './YourRecord';
 
 export interface EndProps {
   table: Table;
@@ -27,22 +29,26 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   const face = blow?.source ? cards[blow.source] : undefined;
   const { Face } = game;
   const after = page.run ? game.after?.(page) : null;
-  const cause = over.cause === 'conceded' && !page.watch ? 'You gave up' : game.cause?.(over, last, page) ?? sentence(over.cause);
+  const cause = causeOf(game, over, last, page);
+  // The last blow is a move of somebody's; where a turn only ended, it is the last thing that came of it.
+  const before = blow ? steps[blow.n - 1]?.board ?? blow.board : null;
+  const told = !blow || !before ? null : blow.source ? tell(blow, before) : insideOf(blow, before, game, page).pop()?.says ?? null;
   return (
     <div className="t-shade t-end-shade">
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
-        <h2>{over.won === null ? 'Nobody won' : page.watch ? `${nameOf(page, 'you')} ${over.won ? 'won' : 'lost'}` : over.won ? 'You won' : 'You lost'}</h2>
+        <h2>{resultOf(over, page)}</h2>
         <p className="t-over-cause">{cause}</p>
-        {blow && over.cause !== 'conceded' && (
+        {told && over.cause !== 'conceded' && (
           <div className="t-over-blow">
-            {face && <div className="t-over-face"><Face id={blow.source!} card={face} size="hand" /></div>}
-            <p>{tell(blow, steps[blow.n - 1]?.board ?? blow.board)}</p>
+            {face && <div className="t-over-face"><Face id={blow!.source!} card={face} size="hand" /></div>}
+            <p>{told}</p>
           </div>
         )}
+        {!page.watch && !page.run && <div className="t-over-record">{page.guest ? <GuestRecord game={page.game} /> : <YourRecord game={page.game} of="matches" level={page.level} />}</div>}
         <div className="t-over-ways">
           {after ? <button ref={main} type="button" className="t-button t-main" onClick={() => go(after.to)}>{after.word}</button> : (
             <>
-              <button ref={main} type="button" className="t-button t-main" disabled={again === 'busy'} onClick={onAgain}>Rematch</button>
+              <button ref={main} type="button" className="t-button t-main" disabled={again === 'busy'} onClick={onAgain}>{page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`}</button>
               <button type="button" className="t-button" onClick={onDecks}>Other decks</button>
             </>
           )}
@@ -53,5 +59,3 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
     </div>
   );
 }
-
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

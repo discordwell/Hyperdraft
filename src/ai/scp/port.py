@@ -33,9 +33,9 @@ class Game:
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
 
     def __deepcopy__(self, memo: Any) -> "Game":
-        return self.copy()
+        return self.copied()
 
-    def copy(self) -> "Game":
+    def copied(self) -> "Game":
         return Game(self.site.clone(), [dict(p) for p in self.plays])
 
 
@@ -167,7 +167,10 @@ class Port:
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
-            return make(f"{name}: {s.cards[t[1]].name}", targets=(f"k{t[1]}",), **more)
+            doors = s.cells[t[0]].doors
+            what = f"door {doors.index(t[1]) + 1} before {place_name(t[0])}" + (
+                "" if s.hidden_from(side, t[1]) else f", {s.cards[t[1]].name}")
+            return make(f"{name}: {what}", targets=(card_id(s, t[1], side),), **more)
         if card.key == "rewrite":
             return make(f"{name}: {s.cards[t[0]].name} to {place_name(t[1])}", targets=(f"k{t[0]}",), placement=f"cell/{t[1]}", **more)
         if card.key == "archivist":
@@ -181,6 +184,8 @@ class Port:
         cards, by = s.cards, s.cards[asker].name
         if kind == "back":
             return make("Take nothing more") if x[0] == "stop" else make(f"Take back {cards[x[0]].name}", targets=(f"k{x[0]}",))
+        if kind == "find" and s.cards[asker].key == "embassy":
+            return make(f"Hire {cards[x].name} for {cards[x].cost}", targets=(f"k{x}",))
         if kind == "find":
             return make(f"Take {cards[x].name}", targets=(f"k{x}",)) if self.own else make("Take a card")
         if kind == "crew":
