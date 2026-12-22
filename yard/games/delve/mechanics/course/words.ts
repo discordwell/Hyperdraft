@@ -583,7 +583,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "thawed":
       return n === 1 ? "A frozen block thaws." : `${n} frozen blocks thaw.`;
     case "sanded":
-      return n === 1 ? "A block you left empty is sanded for next turn." : `${n} blocks you left empty are sanded for next turn.`;
+      return n === 1 ? "A block is sanded for next turn." : `${n} blocks are sanded for next turn.`;
     case "gapped":
       return n === 1 ? "A card counts an empty block to its right." : `A card counts ${n} empty blocks to its right.`;
     case "stayed":

@@ -334,7 +334,7 @@ export type PoolOp =
   | { readonly op: "pull"; readonly who: "farthest" }
   /** S40: every frozen block thaws now, and none freezes before the next Work (Sand the Blocks). */
   | { readonly op: "thaw" }
-  /** 2026-12-22: each block left empty this Work is sanded: the card laid there next turn gains `n` tiers (Sand the Blocks). */
+  /** 2026-12-22: its own block and each block left empty this Work are sanded: the card laid there next turn gains `n` tiers (Sand the Blocks). */
   | { readonly op: "sand"; readonly n: Whole }
   /** While this stands, half of Wren's Guard, rounded down, stays to her next turn, however many of these stand (Standing Stone). */
   | { readonly op: "halfGuard" }
@@ -847,7 +847,7 @@ export const COURSE_EVENTS = {
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
   thawed: "frozen blocks thawed (n: how many)",
-  sanded: "the blocks left empty this Work were sanded for next turn (n: how many)",
+  sanded: "blocks were sanded for next turn (n: how many)",
   gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",
   stayed: "cards stay in the hand for next turn (n: how many)",
   drew: "Wren draws more next turn (n: how many)",

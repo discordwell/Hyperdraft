@@ -242,13 +242,13 @@ describe("Sand the Blocks", () => {
   /** The tier the pick of the next hand fires at on block `at` of `s`. */
   const nextAt = (s: GameState, uid: CardUid, at: number): number => forecast(game, s, `${uid}@${at}`)!.find((f) => f.uid === uid)!.tier;
 
-  it("every block left empty gives the card laid there next turn its tiers; a block laid on or stood on gives none", () => {
+  it("its own block and every block left empty give the card laid there next turn its tiers; any other block laid on or stood on gives none", () => {
     for (const t of TIERS) {
       const b = press({ len: 5, standing: [["wall", 3]], row: [[["salt", t], 0], ["brace", 1], ["aside", 4]], held: ["pick", "mattock"], pile: BRACES });
       const [pick, mattock] = b.held as [CardUid, CardUid];
-      expect([t, b.course.sand]).toEqual([t, { "2": S(t) }]);
+      expect([t, b.course.sand]).toEqual([t, { "0": S(t), "2": S(t) }]);
       // Set Aside kept both, a tier up.
-      expect([nextAt(b.next, pick, 2), nextAt(b.next, pick, 1), nextAt(b.next, mattock, 1)]).toEqual([2 + S(t), 2, 2 + S(t)]);
+      expect([nextAt(b.next, pick, 0), nextAt(b.next, pick, 2), nextAt(b.next, pick, 1), nextAt(b.next, mattock, 1)]).toEqual([2 + S(t), 2 + S(t), 2, 2 + S(t)]);
     }
   });
 
@@ -259,11 +259,11 @@ describe("Sand the Blocks", () => {
 
   it("fired twice it sands twice as deep, a thawed block is sanded, and none freezes; Long Shift's round leaves the sand", () => {
     const b = press({ len: 5, standing: [["cairn", 0]], row: [["swing", 1], ["salt", 2], ["longshift", 3]], fight: (c, s) => void (c.rime = { n: 1, until: s.screen.screen === "encounter" ? s.screen.enc.turn : 0 }) });
-    expect([b.course.sand, b.course.rime.n, b.said.filter((e) => /^(thawed|sanded|again)/.test(e))]).toEqual([{ "4": 4 }, 0, ["thawed:1", "again:1", "sanded:1"]]);
+    expect([b.course.sand, b.course.rime.n, b.said.filter((e) => /^(thawed|sanded|again)/.test(e))]).toEqual([{ "2": 4, "4": 4 }, 0, ["thawed:1", "again:1", "sanded:2"]]);
   });
 
   it("says it", () => {
-    expect(text("salt")).toBe("Frozen blocks thaw, and none freezes before your next Work. Every block you leave empty this Work is sanded: next turn the card laid there gains 2 tiers.");
+    expect(text("salt")).toBe("Frozen blocks thaw, and none freezes before your next Work. This block and every block you leave empty this Work are sanded: next turn the card laid there gains 2 tiers.");
   });
 });
 

@@ -139,11 +139,11 @@ describe("the blocks left empty", () => {
   it("Sand the Blocks: the blocks it will sand are marked now, and next turn each sanded block says what a card laid there gains", () => {
     const { s } = dealt(["salt", "brace", "brace"], [[0, 0], [1, 1]]);
     const after = turnOf(s).after.sand;
-    expect(Object.keys(after)).toEqual(["2", "3"]);
+    expect(Object.keys(after)).toEqual(["0", "2", "3"]);
     expect(render(s)).toContain(`This block is sanded: the card laid here next turn gains ${after[2]} tiers.`);
     const r = engine.step(s, KEY.work);
     if (!r.ok) throw new Error(r.reason);
-    expect(turnOf(r.state).course.blocks.map((b) => b.sand ?? 0)).toEqual([0, 0, after[2], after[2]]);
+    expect(turnOf(r.state).course.blocks.map((b) => b.sand ?? 0)).toEqual([after[2], 0, after[2], after[2]]);
     for (const box of ["desk", "phone"] as const) expect(render(r.state, box)).toContain(`The card laid here this turn gains ${after[2]} tiers.`);
   });
 });

@@ -381,12 +381,16 @@ export const ROW_OPS: Family<RowOp> = {
     () => "frozen blocks thaw, and none freezes before your next Work",
   ),
 
-  // Sand the Blocks (2026-12-22): the Work sands the blocks left empty once it is done, since the card laid on one next turn
-  // is what gains, and what a second fire adds comes on top.
+  // Sand the Blocks (2026-12-22): the Work sands its block and the blocks left empty once it is done, since the card laid on
+  // one next turn is what gains, and what a second fire adds comes on top. Its own block is sanded so that it pays beside a
+  // full row of attacks too, and never does nothing; not every block a card fired from, or each deck would want it.
   sand: op<"sand">(
     { n: is.whole },
-    (o, x) => void (x.w.sand += stepsAt(o.n, x.s.tier)),
-    (o, s) => `every block you leave empty this Work is sanded: next turn the card laid there gains ${tiersWord(s.n(o.n))}`,
+    (o, x) => {
+      x.w.sand += stepsAt(o.n, x.s.tier);
+      for (let b = x.b; b >= 0 && b <= x.end; b++) x.w.sandOn.add(b);
+    },
+    (o, s) => `this block and every block you leave empty this Work are sanded: next turn the card laid there gains ${tiersWord(s.n(o.n))}`,
   ),
 
   // Standing Stone (2026-12-22): its fire does nothing; `guardKept` reads it as Wren's next turn starts. The Guard kept is
