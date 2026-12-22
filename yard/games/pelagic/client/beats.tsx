@@ -13,7 +13,6 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import type { Cause, FallEv, StrikeRef, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
-import { figureOf } from "../skin/roster.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { isHunter, weightOf } from "./foes.ts";
@@ -89,9 +88,12 @@ const own = (level: MotionLevel | undefined, move: Move, who: FigureId, more: { 
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? FIG.hero : FIG.foe(u.uid as number));
 
-/** What a beat says beside whom it is about: a newcomer's drawing and who brought it. */
-export const comes = (art: string, from: FigureId): string => `${art}<${from}`;
-export const readComes = (to: string | undefined): { readonly art: string; readonly from: FigureId } => ({ art: to?.split("<")[0] ?? "", from: to?.split("<")[1] ?? FIG.hero });
+/**
+ * What a beat says beside whom it is about: a newcomer's kind (a follower's card or a foe's id; the scene finds its
+ * figure, for the figures come behind the title and this file does not) and who brought it.
+ */
+export const comes = (kind: string, from: FigureId): string => `${kind}<${from}`;
+export const readComes = (to: string | undefined): { readonly kind: string; readonly from: FigureId } => ({ kind: to?.split("<")[0] ?? "", from: to?.split("<")[1] ?? FIG.hero });
 /** A strike of the hunt's by its lane (`StrikeRef`: a kin's uid, or the hunter's h, h2, h3). */
 export const refOf = (to: string | undefined): StrikeRef => (/^\d+$/.test(to ?? "") ? Number(to) : (to ?? "h")) as StrikeRef;
 
@@ -339,7 +341,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return all[0] !== i ? [] : all.map((j) => own(lv, mark === "dazzled" ? "dazzle" : "sting", whoOf((kids[j] as typeof e).unit), { to: by, n: (kids[j] as typeof e).delta }));
       }
       case "arrived":
-        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(figureOf("foe", e.def as string), FIG.hero) })];
+        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(e.def as string, FIG.hero) })];
       case "defeated": {
         const who = FIG.foe(e.enemy as number);
         // The kin that stand as the hunter rises again go into him (types.ts `second`).
@@ -383,7 +385,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return h === null || e.n <= 0 ? [] : [own(lv, "vent", FIG.hero, { to: FIG.foe(h), n: e.n })];
       }
       case FALL_EV.join:
-        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : figureOf("follower", was.key), by) })];
+        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, by) })];
       case FALL_EV.room:
         return fish === null ? [] : [own(lv, "room", fish)];
       // What dies sinks, and is food: its body first where nothing else says it died.

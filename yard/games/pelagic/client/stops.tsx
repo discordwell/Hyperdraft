@@ -35,8 +35,7 @@ import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
-import { ART, THING, VALUE, pageObs } from "./shape.tsx";
-import { backdropOf } from "./table.tsx";
+import { ART, THING, VALUE, pageObs, placeOf } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -169,7 +168,7 @@ function Water(props: { readonly o: Observation | null; readonly box: DesignBox;
   const h = props.box.size.h - props.top;
   return (
     <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: 0.28 }}>
-      <Art artKey={backdropOf(props.o, [])} w={w} h={h} fit="cover" />
+      <Art artKey={placeOf(props.o)} w={w} h={h} fit="cover" />
     </div>
   );
 }
