@@ -104,7 +104,8 @@ const number = (n: number): string => NUMBER[n] ?? String(n);
 /** Each kind of deck, forced, and how many of them win. */
 function deckLine(d: Decks): string {
   const again = d.again != null && d.again.runs >= FRESH ? d.again : null;
-  const each = ` ${list(d.tried.map((t) => `${t.name} ${share(t)}${again?.name === t.name ? ` (and ${share(again)} on seeds it was not picked on, which count)` : ""}`))}; its own choice ${share(d.own)}. Each kind was forced: its cards always taken, the other kinds' never.`;
+  const shown = d.tried.map((t) => (again?.name === t.name ? { ...again, on: " on seeds it was not picked on" } : { ...t, on: "" })).sort((a, b) => b.won * a.runs - a.won * b.runs);
+  const each = ` ${list(shown.map((t) => `${t.name} ${share(t)}${t.on}`))}; its own choice ${share(d.own)}. Each kind was forced: its cards always taken, the other kinds' never.`;
   const bar = `the bar is ${number(BAR)}`;
   if (d.own.won + d.tried.reduce((s, t) => s + t.won, 0) === 0) return `${bold(`No kind of deck wins yet; ${bar}:`)}${each}`;
   /** Where few runs are won, how far a deck got is what says it does better or worse. */

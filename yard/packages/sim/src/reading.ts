@@ -169,8 +169,8 @@ export type Stands = "better" | "wins" | "short" | "unclear";
 export type DeckFacts = Came & { readonly name: string; readonly stands: Stands; readonly p: number };
 
 /**
- * Best first. `own`: the same player's own choice, on the same seeds. `again`: the best of them once more, on seeds it was
- * not picked on, since the best of six looks better by luck than it is.
+ * Best first. `own`: the same player's own choice, on the same seeds. `again`: the best of them on every seed it was
+ * not picked on, played for that or not, since the best of six looks better by luck than it is.
  */
 export type Decks = { readonly by: Measure; readonly own: Came; readonly tried: readonly DeckFacts[]; readonly again?: (Came & { readonly name: string }) | null };
 
@@ -359,6 +359,8 @@ const AS_OFTEN = 0.75;
 
 /** Runs of the kind that did best, on seeds it was not picked on, that are enough to judge it by: the ones it was picked on flatter it. */
 export const FRESH = 20;
+/** The most runs of a kind there may be as the best is picked (reading-plan.ts), so those after them are as fair as the ones played for that alone. */
+export const PICKED_ON = 30;
 
 /** `kept`: runs of the player's own choice that an earlier page of the same game kept, if this reading has none of its own to speak of. */
 export function deckFacts(played: readonly Played[], quick: boolean, kept: readonly BySeed[] = []): Decks | null {
@@ -372,9 +374,10 @@ export function deckFacts(played: readonly Played[], quick: boolean, kept: reado
   const sides = [...forced].map(([name, xs]) => ({ name, it: side(xs.map((x) => x.row)) }));
   const by = measureOf([own, ...sides.map((x) => x.it)], FEW_WON);
   const once = its.filter((x) => x.arm.again !== undefined);
-  const again = once.length === 0 ? null : { name: once[0]!.arm.deck, it: side(once.map((x) => x.row)) };
+  const later = [...(forced.get(once[0]?.arm.deck ?? "") ?? [])].sort((a, b) => a.row.seed - b.row.seed).slice(PICKED_ON);
+  const again = once.length === 0 ? null : { name: once[0]!.arm.deck, it: side([...once, ...later].map((x) => x.row)) };
   const tried = sides.map(({ name, it }): DeckFacts => {
-    const fair = again?.name === name && once.length >= FRESH ? again.it : it;
+    const fair = again?.name === name && again.it.came.runs >= FRESH ? again.it : it;
     const p = Math.min(1, apart(by, fair, own) * forced.size);
     const apartBy = sureOf(p) === "close" ? 0 : ahead(by, fair.came, own.came);
     const often = by === "none" || (fair.came.won > 0 && fair.came.won * own.came.runs >= AS_OFTEN * own.came.won * fair.came.runs);

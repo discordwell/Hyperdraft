@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Arm, Facts, Failed, Played, Read } from "../src/reading.ts";
-import { factsOf, fisher, holm, knownFrom, pilotOf, plainWhy, rankTest, room, signFlip } from "../src/reading.ts";
+import { PICKED_ON, factsOf, fisher, holm, knownFrom, pilotOf, plainWhy, rankTest, room, signFlip } from "../src/reading.ts";
 import { ALIKE, alike, bySeed } from "../src/reading-since.ts";
 import { apartInLots, student } from "../src/how-sure.ts";
 import { candidates, hints } from "../src/reading.ts";
@@ -702,11 +702,16 @@ describe("the page before, and this one", () => {
     expect(again.reduce((s, c) => s + c.runs, 0)).toBe(SHAPE.again);
     const picked = new Set(given.filter((c) => c.arm.arm === "deck" && !c.arm.again).flatMap((c) => Array.from({ length: c.runs }, (_, i) => c.from + i)));
     expect(again.flatMap((c) => Array.from({ length: c.runs }, (_, i) => c.from + i)).some((s) => picked.has(s))).toBe(false);
-    expect(read(played, { kinds: KINDS }).decks!.again).toMatchObject({ name: "tide", runs: SHAPE.again });
+    // Those runs, and the ones of its own that came after it was picked.
+    const upTo = Math.max(...given.slice(0, given.indexOf(again[0]!)).flatMap((c) => (c.arm.arm === "deck" && c.arm.deck === "tide" ? [c.from + c.runs] : [])));
+    expect(upTo).toBeLessThanOrEqual(PICKED_ON);
+    const its = played.filter((p) => p.arm.arm === "deck" && p.arm.deck === "tide" && !p.arm.again).length;
+    expect(read(played, { kinds: KINDS }).decks!.again).toMatchObject({ name: "tide", runs: SHAPE.again + its - PICKED_ON });
 
+    // Of ember's first forty the thirty it was picked on were all won, and four of the ten after them.
     const on = (won: number) => lines(read([...plain("strongest", 17, 23), ...went("ember", 34), ...went("tide", 10), ...went("ember", won, 40, { again: true })], { kinds: KINDS }));
-    expect(on(30)[0]).toMatch(/^On Hard the strongest test player won 30 of 40 runs with a deck of ember, so 60 to 86 in 100\. That kind did best, and these are seeds it was not picked on\. Left to itself the player won 17 of 40, so 29 to 58 in 100 \(the kind does better, likely\)\. All 23 lost ones ended in Act 2\./);
-    expect(on(30).join("\n")).toContain("One of two kinds of deck wins about as often as the player's own choice, or more; the bar is three: ember 34 of 40 (and 30 of 40 on seeds it was not picked on, which count) and tide 10 of 40;");
+    expect(on(30)[0]).toMatch(/^On Hard the strongest test player won 34 of 50 runs with a deck of ember, so 54 to 79 in 100\. That kind did best, and these are seeds it was not picked on\. Left to itself the player won 17 of 40, so 29 to 58 in 100 \(the kind does better, likely\)\. All 23 lost ones ended in Act 2\./);
+    expect(on(30).join("\n")).toContain("One of two kinds of deck wins about as often as the player's own choice, or more; the bar is three: ember 34 of 50 on seeds it was not picked on and tide 10 of 40;");
     // Of two that both won more, the one that falls off on other seeds is no longer one that wins.
     expect(on(5).join("\n")).toContain("None of two kinds of deck wins about as often");
     // The luck of the best of two, gone on other seeds: the first line is the player's own.
