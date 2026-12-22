@@ -93,6 +93,19 @@ describe("a foe's hooks", () => {
     expect(stateOfFoe(turn.next, second)?.at).toBe(1);
   });
 
+  it("one foe may stop a hit on any foe, and nothing rides on it; it takes its place anew as each turn of hers starts", () => {
+    const turns: number[] = [];
+    const foe: Foe = {
+      readies: (x) => void turns.push(x.es.enc.turn),
+      stops: (x, hit) => hit.block === 1 && (x.sign("stops", { card: hit.card }), true),
+    };
+    const f = asks(foe, ["pick", "pick", "hail"], [{ key: "hallminer" }]);
+    const turn = asShown(f);
+    expect(turn.hits.map(([on]) => f.foes.indexOf(on)), "the Pick on block 2 strikes nobody, Hail strikes both twice").toEqual([0, 0, 1, 0, 1]);
+    expect(turn.signs.map((s) => [s.kind, "card" in s.on && f.uids.indexOf(s.on.card as never)])).toEqual([["stops", 1]]);
+    expect(turns.length, "once for the turn that starts, in the copy and in the fight").toBeGreaterThan(0);
+  });
+
   it("a foe that comes in has its state at once, one of an older save as the next turn starts, and it goes as the foe falls", () => {
     const falls: number[] = [];
     const f = asks({ enters: (x) => void (x.me.at = x.nth), falls: (x) => void falls.push(x.foe) }, [{ kind: "pick", tier: 4 }]);

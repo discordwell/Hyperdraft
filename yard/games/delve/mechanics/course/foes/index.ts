@@ -86,6 +86,17 @@ export function foesEnter(es: EncSim, c: CourseState): void {
   for (const e of es.enc.enemies) enter(es, c, e.uid);
 }
 
+/** Wren's turn starts: every foe standing takes its place on the course as it now is. */
+export const foesReady = (es: EncSim, c: CourseState): void => each(es, c, "readies", (hook, x) => hook(x));
+
+/** Whether any foe stops this hit, whichever foe it was for: asked of each hit in the Work, and of a hit back in the foes' turn (index.ts `afterHit`). */
+export const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
+  c.foes !== undefined &&
+  es.enc.enemies.some((e) => {
+    const a = asked(es, c, e.uid);
+    return a?.foe.stops?.(a.x, hit) === true;
+  });
+
 /** What the engine asks of a foe (core `FoeRules`), answered by the table. */
 export const FOE_RULES: FoeRules = {
   came: (es, s, foe) => enter(es, stateOf(s), foe),
@@ -144,6 +155,8 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     before: (at) => atBlock("before", at),
     fired: (at) => atBlock("fired", at),
     lets: (foe, hit: FoeHit) => {
+      const c = state();
+      if (c !== null && stopped(es, c, hit)) return 0;
       const a = on(foe);
       return a?.foe.lets === undefined ? hit.amount : a.foe.lets(a.x, hit);
     },
