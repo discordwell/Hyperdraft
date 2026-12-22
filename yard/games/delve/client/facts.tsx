@@ -313,7 +313,7 @@ const played = (inner: GameState, pack: Game = game): Game => gameForRun(pack, i
  * A new run's setup: the example's seed, Regular unless asked, under the variant the page plays; `pack` the pack with a
  * fixture's content added (fixtures.ts `fixtureGame`), for a fight only a fixture holds as the frame needs it.
  */
-type Setup = { readonly variant: string | null; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly CardId[]; readonly pack?: Game };
+type Setup = { readonly variant: string | null; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly CardId[]; readonly pack?: Game; /** Another seed than the wiki's examples', where the moment needs a foe's roll. */ readonly seed?: number };
 
 /** A run's health as given: a walk is fought with Wren's health raised, as `fill` is no player, and each frame drawn with her own. */
 const withHealth = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
@@ -360,7 +360,7 @@ function raisesOn(s: S): readonly { readonly key: ActionKey; readonly uid: numbe
 function enter(c: CaseDef, setup: Setup): S {
   const tier = game.content.tuning.starterTier ?? 0;
   const inner = newRun(setup.pack ?? game, {
-    seed: seed(EXAMPLE_SEED),
+    seed: seed(setup.seed ?? EXAMPLE_SEED),
     difficulty: setup.difficulty ?? "regular",
     ...(setup.variant === null ? {} : { tuning: setup.variant }),
     ...(setup.deck === undefined ? {} : { deck: setup.deck.map((card) => ({ card, upgraded: false, tier })) }),
@@ -886,8 +886,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // Rime: the Thaw's Breath of Rime freezes the last free blocks for Wren's next turn.
   moment("rime", () => {
-    let s = enter(fight(6), { variant });
-    for (let i = 0; i < 8 && inFight(s) && courseOf(s)?.blocks.some((b) => b.rime) !== true; i++) s = press(fill(s), KEY.work);
+    let s = enter(fight(6), { variant, seed: 3 });
+    for (let i = 0; i < 2 && inFight(s) && courseOf(s)?.blocks.some((b) => b.rime) !== true; i++) s = press(s, KEY.work);
     if (courseOf(s)?.blocks.some((b) => b.rime) !== true) throw new Missed("no block froze");
     push("fell-rime", s);
   });

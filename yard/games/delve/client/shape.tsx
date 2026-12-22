@@ -422,6 +422,8 @@ export type DelveView = {
   readonly signs?: readonly Happened[];
   /** The last turn whose Work is over, the foes' part of it still to come. */
   readonly worked?: number;
+  /** The ore that has left the seam in the last turn that took any, dug by a card or by a foe, less what a card put back, so the seam's count goes down as it happens (2026-12-22). Absent: none has. */
+  readonly seam?: { readonly turn: number; readonly n: number };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };
