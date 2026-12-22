@@ -21,7 +21,7 @@ import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { handLine, playsHighball, whereTip } from "../fight.tsx";
 import { deadCar } from "../table.tsx";
 import type { Shape } from "../shape.tsx";
-import { KEYWORDS } from "../words.tsx";
+import { terms } from "../../wiki/terms.ts";
 import { closingOf } from "../said.ts";
 import client from "../index.tsx";
 
@@ -39,6 +39,9 @@ export function drawn(id: string): string {
   if (!b.ok) throw new Error("1440 by 900 is a size of the grid");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
+
+/** All the wiki says of a term, its popout first: what a marked word on a card opens. */
+const said = (id: string): string => terms.terms.filter((t) => t.id === id).flatMap((t) => [t.short, ...t.page]).join(" ");
 
 const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
@@ -61,9 +64,12 @@ describe("the first fight teaches how a card is laid", () => {
     for (const x of free) expect(unescape(x[2]!)).toContain("Drag a card from your hand onto it");
   });
 
-  it("says in the Couple keyword's tooltip how a card is coupled", () => {
-    expect(KEYWORDS["couple"]).toMatch(/^Drag the card onto a free flatcar/);
-    expect(KEYWORDS["flatcar"]).toContain("Drag a card");
+  // The words a card marks are the wiki's terms (kit, 2026-12-22): the popout says it, and its page how by hand.
+  it("says in Couple's, flatcar's and Lay's own words how a card is coupled", () => {
+    const short = (id: string) => terms.terms.find((t) => t.id === id)!.short;
+    expect(short("couple")).toContain("Lay it on a free flatcar, and it couples when you end your turn.");
+    expect(short("flatcar")).toContain("Lay a card on a free one and it couples when you end your turn.");
+    expect(said("lay")).toContain("Drag the card onto a free flatcar, or tap the card and then the flatcar.");
   });
 });
 
@@ -81,14 +87,14 @@ describe("a highball played from the hand", () => {
   });
 
   // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
-  // and the keyword gave the whistle's cost and time, which a highball from the hand does not have.
-  it("says the Cinder each car it runs throws, and its keyword says no cost or time of the whistle's for it", () => {
+  // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
+  it("says the Cinder each car it runs throws, and its word's page says what a card's own highball costs and when it runs", () => {
     const line = (coupled: number) => handLine({ target: null, lays: 0, highball: true, coupled, plays: 1, aimed: false });
     expect(line(2)).toContain("Its highball runs the 2 cars coupled now, and each throws a Cinder onto your next draw.");
     expect(line(1)).toContain("Its highball runs the car coupled now, and it throws a Cinder onto your next draw.");
-    expect(KEYWORDS["highball"]).toContain("Each car that ran throws a Cinder onto your next draw.");
-    expect(KEYWORDS["highball"]).toContain(`HIGHBALL does it as you end the turn, for ${trainTuning(game).highball} energy; a card's "Highball now" does it at once.`);
-    expect(KEYWORDS["highball"]).not.toMatch(/^pay /i);
+    expect(said("highball")).toContain("Each carriage that ran throws one Cinder onto your next draw.");
+    expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
+    expect(said("highball")).toContain("Playing Open Her Up is a highball too: at once, for the card's own cost.");
   });
 });
 

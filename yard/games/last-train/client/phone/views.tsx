@@ -20,6 +20,7 @@ import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
@@ -220,7 +221,9 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, marginTop: 8 }}>
       <BerthHead fitting={first.fitting} title={f.name} line={f.text} style={{ height: TAP, minWidth: TAP }}>
-        <span style={{ fontSize: 16 }}>Pick a card for flatcar {first.flatcar}</span>
+        <span style={{ fontSize: 16 }}>
+          <Words text={`Pick a card for flatcar ${first.flatcar}`} />
+        </span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", gap: GAP, alignSelf: "stretch", ...SCROLLS_ALONG }}>
         {props.berth.map((b) => {
@@ -288,7 +291,7 @@ export function PhoneReward(props: Props) {
       {set !== "" && (
         <Abs r={L.setBox}>
           <p data-region="berth-set" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
-            {set}
+            <Words text={set} />
           </p>
         </Abs>
       )}
@@ -517,7 +520,7 @@ export function PhoneEnding(props: Props) {
 /** A drink just taken at Water, on a phone: what it healed, Clinker and his line, in the row over the chart whose ways go on. */
 export function PhoneRest(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
+  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   const note = (
     <>
       <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: TAP, minHeight: TAP, flex: "none", fontSize: 22, color: "var(--game-chart-creek, currentColor)" }}>

@@ -22,6 +22,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
@@ -363,7 +364,7 @@ const NOTE_H = 84;
 /** A drink just taken at Water: what it healed and Clinker's line, over the chart, whose ways go on from it. */
 export function Rest(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
+  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
       <RunBody model={props.model} box={props.box} top={BAR_H + NOTE_H} />
@@ -821,7 +822,7 @@ export function straightLine(s: Straight): string {
 export function RestOver(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
   const straight = props.model.rest?.straight ?? null;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
+  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   const { w } = props.box.size;
   // On a phone: under the bar, inside the sides, its words scrolling where the box is short (phone/pages.tsx).
   const note = props.box.form === "phone" ? phoneRestNote(props.box.size) : null;
@@ -836,7 +837,7 @@ export function RestOver(props: Props) {
       <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
       {straight !== null && (
         <span data-words="straight" style={{ textAlign: "center", fontSize: "var(--fs-md)" }}>
-          {straightLine(straight)}
+          <Words text={straightLine(straight)} />
         </span>
       )}
       <TipButton words={{ title: "Continue", line: straight === null ? "Go on." : `On to ${straight.to}.` }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>

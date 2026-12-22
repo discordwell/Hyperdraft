@@ -18,6 +18,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { RunMap, keyKinds } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import type { BerthItem, RunParts } from "../chart.tsx";
 import { BerthCard, BerthHead, CAB_WALL, CHART_INKS, ChoiceButton, DEVIL, FITTING_LINE, HERO, INK, Mark, OfferCard, PAPER, chartWords, fittingOf, mapGlyphs, mapOf, marksAhead, pickedWords, runParts, stopWords, troubleOfMark, underOf } from "../chart.tsx";
 import { game } from "../../content/index.ts";
@@ -70,12 +71,14 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
             {m.picked !== undefined && (
               <span data-region="picked" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, minWidth: 0 }}>
                 <Glyph name="flatcar" size={24} />
-                <span>{pickedWords(m.picked).title}</span>
+                <span>
+                  <Words text={pickedWords(m.picked).title} />
+                </span>
               </span>
             )}
             {m.berthed !== undefined && parts.berth.length === 0 && (
               <span data-region="berth-set" style={{ fontSize: 14, minWidth: 0 }}>
-                {m.berthed.name} rides on flatcar {m.berthed.flatcar}
+                <Words text={`${m.berthed.name} rides on flatcar ${m.berthed.flatcar}`} />
               </span>
             )}
           </>
@@ -123,17 +126,17 @@ function PhoneKey(props: { readonly chip: Rect; readonly map: MapFacts }) {
         <button type="button" data-region="chart-key" aria-label="Shut the key" onClick={() => setOpen(false)} style={{ position: "absolute", right: SIDE, top: chip.y + chip.h + GAP, display: "grid", gridTemplateColumns: "auto auto", columnGap: 20, maxWidth: 400, padding: "6px 12px", textAlign: "left", textTransform: "none", letterSpacing: 0, cursor: "pointer", color: INK, background: PAPER, border: `2px solid ${INK}`, borderRadius: 6, fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.25, zIndex: 1 }}>
           {keyKinds(map).map((k) => (
             <KeyLine key={k} sign={<Glyph name={glyphs[k] ?? k} size={18} />}>
-              {map.kinds[k] ?? k}
+              <Words text={map.kinds[k] ?? k} />
             </KeyLine>
           ))}
           {marksAhead(map).filter((w) => troubleOfMark(w) !== null).map((w) => (
             <KeyLine key={w} sign={<Mark mark={w} size={18} />}>
-              {w}
+              <Words text={w} />
             </KeyLine>
           ))}
           {fitting && (
             <KeyLine wide sign={<Glyph name="relic" size={18} />}>
-              {FITTING_LINE}
+              <Words text={FITTING_LINE} />
             </KeyLine>
           )}
         </button>
@@ -159,7 +162,7 @@ function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonl
       {parts.choice.length > 0 && (
         <div data-region="stop-choice" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
           <span className="display" style={COLUMN_HEAD}>
-            {word}
+            <Words text={word} />
           </span>
           {parts.choice.map((c) => (
             <ChoiceButton key={c.key} item={c} heal={heal} style={COLUMN_BUTTON} />
@@ -170,8 +173,10 @@ function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonl
       {parts.offer.length > 0 && (
         <div data-region="offer" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
           <span data-region="offer-head" style={{ ...COLUMN_HEAD, alignSelf: "stretch" }}>
-            <span className="display">{word}</span>
-            {says === "" ? "" : `: ${says}`}
+            <span className="display">
+              <Words text={word} />
+            </span>
+            {says === "" ? "" : <Words text={`: ${says}`} />}
           </span>
           <div data-zone="offer" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
             {parts.offer.map((x) => {
@@ -200,7 +205,9 @@ function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <BerthHead fitting={props.first.fitting} title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
-        <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>Pick a card for flatcar {props.first.flatcar}</span>
+        <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
+          <Words text={`Pick a card for flatcar ${props.first.flatcar}`} />
+        </span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
         {props.berth.map((b) => {
