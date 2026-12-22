@@ -32,6 +32,8 @@ export type OwnLines = {
   readonly examples: string;
   /** The flags page's title, in the game's words; absent, "Flags" (W1 r2, looker-screen 10: the workshop's word). */
   readonly flags?: string;
+  /** What opens the sentence that names the moves a fight itself sets (behaviour.ts `SET_BY_FIGHT`): "While the fall is empty: ". */
+  readonly called?: string;
 };
 
 /**
@@ -44,9 +46,19 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
 /**
  * A part a game writes on a page beside what the builder computes: a heading and its sentences, in its own words. `act`:
  * the act it tells of, where it tells of one (a later act's events): the manual, which tells nothing past Act 1, leaves a
- * later act's part out, and the run's page folds the spoiler act's.
+ * later act's part out, and the run's page folds the acts it holds back.
+ *
+ * `place`, for a part of an enemy's page: `first`, before the moves the kit lists; `moves`, in place of them and of the
+ * order the kit gives, for a game whose module does more on a turn than a move's words say (Pelagic, 2026-12-22: "Strike
+ * 4" lands for 5, since the hunter Grew on turn 1, and the page said both). Absent, after them. The enemy's health, its
+ * traits and its own rules stand whatever the place.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves" };
+
+/** An enemy's own parts by where they stand on its page. `moves` with none: the kit lists its moves and their order. */
+export function placed(parts: readonly OwnPart[]): { readonly first: readonly OwnPart[]; readonly moves: readonly OwnPart[]; readonly after: readonly OwnPart[] } {
+  return { first: parts.filter((p) => p.place === "first"), moves: parts.filter((p) => p.place === "moves"), after: parts.filter((p) => p.place === undefined) };
+}
 
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */

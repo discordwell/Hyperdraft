@@ -102,7 +102,63 @@ describe("a wiki that leaves its last act out", () => {
   });
 });
 
+// Pelagic's lead, 2026-12-22: only the last act's foes were folded, so who waits in Act 2 stood on the wiki's first page of
+// enemies for a player still in Act 1.
+describe("a wiki that folds its acts away from the second on", () => {
+  const thrice: Game = {
+    ...game,
+    content: { ...game.content, acts: [...game.content.acts, { ...c.acts[0]!, act: 3 }], enemies: { ...game.content.enemies, [digger.id]: { ...digger, acts: [3] } }, cases: { ...game.content.cases, [diggers.id]: { ...diggers, act: 3 } } } as Game["content"],
+  };
+  const folded = (data: Partial<PackWikiData>) => buildWiki(packWiki({ title: "The Cairn", game: thrice }, { differ: DIFFER, exampleStyle: style, examples: [alone, twins], ...data }), { seeds: 4 });
+  const boxes = (html: string) => [...html.matchAll(/data-spoilers="(\d+)"> ([^<]*)</g)].map((m) => [m[1], m[2]!.trim()]);
+  const page = (b: ReturnType<typeof folded>, slug: string) => [...b.files].find(([p]) => p.startsWith("enemies/") && p.endsWith(`${slug}.html`))![1];
+
+  it("has a box for each act held back on the page of enemies, and each enemy's page folded under the act it is met in", () => {
+    const b = folded({ foldsFrom: 2 });
+    const index = b.files.get("enemies/index.html")!;
+    expect(boxes(index)).toEqual([["2", "Show Act 2"], ["3", "Show Act 3"]]);
+    expect(index).toMatch(/<li class="g-item spoils" data-name="the grave keeper"[^>]* data-from="2"/);
+    expect(index).toMatch(/<li class="g-item spoils" data-name="digger"[^>]* data-from="3"/);
+    expect(index).toMatch(/<li class="g-item" data-name="scaffold dummy"/);
+    expect(visibleText(page(b, "grave-keeper"))).toContain("This enemy is met in Act 2.");
+    expect(visibleText(page(b, "digger"))).toContain("This enemy is met in Act 3.");
+    expect(b.checks.filter((x) => !x.ok).map((x) => `${x.id}: ${x.details.join("; ")}`)).toEqual([]);
+  });
+
+  it("folds the last act alone where the game names none", () => {
+    const b = folded({});
+    expect(boxes(b.files.get("enemies/index.html")!)).toEqual([["3", "Show Act 3"]]);
+    expect(page(b, "grave-keeper")).not.toContain('class="spoiler"');
+  });
+});
+
 describe("a game's own words on its pages", () => {
+  // Pelagic's lead, 2026-12-22: "the kit prints a hunter's strikes before turn 1's Grow, so 'Strike 4' lands for 5 and the
+  // page says both"; and "when the fight calls for it, instead" of a move whose moment the game can name.
+  it("puts a game's own part of an enemy in the place of the moves the kit lists, and opens the moves a fight sets with the game's words", () => {
+    const { pattern } = dummy;
+    const roar = { ...pattern.actions[0]!, id: actionId("roar"), name: "Roar" };
+    const set: Game = { ...fixture, content: { ...c, enemies: { ...c.enemies, [dummy.id]: { ...dummy, pattern: { ...pattern, actions: [...pattern.actions, roar] } } } } as Game["content"] };
+    const lines = { ...packWiki({ title: "The Cairn", game: set }, { differ: DIFFER, exampleStyle: style }).source().own.lines };
+    const shown = (own: PackWikiData["own"]) => visibleText(buildWiki(packWiki({ title: "The Cairn", game: set }, { differ: DIFFER, exampleStyle: style, ...(own === undefined ? {} : { own }) }), { seeds: 4 }).files.get("enemies/scaffold-dummy.html")!);
+    expect(shown(undefined)).toContain("When the fight calls for it, instead: Roar");
+    const called = shown({ lines: { ...lines, called: "While the fall is empty: " } });
+    expect(called).toContain("While the fall is empty: Roar");
+    const turns = shown({ enemyParts: () => [{ title: "Turn by turn", lines: ["On turn 1 it grows.", "Then it strikes for 5."], place: "moves" as const }] });
+    expect(turns).toContain("Then it strikes for 5.");
+    expect(turns).not.toContain("Roar");
+  });
+
+  it("says what a card costs and is as the game's module does, on its page and on its face", () => {
+    const { mechanics } = fixture.rules;
+    const headed: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { ...mechanics, defining: { ...mechanics.defining, cardHead: (_, def, tier) => (def.name === "Scaffold Guard" ? `${2 - tier} Glow, 2/${3 + tier} follower` : null) } } } };
+    const files = buildWiki(packWiki({ title: "The Cairn", game: headed }, { differ: DIFFER, exampleStyle: style }), { seeds: 4 }).files;
+    const guard = visibleText(files.get("cards/scaffold-guard.html")!);
+    expect(guard).toContain("2 Glow, 2/3 follower");
+    expect(guard).toContain("1 Glow, 2/4 follower");
+    expect(visibleText(files.get("cards/index.html")!)).toContain("2 Glow, 2/3 follower");
+  });
+
   // 2026-12-22: "2 Grit" on every game's examples, the first game's name for a status another calls Strength.
   it("names a status in an example's check by the game's name for it, and a won fight as won", () => {
     const strong: Game = { ...fixture, statuses: CLASSIC_STATUSES.map((s) => (s.id === "grit" ? { ...s, name: "Strength" } : s)) };
