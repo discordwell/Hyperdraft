@@ -82,8 +82,11 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
   );
 }
 
-/** The poster on a phone: the place, the engine on the rail, the logo between the two marks at the top. */
-function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; readonly alt: string }) {
+/**
+ * The poster on a phone: the place, the engine on the rail, the logo between the two marks at the top. With `rules` the
+ * shell's Rules control stands in the top right corner (ui/RunBar.tsx `PageRules`), and CowTrans's mark is not drawn there.
+ */
+function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; readonly alt: string; readonly rules?: boolean }) {
   const { L } = props;
   const { w, h } = L.size;
   const part = (name: string) => L.parts.find((p) => p.name === name)!.r;
@@ -100,7 +103,7 @@ function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; r
         <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={props.alt} fit="contain" />
       </h1>
       <Mark artKey={LOGO.railway} alt="CowTrain" tip={MARK_TIPS.railway} r={part("cowtrain")} name="cowtrain" />
-      <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={part("cowtrans")} name="cowtrans" />
+      {props.rules !== true && <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={part("cowtrans")} name="cowtrans" />}
     </>
   );
 }
@@ -186,7 +189,7 @@ export function PhoneNewRun(props: Props) {
   const L = phoneTitleLayout(props.box.size, { line, rows: [["REGULAR", "HARD", "BACK", "START"], ...(tuning ? [variants.map((v) => v.title.toUpperCase())] : [])], notes });
   return (
     <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <PhonePoster L={L} alt={store.game.words.title} />
+      <PhonePoster L={L} alt={store.game.words.title} rules />
       <div data-region="title-board" className="plate" style={{ ...at(L.board), ...BOARD }}>
         <StreakLine difficulty={difficulty} style={{ fontSize: TITLE_LINE_PX, lineHeight: 1.32 }} />
         {store.recordNotice && (

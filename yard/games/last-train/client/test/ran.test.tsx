@@ -76,6 +76,8 @@ describe("his runs, remembered", () => {
       expect(n).toContain("3 in a row on Hard. Best 5.");
       expect(n).toContain('data-region="replaces-save"');
       expect(n).toMatch(/aria-checked="true"[^>]*data-setting="difficulty-hard"/);
+      // Regression (2026-12-22): on a phone the Rules control stood over CowTrans's mark, both in the top right corner.
+      if (form === "phone") expect(n).not.toContain('data-logo="cowtrans"');
     }
   });
 
