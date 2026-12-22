@@ -16,7 +16,7 @@ import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { foeBreaks } from "../mechanics/cage/foes/index.ts";
 import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
-import { dueOf, END_PAYLOADS, handUp, lostBy } from "./shape.tsx";
+import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -262,7 +262,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       takes: takenIn(r.events),
       typed: next.typed,
       kept: next.kept,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
     };
   }
   return out;

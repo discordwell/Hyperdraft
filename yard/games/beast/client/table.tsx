@@ -46,11 +46,11 @@ import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
 export { HERO };
@@ -353,8 +353,6 @@ const CAGE_PAD = 10;
  * of Hard rooms walked past each stood at their style's height in a share narrower than that box, and two boxes met.
  */
 const BOX_HALF = 0.3;
-/** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
-const HUDDLE = 0.35;
 
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
@@ -441,6 +439,8 @@ export type LayoutInput = {
   readonly sizes: ReadonlyMap<number, FigureSize>;
   /** How each thing stands now; a thing left out is loose. */
   readonly stands: ReadonlyMap<number, ThingStand>;
+  /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
+  readonly pairs?: CageView["pairs"];
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
@@ -580,19 +580,12 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // the narrower, all shrunk by one measure where the huddle is wider than the cage, the outer two inside its bars. A
   // crowd in a cage stands close; two moths each held to half the cage stood a third of their size (the fight unit's
   // own screenshots, T7 r10, 2026-12-15).
-  const inCage = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   const room = cageTo - cageFrom - 2 * CAGE_PAD;
   const tall = (uid: number): number => Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD);
-  const wide = inCage.map((uid) => 2 * size(uid).reach * tall(uid));
-  const span = wide.reduce((a, x, k) => a + x - (k === 0 ? 0 : HUDDLE * Math.min(x, wide[k - 1]!)), 0);
-  const fit = span <= room ? 1 : room / span;
-  let at = cageFrom + CAGE_PAD + (room - span * fit) / 2;
+  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * size(uid).reach * tall(uid));
   let high = heroH * CAGE_LEAST;
-  inCage.forEach((uid, k) => {
-    const w = wide[k]! * fit;
-    if (k > 0) at -= HUDDLE * Math.min(w, wide[k - 1]! * fit);
-    const s = stand(thingFigure(uid), at + w / 2, tall(uid) * fit, size(uid).air);
-    at += w;
+  inCage.forEach((uid) => {
+    const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + middle.get(uid)!, tall(uid) * fit, size(uid).air);
     high = Math.max(high, s.height + 2 * CAGE_PAD);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
@@ -709,7 +702,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     if (o === null || encounterOf(o) === null) return null;
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m), aside };
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), pairs: cageOf(o)?.pairs, fallen: fallenOf(m), aside };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
