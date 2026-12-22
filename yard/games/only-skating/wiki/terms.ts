@@ -19,6 +19,7 @@
 
 import type { CardDef, EnemyDef, Game, MechRule, RelicDef } from "../../../packages/core/src/index.ts";
 import { capitalize, modulesOf, rulesOf, wordsOf } from "../../../packages/core/src/index.ts";
+import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
 import type { GameTerm, GameTerms, TermKind } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -182,6 +183,7 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:mark": [{ term: "marked", role: "makes", on: "you", way: "puts" }, reads("land")],
   "line:heckle": [{ term: "heckled", role: "makes", on: "you", way: "puts" }, reads("trick")],
   "line:frame": [{ term: "framed", role: "makes", on: "you", way: "puts" }, reads("ride"), reads("land")],
+  "line:aim": [reads("land")],
   "debt:sign": [makes("bailiff")],
   "flag:cue": [reads("ride")],
   "flag:lantern": [reads("blessing")],
@@ -324,7 +326,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Trick",
       kind: "term",
       forms: ["trick", "tricks"],
-      short: "A card that puts its symbols on the bar as well as its points in your line. A card with no symbol is plain.",
+      short: "A card that puts a symbol on the bar: a spin, a grind, a hand trick or a flip. An Ollie puts none: it is a plain card, and no trick.",
       rules: only("line.trick"),
     },
     { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, hand tricks and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
@@ -569,5 +571,5 @@ export function termsFor(g: Game): GameTerms {
   return { game: GAME, terms, names: [...thingNames(g), ...g.content.acts.map((a) => a.name), ...blessingsOf(arm, d).map((b) => b.name)] };
 }
 
-/** The game's terms at the pack's tuning. */
-export const terms: GameTerms = termsFor(game);
+/** The game's terms at the pack's tuning, over its status table's rows: the wiki's file and the client say the same words. */
+export const terms: GameTerms = termsOf(game, termsFor(game));

@@ -90,10 +90,6 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
         "data-intent-of": uid,
         "data-nothing": intent?.nothing ?? undefined,
         "aria-label": said,
-        onContextMenu: (ev) => {
-          ev.preventDefault();
-          store.inspect({ kind: "enemy", uid });
-        },
         // While aiming, or with a card raised, pressing a chip plays on its enemy; aiming, pointing at it moves the aim (SPEC §6.2); the plate is the
         // one button with the key. Otherwise a press opens its panel, as its plate's does.
         onPointerEnter: () => aimed && store.setAimAt(uid),
@@ -107,7 +103,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
 }
 
 /** What a row of chips carries besides its chips: its data attributes, accessible name and handlers. */
-type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onContextMenu" | "onPointerEnter" | "onClick">;
+type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onPointerEnter" | "onClick">;
 
 /** The case band's panel and its on-fill tabs, in page pixels: where a big head's chips may not stand over it. */
 function bandRects(): DOMRect[] {
@@ -158,6 +154,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     }
   });
   const placed = fit !== null && fit.key === key;
+  const presses = props.row.onClick !== undefined;
   return (
     <div
       ref={row}
@@ -181,9 +178,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         cursor: props.cursor,
       }}
     >
-      {justIn && <JustInMark u={u} reduced={props.reduced} />}
+      {justIn && <JustInMark u={u} reduced={props.reduced} presses={presses} />}
       {chips.map((c, i) => (
-        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} />
+        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />
       ))}
       {props.tail}
     </div>
@@ -194,16 +191,16 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
  * Rule 54's mark at the head of a just-in row: the hat on its peg, on the first chip's left edge, with the words why on
  * hover, focus and long-press.
  */
-function JustInMark(props: { readonly u: number; readonly reduced: boolean }) {
-  const tip = useTip(JUST_IN_TIP, { reduced: props.reduced });
+function JustInMark(props: { readonly u: number; readonly reduced: boolean; readonly presses: boolean }) {
+  const tip = useTip(JUST_IN_TIP, { reduced: props.reduced, holderClicks: props.presses });
   return <MarkChip family="board" sym="justIn" label={`${JUST_IN_TIP.title}. ${JUST_IN_TIP.line}`} scale={props.u} overlap={(GAP + 6) * props.u} attrs={{ ...tip, "data-just-in-mark": "true" }} />;
 }
 
-/** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. `later`: the turn after's (rule 54). */
-export function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean; readonly later?: boolean; readonly acts?: boolean | undefined }) {
+/** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. `later`: the turn after's (rule 54); `presses`: its row opens a panel on a click. */
+export function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean; readonly later?: boolean; readonly acts?: boolean | undefined; readonly presses?: boolean }) {
   const { chip: c, u } = props;
   // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
-  const tip = useTip(c.tip, props.acts === true ? { reduced: props.reduced, acts: true } : { reduced: props.reduced });
+  const tip = useTip(c.tip, { reduced: props.reduced, holderClicks: props.presses === true, ...(props.acts === true ? { acts: true } : {}) });
   const label = `${c.tip.title}. ${c.tip.line}${c.tip.math != null ? ` ${c.tip.math}` : ""}`;
   return (
     <SymChip

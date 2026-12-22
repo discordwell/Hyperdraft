@@ -37,6 +37,11 @@ describe("hits (rules 64-67, 72)", () => {
     expect(es.enc.enemies[0]!.hp).toBe(14);
   });
 
+  it("a hit with a most lands for no more than it, whatever the statuses made of it (delve, 2026-12-22)", () => {
+    const es = sim({ enemies: [{ enemy: E.dummy, block: 4, statuses: { exposed: 1 } }], statuses: { grit: 1 } });
+    expect(labels(capture(es, () => dealHit(es, jabSource, player, e1, 6, true, [], 7)))).toEqual(["[play]", "hit:e1:7", "block:e1:-4", "hp:e1:-3"]);
+  });
+
   it("rule 66: damage that is not an attack ignores statuses, and Block still absorbs it", () => {
     const es = sim({ block: 1, statuses: { exposed: 2 } });
     dealHit(es, { src: "scene" }, null, player, 3, false);

@@ -70,8 +70,8 @@ const stateOf = (s: CageState): BuildState => famOf(s, "build");
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
-/** The things shut in this run: every cell's of the fights before, and this fight's. */
-export const caughtInRun = (s: CageState): number => stateOf(s).caught + thingsIn(s.cells);
+/** The things shut in this run: every cell's of the fights before, and this fight's, with those a burned cell let back in (`CageState.opened`): each counts once. */
+export const caughtInRun = (s: CageState): number => stateOf(s).caught + thingsIn(s.cells) + (s.opened?.length ?? 0);
 const thingsIn = (cells: readonly { readonly kinds: readonly string[] }[]): number => cells.reduce((n, c) => n + c.kinds.length, 0);
 
 /**

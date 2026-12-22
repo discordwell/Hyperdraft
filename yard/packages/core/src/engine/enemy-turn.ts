@@ -16,9 +16,10 @@ import { standUp } from "./down.ts";
  * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
  * it comes to act ("comes": an enemy before its Block goes and it bleeds, the
  * Scene before it acts), right before its intent runs ("runs") and right after
- * ("ran"). It changes nothing.
+ * ("ran", or "instead" when a foe's own rule stood in the move's place). It
+ * changes nothing.
  */
-export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "ran") => void;
+export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "ran" | "instead") => void;
 
 /**
  * Rule 51, in order: each enemy on the board when the turn began acts left to
@@ -69,7 +70,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
       const moves = seen && !instead && goesOn();
       if (moves) runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
       if (goesOn()) runFoeActed(es, uid);
-      if (seen) watch?.(es, actor, "ran");
+      if (seen) watch?.(es, actor, instead ? "instead" : "ran");
       if (moves && attacks && enc.outcome === null) {
         fireHook(es, { on: "enemyAttacked", enemy: uid });
         drive(es);

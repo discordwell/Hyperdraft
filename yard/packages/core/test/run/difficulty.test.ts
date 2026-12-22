@@ -54,6 +54,9 @@ describe("Hard (rules 131-137)", () => {
     expect([healAfterCase(game, regular), healAfterCase(game, hard)]).toEqual([5, 3]);
     // 39 missing: 75% is 29.25, 50% is 19.5.
     expect([healBetweenActs(game, regular), healBetweenActs(game, hard)]).toEqual([29, 19]);
+    // An act that states its own share gives that back as it begins.
+    const into = { ...game.content.acts[1]!, healsIn: { regular: 5000, hard: 0 } };
+    expect([healBetweenActs(game, regular, into), healBetweenActs(game, hard, into)]).toEqual([19, 0]);
   });
 
   it("rule 135: on Hard the starting deck holds Hangover", () => {

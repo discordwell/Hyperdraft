@@ -24,7 +24,7 @@ export type Fight = {
   readonly comes: Omit<LeadStory, "lead">;
 };
 
-/** A boss: he comes on the act's last day by himself, so no lead brings him (ActDef `others.bosses`). */
+/** A boss, or a cold open: it comes by itself on its day, so no lead brings it (ActDef `others.bosses`, `coldOpens`). */
 export type BossFight = Omit<Fight, "lead" | "card" | "comes">;
 
 export const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });

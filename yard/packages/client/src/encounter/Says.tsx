@@ -34,7 +34,7 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   // How many of something are left this turn (a room rule's `left`), as pips.
   const now = (props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number }; readonly dead?: readonly Sym[] } | null | undefined;
   const left = now?.left;
-  const tip = useTip({ title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
+  const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null) return null;
   return (
     <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
@@ -62,7 +62,7 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
 export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const { m } = props;
   const paying = m.enc.paying;
-  const tip = useTip({ title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
+  const tip = useTip({ page: "t:case", title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
   if (paying === undefined) return null;
   const size = Math.max(16, 20 * m.layout.u);
   const nothing = paying.now.goldRange === undefined && paying.now.gold === 0 && !paying.now.card;

@@ -132,6 +132,21 @@ for (const size of [...PHONES, ...DESKS]) {
   });
 }
 
+// Regression (the wiki in the game, 2026-12-22): the popouts mark their things with `data-thing`, the office's name for its
+// furniture, and "Instead of a case today, you can rest, study or shop." pointed at the map's closed shop.
+test("the note on days off never points at a day off that is closed", async ({ page }) => {
+  const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && !o.legal.some((l) => l.action.t === "offDuty") && dayWayOn(o, noir.content) === null);
+  const errors = await fresh(page, DESKS[1]!, office.id);
+  await page.keyboard.press("Escape");
+  await page.locator("[data-thing=wall_map]").click();
+  await expect(page.locator("[data-region=map] [data-dayoff=fence][data-closed=true]")).toBeVisible();
+  await expect(page.locator(`${note}[data-note=map]`)).toBeVisible();
+  await hooks(page, (y) => y.clock.advance(6100));
+  await page.waitForTimeout(300);
+  await expect(page.locator(`${note}[data-note=day-off]`)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 for (const size of DESKS) {
   test(`a three-enemy fight's notes stand over none of its things at ${size.width} by ${size.height}`, async ({ page }) => {
     const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);

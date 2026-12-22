@@ -2,8 +2,7 @@
 // bar 48 tall across the top, the page's own parts at the left, and a column at the right holding the forge, what a
 // fight gave and the ways on (Skip, Leave). The run page draws the act's map across (phone/map.tsx); the reward and the
 // trader draw their cards at the room's read face; the trader's removal is the lane's offer (ADDENDUM-12; LN539), whose
-// press opens her deck, each card a tab one more tap takes out (the kit coordinator's choice b: it acts on the first
-// tap; a hold reads it), and whose Back shuts it with nothing taken.
+// press opens her deck as the desk's does (takeout.tsx).
 
 import type { CSSProperties, ReactNode } from "react";
 import type { FenceView, RelicId } from "../../../../packages/core/src/index.ts";
@@ -14,6 +13,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { whyMore } from "../things.tsx";
@@ -24,24 +24,25 @@ import { KIT_FLAGS } from "../../content/kit.ts";
 import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
 import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
-import type { DelveObs, Model, NightWork, Shape } from "../shape.tsx";
+import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, VALUE, keepsakeArt } from "../shape.tsx";
 import { RestYard } from "../skin/theatre.tsx";
-import { NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, spentCard, spentWords } from "../bunk.tsx";
-import type { NightCard } from "../bunk.tsx";
+import { FireOut, NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, spentCard, spentWords } from "../bunk.tsx";
+import type { RaisedCard } from "../bunk.tsx";
 import { KIT_RING, RUN } from "../skin.tsx";
 import { pageObs, playedGame } from "../table.tsx";
+import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, wholeDeck } from "../takeout.tsx";
 import { HOSTS, choiceLine } from "../views.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView } from "../event.ts";
-import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, OPEN_REMOVAL, RUN_LINE, SHUT_REMOVAL, STOCK_INK, SoldMark, TradeCard, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, removalLine, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, traderLine, wonGoldWords } from "../views.tsx";
+import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, OPEN_REMOVAL, RUN_LINE, SHUT_REMOVAL, SoldMark, TradeCard, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, removalLine, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, traderLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { RemovalStock, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import type { WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRemovalLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, REMOVAL_TAB } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -127,24 +128,24 @@ export function PhoneRun(props: Props) {
   );
 }
 
-/** A night's list's line on a phone, where no pointer passes over a card: Keld's cards are drawn as she would make them, and a hold reads both. */
-const PHONE_LIST_LINE = { sit: "Each card as Keld would make it. Tap the one she raises.", burn: "Tap the card you burn." } as const;
+/** Keld's list's line on a phone, where no pointer passes over a card: her cards are drawn as she would make them, and a hold reads both. */
+const PHONE_LIST_LINE = "Each card as Keld would make it. Tap the one she raises.";
 
-/** A night's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap spends the night on a card, Back shuts it unspent. */
-function PhoneNightList(props: { readonly work: NightWork; readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
+/** Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap spends the night on a card, Back shuts it unspent. */
+function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
   const l = phoneNightLayout(props.size, { cards: props.picks.length });
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   return (
     <div data-region="night-list" style={{ ...at(rectOf(l, "night list")!), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
       <h2 className="display" style={{ ...at(shift(rectOf(l, "heading")!, rectOf(l, "night list")!)), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
-        {PHONE_LIST_LINE[props.work]}
+        {PHONE_LIST_LINE}
       </h2>
       <UiButton control={CONTROL.nightBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })} style={{ ...at(shift(rectOf(l, "back")!, rectOf(l, "night list")!)), minHeight: TAP }}>
         Back
       </UiButton>
-      <div data-zone={props.work} style={{ ...at(shift(rectOf(l, "row")!, rectOf(l, "night list")!)), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
+      <div data-zone="sit" style={{ ...at(shift(rectOf(l, "row")!, rectOf(l, "night list")!)), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
         {props.picks.map((p) => (
-          <NightPick key={p.key} pick={p} work={props.work} o={props.o} size={l.face} raised={props.work === "sit"} />
+          <NightPick key={p.key} pick={p} o={props.o} size={l.face} raised />
         ))}
       </div>
     </div>
@@ -190,7 +191,8 @@ export function PhoneRest(props: Props) {
           })}
           {beside}
         </div>
-        {work !== null && picks.length > 0 && <PhoneNightList work={work} picks={picks} o={o} size={size} send={props.send} />}
+        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} o={o} size={size} send={props.send} />}
+        {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} top={BAR_H} send={props.send} />}
       </PhonePage>
     );
   }
@@ -363,50 +365,8 @@ export function PhoneReward(props: Props) {
   );
 }
 
-/**
- * Her removal's deck opened on a phone (the lane's `RemovalDeck`, ADDENDUM-12; LN539): over her page under the run
- * bar, what to do and Back on its head row, the deck's cards each a tab under it; a tap takes the card out, a hold reads
- * it. Back shuts it with nothing taken out and no gold spent, as the desk's Back and Escape do.
- */
-function PhoneRemovalDeck(props: { readonly o: DelveObs; readonly cards: readonly { readonly card: DelveObs["inner"]["run"]["deck"][number]; readonly key: ActionKey }[]; readonly price: number; readonly size: { readonly w: number; readonly h: number }; readonly send: Props["send"] }) {
-  const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no gold is spent." });
-  const l = phoneRemovalLayout(props.size, { cards: props.cards.length });
-  const room = rectOf(l, "removal")!;
-  const deck = rectOf(l, "deck")!;
-  const back = rectOf(l, "back")!;
-  return (
-    // Its words in the ink for paper, as the lane's desk deck has them (ADDENDUM-15 item 1). Regression (delve-merge
-    // verify-r1): on its paper the heading kept the phone page's paper ink, and read 1 to 1 at every phone size.
-    <div data-region="removal" role="dialog" aria-label="Take a card out" style={{ ...at(room), zIndex: "var(--z-dialog)", background: "var(--paper)", color: "var(--on-paper)" }}>
-      <h2 className="display" style={{ ...at(shift(rectOf(l, "heading")!, room)), margin: 0, fontSize: 14, lineHeight: 1.25, display: "flex", alignItems: "center" }}>
-        {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
-      </h2>
-      <UiButton control={CONTROL.removeBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} style={{ ...at(shift(back, room)), minHeight: TAP }}>
-        Back
-      </UiButton>
-      <div data-zone="remove" style={{ ...at(shift(deck, room)), overflowY: l.scrolls ? "auto" : "visible", display: "grid", gridTemplateColumns: `repeat(${l.cols}, ${l.tab.w}px)`, gap: 6, alignContent: "start" }}>
-        {props.cards.map(({ card: c, key }) => (
-          <RemovalTab key={c.uid} card={c} k={key} o={props.o} price={props.price} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** `r` from the page's corner to `room`'s. */
 const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y, w: r.w, h: r.h });
-
-function RemovalTab(props: { readonly card: DelveObs["inner"]["run"]["deck"][number]; readonly k: ActionKey; readonly o: DelveObs; readonly price: number }) {
-  const uid = props.card.uid as unknown as number;
-  const tip = useTip({ title: props.card.name, line: `Take it out of your deck for ${props.price} gold.` });
-  return (
-    <Peekable card={props.card} uid={uid} o={props.o.inner} w={REMOVAL_TAB.w} h={REMOVAL_TAB.h} frame={false}>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-remove-tab": String(uid) }} style={{ width: REMOVAL_TAB.w, height: REMOVAL_TAB.h, minHeight: TAP, padding: "0 8px", textTransform: "none", justifyContent: "flex-start", textAlign: "left", fontSize: 13, border: "2px solid var(--card-frame)" }}>
-        {props.card.name}
-      </ActionButton>
-    </Peekable>
-  );
-}
 
 /**
  * A keepsake she sells, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
@@ -418,15 +378,16 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
+  const ink = wareInk(stock);
   return (
     <>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none" }}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
         <span style={{ position: "relative", display: "block", width: props.r.w, height: props.r.h }}>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", height: "100%", boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", border: "var(--stroke) solid var(--ink)", background: "var(--paper)", opacity: STOCK_INK[stock] }}>
-            <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", height: "100%", boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
+            <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
-            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
+            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%", ...ink.words }}>
               <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">
                 <Words text={r.text} />
               </span>
@@ -447,15 +408,17 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
  * glyph, its words and its price; a press opens her deck over her page. While it cannot be opened it is greyed, and why
  * stands under it at rest (`removalLine`).
  */
-function PhoneRemovalOffer(props: { readonly stock: RemovalStock; readonly price: number; readonly gold: number; readonly r: Rect; readonly why: Rect | null; readonly send: Props["send"] }) {
+function PhoneRemovalOffer(props: { readonly stock: RemovalStock; readonly price: number; readonly gold: number; readonly r: Rect; readonly why: Rect | null; readonly claims: Readonly<Record<string, string>>; readonly send: Props["send"] }) {
   const tip = useTip({ title: "Take a card out", line: removalLine(props.stock, props.price, props.gold), ...whyMore(props.stock === "short", removalLine(props.stock, props.price, props.gold), "Take a card out") });
   return (
     <span data-removal={props.stock} style={{ display: "contents" }}>
-      <UiButton control={CONTROL.remove} tip={tip} disabled={props.stock !== "open"} label="Take a card out" onClick={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} style={{ ...at(props.r), minHeight: TAP, padding: "0 6px", fontSize: 13, textTransform: "none", letterSpacing: "normal", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, border: "var(--stroke) dashed var(--hot)", color: props.stock === "short" ? "var(--hot)" : undefined }}>
+      <UiButton control={TAKE_OUT.open} tip={tip} disabled={props.stock !== "open"} label="Take a card out" onClick={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} style={{ ...at(props.r), minHeight: TAP, padding: "0 6px", fontSize: 13, textTransform: "none", letterSpacing: "normal", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, border: "var(--stroke) dashed var(--hot)", color: props.stock === "short" ? "var(--hot)" : undefined }}>
         <Glyph name="out" size={18} />
         <span>Take a card out</span>
-        <Glyph name="gold" size={16} />
-        <span>{props.price}</span>
+        <span {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+          <Glyph name="gold" size={16} />
+          <span>{props.price}</span>
+        </span>
       </UiButton>
       {props.why !== null && (
         <span data-words="rules" data-removal-why="" style={{ ...at(props.why), fontSize: 12, lineHeight: 1.32 }}>
@@ -546,7 +509,7 @@ export function PhoneTrader(props: Props) {
             </div>
           )}
         </div>
-        {remove !== null && <PhoneRemovalOffer stock={removal} price={fence.removalPrice} gold={gold} r={remove} why={rectOf(l, "remove why")} send={props.send} />}
+        {remove !== null && <PhoneRemovalOffer stock={removal} price={fence.removalPrice} gold={gold} r={remove} why={rectOf(l, "remove why")} claims={removalCosts(removable.map((r) => r.key), fence.removalPrice)} send={props.send} />}
         {gone !== null && goneAt !== null && <PhoneGone r={goneAt} uid={gone.uid as unknown as number} name={gone.name} />}
         {leave !== null && (
           <ActionButton actionKey={leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
@@ -555,7 +518,7 @@ export function PhoneTrader(props: Props) {
         )}
         <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       </div>
-      {opened && <PhoneRemovalDeck o={o} cards={removable} price={fence.removalPrice} size={props.box.size} send={props.send} />}
+      {opened && <DeckOut o={o} cards={wholeDeck(o, removable)} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={fence.removalPrice} />} zone="remove" top={BAR_H} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />}
     </PhonePage>
   );
 }

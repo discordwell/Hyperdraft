@@ -30,7 +30,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { playAhead } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -137,6 +137,8 @@ export type HandCardView = CardView & {
    * when not marked. It can still be played.
    */
   readonly deadSymbols: readonly CardSymbol[];
+  /** The health playing it now takes for the energy she is short of (`Mechanic.shortOf`). Absent: none. */
+  readonly health?: number;
   /** Rule 81: a Drink card, and your Drunk is at the cap, so you refuse it. */
   readonly refused: boolean;
   readonly playable: boolean;
@@ -253,12 +255,14 @@ export type EnemyView = {
  * A foe's moves in order, as its content's pattern lists them, by name: the opener's once, then the cycle's over and
  * over, or the moves it picks among at random. `next` is the place in `opener` then `then.order` (from 0) of the move it
  * makes next: absent while its intent is unread (what the dark hides is which one, never the order) and for a foe that
- * picks. A foe that lost its move (rule 56) is at the move after it, since the order runs on.
+ * picks. A foe that lost its move (rule 56) is at the move after it, since the order runs on. `instead` is the move it
+ * shows where that is none of these (a rule of its own; delve, 2026-12-22): it makes that one, and `next` is absent.
  */
 export type MovesView = {
   readonly opener: readonly string[];
   readonly then: { readonly kind: "cycle"; readonly order: readonly string[] } | { readonly kind: "pick"; readonly options: readonly string[] };
   readonly next?: number;
+  readonly instead?: string;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -951,7 +955,7 @@ function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly str
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
-  return { uid, ...faceViewOf(tc, def, tier, symbols) };
+  return { uid, ...faceViewOf(tc.now === undefined ? tc : { ...tc, now: { ...tc.now, card: uid } }, def, tier, symbols) };
 }
 
 /** A card on a page of the run's, not in the hand: what a count of the run's reads (rules.ts `CardNow`), with the fight under way where there is one. */
@@ -965,7 +969,7 @@ function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySe
 }
 
 /** An offered card (reward or Fence) to the run: no uid until it is taken. */
-function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): CardFaceView {
+export function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): CardFaceView {
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
   return faceViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, def, offer.tier, symbols);
@@ -1189,7 +1193,7 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   // Nor is there a way through somebody who is not yours to hit.
   if (touchable(es).length < enc.enemies.length) return null;
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
-  const brings = (i: number) => kase.waves[i]!.enemies.some((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag));
+  const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag)) === true;
   if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
   const coming = mechComing(es);
@@ -1276,20 +1280,26 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
 // Screens
 
 /** A foe's moves in order (`MovesView`), from its pattern and where its cursor stands. */
-function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: number }; readonly intent: { readonly hesitate: boolean } | null }, unread: boolean, firstShown: boolean): MovesView {
+function movesOf(pattern: PatternDef, e: Pick<EnemyState, "cursor" | "intent">, unread: boolean, firstShown: boolean): MovesView {
   const name = (id: ActionId) => pattern.actions.find((a) => a.id === id)?.name ?? id;
   const opener = pattern.opener.map(name);
   const then = pattern.then.kind === "cycle" ? { kind: "cycle" as const, order: pattern.then.order.map(name) } : { kind: "pick" as const, options: pattern.then.options.map((o) => name(o.action)) };
+  const inOrder = [...pattern.opener, ...(pattern.then.kind === "cycle" ? pattern.then.order : pattern.then.options.map((o) => o.action))];
+  if (!unread && e.intent !== null && !e.intent.hesitate && !inOrder.includes(e.intent.action)) return { opener, then, instead: name(e.intent.action) };
   // Ask T5-moves-first-turn (`firstMoveShown`, delve's light.order): a foe whose moves repeat opens on the first of them
-  // (engine/intents.ts nextAction), so before it has moved its next one is known from the order alone, whatever hides
-  // its intent.
-  if (firstShown && then.kind === "cycle" && e.intent !== null && e.cursor.taken === 1 && !e.intent.hesitate) return { opener, then, next: 0 };
+  // (engine/intents.ts nextAction), or on the one its slot says (`EnemySlot.opensOn`), so before it has moved its next
+  // one is known from the order alone, whatever hides its intent.
+  const from = e.cursor.from ?? 0;
+  if (firstShown && then.kind === "cycle" && e.intent !== null && e.cursor.taken === from + 1 && !e.intent.hesitate) return { opener, then, next: from };
   if (unread || e.intent === null || then.kind === "pick") return { opener, then };
   // The shown intent is the cursor's last move; one lost to rule 56 is past, and the order runs on to the one after.
   const at = e.cursor.taken - (e.intent.hesitate ? 0 : 1);
   const next = at < opener.length ? at : opener.length + ((at - opener.length) % then.order.length);
   return { opener, then, next };
 }
+
+/** The health a card of this cost takes for the energy she is short of, or null where she has the energy, or cannot pay. */
+const shortNow = (es: EncSim, cost: number): number | null => (cost > es.enc.player.energy ? mechShort(es, cost - es.enc.player.energy) : null);
 
 function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView {
   const { game, enc } = es;
@@ -1420,6 +1430,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       return {
         ...combatCardView(es, h.uid, "hand"),
         cost: face === null || !hasEnergyPool(game) ? null : playCost(es, h.uid, face),
+        ...((n) => (n === null ? {} : { health: n }))(face === null || !hasEnergyPool(game) ? null : shortNow(es, playCost(es, h.uid, face))),
         paired: h.paired,
         miss,
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
@@ -1501,7 +1512,7 @@ function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryP
   return { own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
 }
 
-function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
+export function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
   const def = relicDef(game.content, relic);
   return { relic, name: def.name, text: relicText({ game, combat: null }, def) };
 }

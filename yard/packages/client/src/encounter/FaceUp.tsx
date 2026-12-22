@@ -7,7 +7,8 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { BAR, Card } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
-import { usePeek } from "../shared/ui/Peek.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
 import type { EncounterModel } from "./model.ts";
 import { tabLines } from "./PhoneHand.tsx";
 import { at } from "./place.ts";
@@ -59,10 +60,10 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
 /** One of them as a tab: its cost, its symbols and its name. A hold reads the whole card. */
 function Tab(props: { readonly face: CardFaceView; readonly index: number; readonly rect: Rect }) {
   const { face, rect } = props;
-  const peek = usePeek(face);
+  const tip = useTip(cardWords(face));
   const name = `${face.name}${face.upgraded ? "+" : ""}`;
   return (
-    <div {...peek} data-face-up={props.index} aria-label={`${name}, cost ${face.cost ?? "none"}. ${face.text}`} style={at(rect, { zIndex: 1, display: "flex", flexDirection: "column", gap: 1, padding: "2px 4px", borderRadius: 6, borderTop: `5px solid ${BAR[face.type].background}`, background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow-hard)", overflow: "hidden" })}>
+    <div {...tip} data-face-up={props.index} aria-label={`${name}, cost ${face.cost ?? "none"}. ${face.text}`} style={at(rect, { zIndex: 1, display: "flex", flexDirection: "column", gap: 1, padding: "2px 4px", borderRadius: 6, borderTop: `5px solid ${BAR[face.type].background}`, background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow-hard)", overflow: "hidden" })}>
       <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <span className="display" style={{ width: 15, height: 15, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: 11, lineHeight: 1 }}>
           {face.cost ?? "\u2013"}

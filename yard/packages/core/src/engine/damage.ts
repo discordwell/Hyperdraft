@@ -14,7 +14,7 @@ import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 import { provoke } from "./second.ts";
-import { mechFoeTakes, runAfterHit, runBeforeBlock, runBlockGained, runFoeHurt, runFoeStruck } from "../mechanic.ts";
+import { blockComing, mechFoeTakes, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -124,20 +124,25 @@ export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amo
 /**
  * One hit: computeHit; on the player, each module's step before Block
  * (mechanic.ts runBeforeBlock, ask T3-contract 1), which may take part of it,
- * with the attack's `flags`, or send it past Block; Block absorbs the rest
+ * with the attack's `flags`, or send it past Block; on a foe, each module's
+ * `foeHit`, which says what of it lands; Block absorbs the rest
  * (rule 72); HP lost, events
- * `hit`/`block`/`hp`, then encounter.settle (rule 69). Returns the HP lost.
+ * `hit`/`block`/`hp`, then encounter.settle (rule 69). Returns the HP lost. The hit lands for no more than `most`,
+ * whatever the statuses made of it (delve's Lake Serpent, 2026-12-22).
  */
-export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, aim: UnitRef, base: number, attack: boolean, flags: readonly string[] = []): number {
+export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, aim: UnitRef, base: number, attack: boolean, flags: readonly string[] = [], most = Infinity): number {
   if (es.enc.outcome !== null) return 0;
   const target = attacker?.unit === "player" ? inFrontOf(es, aim) : aim;
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const yours = attacker?.unit === "player" && target.unit === "enemy";
-  const amount = hitOn(es, attacker, target, computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
+  const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game))));
   const e = enemyOrNull(es, target);
+  const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
+  const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
+  if (answer.to !== undefined) return dealHit(es, source, null, { unit: "enemy", uid: answer.to }, answer.pass, false, flags);
   const passed = answer.pass;
   const block = e === null ? es.enc.player.block : e.block;
   const absorbed = answer.block ? Math.min(block, passed) : 0;
@@ -156,6 +161,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
       takeHp(es, twin, lost, "damage");
     }
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
+  if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
   if (yours) runFoeStruck(es, target.uid);
   if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
@@ -171,18 +177,22 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
   if (es.enc.outcome !== null || isGone(es, unit)) return;
   const lost = takeHp(es, unit, n, "bleeding", by);
   for (const twin of twinsOf(es, unit)) takeHp(es, twin, lost, "bleeding", by);
-  const e = enemyOrNull(es, unit);
-  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
 }
 
 export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
   if (n <= 0 || isGone(es, unit)) return;
   const e = enemyOrNull(es, unit);
-  if (e === null) es.enc.player.block += n;
-  else e.block += n;
-  es.log.emit({ e: "block", unit, delta: n, after: e === null ? es.enc.player.block : e.block });
-  if (e === null) runBlockGained(es, n);
+  if (e !== null) {
+    e.block += n;
+    es.log.emit({ e: "block", unit, delta: n, after: e.block });
+    return;
+  }
+  const mine = blockComing(es, n);
+  if (mine <= 0) return;
+  es.enc.player.block += mine;
+  es.log.emit({ e: "block", unit, delta: mine, after: es.enc.player.block });
+  runBlockGained(es, mine);
 }
 
 /**
