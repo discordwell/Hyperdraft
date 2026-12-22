@@ -100,7 +100,7 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
   return first;
 }
 
-/** No block freezes now (Sand the Blocks): index.ts `rime` freezes nothing while it holds. */
+/** No block freezes now (Sand the Blocks): foes/frost.ts `freeze` freezes nothing while it holds. */
 export const saltedNow = (c: CourseState): boolean => rowMarks(c).salted === true;
 
 /** Every foe's hit meets the walls before Wren's Guard now, one that reaches past walls too (Get Behind the Wall): index.ts `beforeBlock` reads it. */
@@ -380,7 +380,7 @@ export const ROW_OPS: Family<RowOp> = {
   // S40 Sand the Blocks: every frozen block thaws, and no block freezes before the next Work. A thaw alone was a card that
   // did nothing: rime frozen for this turn is spent once this Work fires, and the Work is where a card fires, so the frost
   // it cleared would have cleared itself before it mattered again. The salt is what it buys: the foes' rime in the turn
-  // after it freezes nothing (index.ts `rime` reads `saltedNow`).
+  // after it freezes nothing (foes/frost.ts `freeze` reads `saltedNow`).
   thaw: op<"thaw">(
     {},
     (_op, x) => {

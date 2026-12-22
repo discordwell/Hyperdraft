@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -108,6 +108,7 @@ const strayLines = (page: Page) =>
   });
 
 async function tapOn(page: Page, f: Finger, sel: string): Promise<void> {
+  await pressable(page);
   await tap(f, await centreOf(page, sel));
   await page.waitForTimeout(250);
 }

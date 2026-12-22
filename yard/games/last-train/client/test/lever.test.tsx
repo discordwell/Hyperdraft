@@ -6,7 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, GameShape, Log } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -14,7 +14,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { seed } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey, FoeKey } from "../../content/keys.ts";
-import { card, fight as fightId, fitting } from "../../content/keys.ts";
+import { CINDER, card, fight as fightId, fitting, foe as foeId } from "../../content/keys.ts";
 import { startState } from "../../content/starts.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
@@ -22,11 +22,12 @@ import { CHIP_W, chipsAt, shownAhead, workOf } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { chipBox, intentRect, leverPlace, leverRect, leverRim, trainLayout } from "../layout.tsx";
-import { angleAt } from "../lever.tsx";
-import type { LayoutInput, Lever, LtState, Model, Shape, TurnAhead } from "../shape.tsx";
+import { chipBox, intentRect, leverPlace, leverRect, leverRim, trainLayout, undoPlace } from "../layout.tsx";
+import { angleAt, notchAt } from "../lever.tsx";
+import type { LayoutInput, Lever, LtEvent, LtState, Model, Shape, TurnAhead } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
-import { aimsOf, endsOf, presentedHand } from "../table.tsx";
+import { aimsOf, endsOf, enemyPlate, orderFrom, presentedHand } from "../table.tsx";
+import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
 import { sightOver } from "./sight.ts";
 
@@ -50,12 +51,24 @@ function storeOf(s: LtState): Store<Shape> {
 const modelOf = (s: LtState): Model => storeOf(s).getSnapshot().model as Model;
 
 type El = { readonly attrs: Readonly<Record<string, string>>; readonly disabled: boolean };
-const drawn = (s: LtState, change: (m: Model) => Model = (m) => m): readonly El[] => {
+const drawn = (s: LtState, change?: (m: Model) => Model): readonly El[] => drawnAt(box, s, change);
+const drawnAt = (box: DesignBox, s: LtState, change: (m: Model) => Model = (m) => m): readonly El[] => {
   const store = storeOf(s);
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: change(store.getSnapshot().model as Model), send: sendOf(store) })));
   return [...markup.matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m) => ({ attrs: Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!.replaceAll("&#x27;", "'")])), disabled: / disabled=/.test(m[1]!) }));
 };
 const notchOf = (els: readonly El[], n: Lever): El => els.find((e) => e.attrs["data-control"] === CONTROLS[n])!;
+
+/** Whether an element of this style takes a press at `p`: inside its box, and inside its outline. */
+function takes(style: string, p: { readonly x: number; readonly y: number }): boolean {
+  const px = (name: string): number => Number(new RegExp(`(?:^|;)${name}:([-\\d.]+)px`).exec(style)![1]);
+  const [x, y] = [(100 * (p.x - px("left"))) / px("width"), (100 * (p.y - px("top"))) / px("height")];
+  const ps = /polygon\(([^)]*)\)/.exec(style)![1]!.split(", ").map((q) => q.split(" ").map((v) => Number(v.replace("%", ""))) as [number, number]);
+  return ps.reduce((into, [ax, ay], i) => {
+    const [bx, by] = ps[(i + 1) % ps.length]!;
+    return ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay) ? !into : into;
+  }, false);
+}
 
 const press = (s: LtState, key: string): LtState => {
   const r = client.engine.step(s, key as ActionKey);
@@ -205,6 +218,41 @@ describe("a notch of the lever", () => {
     expect(faults).toEqual([]);
   });
 
+  // Regression (a player's look, 2026-12-22): an empty box round the casting lay over UNDO, whose middle took no press.
+  it("leaves every point of UNDO to UNDO", () => {
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const) {
+      const at = boxOf(w, h);
+      const undo = undoPlace(leverPlace(at.size));
+      const els = drawnAt(at, slag()).filter((e) => e.attrs["data-lever-takes"] !== undefined || NOTCHES.some((n) => e.attrs["data-control"] === CONTROLS[n]));
+      expect(els.length).toBe(5);
+      const over: string[] = [];
+      for (const e of els)
+        for (let x = 1; x < 48; x += 3) for (let y = 1; y < 40; y += 3) if (takes(e.attrs["style"]!, { x: undo.x + x, y: undo.y + y })) over.push(`${e.attrs["data-control"] ?? "the casting"} at ${x},${y}`);
+      expect(over, `${w}x${h}`).toEqual([]);
+    }
+  });
+
+  // Regression (the same look): the grip was End turn's button, so taking hold of it ended the turn, and pulling it did nothing.
+  it("gives the grip to the hand: no notch's press reaches it, and the arm goes to the notch it has come to", () => {
+    const { hub } = leverPlace(box.size);
+    for (const e of drawn(slag()).filter((x) => NOTCHES.some((n) => x.attrs["data-control"] === CONTROLS[n])))
+      for (let r = 110; r <= 190; r += 10) for (const y of [-6, 0, 8, 16]) expect(takes(e.attrs["style"]!, { x: hub.x - r, y: hub.y + y }), `${e.attrs["data-control"]} at ${r},${y}`).toBe(false);
+    expect([0, 10, 36, 64, 86].map(notchAt)).toEqual([null, null, "end", "highball", "wide"]);
+  });
+
+  // Regression (2026-12-22): let go on the word HIGHBALL the arm ended the turn, and on WIDE OPEN it highballed. The hand
+  // may have taken the grip a few degrees above or below the arm's middle.
+  it("goes to the notch whose word the hand lets go on", () => {
+    const { hub } = leverPlace(box.size);
+    const els = drawn(slag());
+    for (const n of NOTCHES) {
+      const at = (deg: number) => ({ x: hub.x - 160 * Math.cos((deg * Math.PI) / 180), y: hub.y - 160 * Math.sin((deg * Math.PI) / 180) });
+      const face = Array.from({ length: 100 }, (_, deg) => deg).filter((deg) => takes(notchOf(els, n).attrs["style"]!, at(deg)));
+      const middle = (face[0]! + face.at(-1)!) / 2;
+      expect([-5, 0, 5].map((off) => notchAt(middle + off)), `${n}, its middle at ${middle} degrees`).toEqual([n, n, n]);
+    }
+  });
+
   it("moves its arm the whole way of a pull and rests at its end", () => {
     const move = [[0, 0], [100, 40], [200, 36]] as const;
     expect([0, 100, 200, 900].map((t) => angleAt(move, t))).toEqual([0, 40, 36, 36]);
@@ -284,12 +332,70 @@ describe("a card laid over a loaded carriage", () => {
   });
 });
 
+describe("the hand as a fight ends in the draw", () => {
+  // Regression (a player's look, 2026-12-22): the Cinders of a pull, drawn as the train's next pass won the fight, were
+  // told in the log and never shown in the hand: a reward's page knows no card but the deck's.
+  it("shows the Cinders drawn beside the other cards", () => {
+    const { engine } = client;
+    let checked = 0;
+    // Foes at a health the pull leaves standing and the next pass does not.
+    for (let hp = 10; hp <= 60 && checked === 0; hp += 2) {
+      const s = structuredClone(slag()) as unknown as { inner: { screen: { enc: { enemies: { hp: number }[] } } } };
+      s.inner.screen.enc.enemies.forEach((e) => (e.hp = hp));
+      const before = engine.observe(s as unknown as LtState);
+      const r = engine.step(s as unknown as LtState, endsOf(legalOf(s as unknown as LtState)).wide!);
+      if (!r.ok) throw new Error(r.reason);
+      const after = engine.observe(r.state);
+      if (after.inner.screen.view === "encounter") continue;
+      const shown = engine.shown(r.log, before, after);
+      const made = madeBy(before, shown, {});
+      const events: { readonly e: string }[] = [];
+      const walk = (xs: Log<LtEvent>): void => xs.forEach((x) => ("children" in x ? walk(x.children) : events.push(x)));
+      walk(shown);
+      let view = engine.present(s as unknown as LtState);
+      for (const e of events) {
+        view = engine.fold(view, e as LtEvent);
+        const drawnNow = view.inner.encounter?.hand.map((h) => h.uid as unknown as number) ?? [];
+        if (!drawnNow.some((uid) => made[String(uid)]?.card === CINDER)) continue;
+        checked++;
+        expect(presentedHand({ obs: after, shown: before, view, made } as unknown as Model)!.hand.map((c) => c.uid as unknown as number)).toEqual(drawnNow);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});
+
 describe("what a carriage makes", () => {
+  // Regression (a player's look, 2026-12-22): "10+20+3" over the Powder Car, whose words say 15 to every foe.
+  it("is said as one sum where its hits go to several foes", () => {
+    const work = { when: "pass", flatcar: 1, card: 7, alight: false, deals: [{ foe: 1, n: 10 }, { foe: 2, n: 20 }], heat: 0, block: 0, draws: 0, energy: 0 } as const;
+    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30 in all" }]);
+  });
+
+
   // Regression: "2 ×2" on a carriage that makes Block read as Block it already had.
   it("is said as the sum it adds, and its hits as they land", () => {
     const work = (block: number, deals: readonly number[]) => ({ when: "pass", flatcar: 1, card: 7, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block, draws: 0, energy: 0 }) as const;
     expect(workOf([work(2, []), work(2, [])], 7)).toEqual([{ glyph: "guard", text: "+4" }]);
     expect(workOf([work(0, [3]), work(0, [3])], 7)).toEqual([{ glyph: "hit", text: "3 ×2" }]);
+  });
+});
+
+describe("the order of a foe's moves", () => {
+  // Regression (a player's look, 2026-12-22): the front Heeler's tooltip said "It opens with Snap, then Catch Up" as its
+  // first move was Catch Up, and went on saying what it opens with after it had.
+  it("begins at the move it makes next", () => {
+    const s = start("a1_heelers", ["headbutt", "headbutt", "brace", "brace", "headbutt", "rivet_gun"]);
+    const said = (at: LtState): readonly string[] => {
+      const o = client.engine.observe(at).inner.screen;
+      if (o.view !== "encounter") throw new Error("the fight ended");
+      return o.enemies.map((e) => /(It opens with [^.]*\. After that its|Its) moves/.exec(enemyPlate(e, null, false).tip ?? "")![1]!);
+    };
+    expect(said(s)).toEqual(["It opens with Catch Up. After that its", "It opens with Snap, then Catch Up. After that its"]);
+    const third = press(press(s, endsOf(legalOf(s)).endTurn!), endsOf(legalOf(press(s, endsOf(legalOf(s)).endTurn!))).endTurn!);
+    expect(said(third)).toEqual(["Its", "Its"]);
+    const heeler = game.content.enemies[foeId("heeler")]!;
+    expect(orderFrom(heeler, heeler.pattern.opener[0]!).pattern.opener).toEqual(heeler.pattern.opener);
   });
 });
 

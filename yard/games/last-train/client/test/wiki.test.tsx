@@ -110,6 +110,7 @@ describe("a thing's wiki page", () => {
       ["Highball: 2 energy", "t:highball"],
       ["Draw pile", "t:draw-pile"],
       ["End turn", "t:end-of-turn"],
+      ["The lever", "t:end-of-turn"],
       ["Hits a carriage", "u:train.car-hit"],
       ["The Hangman Express", "e:hangman"],
       ["Cowbell costs 150", "r:brass_bell"],

@@ -247,10 +247,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
   standing: (es, s) => Object.values(loadedCars(ctxOf(es, s))) as CardUid[],
   value: (es, s, runWorth) => trainValue(es, s, runWorth),
   cardWorth: (game, card, upgraded) => trainCardWorth(game, cardDef(game.content, card), upgraded ? 1 : 0),
-  cardText: (game, card, tier, _held, now) => {
+  cardText: (game, card, tier, held, now) => {
     const es = now?.inHand == null ? null : now.fight;
     const s = es === null ? null : trainIn(es);
-    return cardWords(game, card, tier, es === null || s === null ? null : cinderHit(ctxOf(es, s)));
+    return cardWords(game, card, tier, held, es === null || s === null ? null : cinderHit(ctxOf(es, s)));
   },
   relicText: (game, relic) => relicWords(game, relic),
   scales: (game, card) => trainScales(game, card),

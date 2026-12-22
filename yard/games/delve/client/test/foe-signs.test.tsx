@@ -55,6 +55,22 @@ function head(s: DelveState): (readonly [string, number | null])[] {
   return intentOf(o.turn!.after.foes[0]!.counted ?? e.intent, e.intentHidden === true, e.justIn)!.chips.map((c) => [c.glyph, c.n] as const);
 }
 
+// As asked on 2026-12-22 of the Crawler's drop: "its number stands over it before Work".
+describe("a foe's last act on the page, on Hard", () => {
+  const signed = (s: DelveState, box: "desk" | "phone") => [...render(s, box).matchAll(/data-sign="(\w+)"[^>]*>.*?>([\d×+ ]+)</gs)].map((m) => [m[1], m[2]]);
+
+  it("stands over the Crawler with its number once a card under it fells it, and over none it only strikes", () => {
+    for (const box of ["desk", "phone"] as const) {
+      expect(signed(laid([{ key: "crawler", hp: 5 }, { key: "watch" }], [null, null, null, "pick"]), box), box).toContainEqual(["drops", "5"]);
+      expect(signed(laid([{ key: "crawler", hp: 6 }, { key: "watch" }], [null, null, null, "pick"]), box).map(([k]) => k), box).not.toContain("drops");
+    }
+  });
+
+  it("lies under the blocks an Eel's last shock runs, as its Shock does", () => {
+    for (const box of ["desk", "phone"] as const) expect(signed(laid([{ key: "eel", move: "Bite", hp: 5 }, { key: "watch", move: "Hold the Stair" }], ["lamp", "pick"]), box), box).toContainEqual(["runs", "6"]);
+  });
+});
+
 describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 

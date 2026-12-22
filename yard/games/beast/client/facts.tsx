@@ -70,8 +70,8 @@ const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : k
 type Chip = { readonly glyph: string; readonly n: number | null; readonly times: number };
 
 /**
- * One part of a thing's intent as the chip the page draws it with: a blow, a status, a guard's Cut the Bars, a boss's
- * call (the cage's word, or the chassis's arrivals, by how many come). Any other part (none of beast's things has one)
+ * One part of a thing's intent as the chip the page draws it with: a blow, a status, a guard's Cut the Bars, Fright it
+ * takes off itself, a boss's call (the cage's word, or the chassis's arrivals, by how many come). Any other part (none of beast's things has one)
  * is not drawn, and so not held.
  */
 function partChips(p: PartView): Chip[] {
@@ -84,6 +84,8 @@ function partChips(p: PartView): Chip[] {
       if (p.ev === "cut") return [{ glyph: "cut", n: p.n, times: 1 }];
       if (p.ev === "call") return [{ glyph: "call", n: null, times: 1 }];
       return [];
+    case "mend":
+      return [{ glyph: "mend", n: p.amount === 0 ? null : p.amount, times: 1 }];
     case "arrives":
     case "call":
       return [{ glyph: "call", n: p.arrivals.length, times: 1 }];
@@ -205,6 +207,7 @@ export const facts: FactsTable<Shape> = {
       const hype = hypeDrawn(cage, o.hype);
       if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;
+      if (cage.nextHand !== undefined) t[VALUE.nextHand] = cage.nextHand;
       for (const x of cage.things) {
         const fig = thingFigure(x.uid);
         Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });

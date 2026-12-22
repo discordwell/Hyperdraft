@@ -1,8 +1,10 @@
 // The lever: the locomotive's regulator, which ends the turn. One arm on one quadrant with three notches, End turn,
 // Highball and Wide open, drawn as one iron casting in the band's bottom right corner.
 //
-// - A notch is a button. A press sends its end of the turn at once; the arm only shows it. It stands where it was pulled
-//   while the foes act, and falls home as the turn is the player's again (`pulled`).
+// - A notch is a button. A press sends its end of the turn at once, and the arm goes there by itself. It stands where it
+//   was pulled while the foes act, and falls home as the turn is the player's again (`pulled`).
+// - The arm is pulled by its grip too: it follows the pointer, the page shows the turn of the notch it has come to, and
+//   letting go there pulls that notch. Let go before the first, it falls home, so a press on the grip ends no turn.
 // - A notch that can't be paid stands dim with its price, a steel strap bolted across the arm's way before it; its hover
 //   says why, and a press knocks the arm on the strap.
 // - No press moves it while the turn plays, nor until the arm lies home, so a second press in one place only hurries the
@@ -28,7 +30,8 @@ import type { Lever as Notch } from "../mechanics/types.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
-import { CONTROL, WIDE_STOP_MS } from "./shape.tsx";
+import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
+import { LEVER_GRIP } from "./words.tsx";
 
 /** The notches, in the order the arm meets them. */
 export const NOTCHES: readonly Notch[] = ["end", "highball", "wide"];
@@ -115,6 +118,13 @@ const teeth = ((): string => {
   return `M${xy(pt(r0, -8))}L${xy(pt(r1, -8))}${cuts.join("")}A${r1} ${r1} 0 0 1 ${xy(pt(r1, 100))}L${xy(pt(r0, 100))}A${r0} ${r0} 0 0 0 ${xy(pt(r0, -8))}Z`;
 })();
 
+/** How far the arm must have come for a notch to take it when it is let go: a little way into the notch's face, so that the word under the hand is the notch it goes to. */
+const TAKES: Readonly<Record<Notch, number>> = { end: 15, highball: 43, wide: 68 };
+/** The furthest a hand brings the arm: short of the last stop, which it goes over to by itself; before a strap, to the strap. */
+const REACH = 86;
+/** The notch an arm let go at `a` degrees goes to; null where it falls home. */
+export const notchAt = (a: number): Notch | null => [...NOTCHES].reverse().find((n) => a >= TAKES[n]) ?? null;
+
 type Tongue = readonly [angle: number, half: number, high: number];
 /** Tongues of fire on the arc `r`, each hooked downwind at its tip: the train runs left, so its fire streams right. */
 const fire = (r: number, tongues: readonly Tongue[], m = 1): string =>
@@ -137,17 +147,22 @@ const SPARKS: readonly (readonly [number, number, number])[] = [[-172, -160, 3],
 
 /** Points along an arc, for a button's outline. */
 const along = (r: number, a: number, b: number): readonly XY[] => Array.from({ length: 9 }, (_, i) => pt(r, a + ((b - a) * i) / 8));
-/** What a press lands on: End turn's notch with the arm, the hub and the corner; and each other notch out past its rim, on a phone further. */
+/** What a press on a notch lands on: its face, each past its rim, on a phone further. The arm lies clear under End turn's. */
+const ARM_TOP = 4.2;
 const hitOf = (notch: Notch, phone: boolean): readonly XY[] => {
-  if (notch === "end") return [[-LEVER.left, LEVER.foot], ...along(LEVER.left, 0, ENDS.end), ...along(82, ENDS.end, 108), [LEVER.right, LEVER.foot]];
+  if (notch === "end") return [...along(82, ENDS.end, ARM_TOP), ...along(LEVER.left, ARM_TOP, ENDS.end)];
   if (notch === "highball") return [...along(82, ENDS.highball, ENDS.end), ...along(phone ? LEVER.press : 206, ENDS.end, ENDS.highball)];
   return [...along(82, 90, ENDS.highball), ...along(LEVER.press, ENDS.highball, 90), [26, -LEVER.press], [26, -78]];
 };
 
+/** The arm as it lies home, its hub and the ground under it. */
+const ARM: readonly XY[] = [[-LEVER.left, LEVER.foot], ...along(LEVER.left, 0, ARM_TOP), ...along(24, ARM_TOP, 170), [LEVER.right, LEVER.foot]];
+/** The casting's own outline. */
+const CASTING: readonly XY[] = [[-RIM.end, LEVER.foot], ...along(RIM.end, 0, ENDS.end), ...along(RIM.highball, ENDS.end, ENDS.highball), ...along(RIM.wide, ENDS.highball, 90), [LEVER.right, -RIM.wide], [LEVER.right, LEVER.foot]];
+
 type Hit = { readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly clip: string };
-/** A button's box in units, and its outline as shares of it. */
-function hit(notch: Notch, phone: boolean): Hit {
-  const ps = hitOf(notch, phone);
+/** A shape's box in units, and its outline as shares of it. */
+function hit(ps: readonly XY[]): Hit {
   const xs = ps.map((p) => p[0]);
   const ys = ps.map((p) => p[1]);
   const x = Math.min(...xs);
@@ -156,7 +171,9 @@ function hit(notch: Notch, phone: boolean): Hit {
   const h = Math.max(...ys) - y;
   return { box: { x, y, w, h }, clip: `polygon(${ps.map((p) => `${num((100 * (p[0] - x)) / w)}% ${num((100 * (p[1] - y)) / h)}%`).join(", ")})` };
 }
-const HIT = { desk: Object.fromEntries(NOTCHES.map((n) => [n, hit(n, false)])) as Record<Notch, Hit>, phone: Object.fromEntries(NOTCHES.map((n) => [n, hit(n, true)])) as Record<Notch, Hit> };
+const HIT = { desk: Object.fromEntries(NOTCHES.map((n) => [n, hit(hitOf(n, false))])) as Record<Notch, Hit>, phone: Object.fromEntries(NOTCHES.map((n) => [n, hit(hitOf(n, true))])) as Record<Notch, Hit>, arm: hit(ARM), casting: hit(CASTING) };
+/** Where a shape stands on the page. */
+const over = (h: Hit, { hub, k }: LeverPlace): CSSProperties => ({ position: "absolute", left: hub.x + h.box.x * k, top: hub.y + h.box.y * k, width: h.box.w * k, height: h.box.h * k, clipPath: h.clip });
 
 // ---- how it moves -----------------------------------------------------------------------------------------------------
 
@@ -174,10 +191,18 @@ const PULL: Readonly<Record<Notch, Move>> = {
   // It sticks, gives at Highball, and goes over with a clang.
   wide: [[0, 0], [90, -3, out], [230, 36, inn], [300, 41, out], [420, 61.5, both], [500, 64, out], [WIDE_STOP_MS, 99, inn], [730, 91, out], [790, 95, both], [850, STOP.wide, both]],
 };
+/** A pull the hand has made already: the arm goes on from where it was let go, and strikes when the pull's sound does. */
+const PULLED: Readonly<Record<Notch, Move>> = {
+  end: [[0, 0], [90, 40, both], [160, 34.5, both], [220, STOP.end, both]],
+  highball: [[0, 0], [90, 68.5, out], [160, 62.5, both], [220, STOP.highball, both]],
+  wide: [[0, 0], [200, 82, both], [500, 80, both], [WIDE_STOP_MS, 99, inn], [730, 91, out], [790, 95, both], [850, STOP.wide, both]],
+};
+/** A press on the grip that pulls nothing: it lifts and drops back. */
+const LIFTS: Move = [[0, 0], [110, 11, out], [330, 0, inn], [390, 1.5, out], [440, 0, inn]];
 /** When the fire breaks out along the rim, on the way to Wide open. */
 const BREAKS_OUT = 640;
 /** Home by its own weight, as shares of where it stood. */
-const FALL: Move = [[0, 1], [300, 0, inn], [360, 0.05, out], [420, 0, inn]];
+const FALL: Move = [[0, 1], [FALLS_HOME_MS, 0, inn], [360, 0.05, out], [420, 0, inn]];
 export const HOME_MS = 420;
 /** A press on a notch behind the strap: up against it, and back. */
 const knock = (from: number, strap: number): Move => [[0, from], [90, strap, inn], [140, strap - 7, out], [180, strap - 2, inn], [320, 0, both]];
@@ -405,6 +430,9 @@ const Arm = () => (
   </>
 );
 
+/** A browser gives a finger's press to the nearest thing that hears a click, though the finger lies on something else: the grip hears one, and does nothing with it, so that End turn is not given the press. */
+const GRIPS = (): void => {};
+
 /** How far a mouse moves, in the window's pixels, before it has come to a notch again after its last press. */
 const MOVED = 3;
 
@@ -434,6 +462,8 @@ export function Lever(props: LeverProps) {
   /** The arm lies home, and a press may pull it. */
   const [home, setHome] = useState(pulled === null);
   const press = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  /** The hand on the grip: the bearing it took it at, and the notch the arm has come to. */
+  const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Notch | null } | null>(null);
   // The strap stands before the first notch that can't be paid.
   const strapped = NOTCHES.find((n): n is Exclude<Notch, "end"> => n !== "end" && notches[n].why !== null) ?? null;
   const live = home && pulled === null;
@@ -478,7 +508,7 @@ export function Lever(props: LeverProps) {
     if (pulled !== null) {
       setHome(false);
       const a = angle.current;
-      play(PULL[pulled].map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), pulled);
+      play((a >= TAKES.end - 1 ? PULLED : PULL)[pulled].map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), pulled);
       return;
     }
     const a = angle.current;
@@ -490,8 +520,56 @@ export function Lever(props: LeverProps) {
   // It leans toward the notch rested on.
   const toward = live && props.lit !== null ? (notches[props.lit].key === null ? LEAN_NOT : LEAN[props.lit]) : 0;
   useEffect(() => {
-    if (live) play([[0, angle.current], [110, toward, out]], null);
+    if (live && hand.current === null) play([[0, angle.current], [110, toward, out]], null);
   }, [toward, live]);
+
+  // Its words give way to the page's numbers while it is pulled.
+  const [held, setHeld] = useState(false);
+  /** The pointer's bearing from the hub, in the arm's degrees. */
+  const bearing = (e: PointerEvent): number => {
+    const hubNow = arm.current!.querySelector(".boss")!.getBoundingClientRect();
+    const a = deg(Math.atan2(hubNow.top + hubNow.height / 2 - e.clientY, hubNow.left + hubNow.width / 2 - e.clientX));
+    return a < -90 ? a + 360 : a;
+  };
+  const reach = strapped === null ? REACH : ENDS[strapped === "highball" ? "end" : "highball"] - 7;
+  const take = (e: PointerEvent<HTMLElement>): void => {
+    if (!live || e.button !== 0 || hand.current !== null) return;
+    cancelAnimationFrame(run.current);
+    tip.onPointerLeave(e); // the grip's words go as it is taken, and one about to open stays shut
+    e.currentTarget.setPointerCapture(e.pointerId);
+    hand.current = { id: e.pointerId, from: bearing(e) - angle.current, x: e.clientX, y: e.clientY, notch: null };
+    setHeld(true);
+  };
+  const drag = (e: PointerEvent): void => {
+    const by = hand.current;
+    if (by === null || by.id !== e.pointerId) return;
+    const a = Math.max(0, Math.min(reach, bearing(e) - by.from));
+    stand(a, null, 0);
+    const n = notchAt(a);
+    if (n === by.notch) return;
+    if (by.notch !== null) props.onRest(by.notch, false);
+    by.notch = n;
+    if (n !== null) props.onRest(n, true);
+  };
+  /** The hand lets go: `pulls` false where the pointer was taken from it, which pulls nothing. */
+  const letGo = (e: PointerEvent, pulls: boolean): void => {
+    const by = hand.current;
+    if (by === null || by.id !== e.pointerId) return;
+    hand.current = null;
+    setHeld(false);
+    // The notch under the hand is not one it has come to rest on.
+    press.current = { x: e.clientX, y: e.clientY };
+    if (by.notch !== null) props.onRest(by.notch, false);
+    const key = pulls && by.notch !== null ? notches[by.notch].key : null;
+    if (key !== null) {
+      store.send({ kind: "act", key });
+      return;
+    }
+    const a = angle.current;
+    play(Math.hypot(e.clientX - by.x, e.clientY - by.y) > MOVED ? FALL.map(([t, share, ease]) => [t, a * share, ease]) : LIFTS, null);
+  };
+  // It acts (`acts`): the click a pull ends in opens no page.
+  const tip = useTip({ title: "The lever", line: LEVER_GRIP[useInputKind()] }, { focusable: false, acts: true });
 
   const h = HIT[phone ? "phone" : "desk"];
   const svg = (children: ReactNode, style?: CSSProperties) => (
@@ -521,8 +599,10 @@ export function Lever(props: LeverProps) {
         </>,
       )}
       <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", pointerEvents: "none", left: hub.x - LEVER.left * k, top: hub.y - LEVER.top * k, width: (LEVER.left + LEVER.right) * k, height: (LEVER.top + LEVER.foot) * k }} />
-      {/* The casting takes a press that no notch takes: while the turn plays it hurries the turn, and pulls nothing. */}
-      <span aria-hidden="true" style={{ position: "absolute", left: hub.x - LEVER.left * k, top: hub.y - GROUND_TOP * k, width: (LEVER.left + LEVER.right) * k, height: (GROUND_TOP + LEVER.foot) * k }} />
+      {/* The casting takes a press that no notch takes: while the turn plays it hurries the turn, and pulls nothing. Its own
+          outline, no box round it: UNDO stands in the corner over its shoulder. */}
+      <span aria-hidden="true" data-lever-takes="" style={over(HIT.casting, place)} />
+      <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held ? {} : tip)} onPointerDown={(e) => (phone ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {NOTCHES.map((n) => (
         <NotchButton key={n} notch={n} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, (strapped === "highball" ? ENDS.end : ENDS.highball) - 9), null)} />
       ))}
@@ -539,9 +619,6 @@ export function Lever(props: LeverProps) {
     </div>
   );
 }
-/** Where the casting's plain ground ends over the hub: the faces above it take their own presses. */
-const GROUND_TOP = 172;
-
 /** How long a finger rests on a notch before its words come, and from when its lifting pulls nothing (ui/Tip.tsx: a hold). */
 const READS = 220;
 const HELD = 400;
@@ -550,9 +627,7 @@ const HELD = 400;
 function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Notch, on: boolean) => void; readonly onRead: (notch: Notch | null) => void; readonly onKnock: () => void }) {
   const { notch, face: f, phone, live } = props;
   const { k } = props.place;
-  const { box, clip } = props.hit;
-  const x = props.place.hub.x + box.x * k;
-  const y = props.place.hub.y + box.y * k;
+  const { box } = props.hit;
   const poor = f.why !== null;
   const kind = useInputKind();
   const tip = useTip({ title: f.title, line: f.why === null ? f.line : `${f.why} ${f.line}`, key: f.hotkey });
@@ -593,7 +668,7 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
         {...(notch === "end" ? { moveOn: "end-turn" } : {})}
         className="lever-notch"
         attrs={poor ? { "data-poor": "" } : undefined}
-        style={{ left: x, top: y, width: box.w * k, height: box.h * k, clipPath: clip, pointerEvents: live ? "auto" : "none" }}
+        style={{ ...over(props.hit, props.place), pointerEvents: live ? "auto" : "none" }}
       >
         <svg aria-hidden="true" width={1} height={1} viewBox={`0 0 ${1 / k} ${1 / k}`} style={{ left: -box.x * k, top: -box.y * k }}>
           <g className="notch" data-notch={notch} data-lit={props.lit ? "" : undefined} data-poor={poor ? "" : undefined} style={{ ["--out" as string]: OUT[notch] }}>

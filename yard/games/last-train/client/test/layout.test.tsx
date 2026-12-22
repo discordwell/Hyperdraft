@@ -260,6 +260,20 @@ describe("the train's layout", () => {
     expect(f.plate.x + f.plate.w).toBeLessThanOrEqual(f.box.x + (s.box[0] / s.w) * f.box.w);
   });
 
+  // Regression (a player's look, 2026-12-22): with one Rustler aboard, his plate stood over the other's head, whose intent
+  // went down across his legs.
+  it("keeps what a foe alongside means to do off its body where a plate stands over its head", () => {
+    const { box } = boxes.at(-1)!;
+    for (let flatcar = 1; flatcar <= 4; flatcar++) {
+      const l = trainLayout(box, { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar } }, { uid: 2, kind: "rustler", place: { at: "alongside" } }] }, aspectOf);
+      const [up, on] = [l.foes[0]!, l.foes[1]!];
+      const at = intentRect(on.intent);
+      // Over its head, or beside it no lower than its shoulders.
+      expect(at.y + at.h <= on.box.y + 1 || (at.y + at.h < on.box.y + on.box.h / 3 && at.x + at.w < on.box.x + on.box.w / 4), `aboard ${flatcar}`).toBe(true);
+      expect(meet(intentRect(on.intent), up.plate), `aboard ${flatcar}`).toBe(false);
+    }
+  });
+
   it("stands a foe aboard on its own carriage's roof and a boarder past the train's carriages alongside", () => {
     const box = boxes[0]!.box;
     const l = trainLayout(box, { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 3 } }, { uid: 2, kind: "coyote", place: { at: "aboard", flatcar: 9 } }] }, aspectOf);

@@ -8,7 +8,7 @@ import { hardMove } from "../../../packages/wiki/src/behaviour.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { game } from "../content/index.ts";
-import type { Trait } from "../mechanics/foes.ts";
+import type { Room, Trait } from "../mechanics/foes.ts";
 
 const nth = (i: number): string => ["first", "second", "third", "fourth"][i]!;
 
@@ -67,5 +67,9 @@ function movesOf(foe: EnemyDef): string[] {
 export function enemyParts(id: string): readonly OwnPart[] {
   const foe = (game.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
   const lines = foe === undefined ? [] : movesOf(foe);
-  return lines.length === 0 ? [] : [{ title: "What it does", lines, place: "moves" }];
+  const alone = Object.values(game.content.cases).find((c) => c.mech?.["foes"] !== undefined && c.enemies.some((e) => e.enemy === id));
+  return [
+    ...(lines.length === 0 ? [] : [{ title: "What it does", lines, place: "moves" } as const]),
+    ...(alone === undefined ? [] : [{ title: "Alone", lines: [`Where no other foe stands with it, it starts with ${(alone.mech!["foes"] as Room).flame} Flame.`] }]),
+  ];
 }

@@ -15,8 +15,8 @@ import { engine } from "../engine.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, blowsOf, each, namesOn, rimePath, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
-import { courseOf } from "../table.tsx";
+import { SIGN, blowsOf, each, namesOn, rimePath, seamTaken, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { courseNow, courseOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
 const table = FOES as Record<string, Foe>;
@@ -141,6 +141,53 @@ describe("a Work as it is replayed", () => {
     expect(signs[turned]?.on).toEqual({ block: 0, to: 2 });
     expect(shade(turned)).toEqual([{ block: 3, to: 5 }]);
     expect(shade(turned + 1)).toEqual([{ block: 0, to: 2 }]);
+  });
+
+  it("takes the shade away as the shield comes down, and says so before Work", () => {
+    const f = foeFight([{ key: "bearer", move: "Bash" }], ["pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
+    const s: DelveState = { inner: f.s, row: laysOf(f) };
+    const obs = engine.observe(s), turn = (obs.inner.screen as { readonly turn: number }).turn, { signs } = obs.turn!.after;
+    const lowered = signs.findIndex((x) => x.kind === "lowers");
+    const kinds = (done: number) => signsOf({ obs, shown: null, view: { ...engine.present(s), signs: signs.slice(0, done).map((sign) => ({ turn, sign })) } }).map((x) => x.kind);
+    expect([kinds(0), signs[lowered]?.on]).toEqual([expect.arrayContaining(["covers", "lowers"]), { block: 3, to: 5 }]);
+    expect(kinds(lowered + 1)).not.toContain("covers");
+  });
+
+  it("marks on the seam the ore the Mason's Break will shake loose, in her green, and counts the seam up as it does", () => {
+    const f = foeFight([{ key: "maren", move: "Break" }], [], { hard: true });
+    const s: DelveState = { inner: f.s, row: [] };
+    const shown = engine.observe(s), last = courseOf(shown)!.len - 1;
+    expect(seamTaken(signsOn(signsOf({ obs: shown, shown: null, view: engine.present(s) })), last)).toBe(-4);
+    expect(SIGN.loosens.good).toBe(true);
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    const obs = engine.observe(r.state);
+    let view = engine.present(s);
+    const from = courseNow({ obs, shown, view })!.seam.ore;
+    for (const e of told(engine.shown(r.log, shown, obs))) {
+      view = engine.fold(view, e);
+      if (view.seam !== undefined) break;
+    }
+    expect(courseNow({ obs, shown, view })!.seam.ore).toBe(from + 4);
+    expect(courseOf(obs)!.seam.ore).toBe(from + 4);
+  });
+
+  // 2026-12-22, the coordinator: the ore a Digger takes has to be seen to leave, with the seam's count going down as it does.
+  it("counts the seam down as her Pick digs, and again as the Digger does", () => {
+    const f = foeFight([{ key: "noonman" }], [null, null, null, "pick"], { meadow: true });
+    const s: DelveState = { inner: f.s, row: laysOf(f) };
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    const shown = engine.observe(s), obs = engine.observe(r.state);
+    const ore = (m: Parameters<typeof courseNow>[0]) => courseNow(m)!.seam.ore;
+    let view = engine.present(s);
+    const seen = [ore({ obs, shown, view })];
+    for (const e of told(engine.shown(r.log, shown, obs))) {
+      view = engine.fold(view, e);
+      if (ore({ obs, shown, view }) !== seen.at(-1)) seen.push(ore({ obs, shown, view }));
+    }
+    expect(seen).toEqual([4, 2, 1]);
+    expect(ore({ obs, shown: null, view }), "the next turn's own").toBe(1);
   });
 });
 

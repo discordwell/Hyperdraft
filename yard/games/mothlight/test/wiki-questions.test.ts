@@ -60,7 +60,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const s = play(fight(["pilotlight", ...FILL, ...FILL]), "play:1");
       const ended = play(quiet(withEnergy(structuredClone(s), 1)), "endTurn:");
       expect([lost(ended), flame(ended)]).toEqual([[0], spark]);
-      expect(lost(play(s, "play:2"))).toEqual([n("pilotlight")]);
+      expect(lost(play(s, "play:2"))).toEqual([n("pilotlight", 1)]);
     },
   },
   "catch-own": {
@@ -74,9 +74,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "yes", shows: "a Pilot Light through 1, 0 and 1 again",
     run: () => {
       const s = play(fight(["pilotlight", "fold", "fold", "wisp", ...FILL]), "play:1", "play:2");
-      expect(lost(s)).toEqual([n("pilotlight")]);
+      expect(lost(s)).toEqual([n("pilotlight", 1)]);
       const again = play(s, "play:3", "play:4");
-      expect([page(again).energy, lost(again)]).toEqual([1, [2 * n("pilotlight")]]);
+      expect([page(again).energy, lost(again)]).toEqual([1, [2 * n("pilotlight", 1)]]);
     },
   },
   "energy-after": {
@@ -87,10 +87,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "spend-one": {
-    says: "fact", shows: "the three cards that spend all but 1, with 1 energy and with 2",
+    says: "fact", shows: "the two cards that spend all but 1, with 1 energy and with 2",
     run: () => {
-      const may = (energy: number) => legal(withEnergy(fight(["pour", "cupped", "sluice", "fold"]), energy)).filter((k) => /^play:[123]/.test(k)).length;
-      expect([may(1), may(2)]).toEqual([0, 3]);
+      const may = (energy: number) => legal(withEnergy(fight(["pour", "cupped", "fold"]), energy)).filter((k) => /^play:[12]/.test(k)).length;
+      expect([may(1), may(2)]).toEqual([0, 2]);
     },
   },
   // ---- the lantern ------------------------------------------------------------------------------------------------------
@@ -116,6 +116,15 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(won(1, { lit: 0 })).toMatchObject({ lit: 1, last: "lit" });
     },
   },
+  "beacon-takes": {
+    says: "fact", shows: "the last fight of Act 1 won with two lights in the lantern, and 1 energy left",
+    run: () => {
+      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_beacon", foes: [1] }), 2);
+      const over = play(s, "play:1:e1").run;
+      expect(lanternOf(over)).toMatchObject({ lit: 0, last: "given", gave: 6 });
+      expect(over.maxHp - s.run.maxHp).toBe(6);
+    },
+  },
   "cover-dark": {
     says: "no", shows: "wins with 2 energy after Cover the Lamp, dark and lit, and upgraded",
     run: () => {
@@ -131,7 +140,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const one = play(s, "play:1");
       expect([flame(one), page(one).mech]).toMatchObject([2 * carry, { wick: { lit: 1 } }]);
       const none = play(one, "play:2");
-      expect([flame(none), page(none).mech]).toMatchObject([4 * carry, { wick: { lit: 0 } }]);
+      expect([flame(none), page(none).mech]).toMatchObject([2 * (2 * carry + n("furnace")), { wick: { lit: 0 } }]);
       expect(won(1, { first: "ends", lit: 2 }).lit).toBe(2);
     },
   },
@@ -158,8 +167,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "no", shows: "a Pilot Light with the Flame of three lights, beside a card's hit",
     run: () => {
       const s = play(fight(["pilotlight", "fold", "firefly", ...FILL], { lit: 3 }), "play:1", "play:2");
-      expect([flame(s), lost(s)]).toEqual([3 * carry, [n("pilotlight")]]);
-      expect(lost(play(s, "play:3:e1"))).toEqual([n("pilotlight") + n("firefly") + 3 * carry]);
+      expect([flame(s), lost(s)]).toEqual([3 * carry, [n("pilotlight", 1)]]);
+      expect(lost(play(s, "play:3:e1"))).toEqual([n("pilotlight", 1) + n("firefly") + 3 * carry]);
     },
   },
   "flame-bleed": {
@@ -177,7 +186,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "yes", shows: "Ripples set with no Flame, the turn ended on 1 and on 2",
     run: () => {
       const lands = (energy: number) => lost(play(quiet(withEnergy(play(fight(["ripples", ...FILL, ...FILL]), "play:1"), energy)), "endTurn:"));
-      expect([lands(1), lands(2)]).toEqual([[n("ripples") + spark], [n("ripples")]]);
+      expect([lands(1), lands(2)]).toEqual([[2 * n("ripples") + spark], [2 * n("ripples")]]);
     },
   },
   "flame-gone": {
@@ -214,9 +223,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const shell = play(s, "play:1", "play:2:e1");
       expect([page(shell).block, lost(shell)]).toEqual([n("fold"), [n("shellback") + n("fold")]]);
       const wall = play(shell, "play:3");
-      const block = page(wall).block;
       // Dead Calm keeps the Block through the turn's end, so what Sea Wall left of it is still there.
-      const next = play(wall, "play:5", "endTurn:");
+      const calm = play(wall, "play:5");
+      const block = page(calm).block;
+      const next = play(calm, "endTurn:");
       expect(lost(next)[0]! - lost(wall)[0]!).toBe(block);
       expect(page(next).block).toBe(block);
       expect(page(play(shell, "play:4")).block).toBe(0);
@@ -265,9 +275,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         const before = s.run.hp;
         expect(intent).toBeDefined();
         enc(s).enemies[0]!.statuses.grit = 20;
-        return before - play(s, "endTurn:").run.hp;
+        // What the foe takes, with the Block that stood before the turn ended put back.
+        return before - play(s, "endTurn:").run.hp + page(s).block;
       };
-      expect(hurt("dust") + n("dust") - hurt("anchor")).toBe(n("anchor"));
+      expect(hurt("dust") - hurt("anchor")).toBe(n("anchor"));
     },
   },
   // ---- burning ----------------------------------------------------------------------------------------------------------
@@ -359,7 +370,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "yes", shows: "two Pilot Lights as the wick catches",
     run: () => {
       const s = play(withEnergy(fight(["pilotlight", "pilotlight", "fold", ...FILL]), 4), "play:1", "play:2", "play:3");
-      expect([powers(s), lost(s)]).toEqual([["Pilot Light", "Pilot Light"], [2 * n("pilotlight")]]);
+      expect([powers(s), lost(s)]).toEqual([["Pilot Light", "Pilot Light"], [2 * n("pilotlight", 1)]]);
     },
   },
   "lost-marks": {
@@ -391,12 +402,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(lost(paid)).toEqual([0]);
       const s = play(withEnergy(fight(["dance", "boats", "fold", ...FILL]), 9), "play:1", "play:2");
       // Moth Dance answers the free card, and Burn the Boats the card that burns.
-      expect(lost(play(s, "play:3"))[0]! - lost(s)[0]!).toBe(n("dance") + n("boats"));
+      expect(lost(play(s, "play:3"))[0]! - lost(s)[0]!).toBe(n("dance", 1) + n("boats"));
     },
   },
   "free-spend": {
     says: "yes", shows: "Cupped Hands under Moth Dance",
-    run: () => expect(lost(play(withEnergy(fight(["dance", "cupped", ...FILL]), 5), "play:1", "play:2"))).toEqual([n("dance")]),
+    run: () => expect(lost(play(withEnergy(fight(["dance", "cupped", ...FILL]), 5), "play:1", "play:2"))).toEqual([n("dance", 1)]),
   },
   "later-block": {
     says: "no", shows: "Mooring Line's two lots of Block over a turn",

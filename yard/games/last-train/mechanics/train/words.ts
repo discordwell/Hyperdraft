@@ -17,7 +17,7 @@
 // leaves the train, whichever way, is "destroyed". What a foe is about to do is said as what it does: it "is
 // going for" a carriage. "Aim" and "sight" are the player's.
 
-import type { CardDef, Game, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { CardDef, Game, RelicDef, RelicId } from "../../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { AshTuning, CardData, Rule, TrainTuning } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
@@ -61,23 +61,21 @@ export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNI
   return `Play: ${sideWords(d, "played", k, t, a)} Couple${lay}: ${coupled}`;
 }
 
-/** What a fitting that softens a Cinder's burn is called, and what the burn is with it. */
-type Gloves = { readonly name: string; readonly n: number };
-
-/** The fitting of this game that softens a held Cinder's burn, or null. */
-function glovesOf(game: Game): Gloves | null {
-  for (const relic of Object.values(game.content.relics)) for (const r of relicRules(relic)) if (r.do === "while" && r.what === "softCinders") return { name: relic.name, n: r.n };
-  return null;
+/** What a Cinder held as the turn ends burns her for with these relics bolted on. */
+function burnWith(game: Game, relics: readonly string[]): number {
+  const softer = relics.flatMap((id) => relicRules(game.content.relics[id as RelicId]!)).flatMap((r) => (r.do === "while" && r.what === "softCinders" ? [r.n] : []));
+  return Math.min(ashTuning(game).burn, ...softer);
 }
 
 /**
- * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). `played`: the
- * damage it deals where something lets it be played now, or null.
+ * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). `burn`: what
+ * it burns her for, less where a fitting she has softens it. `played`: the damage it deals where something lets it be
+ * played now, or null. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so
+ * many words that its picture was a strip.
  */
-export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, gloves: Gloves | null = null, played: number | null = null): string {
-  // The gloves' number stands beside the burn: the face is read with no run, so it can't know they are bolted on.
-  const held = a.cinders === "burn" ? `In your hand as your turn ends, it burns up and costs you ${a.burn} health${gloves === null ? "" : `, or ${gloves.n} with ${gloves.name}`}.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
-  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${t.layFloor} as a dead carriage. Gone when the fight ends.`;
+export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null): string {
+  const held = a.cinders === "burn" ? `In your hand as your turn ends, it burns you for ${burn}.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
+  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${t.layFloor} as a dead carriage.`;
 }
 
 /**
@@ -94,9 +92,9 @@ export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_
 /** An empty boxcar's words: nobody plays or lays one. */
 const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone.";
 
-/** A card's words at a tier (the module's `cardText`); null for a card that is no train card. `cinder`: what a Cinder read here deals played, or null where none can be. */
-export function cardWords(game: Game, card: CardDef, tier: number, cinder: number | null = null): string | null {
-  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), glovesOf(game), cinder);
+/** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `cinder`: what a Cinder read here deals played, or null where none can be. */
+export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], cinder: number | null = null): string | null {
+  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), cinder);
   if (card.id === BOXCAR) return BOXCAR_WORDS;
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, card, trainTuning(game));
   if (card.type === "junk" || !("base" in card)) return null;

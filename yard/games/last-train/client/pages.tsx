@@ -89,12 +89,18 @@ export function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipW
 export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly dim?: boolean; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", opacity: props.dim === true ? 0.5 : 1, ...props.style }}>
+    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", ...(props.dim === true ? { color: "var(--game-ink-steel)" } : {}), ...props.style }}>
       <Glyph name="gold" size={18} />
       <span>{props.n}</span>
     </span>
   );
 }
+
+/**
+ * What she can't pay for yet: greyed, every word of it still read. Regression (a player's look, 2026-12-22): at under half
+ * their ink the wares he would save for were the ones he could not read.
+ */
+const NOT_YET: CSSProperties = { filter: "saturate(0.3)", opacity: 0.78 };
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
 export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean }) {
@@ -103,7 +109,7 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
   const card = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
   if (props.actionKey === null)
     return (
-      <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", opacity: 0.45 }}>
+      <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
         {card}
       </span>
     );
@@ -323,7 +329,7 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
       )}
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
         {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `Paid ${w.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
-        {w.heal > 0 && <Paid glyph="health" n={`+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: "Daisy's health, back after the fight." }} />}
+        {w.heal > 0 && <Paid glyph="health" n={props.o.run.hp >= props.o.run.maxHp ? `+${w.heal}, to full` : `+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[props.o.run.difficulty]} after each fight, up to her full health.` }} />}
       </div>
     </div>
   );
@@ -648,7 +654,7 @@ export function SoldSlot(props: { readonly w: number; readonly h: number }) {
 export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number }) {
   const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
   return (
-    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, padding: 12, opacity: 0.45, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
+    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
       <span style={{ width: 80, height: 80 }}>
         <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
       </span>

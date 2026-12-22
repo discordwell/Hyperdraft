@@ -7,6 +7,9 @@
 //   node games/last-train/tools/first-fight.ts --url http://127.0.0.1:4931/ --out /tmp/first-fight
 //   node games/last-train/tools/first-fight.ts --url http://127.0.0.1:4931/ --out /tmp/first-fight-phone --phone
 //
+// --sounds: what the page's sound log says of each step, by the test hooks' `__yard.audio`: every sound asked for, and what
+// became of any that did not play.
+//
 // It draws with the machine's own Chrome (Playwright's "chrome" channel); on a machine with no graphics card add
 // --software. It exits 1 when the page raised an error, when a health the page promised as a turn was ended is not the
 // health that came, or when the fight came to no end.
@@ -15,6 +18,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { launch } from "../../../packages/shell/gfx/browser.ts";
+import type { AudioProbe } from "../../../packages/shell/src/page.ts";
 
 type Browser = Awaited<ReturnType<typeof launch>>;
 type Page = Awaited<ReturnType<Browser["newPage"]>>;
@@ -24,7 +28,7 @@ type Point = { readonly x: number; readonly y: number };
 type Hand = { press(at: Point): Promise<void>; drag(from: Point, to: Point, held?: () => Promise<void>): Promise<void> };
 
 const { values: o } = parseArgs({
-  options: { url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-fight" }, phone: { type: "boolean", default: false }, software: { type: "boolean", default: false } },
+  options: { url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-fight" }, phone: { type: "boolean", default: false }, software: { type: "boolean", default: false }, sounds: { type: "boolean", default: false } },
 });
 const STEPS = 14;
 const MOST_TURNS = 14;
@@ -72,6 +76,19 @@ const shot = async (name: string): Promise<void> => {
   await page.screenshot({ path: join(o.out, `${String(++shots).padStart(2, "0")}-${name}.png`) });
 };
 const say = (line: string): void => console.log(line);
+/** What was heard since the last look, a run of one sound told once. */
+async function heard(): Promise<void> {
+  if (!o.sounds) return;
+  const { context: stands, bed, log, errors: faults } = await page.evaluate(() => (window as unknown as { __yard: { audio(): AudioProbe } }).__yard.audio());
+  const told: { what: string; n: number }[] = [];
+  for (const { sound, outcome } of log) {
+    const what = outcome === "played" ? sound : `${sound} (${outcome})`;
+    if (told.at(-1)?.what === what) told.at(-1)!.n++;
+    else told.push({ what, n: 1 });
+  }
+  say(`  heard, ${stands}, ${bed?.id ?? "no music"}${bed?.playing === true ? "" : " not playing"}: ${told.map((t) => (t.n > 1 ? `${t.what} x${t.n}` : t.what)).join(", ") || "nothing"}`);
+  for (const f of faults) if (!errors.includes(f)) errors.push(f);
+}
 const rest = (ms: number): Promise<void> => page.waitForTimeout(ms);
 /** The middle of the first element drawn for a selector, or null. */
 const at = (selector: string): Promise<Point | null> =>
@@ -102,6 +119,29 @@ const plates = (): Promise<{ readonly now: Readonly<Record<string, number>>; rea
     for (const e of document.querySelectorAll<HTMLElement>("[data-after-of]")) if (e.dataset["afterOf"]! in now) after[e.dataset["afterOf"]!] = e.dataset["after"]!;
     return { now, after };
   });
+const GRIP = "[data-lever-grip]";
+/**
+ * The first turn is ended by the lever's own handle: taken and let go, it must pull nothing; pulled to the words END TURN,
+ * the turn ends. Regression (2026-12-22): Chrome gave a finger's press on the handle to END TURN, the nearest thing that
+ * hears a click, so taking hold of it ended the turn and pulling it did nothing. Only a real browser does that.
+ */
+async function pullEnd(): Promise<boolean> {
+  const box = await page.evaluate((s) => document.querySelector(s)?.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number } | undefined, GRIP);
+  const end = await at(END);
+  if (box === undefined || end === null) return false;
+  const grip = { x: box.x + box.width * 0.2, y: box.y + box.height / 2 };
+  const turning = async (): Promise<boolean> => (await at(END)) === null;
+  await hand.press(grip);
+  await rest(600);
+  if (await turning()) broken.push("a press on the lever's handle ended the turn");
+  else {
+    await hand.drag(grip, end, async () => (await rest(200), shot("lever-in-hand")));
+    await rest(300);
+    if (!(await turning())) broken.push("the lever's handle, pulled to END TURN, did not end the turn");
+  }
+  say("  the lever pulled by its handle");
+  return turning();
+}
 /** What the page promised as the last turn was ended, and every promise that did not come true. */
 let promised: Readonly<Record<string, string>> | null = null;
 const broken: string[] = [];
@@ -128,6 +168,12 @@ async function play(card: string, drop: string, picture?: string): Promise<boole
 }
 
 await page.goto(o.url);
+if (o.sounds) {
+  // The server's root sends the page on to its file, and drops what was asked for with it.
+  const there = new URL(page.url());
+  there.searchParams.set("hooks", "1");
+  await page.goto(there.href);
+}
 await page.waitForSelector('[data-control="new-run"]');
 await rest(2500);
 await shot("title");
@@ -152,6 +198,7 @@ await shot("bucks-cards");
 await press('[data-action-key^="mech:train:buck:"]');
 await rest(1200);
 await shot("fight-opens");
+await heard();
 
 let over = false;
 for (let turn = 1; turn <= MOST_TURNS && !over; turn++) {
@@ -193,7 +240,7 @@ for (let turn = 1; turn <= MOST_TURNS && !over; turn++) {
     if (next !== undefined) await play("Headbutt", next);
     await shot(`turn-${turn}-played`);
     promised = (await plates()).after;
-    if (await press(END)) {
+    if ((first && (await pullEnd())) || (await press(END))) {
       await rest(900);
       await shot(`turn-${turn}-ends`);
     }
@@ -203,6 +250,7 @@ for (let turn = 1; turn <= MOST_TURNS && !over; turn++) {
     over = await page.evaluate(() => document.querySelector('[data-region="reward"], [data-region="ending"]') !== null);
     if (over || (await at(END)) !== null) break;
   }
+  await heard();
 }
 await rest(1500);
 await shot("reward");

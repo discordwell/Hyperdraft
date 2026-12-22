@@ -15,12 +15,14 @@ import { CINDER, FITTING_KEYS, card, fight, fitting, foe } from "../content/keys
 import { CARD_KEYS } from "../content/keys.ts";
 import { enemyOpText } from "../mechanics/train/foes.ts";
 import { carHit } from "../mechanics/train/hits.ts";
+import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { trainRules } from "../mechanics/train/rulebook.ts";
 import { trainTell } from "../mechanics/train/tells.ts";
 import { cardWords, relicWords } from "../mechanics/train/words.ts";
 import type { TrainCtx, TrainPort, TrainRun, TrainState, TrainTuning } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { fittingHolds } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { edit, endTurn, fightOf, fixture, flat, play, read, trainIn, uidsOf } from "./helpers/train-fixture.ts";
@@ -297,7 +299,9 @@ describe("finding 13: the screen says what the train has and what a foe will do"
   });
 
   it("finding 13: the Cinder's face says what it burns with Asbestos Gloves bolted on", () => {
-    expect(cardWords(game, cardDef(game.content, CINDER), 0)).toMatch(/Asbestos Gloves/);
+    const says = (held: readonly string[]) => cardWords(game, cardDef(game.content, CINDER), 0, held);
+    expect(says([])).toContain(`burns you for ${ASH_TUNING.burn}.`);
+    expect(says([fitting("asbestos_gloves")])).toContain(`burns you for ${fittingHolds("asbestos_gloves", "softCinders")}.`);
   });
 });
 

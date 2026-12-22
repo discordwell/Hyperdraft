@@ -234,7 +234,7 @@ const act1: Scene[] = [
   // ---- the pool (16) ----
   // The gate comes once there is a train to lose: its keeper puts the brake on every carriage at the back.
   fight("a1-gate", 1, 4, "The Yard Gate",
-    say("stoker", "That's CowTrans swinging the yard gate shut across the line. Don't you dare stop!"),
+    say("stoker", "That's the CowTrans yard bull, and he's shutting the gate on us. Don't you dare stop!"),
     say("player", "Tell him it was open.")),
   // LN275: any piece here can be dealt on rows 10 and 11, after the hook has lifted Buck and the back car away, so none
   // has him speak or names the back car (T2 referee finding 1, its second way).

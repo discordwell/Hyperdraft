@@ -53,6 +53,8 @@ export const ATTR = {
   valueOf: "data-value-of",
   /** The plate under a figure, by the figure's id: its statuses are drawn under it. */
   plateOf: "data-plate-of",
+  /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */
+  numbersOf: "data-numbers-of",
   /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
   intentOf: "data-intent-of",
   chipGlyph: "data-chip-glyph",
@@ -114,6 +116,11 @@ export const ATTR = {
   saysOf: "data-says-of",
   saysN: "data-says-n",
   saysOn: "data-says-on",
+  /**
+   * A card one tier better, drawn beside the card it is of (its uid) on a right click or a hold, by a game that shows its
+   * upgrades so and not in the card's held explanation (ui/Tip.tsx `CardSection`).
+   */
+  raisedOf: "data-raised-of",
   /** What the effects overlay draws in motion (a card in flight, a stamp, a pop): not at rest, so no words of the screen. */
   fx: "data-fx",
 } as const;

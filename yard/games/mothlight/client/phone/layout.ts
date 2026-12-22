@@ -8,6 +8,8 @@ import type { Layout, Placed } from "../table.tsx";
 import { HERO, barOf, enemyId } from "../table.tsx";
 
 const EDGE = 10, FOOT = 6, GAP = 8;
+/** Between Undo and End turn, which it can't take back: more than a thumb reaching for Undo is off by. */
+const APART = 14;
 
 /** The least side of anything pressed: 44 px of the glass, more of a box drawn smaller than it is laid out. */
 export const tapOf = barOf;
@@ -55,7 +57,8 @@ export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFig
   const left = 60, right = W < 800 ? 134 : 148;
   const hand: Rect = { x: EDGE + left + GAP, y: top, w: W - 2 * (EDGE + GAP) - left - right, h: card.h };
   const half = Math.round((card.h - 4) * 0.52);
-  const rx = W - EDGE - right, upper = Math.max(TAP - 5, card.h - 64);
+  const rx = W - EDGE - right, over = Math.min(top - 7, H - FOOT - 2 * TAP - APART);
+  const end = { h: Math.max(TAP, Math.min(64, H - FOOT - over - TAP - APART)) };
   return {
     bar: { x: 0, y: 0, w: W, h: STRIP },
     window: { x: 0, y: 0, w: W, h: H },
@@ -66,10 +69,9 @@ export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFig
     figures,
     energy: { x: EDGE, y: top, w: left, h: half },
     piles: { x: EDGE, y: top + card.h - TAP, w: left, h: TAP },
-    // A shade over End turn, whose press reaches a little past its edge.
-    undo: { x: rx, y: top - 7, w: TAP, h: TAP },
-    lantern: { x: rx + TAP + 2, y: top - 7, w: right - TAP - 2, h: TAP },
-    end: { x: rx, y: top + upper, w: right, h: card.h - upper },
+    undo: { x: rx, y: over, w: TAP, h: TAP },
+    lantern: { x: rx + TAP + 2, y: over, w: right - TAP - 2, h: TAP },
+    end: { x: rx, y: H - FOOT - end.h, w: right, h: end.h },
     sheet: { x: EDGE, y: STRIP + 2, w: Math.min(214, heroW), h: plateY - STRIP - 8 },
     columns: figures.map((f, i) => {
       const w = i === 0 ? heroW + 8 : each - 4;

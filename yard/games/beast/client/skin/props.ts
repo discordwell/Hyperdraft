@@ -154,6 +154,8 @@ const BUILDS = {
   mask: (p) => { p.ball(pale, 0, 1, 23, 25, 27, 8); for (const side of sides) { p.ball(ink, side * 9, 8, 30, 6, 8.4, 3, side * .3); p.ball(red, side * 9, 7, 32.6, 1.8); p.box(ink, side * 10, 20, 28, 12, 2.4, 3, side * .5); } p.ball(ink, 0, -13, 29, 14, 5, 3); for (let k = -3; k <= 3; k++) p.tuft(white, k * 3.7, -11 + .3 * k * k, 32, 1.8, 6, PI); p.box(red, 9, -3, 31, 1.6, 9, 1.4); },
   shades: (p) => { for (const side of sides) { p.box(black, side * 9.6, 5, 28, 16, 11, 4, side * .06); p.box(pool, side * 9.6 - 3, 8, 30.4, 5, 2, 1, .4); p.box(black, side * 19, 8, 18, 3, 3, 22); } p.box(black, 0, 8, 28, 6, 3, 3); },
   pumpkin: (p) => { for (let k = 0; k < 9; k++) { const a = k * 2 * PI / 9; p.ball(orange, sin(a) * 13, 0, cos(a) * 12, 19, 25, 17); } post(p, leaf, 0, 22, 0, 4, 2.6, 12, .2); for (const side of sides) p.shape(glow, new THREE.CylinderGeometry(6.4, 6.4, 2, 3).rotateX(PI / 2), side * 10, 7, 29); p.box(glow, 0, -9, 29, 26, 5, 2); for (const x of [-7, 4]) p.box(orange, x, -7.4, 30, 4, 4, 2); },
+  // His lids held up with two clothes pegs, so he cannot blink.
+  pegs: (p) => { for (const side of sides) { p.ball(white, side * 10.5, 5, 25, 10.4); p.ball(ink, side * 10.5 + 2, 5, 34.4, 3.6, 4.4, 2); for (const lap of sides) p.box(lemon, side * 13 + lap * 3, 27, 30, 4.4, 28, 7, side * -.2 + lap * .07); p.ring(steel, side * 13, 25, 34, 4.4, 1.6); } },
   pop_eyes: (p) => { p.box(red, 0, 6, 27, 42, 8, 5); for (const side of sides) { for (let k = 0; k < 6; k++) p.ring(steel, side * (11 + k * 1.1), 6 + k * .5, 30 + k * 2.4, 5.4, 1.1); p.ball(white, side * 18, 10, 47, 13); p.ball(ink, side * 18 + 4, 10, 58, 5.4, 6.4, 3); p.ball(red, side * 18 - 7, 3, 56, 1.6); } },
   headband: (p) => { p.ring(chalk, 0, 9, 3, 27, 3, PI / 2); for (const side of sides) p.box(chalk, 27 + side * 2, 4 - side * 3, -8, 16, 4, 2, -.6 - side * .3); },
   nightcap: (p) => { p.shape(blue, new THREE.CylinderGeometry(3, 25, 34, 22), -6, 32, 2, .3); p.ring(white, 0, 17, 2, 24, 4, PI / 2); p.cord(blue, 4, [-11, 47, 2], [-24, 50, 4], [-34, 36, 6]); p.ball(white, -36, 31, 6, 6.4); for (const [x, y] of [[-6, 27], [5, 31], [-11, 38]] as const) p.ball(lemon, x, y, 21 - (y - 27) * .7, 2.4); },
@@ -185,7 +187,7 @@ export const PROP_NAMES = Object.keys(BUILDS) as readonly PropName[];
 /** What has letters on it, which read the right way round whichever way he faces. */
 export const LETTERED: ReadonlySet<PropName> = new Set<PropName>(['full_sign', 'live_lamp']);
 /** What he wears, drawn on his head, and what he holds one of in each hand. */
-export const HEAD_WORN: ReadonlySet<PropName> = new Set<PropName>(['mask', 'shades', 'pop_eyes', 'pumpkin', 'headband', 'nightcap', 'ghost', 'bed_sheet', 'blanket']);
+export const HEAD_WORN: ReadonlySet<PropName> = new Set<PropName>(['mask', 'shades', 'pop_eyes', 'pegs', 'pumpkin', 'headband', 'nightcap', 'ghost', 'bed_sheet', 'blanket']);
 export const PAIRED: ReadonlySet<PropName> = new Set<PropName>(['pompoms', 'maracas', 'flags', 'wands', 'gloves', 'cymbals', 'pointers']);
 
 export function buildProp(name: PropName): Piece {
