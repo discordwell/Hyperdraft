@@ -61,17 +61,23 @@ function firstHit(game: Game, id: string): number {
 }
 
 /** A room one hand long: who wakes, who hits him and for how much, and what each of its prizes asks (mechanics/cage/one-hand.ts). */
-function oneHandPart(game: Game, c: CaseDef, { bars, rungs }: OneHand): OwnPart {
+function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, rungs }: OneHand): OwnPart {
   const pays = ({ pays }: Rung): string => (pays.pays === "trophy" ? (pays.of === 1 ? "a trophy" : `a choice of ${numberWord(pays.of)} trophies`) : pays.pays === "page" ? "one card of yours made better" : rungPays(pays));
-  const asks = rungs.map((r) => (typeof r.at === "number" ? `${numberWord(r.at)} for ${pays(r)}` : `${thingSaid(game, r.at)} for ${pays(r)}`));
+  const asks = rungs.map((r) => `${typeof r.at === "number" ? numberWord(r.at) : typeof r.at === "string" ? thingSaid(game, r.at) : r.at.push} for ${pays(r)}`);
+  const byPush = rungs.some((r) => typeof r.at === "object");
+  const names = c.enemies.map((s) => thingSaid(game, s.enemy));
+  const outside = c.enemies.slice(inside);
   return {
     title: "One hand",
     lines: [
-      `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`,
+      inside === 0
+        ? `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`
+        : `You play one hand, and the room is over. ${cap(and(names.slice(0, inside)))} are in your cage already, with ${bars === 0 ? "just the bars that hold them" : `the bars that hold them and ${numberWord(bars)} more`}. ${cap(and(names.slice(inside)))} are asleep outside.`,
       "A card of yours that frightens a thing wakes it, and noise doesn't.",
-      `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(c.enemies.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
-      "Leave them all asleep, and you walk on and lose nothing.",
-      `Shut in ${and(asks)}. You get every prize you reach, and no prize money by the head count.`,
+      `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(outside.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
+      ...(inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight. If the cage bursts, everything in it hits you once, and you win nothing."]),
+      inside === 0 ? "Leave them all asleep, and you walk on and lose nothing." : "Frighten nothing, and you walk on and lose nothing.",
+      `${byPush ? "Shut the door on a push of" : inside === 0 ? "Shut in" : `Counting those ${numberWord(inside)}, shut in`} ${and(asks)}. You get every prize you reach, and no prize money by the head count.`,
     ],
   };
 }
