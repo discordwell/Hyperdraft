@@ -7,8 +7,8 @@ import { bleed, decayStatuses } from "./statuses.ts";
 import { actionDef, patternOf, showIntents } from "./intents.ts";
 import { runEffect } from "./interpreter.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
+import { runFoeActed, runFoeActs } from "../mechanic.ts";
 import { standUp } from "./down.ts";
-import { runFoeActed } from "../mechanic.ts";
 
 /**
  * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
@@ -57,11 +57,16 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     const intent = e.intent;
     if (enc.outcome === null && enemyByUid(es, uid) !== null && intent !== null && !intent.hesitate) {
       const action = actionDef(patternOf(es.game, es, actor), intent.action, es.run.difficulty);
-      watch?.(es, actor, "runs");
-      runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-      watch?.(es, actor, "ran");
+      // A move a forecast cannot see does nothing there, but the foe's own rules run, since what they do to the player's
+      // side is shown.
+      const seen = intent.unseen !== true;
+      if (seen) watch?.(es, actor, "runs");
+      const instead = runFoeActs(es, uid);
+      const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
+      if (seen && !instead && goesOn()) runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
+      if (goesOn()) runFoeActed(es, uid);
+      if (seen) watch?.(es, actor, "ran");
     }
-    runFoeActed(es, uid);
     log.close();
     if (enc.outcome !== null) return;
   }

@@ -12,6 +12,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { Later } from "./app/later.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -21,7 +22,7 @@ export type { RunKept, RunSaid };
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
-import type { ActionKey, ActionOf, Block, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
+import type { ActionKey, ActionOf, Block, Deal, DealMark, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
 import { isBlock } from "./engine.ts";
 
 // ---------------------------------------------------------------------------
@@ -365,6 +366,26 @@ export type RunLayer<P> = {
 /** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
 export type Route = { readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string };
 
+/**
+ * How a game draws its deals (engine.ts `DealTable`; ui/Deals.tsx lays them out, and says each by its own face): each a
+ * thing of its world the player takes in the hand. The shell's plain ones for a game that gives none.
+ */
+export type DealDress = {
+  /**
+   * A deal as it lies on the table, the whole inside of the control that takes it, filling its box; null is the way on
+   * with none. `held` while the pointer or the focus is on it: it answers as the thing would, so what a press does is seen.
+   */
+  readonly Card: ComponentType<{ readonly deal: Deal | null; readonly held: boolean; readonly won: number; readonly phone: boolean }>;
+  /** A deal's own mark in a square of `size` px, on the wall and in the run bar: hidden, met, tried, or won with and how often. */
+  readonly Mark: ComponentType<{ readonly mark: DealMark; readonly size: number }>;
+  readonly words: {
+    /** What the game calls them, over the wall ("Sponsors"). */
+    readonly wall: string;
+    /** The way on with none: its name, and what it is. */
+    readonly none: { readonly title: string; readonly line: string };
+  };
+};
+
 export type Views<G extends GameShape> = {
   /** The shell's own when absent: the game's title and hook, CONTINUE, NEW RUN, SETTINGS. */
   readonly title?: View<G>;
@@ -384,6 +405,8 @@ export type Views<G extends GameShape> = {
   readonly rest: View<G> | null;
   /** Shops, upgrades and their kin, by the game's name for each. */
   readonly services: Readonly<Record<string, View<G>>>;
+  /** How the game draws its deals; the shell's plain ones when absent. */
+  readonly deals?: DealDress;
   /** The shell's own when absent (app/Ending.tsx): won or lost, what beat him, his row of wins, and the next run in one press. */
   readonly ending?: View<G>;
   /** The game's drawers (the deck, the log), by name; the shell adds its own settings drawer. */
@@ -728,9 +751,9 @@ export type Drawn = (size: Size) => string;
  * figure only by a beat, so a replay draws the same twice; it keeps the page's hooks (controls, numbers and piles stay
  * the page's, over its canvas, which takes no input). The shell draws it only where WebGL2 is there and the page was not
  * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
- * checks read that stage.
+ * checks read that stage. `part`: what draws it, where that comes behind the title (cinema/later.tsx `laterTheatre`).
  */
-export type Theatre = ComponentType<StageProps>;
+export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown> };
 
 export type StageTable = {
   /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
@@ -1086,7 +1109,8 @@ export type GameWords = {
    * the names of its things (`GameTerms.names`, registry.ts `thingNames`) so a term's word inside a name is not marked.
    * Given, every sentence the shell draws marks its terms by them (ui/Words.tsx: `[data-term]`, a popout of the term's
    * name and `short`, a page of its own in the game's wiki panel), and the wiki panel, its Rules control and its ask box
-   * are drawn. Absent: `keywords` mark card text as before, and nothing else changes.
+   * are drawn. Absent: `keywords` mark card text as before, and nothing else changes. A built client has the terms' words
+   * alone (node/terms.ts): what a page says of a term is read from the wiki file.
    */
   readonly terms?: GameTerms;
   /**

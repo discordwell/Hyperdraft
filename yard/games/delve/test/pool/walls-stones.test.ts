@@ -144,9 +144,9 @@ describe("the faces at stone", () => {
     ["claimcairn", "Stays on its block. At every Work it digs 2 ore from the seam, even with the face covered. It counts as a Cairn. Width 1."],
     ["staggered", "From left to right, each wall after the first gains the health of the wall before it, and 5 more. Width 1."],
     ["buttress", "Stays on its block. Each hit a wall to its right takes hits that foe back for 10. Width 1."],
-    ["gatepost", "Stays on its block. Walls to its right take a battering hit as a plain one, meet the hits that reach past walls, and gain 2 health. Width 1."],
-    ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. Width 1."],
-    ["rebuild", "Stays on its block. A wall or Cairn that breaks or is thrown down comes back to your hand next turn, a tier higher for the rest of the fight. Width 1."],
+    ["gatepost", "Stays on its block. Walls to its right gain 2 health at each Work and meet every hit: none batters them or reaches past them. Width 1."],
+    ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe. Width 1."],
+    ["rebuild", "Stays on its block. Each Work it throws the wall just left of it at the front foe, for its health. Walls and Cairns thrown or broken are back in hand next turn, a tier higher this fight. Width 1."],
     ["niche", "The walls beside it hold a light for as long as they stand, and each gains 5 health for each light lit. Width 1."],
     ["digin", "Guard 2, then your Guard doubles. Width 1."],
     ["counterweight", "Guard 5. Hit the front foe for as much Guard as you have, and that Guard is spent. Width 1."],
@@ -384,13 +384,55 @@ describe("Get Behind the Wall", () => {
     expect(later.lost).toBe(FOE.wolf.hit);
   });
   it("with a Buttress every hit is hit back", () => {
-    expect(press([["getbehind", 4]], { ...THREE, standing: [["buttress", 0], wall(3)] }).back).toEqual([2 * M(1), 2 * M(1), 2 * M(1)]);
+    // The front foe takes the Guard left too.
+    expect(press([["getbehind", 4]], { ...THREE, standing: [["buttress", 0], wall(3)] }).back).toEqual([2 * M(1) + M(1), 2 * M(1), 2 * M(1)]);
+  });
+  it("the Guard left hits the front foe as the next turn starts, all of it with a wall, what the hits left with none, and with no wall about to fall", () => {
+    const guard = (t: number): number => BRACE + M(t);
+    expect(by((t) => press([["brace", 0], ["getbehind", 1, { tier: t }]], { ...THREE, standing: [wall(3)] }), (b) => b.back)).toEqual(TIERS.map((t) => [guard(t), 0, 0]));
+    const bare = by((t) => press([["brace", 0], ["getbehind", 1, { tier: t }]], { on: "fx_wolf" }), (b) => [b.back[0], b.kept]);
+    expect(bare).toEqual(TIERS.map((t) => [Math.max(0, guard(t) - FOE.wolf.hit), 0]));
+  });
+  it("each one laid hits with it, a Standing Stone still keeps half, and the turn after there is none", () => {
+    const b = press([["getbehind", 0], ["getbehind", 1]], { ...THREE, standing: [wall(3), ["standing", 5]] });
+    expect([b.back[0], b.kept]).toEqual([2 * 3 * M(1), Math.floor((3 * M(1)) / 2)]);
+    expect(end(b.next, "", b.uids).back).toEqual([0, 0, 0]);
+  });
+  it("the hit can win the fight, and is no part of the Work's own win", () => {
+    const { s, uids } = set([["getbehind", 0]], { on: "fx_wolf", standing: [wall(3)], before: (es) => void (es.enc.enemies[0]!.hp = 3) });
+    const said = forecastWork(fixture, s, `${uids[0]}@0`)!;
+    expect(read(said.after).enc.outcome).toBeNull();
+    const next = work(s, `${uids[0]}@0`).state;
+    expect(next.screen.screen === "encounter" ? next.screen.enc.outcome : next.run.lastEncounter?.result).toBe("victory");
   });
 });
 
 describe("Rebuild", () => {
   const N = (t: number): number => [1, 1, 2, 3, 4, 5][t]!;
   const hand = (s: GameState): number[] => read(s).enc.piles.hand.map((h) => h.uid as number);
+  it("each Work it throws the wall just left of it for its health, and the wall is back, higher, to be thrown again", () => {
+    for (const t of TIERS) {
+      const b = press([], { standing: [wall(2, 20), ["rebuild", 3, { tier: t }]] });
+      const thrown = b.uids[0]!;
+      expect([t, b.hurt[0], b.health(2), b.events("rebuilt"), hand(b.next).includes(thrown as number)]).toEqual([t, 20 + M(1), null, [N(t)], true]);
+      // Laid there again it is built, and thrown in the same Work.
+      expect([t, end(b.next, `${thrown}@2`, [thrown]).hurt[0]]).toEqual([t, 2 * M(1 + N(t))]);
+    }
+  });
+  it("it throws no wall further left, to its right, or lying flat, and never two", () => {
+    const at = (standing: readonly Put[]): (number | undefined)[] => {
+      const b = press([], { standing });
+      return [b.hurt[0], b.events("toppled").length];
+    };
+    expect(at([wall(1), ["rebuild", 3], wall(4)])).toEqual([0, 0]);
+    expect(at([["cairn", 2], ["rebuild", 3]])).toEqual([0, 0]);
+    expect(at([wall(1, 10), wall(2, 10), ["rebuild", 3]])).toEqual([10 + M(1), 1]);
+    expect(at([["rebuild", 3]])).toEqual([0, 0]);
+  });
+  it("a wall and a Rebuild laid in one Work: built, thrown and coming back", () => {
+    const b = press([["throughstone", 0], ["rebuild", 1]]);
+    expect([b.hurt[0], b.events("rebuilt"), hand(b.next).includes(b.uids[0]! as number)]).toEqual([2 * M(1), [1], true]);
+  });
   it("a wall that breaks comes back to the next hand, higher for the fight, and is built and gains at that metal", () => {
     for (const t of TIERS) {
       const b = press([["rebuild", 0, { tier: t }]], { on: "fx_wolf", standing: [["wall", 3, { health: 1, tier: 0 }]] });

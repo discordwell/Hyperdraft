@@ -548,7 +548,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const [hurts] = rules(es, "candle");
       if (hurts !== undefined && !spark) loseHp(es, PLAYER, hurts, { src: "relic", relic: relicId("moth_candle") });
     },
-    foeActed(es, s) {
+  },
+  foes: {
+    acted(es, s) {
       const [flame] = rules(es, "whale");
       const { hit, hurt } = s.struck;
       s.struck = { hit: false, hurt: false };

@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ActDef, EndingSlot, Game, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { HERO, NEW_PROFILE, flagId, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
@@ -153,6 +153,29 @@ function pageAfter(state: GameState, msgs: readonly { readonly t: string }[]): s
 
 /** The chapter's wide words on a drawn page: "Act 2: The Offices". */
 const chapterOn = (html: string): string | null => /<span data-chapter-wide="">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
+
+describe("a seam on a slow line", () => {
+  // Regression (2026-12-22): the scene waited until its picture was decoded, so on a line of 75 KB a second the act's
+  // close stood unseen for seconds, and the next act's first fight stood open under it with its cards to be pressed.
+  it("stands over the page before its picture is here, its frame drawn in code", () => {
+    vi.stubGlobal("Image", class {});
+    try {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.loadFixture(JSON.parse(JSON.stringify(atAct(packRun({ seed: 7, difficulty: "regular", variant: null }), 2))) as BeastState);
+      const seam = { ended: 1, began: 2, name: "The Offices", closing: 1, pictures: [{ picture: "scene/a1-close", lines: [] }] };
+      const model = { ...store.getSnapshot().model, seam } as never;
+      const b = boxFor({ w: 1440, h: 900 });
+      if (!b.ok) throw new Error("no box at 1440 by 900");
+      const over = client.views.over(model)!;
+      expect(over.name).toMatch(/^scene/);
+      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(over.view as never, { model, send: () => {}, box: b.box } as never)));
+      expect(page).toMatch(/data-move-on="scene"/);
+      expect(page).toContain("scene/a1-close");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("the chapter while a seam plays", () => {
   // Regression (the G2 integrator and verifier, 2026-12-17): the step that ends Act 1 is already in Act 2, so the bar

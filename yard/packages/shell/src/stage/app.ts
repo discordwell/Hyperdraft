@@ -9,13 +9,15 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { ArtTable, Clock, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
-import type { BackdropSource } from "./backdrop.ts";
-import { Backdrops, backdropSource, coverRect, shadeTexture } from "./backdrop.ts";
+import { Backdrops, coverRect, shadeTexture } from "./backdrop.ts";
 import { StageDriver } from "./driver.ts";
-import type { Fills, Spot, StageTokens } from "./effects.ts";
+import type { Fills, Spot } from "./effects.ts";
 import { FxLayer, makeFills, pixiColor } from "./effects.ts";
 import type { Graphics as CanvasGraphics } from "./graphics.ts";
 import { graphicsOf } from "./graphics.ts";
+import type { StageTokens } from "./light.ts";
+import type { BackdropSource } from "./place.ts";
+import { backdropSource } from "./place.ts";
 import { shadeStops } from "./shade.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 

@@ -83,17 +83,17 @@ describe("a module's own operations and counts", () => {
     expect(seen).toEqual(["9>7", "7>8"]);
   });
 
-  it("is told of a card burned, a status put on, Block and its giver, and a foe whose turn is over", () => {
+  it("is told of a card burned, a status put on, and Block and its giver", () => {
     const seen: string[] = [];
-    const { es, play, foe } = open([card("all", face(1, [{ op: "applyStatus", status: "exposed", stacks: 2, target: chosen }, { op: "block", amount: 4 }], "exhaust"))], {
+    const { es, play } = open([card("all", face(1, [{ op: "applyStatus", status: "exposed", stacks: 2, target: chosen }, { op: "block", amount: 4 }], "exhaust"))], {
       hooks: {
         cardExhausted: () => void seen.push("burned"), statusApplied: (_es, _s, put) => void seen.push(`${put.status}${put.n} ${put.by.src}`),
-        blockGained: (_es, _s, n, by) => void seen.push(`block${n} ${by?.src}`), foeActed: (_es, _s, uid) => void seen.push(`acted${uid}`),
+        blockGained: (_es, _s, n, by) => void seen.push(`block${n} ${by?.src}`),
       },
     });
     play("all");
     endTurn(es, "");
-    expect(seen.filter((x) => !x.startsWith("grit"))).toEqual(["exposed2 card", "block4 card", "burned", `acted${foe}`]);
+    expect(seen.filter((x) => !x.startsWith("grit"))).toEqual(["exposed2 card", "block4 card", "burned"]);
   });
 
   it("adds to a hit before Exposed raises it", () => {

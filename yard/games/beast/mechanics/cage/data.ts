@@ -241,9 +241,9 @@ export const OPEN_MOST = 3;
 /** The starter's three kept cards (2.2, promise 14): Nan never takes the last of each out. */
 const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
-const PICKED: readonly string[] = ["runNow", "lockOne"];
+const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheHalf"];
 /** The cage's words that take a thing's move (section 9): the card is used up. */
-const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack"];
+const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge"];
 
 /** The starter deck's cards, each at its base face. */
 function starterFaces(game: Game): CardFace[] {

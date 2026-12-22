@@ -122,6 +122,9 @@ function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number
   return mechOfferTier(game, run, (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game));
 }
 
+/** Whether this run may offer the card or relic at all (`Content.notOffered`: what a deal keeps out). */
+export const isOffered = (game: Game, id: CardId | RelicId): boolean => game.content.notOffered?.includes(id) !== true;
+
 /** How a card is sold only at the shop: in its first shelf's last slots (CardDef `shopOnly`), or on its second shelf (`fenceOnly`). */
 type SoldOnly = "shopOnly" | "fenceOnly";
 
@@ -132,7 +135,7 @@ type SoldOnly = "shopOnly" | "fenceOnly";
 function cardsOfRarity(game: Game, only: SoldOnly | null): RewardCard[] {
   const out: RewardCard[] = [];
   for (const def of Object.values(game.content.cards)) {
-    if (def.type === "junk") continue;
+    if (def.type === "junk" || !isOffered(game, def.id)) continue;
     const sold = def.shopOnly === true ? "shopOnly" : def.fenceOnly === true ? "fenceOnly" : null;
     if (sold !== only) continue;
     const rarity = def.rarity;
@@ -172,7 +175,7 @@ export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: Encount
 /** Relics of these rarities the player does not own, of the run's act where a relic names its acts (RelicDef.acts), in content order. */
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
   return Object.values(game.content.relics)
-    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id) && mechFits(game, run, { relic: r.id }) && (r.acts === undefined || r.acts.includes(run.act)))
+    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id) && isOffered(game, r.id) && mechFits(game, run, { relic: r.id }) && (r.acts === undefined || r.acts.includes(run.act)))
     .map((r) => r.id);
 }
 
@@ -402,7 +405,8 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   if (of === "cards") {
     const listed = rs?.cards ?? [];
     for (const c of listed) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
-    const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw, rngKeys.firstChoice());
+    const open = listed.filter((c) => isOffered(game, c));
+    const cards = rs?.draw === undefined ? open : drawnOf(run, open, rs.draw, rngKeys.firstChoice());
     const tier = foundTier(game);
     const options = cards.map((card): RewardOffer => {
       const partner = partnerOf(game, run, card);
@@ -412,13 +416,13 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
-  const held = relics.filter((r) => !run.relics.includes(r));
+  const held = relics.filter((r) => !run.relics.includes(r) && isOffered(game, r));
   return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, held, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
 }
 
 /** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
 function partnerOf(game: Game, run: RunState, card: CardId): CardId | null {
-  const partners = game.content.firstChoice?.partners?.[card] ?? [];
+  const partners = (game.content.firstChoice?.partners?.[card] ?? []).filter((p) => isOffered(game, p.card));
   for (const p of partners) if (game.content.cards[p.card] === undefined) throw new Error(`firstChoice offers ${p.card} with ${card}, which is not a card of the content`);
   return drawFrom(run.seed, rngKeys.firstChoicePartner(card), 0, partners, (p) => p.card)?.card ?? null;
 }
@@ -438,7 +442,7 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
-  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
+  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
   if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}), ...(roll.picks === undefined ? {} : { picks: roll.picks }) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer + (roll.more ?? 0), 0) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), roll.count, 0) };
