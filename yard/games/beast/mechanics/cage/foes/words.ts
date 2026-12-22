@@ -20,7 +20,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   rolls: ({ who, on, n }) => `${who} rolls ${n} Fright on to ${on}.`,
   handsBack: ({ who, on }) => `${who} hands ${on} back to you.`,
   harder: ({ on, n }) => `${on} hits ${n} harder from now on.`,
-  misses: ({ on }) => `Your card misses ${on}, up in the air.`,
+  misses: ({ on }) => `Your card misses ${on}, up out of its reach.`,
   forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
   caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
