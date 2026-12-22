@@ -4,6 +4,7 @@
 
 import type { CardId, CaseTier, Game, MapStop, Mechanic, OfferPlace, RunState } from "../../../packages/core/src/index.ts";
 import { deckCards, initialRun, rewardCards, seed } from "../../../packages/core/src/index.ts";
+import { shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import type { Held, Pool } from "../../../packages/wiki/src/plan/plan.ts";
 import { story } from "../bible/story.ts";
@@ -60,6 +61,9 @@ const CARD_POOL: Pool = {
 /** The builds, each with its cards, weighed as on any page. */
 const BUILDS = [...new Set(CARDS.flatMap((id) => cardOf(game, id)?.builds ?? []))];
 const buildPool = (build: Build): Pool => ({ holds: CARD_POOL.holds.filter((h) => cardOf(game, h.id.slice(2))?.builds.includes(build)) });
+/** When a page keeps a place for more of a build she has. */
+const OFFERS = fallTuning(game).offers;
+const KEEPS = `Once you have ${numberWord(OFFERS.of)} cards of one build, ${shareWords(OFFERS.again * 100)} of these pages keep a place for another.`;
 const START_POOL: Pool = { holds: CARDS.filter((id) => cardOf(game, id)?.starts === true).map((id) => ({ id: page(id) })) };
 
 /** An Unknown's ways as the fall lists them to one who can pay for any: what each is, its price and what it gives. */
@@ -132,14 +136,14 @@ export const own: OwnPlan = {
   },
   pools: { cards: CARD_POOL, starts: START_POOL, ...Object.fromEntries(BUILDS.map((b) => [b, buildPool(b)])) },
   sets: { heat: HEAT.map(page), ...Object.fromEntries(MORE_OF.map((id) => [id, [page(id)]])) },
-  keeps: { builds: { pools: BUILDS, of: fallTuning(game).offers.of, chance: fallTuning(game).offers.again / 100 } },
+  keeps: { builds: { pools: BUILDS, of: OFFERS.of, chance: OFFERS.again / 100 } },
   // What a place of a fight's page is kept for (mechanics/fall/lean.ts `keptFor`): in Act 1 one for a card a build starts
   // with, and one for more of a build she has.
   page: (draws, tier, act) => {
     const [first, ...rest] = draws;
     if (tier === "boss" || first === undefined) return {};
     const left = (first.times ?? 1) - 1;
-    return { keeps: "builds", draws: act !== 1 ? draws : [{ ...first, pool: "starts", times: 1 }, ...(left > 0 ? [{ ...first, times: left }] : []), ...rest] };
+    return { keeps: "builds", note: KEEPS, draws: act !== 1 ? draws : [{ ...first, pool: "starts", times: 1 }, ...(left > 0 ? [{ ...first, times: left }] : []), ...rest] };
   },
   stops: {
     [STOP.fight]: { gives: deedLines("normal") },
