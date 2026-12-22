@@ -109,9 +109,9 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       enemies: { MinerA: 1, MinerB: 2, King: 3 },
     }),
     script: [
-      expect({ check: "enemyHp", enemy: "King", is: 750 }),
+      expect({ check: "enemyHp", enemy: "King", is: 640 }),
       work("{Sledge}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
-      expect({ check: "enemyHp", enemy: "King", is: 735 }),
+      expect({ check: "enemyHp", enemy: "King", is: 625 }),
     ],
   },
 ];

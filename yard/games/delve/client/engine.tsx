@@ -20,7 +20,7 @@ import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
-import { startsFire } from "../mechanics/course/forecast.ts";
+import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
@@ -30,12 +30,15 @@ import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
-import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
+import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
+
+/** The turn the view is in, 0 outside a fight. */
+const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 
 /** The ore the fight on now has won (shape.tsx `DelveView.ore`), none outside one. */
 function oreWonIn(s: GameState): number {
@@ -575,7 +578,14 @@ export const engine: Engine<Shape> = {
   // the folded view when a replay settles, so a count left standing hid the forecast on every later turn (T7 r1 p1
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
-    if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
+    if (e.e === "row") return { ...v, ...(e.card === null ? { worked: turnIn(v) } : {}), row: e.row, fired: e.card === null ? 0 : v.fired };
+    if (e.e === "encounterStarted") {
+      const { signs: _signs, worked: _worked, falls: _falls, ...rest } = v;
+      v = rest;
+    }
+    if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
+    const sign = signIn(e as GameEvent);
+    if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }] };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };
     if (e.e === "mech" && e.by === COURSE && oreWonBy(e.ev, e.n) > 0) return { ...v, ore: (v.ore ?? 0) + oreWonBy(e.ev, e.n) };
     const inner = foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES);
