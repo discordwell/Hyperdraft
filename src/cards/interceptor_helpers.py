@@ -5,7 +5,6 @@ Common patterns for creating interceptors across all card sets.
 """
 
 import re
-from functools import lru_cache
 from typing import Callable, Optional, Any
 from src.engine import (
     Event, EventType,
@@ -9893,12 +9892,22 @@ def becomes_creature(
     return []
 
 
-@lru_cache(maxsize=None)
-def every_creature_type() -> frozenset[str]:
-    """The creature types our cards print, for "all creature types"."""
-    from src.cards import ALL_CARDS
-    return frozenset(s for card in ALL_CARDS.values() if card.characteristics.types == {CardType.CREATURE}
-                     for s in card.characteristics.subtypes)
+# "All creature types": the types a card that has them all gets.
+CREATURE_TYPES = frozenset("""
+    Advisor Aetherborn Alien Ally Angel Ape Archer Archon Armadillo Artificer Assassin Avatar Badger Bard Bat Bear
+    Beast Beaver Berserker Bird Bison Boar Brushwagg Capybara Cat Centaur Citizen Cleric Clown Coward Coyote Crab
+    Crocodile Cyclops Demon Detective Devil Dinosaur Djinn Doctor Dog Dragon Drake Drix Druid Dryad Dwarf Elder
+    Eldrazi Elemental Elephant Elf Elk Eye Faerie Fish Fox Frog Fungus Giant Goat Goblin God Gorgon Gremlin
+    Griffin Hamster Harpy Hellion Hero Hippogriff Homarid Homunculus Horror Horse Human Hydra Hyena Illusion
+    Incarnation Insect Jellyfish Kangaroo Kavu Kirin Kithkin Knight Kor Kraken Lammasu Leech Lemur Leviathan
+    Lhurgoyf Lizard Lobster Mercenary Merfolk Minotaur Mite Mole Mongoose Monk Monkey Moogle Mount Mouse Mutant
+    Nightmare Ninja Noble Noggle Octopus Ogre Ooze Orc Otter Ouphe Ox Peasant Pegasus Performer Phoenix Phyrexian
+    Pilot Pirate Plant Platypus Porcupine Possum Qu Rabbit Raccoon Ranger Rat Rebel Rhino Rogue Salamander Samurai
+    Sand Satyr Scientist Scorpion Scout Seal Serpent Shaman Shapeshifter Shark Sheep Siren Skeleton Skunk Sloth
+    Snail Snake Soldier Sorcerer Specter Sphinx Spider Spirit Squirrel Survivor Symbiote Thrull Treefolk Troll
+    Turtle Unicorn Vampire Varmint Vedalken Villain Wall Warlock Warrior Weasel Weird Whale Wizard Wolf Wolverine
+    Worm Wurm Yeti Zombie
+""".split())
 
 
 def make_animate_ability(obj: GameObject, cost: str, power: int, toughness: int, *, description: str, **how):
