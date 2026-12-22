@@ -26,20 +26,20 @@ describe("the Hooded Seal", () => {
     const w = asleep();
     const [striker, guard] = w.s.followers.map((f) => f.id) as [number, number];
     expect([own(w).now, comes(w)]).toEqual(["It is asleep.", []]);
-    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([11, 3]);
+    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([12, 5]);
     // One may be set before a strike that only the other's order brings, whichever is said first, and it stands there.
     expect(fallEndTurn.problem(w.es, `${guard}:g>h`)).toBeNull();
     const heard = saidAs(w, () => w.end([["grouper", "s"], ["rockfish", "g>h"]]));
-    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 3, "It is awake.", [6, 3]]);
+    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 5, "It is awake.", [7, 5, 3]]);
   });
 
   it("wakes by itself on turn 5, and never strikes on turn 1", () => {
     const w = asleep();
     while (w.es.enc.turn < 5) alone(w.end());
-    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [11, 3]]);
+    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [12, 5]]);
     const first = alone(new Water({ hunt: "a2-seal", first: "set", floor: ["grouper"] }));
     first.end([["grouper", "s"]]);
-    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [11, 3]]);
+    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [12, 5]]);
   });
 });
 
@@ -48,7 +48,7 @@ describe("the Oarfish", () => {
     const w = alone(new Water({ hunt: "a2-oarfish", floor: ["sperm-whale", "krill"], stung: 7 }));
     const said = comes(w);
     w.end([["sperm-whale", "s"], ["krill", "s"]]);
-    expect([said, w.dealt]).toEqual([[5, 2], 4 + 2 + 4]);
+    expect([said, w.dealt]).toEqual([[6, 4], 4 + 2 + 4]);
   });
 });
 

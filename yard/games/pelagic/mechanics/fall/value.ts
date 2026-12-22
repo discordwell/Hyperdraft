@@ -17,7 +17,7 @@ import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
-import { EATEN, FED, HELD, PACK, WOKE, ringPlaces, strikesLeft } from "./own.ts";
+import { EATEN, FED, HELD, PACK, SMELT, WOKE, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -35,7 +35,7 @@ type Act = { readonly strikes: readonly { readonly n: number; readonly through: 
 
 function actOf(a: ActionDef): Act {
   const strikes: Act["strikes"][number][] = [];
-  const n: Record<FoeEv, number> = { eat: 0, grow: 0, rake: 0, wait: 0, rest: 0, tail: 0, swallow: 0 };
+  const n: Record<FoeEv, number> = { eat: 0, grow: 0, rake: 0, wait: 0, rest: 0, tail: 0, swallow: 0, air: 0 };
   for (const op of a.effect) {
     if (op.op === "attack" && typeof op.amount === "number") {
       const flags: readonly string[] = op.flags ?? [];
@@ -238,7 +238,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   return {
     health: es.run.hp, turn: es.enc.turn,
     hunter: {
-      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0) - (s.flags[FED] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
+      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0) - (s.flags[FED] ?? 0) - (s.flags[SMELT] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
       frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0,
       turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), pack: s.flags[PACK] ?? 0,
     },
@@ -284,6 +284,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   let alive = 1;
   let turns = 0;
   const { own } = a.hunter;
+  const buried = own?.word === "buried";
+  const smells = own?.word === "smells";
   let eaten = a.hunter.eaten;
   let { woke, held, turned, pack } = a.hunter;
   /** Who is in her mouth, while her light burns. */
@@ -465,7 +467,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       meals.push(...[...kin, ...mine].sort((x, y) => size(x) - size(y)).slice(0, turned !== null && turn >= turned ? own.risen + pack : 1));
     }
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
-    const strikes: { n: number; through: boolean; sword: boolean }[] = made.map((x) => ({ n: x.n + growth + meal, through: x.through, sword: x.sword }));
+    const strikes: { n: number; through: boolean; sword: boolean }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword }));
     for (const x of kin) {
       const does = actAt(x.pattern, x.taken);
       for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false });
@@ -493,7 +495,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         b.young -= took;
         b.busy = true;
         if (b.young <= 0 && b.whole !== null) [b.power, b.toughness] = [b.whole.power, b.whole.toughness];
-      } else if (food >= 2 && !b.fresh && b.power < PATIENCE * (rounds - 1.5)) {
+      } else if (food >= 2 && !b.fresh && (b.power < PATIENCE * (rounds - 1.5) || (smells && strikeOf(b) * price < 2 * strikes.length * dear))) {
+        // What is eaten is not smelt.
+        if (smells) for (const x of strikes) x.n = Math.max(0, x.n - 2);
         food -= 2;
         b.power += 2;
         b.toughness += 2;
@@ -512,7 +516,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         if (b.busy || b === prey || meals.includes(b)) continue;
         const dies = x.n >= b.toughness;
         const goes = x.through ? Math.max(0, x.n - b.toughness - 1) : 0;
-        const cost = (b.fresh ? 0 : strikeOf(b) * price) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear;
+        // One it cannot find strikes for nothing, and bites on guard.
+        const cost = (buried ? -b.power * price : b.fresh ? 0 : strikeOf(b) * price) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear;
         if (cost < least) {
           least = cost;
           best = b;
@@ -524,6 +529,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         continue;
       }
       best.busy = true;
+      if (buried) hits += best.power;
       through += past;
       gives(best.deeds.guards, 1, best);
       if (x.n >= best.toughness) fallen.push(best);
@@ -537,6 +543,17 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const out: Body[] = [];
     if (!sleeps) for (const b of mine) if (!b.busy && !b.fresh && b.young <= 0 && b.power > 0) out.push(b);
     out.sort((x, y) => y.power - x.power);
+    if (own?.word === "arms") {
+      // Each that strikes brings a strike back: those stay home who are not worth it, and stand before those that come.
+      const arm = own.each + growth;
+      for (let i = out.length - 1; i >= 0; i--) if (strikeOf(out[i]!) * price < arm * dear * 0.5) out.splice(i, 1);
+      const home = mine.filter((b) => !b.busy && !out.includes(b)).sort((x, y) => y.toughness - x.toughness);
+      for (let i = Math.min(own.most, out.length); i > 0 && h.strikes.length > 0; i--) {
+        const b = home.shift();
+        through += b === undefined ? arm : Math.max(0, arm - b.toughness - 1);
+        if (b !== undefined && b.toughness <= arm) fallen.push(b);
+      }
+    }
     const struck = h.tails > 0 ? new Set(out) : null;
     for (const x of kin) {
       if (x.tapped || out.length === 0) continue;
@@ -549,7 +566,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (b!.toughness <= x.power) sinks(b!);
     }
     for (const b of out) {
-      hits += cap === Infinity ? strikeOf(b) : Math.min(cap, b.power) * Math.max(1, Math.round(strikeOf(b) / b.power));
+      if (!buried) hits += cap === Infinity ? strikeOf(b) : Math.min(cap, b.power) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power)));
       gives(b.deeds.strikes, 1, b);
       if (own?.word !== "mouth" || turned !== null) continue;
       mine.splice(mine.indexOf(b), 1);
@@ -615,14 +632,15 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     growth += ate;
     eaten += ate;
     if (own?.word === "leaves" && eaten >= own.at) return { health: a.health - lost, turns };
+    if (own?.word === "breath" && turn >= own.at) return { health: a.health - lost, turns };
     for (const x of kin) {
       const does = actAt(x.pattern, x.taken);
       x.taken += 1;
       x.tapped = does.strikes.length > 0 || does.eats > 0;
       const took = Math.min(does.eats, Math.floor(food));
       food -= took;
-      x.power += took;
-      x.health += took;
+      x.power += took + does.grows;
+      x.health += took + does.grows;
     }
   }
   if (alive > 0) lost += alive * (5 + 0.3 * (Math.max(0, hunter) + (rises === null ? 0 : rises.health + rises.each * kin.length)));

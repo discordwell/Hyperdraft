@@ -45,7 +45,7 @@ const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", becko
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
  * Wait is a follower's wait (LN2088).
  */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, tail: { glyph: "tail", counted: true }, swallow: { glyph: "swallow", counted: false } };
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, air: { glyph: "wait", counted: false }, tail: { glyph: "tail", counted: true }, swallow: { glyph: "swallow", counted: false } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, EnemyDef, Op } from "../../../packages/core/src/index.ts";
 import { legalAction, legalActions } from "../../../packages/core/src/index.ts";
 import { FIGHT_DEFS, FIGHT_SPECS, fightId } from "../content/fights.ts";
-import { FOE_DEFS, foeId } from "../content/foes.ts";
+import { FOE_DEFS, HUNTER_SPECS, foeId } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, KIN, STARTER, hunterOf } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
@@ -101,10 +101,13 @@ describe("the hunts", () => {
     if (legalAction(game, s, "endTurn:") === null) s = act(game, s, legalActions(game, s)[0]!.key).state;
     const lost: number[] = [];
     let due = 0;
-    for (let turn = 1; turn <= frenzy + 3; turn++) {
+    // All that have come: Carmine eats his own.
+    const came = new Set<number>();
+    for (let turn = 1; turn <= frenzy + 3 && s.screen.screen === "encounter"; turn++) {
       due += (comes[turn] ?? []).length;
       const enc = read(game, s).enc;
-      expect([turn, enc.turn, enc.enemies.filter((e) => e.enemy !== hunter.id && e.hp > 0).length]).toEqual([turn, turn, due]);
+      for (const e of enc.enemies) if (e.enemy !== hunter.id && e.hp > 0) came.add(e.uid);
+      expect([turn, enc.turn, came.size]).toEqual([turn, turn, due]);
       const next = endTurn(game, s).state;
       lost.push(s.run.hp - next.run.hp);
       s = next;
@@ -112,6 +115,9 @@ describe("the hunts", () => {
     expect(lost[0]).toBe(0);
     const before = lost.slice(0, frenzy - 1);
     expect(Math.max(...before)).toBeGreaterThan(0);
+    // One that holds its breath goes up as its plate says, and that is the hunt won.
+    const { own } = HUNTER_SPECS[key]!;
+    expect([s.screen.screen, lost.length]).toEqual(own?.word === "breath" ? ["reward", own.at] : ["encounter", frenzy + 3]);
     // Each frenzied turn is stronger than the last that did the same.
     expect(Math.max(...lost.slice(frenzy - 1))).toBeGreaterThan(Math.max(...before));
   });
