@@ -8,7 +8,7 @@
 // the figures, until the canvas has drawn them. The stage tells the page who stands in their place (`onPresent`).
 //
 // A game's own stage (`StageTable.renderer`, game.ts `Theatre`: a 3D stage) draws only where it may (cinema/available.ts:
-// WebGL2, no `?nowebgl`), is given each cue's beats without the game's event it was made from, and gives way to the 2D
+// WebGL2, no `?nowebgl`; or anywhere, where it says it draws flat: `StageTable.drawsFlat`), is given each cue's beats without the game's event it was made from, and gives way to the 2D
 // stage when it throws, so the 2D stage is always there to fall back on and the screen checks read it.
 
 import type { ErrorInfo, ReactNode } from "react";
@@ -24,7 +24,7 @@ import { stageResolution } from "./resolution.ts";
 export function Stage(props: StageProps) {
   const Theatre = props.table.renderer;
   // Read once a stage: WebGL2 does not come or go while a page stands.
-  const [drawable] = useState(() => Theatre !== undefined && !unavailable());
+  const [drawable] = useState(() => Theatre !== undefined && (props.table.drawsFlat === true ? typeof location !== "undefined" : !unavailable()));
   const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
   return (
     <>
