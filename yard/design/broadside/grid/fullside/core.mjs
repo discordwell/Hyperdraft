@@ -23,19 +23,38 @@ export const FOES = {
  *  waits: at the end of a turn, does it grow? flew: Fighters were out in that turn; they are gone by then.
  *  The cards of one plan ask for each other: Held Breath and Hard Over for one side, Bombers for the other small ships, Grit for the Trapdoors. (The lead, 2026-12-22: "Where one card is good in every deck, tie it to a kind". Counted: README.md.)
  *  Every reward is meant to be strong in its place and worse than a Charge out of it, so that a card can be passed (the owner, 2026-12-22: "adding a card that's kind of mid is a cost"). How far that holds, counted: README.md. */
-/** Is there a gun with `id` on the side where c lies? */
-const withIt = (s, c, id) => ['L', 'R'].some((S) => s.guns[S].includes(c) && s.guns[S].some((q) => q?.card === id))
+/** A drilled card is a card of its own, `breath*`, and still a Held Breath to whoever asks for one: base('breath*') is 'breath'. */
+export const base = (id) => id.replace('*', '')
+const sideOf = (s, c) => ['L', 'R'].find((S) => s.guns[S].includes(c))
+/** How many guns with `id` lie on the side where c lies. */
+const withIt = (s, c, id) => { const S = sideOf(s, c); return S ? s.guns[S].filter((q) => q && base(q.card) === id).length : 0 }
 export const CARDS = {
   shell: { count: () => 1, shoots: 1 },
   shutter: { count: () => 1, holds: 2 },
   double: { count: (s, c) => (s.came ? (withIt(s, c, 'breath') ? 4 : 2) : 1), shoots: 1, free: (s) => !!s.helm }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
-  breath: { count: (s, c) => Math.min(7, 1 + 2 * c.waited), waits: (s, c, flew) => flew || withIt(s, c, 'double'), shoots: 1, open: 1 }, // it grew by 1 a turn anywhere, and helped every deck (the lead, 2026-12-22: "Do not weaken it by a number. If it asks for its own kind more plainly …")
+  breath: { count: (s, c) => Math.min(7, 1 + 2 * c.waited), waits: (s, c, flew) => flew || withIt(s, c, 'double') > 0, shoots: 1, open: 1 }, // it grew by 1 a turn anywhere, and helped every deck (the lead, 2026-12-22: "Do not weaken it by a number. If it asks for its own kind more plainly …")
   lamp: { count: (s) => 2 * ships(s), calls: 1, free: (s) => away(s) > 0 }, // Roll Call: it counts whoever is out, and when its side fires, everybody who is away comes home (the lead, 2026-12-22). Until 21:30 it counted nothing, and won no more than no card in the boats' own decks: README.md. Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost) + 2 * s.sprung, shoots: 1 },
   trap: { count: () => 0, bites: 5, free: (s, S, g) => (S ? [[S, g]] : ['L', 'R'].flatMap((T) => GUNS.map((h) => [T, h])).filter(([T, h]) => !s.guns[T][h] && !s.open[T + h])).some(([T, h]) => inLane(s, T, h)[0]?.side === 'foe') }, // free where a foe stands, so that the Winch, which brings one there, and the wheel go with it
-  barge: { ship: 1, free: () => true }, fighters: { ship: 1, price: (s) => (s.out.includes('fighters') ? 2 : 1) }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
+  barge: { ship: 1, free: () => true }, fighters: { ship: 1, price: (s) => (s.out.some((c) => base(c) === 'fighters') ? 2 : 1) }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
   petition: { now: 1 }, // it does nothing but lie in a hand: somebody aboard has written (../../run/README.md)
 }
+/** Drilled, on the road: what multiplies is another, a count, a reach or a condition gone, and never only a number (the lead, 2026-12-22). Counted: README.md, "The drilled cards". */
+const DRILLED = {
+  shell: { count: (s, c) => { const S = sideOf(s, c), g = S && s.guns[S].indexOf(c); return 1 + (S ? [g - 1, g + 1].filter((k) => s.guns[S][k] && base(s.guns[S][k].card) === 'shell').length : 0) } }, // a Charge beside it
+  shutter: { guards: 1 }, // it takes the hits of the guns beside it
+  double: { count: (s, c) => (s.came || c.swung ? (withIt(s, c, 'breath') ? 4 : 2) : 1) }, // it keeps what the swing gave it until it fires
+  breath: { count: (s, c) => 1 + 2 * c.waited, waits: (s, c, flew) => !!flew + withIt(s, c, 'double') }, // for each of its kind, and no end
+  lamp: { count: (s) => 2 * (ships(s) + s.out.filter((c) => SMALL.includes(base(c))).length) }, // the lost ones as well
+  grudge: { count: (s) => s.lost + s.dark + 2 * s.sprung }, // the lights lost in this fight as well, and no end
+  trap: { returns: 1 }, // it comes back to the hand
+  barge: { past: 1 }, // her shots pass over it
+  fighters: { price: undefined, returns: 1 }, // they come home from whatever they took
+  bombers: { anywhere: 1 }, // guns or no guns
+  torpedo: { through: 1 }, // what is left of its hit runs on
+  tow: { round: 1 }, // one ahead or astern comes round to a side
+}
+for (const [id, more] of Object.entries(DRILLED)) CARDS[`${id}*`] = { ...CARDS[id], ...more }
 /** Six Charges, two Shutters, and four that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent, and the Winch brings a foe before a gun.
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */
 export const START = [...Array(6).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters', 'tow']
@@ -82,7 +101,7 @@ export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = sh
 
 /** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l, turns until its first shot, 1: on her emptier side]; the seed mirrors it and moves it by a gun or so. hard: a loaded gun stops 1 of a hit, not all of it. */
 export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull, hard = 0, taken = [] } = {}) {
-  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, sprung: 0, over: null }
+  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, dark: 0, sprung: 0, over: null } // lost: cards knocked out in this fight; dark: lights
   s.deck = shuffle(s, deck.slice()); for (const id of taken) s.deck.push(...s.deck.splice(s.deck.indexOf(id), 1)) // what she has just been given is in her first hand
   const mirror = rnd(s) < 0.5 ? -1 : 1
   for (const [t, kind, f, l, wait, quiet] of lineup) {
@@ -109,7 +128,7 @@ export const bodyOf = (s, p) => { const face = faceOf(s, p); return { id: name(p
 export const name = (p) => `${p.side === 'foe' ? 'f' : 's'}${p.id}`
 
 /** Who lies before gun g of side S, the nearest first. Her shots pass over her own Torpedo: sent out past a loaded gun, it was wrecked by the side it had come from (2026-12-22). */
-const beam = (s, S, g) => s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p) && !(p.side === 'mine' && p.kind === 'torpedo')).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
+const beam = (s, S, g) => s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p) && !(p.side === 'mine' && (p.kind === 'torpedo' || CARDS[p.card]?.past))).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
 /** End Guns: their two guns fire out over that end of her when nobody is beside them.
  *  (Counted 2026-12-22 on Hard: while they never fired sideways they were used in 65 of 100 last fights and won none more than no part at all.) */
 const overBow = (s, S, g) => s.parts[g] === 'battery' && !beam(s, S, g).length
@@ -129,7 +148,7 @@ const watched = (s, p) => ['L', 'R'].some((S) => GUNS.some((g) => inLane(s, S, g
 const home = (s, card, shot) => (shot ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
 function gone(s, p, why = 'destroyed') {
   s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why })
-  if (p.fighters === 1) home(s, 'fighters'); if (p.bombers) home(s, 'bombers'); if (p.kind === 'barge') home(s, 'barge', why === 'destroyed')
+  if (p.fighters === 1) home(s, p.flies); if (p.bombers) home(s, p.bombs); if (p.kind === 'barge') home(s, p.card, why === 'destroyed')
 }
 /** Gives back what is left of the shot. Power against toughness, and no damage stays. */
 function hit(s, p, n, by, cell_ = at(s, p)) {
@@ -142,10 +161,11 @@ function hit(s, p, n, by, cell_ = at(s, p)) {
  *  On Hard a loaded gun stops 1 of it, and the rest costs lights. (2026-12-22: when loaded guns stopped everything, a perfect turn cost nothing, and somebody who had never seen the game won a whole voyage on Hard with all 12 lights. "You're going to take damage", and the play is in how little of it.) */
 function hitGun(s, S, g, n, by, who) {
   if (g < 0 || g > 4 || s.over) return
+  const guard = S && [g, g - 1, g + 1].find((k) => s.guns[S][k] && CARDS[s.guns[S][k].card].guards && s.parts[k] !== 'magazine'); if (guard >= 0) g = guard
   const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
-  const through = into ? n : s.hard ? n - 1 : 0; s.hull -= through
+  const through = into ? n : s.hard ? n - 1 : 0; s.hull -= through; s.dark += through
   let lost = null
-  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; s.out.push(c.card); s.lost++; if (CARDS[c.card].bites) s.sprung++ }
+  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; (CARDS[lost].returns ? s.back : s.out).push(lost); s.lost++; if (CARDS[c.card].bites) s.sprung++ }
   say({ t: 'hit', by, to: 'me', dmg: through, stopped: n - through, cell: where, card: c?.card ?? null, lost: !!lost })
   if (s.hull <= 0) { s.over = 'lost'; return }
   if (lost && CARDS[lost].bites && who && s.pieces.includes(who)) hit(s, who, CARDS[lost].bites, 'trap')
@@ -161,29 +181,33 @@ export const shoots = (p) => p.side === 'foe' && !rams(p)
 export const free = (s, c, S, g) => !!(c.free || CARDS[c.id].free?.(s, S, g))
 /** What it costs: an order, or none; Fighters two, once some are lost. (Counted 2026-12-22: a second Fighters brought home 22 voyages of 100 more, far above every other card, now 12, and the first deck, which has one, wins what it did. The lead: "A card that is always right is no choice", "rather by what it asks than by a smaller number".) */
 export const price = (s, c, S, g) => (free(s, c, S, g) ? 0 : CARDS[c.id].price?.(s) ?? 1)
-/** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo out past gun g of side S; a tow of x along by g. */
+/** A drilled Winch brings one ahead or astern round to a side: -5 to port, 5 to starboard. */
+export const ROUND = 5
+/** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo out past gun g of side S; a tow of x along by g, or round to a side. */
 export function lay(s, i, S, g, x) {
-  const card = s.hand[i]?.id, C = CARDS[card]
+  const card = s.hand[i]?.id, C = CARDS[card], what = card && base(card)
   const { free: many, own } = s.hand[i] ?? {}, costs = card && price(s, s.hand[i], S, g)
   if (!card || s.orders < costs || s.over) return false
   const t = x !== undefined && s.pieces.find((p) => p.id === x)
-  if (card === 'tow') {
-    if (!t || t.side !== 'foe' || !beside(zone(t)) || !g || Math.abs(g) > 2 || Math.abs(t.f + g) > 2 || taken(s, t, t.f + g, t.l)) return false
-    t.f += g; if (t.kind === 'fireboat') { t.row = t.f; t.to = [t.f, t.to[1]] }
+  if (what === 'tow') {
+    if (!t || t.side !== 'foe') return false
+    const z = zone(t), round = C.round && Math.abs(g) === ROUND && t.kind !== 'torpedo' && (z === 'front' || z === 'back'), [f, l] = round ? [(2 - wide(t)) * (z === 'front' ? 1 : -1), Math.sign(g) * NEAR] : [t.f + g, t.l]
+    if ((!round && (!beside(z) || !g || Math.abs(g) > 2 || Math.abs(f) > 2)) || taken(s, t, f, l)) return false
+    t.f = f; t.l = l; if (t.kind === 'fireboat') { t.row = f; if (round) t.home = Math.sign(l); t.to = [f, t.home * NEAR] } else if (round && rams(t)) plan(s, t)
     say({ t: 'use', id: card }); say({ t: 'shove', id: name(t), at: at(s, t), by: 'tow' }); s.pile.push(card)
-  } else if (card === 'fighters') {
+  } else if (what === 'fighters') {
     if (!t || !shoots(t) || t.fighters) return false
-    say({ t: 'use', id: card }); if (t.kind === 'torpedo') { say({ t: 'hit', by: card, to: name(t), dmg: 1, stopped: 0, cell: at(s, t) }); gone(s, t); if (!own) home(s, card) } else t.fighters = own ? 2 : 1
-  } else if (card === 'bombers') {
-    if (!t || t.side !== 'foe' || t.kind === 'torpedo' || t.bombers || watched(s, t)) return false // only where no gun of hers can look
-    say({ t: 'use', id: card }); t.bombers = 1; t.due = 2
-  } else if (card === 'torpedo') {
+    say({ t: 'use', id: card }); if (t.kind === 'torpedo') { say({ t: 'hit', by: card, to: name(t), dmg: 1, stopped: 0, cell: at(s, t) }); gone(s, t); if (!own) home(s, card) } else { t.fighters = own ? 2 : 1; t.flies = card }
+  } else if (what === 'bombers') {
+    if (!t || t.side !== 'foe' || t.kind === 'torpedo' || t.bombers || (!C.anywhere && watched(s, t))) return false // only where no gun of hers can look
+    say({ t: 'use', id: card }); t.bombers = 1; t.bombs = card; t.due = 2
+  } else if (what === 'torpedo') {
     // It is as good as the side behind it, and 1 more: with the number of ready guns alone it was used in 34 of 100 fights and cost 4 voyages of 100, now in 73, and gives 14. (2026-12-22: it hit for 5 whatever stood ready, and one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn; now none.)
     const f = 2 - g, l = 2 * OUT[S], hits = count(s, S) + 1
     if (!s.guns[S].some((c) => c?.ready) || s.pieces.some((q) => over(q, f, l))) return false
-    s.pieces.push({ id: s.next++, kind: 'torpedo', side: 'mine', f, l, df: 0, dl: OUT[S], needs: 1, fresh: 1, hits }); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, s.pieces.at(-1)) }); s.pile.push(card)
-  } else if (card === 'barge') {
-    const p = { id: s.next, kind: 'barge', side: 'mine', f: 2 - g, l: 2 * OUT[S], needs: 2 }
+    s.pieces.push({ id: s.next++, kind: 'torpedo', side: 'mine', f, l, df: 0, dl: OUT[S], needs: 1, fresh: 1, hits, ...(C.through ? { through: 1 } : {}) }); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, s.pieces.at(-1)) }); s.pile.push(card)
+  } else if (what === 'barge') {
+    const p = { id: s.next, kind: 'barge', card, side: 'mine', f: 2 - g, l: 2 * OUT[S], needs: 2 }
     if (taken(s, p, p.f, p.l)) return false
     s.next++; s.pieces.push(p); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, p) })
   } else {
@@ -202,17 +226,17 @@ export const strength = (s, S) => (s.guns[S].some((c) => c?.ready && CARDS[c.car
 export const fires = (s, S) => strength(s, S) > 0
 /** Small ships of hers that are away: out on the board, or lost in this fight. */
 const SMALL = ['barge', 'fighters', 'bombers']
-export const away = (s) => s.out.filter((c) => SMALL.includes(c)).length + s.pieces.reduce((n, p) => n + (p.kind === 'barge') + (p.fighters === 1) + !!p.bombers, 0)
+export const away = (s) => s.out.filter((c) => SMALL.includes(base(c))).length + s.pieces.reduce((n, p) => n + (p.kind === 'barge') + (p.fighters === 1) + !!p.bombers, 0)
 /** All of them come back to the hand, and cost no order this turn. (Counted 2026-12-22: orders are scarce here and cards are not. When each still cost one, the card did nothing for The Boats.) */
 function callHome(s) {
   const back = (id) => { const c = s.hand.find((q) => q.id === id && q.free && !q.own); if (c) s.hand[s.hand.indexOf(c)] = { ...c, free: c.free + 1 }; else s.hand.push({ uid: `${s.turn}h${s.next++}`, id, free: 1 }) } // one card for all of a kind: ten cards in a hand cannot be read
   for (const p of s.pieces.slice()) {
-    if (p.kind === 'barge') { s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why: 'home' }); back('barge') }
-    if (p.fighters === 1) { p.fighters = 0; back('fighters') }
-    if (p.bombers) { p.bombers = 0; back('bombers') }
+    if (p.kind === 'barge') { s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why: 'home' }); back(p.card) }
+    if (p.fighters === 1) { p.fighters = 0; back(p.flies) }
+    if (p.bombers) { p.bombers = 0; back(p.bombs) }
   }
-  for (const c of s.out) if (SMALL.includes(c)) back(c)
-  s.out = s.out.filter((c) => !SMALL.includes(c))
+  for (const c of s.out) if (SMALL.includes(base(c))) back(c)
+  s.out = s.out.filter((c) => !SMALL.includes(base(c)))
 }
 /** Every ready gun of the side fires, bow first, each as strong as the whole side; what a wreck leaves of a shot flies on. Then those guns stand open; a card that does not fire has counted, and stays.
  *  (The design's model spends that one too. Counted 2026-12-22: the dull ones win as little as before, NEXT 12 of 42 and not 5, and the three toys keep one rule.) */
@@ -290,7 +314,7 @@ const line = (s, p) => { const z = zone(p), out = []; for (let r = ring(p) - 1; 
 function shoot(s, { p, z, hits, torpedo }) {
   p.wait = FOES[p.kind].load
   const by = name(p)
-  if (p.fighters) { if (p.fighters === 1) home(s, 'fighters', 1); p.fighters = 0; say({ t: 'shot', id: by, cells: [], at: at(s, p) }); say({ t: 'hit', by, to: 'fighters', dmg: 0, stopped: 0, cell: at(s, p), card: 'fighters', lost: true }); return }
+  if (p.fighters) { const safe = CARDS[p.flies].returns; if (p.fighters === 1) home(s, p.flies, !safe); p.fighters = 0; say({ t: 'shot', id: by, cells: [], at: at(s, p) }); say({ t: 'hit', by, to: 'fighters', dmg: 0, stopped: 0, cell: at(s, p), card: 'fighters', lost: !safe }); return }
   if (torpedo) {
     const [df, dl] = { L: [0, 1], R: [0, -1], front: [-1, 0], back: [1, 0] }[z], t = { id: s.next++, kind: 'torpedo', side: 'foe', f: p.f + df, l: p.l + dl, df, dl, needs: 1, wait: 1, to: null, fresh: 1 }
     const q = s.pieces.find((o) => over(o, t.f, t.l))
@@ -365,7 +389,7 @@ function run(s, t) {
     t.f += t.df; t.l += t.dl
     const q = s.pieces.find((p) => p !== t && over(p, t.f, t.l))
     if (q || under(t)) say({ t: 'held', id: name(t), by: q ? name(q) : 'me' })
-    if (q) { hit(s, q, t.side === 'mine' ? t.hits : 3, t.side === 'mine' ? 'torpedo' : name(t), at(s, t)); gone(s, t, 'spent') }
+    if (q) { const left = hit(s, q, t.side === 'mine' ? t.hits : 3, t.side === 'mine' ? 'torpedo' : name(t), at(s, t)); if (t.through && left > 0) t.hits = left; else gone(s, t, 'spent') }
     else if (under(t)) {
       const by = name(t)
       if (t.dl) for (const d of [0, -1, 1]) hitGun(s, t.dl > 0 ? 'L' : 'R', 2 - t.f + d, 2, by); else for (const S of ['L', 'R']) hitGun(s, S, t.df > 0 ? 4 : 0, 2, by)
@@ -393,15 +417,15 @@ export function end(s) {
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
   const n = 2 + 2 * ships(s), due = s.pieces.filter((p) => p.bombers && --p.due <= 0); for (const p of due) p.bombers = 0 // all that strike now strike together: the first came home before the second had hit, which then found one ship less (a player, 2026-12-22, counted 6 on a 5 that stayed afloat)
-  for (const p of due) { home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  for (const p of due) { home(s, p.bombs); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)
   if (s.over) return s
   const by = s.helm && --s.helm.in <= 0 ? s.helm.by : 0
   s.came = by ? 1 : 0 // she has swung: Hard Over counts 3 for one turn
-  if (by) { swing(s, by); s.helm = null }
-  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready && CARDS[c.card].waits?.(s, c, flew)) c.waited++; c.ready = true }
+  if (by) { swing(s, by); s.helm = null; for (const c of [...s.guns.L, ...s.guns.R]) if (c) c.swung = 1 }
+  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited += Number(CARDS[c.card].waits?.(s, c, flew) ?? 0); c.ready = true }
   for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.quiet ? Math.abs(e.l) * quieter(s, Math.sign(e.l)) : e.l, e.wait ?? 1, e.quiet)
   s.late = s.late.filter((e) => e.t !== s.turn)
   won(s)
