@@ -21,7 +21,8 @@ import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../../../packages/shell/src/wiki/pages.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
-import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
@@ -29,6 +30,8 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { thingDataOf } from "../../mechanics/cage/data.ts";
+import { TALLY_NAME } from "../../mechanics/cage/tally-words.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
 import { likes, watching } from "../dress.tsx";
@@ -83,8 +86,9 @@ describe("the beast's terms where its pages draw them", () => {
       ...Object.values(game.content.cards).flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, t) => cardTextAt(tc, d, t))),
       ...Object.values(game.content.relics).map((d) => relicText(tc, d)),
       ...(game.statuses ?? []).map((d) => d.note ?? ""),
-      // A thing that counts his cards says so in its trait alone (2026-12-22).
       ...Object.values(game.content.enemies).flatMap((d) => (d.traits ?? []).flatMap((x) => [x.name, x.says])),
+      // A thing that counts his cards says so on its mark (2026-12-22; a trait until the Flagpole's question took its place).
+      ...Object.values(game.content.enemies).flatMap((d) => ((t) => (t === undefined ? [] : [TALLY_NAME[t.of]]))(thingDataOf(game, d.id)?.tally)),
       ...terms.terms.flatMap((t) => t.page),
     ];
     const found = new Set(said.flatMap((x) => findTerms(compiled, x).map((h) => h.term.id)));
@@ -198,19 +202,21 @@ describe("the ask box, asked in a player's own words", () => {
 });
 
 describe("a thing's wiki page", () => {
-  const held = new Set(shellAskFile(game, "beast", client.words.title, terms).pages.map((p) => p.id));
+  const file = shellAskFile(game, "beast", client.words.title, terms);
+  const open = new Set(file.pages.map((p) => p.id));
+  const later = new Map(file.later!.map((p) => [p.id, p.act]));
 
-  it("is the page wiki/ask.json holds for the thing, and none for a thing the wiki keeps to itself", () => {
-    for (const id of Object.keys(game.content.enemies)) {
-      const page = foePage(id);
-      expect(page === null ? !held.has(`e:${id}`) : held.has(page), id).toBe(true);
+  // Regression (2026-12-22): a thing first met in the last act named no page at all, so a player in Act 3 had no way from
+  // it to the wiki. The file holds its page back until a run has come there, and the shell opens none it holds back.
+  it("is the page wiki/ask.json holds for each thing of the pack, open or held back until its act, and none for one the pack lacks", () => {
+    const last = Math.max(...game.content.acts.map((a) => a.act));
+    for (const [id, d] of Object.entries(game.content.enemies)) {
+      const page = foePage(id)!;
+      expect([open.has(page), later.get(page)], id).toEqual(Math.min(...d.acts) === last ? [false, last] : [true, undefined]);
     }
     expect(foePage("beast_nothing")).toBeNull();
-    // The boss stop of each act names its boss's page where the wiki holds one.
-    for (const a of game.content.acts) {
-      const page = bossThing(game, a.act);
-      if (page !== null) expect(held.has(page), `act ${a.act}`).toBe(true);
-    }
+    // The boss stop of each act names its boss's page.
+    for (const a of game.content.acts) expect(open.has(bossThing(game, a.act)!) || later.get(bossThing(game, a.act)!) === a.act, `act ${a.act}`).toBe(true);
   });
 
   // Regression (beast-wiki verify r1, 2026-12-20): on a phone a thing's column carried no page and its popout no way to
@@ -289,11 +295,11 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("the intent's page: two bars with a cross are a cut of so many bars", () => {
-    const s = roomWith("a2_burned", FIVE("duck"));
+    const s = roomWith("a2_rot", FIVE("duck"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");
     const cuts = [...page(r.state, DESK).matchAll(/data-chip-glyph="cut"[^>]*data-chip-n="(\d+)"|data-chip-n="(\d+)"[^>]*data-chip-glyph="cut"/g)].map((m) => m[1] ?? m[2]);
-    expect(cuts).toEqual(["3", "3"]);
+    expect(cuts).toEqual(["3"]);
   });
 
   // The proposed answer read "0/34" off the line; on a desk a thing with no Fright on it shows its 0 alone, and its nerve

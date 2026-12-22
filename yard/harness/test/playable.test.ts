@@ -117,6 +117,16 @@ describe("whether a game can be played through", () => {
     expect([...calls].sort()).toEqual(["types", "walk"]);
   });
 
+  // It said NOT PLAYABLE of any such game, since each part read the pack as core's (2026-12-22, found on Student Driver).
+  it("walks a game with rules of its own through its own engine, and draws none of its pages by core's", async () => {
+    const own = { ...stub, client: "yard/games/stub-frame/client/index.tsx", rules: "own" } as typeof stub;
+    let walked: readonly string[] = [];
+    const p = await ask({ walk: (a) => ((walked = a), good.walk(a, 1)) }, [], own);
+    expect(p.findings).toEqual([]);
+    expect(walked[0]).toBe("loops/own-walk.ts");
+    expect([...calls].sort()).toEqual(["build", "run", "types", "types", "walk"]);
+  });
+
   it("names no folder of this machine", async () => {
     const p = await ask({ build: () => timed({ code: 1, err: `failed at ${stub.root}/yard/games/stub/x.ts` }) });
     expect(p.findings[0]!.what).toBe("the client does not build: failed at yard/games/stub/x.ts");

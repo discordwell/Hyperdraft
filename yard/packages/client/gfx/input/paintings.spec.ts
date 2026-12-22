@@ -59,11 +59,9 @@ const pops = (page: Page): Promise<number> =>
 
 /** The poses the page's art lists for a painting (the finals' manifest it was built with). */
 async function listed(page: Page, id: string): Promise<readonly string[]> {
-  return page.evaluate(async (who) => {
-    const r = await fetch("art/B/manifest.json");
-    if (!r.ok) return [];
-    const m = (await r.json()) as { characters?: Record<string, { poses?: string[] }> };
-    return m.characters?.[who]?.poses ?? [];
+  return page.evaluate((who) => {
+    const m = (window as unknown as { __yard: { art(): { manifest: unknown } } }).__yard.art().manifest as { characters?: Record<string, { poses?: string[] }> } | null;
+    return m?.characters?.[who]?.poses ?? [];
   }, id);
 }
 

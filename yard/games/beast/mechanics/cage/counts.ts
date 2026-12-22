@@ -18,18 +18,17 @@
 
 import type { CountDef, EncSim, EnemyState, EnemyUid, Json } from "../../../../packages/core/src/index.ts";
 import { andList } from "../../../../packages/core/src/index.ts";
-import type { CageState, RuleCtx } from "../types.ts";
+import type { CageState } from "../types.ts";
 import { key } from "../types.ts";
 import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { answersTo, makersOf } from "../../content/statuses.ts";
 import { KINDS } from "./cards.ts";
 import type { Kind } from "./cards.ts";
-import { trophiesOf } from "./data.ts";
+import { ruleCtx } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
 import { cagePush, corneredStacks, frightOf, ownPanic, setOwnPanic, spookedOn } from "./rules.ts";
-import { cageTuning } from "./tuning.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
 
@@ -43,7 +42,6 @@ export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;
 /** index.ts `ruleCtx`, made here: index.ts loads this file. */
-const ctxOf = (es: EncSim): RuleCtx => ({ t: cageTuning(es.game), r: trophiesOf(es) });
 const whole = (n: number): number => Math.max(0, Math.round(n));
 /** The cage as the screen draws it. */
 const shown = (es: EncSim, s: CageState): CageView => cageObserve(es, s) as unknown as CageView;
@@ -90,7 +88,7 @@ function setPanic(s: CageState, e: EnemyState, n: number): void {
  * panic "off" nothing moves it.
  */
 function setPush(es: EncSim, s: CageState, n: number): void {
-  const ctx = ctxOf(es);
+  const ctx = ruleCtx(es);
   if (ctx.t.panic !== "on" || s.inCage.length === 0) return;
   let change = whole(n) - cagePush(s, cagePort(es, null), ctx);
   if (change > 0) {
@@ -114,7 +112,7 @@ function setCornered(es: EncSim, s: CageState, e: EnemyState, n: number): void {
   const to = whole(n);
   if (to === 0) delete s.cornered[key(e.uid)];
   else s.cornered[key(e.uid)] = to;
-  cagePort(es, null).corner(e.uid, corneredStacks(viewOf(es, e), to, ctxOf(es)));
+  cagePort(es, null).corner(e.uid, corneredStacks(viewOf(es, e), to, ruleCtx(es)));
 }
 
 /**
@@ -180,7 +178,7 @@ export function cageCounts(): readonly CountDef[] {
       id: "push",
       name: "push",
       on: "fight",
-      read: (es, s) => cagePush(stateOf(s), cagePort(es, null), ctxOf(es)),
+      read: (es, s) => cagePush(stateOf(s), cagePort(es, null), ruleCtx(es)),
       set: (es, s, n) => setPush(es, stateOf(s), n),
       says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it, the cage's own too. If it is more than my bars, the door costs me health or the cage bursts.",
       // Raised as a thing runs in or panics after a card; lowered by a calm or a cell (cards) and by the turn's end.

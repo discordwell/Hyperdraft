@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
-import { asShown, foeFight } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, press, shown } from "./helpers/foe-fight.ts";
 
 const HORN: FoePut = { key: "hornblower" };
 const MINER: FoePut = { key: "household" };
@@ -35,6 +35,15 @@ describe("Horn-blower", () => {
   it("says whom he calls, before Work and as he does it", () => {
     expect(asShown(foeFight([HORN], QUIET, { hard: true })).signs).toEqual([{ foe: 2, kind: "calls", on: { foe: 3 } }]);
     expect(asShown(foeFight([HORN], LOUD, { hard: true })).signs).toEqual([]);
+  });
+
+  // Regression (2026-12-22, a run played through in the browser): in the dark his call is not shown, so nobody comes in the
+  // forecast, and it threw looking for the one he called; the page stopped there.
+  it("in the dark nothing is said of his call before Work, and the Miner comes all the same", () => {
+    const f = foeFight([HORN], QUIET, { hard: true, before: (_es, c) => void Object.assign(c, { place: "hall" }) });
+    expect(shown(f).signs).toEqual([]);
+    const { next, signs } = press(f);
+    expect([read(next, game).enc.enemies.map((e) => e.enemy), signs.map((x) => x.kind)]).toEqual([["delve_household", "delve_hornblower"], ["calls"]]);
   });
 
   it("calls nobody when he has lost his move", () => {

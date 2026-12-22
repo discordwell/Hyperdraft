@@ -16,8 +16,8 @@ import type { CourseState, FoeSign } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { courseIn, edit, flat, raise, read, work } from "./course-fixture.ts";
 
-/** A foe by its key, with the move it makes this turn by name (its first when not given), and its health where the example gives one. */
-export type FoePut = { readonly key: string; readonly move?: string; readonly hp?: number; readonly stilled?: true };
+/** A foe by its key, with the move it makes this turn by name (its first when not given), and its health where the example gives one: `full` its whole health, where the example is worked at another than Hard's now. */
+export type FoePut = { readonly key: string; readonly move?: string; readonly hp?: number; readonly full?: number; readonly stilled?: true };
 /** A thing of hers: a kind at a tier (stone when not given) and, standing, its health. */
 export type Thing = KindKey | { readonly kind: KindKey; readonly tier?: number; readonly health?: number };
 /** The course from Wren's side to the foes': a card laid, `null` for a block left empty, `{ stands }` for what stands. A wide card is followed by nothing for its other blocks. */
@@ -74,6 +74,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
         const uid = addEnemy(es, id, { origin: `s${i}` as EnemyOrigin, cast: null, ownStep: null, from: null });
         const e = es.enc.enemies.find((x) => x.uid === uid)!;
         e.justIn = false;
+        if (f.full !== undefined) Object.assign(e, { hp: f.full, maxHp: f.full });
         if (f.hp !== undefined) e.hp = f.hp;
         const actions: readonly ActionDef[] = enemyDef(game.content, id).pattern.actions;
         const move = f.move === undefined ? actions[0] : actions.find((m) => m.name === f.move);

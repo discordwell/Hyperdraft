@@ -12,7 +12,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER } from "../app/store.ts";
-import { openWiki } from "../wiki/store.ts";
+import { PLAN_PAGE, openWiki } from "../wiki/store.ts";
 import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
@@ -67,9 +67,11 @@ function SettingsButton(props: { readonly onClick: () => void }) {
 
 /** What the rules' button says when pointed at, on the run bar, the title and in the settings. */
 export const RULES_TIP = { title: "Rules", line: "What the game's words mean. Ask about a rule." } as const;
+/** What the plan's button says when pointed at (the owner plans a run from its wiki before he plays it, 2026-12-22). */
+export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
 /**
- * The game's rules (wiki/Panel.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
+ * The game's rules (wiki/Layer.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
@@ -99,21 +101,33 @@ export function RulesControl(props: { readonly stop?: boolean }) {
 }
 
 /**
- * The Rules control of a page with no run bar (the new-run page, the ending: the game's own page or the shell's; the
- * introduction with no pictures): the shell stands one at its top right, labelled as the title page's. `stop` keeps
- * its press from the page under it (the introduction goes on at a press anywhere). It stands down on an ending the game
- * draws with the run bar (theme/css.ts).
+ * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
+ * shell's; the introduction with no pictures): the shell stands one at its top right, labelled as the title page's.
+ * `stop` keeps its press from the page under it (the introduction goes on at a press anywhere). It stands down on an
+ * ending the game draws with the run bar and on a title page with one of its own (theme/css.ts).
+ * Regression (2026-12-22; the owner reads a game's wiki before he plays it): a title page a game draws itself had no way
+ * to its wiki, which opened from the new-run page on.
+ * `plan`: beside it the way to the page a run is planned from (wiki/store.ts `PLAN_PAGE`), for a build that has one.
  */
-export function PageRules(props: { readonly stop?: boolean }) {
+export function PageRules(props: { readonly stop?: boolean; readonly plan?: boolean }) {
   const store = useStore();
   const phone = useForm() === "phone";
-  if (store.game.words.terms === undefined) return null;
+  const plan = props.plan === true && store.planned;
+  const rules = store.game.words.terms !== undefined;
+  if (!rules && !plan) return null;
   const m = phone ? PHONE.edge : 12;
   return (
     <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
-      <TipButton words={RULES_TIP} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
-        RULES
-      </TipButton>
+      {plan && (
+        <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>
+          PLAN A RUN
+        </TipButton>
+      )}
+      {rules && (
+        <TipButton words={RULES_TIP} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
+          RULES
+        </TipButton>
+      )}
     </div>
   );
 }

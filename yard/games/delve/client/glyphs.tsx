@@ -124,6 +124,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   spear: { svg: solid("M1.2 22.8L3 13.2L7.2 12L12 16.8L10.8 21Z") + line("M9 15L22.2 1.8", 2.8) + line("M7.2 9.6L14.4 16.8", 2.2), title: "Spear" },
   jaws: { svg: solid("M1.2 1.8H22.8V7.8L19.8 13.8L16.2 8.4L12 14.4L7.8 8.4L4.2 13.8L1.2 7.8Z") + solid("M3 22.2V18.6L7.8 13.2L12 18L16.2 13.2L21 18.6V22.2Z"), title: "Bite" },
   // A hand closing on it from above.
+  // A card in two arms.
+  carried: { svg: solid("M7.2 1.2H16.8V12.6H7.2Z") + line("M3.4 9V18.6H20.6V9", 3.6), title: "Carried off" },
   claim: { svg: solid("M4.8 1.2H19.2V10.8H4.8Z") + line("M6.4 9.6V18M10.4 9.6V21.6M14.4 9.6V20.4M18.1 9.6V16.2M18.6 3.6L22.2 9.6", 3), title: "Taken" },
   boulder: { svg: `<path d="M2.4 22.2L1.2 13.8L4.8 6L11.4 1.8L18.6 3.6L22.8 11.4V22.2ZM5.6 8.6L10 11.4L8.8 20.4L11.4 20.4L12.4 11.4L18.4 5.4L16.6 4.6L11 9.4L6.8 6.8Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stone" },
   // A horn, its mouth to the left.

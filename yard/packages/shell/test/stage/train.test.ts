@@ -5,8 +5,9 @@
 // edge with no step, as a car is coupled on.
 
 import { describe, expect, it } from "vitest";
-import type { Log } from "../../src/game.ts";
-import { beat } from "../../src/stage/director.ts";
+import type { Log, StageFigure, StageScene } from "../../src/game.ts";
+import { Director, beat } from "../../src/stage/director.ts";
+import type { Sample } from "../../src/stage/rig.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
 import { act } from "./fixture.ts";
 import { mount } from "./stage-harness.ts";
@@ -43,7 +44,10 @@ describe("the train's stage", () => {
 
   it("leaves a figure whose defeat slides behind, off the stage's right edge, and holds the cut that long", () => {
     const m = mount([{ id: "e1", x: 1000 }], { motion: "full", env: { looks: () => ({ hit: "flash" as const, defeat: "slides" as const }) } });
-    expect(m.driver.director.goingMs("e1", "fall", null)).toBe(beat.walk);
+    // At the ground's pace, from where it stands to past the edge.
+    const going = m.driver.director.goingMs("e1", "fall", null);
+    expect(going).toBeGreaterThanOrEqual(beat.behindLeast);
+    expect(going).toBeLessThanOrEqual(beat.behindMost);
     const kill: Log<FxEvent> = [{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: ["e1"], hits: 1, swing: "blow" }, { e: "kill", who: "e1", amount: 20 }] }];
     m.play(kill);
     const xs: number[] = [];
@@ -80,5 +84,118 @@ describe("the train's stage", () => {
     for (let i = 1; i < xs.length; i++) expect(xs[i]!).toBeLessThanOrEqual(xs[i - 1]! + 0.01);
     // No stride: its feet never leave the floor's line.
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+  });
+
+  it("stands a train that is already running in its place from the first frame, and rolls every car to a new place in the same time", () => {
+    const looks = () => ({ hit: "flash" as const, defeat: "slides" as const, enters: "stands" as const });
+    const scene = (k: number): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: ["near", "far"].map((id, i): StageFigure => ({ id, art: "blob", faces: "left", feet: { x: (300 + 600 * i) * k, y: 470 }, height: 200 * k, weight: "medium", kind: "fighter", dark: false })) });
+    const fresh = new Director({ poses: () => ["idle"], looks, pictured: () => true });
+    fresh.enters = true;
+    fresh.place(scene(1), 0);
+    const o = { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const };
+    expect(fresh.sampleOf(fresh.rigs.get("far")!, 0, o).x, "there at once").toBe(900);
+    fresh.place(scene(0.5), 1000);
+    for (const t of [1000, 1200, 1350, 1500, 1699]) {
+      const [a, b] = ["near", "far"].map((id) => fresh.sampleOf(fresh.rigs.get(id)!, t, o)) as [Sample, Sample];
+      // Both the same share of the way, so no car runs into the next, with no step on the way; and drawn as large as it
+      // was at first, coming to its new size as it goes.
+      expect((300 - a.x) / 150, `at ${t}`).toBeCloseTo((900 - b.x) / 450, 6);
+      expect(a.y).toBe(470);
+      expect(a.sy * 100).toBeCloseTo(200 - (200 * (300 - a.x)) / 300, 3);
+    }
+  });
+
+  it("turns a rider with the figure it stands on, and rides each figure as the game's scenery has it", () => {
+    const sway = (who: string) => (who === "car" ? { dx: 4, dy: -3, turn: 0.1, breathes: false, value: 0.5 } : null);
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway });
+    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("car", 600, 400), f("foe", 620, 300, "car")] }, 0);
+    const at = (who: string, reduced = false) => d.sampleOf(d.rigs.get(who)!, 0, { now: 0, reduced, scale: 1, idles: !reduced, level: reduced ? "off" : "light" });
+    const car = at("car");
+    expect([car.x, car.y, car.rotation, car.value]).toEqual([604, 397, 0.1, 0.5]);
+    expect(car.body, "an engine does not breathe").toBeNull();
+    const foe = at("foe");
+    // A hundred px up and twenty right of the car's foot, turned with it.
+    expect(foe.x).toBeCloseTo(604 + 20 * Math.cos(0.1) + 100 * Math.sin(0.1), 6);
+    expect(foe.y).toBeCloseTo(397 + 20 * Math.sin(0.1) - 100 * Math.cos(0.1), 6);
+    expect(foe.rotation).toBeCloseTo(0.1, 6);
+    // Motion off: everyone where the scene stands them.
+    expect([at("car", true).x, at("foe", true).x, at("foe", true).rotation + 0]).toEqual([600, 620, 0]);
+  });
+
+  // Regression (played, 2026-12-21): a dog struck, or leaping at a car, at the long of its stride was drawn where the
+  // stride's own drawing lies, a body's length from its place.
+  it("lays a stride's drawing over its body only while the figure does nothing else", () => {
+    const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway: () => ({ dx: 3, dy: 0, turn: 0, breathes: false, value: 1, pose: "attack", lays: -200 }) });
+    const f: StageFigure = { id: "dog", art: "blob", faces: "left", feet: { x: 600, y: 400 }, height: 200, weight: "medium", kind: "fighter", dark: false };
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f] }, 0);
+    const rig = d.rigs.get("dog")!;
+    const at = (t: number) => d.sampleOf(rig, t, { now: 0, reduced: false, scale: 1, idles: true, level: "light" });
+    expect([at(0).pose, at(0).x, at(0).under]).toEqual(["attack", 403, 200]);
+    rig.pose.place("hit");
+    expect([at(0).pose, at(0).x, at(0).under]).toEqual(["hit", 603, undefined]);
+  });
+
+  it("has a foe on the ground climb onto a car, never appear there", () => {
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "slides" }), pictured: () => true });
+    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
+    const scene = (foe: StageFigure): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("car", 600, 400), foe] });
+    const o = { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const };
+    d.place(scene(f("foe", 1000, 700)), 0);
+    d.place(scene(f("foe", 600, 300, "car")), 1000);
+    const at = (t: number) => d.sampleOf(d.rigs.get("foe")!, t, o);
+    expect([at(1000).x, at(1000).y]).toEqual([1000, 700]);
+    expect(at(1100).x).toBeGreaterThan(600);
+    expect([at(3000).x, at(3000).y]).toEqual([600, 300]);
+  });
+
+  it("throws a foe that tumbles off its feet and leaves it behind on the ground nearer the eye, gone when the cut comes", () => {
+    const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "tumbles", enters: "slides" }), pictured: () => true });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ id: "foe", art: "blob", faces: "right", feet: { x: 200, y: 350 }, height: 200, weight: "medium", kind: "fighter", dark: false }] }, 0);
+    const gone = d.goingMs("foe", "fall", null);
+    d.beat({ beat: "defeat", who: "foe", how: "fall", weight: "medium" }, 1000, 0);
+    const at = (ms: number) => d.sampleOf(d.rigs.get("foe")!, 1000 + ms, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+    expect(at(200).y, "up").toBeLessThan(330);
+    expect(at(gone - 1).y, "and down nearer the eye").toBeGreaterThan(400);
+    expect(at(gone - 1).rotation, "on its back").toBeGreaterThan(1.3);
+    expect(at(gone).x).toBeGreaterThan(1440);
+    d.prune(1000 + gone);
+    expect(d.rigs.has("foe")).toBe(false);
+  });
+
+  // Regression (played, 2026-12-21): the first fight's dogs go for the back carriage, and the one running ahead of it leapt
+  // at the carriage before it, the blow's star bursting at its tail.
+  it("carries a leap back onto a victim behind it, its jaws on the victim's middle as the blow lands", () => {
+    const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: () => 90 });
+    const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
+    for (const dog of [600, 850, 930]) {
+      d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("back", 900, 350), f("dog", dog, 700)] }, 0);
+      const at = (t: number) => d.sampleOf(d.rigs.get("dog")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+      d.attack({ beat: "attack", who: "dog", at: ["back"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);
+      d.hit("back", 6, false, null, 5400, 400);
+      expect(at(5400).x - 90, `a dog at ${dog}`).toBeCloseTo(900, 0);
+      expect(at(5400).y).toBeLessThan(500);
+      expect(d.fx.find((x) => x.kind === "impact")).toMatchObject({ who: "back", by: "dog" });
+      expect(at(8000).x, "and home").toBeCloseTo(dog, 0);
+      d.fx = [];
+    }
+  });
+
+  it("carries a blow up to a victim on higher ground where the figure leaps, and back down; one that does not leap stays on its ground", () => {
+    for (const leaps of [true, false]) {
+      const m = mount([{ id: "e1", x: 1000, y: 700 }], { motion: "full", env: { looks: () => ({ hit: "flash" as const, defeat: "slides" as const, ...(leaps ? { leaps: true as const } : {}) }) } });
+      const home = at(m, "e1", m.now());
+      const top = at(m, "hero", m.now()).y;
+      expect(top).toBeLessThan(home.y - 100);
+      m.play(act("e1", "hero", { amount: 4 }));
+      let least = home.y;
+      for (let i = 0; i < 160; i++) {
+        m.run(16);
+        least = Math.min(least, at(m, "e1", m.now()).y);
+      }
+      if (leaps) expect(least).toBeLessThan(home.y - 60);
+      else expect(least).toBeGreaterThan(home.y - 40);
+      expect(at(m, "e1", m.now()).y).toBeCloseTo(home.y, 0);
+    }
   });
 });

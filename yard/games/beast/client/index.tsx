@@ -35,7 +35,7 @@ import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
-import { stills } from "./skin/theatre.tsx";
+import { stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
@@ -209,6 +209,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  settleMs: 500,
   // The title's own picture, on a phone held upright: the hall he films in, and him in it, waving.
   cover: { scene: UprightCover },
 };

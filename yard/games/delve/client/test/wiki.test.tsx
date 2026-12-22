@@ -17,10 +17,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
+import { PANEL } from "../../../../packages/shell/src/wiki/Layer.tsx";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
-import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -92,7 +94,8 @@ function textsOf(markup: string): { readonly text: string; readonly inTerm: bool
 
 describe("the wiki's pages of delve's things", () => {
   const ask = shellAskFile(game, "delve", MANIFEST.title, terms);
-  const ids = new Set(ask.pages.map((p) => p.id));
+  // Those it holds back until a run has come to their act among them: the shell opens none before.
+  const ids = new Set([...ask.pages, ...ask.later!].map((p) => p.id));
 
   // Regression (2026-12-21): "How do I get a shield?" and "What does exhaust mean?" were answered with "The rules say
   // nothing on that", and "How do I upgrade a card?" with Ravenous.
@@ -374,7 +377,8 @@ describe("the wiki on a phone", () => {
   };
   const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
 
-  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", () => {
+  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", async () => {
+    await PANEL.want();
     openWiki("t:work");
     for (const [w, h] of [[844, 390], [932, 430]] as const) {
       const store = storeAt();

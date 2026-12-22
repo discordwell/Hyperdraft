@@ -19,7 +19,7 @@ import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, fileOfUrl, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
-import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/effects.ts";
+import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
@@ -35,7 +35,9 @@ import { DRESS, INKS as INKS_DRESS } from "../dress.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { DIRECTOR, SMUDGE, makeCast } from "../skin/cast.ts";
+import { makeCast } from "../skin/cast.ts";
+import { DIRECTOR, SMUDGE } from "../skin/names.ts";
+import { CAST_REACH } from "../skin/reach.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
 
@@ -297,6 +299,26 @@ describe("the figures", () => {
   });
 });
 
+/** What the 3D stage stands of a figure's height (the shell's cinema stage, `size`). */
+const STAGED = 0.92;
+/** How far a figure of the cast reaches at rest, for each unit of its height. */
+const castReach = (key: string): number => {
+  const size = new THREE.Box3().setFromObject(cast(key).root, true).getSize(new THREE.Vector3());
+  return Math.round(((STAGED * size.x) / 2 / size.y) * 1000) / 1000;
+};
+
+describe("the room a figure of the cast is given", () => {
+  // The line to write in skin/reach.ts for a figure whose shape changed, or a new one, is in the failure.
+  it("is as wide as it stands", () => {
+    expect(Object.fromEntries(Object.keys(CAST_REACH).map((key) => [key, castReach(key)]))).toEqual(CAST_REACH);
+  });
+
+  it("is its own for every figure that stands in no painted picture's place", () => {
+    const keys = [...new Set([...Object.keys(game.content.enemies).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+    for (const key of keys) if (["terminal", "heap"].includes(standInFamily(key))) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
+  });
+});
+
 describe("the fallen", () => {
   it("lays each fallen person on the floor in code, one drawing a role, lying wider than tall, in the skin's inks", () => {
     const drawings = ROLES.map((r) => art.standIn(ART.fallen(r))(STAND_IN_BOX));
@@ -369,9 +391,16 @@ describe("the drawings made in code", () => {
     const room = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-room="([a-z]+)"/g)].map((m) => m[1]!);
     expect(room("scene/a1-mid")).toEqual(["lockers"]);
     expect(room("scene/a1-late")).toEqual(["tally"]);
-    expect(room("scene/a1-home")).toEqual([]);
+    expect(room("scene/a1-home")).toEqual(["nan"]);
     expect(story.scenes.find((x) => x.key === "a1-mid")!.opening!.text).toMatch(/locker/);
     expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/tally marks/);
+    // Regression (a first-time player, 2026-12-22, shot 0155): Gus says "We all hid in these" through his locker's door,
+    // and the picture had no locker and stood him out in the hall. He is in the room's shut locker, and nowhere else.
+    expect(story.scenes.find((x) => x.key === "a1-locker")!.lines![0]!.when).toMatch(/through the locker door/);
+    const locker = art.standIn("scene/a1-locker")({ w: 640, h: 400 });
+    expect(room("scene/a1-locker")).toEqual(["lockers"]);
+    expect(locker.match(/data-who="guard"/g)).toHaveLength(1);
+    expect(locker).not.toContain('data-who-painted="beast_guard"');
     // Regression (the looker-screen and the first-timer, T7 r7, 2026-12-12): no things crowded round the shut end locker,
     // and it stood behind his head. Things stand round it, and he stands left of the row.
     for (const [w, h] of [[640, 400], [1280, 560]] as const) {
@@ -398,6 +427,15 @@ describe("the drawings made in code", () => {
     expect(NINE_CROWD.every((c) => c.left)).toBe(true);
   });
 
+  // Regression (a first-time player, 2026-12-22, shots 0055, 0092 and 0155): the first three scenes after the opening stood
+  // him in one pose at one place in one corridor.
+  it("gives the first three scenes of Act 1 a room and a pose each of their own", () => {
+    const drawn = ["a1-home", "a1-shut-out", "a1-locker"].map((k) => art.standIn(`scene/${k}`)({ w: 1200, h: 580 }));
+    const of = (r: RegExp): (string | undefined)[] => drawn.map((d) => r.exec(d)?.[1]);
+    expect(new Set(of(/data-room="([a-z]+)"/)).size).toBe(3);
+    expect(new Set(drawn.map((d) => fileOfUrl(/data-who="player"><g data-who-painted[^>]*><image href="([^"]+)"/.exec(d)![1]!))).size).toBe(3);
+  });
+
   // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Nan and Ruth as trapezoids and him as a code doll, and the
   // lost ending grinned behind its padlock, though each is painted.
   it("stands the painted figures in a scene's stand-in and the lost ending: Nan, Ruth, him with his camera, him sulking", () => {
@@ -406,7 +444,7 @@ describe("the drawings made in code", () => {
     expect(painted("scene/a1-home")).toEqual(["player", "trader"]);
     expect(painted("scene/a1-late")).toEqual(["keeper", "player"]);
     // Named by their files, for the shell to write in (2026-12-22: held in the script they made its first page 858 KB more).
-    expect(named("scene/a1-home").sort()).toEqual(["char.player.host", "char.trader.idle"]);
+    expect(named("scene/a1-home").sort()).toEqual(["char.player.idle", "char.trader.idle"]);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toMatch(/data-who-painted="player"/);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toContain("data-lock");
   });
@@ -494,14 +532,14 @@ describe("what the later acts name with no picture of their own (G2), on the nea
   const smudges = (svg: string): string[] => [...svg.matchAll(/data-smudge="([a-z-]+)"/g)].map((m) => m[1]!);
   const who = (svg: string): string[] => [...svg.matchAll(/data-who="([a-z0-9-]+)"/g)].map((m) => m[1]!).sort();
 
-  it("stands a later act's scenes on its act's plate, the style's own, and his block in the Deep Cells' hall", () => {
+  it("stands a later act's scenes on its act's plate, the style's own, and his block in a room of the Deep Cells drawn in code", () => {
     expect(plateOf(at("scene/a2-mid"))).toBe("bg.offices.filing");
     expect(plateOf(at("scene/a2-close"))).toBe("bg.offices.filing");
     expect(plateOf(at("scene/a3-open"))).toBe("bg.yard.gate");
     expect(plateOf(at("scene/a3-end"))).toBe("bg.yard.gate");
-    for (const key of ["scene/a1-home", "scene/a1-late", "scene/a2-home", "scene/a3-home"]) {
+    for (const [key, room] of [["scene/a1-home", "nan"], ["scene/a1-late", "tally"], ["scene/a2-home", "shut"], ["scene/a3-home", "shut"]] as const) {
       expect(plateOf(at(key)), key).toBeNull();
-      expect(at(key), key).toContain(PALETTE.tile);
+      expect(at(key), key).toContain(`data-room="${room}"`);
     }
     // Each plate is held whole, as the style kept it, at the size the stand-ins measure it by.
     for (const plate of ["bg.offices.filing", "bg.yard.gate", "bg.block.home"]) {

@@ -3,7 +3,7 @@
 // row through `shutBlocks`. No other file names a foe.
 
 import type { EffectCtx, EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
-import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, runEffect, showAction, statusTableOf } from "../../../../../packages/core/src/index.ts";
+import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
@@ -190,7 +190,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     },
     rise: e?.statuses[RISE] ?? 0,
     show: (name) => {
-      if (e !== null) showAction(es, e.uid, moveNamed(es, e, name).id);
+      if (e !== null) showMove(es, e.uid, moveNamed(es, e, name).id);
     },
     make: (name) => {
       if (e === null || e.intent === null || enemyByUid(es, e.uid) === null) return;

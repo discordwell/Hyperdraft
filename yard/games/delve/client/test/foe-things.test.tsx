@@ -4,12 +4,18 @@
 
 import { describe, expect, it } from "vitest";
 import type { FoeSign } from "../../mechanics/types.ts";
+import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { doingOf } from "../foe-looks.ts";
-import { headsOver, thingsOn } from "../foe-things.tsx";
-import type { CourseView, DelveEvent, DelveView } from "../shape.tsx";
+import { coilEnd } from "../coils.tsx";
+import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView } from "../shape.tsx";
+import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
+import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -40,14 +46,40 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 7, kind: "breaks", on: { block: 1 } }, { foe: 7, kind: "stone", on: { block: 0 } }])).toEqual([["stone", 0, "front"]]);
   });
 
-  it("keeps what the foes have done in a replay until the Work ends, and again until her next turn starts", () => {
-    const sign: FoeSign = { foe: 7, kind: "bite", on: { block: 2 }, n: 9 };
-    const said = { e: "mech", by: "course", ev: "sign", n: 9, about: { own: sign } } as unknown as DelveEvent;
-    const rest = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 } as unknown as DelveView;
-    const bitten = engine.fold(rest, said);
-    expect(bitten.signs).toEqual([sign]);
-    expect(engine.fold(bitten, { e: "row", row: [], card: null, from: null, to: null } as unknown as DelveEvent).signs).toBeUndefined();
-    expect(engine.fold(bitten, { e: "turnStarted", turn: 2 } as DelveEvent).signs).toBeUndefined();
+  describe("what the foes have done to a turn's page", () => {
+    const at = (turn: number) => ({ inner: { screen: { view: "encounter", turn } }, turn: null }) as unknown as DelveObs;
+    const said = (sign: FoeSign) => ({ e: "mech", by: "course", ev: "sign", n: sign.n ?? 1, about: { own: sign } }) as unknown as DelveEvent;
+    const rest = { inner: { hp: 70, gold: 0, deck: [], encounter: { turn: 1, energy: 0, block: 0, drunk: 0, statuses: {}, hand: [], window: [], unseen: [], discard: [], exhausted: [], habits: [], enemies: [], beats: [], meter: 0, augie: 0, held: { symbols: [], wilds: 0 } } }, row: [], fired: 0 } as unknown as DelveView;
+    const bite: FoeSign = { foe: 7, kind: "bite", on: { block: 2 }, n: 9 }, stone: FoeSign = { foe: 7, kind: "stone", on: { block: 0 } };
+    const letGo = { e: "cardMoved", card: 3, from: "hand", to: "discard" } as unknown as DelveEvent;
+    const cleared = { e: "row", row: [], card: null, from: null, to: null } as unknown as DelveEvent;
+    const seenOn = (turn: number, view: DelveView) => stillDone({ obs: at(turn), shown: null, view });
+
+    // Regression (2026-12-22, seen in the Shell-Beast's film): the shell struck back while still shut, and from the second
+    // turn on no bite and no shut shell would have shown.
+    it("draws the Hound's head back as the Work ends and the foes act, and brings it down again in the next Work", () => {
+      const bitten = engine.fold(rest, said(bite)), over = engine.fold(bitten, letGo);
+      expect(seenOn(1, bitten)).toEqual([bite]);
+      expect(seenOn(1, over)).toEqual([]);
+      expect(foesDid({ obs: at(1), shown: null, view: over })).toEqual([bite]);
+      const next = engine.fold(engine.fold(over, { e: "turnStarted", turn: 2 } as DelveEvent), cleared);
+      expect(seenOn(2, engine.fold(next, said(bite)))).toEqual([bite]);
+    });
+
+    // Regression (2026-12-22, seen in the Hod-carrier's film): his stones landed, went as the next turn started, and came back with its page.
+    it("leaves a stone where it landed until the page is the next turn's, whatever is told after that turn has started", () => {
+      const landed = engine.fold(engine.fold(engine.fold(rest, letGo), said(stone)), { e: "turnStarted", turn: 2 } as DelveEvent);
+      const later: FoeSign = { foe: 8, kind: "stops", on: { card: 3 } };
+      expect(seenOn(1, engine.fold(landed, said(later)))).toEqual([stone]);
+      expect(seenOn(2, landed)).toEqual([]);
+    });
+  });
+
+  it("slides what the Mason pushes, throws down what falls off, and takes away what is carried off", () => {
+    const done = doneTo([{ foe: 7, kind: "throws", on: { card: 5 } }, { foe: 7, kind: "pushes", on: { card: 4 } }, { foe: 7, kind: "takes", on: { card: 3 } }]);
+    expect(goesBy(done, 4, 60)?.transform).toBe("translateX(60px)");
+    expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
+    expect(goesBy(done, 6, 60)).toBeNull();
   });
 
   it("has a drawing for each", () => {
@@ -75,15 +107,103 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "climber" })).toBeNull();
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
-    expect(does({ ask: "hallminer", holds: [4] })).toBe("laden");
-    // The King holds what he took until he hands it on, and then has the next.
-    expect([does({ ask: "stowe" }), does({ ask: "stowe", n: 1 }), does({ ask: "stowe", holds: [4], n: 1 }, { done: [sign("hands")] }), does({ ask: "stowe" }, { done: [sign("takes")] })]).toEqual([null, "laden", null, "laden"]);
+    expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
     expect(does({ ask: undefined })).toBeNull();
   });
 
+  it("turns the shield as its bearer does, and has it for no other foe", () => {
+    const bearer = { uid: 7, ask: "bearer", from: 3, to: 5 } as unknown as CourseView["foes"][number];
+    expect(shieldAt(bearer, [sign("stops")])).toEqual({ from: 3, to: 5 });
+    expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
+    expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
+  });
+
+  // Regression (2026-12-22, seen with the page's own motion on): her light left the column as the last card fired, and nothing went when he took it.
+  it("leaves a light beside the course until the Lamp-thief takes it, one set there this Work too", () => {
+    const work = (s: DelveState): DelveState => {
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const before: DelveState = { inner: foeFight([{ key: "thief", move: "Snatch" }], ["lamp"]).s, row: [] };
+    const lamp = engine.observe(before).inner.run.deck.find((c) => (c.card as string) === "delve_lamp")!.uid as unknown as number;
+    const laid = engine.step(before, KEY.lay(lamp, 0));
+    if (!laid.ok) throw new Error(laid.reason);
+    const [shown, obs] = [engine.observe(laid.state), engine.observe(work(laid.state))];
+    const view = { ...engine.present(laid.state), fired: shown.turn!.fires.length };
+    expect(shown.turn!.after.signs).toContainEqual({ foe: expect.any(Number), kind: "takes", on: { light: lamp } });
+    expect(besideShown({ obs, shown, view }).map((b) => b.uid)).toContain(lamp);
+    expect(besideShown({ obs, shown: null, view }).map((b) => b.uid)).not.toContain(lamp);
+  });
+
+  it("puts what the King takes in his own arms until his next turn, and then in the Hall Miner's he hands it to", () => {
+    const king = (kind: FoeSign["kind"], on: FoeSign["on"]): FoeSign => ({ foe: 9, kind, on });
+    const fist = { uid: 9, ask: "stowe", holds: [4], n: 1 }, done = [king("hands", { foe: 7 }), king("takes", { card: 3 })];
+    expect([{ holds: [4] }, { n: 1 }, { holds: [4], n: 1 }, {}].map((x) => does({ ask: "hallminer", ...x }))).toEqual(["laden-card", "laden-block", "laden", null]);
+    expect(does(fist)).toBe("laden");
+    expect(does(fist, { done: done.slice(0, 1) })).toBeNull();
+    expect(does(fist, { done })).toBe("laden-card");
+    expect(does(fist, { done: [king("gives", { card: 4 })] })).toBeNull();
+    expect(does({ ask: "hallminer" }, { done, fist })).toBe("laden");
+    expect(does({ uid: 8, ask: "hallminer" }, { done, fist })).toBeNull();
+  });
+
+  it("ends the coil a card can reach where the next one starts", () => {
+    expect([180, 151, 150, 31, 30, 1].map((hp) => coilEnd(hp, 30))).toEqual([150, 150, 120, 30, 0, 0]);
+  });
+
+  describe("a foe that falls beside a Mender", () => {
+    const foe = (uid: number, enemy: string) => ({ uid, enemy: `delve_${enemy}`, hp: 10, statuses: {} });
+    const page = (all: readonly object[], here: readonly object[], falls: object, tender: object | null = { uid: 2, ask: "tender" }) => {
+      const mech = { course: { foes: tender === null ? [] : [tender], blocks: [] } };
+      return { obs: { inner: { screen: { view: "encounter", turn: 1, enemies: all, mech } }, turn: null, foes: all }, shown: null, view: { inner: { encounter: { turn: 1, enemies: here } }, row: [], fired: 0, falls } } as unknown as Parameters<typeof lying>[0];
+    };
+    const miner = foe(1, "household"), mender = foe(2, "tender");
+    const lies = (...a: Parameters<typeof page>) => lying(page(...a)).map((x) => x.uid);
+
+    it("lies there from its first fall, and is gone for good on its second", () => {
+      expect(lies([miner, mender], [mender], { 1: 1 })).toEqual([1]);
+      expect(lies([miner, mender], [miner, mender], { 1: 1 })).toEqual([]);
+      expect(lies([miner, mender], [mender], { 1: 2 })).toEqual([]);
+    });
+
+    it("is gone with the Mender, and where there is none", () => {
+      expect(lies([miner, mender], [], { 1: 1, 2: 1 })).toEqual([]);
+      expect(lies([miner], [], { 1: 1 }, null)).toEqual([]);
+    });
+  });
+
+  // Regression (2026-12-22, seen in the Horn-blower's film): he called a King's Miner in front of him, and the page stood him behind.
+  it("stands the one a Horn-blower calls in front of him from the moment he is in, at rest and through the next Work", () => {
+    const screen = boxFor({ w: 1728, h: 934 }, "desk");
+    if (!screen.ok) throw new Error("no box");
+    const places = (m: Parameters<typeof layoutOfModel>[0]) => layoutOfModel(m, screen.box).figures.map((f) => f.id);
+    const before = { inner: foeFight([{ key: "hornblower", move: "Sound the Horn" }], ["wall"], { hard: true }).s, row: [] };
+    const work = (s: DelveState): DelveState => {
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const after = work(before), later = work(after);
+    const [o0, o1, o2] = [before, after, later].map((s) => engine.observe(s)), [v0, v1] = [before, after].map((s) => engine.present(s));
+    const [caller, called] = [foeFigure(v0!.inner.encounter!.enemies[0]!.uid as unknown as number), foeFigure(v1!.inner.encounter!.enemies[0]!.uid as unknown as number)];
+    expect(called).not.toBe(caller);
+    expect(places({ obs: o1!, shown: o0!, view: v0! })).toEqual([HERO, caller, called]);
+    expect(places({ obs: o1!, shown: o0!, view: v1! })).toEqual([HERO, called, caller]);
+    expect(places({ obs: o1!, shown: null, view: v1! })).toEqual([HERO, called, caller]);
+    expect(places({ obs: o2!, shown: o1!, view: v1! }).slice(0, 3)).toEqual([HERO, called, caller]);
+  });
+
+  it("gets a foe the fight already had up where it lay, and walks one called in onto the stage, though each has its place in the line", () => {
+    const came = { e: "arrived", enemy: 3, def: "delve_household", hp: 45, cast: null, from: null, at: 0 } as unknown as DelveEvent;
+    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { foes: had.map((uid) => ({ uid })) } as unknown as DelveObs })[0];
+    expect(beat([1, 3])).toMatchObject({ beat: "own", move: "gets-up", who: foeFigure(3) });
+    expect(beat([1])).toMatchObject({ beat: "arrive", who: foeFigure(3) });
+  });
+
   it("changes a figure's picture and neither its size nor its poses", () => {
-    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "stowe+laden", "hungry+reach"]) {
+    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
       const art = `enemy/delve_${key}`;
       expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
       expect(tallOf(art), key).toBe(tallOf(plain(art)));

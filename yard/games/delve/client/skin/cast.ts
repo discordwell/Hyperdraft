@@ -1,5 +1,6 @@
 // One coarse lattice per model. Poses move joints by whole cells, preserving
 // the skin of every part. All foes face left. Reflect Wren in model space.
+import { LIES } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
@@ -272,15 +273,17 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     }
     if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   }));
-  if (s.doing === "laden") {
-    // What he has taken off her course: the block, and on it the card, its face to her.
-    b(I.stone, -14,leg-3,-9, 13,8,10, "rock");
-    b(I.paper, -14,leg+5,-7, 12,16,2, "weave");
-    b(I.slateLight, -14,leg+5,-5, 12,16,1, "bed", -2);
-    b(I.azure, -13,leg+11,-7.6, 10,6,1, "glass");
-    b(I.coat, -10,leg+11,-8, 4,4,1);
-    b(I.text, -13,leg+18.4,-7.6, 7,1.2,1);
-    b(I.text, -11,leg+7.6,-7.6, 6,1.2,1);
+  if (s.doing.startsWith("laden")) {
+    // What he carries off her course: the block, and on it the card, its face to her; or the one of them alone.
+    if (s.doing !== "laden-card") b(I.stone, -14,leg-3,-9, 13,8,10, "rock");
+    if (s.doing !== "laden-block") m.joint(0, s.doing === "laden" ? 0 : -5, 0, () => {
+      b(I.paper, -14,leg+5,-7, 12,16,2, "weave");
+      b(I.slateLight, -14,leg+5,-5, 12,16,1, "bed", -2);
+      b(I.azure, -13,leg+11,-7.6, 10,6,1, "glass");
+      b(I.coat, -10,leg+11,-8, 4,4,1);
+      b(I.text, -13,leg+18.4,-7.6, 7,1.2,1);
+      b(I.text, -11,leg+7.6,-7.6, 6,1.2,1);
+    });
     b(p.coat, -6,leg+4,-8, 8,4,4, "weave");
     b(I.furDeep, -9,leg+3,-9, 5,4,4, "hide");
   }
@@ -513,10 +516,10 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     if (s.doing === "grab") {
       // Its long arm, up and out over whatever stands before it, the hook hanging.
       b(p.hide, -6,base+2,0, 3,17,4, "hide");
-      b(p.hide, -26,base+17,0, 22,3,4, "hide", 1);
+      b(p.hide, -18,base+17,0, 14,3,4, "hide", 1);
       b(p.accent, -8,base+15,-1, 6,6,6, "hide");
-      b(I.iron, -28,base+9,-1, 4,11,5, "steel");
-      b(I.rime, -26,base+7,-1, 5,3,4, "steel");
+      b(I.iron, -20,base+9,-1, 4,11,5, "steel");
+      b(I.rime, -18,base+7,-1, 5,3,4, "steel");
     }
     if (climber) for (const x of s.doing === "grab" ? [17] : [-6,17]) about(m, x+1,base+5, x < 0 ? s.arm : 0, () => {
       b(p.hide, x,1,0, 3,base+5,4, "hide");
@@ -547,9 +550,12 @@ export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
 
 /** A whole figure, as part of a model. */
 export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
-  const id = nameOf(key), p = look(key), s = stance(pose, blow, key);
+  const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
+  const s = stance(lies ? "hit" : pose, blow, key);
+  // One who lies there for the Mender is flat on his back, his feet to her.
+  if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing === "laden" || s.doing === "horn");
+  if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing.startsWith("laden") || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);

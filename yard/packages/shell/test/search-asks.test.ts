@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import { OTHER_WORDS } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
-import { answerLinks, answerLocal, termPages } from "../src/wiki/search.ts";
+import { termPages } from "../src/wiki/pages.ts";
+import { answerLinks, answerLocal } from "../src/wiki/search.ts";
 
 const term = (id: string, title: string, short: string, asks?: string) => ({ id: `t:${id}`, kind: "term" as const, title, short, text: `${short}${asks === undefined ? "" : `\n${OTHER_WORDS}${asks}.`}`, links: [], makes: [], reads: [] });
 const FILE = parseAskFile({
