@@ -1411,8 +1411,8 @@ function stopFeatures(game: Game, b: BoardInput, s: MapView["stops"][number], ro
   const at = doesFeatures(game, b, def.does, s.row, rows, hp, p, s.offers ?? []);
   // What a side road holds is won with this stop's fight and shown by name (core `Detour.holds`): weighed as that relic is.
   const held = s.holds === undefined || s.been !== undefined || b.relics.includes(s.holds) ? undefined : game.content.relics[s.holds];
-  if (held !== undefined) scaled(relicFeatures(held, b.deck.length, p.rates, 0, game), 1, at.x);
-  return at;
+  // Into features of its own: `doesFeatures` may answer with a constant (STOP_ACT).
+  return held === undefined ? at : { x: scaled(relicFeatures(held, b.deck.length, p.rates, 0, game), 1, scaled(at.x, 1)), hp: at.hp };
 }
 
 /**
