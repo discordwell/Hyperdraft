@@ -162,8 +162,9 @@ describe("the wiki's pages of delve's things", () => {
 
 describe("the terms delve draws", () => {
   // Words that read as a term and are none: a fight's name after "Next:" (a heading, not the course's next block), a card's
-  // own name (names are no terms: the kit, 2026-12-19), and an event's choice named in its button.
-  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=/.test(t.in) || / data-tip="Dig out/.test(t.in);
+  // own name (names are no terms: the kit, 2026-12-19), an event's choice named in its button, and a line of the story
+  // ("Things that eat light come for your lamp."), which marks none (the kit, 2026-12-22).
+  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=| data-words="(?:line|story)"/.test(t.in) || / data-tip="Dig out/.test(t.in);
   it("marks every term it draws on at least one page", () => {
     const c = compileTerms(terms);
     const drawn = new Map<string, string>();
@@ -177,6 +178,12 @@ describe("the terms delve draws", () => {
     const never = [...drawn].filter(([id]) => !marked.has(id));
     expect(never, never.map(([id, at]) => `${id} at ${at}`).join("\n")).toEqual([]);
     expect(marked.size).toBeGreaterThan(10);
+  });
+
+  it("marks none in a line of the story: a fight's opening, an event's telling", () => {
+    const told = allPages().flatMap((p) => textsOf(p.markup).filter((t) => / data-words="(?:line|story)"/.test(t.in)));
+    expect(told.some((t) => findTerms(compileTerms(terms), t.text).length > 0)).toBe(true);
+    expect(told.filter((t) => t.inTerm).map((t) => t.text)).toEqual([]);
   });
 
   // Regression (the kit's word checks, 2026-12-21): on a phone the rules of a raised card, the words of a held forge tile
