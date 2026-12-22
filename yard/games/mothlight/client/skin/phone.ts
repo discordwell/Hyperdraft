@@ -205,7 +205,7 @@ const CSS = `
 /* What it is asks for the strip's middle: what is carried is a page away. */
 [data-form="phone"] .shore:has(> [data-full] > .shore-head) :is(.ph-relics, .ph-middle) { visibility: hidden; }
 [data-form="phone"] .shore-page[data-full] .shore-main { padding-top: 6px; }
-[data-resting] .shore * { animation-play-state: paused !important; }
+[data-resting] :is(.shore, .road-moving) * { animation-play-state: paused !important; }
 [data-form="phone"] .shore-coast { overflow: hidden; }
 [data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }
 [data-form="phone"] .shore [data-region="run-bar"] { background: none; }
