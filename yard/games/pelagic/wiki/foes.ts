@@ -29,7 +29,7 @@ const and = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : `$
 const WHO: Readonly<Record<FightKey, string>> = {
   "a1-first-stragglers": "A squid from the back of Carmine's pack, left there to see that nobody follows them down.",
   "a1-first-threads": "A jelly whose threads hang across the way down like a curtain, too long to see the end of.",
-  "a1-first-fangs": "A long silver fish with a tall sail on its back and a mouth full of fangs.",
+  "a1-first-fangs": "A long silver fish with a tall sail on its back and a mouth full of fangs. What it swallows stays whole in there: some fish of the deep were first found inside a lancetfish.",
   "a1-barracudinas": "Thin silver fish that hang upright in the water and all go for a thing at once. Whisk counted six of them.",
   "a1-tiger": "A broad striped shark that swallows whatever it finds, and a tyre with the rest.",
   "a1-gannets": "White birds that sit on the water far above, and drop through it one after another with their wings folded.",
