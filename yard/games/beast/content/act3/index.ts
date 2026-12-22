@@ -109,7 +109,8 @@ export type Piece = {
 /** Ruth, behind him at the picture's left: she walks with him through the yard (story 7.3). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 
-/** The ways the later waves come in by: the kennel run, the drain grate, the gatehouse door, the gate itself. */
+/** The ways the later waves come in by: a floodlight pole, the kennel run, the drain grate, the gatehouse door, the gate itself. */
+const POLE_TOP: Way = { id: wayId("pole_top"), at: { x: 0.85, lift: 0.3 } };
 const RUN: Way = { id: wayId("kennel_run"), at: 0.9 };
 const GRATE: Way = { id: wayId("grate"), at: 0.8 };
 const GATEHOUSE_DOOR: Way = { id: wayId("gatehouse_door"), at: 0.9 };
@@ -123,8 +124,8 @@ const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
  * LIGHTER, 2026-12-22: what a room costs is to come from its rule and not from its company. On Hard this act's plain
  * fights took 14 health each where they had taken 8, the Queue 27. Each room below that names this lost one thing or one
  * wave. The same decks and shuffles, 60 health at the door, a cheap search, health lost before and after: the Queue 43 and
- * 25, Over the Fence 37 and 15, the Kennels 30 and 17, the Gatehouse 29 and 8, First One Out 25 and 17, the Flagpole 25 and
- * 21, the Extra Dog 23 and 12 (7 to 11 fights each).
+ * 25, Over the Fence 37 and 15, the Floodlights 36 and 18, the Kennels 30 and 14, the Gatehouse 29 and 8, First One Out 25
+ * and 17, the Flagpole 25 and 21, the Extra Dog 23 and 12 (5 to 11 fights each).
  */
 export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
@@ -139,9 +140,8 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
 
-  // Row 3. Three car-sized moths at the lights. 2026-12-22: no fourth off the pole. With it the room ran near six turns and
-  // took 39 health of 70 from a player who read their rule; its second wave did that, not the moths' question.
-  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth", "big_moth"], people: [RUTH_BEHIND] },
+  // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
+  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
   // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before). He counts them back in, and there
   // is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
