@@ -15,7 +15,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
-import type { CageView, PlayPreview, ThingAfter } from "./shape.tsx";
+import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
@@ -44,13 +44,66 @@ export function idleSign(room: RoomNow | undefined, uid: number, then: Room | un
 /** A sign's words: what to do for it and what it pays, and each trophy's own. */
 export function rungTip(r: Rung, name: string | null): TipWords {
   const pays = rungPays(r);
-  const told = (r.trophies ?? []).map((t) => `${t.name}: ${t.text}`).join(" ");
+  const of = r.trophies ?? [];
+  // Regression (a player, 2026-12-22): two trophies stood one after the other, and nothing said he gets one of them.
+  const told = `${of.length === 2 ? "One of these two: " : of.length > 2 ? `One of these ${numberWord(of.length)}: ` : ""}${of.map((t) => `${t.name}: ${t.text}`).join(" ")}`;
   const line = r.pays === "trophy" ? told : r.pays === "copy" && r.card != null ? `A second ${r.card.name}: ${r.card.text}` : `${pays.charAt(0).toUpperCase()}${pays.slice(1)}.`;
   return { title: r.push !== undefined ? `Shut the door on a push of ${r.push}` : `Shut in ${r.heads !== undefined ? (r.heads === 1 ? "one" : numberWord(r.heads)) : (name ?? "it")}`, line };
 }
 
-/** What shutting in one thing adds, and what its door would then cost him; `more` null once it is in. */
-const addsTip = (rungs: readonly Rung[], name: string, more: Room["more"][number] | null | undefined): TipWords => ({ title: `Shut in ${name}`, line: [...rungs.map((r) => rungTip(r, name).line), ...(more === null || more === undefined ? [] : [oneMoreCosts(more.costs)])].join(" ") });
+type More = Room["more"][number];
+/** One more thing's door as it would shut: after the cards it takes to get it in, `cards`, where each one makes it cost more. Null: his whole hand does not. */
+type Then = More["doors"][number] & { readonly cards?: number | null };
+
+/** The card a play's key plays: the key is `play:<card>` and then what it is aimed at (core's actions.ts). */
+const cardOf = (key: string): number => Number(/^play:(\d+)/.exec(key)?.[1]);
+
+/** What each card of his hand puts on each thing by itself: of its plays, the one that puts the most on it. */
+type Gives = ReadonlyMap<number, ReadonlyMap<number, number>>;
+function givesOf(turn: CageTurn | null): Gives {
+  const gives = new Map<number, Map<number, number>>();
+  for (const [key, { things }] of Object.entries(turn?.previews ?? {})) {
+    const card = cardOf(key);
+    const of = gives.get(card) ?? new Map<number, number>();
+    for (const x of turn!.cage.things) of.set(x.uid, Math.max(of.get(x.uid) ?? 0, (things[String(x.uid)]?.fright ?? x.fright) - x.fright));
+    gives.set(card, of);
+  }
+  return gives;
+}
+
+/** The fewest of these numbers that come to `need`, none where it is nothing; null where all of them do not. */
+export function fewest(need: number, gives: readonly number[]): number | null {
+  let left = need;
+  const taken = [...gives].sort((a, b) => b - a).findIndex((n) => (left -= n) <= 0);
+  return need <= 0 ? 0 : taken < 0 ? null : taken + 1;
+}
+
+/**
+ * How one more thing's door would shut as his hand stands: once the fewest cards of it that can frighten the thing in are
+ * played, each by what it does alone. With a card held over a thing, `held` is its play, and the fewest are of the rest.
+ */
+type DoorOf = (more: More, held: PlayPreview | null) => Then;
+function doorsFor(turn: CageTurn | null): DoorOf {
+  const gives = givesOf(turn);
+  return ({ uid, doors }, held) => {
+    const x = turn?.cage.things.find((t) => t.uid === uid);
+    if (doors.length === 1 || x === undefined) return doors[0]!;
+    const need = x.nerve - (held?.things[String(uid)]?.fright ?? x.fright);
+    const up = Object.entries(turn!.previews).find(([, play]) => play === held)?.[0];
+    const rest = [...gives].flatMap(([card, of]) => (up !== undefined && card === cardOf(up) ? [] : [of.get(uid) ?? 0]));
+    const cards = fewest(need, rest);
+    return { ...(doors[cards ?? rest.length] ?? doors.at(-1)!), cards };
+  };
+}
+
+const costOf = (then: Then | null): number | null => (then === null ? 0 : then.costs);
+
+/** What a thing's door would cost him, said: with what it pushes by then, where each card he plays makes that more. */
+const doorSaid = ({ push, costs, cards }: Then): string =>
+  `${cards === undefined ? "" : cards === null ? `Your whole hand can't frighten it in, and once that's played it pushes ${push}. ` : cards === 0 ? "" : `It takes at least ${numberWord(cards)} of your cards, and by then it pushes ${push}. `}${oneMoreCosts(costs)}`;
+
+/** What shutting in one thing adds, and how its door would then shut; `then` null once it is in. */
+const addsTip = (rungs: readonly Rung[], name: string, then: Then | null): TipWords => ({ title: `Shut in ${name}`, line: [...rungs.map((r) => rungTip(r, name).line), ...(then === null ? [] : [doorSaid(then)])].join(" ") });
 
 /** The plays of the card he holds: the one it is held over, or every one it has while it is over nothing. */
 type Plays = readonly (PlayPreview | null)[];
@@ -66,10 +119,10 @@ function copiedThen(r: Rung, i: number, plays: Plays): Pick<Rung, "card"> {
 
 /** The signs as rows of what a tap on a phone's cage lists, and on a thing: whether it sleeps, and on what. */
 export const rungRows = (cage: CageView | null): readonly TipWords[] => (cage?.oneHand?.rungs ?? []).filter((r) => r.on === undefined).map((r) => rungTip(r, null));
-export function sleepRows(room: RoomNow | undefined, uid: number, name: string): readonly TipWords[] {
+export function sleepRows(room: RoomNow | undefined, turn: CageTurn | null, uid: number, name: string): readonly TipWords[] {
   const own = room?.rungs.find((x) => x.on === uid), more = room?.more.find((x) => x.uid === uid);
   const adds = own !== undefined ? [own] : (more?.wins ?? []).map((i) => room!.rungs[i]!);
-  return [...(sleeps(room, uid) ? [{ title: "Asleep", line: ASLEEP_LINE }] : room?.behind.includes(uid) === true ? [{ title: "Awake", line: BEHIND_LINE }] : []), ...(adds.length === 0 ? [] : [addsTip(adds, name, own?.now !== undefined ? null : more)])];
+  return [...(sleeps(room, uid) ? [{ title: "Asleep", line: ASLEEP_LINE }] : room?.behind.includes(uid) === true ? [{ title: "Awake", line: BEHIND_LINE }] : []), ...(adds.length === 0 ? [] : [addsTip(adds, name, own?.now !== undefined || more === undefined ? null : doorsFor(turn)(more, null))])];
 }
 
 /** What a sign pays, drawn: its prize money, a card made better, a card taken out, or the trophies themselves. */
@@ -156,9 +209,10 @@ function CopySign(props: { readonly r: Rung; readonly size: number; readonly dra
  * many. After it what the door would then cost him, once the bars would not hold: its health, or a burst he could not
  * hold. On a phone, where the things are as small as the sign, it stands beside its feet and hides none.
  */
-function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; readonly costs: number | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
-  const { rungs, now, phone, costs, name } = props;
-  const words = addsTip(rungs, name, now === "lit" ? null : { uid: props.uid, wins: [], costs });
+function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; /** Null once it is in. */ readonly then: Then | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
+  const { rungs, now, phone, then, name } = props;
+  const costs = costOf(then);
+  const words = addsTip(rungs, name, now === "lit" ? null : then);
   const tip = useTip(words, { focusable: false });
   const size = addSize(phone, props.bed);
   // In a row of its own (`at` null) it stands where the row puts it.
@@ -187,11 +241,13 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
  * thing, as they stand once it is played. On a phone those already his stand in one row before the cage, whose things are
  * nearer together than their signs are wide. `feetOf`: where a thing stands, null once it is shut away.
  */
-export function Mores(props: { readonly cage: CageView; readonly plays: Plays; readonly feetOf: (uid: number) => Feet | null; readonly drawn?: DrawCopy }) {
+export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn | null; readonly plays: Plays; readonly feetOf: (uid: number) => Feet | null; readonly drawn?: DrawCopy }) {
   const phone = useForm() === "phone";
   const room = props.cage.oneHand;
   if (room === undefined) return null;
-  const after = props.plays.length === 1 ? props.plays[0]?.oneHand : undefined;
+  const play = props.plays.length === 1 ? (props.plays[0] ?? null) : null;
+  const after = play?.oneHand;
+  const doorOf = doorsFor(props.turn);
   const signs = props.cage.things.flatMap(({ uid, name }) => {
     const at = props.feetOf(uid);
     const own = room.rungs.findIndex((r) => r.on === uid);
@@ -200,11 +256,11 @@ export function Mores(props: { readonly cage: CageView; readonly plays: Plays; r
     if (at === null || rungs.length === 0) return [];
     const goesIn = after !== undefined && !after.more.some((x) => x.uid === uid);
     const now = own >= 0 ? stateOf(room.rungs[own]!, own, props.plays) : goesIn ? "held" : "off";
-    return [{ uid, rungs: rungs.map((i) => ({ ...room.rungs[i]!, ...copiedThen(room.rungs[i]!, i, props.plays) })), bed: own >= 0, now, costs: now === "off" ? (more?.costs ?? 0) : 0, name, at } as const];
+    return [{ uid, rungs: rungs.map((i) => ({ ...room.rungs[i]!, ...copiedThen(room.rungs[i]!, i, props.plays) })), bed: own >= 0, now, then: now !== "off" || more === undefined ? null : doorOf(more, play), name, at } as const];
   });
   const row = phone ? signs.filter((x) => x.now === "lit") : [];
   const loose = signs.filter((x) => !row.includes(x));
-  const up = signRows(loose.map((x) => ({ x: x.at.x, wide: addWide(x.rungs, x.costs, addSize(phone, x.bed)) })));
+  const up = signRows(loose.map((x) => ({ x: x.at.x, wide: addWide(x.rungs, costOf(x.then), addSize(phone, x.bed)) })));
   const mid = row.reduce((sum, x) => sum + x.at.x / row.length, 0);
   return (
     <>

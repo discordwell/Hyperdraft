@@ -18,11 +18,12 @@ import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
+import { numberWord } from "../../mechanics/cage/words.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
-import { Leaving, Mores } from "../one-hand.tsx";
+import { Leaving, Mores, rungTip } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
 import { rewardHeading } from "../views.tsx";
@@ -193,8 +194,8 @@ describe("a room one hand long, before he ends the turn", () => {
           const cage = s.screen.screen === "encounter" ? seen(s).turn?.cage : undefined;
           const room = cage?.oneHand;
           if (cage === undefined || room === undefined) continue;
-          const at = drawn(createElement(Mores, { cage, plays: [], feetOf: () => ({ x: 0, y: 0 }) }));
-          for (const x of room.more) {
+          const at = drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: () => ({ x: 0, y: 0 }) }));
+          for (const x of room.more.map(({ doors, ...more }) => ({ ...more, costs: doors[0]!.costs }))) {
             const sign = at.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=)/).find((d) => new RegExp(`(?:data-one-more|data-sleeps-on)="${x.uid}"`).test(d));
             expect(sign !== undefined).toBe(x.wins.length > 0);
             expect(/data-one-more-costs="(\w+)"/.exec(sign ?? "")?.[1]).toBe(sign === undefined || x.costs === 0 ? undefined : String(x.costs ?? "burst"));
@@ -207,11 +208,46 @@ describe("a room one hand long, before he ends the turn", () => {
     expect([costs.size, left.size > 2]).toEqual([2, true]);
   });
 
+  // Regression (a player, 2026-12-22, in Lost Property): "Your bars would hold it", of rats that push 2 harder for each card
+  // and take three to frighten, so by then the four bars never do.
+  it("prices what pushes harder with each card at the fewest cards that can frighten it in, and with one held at the fewest after it", () => {
+    let priced = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      let s = start("lost", seed);
+      for (let played = 0; ; played++) {
+        if (s.screen.screen !== "encounter" || s.screen.enc.pending !== null) break;
+        const turn = seen(s).turn!;
+        const more = turn.cage.oneHand!.more.find((x) => x.doors.length > 1);
+        if (more === undefined) break;
+        const signOf = (plays: readonly PlayPreview[]) => drawn(createElement(Mores, { cage: turn.cage, turn, plays, feetOf: () => ({ x: 0, y: 0 }) })).split(/(?=<div [^>]*data-sleeps-on=)/).find((d) => d.includes(`data-sleeps-on="${more.uid}"`))!;
+        const [, cards, push] = /It takes at least (\w+) of your cards, and by then it pushes (\d+)\./.exec(signOf([])) ?? [];
+        const costs = /data-one-more-costs="(\w+)"/.exec(signOf([]))?.[1] ?? "0";
+        const best = Object.entries(turn.previews).filter(([k]) => k.endsWith(`:e${more.uid}`)).sort(([, a], [, b]) => b.things[String(more.uid)]!.fright - a.things[String(more.uid)]!.fright)[0];
+        if (cards === undefined || best === undefined) break;
+        const n = more.doors.findIndex((_, i) => numberWord(i) === cards);
+        expect(more.doors[n]).toEqual({ push: Number(push), costs: costs === "burst" ? null : Number(costs) });
+        // Held over it, his best card is one of those: the price stays, unless it runs the thing in.
+        if (n > 1) expect(/data-one-more-costs="(\w+)"/.exec(signOf([best[1]]))?.[1] ?? "0").toBe(costs);
+        if (played === 0 && more.doors[0]!.costs === 0 && costs !== "0") priced++;
+        s = after(s, seen(s).legal.find((l) => (l.key as string) === best[0])!);
+      }
+    }
+    expect(priced).toBeGreaterThan(0);
+  });
+
+  // Regression (a player, 2026-12-22): two trophies stood one after the other in a sign's words, and nothing said which he gets.
+  it("says of a prize of two trophies that it is one of the two", () => {
+    const { oneHand } = seen(start("more", 1)).turn!.cage;
+    const two = oneHand!.rungs.find((r) => r.trophies?.length === 2)!;
+    expect(rungTip(two, null).line).toBe(`One of these two: ${two.trophies!.map((t) => `${t.name}: ${t.text}`).join(" ")}`);
+    expect(rungTip({ ...two, trophies: two.trophies!.slice(0, 1) }, null).line).not.toContain("One of");
+  });
+
   // Regression (2026-12-22, a phone in Room for One More): the second of two near together hid what the first would cost.
   it("stands two signs that would overlap one above the other, and two that would not side by side", () => {
     const { cage } = seen(start("more", 1)).turn!;
     const tops = (gap: number): readonly string[] =>
-      [...drawn(createElement(Mores, { cage, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500 }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
+      [...drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500 }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
     expect(tops(400)).toEqual(["500", "500"]);
     expect(new Set(tops(60)).size).toBe(2);
   });
