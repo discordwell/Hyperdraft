@@ -130,10 +130,10 @@ export const DINING_CARDS = {
     ],
   },
   baggage_car: {
-    name: "Baggage Car", rarity: "rare", cost: [2, 1], paint: "jade",
+    name: "Baggage Car", rarity: "rare", cost: [1, 1], paint: "jade",
     played: [
       [{ do: "draw", n: 3 }, { do: "while", what: "keepHand", till: "turnEnd" }],
-      [{ do: "draw", n: 3 }, { do: "while", what: "keepHand", till: "turnEnd" }],
+      [{ do: "draw", n: 4 }, { do: "while", what: "keepHand", till: "turnEnd" }],
     ],
     coupled: [
       [{ do: "while", what: "keepHand" }],

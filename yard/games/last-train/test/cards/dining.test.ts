@@ -187,13 +187,13 @@ describe("the Dining Car's cards", () => {
     }
   });
 
-  it("Baggage Car: played, three cards, and the hand stays this once; coupled, it stays every turn, and the next draw comes on top of it", () => {
-    for (const [card, cost] of tiers("baggage_car", 2, 1)) {
+  it("Baggage Car: played, cards, and the hand stays this once; coupled, it stays every turn, and the next draw comes on top of it", () => {
+    for (const [card, drawn] of tiers("baggage_car", 3, 4)) {
       const { s, hand } = stand({ hand: [card, "brace"], energy: 3 });
       const after = playsAsSaid(still, s, at(hand[0]!));
-      expect([held(after).length, energy(after)]).toEqual([4, 3 - cost]);
+      expect([held(after).length, energy(after)]).toEqual([1 + drawn, 2]);
       const next = endsAsSaid(still, after).state;
-      expect([held(next).length, held(next).includes(hand[1]!)]).toEqual([HAND + 4, true]);
+      expect([held(next).length, held(next).includes(hand[1]!)]).toEqual([HAND + 1 + drawn, true]);
       expect(held(endsAsSaid(still, next).state)).toHaveLength(HAND);
       const riding = stand({ hand: ["brace", "brace"], cars: [card] });
       const kept = endsAsSaid(still, riding.s).state;
