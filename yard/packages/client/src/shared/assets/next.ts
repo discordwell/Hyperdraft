@@ -55,8 +55,8 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
   const foes = (l: CaseDef["enemies"]) => l.flatMap((e) => face(e.enemy));
   const waits = c.waves.filter((w) => w.waits !== undefined || w.via !== undefined).flatMap((w) => w.enemies.flatMap((e) => stands("char", e.enemy)));
   return {
-    opens: [c.place.plate, ...people(c.people), ...c.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(c.enemies), ...waits],
-    later: [...c.enemies.flatMap((e) => bodies(e.enemy, false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => [...w.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(w.enemies)])],
+    opens: [c.place.plate, ...people(c.people), ...bodies("augie", true), ...c.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(c.enemies), ...waits],
+    later: [...bodies("augie", false), ...c.enemies.flatMap((e) => bodies(e.enemy, false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => [...w.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(w.enemies)])],
   };
 }
 
