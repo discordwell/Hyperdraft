@@ -39,8 +39,8 @@ export const PADLOCK_WHY: Readonly<Record<string, string>> = {
  */
 export function offDutyWhyNot(board: BoardView): string {
   if (board.offDutyNot !== null) return PADLOCK_WHY[board.offDutyNot] ?? `${board.offDutyNot}.`;
-  if (board.offDutyLeft === 0) return "No days off are left in this act.";
   if (board.mustFollow !== null) return "A lead must be followed today.";
+  if (board.offDutyUsable === 0) return "No days off are left in this act.";
   return "Not today.";
 }
 
@@ -239,20 +239,21 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
 }
 
 /**
- * The days off left in the act as pips (rule 109): those the act's days no longer allow drawn hollow (ruling 22). Only
- * those left are drawn: the act's total moves with relics (Late Hours) and the observation does not carry it (screen
- * look 5, defect 2).
+ * The days off that can still be taken in the act as pips (rule 109): one the days left have no room for is not his to
+ * spend and is not drawn. The last of them is marked on a day when going out on a lead would lose it, and its words say
+ * which leads would.
  */
 export function DaysOffPips(props: { readonly board: BoardView }) {
-  const left = props.board.offDutyLeft;
-  const usable = props.board.offDutyUsable ?? left;
+  const { offDutyUsable: usable, offDutyLosers: losers, leads } = props.board;
+  const keep = leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`);
+  const line = losers.length === 0 ? "" : keep.length === 0 ? "Take one today, or you lose one: the days run out." : `Take one today or follow ${keep.join(" or ")}. Any other lead loses you one: the days run out.`;
   return (
     <CountPips
-      on={left}
-      of={left}
-      usable={usable}
-      tip={{ page: "t:off-duty", title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `Only ${usable} of them fit in the days left.` : ""}` }}
-      data={{ "off-duty-left": left, "off-duty-usable": usable }}
+      on={usable}
+      of={usable}
+      goes={losers.length === 0 ? 0 : 1}
+      tip={{ page: "t:off-duty", title: `${usable} ${usable === 1 ? "day" : "days"} off left`, line }}
+      data={{ "off-duty-left": usable }}
     />
   );
 }

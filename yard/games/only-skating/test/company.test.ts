@@ -1,0 +1,138 @@
+// Who comes up out of the undercity with her (mechanics/line/company.ts, content/map.ts `detours`): what each of the three
+// does for her from one fight to the next, and that one of them waits at the end of the road, hers for beating Old No.
+
+import { describe, expect, it } from "vitest";
+import type { GameState, RunState } from "../../../packages/core/src/index.ts";
+import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, mapView, observe, seed } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import type { PartKey } from "../content/keys.ts";
+import { fight, part } from "../content/keys.ts";
+import { PARTS } from "../content/parts.ts";
+import { barSize } from "../mechanics/types.ts";
+import { act, edit, endTurn, fightOf, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
+import { plantHand } from "./helpers/fixture.ts";
+
+const RAIL = "a1-first-boots";
+const DECK = ["ollie", "ollie", "ollie", "kickflip", "five_forty", "fifty_fifty", "brace", "brace"];
+const at = (parts: readonly PartKey[], hand: readonly string[]): GameState => plantHand(game, fightOf(game, fight(RAIL), DECK, { parts }), [...hand]);
+const one = (s: GameState, key: string): number => inHand(game, s, key)[0]!;
+const firstFoe = (s: GameState): number => read(game, s).enc.enemies[0]!.uid as number;
+const hand = (s: GameState): number[] => read(game, s).enc.piles.hand.map((h) => h.uid as number);
+const energy = (s: GameState): number => read(game, s).enc.player.energy;
+/** Plays these cards and wins the fight with them. */
+function wins(s: GameState, keys: readonly string[]): GameState {
+  let x = keys.reduce((y, k) => play(game, y, one(y, k)).state, s);
+  x = edit(game, x, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+  while (x.screen.screen === "encounter") x = endTurn(game, x, `land:${firstFoe(x)}`).state;
+  return x;
+}
+const goesOn = (s: GameState): GameState => nextFight(game, s, fight(RAIL));
+
+describe("who came up with her", () => {
+  it("the Can of Worms eats the first card of a fight, and every fight after it starts with its symbols on the bar", () => {
+    const s = at(["can_of_worms"], ["five_forty", "ollie"]);
+    const [fed, kept] = [one(s, "five_forty"), one(s, "ollie")];
+    const won = wins(s, ["five_forty", "ollie"]);
+    expect(Object.keys(won.run.deck).map(Number)).not.toContain(fed);
+    expect(Object.keys(won.run.deck).map(Number)).toContain(kept);
+    const next = goesOn(won);
+    expect(lineIn(game, next).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
+    // A second one is eaten on top of it, and what is on the bar in between goes with its fight.
+    const third = goesOn(wins(plantHand(game, next, ["fifty_fifty", "kickflip"]), ["fifty_fifty", "kickflip"]));
+    expect(lineIn(game, third).bar).toEqual({ spin: 3, grind: 1, hands: 0, flip: 0 });
+  });
+
+  it("Finders Keepers puts by the last card left in her hand each turn, the winning one too, and the next fight has them all in her hand, free until played", () => {
+    let s = at(["finders_keepers"], ["ollie", "kickflip", "five_forty"]);
+    const dear = one(s, "five_forty");
+    s = endTurn(game, s, "ride").state;
+    expect(hand(s)).not.toContain(dear);
+    // In her hand again by hand: the one the winning turn leaves over.
+    s = plantHand(game, s, ["kickflip", "ollie"]);
+    const left = hand(s).at(-1)!;
+    const next = goesOn(wins(s, ["kickflip"]));
+    expect(hand(next).slice(0, 2)).toEqual([dear, left]);
+    const played = play(game, next, dear).state;
+    expect(energy(played)).toBe(energy(next));
+    expect(lineIn(game, played).company.free).toEqual([left]);
+  });
+
+  // A card kept and then taken out at a Shop stayed "put by" for the rest of the run (found by whole runs, 2026-12-22).
+  it("a card put by that has left her deck before the next fight is put by no longer", () => {
+    const s = at(["finders_keepers"], ["ollie", "five_forty"]);
+    const gone = one(s, "five_forty");
+    const won = wins(s, ["ollie"]);
+    const { [gone]: _, ...deck } = won.run.deck as Record<number, unknown>;
+    const next = goesOn({ ...won, run: { ...won.run, deck: deck as typeof won.run.deck } });
+    expect(lineIn(game, next).company).toMatchObject({ put: [], free: [] });
+  });
+
+  it("the Stamp of Approval makes the last trick of a landing free for good when it beats her best, and not when it does not", () => {
+    let s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty", "fifty_fifty"]), (es) => void (es.enc.enemies[0]!.hp = 900));
+    const [dear, small] = [one(s, "five_forty"), one(s, "fifty_fifty")];
+    s = endTurn(game, play(game, s, dear).state, `land:${firstFoe(s)}`).state;
+    expect(lineIn(game, s).company.stamped).toEqual([dear]);
+    s = plantHand(game, s, ["fifty_fifty", "five_forty"]);
+    s = endTurn(game, play(game, s, small).state, `land:${firstFoe(s)}`).state;
+    expect(lineIn(game, s).company.stamped).toEqual([dear]);
+    const next = plantHand(game, goesOn(wins(plantHand(game, s, ["ollie"]), ["ollie"])), ["five_forty"]);
+    expect(energy(play(game, next, dear).state)).toBe(energy(next));
+  });
+
+  it("what they have done is kept through a fight they do nothing in, and a run without them keeps nothing", () => {
+    const fed = goesOn(wins(at(["can_of_worms"], ["five_forty", "ollie"]), ["five_forty", "ollie"]));
+    const idle = goesOn(wins(plantHand(game, fed, ["ollie"]), ["ollie"]));
+    expect(barSize(lineIn(game, idle).bar)).toBeGreaterThanOrEqual(3);
+    const none = wins(at([], ["ollie"]), ["ollie"]);
+    expect(none.run.mech?.["line"] ?? null).toBeNull();
+  });
+});
+
+describe("what the undercity holds", () => {
+  const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
+  const runOf = (n: number): RunState => initialRun(game, { seed: seed(n), difficulty: "hard" });
+  const ROAD = Object.entries(PARTS).filter(([, p]) => p.from === "road").map(([k]) => part(k as PartKey));
+
+  it("is one of the three, shown at Old No's stop from the start, somebody met on the way; all three turn up", () => {
+    const met = new Set<string>();
+    for (const n of SEEDS) {
+      const map = makeMap(game, runOf(n), 1);
+      const holds = map.stops.filter((s) => s.holds !== undefined);
+      expect(holds.map((s) => s.kind), `seed ${n}`).toEqual(["under_hard"]);
+      const cases = map.stops.filter((s) => s.detour).map((s) => s.case);
+      const it = holds[0]!.holds!;
+      if (it === part("finders_keepers")) expect(cases).toContain(fight("a1-under-hush"));
+      if (it === part("stamp_of_approval")) expect(cases).toContain(fight("a1-under-safety"));
+      met.add(it);
+      expect(mapView(game, { ...runOf(n), map })!.stops.find((s) => s.holds !== undefined)?.holds).toBe(it);
+    }
+    expect([...met].sort()).toEqual([...ROAD].sort());
+  });
+
+  it("comes last of what Old No pays, to take or to leave, and nobody else ever has it", () => {
+    const run = runOf(5);
+    const map = makeMap(game, run, 1);
+    const last = map.stops.find((s) => s.holds !== undefined)!;
+    run.map = { ...map, at: last.id, taken: [last.id] };
+    run.closed = [fight(RAIL)];
+    const board: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+    let s = nextFight(game, board, fight("a1-under-last"));
+    s = edit(game, s, (es) => {
+      es.enc.outcome = "victory";
+      closeCase(es);
+    });
+    const offered: string[][] = [];
+    while (s.screen.screen === "reward") {
+      const o = observe(game, s).screen;
+      if (o.view === "reward" && o.choice !== null && "options" in o.choice && o.choice.choice !== "card") offered.push(o.choice.options.map((x) => ("relic" in x ? (x.relic as string) : "")));
+      const legal = legalActions(game, s);
+      const leave = legal.find((l) => l.action.t === "leaveRelic" || l.action.t === "skipCard");
+      const take = legal.find((l) => l.action.t === "takeRelic" && l.action.relic === last.holds);
+      s = act(game, s, (take ?? leave ?? legal[0]!).key).state;
+    }
+    expect(offered.at(-1)).toEqual([last.holds]);
+    expect(offered[0]).toContain(part("no_skating_sign"));
+    expect(offered[0]!.filter((r) => (ROAD as readonly string[]).includes(r))).toEqual([]);
+    expect(s.run.relics).toContain(last.holds);
+  });
+});

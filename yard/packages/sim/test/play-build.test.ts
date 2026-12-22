@@ -70,7 +70,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("b.jsonl", ...mine)).toMatchObject({ code: 0 });
     expect(readFileSync(join(dir, "b.jsonl"), "utf8")).toBe(text);
     expect(existsSync(join(dir, "b.jsonl.lock"))).toBe(false);
-  }, 120_000);
+  });
 
   it("starts a run where a log started it, and leaves out another game's logs and those too short", () => {
     execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, "--bot", "greedy", "--runs", "3", "--workers", "0", "--out", join(dir, "logged.json"), "--runlog", join(dir, "logs")], { cwd: YARD, stdio: "ignore" });
@@ -84,7 +84,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(rows.map((x) => [x.difficulty, x.sameStart, x.start?.startsWith("r-")])).toEqual([1, 2, 3].map(() => ["regular", true, true]));
     const sim = (JSON.parse(readFileSync(join(dir, "logged.json"), "utf8")) as { rows: { seed: number; act: number; day: number }[] }).rows;
     expect(same(rows).map((x) => [x.seed, x.act, x.day])).toEqual(sim.map((x) => [x.seed, x.act, x.day]));
-  }, 120_000);
+  });
 
   it("knows a run that began where its log did, for a game whose page has an engine of its own", async () => {
     const { engine } = await loadShellClient(readManifest(PAGED));
@@ -95,7 +95,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     const r = play("p.jsonl", "--game", PAGED, "--player", "--bot random", "--starts", join(dir, "paged"));
     expect(rowsOf("p.jsonl").map((x) => [x.start, x.sameStart]).sort()).toEqual([["r-1", true], ["r-2", false]]);
     expect(r.said).toContain("1 of 2 began in the state their log did");
-  }, 120_000);
+  });
 
   it("plays each start once a salt: 0 as the sim plays it, another with other luck of its own, the same every time", () => {
     const mine = ["--player", "--bot random", "--runs", "4", "--salts", "3", "--regular"];
@@ -107,7 +107,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     const hp = (salt: number) => rows.filter((r) => r.salt === salt).map((r) => r.fights.map((f) => f.hpOut));
     expect(hp(1)).not.toEqual(hp(0));
     expect(hp(2)).not.toEqual(hp(1));
-  }, 120_000);
+  });
 
   it("plays a route by the numbers read from its own rows, as the sim's own command does, and says which numbers", () => {
     const random = ["--player", "--bot random", "--runs", "150"];
@@ -145,7 +145,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(rowsOf("e.jsonl").length).toBe(1);
     expect(play("f.jsonl", "--player", "--bot greedy --hard", "--runs", "1").said).toContain("--hard says which runs to play");
     expect(play("f.jsonl", "--player", "strongest", "--habits", "none", "--runs", "1").said).toContain("--habits takes");
-  }, 120_000);
+  });
 
   it("plays the build's own measuring player as the strongest, and habits do otherwise than it at a rest or a hard fight", () => {
     expect(play("strongest.jsonl", "--player", "strongest", "--runs", "6")).toMatchObject({ code: 0 });
@@ -156,7 +156,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(habits.every((r) => r.plays.startsWith(`${flags} --habits `))).toBe(true);
     const chose = (rows: typeof habits) => rows.map((r) => [r.rests.map((x) => x.chose), r.forks.map((f) => f.took)]);
     expect(chose(habits)).not.toEqual(chose(strongest));
-  }, 120_000);
+  });
 
   it("has the strongest player take up what it was measured to win more by, and nobody else: flags where the build's sim takes them, a route on the build and the difficulty of its trial", () => {
     const { yard, git } = aBuild("routed");
@@ -208,7 +208,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     const head = git("rev-parse", "HEAD").trim();
     expect(rowsOf("commit.jsonl").map((r) => r.commit)).toEqual([head, head, head]);
     expect(rowsOf("changed.jsonl")[0]!.commit).toMatch(new RegExp(`^${head}-dirty-`));
-  }, 120_000);
+  });
 
   it("ends when its minutes are up, with the rows it has and how many of how many they are", () => {
     const r = play("t.jsonl", "--player", "--bot random", "--runs", "10000", "--minutes", "0.1");
@@ -217,7 +217,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(n).toBeLessThan(10_000);
     expect(r.said).toContain(`stopped by --minutes 0.1: ${n} of 10000 runs played`);
     expect(existsSync(join(dir, "t.jsonl.bad"))).toBe(false);
-  }, 120_000);
+  });
 
   it("says in one line what is wrong with what it was asked for", () => {
     const said = (...flags: string[]) => {
@@ -233,5 +233,5 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(said("--player", "strongest", "--route", "priced", "--route-numbers", join(dir, "no-such.json"))).toEqual([1, 1, expect.stringContaining("there is no file")]);
     expect(said("--player", "strongest", "--minutes", "soon")).toEqual([1, 1, expect.stringContaining("--minutes needs a number")]);
     expect(existsSync(join(dir, "w.jsonl"))).toBe(false);
-  }, 120_000);
+  });
 });

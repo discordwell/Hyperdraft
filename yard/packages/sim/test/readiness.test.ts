@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { COMMITTED } from "./committed.ts";
 import type { Game, GameState } from "@yard/core";
 import { newRun, seed } from "@yard/core";
 import { BOT_DEFAULTS } from "../src/index.ts";
@@ -201,7 +202,7 @@ describe("the command", () => {
     expect(() => run("--drafter", "own", `h=${join(dir, "h")}`)).toThrow(/samples is "8", not "1"/);
   });
 
-  it("scores no runs of another build, whose cards and fights are not this one's", () => {
+  it.skipIf(!COMMITTED)("scores no runs of another build, whose cards and fights are not this one's", () => {
     const dir = tempDir("readiness-");
     writeFileSync(join(dir, "own.runs.jsonl"), `${JSON.stringify({ way: "own", commit: "abc", plays: "", seed: 1, result: "lost", starts: [{ act: 2, state: "" }] })}\n`);
     expect(() => command("score", "--dir", dir, "--k", "1", "--workers", "1", "--game", "stub-map")).toThrow(/commit is "abc", not "/);

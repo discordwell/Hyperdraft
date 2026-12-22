@@ -401,6 +401,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     // The new Act 2 fights' own people.
     Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
     Miss: inAct(2), Vera: inAct(2), Toole: inAct(2), Agnes: inAct(2), Bloor: inAct(2), Lonnie: inAct(2), Pike: inAct(2), Halfhand: inAct(2), Rusk: inAct(2), Tom: inAct(2),
+    Voorhees: inAct(2), Gorski: inAct(2), Kowalskis: inAct(2),
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };
@@ -417,6 +418,7 @@ const KNOWN = new Set(`
   On Outside Over Page Pinned She Since Smoke So Somebody Something That The Then They This Tonight Under We Whatever When Whose
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
   An X Read Bring Who Chalk
+  Dear Lovely Ninety Tomorrow Tuesdays Walter
   Crale Sons Sabo Janos Strand Lieutenant Lt Flatfoot Six Is Two Can Attack Drop Undertaker Door Sit Eat Get My
   Armistice Bed Black Car Death Eleven Fourteen Hands Keep Kid Laszlo Let Listen Ma March Mister Seconds Silk Water
   March Hands Ma Mister Eleven Fourteen Car Keep Listen Death Let

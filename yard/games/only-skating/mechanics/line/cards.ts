@@ -336,7 +336,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   bomb_the_hill: { name: "Bomb the Hill", rarity: "uncommon", kind: null, cost: same(1), points: same(5), symbols: sym({}), fx: [[when("ride", does("energy", 1, "ridden"))], [when("ride", does("energy", 1, "ridden"), does("draw", 1, "ridden"))]] },
 
   // ---- the readers 6.3 adds for the gods' road, the long ride and the mix (5.2): plain cards ----
-  // Owe It reads blessings held (the session arm: awake); fixed, it costs nothing.
+  // Owe It reads blessings held; fixed, it costs nothing.
   owe_it: { name: "Owe It", rarity: "uncommon", kind: null, cost: less(1), points: same(5), symbols: sym({}), reader: reads("blessings", "points", 5) },
   // Pay Them Back reads debts let go this run (draft-2's +5); fixed, it draws a card.
   pay_them_back: { name: "Pay Them Back", rarity: "uncommon", kind: null, cost: same(1), points: same(5), symbols: sym({}), reader: reads("debtsLetGo", "points", 6), draw: adds(1) },
