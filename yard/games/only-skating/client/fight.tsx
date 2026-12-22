@@ -351,7 +351,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   const with_ = mech.line.company;
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null };
   if (with_.feeds) return { glyph: "worm", says: null };
-  return with_.free.includes(h.uid as number) ? { glyph: "stamped", says: "Free" } : null;
+  return with_.free.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
