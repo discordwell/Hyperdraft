@@ -110,7 +110,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Stomp** | none | uncommon | 0, joins no line | Land the line now. Your turn goes on. | and draw 2 cards | A landing in the middle of a turn. | `land` |
 | **Put Money on It** | none | uncommon | 0, joins no line | Pay all your coin to add 1 to the multiplier for every 10. | for every 5 | Every shop to come against this landing. | `mult`, the price in coin |
 | **Come At Me** | flip | uncommon | 1, a flip, +0 | Add what is coming at you this turn to the line. | Pocket | Makes their best turn yours. | `coming` |
-| **Cannonball** | Hands | rare | 2, three hand tricks | Land the line on every foe. Your turn goes on. | and draw 1 card for each foe it hits | The one landing that hits everyone in full. | `land` |
+| **Cannonball** | Hands | rare | 2, three hand tricks | Land the line on every foe. Your turn goes on. | costs 1 | The one landing that hits everyone in full. | `land` |
 
 ### Landing 2
 
@@ -159,9 +159,9 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Break a Leg** | Hands | uncommon | 0, a hand trick | Lose 3 health. Add 1 to the multiplier for each hand trick on the bar. | two hand tricks | A bet on this line, better with every hand trick in it. | `mult` |
 | **Roast Beef** | Hands | common | 1, a hand trick, +5 | Gain 1 Grip for each hand trick on the bar. | for each symbol on the bar | Grip that grows with the hands. |  |
 | **Kick Out** | Hands | uncommon | 1, two hand tricks | Ride: when a foe hits you, land on it. | Land: this is back in hand next turn. | Riding on is an attack too. | `land` |
-| **Chicken** | Hands | rare | 1, a hand trick, +4 | Ride: spend 3 Grip to make every foe lose its turn. | two hand tricks, and 2 Grip | They blink first, for as long as the Grip lasts. | `flinch` |
+| **Chicken** | Hands | rare | 1, a hand trick, +4 | Ride: spend 2 Grip to make every foe lose its turn. | two hand tricks, and 1 Grip | They blink first, for as long as the Grip lasts. | `flinch` |
 | **Stunt Double** | none | rare | Style, 1 | When a foe hits you, the last trick in your line happens again. | costs 0 | They play your best trick for you. |  |
-| **No Comply** | flip | uncommon | 1, a flip, +3 | In the line: you can't wipe out. | and nothing comes off the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
+| **No Comply** | flip | uncommon | 1, a flip | In the line: you can't wipe out and nothing comes off the bar. | Ride: put a flip on the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
 | **Bomb the Hill** | none | uncommon | 1, plain, +5 | Ride: gain 1 energy next turn for each ride on this line. | and draw 1 card for each | The longer she rides, the bigger the turn after. | `ridden` |
 
 ### Landing 5, the end of the first shelf
@@ -180,7 +180,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Say Yes** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight. | each yes brings two more (it does not Snap) | A boss alone is a crowd now, and their hits double every turn they stand. |  |
 | **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 2 energy. | and draw 1 card | Health buys every turn a little more. |  |
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
-| **Full Send** | spin | uncommon | 0, a spin | Spend all your energy to put a spin on the bar and add 6 to the line for each. | 12 for each | What spare energy is for. | the price in energy |
+| **Full Send** | spin | uncommon | 0, a spin | Spend all your energy to put a spin on the bar and add 6 to the line for each. | two spins for each | What spare energy is for. | the price in energy |
 
 ### Landing 6, the second shelf, with 7 and 8
 
@@ -205,7 +205,7 @@ The last three tables went in as one landing.
 | **Where Am I?** | spin | uncommon | 1, a spin, +2 | Draw 1 card for every two spins on the bar. | for each spin | The more she turns, the more she draws. |  |
 | **On a Roll** | spin | uncommon | 0, a spin | Put one more spin on the bar for each landing this fight. | two spins for each | Small landings add up to a 720. |  |
 | **Broken Record** | spin | rare | 1, a spin, +3 | This stays in the line when you land. Land: double its points. | Land: triple its points. | Every landing leaves it bigger. | `stays` |
-| **Ledge Hog** | grind | uncommon | 1, a grind, Block 6 | Turn the bar into grinds and add 1 to the multiplier for each. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
+| **Ledge Hog** | grind | uncommon | 1, a grind, Block 6 | Turn the bar into grinds, each adding 1 to the multiplier. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
 | **Eat It** | Hands | common | 1, a hand trick, +4 | In the line: when you lose health, draw 2 more cards next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
 | **Gazelle Flip** | flip | uncommon | 4, two flips and a spin, +14 | Costs 1 less for each kind on the bar. | for each symbol on the bar | A big trick that mixing pays for. |  |
 | **Impossible** | flip | rare | 4, two flips, +20 | Costs 1 less for each trick in the line. | costs 3 | The trick that comes last in a long turn. |  |
@@ -354,17 +354,17 @@ Each thing a deck can run on has cards that make it, cards that spend it, and ca
 | **Grind** | | Layback, Body Armour, Caveman | Bluntslide, Pop Out, Feeble |
 | **Hands** | | | Fingerflip, Nosebone, and Look, No Hands |
 
-## Eight decks, as a player tells them
+## Nine decks, as a player tells them
 
 None is named for a kind of trick. The sums are the game's own, at a spot that favours neither spin nor grind.
 
 **The slam deck.** "I fall on purpose. Slam Section and Loose Board are out. Hospital Flip is 12 points and a fall, and the fall hands me two cards and an energy. Drop In is three cards and another fall. Then a second Hospital Flip and two Kickflips. That's three falls for 12 health. I drew nine cards, Loose Board did 32, the Swellbow gave me 30 Block, and I landed 105 with 4 energy left. I start the next turn with none, so there had better not be one."
 Cards: Slam Section, Loose Board, Hospital Flip, Drop In, Disaster, Crash Test, Take the Hit, Handplant. Parts: Swellbow, Knee Pads, Loose Trucks.
 
-**The purse.** "I had 150 coin and three flips that land for 60. An Energy Drink pays for them and leaves me two energy over. Put Money on It once and they land for 120. Mine was fixed, so I put down everything I had, 140, and landed 480. Then I walked straight past the shop."
-Cards: Energy Drink, Put Money on It, Hush Money, Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim. Parts: Bail Money, Sponsor's Sticker, Hat on the Ground, and The Strongbox, which wants you to keep it. The same 140 is 28 on every landing.
+**The purse.** "150 coin, and Money Talks goes out first. An Energy Drink pays for a Double Flip and a Kickflip, and that's a landing of 61. Then Put Money on It, and I put on all I have, 140. Every coin is a point and every ten is one more on the multiplier. It lands for 2,756. I haven't a coin left, so I walk straight past the shop."
+Cards: Money Talks, Energy Drink, Put Money on It, Hush Money, Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim. Parts: Bail Money, Sponsor's Sticker, Hat on the Ground, and The Strongbox, which wants you to keep it.
 
-**The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 35 points. Juggling Act with seven left is eight flips. Hold My Drink with six left, and I land 176. Next turn I have 9 energy, and with Cargo Shorts the six are still there."
+**The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 35 points. Juggling Act with seven left is eight flips, and that would land for 153. Hold My Drink with six left, and it lands for 440. With Cargo Shorts those six are still there next turn."
 Cards: Show Off, Juggling Act, Hold My Drink, Blindside, Call It a Night, Curl Up, Too Cool, Easy Come, Eat It. Parts: Cargo Shorts, Thin Soles, Shopping Cart.
 
 **The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Stalefish, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
@@ -373,16 +373,19 @@ Cards: Victory Lap, Muscle Memory, Scout, Stalefish, White Knuckles, Switch Up, 
 **Quickfire.** "Hair Trigger and Getting Warmer. Pop Shove-It, Frontside 180, Blur, and the third one lands them for 52. Big Spin is cheaper now. One Foot, Kickflip, and that lands for 142 with The Cleaver. Then a Rail Ride on its own, and that's 30 more. Three foes, one turn."
 Cards: Hair Trigger, Getting Warmer, Stomp, Cannonball, Big Spin, On a Roll, Broken Record, Kinetic, Kick Out. Parts: The Cleaver, Double Set, The Strongbox.
 
-**The trick that never ends.** "A fixed No Comply, Slow Grind, and I sit on it for two turns. Third turn I play a fixed Hung Up and land 96, and the Slow Grind is still there, worth 36. I ride once more and it's 108. Fifth turn, a Kickflip, then Backspin, which adds the trick before it. With the Best Trick Medal that's the 108 again. I land 687."
+**The trick that never ends.** "A fixed No Comply, Slow Grind, and I sit on it for two turns. Third turn I play a fixed Hung Up and land 209, and the Slow Grind is still there, worth 36. I ride once more and it's 108. Fifth turn, a Kickflip, then Backspin, which adds the trick before it. With the Best Trick Medal that's the 108 again. I land 1,011."
 Cards: Slow Grind, Hung Up, No Comply, Backspin, Run It Back, Broken Record, Bluntslide, Stunt Double. Parts: Best Trick Medal, Bolts, Long Ride Home, Notched Deck.
 
 **The burner.** "The bar is there to be burnt. Shrapnel and Easy Come are out. Kitchen Sink puts up all four kinds and Push turns them into 4 energy. That's 32 damage. Overrotate, Hang On, Rail Ride, and Powerslide burns those five for Block. I did 72 damage and never landed. I hold 28 Block and 4 energy, and I draw nine more cards next turn."
 Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, It's All a Ledge. Part: Sawdust.
 
-**The one that never lands.** "Six tricks up, five grinds on the bar, three foes. I ride. Noise Complaint is 24 to each of them, Rot is 30, and they close in for 8, so Pit Pass gives each of them 16. That's 210, and I still have the line."
+**The one that never lands.** "Three foes. Noise Complaint and Rot are out, then Hangtime, and I only play the rest to stay up. My third ride takes 78 off each of them. My fourth takes 138. By then the line would land for 3,311, and I still have no reason to land it."
 Cards: Noise Complaint, Rot, Rail Burn, Axle Stall, Hurricane, Shrapnel, Ledge Hog, Let It Ride, Hangtime. Parts: Pit Pass, The Provost's Whistle, Training Wheels, Long Ride Home.
 
-Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, and the Crossed Ledger, which turns the Bailiffs you owe on everyone else. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
+**The crowd.** "Suet stands there alone, and that's no good to me. Say Yes: two Bailiffs walk in, and I have 2 more energy and two cards. Crowd Surf, Tough Crowd, Dominoes, Barricade for 18 Block, and I ride. Now a Kickflip, and Cannonball lands the lot on all three. Both Bailiffs go down, and Dominoes takes what each of them started with off Suet as well. That's 429 off him on my second turn."
+Cards: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, Come At Me, Chicken. Parts: Crossed Ledger, which turns the Bailiffs you owe on everyone else, and Pit Pass.
+
+Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
 
 ## Hard edges, decided
 
@@ -422,7 +425,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - Its Land words happen first. Broken Record doubles, then stays.
 - The golden hand counts only tricks that joined since the last landing, or Run It Back would earn coin for nothing.
 - Run It Back keeps everything: points, symbols and what was added to the multiplier. Hung Up, Bolts and Broken Record keep their own points and symbols only.
-- A fixed No Comply also stops a card that empties the bar. Push, Powerslide and Bank It still pay, and the bar stays full. This is wanted. Nothing is lost, so `shed` does not fire. A landing takes No Comply off with the rest of the line.
+- No Comply also stops a card that empties the bar. Push, Powerslide and Bank It still pay, and the bar stays full. This is wanted. Nothing is lost, so `shed` does not fire. A landing takes No Comply off with the rest of the line.
 
 **The multiplier**
 
@@ -507,7 +510,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **Does choosing pay?** Over 424 runs before this pool, a card added blindly did nothing, and choosing well won 8 of 80 against 9 of 73 at random. Take both numbers again after landings 3 and 5. The pool has worked when choosing wins clearly more often and a blind card costs something.
 - **Come At Me** may be the best uncommon, since a Bailiff's hit doubles. If it is picked every time, let it count only what gets past your Block.
 - **Energy Drink** and **Let It Ride** are commons that any deck could want. If they go in every deck, the drink costs 15, and Let It Ride becomes uncommon.
-- **A fixed No Comply with Push** pays 4 energy a play and keeps the bar. The limit of 30 plays a turn ends it. It should feel like a find.
+- **No Comply with Push** pays 4 energy a play and keeps the bar. The limit of 30 plays a turn ends it. It should feel like a find.
 - **Broken Record,** fixed, is worth 3, 9, 27 and then 81. With Double Set the fourth landing comes on the second turn.
 - **Lunch Money** against a foe that calls Crawlers is a coin farm. The Gorged Crawler's bite grows, so it should end by itself.
 - **Grind** never made me build it. Spin carried one of my runs and Hands the other. Compare the four kinds at the first boss.
