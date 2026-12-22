@@ -73,7 +73,7 @@ function fireSays(v, side, shot, later) {
 
 /** Whom a side wrecks behind somebody it wrecks: what is left of that shot flies on, and the next gun fires through where the first one was. (The lead, 2026-12-22, when somebody had to work out why "wrecks 2": "One line or a mark that the side flies on through".) */
 const through = (v, shot) => {
-  const at = (q) => q.cells.map((c) => from(v.me, c)), gone = v.foes.filter((q) => shot.gone.includes(q.id)), wide = (q) => (q.kind === 'breaker' ? 1 : 0)
+  const at = (q) => q.cells.map((c) => from(v.me, c)), gone = v.foes.filter((q) => shot.gone.includes(q.id)), wide = (q) => (q.cells.length > 1 ? 1 : 0)
   return shot.hits.filter((h) => { const q = h.dmg && gone.find((o) => o.id === h.to); return q && gone.some((o) => { const [f, l] = at(q)[0], [g, m] = at(o)[0]; return o !== q && l * m > 0 && Math.abs(m) < Math.abs(l) && Math.abs(f - g) <= wide(o) + wide(q) }) })
 }
 
@@ -86,7 +86,7 @@ function gun(t, g, struck, out) {
 }
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
 function foe(t, q, falls) {
-  const n = q.wait, breaks = q.kind === 'breaker', said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : '') : n === 0 ? 'now' : `in ${n}`
+  const n = q.wait, breaks = q.rams, said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : '') : n === 0 ? 'now' : `in ${n}`
   t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
