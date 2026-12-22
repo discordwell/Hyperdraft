@@ -189,3 +189,16 @@ def test_spider_manifestation_untaps_for_a_spell_of_mana_value_4():
     t.cast(t.card("Fire Elemental", ZoneType.HAND))
     t.resolve()
     assert not spider.state.tapped
+
+
+def test_johann_gives_one_cast_from_the_top_each_turn_whatever_else_is_cast():
+    t = Table()
+    t.card("Johann, Apprentice Sorcerer")
+    t.lands("Mountain", 4)
+    first, second = t.card("Shock", ZoneType.LIBRARY), t.card("Shock", ZoneType.LIBRARY)
+    t.state.zones[f"library_{t.you.id}"].objects = [first.id, second.id]
+    t.cast(t.card("Shock", ZoneType.HAND), [t.opp.id])  # from the hand: Johann's is still there
+    t.resolve()
+    t.cast(first, [t.opp.id])
+    t.resolve()
+    assert t.life(t.opp) == 16 and t.offered(second) == []

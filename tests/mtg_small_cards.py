@@ -8,7 +8,7 @@ Nobody can play them. The cards people play are in `src/cards/mtg/`; `CARDS` hol
 from src.cards.card_factories import make_artifact, make_artifact_creature, make_land, make_planeswalker
 from src.cards.interceptor_helpers import (
     ModeSpec, any_card_filter, basic_land_filter, create_target_choice, make_activate_exhaust_trigger,
-    make_activated_ability, make_counter_ability, make_cycling_setup, make_damage_trigger,
+    make_activated_ability, make_castable_from_library_top, make_counter_ability, make_cycling_setup, make_damage_trigger,
     make_divide_damage_resolve, make_etb_trigger, make_exhaust_ability, make_loyalty_ability, make_modal_resolve,
     make_planeswalker_setup, make_pump_self_ability, make_replacement_effect, make_spell_cast_trigger,
     make_static_pt_boost, make_tap_trigger, make_upkeep_trigger, normalize_target, open_library_search,
@@ -1859,6 +1859,43 @@ MIRROR_ENTITY = make_creature(
     subtypes={"Shapeshifter"},
     text="Changeling. {X}: Until end of turn, creatures you control have base power and toughness X/X and gain all creature types.",
     setup_interceptors=mirror_entity_setup,
+)
+
+
+def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Once each turn, you may cast an instant or sorcery spell from the top of your library."""
+    [permission] = make_castable_from_library_top(obj)
+    on_top = permission.filter
+
+    def is_one(card) -> bool:
+        return card is not None and bool(card.characteristics.types & {CardType.INSTANT, CardType.SORCERY})
+
+    def may_cast(event: Event, state: GameState) -> bool:
+        return (obj.id not in state.turn_data.get('johann_cast', ())
+                and is_one(state.objects.get(event.payload.get('card_id'))) and on_top(event, state))
+
+    def was_cast(event: Event, state: GameState) -> bool:
+        return (event.type == EventType.CAST and event.payload.get('from_zone_type') == ZoneType.LIBRARY
+                and event.payload.get('caster') == obj.controller and is_one(state.objects.get(event.payload.get('card_id'))))
+
+    def that_was_it(event: Event, state: GameState) -> InterceptorResult:
+        state.turn_data.setdefault('johann_cast', set()).add(obj.id)
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    permission.filter = may_cast
+    return [permission, Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                                    filter=was_cast, handler=that_was_it, duration='while_on_battlefield')]
+
+
+JOHANN_APPRENTICE_SORCERER = make_creature(
+    name="Johann, Apprentice Sorcerer",
+    power=2, toughness=5,
+    mana_cost="{2}{U}{R}",
+    colors={Color.RED, Color.BLUE},
+    subtypes={"Human", "Sorcerer", "Wizard"},
+    supertypes={"Legendary"},
+    text="You may look at the top card of your library any time.\nOnce each turn, you may cast an instant or sorcery spell from the top of your library. (You still pay its costs. Timing rules still apply.)",
+    setup_interceptors=johann_apprentice_sorcerer_setup,
 )
 
 
