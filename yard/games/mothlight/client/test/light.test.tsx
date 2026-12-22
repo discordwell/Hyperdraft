@@ -26,11 +26,18 @@ function fight(room: string, cards: readonly string[], change: (enc: Fight) => v
   return state;
 }
 
-/** The cues a step's log is told in, laid on the page's clock: each one's beats, when it comes, and what it was made from. */
-function toldOf(state: GameState, key: string, level: MotionLevel = "light"): { readonly beats: readonly Beat[]; readonly at: number; readonly of: string }[] {
+/** What pressing `key` leads to. */
+function stepped(state: GameState, key: string) {
   const chosen = legalAction(game, state, key);
   if (chosen === null) throw new Error(`${key} is not legal: ${observe(game, state).legal.map((l) => l.key).join(" ")}`);
-  const before = client.engine.observe(state), after = step(game, state, chosen.action), obs = client.engine.observe(after.state);
+  const r = step(game, state, chosen.action);
+  if (!r.ok) throw new Error(`${key} was refused`);
+  return r;
+}
+
+/** The cues a step's log is told in, laid on the page's clock: each one's beats, when it comes, and what it was made from. */
+function toldOf(state: GameState, key: string, level: MotionLevel = "light"): { readonly beats: readonly Beat[]; readonly at: number; readonly of: string }[] {
+  const before = client.engine.observe(state), after = stepped(state, key), obs = client.engine.observe(after.state);
   const { cues } = layoutReplay<Shape>(playerView(state), { shown: after.events, panels: [] }, { engine: client.engine, cues: client.cues, obs, before, timing: { level, reach: () => 0 } }, "normal");
   return cues.flatMap(({ cue, beats, at }) => (cue.t === "event" ? [{ beats, at, of: cue.event.e }] : cue.t === "block" && cue.edge === "start" ? [{ beats, at, of: cue.block.block }] : []));
 }
@@ -49,7 +56,7 @@ it("gives the stage the fight's own numbers to light by", () => {
   const state = fight("2_shore", ["beam", "tonight", "fold", "fold", "fold"], (enc) => { enc.player.energy = 1; enc.player.statuses.grit = 7; });
   const o = client.engine.observe(state), v = playerView(state);
   expect(moodOf(o, v.encounter)).toEqual({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
-  const later = step(game, state, legalAction(game, state, "play:2")!.action).state;
+  const later = stepped(state, "play:2").state;
   expect(moodOf(client.engine.observe(later), playerView(later).encounter)?.waiting).toBe(1);
 });
 
@@ -79,7 +86,9 @@ it("has a way to draw every card and every foe's move, and one of its own for ev
 });
 
 it("fits a blow to a card nobody has named, by what it does", () => {
-  const made = (effect: readonly unknown[]) => blowOfDef({ ...ashCards[0]!, id: "moth_new" as never, base: { ...ashCards[0]!.base, effect: effect as never } } as CardDef);
+  const from = ashCards[0]!;
+  if (from.type === "junk") throw new Error("a card of the plan is junk");
+  const made = (effect: readonly unknown[]) => blowOfDef({ ...from, id: "moth_new" as never, base: { ...from.base, effect: effect as never } } as CardDef);
   const all = { sel: "allEnemies" }, one = { sel: "chosen" };
   expect(made([{ op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: one }])).toMatchObject({ plan: "guard", form: "bolt" });
   expect(made([{ op: "exhaustFromHand", n: 1 }, { op: "damage", amount: 9, times: 1, target: all }])).toMatchObject({ plan: "ash", form: "sweep" });
@@ -103,7 +112,7 @@ it("shows a card's own blow, and waits for it only as long as it takes to come",
 
 it("names a foe's blow by its move, and a Habit's by its card", () => {
   const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; });
-  const next = step(game, state, legalAction(game, state, "play:1")!.action).state, turn = toldOf(next, "endTurn:");
+  const next = stepped(state, "play:1").state, turn = toldOf(next, "endTurn:");
   expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(["moth_1_crab_0", "moth_1_jelly_0"]);
   expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
 });
