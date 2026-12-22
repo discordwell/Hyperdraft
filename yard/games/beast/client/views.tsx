@@ -31,9 +31,12 @@ import type { CardFaceView, EndingPanel, FenceView, Game, Observation, PassPay }
 import { LAST_STOP, andList, cardsForSale, onMap, passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { PinnedRun } from "./ran.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
@@ -1666,19 +1669,19 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; readonly style: CSSProperties | undefined }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  if (phone) return <PhonePinnedBlock block={props.block} rect={props.rect} style={props.style} />;
-  const r = props.rect;
+  if (phone) return <PhonePinnedBlock block={props.block} h={props.rect.h} />;
   return (
-    <div data-region="ending-block" style={{ position: "absolute", left: r.x + r.w - BLOCK_W - PAD, top: r.y + PAD, width: BLOCK_W, ...props.style }}>
-      <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, r.h - endingFoot(props.rows) - 2 * PAD)} />
+    <div data-region="ending-block" style={{ position: "absolute", right: PAD, top: PAD, width: BLOCK_W }}>
+      <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, props.rect.h - endingFoot(props.rows) - 2 * PAD)} />
     </div>
   );
 }
 
 function Ending(props: Dressed) {
+  const store = useStore();
   const phone = props.box.form === "phone";
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
@@ -1697,7 +1700,19 @@ function Ending(props: Dressed) {
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
-  const lines: readonly Said[] = wonCard ? [{ by: null, text: WON_WORDS }] : page.lines;
+  // What the win made of his wins in a row stands under it (the shell's session/past.ts, 2026-12-22).
+  const ranOn = wonCard ? (store.ended()?.end ?? null) : null;
+  const inARow = ranOn === null ? null : endLine(ranOn);
+  const lines: readonly Said[] = wonCard ? [WON_WORDS, ...(inARow === null ? [] : [inARow])].map((text) => ({ by: null, text })) : page.lines;
+  // Pinned on the picture: on a lost run's pages what beat him, on the last page his block. A phone's picture holds one of
+  // them, and the page before said the first.
+  const blocked = last && o !== null && o.block.length > 0;
+  const pinned = (
+    <>
+      {!won && !(phone && blocked) && <PinnedRun />}
+      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
+    </>
+  );
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
@@ -1705,7 +1720,7 @@ function Ending(props: Dressed) {
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" style={hidden}>
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" over={pinned} style={hidden}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last ? (
             <>
@@ -1747,7 +1762,6 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {last && o !== null && o.block.length > 0 && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
     </div>
   );
 }

@@ -938,8 +938,6 @@ function PileSection(props: { readonly words: { readonly title: string; readonly
 
 // ---- the ending -----------------------------------------------------------------------------------------------------
 
-/** The share of a scene's window its picture takes on a phone, at its left (the shell's Frame.tsx `PHONE_PICTURE`). */
-export const SCENE_PICTURE = 0.58;
 /** His block's card on a phone: wide enough that "Locked up" stands on one line by its mark; its most height. */
 export const PHONE_BLOCK = { w: BLOCK_W + 40, h: 190, pad: 8 } as const;
 
@@ -957,13 +955,11 @@ export function blockRows(block: BeastObs["block"], h: number): readonly Listed[
  * finger's size), which lists every cell. Regression (the beast-phone verifier, r1): on a phone it stood over the lines'
  * column and "You won the run!", its heading wrapped over its cells, and its heading, cells and "+3" were 28 to 40 px.
  */
-export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly style: CSSProperties | undefined }) {
-  const r = props.rect;
-  const h = Math.min(PHONE_BLOCK.h, r.h - 2 * PHONE_BLOCK.pad);
+export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** The picture's height. */ readonly h: number }) {
+  const h = Math.min(PHONE_BLOCK.h, props.h - 2 * PHONE_BLOCK.pad);
   const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, h), "ending-block"), { acts: false });
-  const right = r.x + Math.round(r.w * SCENE_PICTURE) - PHONE_BLOCK.pad;
   return (
-    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", left: right - PHONE_BLOCK.w, top: r.y + PHONE_BLOCK.pad, width: PHONE_BLOCK.w, ...props.style }}>
+    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: PHONE_BLOCK.w }}>
       <div style={{ pointerEvents: "none" }}>
         <BlockCard block={props.block} w={PHONE_BLOCK.w} h={h} />
       </div>

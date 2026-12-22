@@ -31,7 +31,9 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
+import { runSaid } from "./ran.tsx";
 import type { Shape } from "./shape.tsx";
+import { ART } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { stills } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
@@ -205,6 +207,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  runSaid,
+  // His hall and himself, as the title draws them (cover.tsx), on a phone held upright.
+  cover: { ground: ART.home, figure: "hero" },
 };
 
 /**

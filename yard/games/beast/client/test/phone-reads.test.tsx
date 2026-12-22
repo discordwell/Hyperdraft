@@ -226,7 +226,12 @@ describe("a finger's size on the run bar, the videos and the ending", () => {
     expect(block.length).toBe(1);
     const b = block[0]!;
     expect(attr(b, "data-tip")).toBeTruthy();
-    expect(px(b, "left") + px(b, "width")).toBeLessThanOrEqual(Math.round(PHONE.w * 0.58));
+    // Pinned inside the picture (2026-12-22), from its right edge: it keeps to the picture at whatever share that takes.
+    const at = [markup.indexOf('data-region="scene-picture"'), markup.indexOf(b), markup.indexOf("data-scene-lines")];
+    expect(at).toEqual([...at].sort((x, y) => x - y));
+    expect(at[0]).toBeGreaterThan(0);
+    expect(px(b, "right")).toBeGreaterThanOrEqual(0);
+    expect(px(b, "right") + px(b, "width")).toBeLessThanOrEqual(Math.round(PHONE.w * 0.34));
     expect(markup.slice(markup.indexOf(b) + b.length)).toMatch(/^<div style="pointer-events:none">/);
     const gate = tagsWith(markup, { "data-gate-caught": null });
     expect(gate.length).toBeGreaterThan(0);

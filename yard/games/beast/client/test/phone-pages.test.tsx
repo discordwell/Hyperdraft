@@ -256,7 +256,7 @@ describe("the cover on a phone", () => {
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
       const card = tagsWith(markup, { "data-region": "cover" });
       expect(card.length, at(s)).toBe(1);
-      const l = phoneTitleLayout(s, { buttons: 2, titleChars: client.words.title.length, hookChars: client.words.hook?.length ?? 0 });
+      const l = phoneTitleLayout(s, { buttons: 2, ran: false, titleChars: client.words.title.length, hookChars: client.words.hook?.length ?? 0 });
       const want = l.parts.find((p) => p.name === "card")!.r;
       expect(card[0], at(s)).toContain(`width:${want.w}px`);
       expect(card[0], at(s)).toContain(`max-height:${s.h - 2 * FOOT}px`);

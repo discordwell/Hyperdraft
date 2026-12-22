@@ -139,8 +139,9 @@ export const facts: FactsTable<Shape> = {
   // The game's own budgets (an invented, advisory target: `screen.words-at-rest-other`), round 1's: the title is his
   // video's cover, the manifest's title and hook, its three choices and the cover's line (40); the new-run page the
   // shell's with the tunings beside the difficulties (30); the ending in the parity sheet's words under the dress's six
-  // words that stand on every dressed page (30). The rest are the client template's.
-  budgets: { title: 40, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
+  // words that stand on every dressed page (30), and what beat him with what the run did to his wins in a row (ran.tsx,
+  // 2026-12-22: 14 more, and 8 on the title). The rest are the client template's.
+  budgets: { title: 48, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 44 },
   truth: (o) => {
     const run = o.run;
     const t: Record<string, number> = {

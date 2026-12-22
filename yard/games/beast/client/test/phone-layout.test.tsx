@@ -398,11 +398,12 @@ describe("the pages between fights on a phone", () => {
           for (const caught of [0, 3, MOST_THINGS]) keep(phoneEndingLayout(s, { bar: RUN_BAR, last, won, caught, block: true, buttons: last ? 2 : 1 }), `the ending, ${last ? "last" : "a"} page, ${won ? "won" : "lost"}, ${caught} caught`);
       // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller, the card unchanged.
       for (const buttons of [3, 4, 5])
-        for (const titleChars of [TITLE.length, 24]) {
-          const title = phoneTitleLayout(s, { buttons, titleChars, hookChars: 140 });
-          keep(title, `the title, ${buttons} buttons`);
-          if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
-        }
+        for (const titleChars of [TITLE.length, 24])
+          for (const ran of [false, true]) {
+            const title = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140 });
+            keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
+            if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
+          }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);
   });

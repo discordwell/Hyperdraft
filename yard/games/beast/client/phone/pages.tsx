@@ -556,10 +556,10 @@ export const COVER_BUTTON = { w: 136, h: TAP } as const;
 
 /**
  * The title (cover.tsx `Cover`): his video's cover card at the left, over the picture of him: the title, the line, the
- * hook, the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
+ * hook, his wins in a row with the marks of his last runs (`ran`), the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
  * two to a row beside the disc, three to a row where the box is too short for the card at two.
  */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly titleChars: number; readonly hookChars: number }): Page & { readonly titlePx: number; readonly cols: number } {
+export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly titleChars: number; readonly hookChars: number }): Page & { readonly titlePx: number; readonly cols: number } {
   const room = size.h - 2 * FOOT;
   const shape = (cols: number) => {
     const cardW = Math.min(size.w - 2 * SIDE, Math.max(COVER_DISC + cols * COVER_BUTTON.w + cols * GAP + 6 + 2 * 16, Math.round(size.w * 0.56)));
@@ -569,7 +569,7 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
     const hookH = need.hookChars === 0 ? 0 : linesOf(need.hookChars, 13, inner) * lineH(13);
     const rows = Math.ceil(need.buttons / cols);
     const playH = Math.max(COVER_DISC, rows * TAP + (rows - 1) * GAP);
-    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + playH + 12;
+    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + (need.ran ? TAP + 6 : 0) + playH + 12;
     return { cols, cardW, inner, titlePx, hookH, h };
   };
   const two = shape(2);
@@ -584,6 +584,13 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
   if (t.hookH > 0) {
     parts.push(part("hook", "words", { x: card.x + 16, y, w: t.inner, h: t.hookH }, { in: "card", px: 13 }));
     y += t.hookH + 10;
+  }
+  if (need.ran) {
+    // His wins in a row, and the marks of his last runs, each a finger wide.
+    const marks = 4 * TAP;
+    parts.push(part("wins in a row", "words", { x: card.x + 16, y, w: t.inner - marks - 8, h: TAP }, { in: "card", px: 13 }));
+    for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: card.x + 16 + t.inner - marks + k * TAP, y, w: TAP, h: TAP }, { in: "card" }));
+    y += TAP + 6;
   }
   parts.push(part("disc", "control", { x: card.x + 16, y, w: COVER_DISC, h: COVER_DISC }, { in: "card" }));
   const bx = card.x + 16 + COVER_DISC + GAP + 6;
