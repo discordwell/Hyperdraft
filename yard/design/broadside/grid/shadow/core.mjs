@@ -154,11 +154,11 @@ export const asNow = (s, id) => (s.steam && RULES.tugs && !isShip(id) ? 'tug' : 
 /** Where the small ship of a bay starts, or its torpedo: beside the bay's foremost gun but one. */
 export const berth = (s, b) => cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -2 : 2)
 export const openBay = (s, b) => !s.bays[b] && !s.steam
-export function canLay(s, id, b, g = grid(s)) {
+export function canLay(s, id, b, g) { // g: the grid of s, for who has it already; only what starts beside her reads it
   const now = asNow(s, id)
   if (now === 'tug') return !s.tugs[b]
   if (CARDS[now].now) return false
-  if (now === 'bombers' || now === 'torpedo') { const [x, y] = berth(s, b); return IN(x, y) && !g[y * W + x] }
+  if (now === 'bombers' || now === 'torpedo') { const [x, y] = berth(s, b); return IN(x, y) && !(g ?? grid(s))[y * W + x] }
   return now !== 'fighters' && openBay(s, b)
 }
 /** Where a card can go that goes on no bay: a foe or a torpedo by its id, or the way she should swing, `w-1` or `w1`. */
@@ -224,7 +224,8 @@ export const fullSide = (s, q) => !!(s.bays[q] && s.bays[q + 1] && s.bays[q + 2]
 export const count = (s, b) => { const n = s.bays[b] && CARDS[s.bays[b].card].count?.(s, s.bays[b], b); return n ? n * (fullSide(s, b - (b % 3)) ? RULES.full : 1) + (b % 3 === 1 && has(s, 'breech') ? PARTS.breech.more : 0) : 0 }
 
 // ---------------------------------------------------------------- END: her small ships, torpedoes, they fire, they go, she goes and fires, they aim
-export function end(s) {
+/** weigh: only what the board is worth afterwards, for the players that look ahead: nobody aims, draws or says where they go next. */
+export function end(s, weigh = false) {
   if (s.over) return s
   if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) }
   if (s.speeds && !--s.speeds.in) { s.speed = s.speeds.to; s.speeds = null }
@@ -236,9 +237,10 @@ export function end(s) {
   if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = [] }
   s.leave = !s.late.length && s.foes.length && s.foes.every((f) => FOES[f.kind].size < 4 || (!FOES[f.kind].go && f.thrown >= FOES[f.kind].throws)) ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
   won(s); if (s.over) { s.turn++; return s }
+  if (weigh) { s.steam = s.fire === 2 ? 1 : 0; s.turn++; return s }
   if (s.dark) s.dark = 2
   s.anchored = 0; if (!s.healed && s.foes.some((f) => f.took)) s.healed = s.turn + 1 // the first turn on which somebody stands there whole again: it is said once
-  for (const f of s.foes) { f.had = f.took; f.took = 0; f.pulled = 0; aim(s, f); f.wait = Math.max(0, f.wait - 1) }
+  const g = grid(s); for (const f of s.foes) { f.had = f.took; f.took = 0; f.pulled = 0; aim(s, f, g); f.wait = Math.max(0, f.wait - 1) }
   if (!s.helm) { const f = s.foes.find((q) => FOES[q.kind].chain && !q.held && !q.wait && q.thrown < (FOES[q.kind].throws ?? 99)); if (f) { across(s, f); f.thrown++; f.wait = FOES[f.kind].chain; for (const q of s.foes) if (q !== f && FOES[q.kind].chain) q.wait = Math.max(q.wait, FOES[q.kind].apart ?? 0) } } // never while she is swinging: then no order gets her out in time
   s.steam = s.fire === 2 ? 1 : 0; s.fire = 0; s.orders = RULES.orders; s.turn++
   for (const c of s.bays) if (c) c.waited++
@@ -340,9 +342,9 @@ function theyGo(s) {
 /** Everybody says now where they go at the end of this turn, one after the other. It holds whatever is laid afterwards. */
 export function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.forEach((f, i) => { if (f.pulled) f.count = (f.count + 1) % FOES[f.kind].every; else moves(c, f, g, to); s.foes[i].to = { x: f.x, y: f.y, face: f.face, count: f.count } }) }
 /** Turns towards her where it stands, when she has come to rest: along that line it fires at the next END. */
-function aim(s, f) {
+function aim(s, f, g = grid(s)) {
   const K = FOES[f.kind], fires = K.every === 1 || f.count === 1, was = f.face
-  if (f.kind !== 'ferry') { const c = { ...f, held: 1 }; moves(s, c, grid(s), { ...course(s, 0), ...lying(s) }, 10 + s.foes.indexOf(f)); f.face = c.face }
+  if (f.kind !== 'ferry') { const c = { ...f, held: 1 }; moves(s, c, g, { ...course(s, 0), ...lying(s) }, 10 + s.foes.indexOf(f)); f.face = c.face }
   if (f.face !== was) say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by: ((f.face - was + 5) % 4) - 1 })
   f.aims = fires ? 1 : 0
 }

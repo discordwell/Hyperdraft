@@ -78,7 +78,7 @@ function ahead(s, k) {
         for (const b of order) if (C.canLay(c, q.id, b) && C.lay(c, i, b)) { left--; break }
       }
       if (h && !C.fire(c)) continue
-      C.end(c); const v = value(c); if (v > high) { high = v; top = c }
+      C.end(c, k === 1); const v = value(c); if (v > high) { high = v; top = c }
     }
     if (top) best = Math.max(best, k === 1 ? high : ahead(top, k - 1))
   }
