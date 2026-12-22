@@ -644,9 +644,11 @@ const floodlightMoth: Build = kit => {
       powderWing(wing, side, fore);
       move((time, attack, hit) => {
         const open = kit.stands('spreads', time);
-        const beat = sin(2.3 * time - (fore ? 0 : .61)) * (1 - attack) * (1 - hit) * (1 - .6 * open);
-        wing.rotation.set(0, -side * (.08 + .12 * attack),
-          -.1 * attack + side * (.04 * beat + .42 * hit - (fore ? .5 : 1.15) * open), 'ZYX');
+        // Behind a door they hang down to the floor on both sides of it.
+        const { down } = kit.mood;
+        const beat = sin(2.3 * time - (fore ? 0 : .61)) * (1 - attack) * (1 - hit) * (1 - .6 * open) * (1 - down);
+        wing.rotation.set(0, -side * (.08 + .12 * attack + .5 * down),
+          -.1 * attack + side * (.04 * beat + .42 * hit - (fore ? .5 : 1.15) * open - (fore ? 1.75 : 1.5) * down), 'ZYX');
       });
     }
   }

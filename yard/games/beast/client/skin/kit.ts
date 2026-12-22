@@ -131,6 +131,14 @@ export function gloss() {
   return { material, flinch, charge };
 }
 
+/** How a thing feels at the moment drawn, for the limbs that show it (foe-pose.ts): a figure's motions read it as they run. */
+export type Mood = {
+  /** How wide its eyes are open, 1 at rest: frightened over it, sulking under it. The kit's own `eyes` follow it. */
+  readonly eyes: number;
+  /** How far down it is behind a door, 0 to 1: what hangs, folds or drops then. */
+  readonly down: number;
+};
+
 /**
  * What a figure's builder is handed. Build the figure facing the camera (+z), its feet at the bottom, in any units (the
  * cast scales every figure to one unit tall): its front, its reach and its gaze toward -x, screen-left, where the Beast
@@ -151,6 +159,8 @@ export type Kit = {
   goes(way: Goes): void;
   /** How far into standing so its rule has it be, 0 to 1, and back to 0 as it leaves off (foe-acts.ts `STANCES`): for a limb of its own that the stance moves. */
   stands(so: Stance, time: number): number;
+  /** How it feels at the moment drawn. */
+  readonly mood: Mood;
   /** How far the body turns toward the Beast, in radians (0.4 if never set). */
   turn(value: number): void;
   /** -1: the figure faces screen-left, as every figure but the Beast does. */
