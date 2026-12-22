@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shuffle, strength, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -164,7 +164,7 @@ export function see(s) {
       power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
       // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
       guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
-      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: value(s, c), ...(CARDS[c.card].calls ? { calls: away(s) } : {}), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
+      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
       parts: s.parts.map((p, g) => p && { on: [2 - g, 0], row: g + 1, piece: PIECE[p], id: p }).filter(Boolean),
     },
     foes: theirs, small: [...mine, ...small], falls: falls(s),

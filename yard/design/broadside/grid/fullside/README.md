@@ -24,7 +24,7 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 ## Where it differs from its design
 
 - A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
-- Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones too. They cost no order that turn. The card is then out for the fight.
+- Roll Call counts 2 for each small ship that is out, and then calls them home: when its side fires, all small ships come back to the hand, lost ones too. They cost no order that turn. The card is then out for the fight.
 - On Hard a loaded gun stops 1 of a hit, not all of it. Heavier foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her Torpedo hits for 1 more than the number of the side it leaves, not for 5. With a plain 5, one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
@@ -144,7 +144,16 @@ The last one stands. Pairs of one plan play 48 fights each, mixed ones 24; the t
 | Grit, Trapdoor | 59 | 28 | 21 | 31, 5 off |
 
 - With an Anchor nearly everything wins: 81, 73 and 64. With any other part the plan's card leads by 13 to 25.
-- Weak: Fighters and Roll Call as the second card of their own plan win no more than none (47 against 57, 28 against 47, each 10 off).
+- Fighters and Roll Call as the second card of their own plan won no more than none there (47 against 57, 28 against 47, each 10 off). Both counted again behind six first cards, 36 last fights a pair on the same seeds (a mean of two pairs is 6 off, of four 4):
+
+| Second card | Behind a card of its plan | Behind the others |
+|---|---|---|
+| None | 39 (Bombers, Tug), 46 (Held Breath, Hard Over) | 35 (all but Bombers, Tug), 31 (all but Held Breath, Hard Over) |
+| Roll Call as it was, it counted nothing | 46 | 33 |
+| **Roll Call counts 2 for each small ship out** (now) | **58** | 36 |
+| Fighters as they are | 56 | 40 |
+| Fighters free while a Tug or Bombers are out (left) | 56 | 53 behind Bombers and Tug, was 47; 33 behind Grit and Trapdoor |
+
 - Weak: Held Breath helps every deck (45 against 25 as a wrong card). The other wrong cards give between -6 and 13.
 - Tried and left, 144 voyages each: another first deck. With one card of each plan (Held Breath, Tug, Trapdoor, Winch) the plan's card won 37, a wrong one 32 and none 26, and 109 came to the last fight; without Held Breath and Hard Over (Fighters, Torpedo, Tug, Winch) 42, 33 and 19, and only 85 came so far.
 

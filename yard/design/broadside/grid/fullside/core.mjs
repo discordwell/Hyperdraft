@@ -29,7 +29,7 @@ export const CARDS = {
   shutter: { count: () => 1, holds: 2 },
   double: { count: (s, c) => (s.came ? (withIt(s, c, 'breath') ? 4 : 2) : 1), shoots: 1, free: (s) => !!s.helm }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
   breath: { count: (s, c) => Math.min(7, 1 + (withIt(s, c, 'double') ? 2 : 1) * c.waited), shoots: 1, open: 1 },
-  lamp: { count: () => 0, calls: 1, free: (s) => away(s) > 0 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
+  lamp: { count: (s) => 2 * ships(s), calls: 1, free: (s) => away(s) > 0 }, // Roll Call: it counts whoever is out, and when its side fires, everybody who is away comes home (the lead, 2026-12-22). Until 21:30 it counted nothing, and won no more than no card in the boats' own decks: README.md. Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost) + 2 * s.sprung, shoots: 1 },
   trap: { count: () => 0, bites: 5, free: (s, S, g) => (S ? [[S, g]] : ['L', 'R'].flatMap((T) => GUNS.map((h) => [T, h])).filter(([T, h]) => !s.guns[T][h] && !s.open[T + h])).some(([T, h]) => inLane(s, T, h)[0]?.side === 'foe') }, // free where a foe stands, so that the Winch, which brings one there, and the wheel go with it
   barge: { ship: 1, free: () => true }, fighters: { ship: 1, price: (s) => (s.out.includes('fighters') ? 2 : 1) }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
