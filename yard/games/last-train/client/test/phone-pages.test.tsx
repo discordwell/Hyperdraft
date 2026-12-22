@@ -96,7 +96,7 @@ describe("the fight on a phone", () => {
   // Regression (last-train-phone, the touch play in Chromium at 844 by 390): with Headbutt picked up against two Heelers,
   // a tap on a Heeler's middle met its intent, which stood over the ring, and opened the intent's tooltip; the card was
   // not played. Each foe and flatcar a held card can go to now stands over the foes' intents.
-  it("stands each foe and flatcar a picked-up card can go to over every foe's intent", () => {
+  it("stands each foe and carriage a picked-up card can go to over every foe's intent", () => {
     const z = (tag: string): number => {
       const v = /z-index:([^;"]+)/.exec(tag)?.[1]?.trim() ?? "auto";
       if (v === "auto") return 0;
@@ -402,7 +402,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
   });
 
   // Regression (last-train-phone verify r1, plate3.mjs in Chromium and WebKit): with a card held for a foe aboard a
-  // flatcar, the sheet covers most of its ring, and a tap on the lower half of its plate met the plate's Strength chip and
+  // carriage, the sheet covers most of its ring, and a tap on the lower half of its plate met the plate's Strength chip and
   // opened it; the card was not played. A ring drawn from the plate's layout box fell short of the box its statuses wrap
   // to (64 px tall in Chromium, 50 in WebKit), so the plate itself is ringed and its explainers let the tap through.
   it("lets a tap anywhere on a foe's plate play a held card at it", () => {

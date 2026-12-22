@@ -298,7 +298,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
         }
         right={
           <>
-            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
             {o.run.relics.map((r) => (
               <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
             ))}
@@ -319,7 +319,7 @@ export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly 
   const flatcar = BERTHS[r.relic as keyof typeof BERTHS];
   const uid = flatcar === undefined ? undefined : o?.berths?.find((b) => b.flatcar === flatcar)?.card;
   const card = uid === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on flatcar ${flatcar} in every fight. ${r.text}` };
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${flatcar} in every fight. ${r.text}` };
 }
 
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------
@@ -443,7 +443,7 @@ function PlainRow(props: { readonly keys: readonly ActionKey[]; readonly style: 
 
 /** A Pick-up the last step made, said in its place under the map until the next step (shape.tsx `Local.picked`). */
 export function pickedWords(flatcars: number): TipWords {
-  return flatcars > 0 ? { title: `A flatcar picked up: ${flatcars} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." } : { title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in money." };
+  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Riders climbed aboard with a carriage. Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so the riders paid their fare in money." };
 }
 
 function PickedNote(props: { readonly flatcars: number; readonly style: CSSProperties }) {
@@ -579,7 +579,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
           const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
           const name = c?.name ?? "this card";
           return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on flatcar ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
+            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
               {c !== undefined && <Card face={faceOf(c)} w={BERTH_FACE.w} h={BERTH_FACE.h} zone="berth" kindWord={false} />}
             </BerthCard>
           );

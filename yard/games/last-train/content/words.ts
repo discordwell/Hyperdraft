@@ -59,9 +59,9 @@ export const words: Partial<Words> = {
   statusCounts: { [STRENGTH]: "adds" },
   // T5 r1 finding 9 (ask T5-car-took-words, this lane's): a car hit's share is the car's, after Block, and "taken before
   // Block" read as damage to Daisy.
-  takenAfterBlock: "taken by your car",
+  takenAfterBlock: "taken by your carriage",
   // T5 r1 finding 13: "Incoming: 30, 22 after Block" stood at Block 0, where the 8 was a car's.
-  incomingAfter: "after your Block and cars",
+  incomingAfter: "after your Block and carriages",
   // A1 fixer (verifier finding 3, LN446): Incoming is read for the plain end, and a lay's car or a highball fires at the
   // whistle before the foes act, so on a turn that can end more than one way the line says which end its numbers are.
   plainEnd: "if you end the turn with no lay or highball",

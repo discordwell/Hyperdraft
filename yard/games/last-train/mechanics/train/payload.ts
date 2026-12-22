@@ -77,10 +77,10 @@ function shapeFault(lays: readonly Lay[], name: Namer): string | null {
   const cards = new Set<number>();
   const on = new Map<number, number>();
   for (const l of lays) {
-    if (l.flatcar < 1) return `${name(l.card)} is laid on flatcar 0: flatcars are counted from 1`;
+    if (l.flatcar < 1) return `${name(l.card)} is laid on carriage 0: carriages are counted from 1`;
     if (cards.has(l.card)) return `${name(l.card)} is laid twice`;
     const other = on.get(l.flatcar);
-    if (other !== undefined) return `${name(other)} and ${name(l.card)} are both on flatcar ${l.flatcar}: a flatcar takes one card`;
+    if (other !== undefined) return `${name(other)} and ${name(l.card)} are both on carriage ${l.flatcar}: a carriage takes one card`;
     cards.add(l.card);
     on.set(l.flatcar, l.card);
   }
@@ -155,12 +155,12 @@ function openFlatcars(ctx: TrainCtx): number[] {
 }
 
 const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
-const flatcars = (n: number): string => (n === 1 ? "1 flatcar" : `${n} flatcars`);
+const flatcars = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriages`);
 
 /** Why the train does not take this end of the turn now, or null (the module's `problem`). */
 export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): string | null {
   const w = written(payload);
-  if (w === null) return `"${payload}" is not an end of the turn: write each card laid as card@flatcar, flatcars from 1, joined by commas, and :hb last to highball (12@1,17@3:hb)`;
+  if (w === null) return `"${payload}" is not an end of the turn: write each card laid as card@carriage, carriages from 1, joined by commas, and :hb last to highball (12@1,17@3:hb)`;
   const shape = shapeFault(w.lays, name);
   if (shape !== null) return shape;
   const hand = new Set(ctx.port.hand().map((h) => h.uid));
@@ -169,9 +169,9 @@ export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): str
   let laying = 0;
   for (const [nth, l] of lays.entries()) {
     if (!hand.has(l.card)) return `${name(l.card)} is not in your hand`;
-    if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no flatcar ${l.flatcar} for ${name(l.card)}`;
+    if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
     const on = ctx.s.cars[at(l.flatcar)];
-    if (on !== undefined && !swing) return `${name(on)} is coupled on flatcar ${l.flatcar}: lay ${name(l.card)} on a free flatcar`;
+    if (on !== undefined && !swing) return `${name(on)} is coupled on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
     laying += layCost(ctx, l.card, nth);
   }
   const hb = w.highball ? highballCost(ctx) : 0;
@@ -323,7 +323,7 @@ export function whistleName(payload: string, card: Namer, price: (w: Whistle) =>
   if (w === null) return `End turn: ${payload}`;
   const paid = priceWords(price(w));
   if (w.lays.length === 0) return (w.highball ? `End turn and ${HIGHBALL_WORDS}` : "End turn") + paid;
-  const laid = andList(w.lays.map((l) => `${card(l.card)} on flatcar ${l.flatcar}`));
+  const laid = andList(w.lays.map((l) => `${card(l.card)} on carriage ${l.flatcar}`));
   return `End turn: lay ${laid}${!w.highball ? "" : w.lays.length === 1 ? ` and ${HIGHBALL_WORDS}` : `, and ${HIGHBALL_WORDS}`}${paid}`;
 }
 
@@ -341,7 +341,7 @@ const HIGHBALL_TYPED = String.raw`highball(?:\s+to\s+run\s+the\s+(?:whole\s+)?tr
 const PRICE = /\s*\([^()]*\)$/;
 
 /** One "<card> on flatcar <n>" of `name`'s list, after the separator before it. */
-const ITEM = /\s*(?:,\s*)?(?:and\s+)?(.+?)\s+on\s+flatcar\s+([0-9]{1,3})(?=$|\s*,|\s+and\s)/iy;
+const ITEM = /\s*(?:,\s*)?(?:and\s+)?(.+?)\s+on\s+(?:carriage|flatcar)\s+([0-9]{1,3})(?=$|\s*,|\s+and\s)/iy;
 
 /** The payload a turn typed in `name`'s words names (the module's `read`), `{ refused }` for what the train never takes, or null for other text. */
 export function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
@@ -361,7 +361,7 @@ export function whistleRead(typed: string, card: (named: string) => number | nul
     pos = ITEM.lastIndex;
     const named = x[1]!.trim();
     const flatcar = Number(x[2]);
-    if (flatcar === 0) return { refused: `${named} is laid on flatcar 0: flatcars are counted from 1` };
+    if (flatcar === 0) return { refused: `${named} is laid on carriage 0: carriages are counted from 1` };
     const uid = card(named);
     if (uid === null) return { refused: `${named} is not a card in your hand` };
     names.set(uid, named);

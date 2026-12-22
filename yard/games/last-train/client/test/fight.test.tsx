@@ -189,7 +189,7 @@ const whistled = (() => {
 const third = (() => {
   const s: LtState = { inner: whistled, lays: [], seam: [] };
   const lay = look(s).legal.find((l): l is Legal<Shape> & { action: Extract<LtAction, { t: "lay" }> } => l.action.t === "lay" && l.action.flatcar === 3);
-  if (lay === undefined) throw new Error("no card can be laid on flatcar 3");
+  if (lay === undefined) throw new Error("no card can be laid on carriage 3");
   return lay.action.card;
 })();
 const coupledAndMarked: LtState = { inner: whistled, lays: [{ card: third, flatcar: 3 }], seam: [] };
@@ -287,13 +287,13 @@ describe("the fight page", () => {
         expect(select(els, `[data-glyph="whistle"]`).length).toBeGreaterThan(0);
       });
 
-  it("draws each coupled card on its car and each marked card on its flatcar as the lift's button, never in the hand", () => {
+  it("draws each coupled card on its carriage and each marked card on its carriage as the lift's button, never in the hand", () => {
     const store = storeOf(coupledAndMarked);
     const m = store.getSnapshot().model as Model;
     const els = elements(drawn(store, boxes[0]!.box));
     const cars = Object.entries(m.view!.cars);
     expect(cars.length).toBe(2);
-    for (const [n, uid] of cars) expect(select(els, `[data-card-uid="${uid}"]`).map((e) => e.attrs["data-card-zone"]), `car ${n}`).toContain(ZONE.car(Number(n)));
+    for (const [n, uid] of cars) expect(select(els, `[data-card-uid="${uid}"]`).map((e) => e.attrs["data-card-zone"]), `carriage ${n}`).toContain(ZONE.car(Number(n)));
     const chip = select(els, `[data-action-key="${liftKey(third)}"] [data-card-uid="${third}"]`);
     expect(chip.length).toBe(1);
     expect(chip[0]!.attrs["data-card-zone"]).toBe(ZONE.lay(3));
@@ -323,7 +323,7 @@ describe("the fight page", () => {
     }
   });
 
-  it("rings the car the forecast fires first", () => {
+  it("rings the carriage the forecast activates first", () => {
     const store = storeOf(coupledAndMarked);
     const o = store.getSnapshot().model.obs!;
     const els = elements(drawn(store, boxes[1]!.box));
@@ -331,10 +331,10 @@ describe("the fight page", () => {
     const ringed = els.filter((e) => e.attrs["data-next-to-fire"] === "true").map((e) => e.attrs["data-card-zone"]);
     expect(first).toBeDefined();
     expect(ringed.length).toBe(1);
-    expect(ringed[0]).toMatch(new RegExp(`^(car|lay):${first!.flatcar}$`));
+    expect(ringed[0]).toMatch(new RegExp(`^(carriage|lay):${first!.flatcar}$`));
   });
 
-  it("lays a picked card by a press on its flatcar too", () => {
+  it("lays a picked card by a press on its carriage too", () => {
     const o = look(firstTurn);
     const lay = o.legal.find((l) => l.action.t === "lay")!;
     const card = (lay.action as { card: number }).card;
@@ -344,7 +344,7 @@ describe("the fight page", () => {
 });
 
 describe("a hand card's drop", () => {
-  it("takes the engine's own key: a foe plays at it, the stage plays a card with no foe, a flatcar lays it", () => {
+  it("takes the engine's own key: a foe plays at it, the stage plays a card with no foe, a carriage lays it", () => {
     for (const s of [firstTurn, markedOne, twoFoes]) {
       const o = look(s);
       for (const l of o.legal) {
@@ -381,7 +381,7 @@ describe("a hand card's drop", () => {
     }
   });
 
-  it("is a drag onto a foe where a card has several, and a lay onto its flatcar", () => {
+  it("is a drag onto a foe where a card has several, and a lay onto its carriage", () => {
     const o = look(twoFoes);
     const several = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null);
     expect(several.length).toBeGreaterThan(1);
@@ -406,7 +406,7 @@ describe("E", () => {
 });
 
 describe("the stage", () => {
-  it("stands the engine, each flatcar's car, the caboose, Daisy and the foes by LN330's ids and arts", () => {
+  it("stands the engine, each carriage's carriage, the caboose, Daisy and the foes by LN330's ids and arts", () => {
     for (const { box } of boxes) {
       const m = storeOf(coupledAndMarked).getSnapshot().model as Model;
       const sc = sceneOf(m, box, aspectOf)!;
@@ -425,7 +425,7 @@ describe("the stage", () => {
     }
   });
 
-  it("stands a boarder on its flatcar's car, and nothing off a fight or before the fight is folded in", () => {
+  it("stands a boarder on its carriage's carriage, and nothing off a fight or before the fight is folded in", () => {
     const m = storeOf(twoFoes).getSnapshot().model as Model;
     const sc = sceneOf(m, boxes[0]!.box, aspectOf)!;
     const car = sc.figures.find((f) => f.id === FIG.car(2))!;
@@ -581,7 +581,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     return { before, after };
   }
 
-  it("says what the engine's whistle does, in its order: the lays couple on and fire, the foes act, the whole train runs next turn", () => {
+  it("says what the engine's whistle does, in its order: the lays couple on and activate, the foes act, the whole train runs next turn", () => {
     // Two cars coupled at the last whistle, a third laid on flatcar 3: the whistle fires flatcar 3 alone before the foes
     // act; the train's run, from flatcar 1 back (less what the Drag holds), comes when the next turn starts.
     const l = legalAction(game, whistled, endKey([{ card: third, flatcar: 3 }], false));
@@ -599,7 +599,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
   });
 });
 
-describe("a car's words where it stands (verifier r4 finding 1)", () => {
+describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
   /** The first turn with the hand's first cards made the kinds given, in hand order. */
   function dealt(kinds: readonly CardKey[]): { readonly g: GameState; readonly uids: readonly number[] } {
     const g = structuredClone(first);
@@ -629,7 +629,7 @@ describe("a car's words where it stands (verifier r4 finding 1)", () => {
   // The train's words read where a car stands (ask T7-car-words, words.ts `carWords`), drawn on its marked card and its car.
   it("Coupling Rod on the front car with one other car says it swaps nothing and activates that car, and the whistle does that (ask T7-car-words)", () => {
     const r = laid(["coupling_rod", "brace"], [1, 2], 1);
-    const does = "Only one other carriage, so nothing swaps. Activate car 2.";
+    const does = "Only one other carriage, so nothing swaps. Activate carriage 2.";
     expect(r.marked).toContain(`Once coupled: ${does}`);
     expect(r.coupled).toContain(does);
     expect(r.coupled).not.toContain("Swap two carriages");
@@ -638,10 +638,10 @@ describe("a car's words where it stands (verifier r4 finding 1)", () => {
 
   it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
-    expect(r.marked).toContain("Once coupled: Swap cars 1 and 3. Activate both.");
+    expect(r.marked).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
     expect(r.cars).toEqual({ "1": r.uids[2], "2": r.uids[1], "3": r.uids[0] });
     // After the swap it stands between the same two flatcars, and says so.
-    expect(r.coupled).toContain("Swap cars 1 and 3. Activate both.");
+    expect(r.coupled).toContain("Swap carriages 1 and 3. Activate both.");
   });
 });
 
@@ -685,7 +685,7 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
 });
 
 describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
-  it("rings the flatcar or the foe a drop would take it to, and nothing a drop would not take it to", () => {
+  it("rings the carriage or the foe a drop would take it to, and nothing a drop would not take it to", () => {
     const store = storeOf(twoFoes);
     const m = store.getSnapshot().model as Model;
     const uid = hand0(boarded).find((u) => playsOf(m.legal, u).some((p) => p.target !== null) && laysOf(m.legal, u).length > 0)!;
@@ -706,7 +706,7 @@ describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
   });
 });
 
-describe("a car that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () => {
+describe("a carriage that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () => {
   /** The next turn after a whistle that coupled one card on flatcar 1, with Drag 2 on the train. */
   const oneCar = (() => {
     const l = legalAction(game, first, endKey([{ card: a!, flatcar: 1 }], false));
@@ -718,7 +718,7 @@ describe("a car that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () =>
     return g;
   })();
 
-  it("stops the one car on flatcar 1 under Drag 2, as the Drag's words say: coupled cars, counted from the back", () => {
+  it("stops the one carriage on carriage 1 under Drag 2, as the Drag's words say: coupled carriages, counted from the back", () => {
     const o = look({ inner: oneCar, lays: [], seam: [] });
     expect(o.fight!.train.flatcars.find((f) => f.flatcar === 1)!.sits).not.toBeNull();
     expect(DRAG_LINE).toMatch(/coupled cars, counted from the back/);
@@ -733,7 +733,7 @@ describe("a car that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () =>
 
   // Regression (G1 r2, art.outline): the veil was a box over the car's whole slot, which darkened its ground with it,
   // so a car sitting out on Act 3's pale canyon rim lost its edge on the composed screens.
-  it("veils the car's own picture, cut to it, and not a box over its ground", () => {
+  it("veils the carriage's own picture, cut to it, and not a box over its ground", () => {
     const [veil] = elements(drawn(storeOf({ inner: oneCar, lays: [], seam: [] }), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs);
     expect(veil!.attrs["data-veil"]).toBe("car");
     expect(veil!.attrs["style"]).toMatch(/mask-image:url\([^)]*char\.car_[a-z_]+\.idle/);
@@ -797,7 +797,7 @@ describe("HARD's words (T7 r1 p1, looker-rules 7)", () => {
 });
 
 describe("a junk card coupled on (T7 r1 p1, looker-screen 4)", () => {
-  it("draws its load on its bare flatcar while its car has no picture, and no load on a car painted whole", () => {
+  it("draws its load on its bare carriage while its carriage has no picture, and no load on a carriage painted whole", () => {
     const g = structuredClone(first);
     const cinder = createCard(g.run, CINDER, 0, "encounter", "start") as unknown as number;
     trainOf(g)!.cars["1"] = cinder as never;
@@ -841,7 +841,7 @@ describe("a hand card that can be neither played nor laid", () => {
 });
 
 // T7 r2 first-timer 14: a coupled car's flatcar number sat in the round disc a card's cost wears, and read as the cost.
-describe("a car's flatcar number", () => {
+describe("a carriage's carriage number", () => {
   it("stands on a square plate, never in a round disc", () => {
     const html = drawn(storeOf(coupledAndMarked), boxes.find((b) => b.name === "1440x900")!.box);
     const numbers = [...html.matchAll(/<span[^>]*data-flatcar-number="(\d+)"[^>]*>/g)];

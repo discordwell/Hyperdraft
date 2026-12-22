@@ -88,7 +88,7 @@ function stamps(laid: readonly Laid<Shape>[]): { readonly i: number; readonly ev
 const gangOf = (s: LtState): number => (s.inner.screen.screen === "encounter" ? (s.inner.screen.enc.enemies[0]!.uid as number) : 0);
 
 describe("the cue table on the train's whistle", () => {
-  it("fires car 1 before car 2: each car's card pose, then its shot at the foe it hits, its hit after it; a car that hits nothing holds", () => {
+  it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const gang = FIG.foe(gangOf(s));
     const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), `endTurn:${HB[0]}@1,${SHOVEL}@2`]);
@@ -135,7 +135,7 @@ describe("the cue table on the train's whistle", () => {
     expect(first(laid, (b) => b.beat === "cut").i).toBeGreaterThan(fell.i);
   });
 
-  it("couples each laid card from its flatcar onto its car, in flatcar order, before the first car fires", () => {
+  it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), `endTurn:${SHOVEL}@1,${HAMMER}@2`]);
     const on1 = first(laid, (b) => b.beat === "card" && b.uid === SHOVEL && b.from === ZONE.lay(1) && b.to === ZONE.car(1));
@@ -148,7 +148,7 @@ describe("the cue table on the train's whistle", () => {
     expect(first(laid, shoots(FIG.car(2))).i).toBeGreaterThan(fire1.i);
   });
 
-  it("flies a marked card from the hand onto its flatcar, and back on a lift", () => {
+  it("flies a marked card from the hand onto its carriage, and back on a lift", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const marked = stepLaid(s, layKey({ card: HAMMER, flatcar: 3 }));
     expect(beats(marked.laid).map((x) => x.b)).toEqual([{ beat: "card", uid: HAMMER, from: ZONE.hand, to: ZONE.lay(3) }]);
@@ -166,7 +166,7 @@ describe("the cue table on the train's whistle", () => {
 });
 
 describe("the cue table on the foes' turn", () => {
-  it("aims a foe's hit that knocks the rear car loose at that car, the car struck and its card gone to the discard pile; the next hit, with no car left, at Daisy", () => {
+  it("aims a foe's hit that knocks the rear carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
     // The heelers snap at Daisy on turn 1 and nip the rear car on turn 2: a Brace laid on flatcar 1 is the rear car.
     const s = fightStart(game, "a1_heelers" as FightKey);
     const t2 = steps(s, [layKey({ card: BR[0], flatcar: 1 }), `endTurn:${BR[0]}@1`]).state;

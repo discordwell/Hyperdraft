@@ -130,11 +130,11 @@ describe("the rows a run deals", () => {
     return [...n].map(([k, c]) => `${k} in ${c} of ${runs.length} runs`);
   }
 
-  it("has Buck speak in no scene shown while the hook has him, from The Back Car to the boss", () => {
+  it("has Buck speak in no scene shown while the hook has him, from The Back Carriage to the boss", () => {
     expect(shownBetween("a1-late", "a1-boss", (s) => linesOf(s).some((l) => l.by === "ox"))).toEqual([]);
   });
 
-  it("names the back car in no scene shown after the hook has taken it, until the boss", () => {
+  it("names the back carriage in no scene shown after the hook has taken it, until the boss", () => {
     const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text), ...(s.optional === undefined ? [] : [s.optional.name])];
     expect(shownBetween("a1-late", "a1-boss", (s) => words(s).some((w) => /\bback carriage\b/i.test(w)))).toEqual([]);
   });

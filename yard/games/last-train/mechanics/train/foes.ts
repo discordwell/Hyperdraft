@@ -96,16 +96,16 @@ export function enemyOpText(ev: string, n: number): string {
       return `adds ${n} Drag to your train`;
     case "hook":
       // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid.
-      return `takes your rear car off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each car taken, until the hook car falls`;
+      return `takes your rear carriage off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage taken, until the Hook Car falls`;
     case "pull":
       // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
-      return "pulls off your car that hit hardest last pass, or your front car if none hit";
+      return "pulls off your carriage that hit hardest last pass, or your front carriage if none hit";
     case "town":
       // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
-      return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your rear car for ${n}`;
+      return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your rear carriage for ${n}`;
     default:
       // With no such car, or another boarder there, he boards the car nearest it (T5 r1 finding 13).
-      return `climbs onto your ${BOARD_WORDS[word]} car, or the car nearest it`;
+      return `climbs onto your ${BOARD_WORDS[word]} carriage, or the carriage nearest it`;
   }
 }
 
@@ -154,16 +154,16 @@ function carTakes(ctx: TrainCtx, flatcar: number, over: number): { readonly held
  * took nothing).
  */
 export function hitWords(flag: string, mine?: number | null): string | null {
-  if (flag === "car:mine" && mine === null) return "it stands on no car, so it hits you";
+  if (flag === "car:mine" && mine === null) return "it stands on no carriage, so it hits you";
   switch (flag) {
     case "car:rear":
-      return "on your rear car";
+      return "on your rear carriage";
     case "car:front":
-      return "on your front car";
+      return "on your front carriage";
     case "car:third":
-      return "on your third car";
+      return "on your third carriage";
     case "car:mine":
-      return "on the car it stands on";
+      return "on the carriage it stands on";
     default:
       return null;
   }

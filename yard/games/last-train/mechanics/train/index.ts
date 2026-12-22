@@ -90,7 +90,7 @@ function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
 }
 
 /** The train's words for a Cinder played. */
-const CINDER_REFUSED = "A Cinder can't be played. Lay it on a flatcar, or it burns at the end of the turn.";
+const CINDER_REFUSED = "A Cinder can't be played. Lay it on an empty carriage, or it burns at the end of the turn.";
 
 const payloadsByGame = new WeakMap<Game, EndTurnPayloads>();
 

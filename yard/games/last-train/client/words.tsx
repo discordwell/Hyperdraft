@@ -17,26 +17,28 @@ function rule(id: string): string {
 
 /** Each keyword a card's text marks (shell card/keywords.ts matches it in any case, with a plural s), and its meaning. */
 export const KEYWORDS: Readonly<Record<string, string>> = {
-  Block: "Taken off a hit before it lands. A hit on one of your cars meets your Block first.",
-  Heat: "Steam in the boiler: cars make it and cards spend it. It stays between turns and is gone when the fight ends.",
-  Drag: "Laid on the train by trouble ahead. The cars at the back, as many as the Drag, sit out each pass.",
+  Block: "Taken off a hit before it lands. A hit on one of your carriages meets your Block first.",
+  Heat: "Steam in the boiler: carriages make it and cards spend it. It stays between turns and is gone when the fight ends.",
+  Drag: "Laid on the train by trouble ahead. The carriages at the back, as many as the Drag, sit out each pass.",
   Cinder: cinderWords(),
   Strength: "Each of its hits lands harder by this much. It never wears off.",
   // Early slice, verifier r1 finding 2: the words said what coupling does and never how a card is coupled.
-  flatcar: "A place on the train for a card. Drag a card from your hand onto a free flatcar, and it couples on when you end the turn.",
-  couple: "Drag the card onto a free flatcar instead of playing it. It couples on when you end the turn, rides as a car for the rest of the fight and fires by itself each pass, from the engine back to the caboose.",
+  carriage: "A place on the train for one card. Drag a card from your hand onto an empty one, and it couples on when you end the turn.",
+  // 2026-12-21: one thing, one word. Every count of it (Flywheel's, played and coupled) is this.
+  repeat: "A carriage that activates again in the same turn, whatever set it off. In a highball that is every carriage that has already run.",
+  couple: "Drag the card onto an empty carriage instead of playing it. It couples on when you end the turn, rides as a carriage for the rest of the fight and activates by itself each pass, from the engine back to the caboose.",
   // Regression (T7 r2 looker-rules 3): the keyword was the whistle's rule ("pay 2 energy as you end your turn"), so
   // Open Her Up's "Highball now", which costs its own energy and runs at once, read with a cost and a time it lacks.
-  highball: `The whole train runs again: past the Drag, and it clears the Drag. Each car that ran throws a Cinder onto your next draw. HIGHBALL does it as you end the turn, for ${trainTuning(game).highball} energy; a card's "Highball now" does it at once.`,
+  highball: `The whole train runs again: past the Drag, and it clears the Drag. Each carriage that ran throws a Cinder onto your next draw. HIGHBALL does it as you end the turn, for ${trainTuning(game).highball} energy; a card's "Highball now" does it at once.`,
   whistle: rule("train.whistle"),
 };
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
-  attack: "Play it at a foe, or lay it on a flatcar to fire each pass.",
-  skill: "Play it for what it does, or lay it on a flatcar to work each pass.",
+  attack: "Play it at a foe, or lay it on a carriage to activate each pass.",
+  skill: "Play it for what it does, or lay it on a carriage to work each pass.",
   junk: "It can't be played. It takes a place in your hand.",
 };
 
 /** The plate's shield: Daisy's word for Block, and what it does. */
-export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { word: "Block", line: "Taken off a hit before it lands, on Daisy or on her cars." };
+export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { word: "Block", line: "Taken off a hit before it lands, on Daisy or on her carriages." };

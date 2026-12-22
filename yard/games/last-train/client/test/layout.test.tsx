@@ -72,7 +72,7 @@ function* cases(aspects: readonly { readonly name: string; readonly aspect: Aspe
                     ...(end === "front" ? KINDS.alongside : KINDS.regulars).slice(0, along).map((k) => foe(k, { at: "alongside" })),
                     ...KINDS.aboard.slice(0, aboard).map((k, i) => foe(k, { at: "aboard", flatcar: end === "front" ? i + 1 : flatcars - i })),
                   ];
-                  yield { name: `${size} ${a.name} ${flatcars} flatcars ${fill}, ${ahead} ahead, ${along} alongside, ${aboard} aboard at the ${end}`, box, input: { flatcars, cars, foes }, aspect: a.aspect };
+                  yield { name: `${size} ${a.name} ${flatcars} carriages ${fill}, ${ahead} ahead, ${along} alongside, ${aboard} aboard at the ${end}`, box, input: { flatcars, cars, foes }, aspect: a.aspect };
                 }
 }
 
@@ -154,7 +154,7 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
   if (l.bandTop !== H - BAND) out.push(`the band starts at ${l.bandTop}`);
   const deck = l.engine.box;
   if (l.hero.feet.x < deck.x || l.hero.feet.x > deck.x + deck.w || l.hero.feet.y < deck.y || l.hero.feet.y > deck.y + deck.h) out.push("Daisy stands off the engine");
-  if (l.cars.some((c, i) => c.id !== FIG.car(i + 1) || c.flatcar !== i + 1)) out.push("the flatcars are not 1 to the last, left to right");
+  if (l.cars.some((c, i) => c.id !== FIG.car(i + 1) || c.flatcar !== i + 1)) out.push("the carriages are not 1 to the last, left to right");
   // T7 r1 verifier finding 3 (LN290): at ten flatcars Daisy stood 15 px in the cab and the cow was not seen.
   if (l.hero.height < HERO_SEEN - EPS) out.push(`Daisy stands ${l.hero.height} px, under ${HERO_SEEN}`);
   // T7 r1 verifier finding 1: the line said as a fight opens stands clear of everything the fight shows.
@@ -180,7 +180,7 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
 const HERO_SEEN = 32;
 
 describe("the train's layout", () => {
-  it("holds every invariant at every size of the grid, 3 to 10 flatcars and 0 to 3 foes of each place", () => {
+  it("holds every invariant at every size of the grid, 3 to 10 carriages and 0 to 3 foes of each place", () => {
     const seen: string[] = [];
     let n = 0;
     for (const c of cases([
@@ -221,7 +221,7 @@ describe("the train's layout", () => {
     expect(withFoe(10)).toBe(withFoe(3));
   });
 
-  it("stands a foe aboard on its own car's roof and a boarder past the train's flatcars alongside", () => {
+  it("stands a foe aboard on its own carriage's roof and a boarder past the train's carriages alongside", () => {
     const box = boxes[0]!.box;
     const l = trainLayout(box, { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 3 } }, { uid: 2, kind: "coyote", place: { at: "aboard", flatcar: 9 } }] }, aspectOf);
     const car = l.cars[2]!;
@@ -260,7 +260,7 @@ describe("the train's layout", () => {
 // dropped on a dog's head was laid on flatcar 1. T7 r2, looker-screen 1 and first-timer 2: the dogs' drop then reached
 // up over the flatcars' deck, so a press or a drop on a drawn flatcar played the card at the Heeler.
 describe("a foe alongside", () => {
-  it("stands clear of the train, and every point of a drawn flatcar takes a drop to that flatcar, at every size", () => {
+  it("stands clear of the train, and every point of a drawn carriage takes a drop to that carriage, at every size", () => {
     const fights: readonly (readonly string[])[] = [["heeler", "heeler"], ["hangman", "hook_car"], ["heeler", "rustler"], ["yard_bull"]];
     for (const { name, box } of boxes)
       for (const kinds of fights) {
@@ -292,7 +292,7 @@ describe("the caboose's Drag count", () => {
     for (const { name, box } of boxes)
       for (let flatcars = 3; flatcars <= FLATCARS_MOST; flatcars++) {
         const l = trainLayout(box, { flatcars, cars: {}, foes: [] }, aspectOf);
-        expect(l.drag.y + l.drag.h, `${name}, ${flatcars} flatcars`).toBeLessThanOrEqual(l.caboose.box.y + 0.5);
+        expect(l.drag.y + l.drag.h, `${name}, ${flatcars} carriages`).toBeLessThanOrEqual(l.caboose.box.y + 0.5);
       }
   });
 });
@@ -312,8 +312,8 @@ describe("the Devil riding", () => {
         ];
         const l = trainLayout(box, { flatcars, cars: {}, foes }, aspectOf);
         const devil = l.foes.find((f) => f.uid === 1)!;
-        for (const f of l.foes) if (f.uid !== 1) expect(devil.height, `${name}, ${flatcars} flatcars: beside ${f.id}`).toBeGreaterThanOrEqual(1.3 * f.height);
-        expect(devil.height, `${name}, ${flatcars} flatcars: beside the engine`).toBeGreaterThanOrEqual(l.engine.height);
+        for (const f of l.foes) if (f.uid !== 1) expect(devil.height, `${name}, ${flatcars} carriages: beside ${f.id}`).toBeGreaterThanOrEqual(1.3 * f.height);
+        expect(devil.height, `${name}, ${flatcars} carriages: beside the engine`).toBeGreaterThanOrEqual(l.engine.height);
       }
   });
 });
@@ -417,7 +417,7 @@ describe("the struck figure", () => {
 
 // T7 r2 looker-screen 2: a Cinder coupled on (a card with no car painted) stood its crate up into its chip's place, two
 // copies of its picture a few pixels apart.
-describe("a card's crate on a bare flatcar", () => {
+describe("a card's crate on a bare carriage", () => {
   it("stands under its chip, the chip and its number clear of it, at every size and length of train", () => {
     for (const { name, box } of boxes)
       for (const flatcars of [3, 5, FLATCARS_MOST]) {
@@ -428,7 +428,7 @@ describe("a card's crate on a bare flatcar", () => {
           const crate = crateRect(c.box);
           const chip = chipBox(c.chip);
           const clear = chip.y + chip.h <= crate.y + 0.5 || c.chip.y <= l.bar.h + 2 + 0.5;
-          expect(clear, `${name}, ${flatcars} flatcars: ${c.id}'s chip ends at ${chip.y + chip.h}, its crate starts at ${crate.y}`).toBe(true);
+          expect(clear, `${name}, ${flatcars} carriages: ${c.id}'s chip ends at ${chip.y + chip.h}, its crate starts at ${crate.y}`).toBe(true);
         }
       }
   });

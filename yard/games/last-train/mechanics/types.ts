@@ -153,10 +153,10 @@ export type ActKind = Act["do"];
  */
 export const SCALE_COUNTS = {
   heat: "your Heat",
-  heatAhead: "Heat the car ahead made this pass",
-  repeats: "repeat fires",
+  heatAhead: "Heat the carriage ahead made this pass",
+  repeats: "repeats",
   drawnPast: "cards drawn this turn past your hand",
-  named: "cars a foe's intent names",
+  named: "carriages a foe's intent names",
   cinders: "Cinders in your hand",
   block: "your Block",
 } as const;
