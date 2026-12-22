@@ -72,7 +72,7 @@
     {
       "id": "train.sit-out",
       "by": "train",
-      "text": "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass.",
+      "text": "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass. A carriage that a card or a foe makes sit out a pass misses its own turn in it, once; another card can still activate it.",
       "kind": "exact",
       "examples": [
         "boarder-sits",
