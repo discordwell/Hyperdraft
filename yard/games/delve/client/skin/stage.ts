@@ -7,7 +7,7 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { GETS_UP } from "../foe-looks.ts";
-import { planOf, spotsOf } from "../plan.ts";
+import { planOf, rowOf, spotsOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -115,7 +115,7 @@ export class FightStage {
     for (const b of d.beats) {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
       const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
-      if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own, t, dur);
+      if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, dur/own.held, b.n === undefined ? undefined : this.wayTo(b.who, b.n));
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
       if (rig === undefined) continue;
@@ -153,6 +153,12 @@ export class FightStage {
     hero.pose.place(hero.rest);
   }
 
+  /** The way of a foe from its own place to the block `n` of the course, where it stands behind what lies there, as far down as the stage is drawn. */
+  private wayTo(who: string, n: number): { readonly x: number; readonly y: number } | undefined {
+    const rig = this.driver.director.rigs.get(who), x = spotsOf(this.scene)[n];
+    return rig === undefined || x === undefined ? undefined : { x: x-rig.slot.final(), y: Math.max(0, Math.min(rowOf(this.scene)+rig.height*.12, this.scene.rect.h-6)-rig.feetY) };
+  }
+
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
@@ -182,7 +188,8 @@ export class FightStage {
     if (lively) drawPieces(view, actor, "back");
     const samples = new Map([...director.rigs.values()].map(rig => {
       if (Number.isNaN(rig.born)) rig.born = now;
-      return [rig, director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 })] as const;
+      const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now);
+      return [rig, { ...s, x: s.x+off.x, y: s.y+off.y, ground: s.ground+off.y }] as const;
     }));
     const passing = passes([...samples].filter(([r]) => r !== hero && r.kind === "fighter").map(([r, s]) => ({ who: r.who, x: s.x, home: r.slot.final(), wide: r.height*figureAspect(r.art) })));
     const drawn = (rig: Rig): StageProbe["figures"][number] => {

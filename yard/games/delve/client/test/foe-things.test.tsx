@@ -7,7 +7,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { doingOf } from "../foe-looks.ts";
+import { ROLLS_INTO, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -22,6 +22,15 @@ const block = (at: number, over: object = {}) => ({ at, stands: null, face: fals
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
 const none: ReadonlySet<number> = new Set();
 const seen = (c: CourseView, covered = none, signs: readonly FoeSign[] = []) => thingsOn(c, covered, signs).map((t) => [t.thing, t.block, t.layer]);
+
+/** A Work as the page plays it. */
+function flights(s: DelveState) {
+  const r = engine.step(s, KEY.work);
+  if (!r.ok) throw new Error(r.reason);
+  const [before, after] = [engine.observe(s), engine.observe(r.state)];
+  const laid = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, before, timing: { level: "light", reach: () => 0 } } as never, "normal").cues;
+  return { state: r.state, laid, beats: laid.flatMap((c) => c.beats) };
+}
 
 describe("what the foes have on the course", () => {
   it("holds a Hound's head over its block, behind what lies there, and brings its teeth down over it as it bites", () => {
@@ -81,6 +90,10 @@ describe("what the foes have on the course", () => {
     expect(goesBy(done, 4, 60)?.transform).toBe("translateX(60px)");
     expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
     expect(goesBy(done, 6, 60)).toBeNull();
+    // What a rock rolls into jolts, and goes where the rock throws it down.
+    const rolled = doneTo([{ foe: 7, kind: "rolls", on: { card: 5 }, n: 9 }]);
+    expect(goesBy(rolled, 5, 60)?.animation).toContain("delve-jolts");
+    expect(goesBy(doneTo([{ foe: 7, kind: "rolls", on: { card: 5 } }, { foe: 7, kind: "throws", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
   });
 
   it("has a drawing for each", () => {
@@ -124,13 +137,6 @@ describe("what a foe holds or does on the stage", () => {
   });
 
   it("flies the card he takes from her hand into his box as he reaches for it, and all of them from where he fell as she draws", () => {
-    const flights = (s: DelveState) => {
-      const r = engine.step(s, KEY.work);
-      if (!r.ok) throw new Error(r.reason);
-      const [before, after] = [engine.observe(s), engine.observe(r.state)];
-      const laid = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, timing: { level: "light", reach: () => 0 } } as never, "normal").cues;
-      return { state: r.state, beats: laid.flatMap((c) => c.beats) };
-    };
     const f = foeFight([{ key: "toll" }], [{ kind: "pick", tier: 4 }], { hard: true, lit: true }), [toll, best] = [f.foes[0]!, f.uids[0]!];
     const took = flights({ inner: f.s, row: [] });
     expect(took.beats).toContainEqual({ beat: "card", uid: best, from: "hand", to: `box:${toll}` });
@@ -144,6 +150,28 @@ describe("what a foe holds or does on the stage", () => {
     const back = flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] });
     expect(back.beats).toContainEqual({ beat: "card", uid: g.uids[1]!, from: `box:${g.foes[0]!}`, to: "hand" });
     expect(back.beats.filter((b) => b.beat === "card" && b.uid === g.uids[1]!)).toHaveLength(1);
+  });
+
+  // Regression (2026-12-22, seen at the Risen Stone): the rules tell no hit of a blow a foe stops, so she never swung with that
+  // card, and the Stone's health was gone before she had set out.
+  it.each(["stone", "shell"])("strikes with a card that a foe's own rule stops, and what comes of it waits for the blow (%s)", (key) => {
+    const f = foeFight([{ key }, { key: "household" }], ["pick", "pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (key === "stone" && (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "stone", n: 2 } } as never)) });
+    const { laid } = flights({ inner: f.s, row: f.uids.map((uid, at) => ({ uid: uid as unknown as number, at })) });
+    const who = foeFigure(f.foes[0]!), stopped = laid.findIndex((c) => c.beats.some((b) => b.beat === "hit" && b.who === who && b.amount === 0));
+    const swings = laid.slice(0, stopped).filter((c) => c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.at.includes(who)));
+    expect(stopped).toBeGreaterThan(0);
+    expect(swings.length).toBeGreaterThan(0);
+    expect(laid[stopped]!.at - swings.at(-1)!.at).toBeGreaterThan(100);
+  });
+
+  it("rolls a Fieldstone to the block it faces and into what stands there, and at her where nothing does", () => {
+    const rolls = (there: "wall" | "cairn" | null) => {
+      const f = foeFight([{ key: "pebble" }], [null, null, null, there === null ? null : { stands: there }], { hard: true, lit: true, len: 4 }), who = foeFigure(f.foes[0]!);
+      return flights({ inner: f.s, row: [] }).beats.flatMap((b) => (b.beat === "own" && b.who === who ? [[b.move, b.n]] : b.beat === "attack" && b.who === who ? [["strikes", b.hits]] : []));
+    };
+    expect(rolls("wall")).toEqual([[ROLLS_INTO, 3]]);
+    expect(rolls("cairn")).toEqual([[ROLLS_INTO, 3]]);
+    expect(rolls(null)).toEqual([["strikes", 1]]);
   });
 
   it("turns the shield as its bearer does, and has it for no other foe", () => {

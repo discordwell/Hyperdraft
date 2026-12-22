@@ -9,7 +9,7 @@ import type { Block, FigureId, Log } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
-import { startsFire } from "../mechanics/course/forecast.ts";
+import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import type { ActBeat, Plan, Spot } from "./plan.ts";
@@ -74,8 +74,22 @@ function spotOf(fired: Mech, card: string): Spot {
   return block + (Math.max(1, width) - 1) / 2;
 }
 
+/**
+ * The foe whose own rule stopped a card's blow (a shell, a shield, a stone it sticks in), or null. The rules tell no hit
+ * of such a blow. Regression (2026-12-22, seen at the Risen Stone): she never swung, and what came of it came at once.
+ */
+export function stoppedBy(e: DelveEvent): number | null {
+  const sign = e.e === "mech" ? signIn(e) : null;
+  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks") ? sign.foe : null;
+}
+
+/** Whom a blow of hers lands on, one that is stopped too; null for any other event. */
+export function struckBy(e: DelveEvent): number | null {
+  return e.e === "hit" && e.attack && e.target.unit === "enemy" ? (e.target.uid as unknown as number) : stoppedBy(e);
+}
+
 /** Whom a fire lands its blows on, a blow each. */
-const blowsOf = (does: readonly DelveEvent[]): FigureId[] => does.flatMap((e) => (e.e === "hit" && e.attack && e.target.unit === "enemy" ? [foeFigure(e.target.uid)] : []));
+const blowsOf = (does: readonly DelveEvent[]): FigureId[] => does.flatMap((e) => struckBy(e) ?? []).map(foeFigure);
 /** Whom a fire is done to: those it strikes, else those it marks. */
 function onOf(does: readonly DelveEvent[]): FigureId[] {
   const struck = blowsOf(does);

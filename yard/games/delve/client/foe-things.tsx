@@ -74,19 +74,20 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
 }
 
 /** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten, what is thrown down, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number> };
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number> };
 
 export function doneTo(signs: readonly FoeSign[]): DoneTo {
-  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>();
+  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>();
   for (const { kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
     if (kind === "throws" && "card" in on) thrown.add(on.card);
+    if (kind === "rolls" && "card" in on) rolledAt.add(on.card);
     if (kind !== "takes" && kind !== "eats") continue;
     if ("card" in on) gone.add(on.card);
     if ("light" in on) gone.add(on.light);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, thrown, blocks };
+  return { pushed, gone, thrown, blocks, rolledAt };
 }
 
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
@@ -95,11 +96,13 @@ export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transfo
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
 /** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
 const THROWN: CSSProperties = { opacity: 0, transform: "translate(72%, 120%) rotate(24deg)", animation: "delve-thrown var(--t-slow) ease-in" };
+/** A wall as a rock rolls into it: the rock is on its way for as long as its beat lasts (beats.tsx `HOLD.rolls`). */
+const JOLTED: CSSProperties = { animation: "delve-jolts var(--t-slow) ease-out calc(var(--t-slow)*1.3)" };
 /** Ore a Digger has dug, on its way out of the seam to the foes' side (2026-12-22, the coordinator: "a thing the player sees leave"). */
 export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -260%) scale(.7)", animation: "delve-ore var(--t-slow) ease-out" };
 /** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
-  done.thrown.has(uid) ? THROWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : null;
+  done.thrown.has(uid) ? THROWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
 
 /** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has turned it; null for any other foe. */
 export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
