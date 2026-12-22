@@ -58,7 +58,7 @@ export const bothSides: Fight = {
         ],
       },
     }),
-    place: { plate: "bg/case/fulton_street_at_dawn", mirror: false, ways: [] },
+    place: { plate: "bg/case/both_sides_of_the_street", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: SPECIAL, cast: DEPUTIES[0] }, says: "Deputized at noon, bud. Go home." },
     people: [{ who: DUNNE, at: 0.05 }],
     enemies: [cast(STRIKER, PICKET[0]), cast(STRIKER, PICKET[1]), cast(SPECIAL, DEPUTIES[0]), cast(SPECIAL, DEPUTIES[1])],

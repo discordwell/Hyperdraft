@@ -22,7 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { removeDir, tempDir } from "../../../packages/tmp/src/index.ts";
 import type { FinalsRow, FinalsTable, Manifest, Room } from "../../../tools/art/finals.ts";
-import { finishOfKind, makeFinals } from "../../../tools/art/finals.ts";
+import { finishOfKind, makeFinals, SPRITE_PX_PER_UNIT, STAGE } from "../../../tools/art/finals.ts";
 import { ROOM_CUTS } from "./room-cuts.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 
@@ -53,9 +53,12 @@ const ASKS = join(repo, "art-runs/yard-noir/asks");
 const STYLE = "B";
 /** An ordinary man's `drawn_height` in the ask lists. */
 const ORDINARY = 798;
-/** What rooms and cards are finished to: the size the others of the folder have. A card shows the middle of its picture. */
+/** How tall that man is on his canvas, in pixels. */
+const ORDINARY_PX = (STAGE.feet - STAGE.head) * SPRITE_PX_PER_UNIT;
+/** What rooms are finished to: the size the others of the folder have. */
 const ROOM = [1400, 788] as const;
-const CARD = [768, 512] as const;
+/** How wide a card's picture is finished. A card shows its whole width and the middle of its height, so it comes 3:2 or 16:9. */
+const CARD = [768, 432] as const;
 
 /**
  * A face the model does not find, or finds wrong: its middle and its bust's side as shares of the raw picture's width
@@ -100,6 +103,11 @@ const SIZES: Readonly<Record<string, number>> = {
  * would sit beside his own plate and under the next one's: where that is across the picture of him, from its left side.
  */
 const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 0.5, "char.voorhees_cousin_2.seated": 0.45 };
+/**
+ * Painted in one pose alone, with no standing picture to size it by: how tall it is on its canvas, in pixels. Ashworth's
+ * chair is Judge Amory's, painted again, so it is as large as that one is finished.
+ */
+const ALONE: Readonly<Record<string, number>> = { "char.gray_spats.towel": 479 };
 /** From where on a face is surely found, and a difference in size that is one: the model's own reading wavers by a twentieth. */
 const SURE = 0.65;
 const SAME = 0.06;
@@ -111,7 +119,7 @@ const SOMEBODY = /^(?:char|person)\./;
 /** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
 const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle", "person.the_tollman": "char.the_tollman.idle", "person.judge_birdsall": "char.judge_birdsall.idle" };
 /** Painted looking away from whom he fights, though asked for looking at him: turned round. */
-const TURNED: ReadonlySet<string> = new Set(["char.hale_1889.idle", "char.hale_1889.attack1", "char.hale_1889.defeat"]);
+const TURNED: ReadonlySet<string> = new Set(["char.man_with_a_bag.idle", "char.hale_1889.idle", "char.hale_1889.attack1", "char.hale_1889.defeat"]);
 
 const args = process.argv.slice(2);
 const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
@@ -190,9 +198,14 @@ try {
   const rows = todo.map((key): FinalsRow => {
     const [kind, id, pose] = key.split(".") as [string, string, string?];
     const k = asks.get(key)!.kind;
-    return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? pose! : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
+    return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? (ALONE[key] === undefined ? pose! : "idle") : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
   });
-  const height = (key: string) => ({ share: (asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY, why: "the ask list's drawn_height" });
+  const shareOf = (key: string): number => (asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;
+  const alone = new Map(todo.flatMap((k): [string, string][] => (ALONE[k] === undefined ? [] : [[personOf(k), k]])));
+  const height = (key: string) => {
+    const one = alone.get(personOf(key));
+    return one === undefined ? { share: shareOf(key), why: "the ask list's drawn_height" } : { share: ALONE[one]! / ORDINARY_PX, why: "his one pose's height on its canvas" };
+  };
   /**
    * How many times larger than the painter drew it a pose is finished, so that the head is as large as the standing
    * one's: every picture is painted to fill its frame, so whoever sits, lies or lunges comes in another size.
@@ -204,14 +217,14 @@ try {
     const k = idle[0] / pose[0];
     return Math.abs(k - 1) < SAME ? 1 : Math.round(k * 100) / 100;
   };
-  const poses = todo.filter((k) => k.startsWith("char.") && !k.endsWith(".idle"));
+  const poses = todo.filter((k) => k.startsWith("char.") && !k.endsWith(".idle") && ALONE[k] === undefined);
   const unsized = poses.filter((k) => sizeOf(k) === null);
   for (const k of unsized) console.log(`  !! ${k}: no face to size him by: stand him beside his idle and give his size in SIZES (arrivals.ts)`);
   const drawnScale = Object.fromEntries(poses.flatMap((k) => ((sizeOf(k) ?? 1) === 1 ? [] : [[k.replaceAll(".", "/"), { ratio: 1 / sizeOf(k)!, raw: createHash("sha256").update(readFileSync(join(rawDir, `${k}.png`))).digest("hex").slice(0, 12), why: "his head beside the standing one's" }]])));
   const table: FinalsTable = {
     styles: null,
     rows: () => rows,
-    finish: (r) => (WHOLE.test(r.file) ? { matte: false, alpha: false, as: { kind: "flat", size: r.kind === "card" ? CARD : ROOM, shape: true } } : finishOfKind(r.kind)!),
+    finish: (r) => (WHOLE.test(r.file) ? { matte: false, alpha: false, as: { kind: "flat", size: r.kind === "card" ? CARD : ROOM, shape: r.kind !== "card" } } : finishOfKind(r.kind)!),
     background: (r) => r.kind === "bgCase",
     height: (id) => height(`char.${id}.idle`),
     person: (id) => height(`person.${id}`),
@@ -229,6 +242,7 @@ try {
   const feet = Object.fromEntries(todo.flatMap((k) => { const [at, across] = [SITS[k], seen.get(k)!.across]; return at === undefined || across === null ? [] : [[k.replaceAll(".", "/"), across[0] + at * (across[1] - across[0])]]; }));
   const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room, drawnScale, feet });
   for (const w of rep.warnings) console.log(`  !! ${w}`);
+  const characters = Object.fromEntries(Object.entries(rep.manifest.characters).map(([id, c]) => { const k = alone.get(id); return [id, k === undefined ? c : { ...c, height: Math.round((STAGE.feet - STAGE.head) * shareOf(k) * 10_000) / 10_000, poses: [k.split(".")[2]!] }]; }));
 
   // A face for everyone who stands: from his idle, or his one painting, unless his portrait itself has come.
   const cuts = todo.flatMap((key) => {
@@ -254,7 +268,7 @@ try {
     rmSync(join(pool, `${stem}.${f.endsWith(".webp") ? "png" : "webp"}`), { force: true });
     writeFileSync(join(pool, f), readFileSync(join(out, f)));
   }
-  const canvases = Object.entries(rep.manifest.characters).filter(([id, c]) => ledger[`char.${id}.idle`] !== undefined && was.characters[id] !== undefined && String(was.characters[id]!.canvas) !== String(c.canvas));
+  const canvases = Object.entries(characters).filter(([id, c]) => ledger[`char.${id}.idle`] !== undefined && was.characters[id] !== undefined && String(was.characters[id]!.canvas) !== String(c.canvas));
   for (const [id] of canvases) console.log(`  !! ${id}: his canvas has grown for a new pose, so a body made on the old one is to be baked again`);
   const attributes = join(pool, ".gitattributes");
   const lines = new Set(existsSync(attributes) ? readFileSync(attributes, "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("#")) : []);
@@ -269,7 +283,7 @@ try {
   const stood = new Map((JSON.parse(run("python3", [join(here, "arrivals.py"), "stood", join(work, "stood.json"), join(workshop, "models/dw-ll_ucoco_384.onnx")])) as Stood[]).map((l) => [l.key, l]));
   // Where his face is on his finished canvas goes beside its size: the screens hang his words and his name by it.
   const headed = <T extends object>(kind: string, pose: string, of: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(of).map(([id, c]) => { const head = stood.get(`${kind}.${id}${pose}`)?.head ?? null; return [id, head === null ? c : { ...c, head }]; }));
-  save(manifestFile, `${JSON.stringify({ ...was, characters: sorted({ ...was.characters, ...headed("char", ".idle", rep.manifest.characters) }), people: sorted({ ...was.people, ...headed("person", "", rep.manifest.people) }), backgrounds: { ...was.backgrounds, ...rep.manifest.backgrounds } }, null, 1)}\n`);
+  save(manifestFile, `${JSON.stringify({ ...was, characters: sorted({ ...was.characters, ...headed("char", ".idle", characters) }), people: sorted({ ...was.people, ...headed("person", "", rep.manifest.people) }), backgrounds: { ...was.backgrounds, ...rep.manifest.backgrounds } }, null, 1)}\n`);
 
   for (const key of todo) {
     const s = seen.get(key)!;
