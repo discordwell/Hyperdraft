@@ -70,6 +70,15 @@ export function releases(repo: string, ref: string, game: string): string[] {
   return out;
 }
 
+/** The commit in full, fetched by its name if it is not here: a build may stand on its game's own branch, which nobody fetched. Null: it cannot be had. */
+export function brought(repo: string, remote: string, commit: string): string | null {
+  const at = (): string | null => {
+    const r = gitTry(repo, ["rev-parse", "--quiet", "--verify", `${commit}^{commit}`]);
+    return r.code === 0 ? r.out.trim() : null;
+  };
+  return at() ?? (gitTry(repo, ["fetch", "--quiet", "--no-tags", remote, commit]).code === 0 ? at() : null);
+}
+
 /** Every hosted build, the one that moved last first. */
 export function hosted(w: Pick<Watch, "repo" | "remote" | "main">): Hosted[] {
   const at = `refs/remotes/${w.remote}/${w.main}`;

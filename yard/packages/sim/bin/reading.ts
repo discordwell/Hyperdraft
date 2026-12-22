@@ -29,7 +29,7 @@ import { HANGS, factsOf, kitOf, knownFrom, pilotOf, usualSeconds } from "../src/
 import type { Chunk, DeckKind, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
 import { page } from "../src/reading-words.ts";
-import { releases } from "../src/readings-watch.ts";
+import { brought, releases } from "../src/readings-watch.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -67,11 +67,14 @@ if (process.send !== undefined) {
 
 const tree = args.has("tree");
 const HOSTED = "refs/remotes/origin/main";
+function fail(why: string): never {
+  throw new Error(why);
+}
 const asked = tree ? "HEAD" : (args.get("commit") ?? (JSON.parse(git(REPO, ["show", `${HOSTED}:yard/games/${game}/release.json`])) as { commit: string }).commit);
-const commit = git(REPO, ["rev-parse", `${asked}^{commit}`]).trim();
+const commit = brought(REPO, "origin", asked) ?? fail(`no commit ${asked} here or at origin`);
 /** The build before: hosted before this one, or the hosted one where this one is not hosted. */
 const beforeAsked = args.get("before") ?? releases(REPO, HOSTED, game).find((c) => c !== commit) ?? "none";
-const before = beforeAsked === "none" ? null : git(REPO, ["rev-parse", `${beforeAsked}^{commit}`]).trim();
+const before = beforeAsked === "none" ? null : brought(REPO, "origin", beforeAsked);
 const kept = tree ? { yard: YARD } : keptBuild({ repo: REPO, commit, yard: YARD });
 if ("why" in kept) throw new Error(kept.why);
 const at = (...path: string[]): string => join(kept.yard, ...path);
