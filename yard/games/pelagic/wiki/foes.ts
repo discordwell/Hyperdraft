@@ -126,7 +126,8 @@ function turnLines(key: FightKey): string[] {
   const sleep = h.own?.word === "sleeps" && h.awake !== undefined ? { until: h.own.until, awake: h.awake } : null;
   // One that sleeps, left alone: it wakes by itself.
   const as = (t: Turn, turn: number): Turn => (sleep === null || turn < sleep.until ? t : sleep.awake[(turn - sleep.until) % sleep.awake.length]!);
-  const hunts = h.turns.slice(1).map((t, i) => `Turn ${i + 2}. ${cap(`${eats(t)}${turnSaid(as(t, i + 2), start, { each })}`)}.`);
+  const quiet = (t: Turn): string | null => t.flatMap((m) => (m.does === "rest" ? [`it ${m.called.toLowerCase()}s, and nothing strikes`] : []))[0] ?? null;
+  const hunts = h.turns.slice(1).map((t, i) => `Turn ${i + 2}. ${cap(`${eats(t)}${quiet(as(t, i + 2)) ?? turnSaid(as(t, i + 2), start, { each })}`)}.`);
   const woken = sleep === null ? [] : [`Those are its turns if nothing hurts it. Woken sooner, it makes ${and(sleep.awake.map((t, i) => `${i === 0 ? "" : i === sleep.awake.length - 1 ? "at last " : "then "}${turnSaid(t, start, { each })}`))}, a turn each from the turn it wakes, and begins again.`];
   const more = `${grows} stronger`;
   const all = ragesThrough(given(HUNTERS, key));
