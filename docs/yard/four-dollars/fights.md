@@ -1574,6 +1574,15 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 
 **The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Otherwise only a boss's case pays one. That is the thing worth a day off when the pocket is full.
 
+**Measured** on Hard, 10 whole runs each on the same seeds, without the door and the counter and with them:
+
+| Player | Won | Reached Act 3 | Bought at the door, Acts 1, 2, 3 | Gold left at the end |
+|---|---|---|---|---|
+| Careful | 3, then 5 | 3, then 6 | 0.6, 0.9, 1.2 | 198, then 102 |
+| His habits | 5, then 5 | 8, then 7 | 0.8, 1.1, 0.9 | 110, then 110 |
+
+Two more won in 20 is inside chance. These two earn 180 to 330 an act and take their money to the shop on one or two days off, so there is less left for the door. A player who never shops buys 1.5, 2.4 and 3.3 things there and ends with 120 (30 runs whose fights were won at once, for the money alone). A relic at 375 and the one under the counter at 350 were each bought once in these 20 runs: they are for somebody who earns 450 and saves.
+
 ### Act 1
 
 #### The Sealed Letter
