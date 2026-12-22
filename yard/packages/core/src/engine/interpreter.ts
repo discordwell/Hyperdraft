@@ -27,6 +27,7 @@ import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
+import { aboutToAttack } from "./intents.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps } from "../query.ts";
@@ -173,6 +174,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.enemies.length;
     case "beaten":
       return enc.defeated.length;
+    case "aboutToAttack":
+      return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "energy":
       return enc.player.energy;
     case "playedThisTurn":
@@ -212,6 +215,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "targetAboutToAttack":
+      return es.enc.enemies.some((e) => e.uid === ctx.target && aboutToAttack(es, e) === cond.is);
     case "subjectHas": {
       // F2: "a boot card" is a card that shows a boot, and a wild counts as any one (rule 2); "a Drink card" one with a
       // Drink operation (rule 173). Nothing where the subject is not a card.

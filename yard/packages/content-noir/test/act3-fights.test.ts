@@ -122,7 +122,7 @@ describe("Strand at My Door", () => {
     while (told.screen.screen === "encounter") told = pitch(told, 2);
     expect(told.run.favors).toEqual([LT_STRAND]);
     let down = start("strand_at_my_door", PUNCH);
-    for (let i = 0; i < 4; i++) down = punch(down, 1);
+    while (down.screen.screen === "encounter") down = punch(down, 1);
     expect(down.run.favors ?? []).toEqual([]);
     expect(down.run.flags).toContain(STRAND_DOWN);
     expect(seen(start("stop_press")).enemies.length + 1).toBe(seen(start("stop_press", SWEEP, [STRAND_DOWN])).enemies.length);

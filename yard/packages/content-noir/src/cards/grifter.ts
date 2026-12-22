@@ -8,7 +8,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Op, StaticMod, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, ifAttacking, ifQuiet } from "../dsl.ts";
 
 const shakenOnTarget: Count = { count: "statusStacks", status: "shaken", target: chosen };
 const perShaken = (per: number, base: number): Amount => ({ base, per, of: shakenOnTarget });
@@ -67,8 +67,8 @@ export const grifterCards: readonly CardDef[] = [
   {
     // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
     id: cardId("mark"), name: "Size Him Up", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["lips", "key"],
-    base: face(1, [apply("bleeding", 5)]),
-    upgraded: face(1, [apply("bleeding", 8)]),
+    base: face(1, [ifAttacking([apply("bleeding", 6)], [draw(2)])]),
+    upgraded: face(1, [apply("bleeding", 6), ifQuiet([draw(2)])]),
   },
   {
     id: cardId("every_angle"), name: "Every Angle", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["lens", "lips"],

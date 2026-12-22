@@ -180,6 +180,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "enemy on the board";
     case "beaten":
       return "man you've beaten here";
+    case "aboutToAttack":
+      return "enemy about to attack";
     case "energy":
       return "energy you have";
     case "playedThisTurn":
@@ -222,6 +224,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of enemies on the board";
     case "beaten":
       return "the number of men you've beaten here";
+    case "aboutToAttack":
+      return "the number of enemies about to attack";
     case "energy":
       return "your energy";
     case "playedThisTurn":
@@ -270,6 +274,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} enemies are on the board`;
     case "beaten":
       return `if you've beaten ${n} ${more} men here`;
+    case "aboutToAttack":
+      return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
       // A person with a name of his own is there or he is not: "if Mr. Osgood is standing".
       if (goesByName(enemyDef(tc.game.content, c.enemy)) && n === (atLeast ? 1 : 0)) return `if ${enemyCount(tc, c.enemy, 1)} is ${atLeast ? "" : "not "}standing`;
@@ -360,7 +366,8 @@ export function quantity(
   const shown = shownAmount(tc, amount);
   if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return known(shown);
   const { base, per, of } = amount;
-  if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
+  // The men about to swing are counted one by one, as you would aloud: "draw 1 card for each enemy about to attack".
+  if (base === 0 && per === 1 && of.count !== "aboutToAttack") return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
   return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;

@@ -164,6 +164,10 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond["paired"] ?? 0.35;
     case "targetDefeated":
       return rates.cond["targetDefeated"] ?? 0.3;
+    case "targetAboutToAttack": {
+      const p = rates.cond["targetAboutToAttack"] ?? 0.6;
+      return c.is ? p : 1 - p;
+    }
     case "hasMeter":
       return rates.cond["meter"] ?? 0.2;
     case "passed":
