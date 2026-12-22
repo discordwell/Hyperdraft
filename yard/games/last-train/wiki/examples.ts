@@ -11,6 +11,7 @@ import type { Json, MechCheck } from "../../../packages/core/src/index.ts";
 import type { ExampleMoment, ExampleStyle, ExampleWords, ModuleAct } from "../../../packages/wiki/src/examples.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import type { Lever } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
@@ -25,28 +26,30 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 /** What the train shows at the moment, in a fight. */
 const trainAt = (m: ExampleMoment): TrainView | null => m.shown as unknown as TrainView | null;
 
-/** One lay of an end of the turn's payload: the card by its label, or by its uid where the fight made it, on its flatcar. */
+/** One lay of an end of the turn's payload: the card by its label, or by its uid where the fight made it, on its carriage. */
 type Lay = { readonly card: string; readonly flatcar: number };
-/** An end of the turn's payload as the train takes it (mechanics/train/payload.ts): the lays, and whether it calls a highball. */
-function endOf(payload: string, m: ExampleMoment): { readonly lays: readonly Lay[]; readonly highball: boolean } {
+/** An end of the turn's payload as the train takes it (mechanics/train/payload.ts): the lays, and where the lever stands. */
+function endOf(payload: string, m: ExampleMoment): { readonly lays: readonly Lay[]; readonly lever: Lever } {
   const lays = [...payload.matchAll(/(?:\{([^}]+)\}|(\d+))@(\d+)/g)].map((x) => ({ card: m.card(x[1] ?? `#${x[2]}`), flatcar: Number(x[3]) }));
-  return { lays, highball: payload.endsWith(":hb") };
+  return { lays, lever: payload.endsWith(":wo") ? "wide" : payload.endsWith(":hb") ? "highball" : "end" };
 }
 const laid = (lays: readonly Lay[]): string => listed(lays.map((l) => `${l.card} on carriage ${l.flatcar}`));
 
-/** An end of the turn as a player does it: "Lay Coal Shovel on carriage 1, then end the turn and highball." */
+/** What ends a turn at each notch of the lever, as a player does it. */
+const ENDS: Readonly<Record<Lever, string>> = { end: "end the turn", highball: "end the turn with a Highball", wide: "end the turn Wide open" };
+/** An end of the turn as a player does it: "Lay Coal Shovel on carriage 1, then end the turn with a Highball." */
 function endSaid(payload: string, m: ExampleMoment): string {
-  const { lays, highball } = endOf(payload, m);
-  const end = highball ? "end the turn with a highball" : "end the turn";
-  return `${lays.length === 0 ? cap(end) : `Lay ${laid(lays)}, then ${end}`}.`;
+  const { lays, lever } = endOf(payload, m);
+  return `${lays.length === 0 ? cap(ENDS[lever]) : `Lay ${laid(lays)}, then ${ENDS[lever]}`}.`;
 }
 
 /** Whether an end of the turn can be made: "You can lay Brace 1 on carriage 3." */
 function canEnd(payload: string, is: boolean, m: ExampleMoment): string {
-  const { lays, highball } = endOf(payload, m);
+  const { lays, lever } = endOf(payload, m);
   const can = is ? "can" : "can't";
-  if (lays.length === 0) return highball ? `You ${can} highball.` : `You ${can} end the turn.`;
-  return `You ${can} lay ${laid(lays)}${highball ? " and highball" : ""}.`;
+  const pull: Readonly<Record<Lever, string>> = { end: "", highball: "Highball", wide: "go Wide open" };
+  if (lays.length === 0) return `You ${can} ${lever === "end" ? "end the turn" : pull[lever]}.`;
+  return `You ${can} lay ${laid(lays)}${lever === "end" ? "" : ` and ${pull[lever]}`}.`;
 }
 
 /** Why a carriage sits out the pass, as the view gives it. */
@@ -76,6 +79,12 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
         return sitsSaid(n, is);
       case "boarded":
         return is === true ? `A foe stands on carriage ${n}.` : `No foe stands on carriage ${n}.`;
+      case "chip":
+        return `Carriage ${n} says “${is}”`;
+      case "cows":
+        return is === 0 ? `There is no cow aboard carriage ${n}.` : `${count(is as number, "cow")} ${is === 1 ? "is" : "are"} aboard carriage ${n}.`;
+      case "alight":
+        return is === null ? `Carriage ${n} isn't alight.` : is === 1 ? `Carriage ${n} is alight, and burns up as this turn ends.` : `Carriage ${n} is alight, and burns up as your next turn ends.`;
       default:
         return null;
     }
@@ -87,6 +96,8 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
       return `You have ${is === 0 ? "no" : is} Drag.`;
     case "free":
       return is === 0 ? "No carriage is empty." : `${count(is as number, "carriage")} ${is === 1 ? "is" : "are"} empty.`;
+    case "cab":
+      return is === 0 ? "There is no cow in the cab." : `${count(is as number, "cow")} ${is === 1 ? "waits" : "wait"} in the cab.`;
     case "built":
       return `The Company Town has built ${count(is as number, "model")}.`;
     case "hook": {
@@ -112,7 +123,7 @@ function ashShown(path: string, is: Json): string | null {
     case "owed":
       return is === 0 ? "No Cinder is still to land." : `${count(is as number, "Cinder")} will land on your next draw.`;
     case "burns":
-      return is === true ? "A Cinder still in your hand when you end your turn burns you." : "A Cinder still in your hand when you end your turn stays there.";
+      return is === true ? "A Cinder still in your hand as your turn ends burns you." : "A Cinder still in your hand as your turn ends stays there.";
     default:
       return null;
   }
@@ -124,7 +135,7 @@ function carriedSaid(path: string, is: Json): string | null {
     case "flatcars":
       return `Your train has ${count(is as number, "carriage")} for the run.`;
     case "backCar":
-      return is === "home" ? "Your train has all its carriages." : "The Hangman Express has one of your carriages.";
+      return is === "home" ? "Your back carriage is on the train." : "The Hangman has your back carriage.";
     default:
       return null;
   }
@@ -132,8 +143,9 @@ function carriedSaid(path: string, is: Json): string | null {
 
 /** The carriages that would activate, each fire written `Label@place:tier`, with `x2` on a card's second. */
 function forecastSaid(payload: string, fires: readonly string[], m: ExampleMoment): string {
-  const { lays, highball } = endOf(payload, m);
-  const how = lays.length === 0 ? (highball ? "with a highball" : "") : `with ${laid(lays)}${highball ? " and a highball" : ""}`;
+  const { lays, lever } = endOf(payload, m);
+  const pulled: Readonly<Record<Lever, string>> = { end: "", highball: "a Highball", wide: "Wide open" };
+  const how = lays.length === 0 ? (lever === "end" ? "" : lever === "wide" ? "Wide open" : "with a Highball") : `with ${laid(lays)}${lever === "end" ? "" : ` and ${pulled[lever]}`}`;
   const names = fires.map((f) => m.card(/^(.+?)@/.exec(f)?.[1] ?? f));
   const then = names.length === 0 ? "no carriage would activate" : `${inTurn(names)} would activate`;
   return `If you ended the turn now${how === "" ? "" : ` ${how}`}, ${then}.`;
@@ -164,7 +176,7 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment) => {
       return forecastSaid(c.payload, c.fires, m);
     case "can":
       if (c.do.do === "endTurn" && "payload" in c.do) return canEnd(c.do.payload, c.is, m);
-      if (c.do.do === "hub") return `You ${c.is ? "can" : "can't"} sell ${offered(c.do.payload, m)}.`;
+      if (c.do.do === "hub") return `You ${c.is ? "can" : "can't"} ${hubSaid(c.do.payload, m)}.`;
       return null;
     case "offered":
       return c.are.length === 0 ? "The stop has nothing more to choose." : `You can ${listed(c.are.map((x) => x.charAt(0).toLowerCase() + x.slice(1)))}.`;
@@ -175,8 +187,17 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment) => {
   }
 };
 
-/** The card an answer to The Offer names (`offer:{Label}`). */
-const offered = (payload: string, m: ExampleMoment): string => m.card(/\{([^}]+)\}/.exec(payload)?.[1] ?? payload);
+/**
+ * An act of the train that is no end of the turn, as a verb: the sight moved (`aim:<foe>`), a card laid over another
+ * (`swing:{Label}@n`), or The Offer's card sold (`offer:{Label}`).
+ */
+function hubSaid(payload: string, m: ExampleMoment): string {
+  const at = /^aim:(\d+)$/.exec(payload);
+  if (at !== null) return `set your sight on ${m.enemy(Number(at[1])) ?? "that foe"}`;
+  const over = /^swing:(.+)$/.exec(payload);
+  if (over !== null) return `lay ${laid(endOf(over[1]!, m).lays)}, over the card there`;
+  return `sell ${m.card(/\{([^}]+)\}/.exec(payload)?.[1] ?? payload)}`;
+}
 
 /** A kind of stop by the word the map shows for it. */
 const stopWord = (kind: string): string => Object.entries(game.content.map?.kinds ?? {}).find(([k]) => k === kind)?.[1].word ?? kind;
@@ -189,7 +210,7 @@ function actSaid(a: ModuleAct, m: ExampleMoment): string {
     case "endTurn":
       return endSaid(a.payload, m);
     case "hub":
-      return `Sell ${offered(a.payload, m)}.`;
+      return `${cap(hubSaid(a.payload, m))}.`;
     case "stop":
       return `Stop at ${/^The /.test(stopWord(a.kind)) ? stopWord(a.kind) : `a ${stopWord(a.kind)}`}.`;
     case "scene":

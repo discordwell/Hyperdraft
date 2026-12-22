@@ -387,8 +387,8 @@ export class Odds {
   }
 }
 
-/** How a thing stands in a pool, for its key: two things that stand alike in every pool are drawn alike. */
-const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${(h.acts ?? []).join()}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}`}`;
+/** How a thing stands in a pool, for its key: two things that stand alike in every pool are drawn alike. A list of no acts is never, and no list is every act. */
+const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${h.acts === undefined ? "every" : h.acts.join()}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}`}`;
 
 /** Every offer a run may make: as it starts, at its stops, and of those who stand there. */
 const offersOf = (plan: RunPlan): readonly Offer[] => [...(plan.opens ?? []), ...plan.stops.flatMap((s) => s.offers ?? []), ...plan.acts.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))];

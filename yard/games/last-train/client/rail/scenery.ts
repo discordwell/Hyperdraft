@@ -7,7 +7,7 @@
 import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
-import { aspectOf } from "../art.tsx";
+import { aspectOf, sentShare } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
 import { makeGear } from "./gear.ts";
@@ -48,6 +48,16 @@ class Eased {
   value(clock: number): number {
     return this.from + (this.to - this.from) * smooth((clock - this.at) / this.ms);
   }
+}
+
+/**
+ * Turns a figure's layer from the px of its picture on the page to those of its painting: everything drawn on a figure
+ * is laid out in the painting's px, and the page is sent a smaller copy (sent.ts).
+ */
+export function inPainting(at: { readonly art: string; readonly pose: string; readonly w: number }, layer: Container): void {
+  const k = sentShare(at.art, at.pose, at.w);
+  layer.scale.set(layer.scale.x * k, layer.scale.y * k);
+  layer.pivot.set(layer.pivot.x / k, layer.pivot.y / k);
 }
 
 export const makeScenery: SceneryMaker = ({ art }): Scenery => {
@@ -191,7 +201,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return f === undefined ? null : carryOf(f);
     },
     dress(who, at, layer) {
-      return going !== null && gear.dress(who, at, layer, going);
+      if (going === null) return false;
+      inPainting(at, layer);
+      return gear.dress(who, at, layer, going);
     },
     camera: () => camera,
     destroy() {

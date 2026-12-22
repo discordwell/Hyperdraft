@@ -2,30 +2,32 @@
 // activating, Heat, Drag, the highball, and the cards that count what the train does (test/helpers/proof.ts says how one
 // is written).
 //
-// Most play the Drovers (100 health): their first move hits Daisy alone, their second lays 1 Drag as well, and their
-// third hits the front carriage. The Yard Bull's first move lays 2 Drag, the Rail Gang's 1. The Rustler climbs onto the
-// rear carriage first, then hits the carriage he stands on, while the Heeler beside him bites Daisy, then the rear
-// carriage. Bellows, Runaway Boiler and Firebox Blast, each made better, deal 48 for a turn's energy (`BLAST`), which
-// wins the Yard Bull's fight and fells any foe that stands in a proof's way.
+// Most play the Drovers: their first move hits Daisy alone, their second lays 1 Drag as well, and their third hits the
+// front carriage. The Rail Gang lays 1 Drag on its first and third moves, and the Yard Bull on his second. Of the two
+// Rustlers the first climbs onto the back carriage with his first move, then hits the carriage he stands on, while the
+// second hits Daisy and climbs aboard a turn later. Coal Shovel, Steam Hammer and Kitchen Car, each made better, win the
+// Yard Bull's fight for a turn's energy (`BLAST`), and the first two alone fell a Rustler (`strikes`).
 
 import { expect } from "vitest";
-import type { DeckEntry, ExampleSetup, Game, GameState, Json } from "../../../../packages/core/src/index.ts";
-import { buildExampleState, observe, runExample } from "../../../../packages/core/src/index.ts";
+import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
+import { buildExampleState, observe } from "../../../../packages/core/src/index.ts";
 import { FOES } from "../../content/foes.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
-import type { CardKey, FightKey, FoeKey } from "../../content/keys.ts";
-import { CINDER, fight, fitting, foe } from "../../content/keys.ts";
+import type { CardKey, FoeKey } from "../../content/keys.ts";
+import { CINDER, fitting } from "../../content/keys.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
+import { flatActs } from "../../mechanics/train/data.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import type { Act, TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { DROVE, actOf, c, can, canLayOver, car, couples, end, events, exampleOf, fightOf, fires, flatcars, forecast, healthOf, heat, layOver, many, now, play, seen, swaps } from "../helpers/proof.ts";
+import { DROVE, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layOver, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
+import { BLAST, STRIKE, aim, ashEvents, blast, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
 const t = trainTuning(game);
 const ENERGY = game.content.economy.energy;
@@ -35,30 +37,39 @@ const DAISY = 80;
 // ---- the cards' numbers ------------------------------------------------------------------------------------------------
 
 const VALVE = KINDS.pressure_valve;
+const VALVE_SPENDS = actOf("pressure_valve", "played", "spend").heat;
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
-const HAMMER_PLAYED = actOf("steam_hammer", "played", "hit").n;
+/** What a played Clinker's Rake makes with no Cinder to burn. */
+const RAKED = flatActs(KINDS.clinkers_rake.played[0]).flatMap((a) => (a.do === "heat" ? [a.n] : [])).at(-1)!;
 const HAMMER_SPENDS = actOf("steam_hammer", "coupled", "spend").heat;
-/** A played Steam Hammer's hit with no Heat to spend. */
-const HAMMER_COLD = KINDS.steam_hammer.played[0].flatMap((a) => (a.do === "spend" ? (a.else ?? []) : [])).flatMap((a) => (a.do === "hit" ? [a.n] : []))[0]!;
+/** A played Steam Hammer: what it deals with this much Heat, and the Heat it takes. */
+const STEAM = actOf("steam_hammer", "played", "blast") as { readonly part: number; readonly per: number; readonly plus: number };
+const steamTakes = (heat: number): number => Math.min(heat, STEAM.part);
+const steamHits = (heat: number): number => STEAM.plus + STEAM.per * steamTakes(heat);
 const HEAD = actOf("headbutt", "coupled", "hit").n;
+const BRACE = actOf("brace", "played", "block").n;
 const HEAD_PLAYED = actOf("headbutt", "played", "hit").n;
 const BELLOWS_PLAYED = actOf("bellows", "played", "heat").n;
-const BELLOWS_BETTER = actOf("bellows", "played", "heat", 1).n;
+const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
+const TRIPLE = actOf("runaway_boiler", "played", "doubleHeat", 1).by ?? 2;
 const FLYWHEEL = actOf("flywheel", "played", "hit").n;
 const FLYWHEEL_EACH = actOf("flywheel", "played", "hitPer").n;
+const FLYWHEEL_RIDES = actOf("flywheel", "coupled", "hitPer").n;
 const JET = actOf("scalding_jet", "coupled", "hitAll").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
-const RAM = actOf("ram", "coupled", "ram") as { readonly hit: number; readonly lose: number };
-const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
+/** What a coupled Steer Into It deals with this much Block. */
+const steers = (block: number): number => Math.floor((Math.floor(block / 2) * actOf("ram", "coupled", "ram").bps) / 10000);
 const DINING = actOf("dining_car", "coupled", "on").then.flatMap((a) => (a.do === "energy" ? [a.n] : []))[0]!;
-const MAIL = actOf("mail_car", "coupled", "draw").n;
 const MAIL_PLAYED = actOf("mail_car", "played", "draw").n;
 
+/** What one Runaway Boiler costs with this much Heat left. */
+const boils = (heat: number): number => Math.floor(heat / t.boilerEvery);
+
 const DROVERS = healthOf("drover");
-/** The hit of a foe's nth move (from 0), with the Strength it has gained by then: 1 with each move it makes. */
-const hitsFor = (k: FoeKey, move: number): number => FOES[k].cycle[move]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + move;
+/** The hit of a foe's nth move round its order (from 0), with the Strength the moves before it gave. */
+const hitsFor = (k: FoeKey, move: number): number => FOES[k].cycle[move]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + [...(FOES[k].first === undefined ? [] : [FOES[k].first]), ...FOES[k].cycle.slice(0, move)].reduce((n, m) => n + (m.grow ?? 0), 0);
 
 // ---- the setups --------------------------------------------------------------------------------------------------------
 
@@ -68,28 +79,15 @@ const cinder = (label: string): DeckEntry => ({ label, card: CINDER, upgraded: f
 const drovers = (deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup => fightOf("a3_drovers", DROVE, deck, rest);
 const bull = (deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup => fightOf("a1_gate", { Bull: 1 }, deck, rest);
 const gang = (deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup => fightOf("a2_gang", { Gang: 1 }, deck, rest);
-const rustlers = (deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup => fightOf("a1_rustlers", { Rustler: 1, Heeler: 2 }, deck, rest);
+const rustlers = (deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup => fightOf("a1_rustlers", { Rustler: 1, Second: 2 }, deck, rest);
 const heelers = (deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup => fightOf("a1_heelers", { HeelerA: 1, HeelerB: 2 }, deck, rest);
 
-/** Three cards that together deal 48 for a turn's energy: 6 Heat, doubled, spent at 4 each. `n` tells a second three from the first. */
-const blastCards = (n = ""): readonly DeckEntry[] => [c(`Bellows${n}`, "bellows", true), c(`Boiler${n}`, "runaway_boiler", true), c(`Blast${n}`, "firebox_blast", true)];
-const BLAST = blastCards();
-const blast = (target: string, n = ""): Step[] => [play(`Bellows${n}`), play(`Boiler${n}`), play(`Blast${n}`, target)];
 /** The next fight on the map, once this one is won. */
 const nextFight: Step = { act: { do: "stop", kind: "fight" } };
 const pickUp: Step = { act: { do: "stop", kind: "pickup" } };
 
 /** The run's train with this many flatcars and a card of the deck (its place in it, from 1) in the Berth on flatcar 2. */
 const berthOn2 = (n: number, uid: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: { berth_2: uid } } satisfies TrainRun as unknown as Json });
-
-/** The pack with other foes in a room, for a meeting of the rules that no fight of the pack deals yet. */
-function withRoom(room: FightKey, ...foes: readonly FoeKey[]): Game {
-  const id = fight(room);
-  const had = game.content.cases[id]!;
-  const enemies = foes.map((k) => ({ ...had.enemies[0]!, enemy: foe(k) })) as unknown as typeof had.enemies;
-  return { ...game, content: { ...game.content, cases: { ...game.content.cases, [id]: { ...had, enemies } } } };
-}
-const playedIn = (g: Game, p: Play): void => expect(runExample(g, exampleOf("made-room", "a room made for the proof", p)).failures).toEqual([]);
 
 // ---- the checks --------------------------------------------------------------------------------------------------------
 
@@ -102,17 +100,12 @@ const handIs = (...is: string[]) => ({ check: "hand", is }) as const;
 const discardIs = (...is: string[]) => ({ check: "pile", pile: "discard", is }) as const;
 /** The cards riding on the train or gone from the fight, in the order they went. */
 const outOfDraw = (...is: string[]) => ({ check: "pile", pile: "exhausted", is }) as const;
-/** Why the carriage on a flatcar (from 1) sits out, or null. */
-const sits = (flatcar: number, why: "boarder" | "drag" | null) => seen(`flatcars.${flatcar - 1}.sits`, why);
-const ashEvents = (...are: string[]) => ({ check: "events", id: "ash", are }) as const;
 /** After the foes have acted and before the next turn starts. */
 const afterFoes = (...checks: Extract<Step, { readonly afterEnemyTurn: unknown }>["afterEnemyTurn"]): Step => ({ afterEnemyTurn: checks });
 /** A Coal Shovel carriage activating; a Headbutt's. */
 const shovels = (label: string, flatcar: number): string[] => fires(label, flatcar, [heat(label, flatcar, SHOVEL)]);
 const butts = (label: string, flatcar: number): string[] => fires(label, flatcar, [], HEAD);
-const loose = (label: string, flatcar: number): string => `loose:0@${flatcar - 1}/${label}`;
 const uncouples = (label: string, flatcar: number): string => `uncouple:0@${flatcar - 1}/${label}`;
-const climbs = (flatcar: number): string => `board:0@${flatcar - 1}`;
 
 /** A Coupling Rod between two Headbutts, as the three couple and then in the pass: HeadA, behind the Rod by then, moves ahead of it and activates only as the Rod's own. */
 const rodFires = (ahead: string, behind: string): string[] => fires("Rod", 2, [swaps(1, 3), ...butts(behind, 1), ...butts(ahead, 3)]);
@@ -130,11 +123,11 @@ const playKey = (s: GameState, uid: number): string | null => observe(game, s).l
 const handOf = (s: GameState): readonly number[] => (s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((x) => Number(x.uid)) : []);
 /** The answer the wiki gives to a question. */
 const answerOf = (id: string): string => Object.values(QUESTIONS).flat().find((x) => x.id === id)!.a;
-/** A card played with a better Bellows's Heat made and a Cinder (`ASH_UID`) in hand. */
+/** A card played with a better Coal Shovel's Heat made and a Cinder (`ASH_UID`) in hand. */
 const ASH_UID = 3;
 function playedWithBoth(key: CardKey): GameState {
-  const s = take(buildExampleState(game, drovers([c("Card", key), c("Bellows", "bellows", true), cinder("Ash"), ...spares(7)])), "play:2").state;
-  expect([fightTrain(s).heat, handOf(s).includes(ASH_UID)]).toEqual([BELLOWS_BETTER, true]);
+  const s = take(buildExampleState(game, drovers([c("Card", key), c("Coal", "coal_shovel", true), cinder("Ash"), ...spares(7)])), "play:2").state;
+  expect([fightTrain(s).heat, handOf(s).includes(ASH_UID)]).toEqual([SHOVEL_BETTER, true]);
   return take(s, playKey(s, 1)!).state;
 }
 
@@ -159,17 +152,17 @@ export const PROOFS: Proofs = {
   },
   "locomotive-flame": {
     says: "fact",
-    shows: `The flame's number is the Heat the train holds: 0, then ${BELLOWS_PLAYED} with a Bellows played, less once a Steam Hammer has spent some, and what is left is still there next turn.`,
+    shows: `The flame's number is the Heat the train holds: 0, then ${SHOVEL_BETTER} with a Coal Shovel+ played, less once a Steam Hammer has spent some, and what is left is still there next turn.`,
     run: async () => {
-      let s = buildExampleState(game, drovers([c("Bellows", "bellows"), c("Hammer", "steam_hammer"), ...spares(8)]));
+      let s = buildExampleState(game, drovers([c("Shovel", "coal_shovel", true), c("Hammer", "steam_hammer"), ...spares(8)]));
       const flame = async (is: number): Promise<void> => expect([(await signsOf(s)).flame, fightTrain(s).heat]).toEqual([is, is]);
       await flame(0);
       s = take(s, "play:1").state;
-      await flame(BELLOWS_PLAYED);
+      await flame(SHOVEL_BETTER);
       s = take(s, "play:2:e1").state;
-      await flame(BELLOWS_PLAYED - HAMMER_SPENDS);
+      await flame(SHOVEL_BETTER - STEAM.part);
       s = take(s, "endTurn:").state;
-      await flame(BELLOWS_PLAYED - HAMMER_SPENDS);
+      await flame(SHOVEL_BETTER - STEAM.part);
     },
   },
   "carriage-gap": {
@@ -186,7 +179,7 @@ export const PROOFS: Proofs = {
   },
   "carriage-full": {
     says: "fact",
-    shows: "On a full train a card can be played and not laid, and Cut Loose frees the rear flatcar. With Swing Coupling a card can be laid on a carriage, whose card is back in the hand at once.",
+    shows: "On a full train a card can be played and not laid, and Cut Loose frees the back carriage. With Swing Coupling a card is laid on a full carriage inside the turn, and the old card is in the hand.",
     plays: [
       {
         setup: drovers([...spares(2), c("Shovel", "coal_shovel"), ...many("Fill", "brace", 2), c("Head", "headbutt"), c("Cut", "cut_loose"), ...many("Next", "brace", 5)]),
@@ -203,9 +196,9 @@ export const PROOFS: Proofs = {
         setup: drovers([...spares(2), c("Shovel", "coal_shovel"), ...many("Fill", "brace", 2), ...many("Next", "brace", 10)], { relics: [fitting("swing_coupling")] }),
         script: [
           end("{Spare1}@1,{Spare2}@2,{Shovel}@3"),
-          now(seen("free", 0), canLayOver("Next1", 3, true)),
+          now(seen("free", 0)),
           layOver("Next1", 3),
-          now(car(3, "brace"), handIs("Next2", "Next3", "Next4", "Next5", "Shovel")),
+          now(car(3, "brace"), handIs("Next2", "Next3", "Next4", "Next5", "Shovel"), energyIs(ENERGY - 1)),
         ],
       },
     ],
@@ -394,8 +387,8 @@ export const PROOFS: Proofs = {
   },
   "lay-now": {
     says: "yes",
-    shows: "A Headbutt laid against the Yard Bull couples and hits once, and only then does the Bull lay his Drag, which keeps it out of the next pass.",
-    plays: [{ setup: bull([c("Head", "headbutt"), ...spares(9)]), script: [end("{Head}@1"), now(events(couples("Head", 1), ...butts("Head", 1), "drag:2", "run:0"), foeHp("Bull", healthOf("yard_bull") - HEAD))] }],
+    shows: "A Headbutt laid against the Rail Gang couples and hits once, and only then do they lay their Drag, which keeps it out of the next pass.",
+    plays: [{ setup: gang([c("Head", "headbutt"), ...spares(9)]), script: [end("{Head}@1"), now(events(couples("Head", 1), ...butts("Head", 1), "drag:1", "run:0"), foeHp("Gang", healthOf("rail_gang") - HEAD))] }],
   },
   "lay-many": {
     says: "fact",
@@ -429,15 +422,15 @@ export const PROOFS: Proofs = {
   },
   "lay-one-highball": {
     says: "fact",
-    shows: "A Headbutt laid with a highball hits as it couples and again in the highball, before the Yard Bull acts. Against the Drovers, who lay no Drag that turn, the next pass makes it three.",
+    shows: "A Headbutt laid with a Highball hits as it couples and again in the Highball, before the Rail Gang act. Against the Drovers, who lay no Drag that turn, the next pass makes it three.",
     plays: [
-      { setup: bull([c("Head", "headbutt"), ...spares(9)]), script: [end("{Head}@1:hb"), now(events(couples("Head", 1), ...butts("Head", 1), ...butts("Head", 1), "highball:1", "drag:2", "run:0"))] },
+      { setup: gang([c("Head", "headbutt"), ...spares(9)]), script: [end("{Head}@1:hb"), now(events(couples("Head", 1), ...butts("Head", 1), ...butts("Head", 1), "highball:1", "drag:1", "run:0"))] },
       { setup: drovers([c("Head", "headbutt"), ...spares(9)]), script: [end("{Head}@1:hb"), now(events(couples("Head", 1), ...butts("Head", 1), ...butts("Head", 1), "highball:1", ...butts("Head", 1), "run:1"), foeHp("Drovers", DROVERS - 3 * HEAD))] },
     ],
   },
   "lay-switch": {
     says: "fact",
-    shows: "With Flying Switch and 1 energy, Stoker's Pride (2) can be laid ahead of a Headbutt (1), named first or last. The Headbutt ahead of the Pride can't be paid for. With Swing Coupling a Headbutt laid on a carriage is free, and after it the Pride costs its 2 at the front, so two Headbutts more can't be laid with it.",
+    shows: "With Flying Switch and 1 energy, Stoker's Pride (2) can be laid ahead of a Headbutt (1), named first or last. The Headbutt ahead of the Pride can't be paid for. With Swing Coupling a Headbutt laid on a loaded carriage is free, and after it the Pride costs its 2 at the front, so two Headbutts more can't be laid with it.",
     plays: [
       {
         setup: drovers([c("Pride", "stokers_pride"), ...many("Head", "headbutt", 4), ...spares(5)], { relics: [fitting("flying_switch")] }),
@@ -536,30 +529,31 @@ export const PROOFS: Proofs = {
   },
   "pass-draw": {
     says: "yes",
-    shows: `Mail Car's carriage draws in the pass, so the turn starts with ${DRAW + MAIL} cards, and the last of them can be played.`,
+    shows: "Mail Car's carriage draws in the pass, one card past the hand and the one it drew as it coupled, and that last card can be played.",
     plays: [
       {
         setup: drovers([c("Mail", "mail_car"), ...spares(4), c("AsItCouples", "brace"), ...many("Next", "brace", 5), c("Drawn", "headbutt"), ...many("Back", "brace", 3)]),
-        script: [end("{Mail}@1"), now({ check: "turn", is: 2 }, handIs("Next1", "Next2", "Next3", "Next4", "Next5", "Drawn")), play("Drawn", "Drovers"), now(foeHp("Drovers", DROVERS - HEAD_PLAYED))],
+        script: [end("{Mail}@1"), now({ check: "turn", is: 2 }, handIs("AsItCouples", "Next1", "Next2", "Next3", "Next4", "Next5", "Drawn")), play("Drawn", "Drovers"), now(foeHp("Drovers", DROVERS - HEAD_PLAYED))],
       },
     ],
   },
   "pass-end-draw": {
     says: "no",
-    shows: "The card Mail Car draws as it couples, and the one it draws in a highball at the end of the turn, go to the discard pile with the hand. The one it draws in Open Her Up's highball can be played.",
+    shows: `Mail Car draws as it couples, in the pass, and in a Highball as the turn ends. What it drew as the turn ended is in the next hand, on top of the ${DRAW} and the one of the pass. What it draws in Open Her Up's Highball is in the hand at once, and can be played.`,
     plays: [
       {
-        setup: drovers([c("Mail", "mail_car"), ...spares(4), c("AsItCouples", "headbutt"), ...many("Next", "brace", 5), c("InThePass", "headbutt"), c("InTheHighball", "headbutt"), ...many("Back", "brace", 5)]),
+        setup: drovers([c("Mail", "mail_car"), ...spares(4), c("Kept", "headbutt"), ...many("Next", "brace", 5), c("InThePass", "headbutt"), c("KeptAgain", "headbutt"), ...many("Then", "brace", 4), ...many("Back", "brace", 5)]),
         script: [
           end("{Mail}@1"),
-          now(discardIs("Spare1", "Spare2", "Spare3", "Spare4", "AsItCouples"), handIs("Next1", "Next2", "Next3", "Next4", "Next5", "InThePass")),
+          now(events(couples("Mail", 1), ...fires("Mail", 1), "later:1", ...fires("Mail", 1), "run:1"), handIs("Kept", "Next1", "Next2", "Next3", "Next4", "Next5", "InThePass")),
           end(":hb"),
-          afterFoes(discardIs("Spare1", "Spare2", "Spare3", "Spare4", "AsItCouples", "Next1", "Next2", "Next3", "Next4", "Next5", "InThePass", "InTheHighball")),
+          // The Cinder of the Highball is the first card drawn, and Drag holds Mail Car out of the pass.
+          now(sits(1, "drag"), { check: "canPlay", card: "KeptAgain", is: true }, { check: "pile", pile: "draw", is: many("Back", "brace", 5).map((d) => d.label) }),
         ],
       },
       {
-        setup: drovers([c("Mail", "mail_car"), ...spares(4), c("AsItCouples", "headbutt"), c("Open", "open_her_up"), ...many("Next", "brace", 4), c("InThePass", "headbutt"), c("InTheHighball", "headbutt"), ...many("Back", "brace", 5)]),
-        script: [end("{Mail}@1"), play("Open"), now(handIs("Next1", "Next2", "Next3", "Next4", "InThePass", "InTheHighball")), play("InTheHighball", "Drovers"), now(foeHp("Drovers", DROVERS - HEAD_PLAYED))],
+        setup: drovers([c("Mail", "mail_car"), ...spares(4), c("Kept", "brace"), c("Open", "open_her_up"), ...many("Next", "brace", 4), c("InThePass", "headbutt"), c("InTheHighball", "headbutt"), ...many("Back", "brace", 5)]),
+        script: [end("{Mail}@1"), play("Open"), now(handIs("Kept", "Next1", "Next2", "Next3", "Next4", "InThePass", "InTheHighball")), play("InTheHighball", "Drovers"), now(foeHp("Drovers", DROVERS - HEAD_PLAYED))],
       },
     ],
   },
@@ -570,16 +564,17 @@ export const PROOFS: Proofs = {
     shows: "The Rustler stands on a Coal Shovel at the rear: a played Double Shift and an Open Her Up make no Heat from it. Once he is beaten, a second Double Shift does.",
     plays: [
       {
-        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Shift1", "double_shift", true), ...BLAST, c("Shift2", "double_shift", true), ...many("Back", "brace", 5)]),
+        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Shift1", "double_shift"), c("Blow", "blowdown"), ...STRIKE, c("Shift2", "double_shift"), ...many("Back", "brace", 5)]),
         script: [
           end("{Head}@1,{Shovel}@2"),
           now(sits(2, "boarder"), heatIs(SHOVEL)),
           play("Shift1"),
           now(events(), heatIs(SHOVEL)),
-          ...blast("Rustler"),
-          now({ check: "enemies", are: ["Heeler"] }, sits(2, null), heatIs(0)),
+          play("Blow"),
+          ...strikes("Rustler"),
+          now({ check: "enemies", are: ["Second"] }, sits(2, null), heatIs(SHOVEL + SHOVEL_BETTER - STEAM.part)),
           play("Shift2"),
-          now(events(...shovels("Shovel", 2)), heatIs(SHOVEL)),
+          now(events(...shovels("Shovel", 2)), heatIs(2 * SHOVEL + SHOVEL_BETTER - STEAM.part)),
         ],
       },
       {
@@ -607,12 +602,12 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "A played Double Shift activates each of the four at the rear, and nothing follows: no energy, no card, no Heat and no other carriage.",
     plays: (["dining_car", "salvage_crew", "stokers_pride", "dead_mans_switch"] as const).map((k): Play => ({
-      setup: drovers([c("Shovel", "coal_shovel"), c("Listens", k), ...spares(3), c("Shift", "double_shift", true), ...many("Next", "brace", 9)]),
+      setup: drovers([c("Shovel", "coal_shovel"), c("Listens", k), ...spares(3), c("Shift", "double_shift"), ...many("Next", "brace", 9)]),
       script: [
         end("{Shovel}@1,{Listens}@2"),
         now(energyIs(ENERGY + (k === "dining_car" ? DINING : 0)), handIs("Shift", "Next1", "Next2", "Next3", "Next4")),
         play("Shift"),
-        now(events(...fires("Listens", 2)), energyIs(ENERGY + (k === "dining_car" ? DINING : 0)), handIs("Next1", "Next2", "Next3", "Next4"), seen("repeats", 1)),
+        now(events(...fires("Listens", 2)), energyIs(ENERGY + (k === "dining_car" ? DINING : 0) - KINDS.double_shift.cost[0]), handIs("Next1", "Next2", "Next3", "Next4"), seen("repeats", 1)),
       ],
     })),
   },
@@ -647,24 +642,24 @@ export const PROOFS: Proofs = {
   // ---- repeats ----------------------------------------------------------------------------------------------------------
   "repeat-highball": {
     says: "yes",
-    shows: `A Headbutt activates in the pass and again in Open Her Up's highball: a played Flywheel then deals ${FLYWHEEL_EACH} more than its plain ${FLYWHEEL}, and after a Double Shift ${FLYWHEEL_EACH} more again. Cowbell's extra activation in the pass is one too.`,
+    shows: `A Headbutt that hit in the pass hits again in Open Her Up's Highball: a Flywheel played before it deals its plain ${FLYWHEEL}, and one after it ${FLYWHEEL_EACH} more. A Flywheel at the back of three deals ${3 * FLYWHEEL_RIDES} in a Highball, for the two ahead and itself.`,
     plays: [
       {
-        setup: drovers([c("Head", "headbutt"), ...spares(4), c("Open", "open_her_up"), c("Fly1", "flywheel"), c("Shift", "double_shift", true), c("Fly2", "flywheel"), ...many("Next", "brace", 6)]),
+        setup: drovers([c("Head", "headbutt"), ...spares(4), c("Fly1", "flywheel"), c("Open", "open_her_up"), c("Fly2", "flywheel"), ...many("Next", "brace", 7)]),
         script: [
           end("{Head}@1"),
-          play("Open"),
-          now(events(...butts("Head", 1)), foeHp("Drovers", DROVERS - 3 * HEAD)),
+          now(seen("repeats", 0)),
           play("Fly1", "Drovers"),
-          now(foeHp("Drovers", DROVERS - 3 * HEAD - FLYWHEEL - FLYWHEEL_EACH)),
-          play("Shift"),
+          now(foeHp("Drovers", DROVERS - 2 * HEAD - FLYWHEEL)),
+          play("Open"),
+          now(events(...butts("Head", 1)), seen("repeats", 1)),
           play("Fly2", "Drovers"),
-          now(foeHp("Drovers", DROVERS - 4 * HEAD - 2 * FLYWHEEL - 3 * FLYWHEEL_EACH)),
+          now(foeHp("Drovers", DROVERS - 3 * HEAD - 2 * FLYWHEEL - FLYWHEEL_EACH)),
         ],
       },
       {
-        setup: drovers([c("Head", "headbutt"), ...spares(4), c("Fly", "flywheel"), ...many("Next", "brace", 9)], { relics: [fitting("brass_bell")] }),
-        script: [end("{Head}@1"), now(foeHp("Drovers", DROVERS - 3 * HEAD)), play("Fly", "Drovers"), now(foeHp("Drovers", DROVERS - 3 * HEAD - FLYWHEEL - FLYWHEEL_EACH))],
+        setup: drovers([c("HeadA", "headbutt"), c("HeadB", "headbutt"), c("Fly", "flywheel"), ...spares(12)]),
+        script: [end("{HeadA}@1,{HeadB}@2,{Fly}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD)), end(":hb"), afterFoes(foeHp("Drovers", DROVERS - 6 * HEAD - 3 * FLYWHEEL_RIDES))],
       },
     ],
   },
@@ -673,10 +668,11 @@ export const PROOFS: Proofs = {
     shows: `The Rail Gang's Drag holds a Coal Shovel out of the pass. A Double Shift activates it for the first time this turn, and a played Flywheel deals its plain ${FLYWHEEL}. A second Double Shift makes it a repeat, and the next Flywheel deals ${FLYWHEEL_EACH} more. A carriage that activated in the pass is a repeat at the first.`,
     plays: [
       {
-        setup: gang([c("Shovel", "coal_shovel"), ...spares(4), c("Shift1", "double_shift", true), c("Fly1", "flywheel"), c("Shift2", "double_shift", true), c("Fly2", "flywheel"), ...many("Next", "brace", 6)]),
+        setup: gang([c("Shovel", "coal_shovel"), ...spares(4), c("Shift1", "double_shift"), c("Fly1", "flywheel"), c("Shift2", "double_shift"), c("Fly2", "flywheel"), c("Blow", "blowdown"), ...many("Next", "brace", 6)]),
         script: [
           end("{Shovel}@1"),
           now(sits(1, "drag"), foeHp("Gang", healthOf("rail_gang"))),
+          play("Blow"),
           play("Shift1"),
           now(events(...shovels("Shovel", 1))),
           play("Fly1", "Gang"),
@@ -692,17 +688,25 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "repeat-laid": {
+    says: "fact",
+    shows: `A Headbutt and a Flywheel laid together: neither has repeated, and the Flywheel hits nothing. Laid with a Highball both repeat in it, and the Flywheel deals ${2 * FLYWHEEL_RIDES}.`,
+    plays: (["", ":hb"] as const).map((call): Play => ({
+      setup: drovers([c("Head", "headbutt"), c("Fly", "flywheel"), c("Blow", "blowdown"), ...spares(12)]),
+      script: [play("Blow"), end(`{Head}@1,{Fly}@2${call}`), afterFoes(foeHp("Drovers", DROVERS - (call === "" ? HEAD : 2 * HEAD + 2 * FLYWHEEL_RIDES)))],
+    })),
+  },
   "repeat-spends": {
     says: "yes",
-    shows: `Double Shift behind Steam Hammer: with ${BELLOWS_PLAYED} Heat both hits land and the Heat is spent. With ${SHOVEL_PLAYED}, the second finds too little and does nothing.`,
+    shows: `Double Shift behind Steam Hammer: with ${SHOVEL_PLAYED} Heat both hits land as they couple, each for ${HAMMER_SPENDS}. With the ${BELLOWS_PLAYED} of a Bellows the first spends it all and the repeat does nothing.`,
     plays: [
-      { setup: drovers([c("Bellows", "bellows"), c("Hammer", "steam_hammer"), c("Shift", "double_shift"), ...spares(7)]), script: [play("Bellows"), end("{Hammer}@1,{Shift}@2"), now(foeHp("Drovers", DROVERS - 2 * HAMMER), heatIs(BELLOWS_PLAYED - 2 * HAMMER_SPENDS))] },
-      { setup: drovers([c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), c("Shift", "double_shift"), ...spares(7)]), script: [play("Shovel"), end("{Hammer}@1,{Shift}@2"), now(foeHp("Drovers", DROVERS - HAMMER), heatIs(SHOVEL_PLAYED - HAMMER_SPENDS))] },
+      { setup: drovers([c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), c("Shift", "double_shift"), ...spares(7)]), script: [play("Shovel"), end("{Hammer}@1,{Shift}@2"), now(foeHp("Drovers", DROVERS - 2 * HAMMER), heatIs(SHOVEL_PLAYED - 2 * HAMMER_SPENDS))] },
+      { setup: drovers([c("Bellows", "bellows"), c("Hammer", "steam_hammer"), c("Shift", "double_shift"), ...spares(7)]), script: [play("Bellows"), end("{Hammer}@1,{Shift}@2"), now(foeHp("Drovers", DROVERS - HAMMER), heatIs(BELLOWS_PLAYED - HAMMER_SPENDS))] },
     ],
   },
   "flywheel-where": {
     says: "fact",
-    shows: "A Double Shift repeats a Headbutt. Flywheel behind them counts the repeat, as they couple and in the pass, and ahead of them it counts none. In a highball, behind two Headbutts, it counts both and itself, and in front only itself.",
+    shows: "A Double Shift repeats a Headbutt. Flywheel behind them counts the repeat, as they couple and in the pass, and ahead of them it counts none. In a Highball, behind two Headbutts, it counts both and itself, and in front only itself.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(7)]),
@@ -780,11 +784,11 @@ export const PROOFS: Proofs = {
       { setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(8)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(1, null), sits(2, "boarder"), heatIs(SHOVEL))] },
       { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(8)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(1, null), sits(2, "drag"), heatIs(SHOVEL))] },
       {
-        setup: drovers([c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spares(8)]),
-        script: [play("Shovel"), end("{Hammer}@1"), now(events(couples("Hammer", 1), ...fires("Hammer", 1, [], HAMMER), ...fires("Hammer", 1), "run:1"), heatIs(SHOVEL_PLAYED - HAMMER_SPENDS))],
+        setup: drovers([c("Rake", "clinkers_rake"), c("Hammer", "steam_hammer"), ...spares(8)]),
+        script: [play("Rake"), end("{Hammer}@1"), now(events(couples("Hammer", 1), ...fires("Hammer", 1, [], HAMMER), ...fires("Hammer", 1), "run:1"), heatIs(RAKED - HAMMER_SPENDS))],
       },
-      { setup: drovers([c("Steer", "ram"), ...spares(9)]), script: [play("Spare1"), end("{Steer}@1"), now(events(couples("Steer", 1), ...fires("Steer", 1, [], RAM.hit), ...fires("Steer", 1), "run:1"))] },
-      { setup: drovers([c("Hopper", "ash_hopper"), cinder("Ash"), ...spares(8)]), script: [end("{Hopper}@1"), now(events(couples("Hopper", 1), ...fires("Hopper", 1, [], HOPPER), ...fires("Hopper", 1), "run:1"))] },
+      { setup: drovers([c("Steer", "ram"), ...spares(9)]), script: [play("Spare1"), end("{Steer}@1"), now(events(couples("Steer", 1), ...fires("Steer", 1, [], steers(BRACE)), ...fires("Steer", 1), "run:1"))] },
+      { setup: drovers([c("Hopper", "ash_hopper"), cinder("Ash"), ...spares(8)]), script: [end("{Hopper}@1"), now(events(couples("Hopper", 1), ...fires("Hopper", 1, ["burned:1/Ash"], HOPPER), ...fires("Hopper", 1), "run:1"))] },
       {
         setup: drovers([c("Head", "headbutt"), c("Fly", "flywheel"), ...spares(8)]),
         script: [end("{Head}@1,{Fly}@2"), now(events(couples("Head", 1), couples("Fly", 2), ...butts("Head", 1), ...fires("Fly", 2), ...butts("Head", 1), ...fires("Fly", 2), "run:2"))],
@@ -793,110 +797,104 @@ export const PROOFS: Proofs = {
   },
   "sit-out-hit": {
     says: "yes",
-    shows: "The Drovers' Drag holds a lone Coal Shovel out of the pass, and their whip still knocks it loose from the front. The Rustler stands on your rear carriage, and the Heeler still bites that one, not the carriage at work ahead of it.",
+    shows: "The Drovers' Drag holds a lone Coal Shovel out of the pass, and their whip still destroys it at the front. The Rustler destroys the carriage he stands on, which sits out for him.",
     plays: [
       {
         setup: drovers([c("Shovel", "coal_shovel"), ...spares(19)]),
         script: [end("{Shovel}@1"), end(), now(sits(1, "drag"), events("drag:1", "run:0")), end(), now(events(loose("Shovel", 1), "run:0"), car(1, null))],
       },
-      {
-        // 10 Block meets the Rustler's 9 on the carriage he stands on, and the Heeler's 9 on the rear one finds 1 left.
-        setup: rustlers([c("Shovel", "coal_shovel"), c("Head", "headbutt"), ...spares(13)]),
-        script: [end("{Shovel}@1,{Head}@2"), now(sits(2, "boarder")), play("Spare4"), play("Spare5"), end(), now(events(loose("Head", 2), ...shovels("Shovel", 1), "run:1"), car(1, "coal_shovel"), car(2, null))],
-      },
+      { setup: rustlers([c("Shovel", "coal_shovel"), c("Head", "headbutt"), ...spares(13)]), script: [end("{Shovel}@1,{Head}@2"), now(sits(2, "boarder")), end(), now(events(loose("Head", 2), climbs(1), "run:0"), car(2, null))] },
     ],
   },
   "sit-out-listens": {
     says: "no",
-    shows: "Salvage Crew held by Drag draws nothing for a Headbutt in the pass, and draws for one when the Drag is not there. Under Drag, Dead Man's Switch still goes off when Cut Loose takes it. With the Rustler on it, a Semaphore still sends the train's hits to the weakest foe.",
+    shows: "Salvage Crew held by Drag draws nothing for a Headbutt in the pass, and draws for one when the Drag is not there. Under Drag, Dead Man's Switch and Powder Car still go off when Cut Loose takes them.",
     plays: [
       { setup: gang([c("Head", "headbutt"), c("Crew", "salvage_crew"), ...spares(9)]), script: [end("{Head}@1,{Crew}@2"), now(sits(2, "drag"), foeHp("Gang", healthOf("rail_gang") - 2 * HEAD), seen("drawnPast", 0))] },
       { setup: drovers([c("Head", "headbutt"), c("Crew", "salvage_crew"), ...spares(9)]), script: [end("{Head}@1,{Crew}@2"), now(sits(2, null), seen("drawnPast", 1))] },
       {
-        setup: bull([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(3), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),
-        script: [end("{Shovel}@1,{Switch}@2"), now(sits(1, "drag"), sits(2, "drag"), heatIs(SHOVEL)), play("Cut"), now(events(uncouples("Switch", 2), ...shovels("Shovel", 1)), heatIs(2 * SHOVEL))],
+        setup: gang([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(3), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),
+        script: [end("{Shovel}@1,{Switch}@2"), now(sits(2, "drag"), heatIs(2 * SHOVEL)), play("Cut"), now(events(uncouples("Switch", 2), ...shovels("Shovel", 1)), heatIs(3 * SHOVEL))],
       },
-      // The Heeler has less health than the Rustler, who stands on a carriage and would be hit first without the Semaphore.
-      { setup: rustlers([c("Head", "headbutt"), c("Signal", "semaphore"), ...spares(8)]), script: [end("{Head}@1,{Signal}@2"), now(sits(2, "boarder"), foeHp("Heeler", healthOf("heeler") - 2 * HEAD), foeHp("Rustler", healthOf("rustler")))] },
-      { setup: rustlers([c("Head", "headbutt"), c("Plain", "brace"), ...spares(8)]), script: [end("{Head}@1,{Plain}@2"), now(sits(2, "boarder"), foeHp("Heeler", healthOf("heeler") - HEAD), foeHp("Rustler", healthOf("rustler") - HEAD))] },
+      {
+        setup: gang([c("Powder", "powder_car"), ...spares(4), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),
+        script: [end("{Powder}@1"), now(sits(1, "drag"), foeHp("Gang", healthOf("rail_gang"))), play("Cut"), now(foeHp("Gang", healthOf("rail_gang") - actOf("powder_car", "coupled", "hitAll").n))],
+      },
     ],
   },
 
   // ---- Heat -------------------------------------------------------------------------------------------------------------
   "heat-carries": {
     says: "yes",
-    shows: "A played Coal Shovel's Heat is there two turns later, until a Steam Hammer spends some of it. A fight won with Heat left over is followed by one that starts with none.",
+    shows: "A played Coal Shovel's Heat is there two turns later, until a Steam Hammer spends it. A fight won with Heat left over is followed by one that starts with none.",
     plays: [
       {
         setup: drovers([c("Shovel", "coal_shovel"), ...spares(9), c("Hammer", "steam_hammer"), ...many("Back", "brace", 4)]),
-        script: [play("Shovel"), end(), now(heatIs(SHOVEL_PLAYED)), end(), now(heatIs(SHOVEL_PLAYED)), play("Hammer", "Drovers"), now(heatIs(SHOVEL_PLAYED - HAMMER_SPENDS))],
+        script: [play("Shovel"), end(), now(heatIs(SHOVEL_PLAYED)), end(), now(heatIs(SHOVEL_PLAYED)), play("Hammer", "Drovers"), now(heatIs(SHOVEL_PLAYED - steamTakes(SHOVEL_PLAYED)))],
       },
       {
-        // 24 Heat, half of it spent at 4 each as the Blast couples: 48 beats the Yard Bull with 12 Heat unspent.
-        setup: bull([...BLAST, c("Boiler2", "runaway_boiler", true), ...spares(6)]),
-        script: [play("Bellows"), play("Boiler"), play("Boiler2"), now(heatIs(4 * BELLOWS_BETTER)), end("{Blast}@1"), now({ check: "ended", result: "victory" }), nextFight, now(heatIs(0))],
+        // The Steam Hammer spends 5 of the 8 Heat, and the fight is won with 3 unspent.
+        setup: bull([...BLAST, ...spares(7)]),
+        script: [...strikes("Bull"), now(heatIs(SHOVEL_BETTER - STEAM.part)), play("Cook", "Bull"), now({ check: "ended", result: "victory" }), nextFight, now(heatIs(0))],
       },
     ],
   },
   "heat-hurts": {
     says: "no",
-    shows: `Twelve Heat costs nothing on a turn without Runaway Boiler, and ${Math.floor((2 * BELLOWS_BETTER) / t.boilerEvery)} health on the turn it is played. As a carriage it costs health on a turn it activates. The Heat counted is what is left once the cards laid, and a highball, have run.`,
+    shows: `${TRIPLE * SHOVEL_BETTER} Heat costs nothing on a turn without Runaway Boiler, and ${Math.floor((TRIPLE * SHOVEL_BETTER) / t.boilerEvery)} health on the turn it is played. As a carriage it costs health on a turn it activates. The Heat counted is what is left once the cards laid, and a Highball, are done.`,
     plays: [
       {
-        setup: drovers([c("Bellows", "bellows", true), c("Boiler", "runaway_boiler", true), ...spares(13)]),
+        setup: drovers([c("Coal", "coal_shovel", true), c("Boiler", "runaway_boiler", true), ...spares(13)]),
         script: [
-          play("Bellows"),
+          play("Coal"),
           play("Boiler"),
-          now(heatIs(2 * BELLOWS_BETTER)),
+          now(heatIs(TRIPLE * SHOVEL_BETTER)),
           end(),
-          now(hpIs(DAISY - Math.floor((2 * BELLOWS_BETTER) / t.boilerEvery) - hitsFor("drover", 0)), heatIs(2 * BELLOWS_BETTER)),
+          now(hpIs(DAISY - boils(TRIPLE * SHOVEL_BETTER) - hitsFor("drover", 0)), heatIs(TRIPLE * SHOVEL_BETTER)),
           end(),
-          now(hpIs(DAISY - Math.floor((2 * BELLOWS_BETTER) / t.boilerEvery) - hitsFor("drover", 0) - hitsFor("drover", 1)), heatIs(2 * BELLOWS_BETTER)),
+          now(hpIs(DAISY - boils(TRIPLE * SHOVEL_BETTER) - hitsFor("drover", 0) - hitsFor("drover", 1)), heatIs(TRIPLE * SHOVEL_BETTER)),
         ],
       },
       {
-        // The Boiler activates in the pass with no Heat to double, then Bellows makes 6. The turn after, Drag holds it.
-        setup: drovers([c("Boiler", "runaway_boiler"), ...spares(4), c("Bellows", "bellows", true), ...many("Next", "brace", 9)]),
+        // The Boiler activates in the pass with no Heat to double, then the Coal Shovel makes some. The turn after, Drag holds it.
+        setup: drovers([c("Boiler", "runaway_boiler"), ...spares(4), c("Coal", "coal_shovel", true), ...many("Next", "brace", 9)]),
         script: [
           end("{Boiler}@1"),
           now(hpIs(DAISY - hitsFor("drover", 0)), heatIs(0)),
-          play("Bellows"),
+          play("Coal"),
           end(),
-          now(hpIs(DAISY - hitsFor("drover", 0) - Math.floor(BELLOWS_BETTER / t.boilerEvery) - hitsFor("drover", 1)), sits(1, "drag"), heatIs(BELLOWS_BETTER)),
+          now(hpIs(DAISY - hitsFor("drover", 0) - boils(SHOVEL_BETTER) - hitsFor("drover", 1)), sits(1, "drag"), heatIs(SHOVEL_BETTER)),
         ],
       },
       ...([[null, 0], ["Shovel", SHOVEL]] as const).map(([laid, more]): Play => ({
-        setup: drovers([c("Bellows", "bellows"), c("Boiler", "runaway_boiler", true), c("Shovel", "coal_shovel"), ...spares(7)]),
-        script: [play("Bellows"), play("Boiler"), now(heatIs(2 * BELLOWS_PLAYED)), end(laid === null ? "" : `{${laid}}@1`), afterFoes(hpIs(DAISY - Math.floor((2 * BELLOWS_PLAYED + more) / t.boilerEvery) - hitsFor("drover", 0)))],
+        setup: drovers([c("Coal", "coal_shovel", true), c("Boiler", "runaway_boiler", true), c("Shovel", "coal_shovel"), ...spares(7)]),
+        script: [play("Coal"), play("Boiler"), now(heatIs(TRIPLE * SHOVEL_BETTER)), end(laid === null ? "" : `{${laid}}@1`), afterFoes(hpIs(DAISY - boils(TRIPLE * SHOVEL_BETTER + more) - hitsFor("drover", 0)))],
       })),
       ...([["", 0], [":hb", SHOVEL]] as const).map(([call, more]): Play => ({
         setup: drovers([c("Shovel", "coal_shovel"), ...spares(4), c("Boiler", "runaway_boiler", true), ...many("Next", "brace", 9)]),
         script: [
           end("{Shovel}@1"),
           play("Boiler"),
-          now(heatIs(4 * SHOVEL)),
+          now(heatIs(TRIPLE * 2 * SHOVEL)),
           end(call),
-          afterFoes(hpIs(DAISY - hitsFor("drover", 0) - Math.floor((4 * SHOVEL + more) / t.boilerEvery) - hitsFor("drover", 1))),
+          afterFoes(hpIs(DAISY - hitsFor("drover", 0) - boils(TRIPLE * 2 * SHOVEL + more) - hitsFor("drover", 1))),
         ],
       })),
     ],
   },
   "heat-short": {
     says: "fact",
-    shows: `With 1 Heat, a played Steam Hammer deals ${HAMMER_COLD} and spends none, and a coupled one hits nothing. With 3, a played one deals ${HAMMER_PLAYED}.`,
+    shows: `With no Heat a played Steam Hammer deals ${steamHits(0)}, with the ${BELLOWS_PLAYED} of a Bellows ${steamHits(BELLOWS_PLAYED)} and spends them, and with a Coal Shovel's ${SHOVEL_PLAYED} ${steamHits(SHOVEL_PLAYED)}. A Pressure Valve with ${BELLOWS_PLAYED} of the ${VALVE_SPENDS} it asks for draws nothing and spends nothing, and a coupled Steam Hammer with no Heat hits nothing.`,
     plays: [
       {
-        setup: drovers([c("Rake", "clinkers_rake"), c("Hammer1", "steam_hammer"), c("Hammer2", "steam_hammer"), ...spares(7)]),
-        script: [
-          play("Rake"),
-          now(heatIs(1)),
-          play("Hammer1", "Drovers"),
-          now(foeHp("Drovers", DROVERS - HAMMER_COLD), heatIs(1)),
-          end("{Hammer2}@1"),
-          now(events(couples("Hammer2", 1), ...fires("Hammer2", 1), ...fires("Hammer2", 1), "run:1"), foeHp("Drovers", DROVERS - HAMMER_COLD), heatIs(1)),
-        ],
+        setup: drovers([c("Hammer1", "steam_hammer"), c("Hammer2", "steam_hammer"), ...spares(8)]),
+        script: [play("Hammer1", "Drovers"), now(foeHp("Drovers", DROVERS - steamHits(0)), heatIs(0)), end("{Hammer2}@1"), now(events(couples("Hammer2", 1), ...fires("Hammer2", 1), ...fires("Hammer2", 1), "run:1"), foeHp("Drovers", DROVERS - steamHits(0)))],
       },
-      { setup: drovers([c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spares(8)]), script: [play("Shovel"), play("Hammer", "Drovers"), now(foeHp("Drovers", DROVERS - HAMMER_PLAYED), heatIs(SHOVEL_PLAYED - HAMMER_SPENDS))] },
+      {
+        setup: drovers([c("Bellows", "bellows"), c("Valve", "pressure_valve"), c("Hammer", "steam_hammer"), ...spares(7)]),
+        script: [play("Bellows"), play("Valve"), now(heatIs(BELLOWS_PLAYED), handIs("Hammer", "Spare1", "Spare2"), energyIs(ENERGY - 1)), play("Hammer", "Drovers"), now(foeHp("Drovers", DROVERS - steamHits(BELLOWS_PLAYED)), heatIs(0))],
+      },
+      { setup: drovers([c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spares(8)]), script: [play("Shovel"), play("Hammer", "Drovers"), now(foeHp("Drovers", DROVERS - steamHits(SHOVEL_PLAYED)), heatIs(SHOVEL_PLAYED - steamTakes(SHOVEL_PLAYED)))] },
     ],
   },
   "heat-same-pass": {
@@ -912,7 +910,7 @@ export const PROOFS: Proofs = {
   },
   "heat-energy": {
     says: "fact",
-    shows: `Playing Coal Shovel takes 1 energy and makes ${SHOVEL_PLAYED} Heat. Next turn the energy is ${ENERGY} again and the Heat is the same. Playing Steam Hammer takes 1 of the one and ${HAMMER_SPENDS} of the other, and laying a Brace takes energy and no Heat.`,
+    shows: `Playing Coal Shovel takes 1 energy and makes ${SHOVEL_PLAYED} Heat. Next turn the energy is ${ENERGY} again and the Heat is the same. Playing Steam Hammer takes 1 of the one and ${steamTakes(SHOVEL_PLAYED)} of the other, and laying a Brace takes energy and no Heat.`,
     plays: [
       {
         setup: drovers([c("Shovel", "coal_shovel"), ...spares(4), c("Hammer", "steam_hammer"), ...many("Next", "brace", 9)]),
@@ -923,25 +921,25 @@ export const PROOFS: Proofs = {
           end(),
           now(energyIs(ENERGY), heatIs(SHOVEL_PLAYED)),
           play("Hammer", "Drovers"),
-          now(energyIs(ENERGY - 1), heatIs(SHOVEL_PLAYED - HAMMER_SPENDS)),
+          now(energyIs(ENERGY - 1), heatIs(SHOVEL_PLAYED - steamTakes(SHOVEL_PLAYED))),
           play("Next1"),
           now(can("{Next2}@1,{Next3}@2", false), can("{Next2}@1", true)),
           end("{Next2}@1"),
-          now(energyIs(ENERGY), heatIs(SHOVEL_PLAYED - HAMMER_SPENDS)),
+          now(energyIs(ENERGY), heatIs(SHOVEL_PLAYED - steamTakes(SHOVEL_PLAYED))),
         ],
       },
     ],
   },
   "heat-cards": {
     says: "fact",
-    shows: "Each card of the pack played with 6 Heat and a Cinder in hand: the cards that spend Heat are the four the answer names, and the cards that burn the Cinder the three. The same cards and no others do so as carriages.",
+    shows: `Each card of the pack played with ${SHOVEL_BETTER} Heat and a Cinder in hand: the cards that spend Heat are those the answer names, and the cards that burn the Cinder the three. As carriages the same do, and Well Done, which waits for more Heat.`,
     run: () => {
-      const heats = KEYS.filter((k) => fightTrain(playedWithBoth(k)).heat < BELLOWS_BETTER);
+      const heats = KEYS.filter((k) => fightTrain(playedWithBoth(k)).heat < SHOVEL_BETTER || k === "well_done");
       const burns = KEYS.filter((k) => !handOf(playedWithBoth(k)).includes(ASH_UID));
       const [first, second] = answerOf("heat-cards").split(". ") as [string, string];
       expect([namesOf(heats), namesOf(burns)]).toEqual([KEYS.map((k) => KINDS[k].name).filter((n) => first.includes(n)).sort(), KEYS.map((k) => KINDS[k].name).filter((n) => second.includes(n)).sort()]);
       expect([first.endsWith("spend Heat"), second.endsWith("burn Cinders.")]).toEqual([true, true]);
-      const coupled = (...what: Act["do"][]): CardKey[] => KEYS.filter((k) => KINDS[k].coupled[0].some((a) => what.includes(a.do)));
+      const coupled = (...what: Act["do"][]): CardKey[] => KEYS.filter((k) => flatActs(KINDS[k].coupled[0]).some((a) => what.includes(a.do)));
       expect([coupled("spend", "blast").sort(), coupled("burn").sort()]).toEqual([[...heats].sort(), [...burns].sort()]);
     },
   },
@@ -964,13 +962,13 @@ export const PROOFS: Proofs = {
   // ---- Drag -------------------------------------------------------------------------------------------------------------
   "drag-highball": {
     says: "no",
-    shows: "Under the Yard Bull's 2 Drag both carriages sit out the pass. Both run in the highball, the Drag is gone, and both run in the next pass.",
+    shows: "Under the Rail Gang's 1 Drag the carriage at the back sits out the pass. Both activate in the Highball, the Drag is gone, and both activate in the next pass.",
     plays: [
       {
-        setup: bull([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]),
+        setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]),
         script: [
           end("{Head}@1,{Shovel}@2"),
-          now(dragIs(2), sits(1, "drag"), sits(2, "drag")),
+          now(dragIs(1), sits(1, null), sits(2, "drag")),
           end(":hb"),
           now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2", ...butts("Head", 1), ...shovels("Shovel", 2), "run:2"), dragIs(0)),
         ],
@@ -979,24 +977,24 @@ export const PROOFS: Proofs = {
   },
   "drag-clear": {
     says: "fact",
-    shows: "The Yard Bull's Drag stays through a turn he lays none, and a highball clears it. Beside a Heeler and a Rustler, a room made for the proof, it goes when the Bull and the Heeler are both beaten, with the Rustler still aboard.",
+    shows: "The Rail Gang's Drag stays through a turn they lay none, and a Highball clears it. With a Heeler and a Rustler beside the Yard Bull, a room made for the proof, it goes when the Bull and the Heeler are both beaten, with the Rustler still aboard.",
     plays: [
-      { setup: bull([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(2)), end(), now(events("run:0"), dragIs(2))] },
-      { setup: bull([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(2)), end(":hb"), now(dragIs(0))] },
+      { setup: gang([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(1)), end(), now(events("run:0"), dragIs(1))] },
+      { setup: gang([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(1)), end(":hb"), now(dragIs(0))] },
     ],
     run: () => dragWithCompany(),
   },
   "drag-grows": {
     says: "fact",
-    shows: "The Yard Bull lays 2 Drag on his first and third moves and the Rail Gang 1 on theirs. On the turns between, the Drag stays as it was.",
+    shows: "The Rail Gang lay 1 Drag on their first and third moves, and the Yard Bull on his second and fifth. On the turns between, the Drag stays as it was.",
     plays: [
-      { setup: bull(spares(20)), script: [now(dragIs(0)), end(), now(dragIs(2)), end(), now(dragIs(2)), end(), now(dragIs(4)), end(), now(dragIs(4))] },
       { setup: gang(spares(20)), script: [now(dragIs(0)), end(), now(dragIs(1)), end(), now(dragIs(1)), end(), now(dragIs(2)), end(), now(dragIs(2))] },
+      { setup: bull(spares(30)), script: [end(), now(dragIs(0)), end(), now(dragIs(1)), end(), end(), now(dragIs(1)), end(), now(dragIs(2))] },
     ],
   },
   "drag-build": {
     says: "no",
-    shows: "Of three carriages, 1 Drag holds one out of the pass, 2 hold two and 4 hold all. One highball clears the 4. No card and no fitting names Drag.",
+    shows: "Of three carriages, 1 Drag holds one out of the pass, 2 hold two and 3 hold all. One Highball clears the 3. No card and no fitting names Drag.",
     plays: [
       {
         setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
@@ -1009,12 +1007,11 @@ export const PROOFS: Proofs = {
         ],
       },
       {
-        setup: bull([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(23)]),
+        setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(33)]),
         script: [
           end("{Head}@1,{Shovel}@2,{Spare1}@3"),
-          end(),
-          end(),
-          now(dragIs(4), sits(1, "drag"), sits(2, "drag"), sits(3, "drag")),
+          ...Array.from({ length: 4 }, () => end()),
+          now(dragIs(3), sits(1, "drag"), sits(2, "drag"), sits(3, "drag")),
           end(":hb"),
           now(dragIs(0), sits(1, null), sits(2, null), sits(3, null)),
         ],
@@ -1042,26 +1039,27 @@ export const PROOFS: Proofs = {
   },
   "drag-kill": {
     says: "fact",
-    shows: "In a room made for the proof, the Yard Bull beside a Heeler and a Rustler: beating the Bull leaves his 2 Drag, and beating the Heeler too clears it.",
+    shows: "In a room made for the proof, the Yard Bull beside a Heeler and a Rustler: beating the Bull leaves his Drag, and beating the Heeler too clears it.",
     run: () => dragWithCompany(),
   },
   "drag-again": {
     says: "fact",
-    shows: "The Yard Bull's intent shows his 2 Drag before his first and third moves and not before his second. A highball on turn 2 leaves the next pass free. One on turn 3 runs past the Drag he has laid, he lays 2 more, and the next pass runs no carriage.",
+    shows: "The Rail Gang show their Drag before their first and third moves and not before their second. A Highball on turn 2 leaves the next pass free. One on turn 3 comes before they lay 1 more, which holds the back carriage in the next pass.",
     plays: [
       {
-        setup: bull([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
+        setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
         script: [
           end("{Head}@1,{Shovel}@2"),
           end(":hb"),
           now(dragIs(0), sits(1, null), sits(2, null)),
           end(":hb"),
-          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2", "drag:2", "run:0"), dragIs(2), sits(1, "drag"), sits(2, "drag")),
+          // The first Highball's Cinder, the 21st card dealt, burns in the hand between the two.
+          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "burned:1/#21", "held:1", "highball:2", "drag:1", ...butts("Head", 1), "run:1"), dragIs(1), sits(1, null), sits(2, "drag")),
         ],
       },
     ],
     run: async () => {
-      let s = buildExampleState(game, bull([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]));
+      let s = buildExampleState(game, gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]));
       const drag: boolean[] = [];
       for (const key of ["endTurn:1@1,2@2", "endTurn::hb", "endTurn::hb"]) {
         const shown = (await signsOf(s)).next(1).some((x) => x.glyph === "drag");
@@ -1076,13 +1074,13 @@ export const PROOFS: Proofs = {
   // ---- the highball -----------------------------------------------------------------------------------------------------
   "highball-before-foes": {
     says: "yes",
-    shows: "Two Heelers would each bite for 6. A highball's Steam Hammer beats the first before he bites, so Daisy takes one bite. Without the highball she takes both.",
+    shows: "Of two Heelers the first is about to bite Daisy. A Highball's Steam Hammer beats it before it bites, and she takes nothing. Without the Highball she takes the bite.",
     plays: [":hb", ""].map((call): Play => ({
       setup: heelers([c("Blow", "blowdown"), c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spares(7)]),
       script: [
         play("Blow"),
         end(`{Shovel}@1,{Hammer}@2${call}`),
-        afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerB"] }, hpIs(DAISY - hitsFor("heeler", 0) * (call === "" ? 2 : 1))),
+        afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerB"] }, hpIs(DAISY - (call === "" ? hitsFor("heeler", 0) : 0))),
       ],
     })),
   },
@@ -1091,45 +1089,47 @@ export const PROOFS: Proofs = {
     shows: "With the Rustler on the Coal Shovel, a highball runs the Headbutt alone. Once he is beaten, a highball runs both.",
     plays: [
       {
-        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Open1", "open_her_up", true), ...BLAST, c("Open2", "open_her_up", true), ...many("Back", "brace", 5)]),
+        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Open1", "open_her_up", true), c("Blow", "blowdown"), ...STRIKE, c("Open2", "open_her_up", true), ...many("Back", "brace", 5)]),
         script: [
           end("{Head}@1,{Shovel}@2"),
           now(sits(2, "boarder")),
           play("Open1"),
           now(events(...butts("Head", 1)), heatIs(SHOVEL)),
-          ...blast("Rustler"),
+          play("Blow"),
+          ...strikes("Rustler"),
           play("Open2"),
           now(events(...butts("Head", 1), ...shovels("Shovel", 2))),
         ],
       },
       {
         setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]),
-        // The Rustler then pries the carriage he stands on loose.
-        script: [end("{Head}@1,{Shovel}@2"), end(":hb"), now(events(...butts("Head", 1), "highball:1", loose("Shovel", 2), ...butts("Head", 1), "run:1"))],
+        // The Rustler then destroys the carriage he stands on, and the second climbs onto the one left.
+        script: [end("{Head}@1,{Shovel}@2"), end(":hb"), now(events(...butts("Head", 1), "highball:1", loose("Shovel", 2), climbs(1), "run:0"))],
       },
     ],
   },
   "highball-cinders": {
     says: "fact",
-    shows: "Three carriages, one of them a Cinder: a highball throws two Cinders. Two carriages, the Rustler on one: it throws one.",
+    shows: "Three carriages activate in a Highball and it throws two Cinders. With a dead carriage for the third, or a foe on one of two, it throws one.",
     plays: [
-      { setup: bull([c("Head", "headbutt"), cinder("Ash"), c("Shovel", "coal_shovel"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Shovel}@3"), end(":hb"), now(ashEvents("thrown:2", "landed:2"))] },
+      { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2,{Spare1}@3"), end(":hb"), now(ashEvents("thrown:2", "landed:2"))] },
+      { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Shovel", "coal_shovel"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Shovel}@3"), end(":hb"), now(ashEvents("thrown:1", "landed:1"))] },
       { setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(2, "boarder")), end(":hb"), now(ashEvents("thrown:1", "landed:1"))] },
     ],
   },
   "highball-idle": {
     says: "yes",
-    shows: "Steam Hammer with no Heat and Salvage Crew with no hit to hear do nothing in a highball, and it throws a Cinder for each.",
+    shows: "Steam Hammer with no Heat, Salvage Crew with no hit to hear and Dining Car do nothing in a Highball, and it throws two Cinders for the three.",
     plays: [
       {
-        setup: drovers([c("Hammer", "steam_hammer"), c("Crew", "salvage_crew"), ...spares(13)]),
-        script: [end("{Hammer}@1,{Crew}@2"), end(":hb"), now(events(...fires("Hammer", 1), ...fires("Crew", 2), "highball:2", "drag:1", ...fires("Hammer", 1), "run:1"), foeHp("Drovers", DROVERS), ashEvents("thrown:2", "landed:2"))],
+        setup: gang([c("Hammer", "steam_hammer"), c("Crew", "salvage_crew"), c("Dining", "dining_car"), ...spares(12)]),
+        script: [end("{Hammer}@1,{Crew}@2,{Dining}@3"), end(":hb"), now(foeHp("Gang", healthOf("rail_gang")), ashEvents("thrown:2", "landed:2"))],
       },
     ],
   },
   "highball-twice": {
     says: "yes",
-    shows: "Open Her Up runs the two carriages, a highball called as the turn ends runs them again, and four Cinders land.",
+    shows: "Both carriages activate in Open Her Up's Highball and again in the one called as the turn ends. Each throws a Cinder, and two land.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Open", "open_her_up"), ...many("Next", "brace", 9)]),
@@ -1138,40 +1138,31 @@ export const PROOFS: Proofs = {
           play("Open"),
           now(events(...butts("Head", 1), ...shovels("Shovel", 2)), can(":hb", true)),
           end(":hb"),
-          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2", "highball:2", "drag:1", ...butts("Head", 1), "run:1"), ashEvents("thrown:4", "landed:4")),
+          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2", "highball:2", "drag:1", ...butts("Head", 1), "run:1"), ashEvents("thrown:2", "landed:2")),
         ],
       },
     ],
   },
   "highball-often": {
     says: "fact",
-    shows: `A highball at the end of four turns running, and it can be called on the fifth with ${t.highball} energy left and not with 1.`,
+    shows: `A Highball at the end of four turns running, and it can be called on the fifth with ${t.highball} energy left and not with 1.`,
     plays: [
       {
         setup: bull([c("Head", "headbutt"), ...spares(24)]),
-        script: [
-          end("{Head}@1:hb"),
-          now(events(couples("Head", 1), ...butts("Head", 1), ...butts("Head", 1), "highball:1", "drag:2", "run:0")),
-          end(":hb"),
-          now(events(...butts("Head", 1), "highball:1", ...butts("Head", 1), "run:1")),
-          end(":hb"),
-          now(events(...butts("Head", 1), "highball:1", "drag:2", "run:0")),
-          end(":hb"),
-          now(events(...butts("Head", 1), "highball:1", ...butts("Head", 1), "run:1"), { check: "turn", is: 5 }, can(":hb", true)),
-        ],
+        script: [end("{Head}@1:hb"), ...[2, 3, 4].flatMap((turn): Step[] => [now({ check: "turn", is: turn }, can(":hb", true)), end(":hb"), now(foeHp("Bull", healthOf("yard_bull") - [0, 0, 4, 6, 8][turn]! * HEAD))]), now({ check: "turn", is: 5 }, can(":hb", true))],
       },
       { setup: bull(spares(10)), script: [play("Spare1"), now(energyIs(t.highball), can(":hb", true)), play("Spare2"), now(energyIs(1), can(":hb", false))] },
     ],
   },
   "highball-cost": {
     says: "fact",
-    shows: `With ${t.highball} energy left a highball can be called and with 1 it can't. With Bigger Whistle 1 is enough and none is not. Two carriages run in one, and next turn two of the ${DRAW} cards drawn are Cinders.`,
+    shows: `With ${t.highball} energy left a highball can be called and with 1 it can't. With Bigger Whistle 1 is enough and none is not. Two carriages activate in one, and next turn one of the ${DRAW} cards drawn is a Cinder.`,
     plays: [
       { setup: drovers(spares(10)), script: [play("Spare1"), now(energyIs(t.highball), can(":hb", true)), play("Spare2"), now(energyIs(1), can(":hb", false))] },
       { setup: drovers(spares(10), { relics: [fitting("bigger_whistle")] }), script: [play("Spare1"), play("Spare2"), now(energyIs(1), can(":hb", true)), play("Spare3"), now(energyIs(0), can(":hb", false))] },
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
-        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "cinders", is: 0 }), end(":hb"), now(ashEvents("thrown:2", "landed:2"), { check: "observed", id: "ash", at: "cinders", is: 2 }, { check: "pile", pile: "draw", is: Array.from({ length: 7 }, (_, i) => `Spare${i + 12}`) })],
+        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "cinders", is: 0 }), end(":hb"), now(ashEvents("thrown:1", "landed:1"), { check: "observed", id: "ash", at: "cinders", is: 1 }, { check: "pile", pile: "draw", is: Array.from({ length: 6 }, (_, i) => `Spare${i + 13}`) })],
       },
     ],
   },
@@ -1180,7 +1171,7 @@ export const PROOFS: Proofs = {
     shows: "A Headbutt already coupled hits in the highball at the end of the turn and again in the pass that starts the next.",
     plays: [
       {
-        setup: bull([c("Head", "headbutt"), ...spares(14)]),
+        setup: gang([c("Head", "headbutt"), ...spares(14)]),
         script: [end("{Head}@1"), end(":hb"), now({ check: "turn", is: 3 }, events(...butts("Head", 1), "highball:1", ...butts("Head", 1), "run:1"))],
       },
     ],
@@ -1208,17 +1199,17 @@ export const PROOFS: Proofs = {
   },
   "dining-once": {
     says: "no",
-    shows: `The first draw gives Dining Car's energy. Two Mail Cars, free once made better, take the turn's draws to ${DRAW + 2 * MAIL_PLAYED}, and no more comes.`,
+    shows: `The first draw gives Dining Car's energy. Two Mail Cars take the turn's draws to ${DRAW + 2 * MAIL_PLAYED}, and no more comes.`,
     plays: [
       {
-        setup: drovers([c("Dining", "dining_car"), ...spares(4), c("Mail1", "mail_car", true), c("Mail2", "mail_car", true), ...many("Next", "brace", 9)]),
-        script: [end("{Dining}@1"), now(energyIs(ENERGY + DINING)), play("Mail1"), now(energyIs(ENERGY + DINING)), play("Mail2"), now(seen("drawnPast", 2 * MAIL_PLAYED), energyIs(ENERGY + DINING))],
+        setup: drovers([c("Dining", "dining_car"), ...spares(4), c("Mail1", "mail_car"), c("Mail2", "mail_car"), ...many("Next", "brace", 9)]),
+        script: [end("{Dining}@1"), now(energyIs(ENERGY + DINING)), play("Mail1"), now(energyIs(ENERGY + DINING - 1)), play("Mail2"), now(seen("drawnPast", 2 * MAIL_PLAYED), energyIs(ENERGY + DINING - 2))],
       },
     ],
   },
   "switch-when": {
     says: "fact",
-    shows: "Dead Man's Switch beside a Coal Shovel, taken off five ways: a hit, the hook, a foe that pulls it off, Cut Loose, and a card laid on it with Swing Coupling. Each time the Shovel activates at once. Under the Yard Bull's Drag, where the Switch sits out, it goes off all the same.",
+    shows: "Dead Man's Switch beside a Coal Shovel, destroyed six ways: a hit, the hook, a foe that pulls it off, Cut Loose, a card laid over it with Swing Coupling, and burning up. Each time the Shovel activates at once. Under the Rail Gang's Drag, where the Switch sits out, it goes off all the same.",
     plays: [
       {
         setup: fightOf("a2_committee", { ManA: 1, ManB: 2 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(8)]),
@@ -1234,16 +1225,17 @@ export const PROOFS: Proofs = {
         script: [end("{Switch}@1,{Shovel}@2"), end(), end(), now(events("pull:0@0/Switch", ...shovels("Shovel", 2), "run:0"))],
       },
       {
-        setup: bull([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(3), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),
+        setup: gang([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(3), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),
         script: [end("{Shovel}@1,{Switch}@2"), now(sits(2, "drag")), play("Cut"), now(events(uncouples("Switch", 2), ...shovels("Shovel", 1)))],
       },
       {
         setup: drovers([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(13)], { relics: [fitting("swing_coupling")] }),
-        script: [
-          end("{Shovel}@1,{Switch}@2"),
-          layOver("Spare4", 2),
-          now(events(uncouples("Switch", 2), ...shovels("Shovel", 1), couples("Spare4", 2))),
-        ],
+        script: [end("{Shovel}@1,{Switch}@2"), layOver("Spare4", 2), now(events(uncouples("Switch", 2), ...shovels("Shovel", 1), couples("Spare4", 2)))],
+      },
+      {
+        // The Kerosene behind the Switch sets it alight as they couple, and it burns up as the next turn ends.
+        setup: drovers([c("Switch", "dead_mans_switch"), c("Kero", "kerosene"), c("Shovel", "coal_shovel"), ...spares(12)]),
+        script: [end("{Switch}@1,{Kero}@2,{Shovel}@3"), now(seen("flatcars.0.alight", 1), heatIs(2 * SHOVEL)), end(), now(car(1, null), sits(3, "drag"), heatIs(3 * SHOVEL))],
       },
     ],
   },
@@ -1270,48 +1262,48 @@ export const PROOFS: Proofs = {
   },
   "boiler-every": {
     says: "yes",
-    shows: `A Runaway Boiler doubles ${BELLOWS_BETTER} Heat as it couples and again in the pass, and costs 1 health for every ${t.boilerEvery} left as each of those turns ends, behind Block too. Held by Drag it doubles nothing and costs nothing. At 2 health the first 2 it costs lose the run, and at 3 they don't.`,
+    shows: `A Runaway Boiler doubles ${SHOVEL_BETTER} Heat as it couples and again in the pass, and costs 1 health for every ${t.boilerEvery} left as each of those turns ends, behind Block too. Held by Drag it doubles nothing and costs nothing. At ${boils(2 * SHOVEL_BETTER)} health what it costs loses the run, and at ${boils(2 * SHOVEL_BETTER) + 1} it doesn't.`,
     plays: [
       {
-        setup: drovers([c("Bellows", "bellows", true), c("Boiler", "runaway_boiler"), ...spares(18)]),
+        setup: drovers([c("Coal", "coal_shovel", true), c("Boiler", "runaway_boiler"), ...spares(18)]),
         script: [
-          play("Bellows"),
+          play("Coal"),
           end("{Boiler}@1"),
-          now(heatIs(4 * BELLOWS_BETTER), hpIs(DAISY - Math.floor((2 * BELLOWS_BETTER) / t.boilerEvery) - hitsFor("drover", 0))),
+          now(heatIs(4 * SHOVEL_BETTER), hpIs(DAISY - boils(2 * SHOVEL_BETTER) - hitsFor("drover", 0))),
           play("Spare4"),
           play("Spare5"),
+          play("Spare6"),
           end(),
-          // The Block stops the Drovers' hit whole, and the Boiler's cost goes past it.
-          now(hpIs(DAISY - Math.floor((2 * BELLOWS_BETTER) / t.boilerEvery) - hitsFor("drover", 0) - Math.floor((4 * BELLOWS_BETTER) / t.boilerEvery)), sits(1, "drag"), heatIs(4 * BELLOWS_BETTER)),
+          // The Block stops all the Drovers' hit it can, and the Boiler's cost goes past it.
+          now(hpIs(DAISY - boils(2 * SHOVEL_BETTER) - hitsFor("drover", 0) - boils(4 * SHOVEL_BETTER)), sits(1, "drag"), heatIs(4 * SHOVEL_BETTER)),
           end(),
           // Their whip at the front carriage: what it soaks up aside, only the hit is paid.
-          afterFoes(hpIs(DAISY - Math.floor((2 * BELLOWS_BETTER) / t.boilerEvery) - hitsFor("drover", 0) - Math.floor((4 * BELLOWS_BETTER) / t.boilerEvery) - (hitsFor("drover", 2) - t.hold))),
+          afterFoes(hpIs(DAISY - boils(2 * SHOVEL_BETTER) - hitsFor("drover", 0) - boils(4 * SHOVEL_BETTER) - (hitsFor("drover", 2) - t.hold))),
         ],
       },
-      ...([2, 3] as const).map((health): Play => ({
-        setup: fightOf("a2_town", { Town: 1 }, [c("Bellows", "bellows", true), c("Boiler", "runaway_boiler"), ...spares(8)], { hp: health }),
-        script: [play("Bellows"), end("{Boiler}@1"), health === 2 ? now({ check: "ended", result: "loss" }) : now(hpIs(1), { check: "turn", is: 2 })],
+      ...([0, 1] as const).map((more): Play => ({
+        setup: fightOf("a2_town", { Town: 1 }, [c("Coal", "coal_shovel", true), c("Boiler", "runaway_boiler"), ...spares(8)], { hp: boils(2 * SHOVEL_BETTER) + more }),
+        script: [play("Coal"), end("{Boiler}@1"), more === 0 ? now({ check: "ended", result: "loss" }) : now(hpIs(1), { check: "turn", is: 2 })],
       })),
     ],
   },
   "boiler-twice": {
     says: "yes",
-    shows: "Twelve Heat and a Runaway Boiler carriage. The pass doubles it to 24, which costs 4 as the turn ends. With a Double Shift as well it is 48, and each of the two costs 9.",
+    shows: "A Runaway Boiler carriage doubles your Heat in the pass and costs its damage as the turn ends. With a Double Shift as well the Heat is doubled twice, and each of the two costs that much.",
     plays: [false, true].map((again): Play => {
-      const first = 2 * BELLOWS_BETTER;
-      const costs = (heatLeft: number, times: number): number => times * Math.floor(heatLeft / t.boilerEvery);
+      const first = 2 * SHOVEL_BETTER;
       const left = first * (again ? 4 : 2);
-      const before = DAISY - costs(first, 1) - hitsFor("drover", 0);
+      const before = DAISY - boils(first) - hitsFor("drover", 0);
       return {
-        setup: drovers([c("Bellows", "bellows", true), c("Boiler", "runaway_boiler"), ...spares(3), c("Shift", "double_shift", true), ...many("Next", "brace", 9)]),
+        setup: drovers([c("Coal", "coal_shovel", true), c("Boiler", "runaway_boiler"), ...spares(3), c("Shift", "double_shift"), ...many("Next", "brace", 9)]),
         script: [
-          play("Bellows"),
+          play("Coal"),
           end("{Boiler}@1"),
           now(heatIs(2 * first), hpIs(before)),
           ...(again ? [play("Shift")] : []),
           now(heatIs(left)),
           end(),
-          afterFoes(hpIs(before - costs(left, again ? 2 : 1) - hitsFor("drover", 1))),
+          afterFoes(hpIs(before - (again ? 2 : 1) * boils(left) - hitsFor("drover", 1))),
         ],
       };
     }),
@@ -1321,14 +1313,16 @@ export const PROOFS: Proofs = {
     shows: "Scalding Jet hits two Heelers in one activation, and Salvage Crew draws one card. A Headbutt activated twice draws two. Against the Hangman's Block a Headbutt hurts nobody, and no card comes.",
     plays: [
       {
-        setup: heelers([c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), c("Crew", "salvage_crew"), ...spares(12)]),
-        script: [end("{Shovel}@1,{Jet}@2,{Crew}@3"), now(foeHp("HeelerA", healthOf("heeler") - 2 * JET), foeHp("HeelerB", healthOf("heeler") - 2 * JET), seen("drawnPast", 1))],
+        // The second Heeler takes the back carriage, so the Jet activates once.
+        setup: heelers([c("Crew", "salvage_crew"), c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), ...spares(2), ...many("Next", "brace", 10)]),
+        script: [end("{Crew}@1,{Shovel}@2,{Jet}@3"), now(foeHp("HeelerA", healthOf("heeler") - JET), foeHp("HeelerB", healthOf("heeler") - JET), handIs("Next1", "Next2", "Next3", "Next4", "Next5", "Next6"))],
       },
       { setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Crew", "salvage_crew"), ...spares(12)]), script: [end("{Head}@1,{Shift}@2,{Crew}@3"), now(seen("drawnPast", 2))] },
       {
         // The hook takes the Brace at the rear. The engine's second move gives it Block.
         setup: fightOf("a1_hangman", { Engine: 1, Hook: 2 }, [c("Head", "headbutt"), c("Crew", "salvage_crew"), ...spares(18)]),
         script: [
+          aim(1),
           end("{Head}@1,{Crew}@2,{Spare1}@3"),
           now(foeHp("Engine", healthOf("hangman") - 2 * HEAD), seen("drawnPast", 1)),
           end(),
@@ -1353,15 +1347,17 @@ function dragWithCompany(): void {
   const lays = (k: FoeKey): boolean => FOES[k].cycle.some((m) => m.does.some((d) => "train" in d && d.train === "drag"));
   expect(Object.values(ROOMS).filter((r) => r.length > 1 && r.some(lays))).toEqual([]);
   playedIn(withRoom("a1_gate", "yard_bull", "heeler", "rustler"), {
-    setup: fightOf("a1_gate", { Bull: 1, Heeler: 2, Rustler: 3 }, [c("Head", "headbutt"), ...spares(4), ...BLAST, ...many("Next", "brace", 2), ...blastCards("2"), ...many("Back", "brace", 7)]),
+    setup: fightOf("a1_gate", { Bull: 1, Heeler: 2, Rustler: 3 }, [c("Head", "headbutt"), ...spares(4), ...many("Next", "brace", 5), ...BLAST, ...many("Then", "brace", 2), c("Coal2", "coal_shovel", true), c("Strike2", "steam_hammer", true), ...many("Back", "brace", 8)]),
     script: [
       end("{Head}@1"),
-      now(dragIs(2)),
-      ...blast("Bull"),
-      now({ check: "enemies", are: ["Heeler", "Rustler"] }, dragIs(2)),
       end(),
-      now(dragIs(2)),
-      ...blast("Heeler", "2"),
+      now(dragIs(1)),
+      ...blast("Bull"),
+      now({ check: "enemies", are: ["Heeler", "Rustler"] }, dragIs(1)),
+      end(),
+      now(dragIs(1)),
+      play("Coal2"),
+      play("Strike2", "Heeler"),
       now({ check: "enemies", are: ["Rustler"] }, dragIs(0)),
     ],
   });

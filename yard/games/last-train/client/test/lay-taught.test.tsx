@@ -19,7 +19,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
-import { handLine, playsHighball, whereTip } from "../fight.tsx";
+import { handCinders, handLine, playsHighball, whereTip } from "../fight.tsx";
 import { deadCar, flatcarCards, laysOf, presentedHand } from "../table.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { drawnAt, frameOf } from "./page-at.tsx";
@@ -69,7 +69,7 @@ describe("the first fight teaches how a card is laid", () => {
   // The words a card marks are the wiki's terms (kit, 2026-12-22): the popout says it, and its page how by hand.
   it("says in Couple's, carriage's and Lay's own words how a card is coupled", () => {
     const short = (id: string) => terms.terms.find((t) => t.id === id)!.short;
-    expect(short("couple")).toContain("Lay it on an empty one, and it couples when you end your turn.");
+    expect(short("couple")).toContain("Lay it on an empty carriage, and it couples when you end your turn.");
     expect(short("carriage")).toContain("Lay a card on an empty one and it couples when you end your turn.");
     expect(said("lay")).toContain("Drag the card onto an empty carriage, or tap the card and then the carriage.");
   });
@@ -90,13 +90,14 @@ describe("a highball played from the hand", () => {
 
   // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
   // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
-  it("says the Cinder each carriage it runs throws, and its word's page says what a card's own highball costs and when it runs", () => {
-    const line = (coupled: number) => handLine({ target: null, lays: 0, highball: true, coupled, plays: 1, aimed: false });
-    expect(line(2)).toContain("Its highball runs the 2 carriages coupled now, and each throws a Cinder onto your next draw.");
-    expect(line(1)).toContain("Its highball runs the carriage coupled now, and it throws a Cinder onto your next draw.");
-    expect(said("highball")).toContain("Each carriage that ran throws one Cinder onto your next draw.");
+  it("says the Cinders it throws, none from the better card, and its word's page says what a card's own highball costs and when it runs", () => {
+    const line = (coupled: number, tier = 0, arrestor = false) => handLine({ target: null, lays: 0, highball: true, cinders: handCinders("open_her_up", tier, coupled, arrestor), coupled, plays: 1, aimed: false });
+    expect(line(3)).toContain("Its highball runs the 3 carriages coupled now, and throws 2 Cinders onto your next draw.");
+    expect(line(1)).toContain("Its highball runs the carriage coupled now, and throws 1 Cinder onto your next draw.");
+    for (const none of [line(3, 1), line(2, 0, true)]) expect(none).toContain("coupled now, and throws no Cinder onto your next draw.");
+    expect(said("highball")).toContain("It throws one Cinder for every two carriages that activated, rounded up");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
-    expect(said("highball")).toContain("Playing Open Her Up is a highball too: at once, for the card's own cost.");
+    expect(said("highball")).toContain("Playing Open Her Up is a Highball too: at once, for the card's own cost.");
   });
 });
 

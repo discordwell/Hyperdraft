@@ -25,7 +25,7 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics, FaceWords as Measured } from "../../art/faces.ts";
-import { LINE_AT_11, PLUS_CLEAR, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf, wordsWide } from "../../art/faces.ts";
+import { LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf, PLUS_CLEAR, wordsWide } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { FACE_LEAST, FACE_RATIO, SHOP_CARD, drawerFace } from "../faces.ts";
 import { BERTH_FACE, deckRow } from "../chart.tsx";
