@@ -51,7 +51,7 @@ export const boxFortyOne: BossFight = {
   },
   where: { district: "flats", spot: [0.05, 0.36] },
   close: {
-    speaker: "bust/sandhog", knows: ["street", "flats"],
+    speaker: "bust/dominic", knows: ["street", "flats"],
     cracked: ["Boots. That's all that's in there, a pair of boots. And the slip's signed the day before you say she ran."],
     passed: ["All right, all right! It's boots, mister. Some fella in gray gloves signed for her. We only dig."],
     hands: {},
