@@ -15,7 +15,7 @@ function cover({ me, c }: FoeCtx, right: boolean): void {
 }
 
 export const bearer: Foe = {
-  says: () => "Nothing strikes from the half of your course his shield covers. He turns it to the half that hurt him.",
+  says: () => "Nothing strikes from the half of your course his shield covers. He turns it to the half that hurt more.",
   more: [
     "His shield covers the right half of the course as the fight opens. A hit from a covered block is stopped, whichever foe it was for: it does no harm, strikes off no Guard, and gives the foe nothing that rides on the hit.",
     "The card has still fired. Its digging, Guard, walls and lights work as ever, and so do Cracks it leaves without a hit. Things beside the course are not covered.",

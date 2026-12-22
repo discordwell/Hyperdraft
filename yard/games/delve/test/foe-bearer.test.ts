@@ -1,5 +1,5 @@
 // The Shield-bearer (mechanics/course/foes/bearer.ts; 2026-12-22): "Nothing strikes from the half of your course his
-// shield covers. He turns it to the half that hurt him." Each turn is played as it was shown (`asShown`).
+// shield covers. He turns it to the half that hurt more." Each turn is played as it was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
