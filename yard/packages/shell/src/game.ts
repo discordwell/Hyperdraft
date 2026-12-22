@@ -1174,6 +1174,19 @@ export type IntroScreen = {
   readonly aspect?: number;
 };
 
+/** What a game that draws its introduction's screens itself (`Intro.draw`) is handed: the screen, and the controls, each to be stood whole. */
+export type IntroDrawn = {
+  readonly screen: IntroScreen;
+  readonly box: DesignBox;
+  readonly level: MotionLevel;
+  /** SKIP, with the Rules control beside it in a game that gives its terms. */
+  readonly skip: ReactNode;
+  /** Which of the screens this is, as a row of dots. */
+  readonly dots: ReactNode;
+  /** CONTINUE, which holds the focus. */
+  readonly go: ReactNode;
+};
+
 /**
  * A run's introduction (L109, the owner 2026-12-06: "The game needs an intro"; "The player needs to understand"),
  * which the shell draws over the run's first page when a new run starts. Either one page of words (`lines`), pressed
@@ -1195,6 +1208,11 @@ export type Intro = {
   readonly phoneBar?: number;
   /** The same on the desk (app/Intro.tsx `introLayout`): the height in design px of the bar the game draws over the introduction. Absent: none. */
   readonly bar?: number;
+  /**
+   * The game's own drawing of a pictured screen, over the whole box, with the shell's controls stood where it likes
+   * (`IntroDrawn`). A press anywhere, the keys and the focus go on as ever. Absent: the shell's page.
+   */
+  readonly draw?: (drawn: IntroDrawn) => ReactNode;
 } & (
   | {
       /** The page's words, a short paragraph each. */

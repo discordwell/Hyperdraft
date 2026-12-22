@@ -36,7 +36,9 @@ import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
+import { nameOf } from "./intro.ts";
 import { Pass } from "./pass.tsx";
+import { SaidLine } from "./said.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs, placeOf } from "./shape.tsx";
 
@@ -424,14 +426,19 @@ export function Reward(props: Props) {
       {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
+  // A boss's keepsake has no control in the foot; the line stands in the same place there.
+  const row = stopLayout(props.box, o, true).foot;
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
-      {choice.choice === "card" ? (
-        <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
-      ) : (
-        <Keepsakes offers={offers} box={props.box} gap={l.gap} />
-      )}
-    </StopPage>
+    <>
+      <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
+        {choice.choice === "card" ? (
+          <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
+        ) : (
+          <Keepsakes offers={offers} box={props.box} gap={l.gap} />
+        )}
+      </StopPage>
+      {row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />}
+    </>
   );
 }
 
@@ -585,8 +592,8 @@ export type StepCard = { readonly key: ActionKey; readonly face: CardFaceView; r
 export type UnknownNow = {
   readonly piece: string | null;
   readonly title: string;
-  /** Its opening line, by who says it, or null where it has none in words. */
-  readonly line: { readonly by: string | null; readonly text: string } | null;
+  /** What is said there, by who says it (null: nobody): its opening, and what is said back. */
+  readonly lines: readonly { readonly by: string | null; readonly text: string }[];
   readonly ways: readonly Way[];
   readonly step: string | null;
   readonly cards: readonly StepCard[];
@@ -597,16 +604,10 @@ const MECH = `mech:${FALL}:`;
 /** The fall's offer a hub key is (`way:a1-net:0`, `practise:12`), or null for another module's. */
 const fallPayload = (key: string): string | null => (key.startsWith(MECH) ? key.slice(MECH.length) : null);
 
-/** A speaker's name in the story's cast, or null for the narrator. */
-function speaker(by: string): string | null {
-  if (by === "narrator") return null;
-  return story.cast.find((c) => c.id === by)?.name ?? null;
-}
-
 /**
  * The Unknown the player stands at, read from the offers the fall lists at it (mechanics/fall/gang.ts: each way is a
  * forced offer `way:<piece>:<n>`, and a way that asks a card lists the step's cards, `<step>:<uid or card>`). The
- * piece names the story's scene (bible/story.ts), its title and opening line. Null where the hub lists neither.
+ * piece names the story's scene (bible/story.ts), its title and what is said there. Null where the hub lists neither.
  */
 export function unknownNow(o: Observation): UnknownNow | null {
   if (o.screen.view !== "board") return null;
@@ -638,9 +639,8 @@ export function unknownNow(o: Observation): UnknownNow | null {
   }
   if (ways.length === 0 && cards.length === 0) return null;
   const scene = piece === null ? undefined : story.scenes.find((s) => s.key === piece);
-  const opening = scene?.opening;
-  const line = opening === undefined || opening.text === "" ? null : { by: speaker(opening.by), text: opening.text };
-  return { piece, title: scene?.title ?? STOP_WORDS.unknown, line, ways, step, cards };
+  const lines = [scene?.opening, ...(scene?.lines ?? [])].flatMap((l) => (l === undefined || l.text === "" ? [] : [{ by: l.by === "narrator" ? null : nameOf(l.by), text: l.text }]));
+  return { piece, title: scene?.title ?? STOP_WORDS.unknown, lines, ways, step, cards };
 }
 
 /** Where an Unknown's picture and its words stand in the page's body, and whether the words stand over the picture. */
@@ -662,7 +662,7 @@ export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
 }
 
 /**
- * An Unknown (screens.json "Event"): the picture of its story, a line, and two or three ways, each saying on its button
+ * An Unknown (screens.json "Event"): the picture of its story, what is said there, and two or three ways, each saying on its button
  * what it costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows
  * each beside what it becomes.
  */
@@ -680,12 +680,12 @@ export function Unknown(props: Props) {
   if (now?.step === null && now.piece !== null) {
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(now.piece), ...metLayout(props.box, l.body, l.pad) }}>
-        {now.line !== null && (
-          <p data-line="unknown" style={{ margin: 0, width: "100%", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1.35 }}>
-            {now.line.by !== null && <span className="display">{now.line.by}: </span>}
-            {now.line.text}
+        {now.lines.map((s) => (
+          <p key={s.text} data-line="unknown" style={{ margin: 0, width: "100%", fontSize: !phone ? "var(--fs-lg)" : now.lines.length > 1 ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: phone && now.lines.length > 1 ? 1.2 : 1.35 }}>
+            {s.by !== null && <span className="display">{s.by}: </span>}
+            {s.text}
           </p>
-        )}
+        ))}
         {now.ways.map((w) => (
           <WayButton key={w.key} w={w} tap={l.tap} phone={phone} />
         ))}

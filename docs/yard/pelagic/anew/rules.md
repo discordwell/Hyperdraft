@@ -17,7 +17,7 @@ Every rule once, in the words a player reads. Sections 1 to 9 are the fight, 10 
 | **Drop N food** | N food goes into the fall now. |
 | **Vent N** | Burn up to N food out of the fall. The hunter takes 3 for each. With no food it is no Vent. |
 | **Biggest, smallest** | By power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last. |
-| **Spent pile** | Tricks you have played, followers that sank, cards you gave up. When your deck is empty it is shuffled and becomes your deck. |
+| **Spent pile** | Tricks you have played, followers that sank, cards you gave up. When your deck is empty it is shuffled and becomes your deck, but what you played this turn stays in it until your next turn, so a turn always ends. |
 
 A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the card says. Neither has a card, so off the floor it is gone.
 
@@ -32,7 +32,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 4. All that says "as your turn starts" happens: tricks you hold first, then followers in the order they joined, then keepsakes. A card set aside whose wait is over is played.
 5. You draw two. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one: where you know the cards on top, it comes in place of the last of them you would draw, and that one stays on top.
 
-**You play**, in any order, as often as you can pay: lay one source; cast followers and tricks; use a follower's Act; ink, once; and put each follower where it will strike, guard, eat, rise or wait. Everything you play happens at once.
+**You play**, in any order, as often as you can pay: lay one source; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
 
 **You press END TURN.**
 1. Those told to eat eat up to 2 food each, in the order they joined, and are tapped.
@@ -40,8 +40,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 3. The kin that can block choose whom, by the rule on the screen.
 4. The strikes land, in the order the strikers joined. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
 5. All that says "as your turn ends" happens, in the order of step 4 above.
-6. Followers told to rise go back to your hand.
-7. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes; else the newest go, and what rises this turn last of all.
+6. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes; else the newest go.
 
 **The hunt's turn.**
 1. The kin untap. Each Stung foe takes its Sting, which then falls by 1. If the hunter falls here, you have won.
@@ -68,7 +67,7 @@ Six fry joining a full floor are six joins, six sinkings and six food.
 
 ## 5. Strikes, blocks and guards
 
-- **A new follower** can guard, and rise. It cannot strike, eat or Act until your next turn, unless it is Quick.
+- **A new follower** can guard. It cannot strike, eat, Act or rise until your next turn, unless it is Quick.
 - **Blocks** are as today: each untapped kin, biggest first, blocks one striker: the biggest it kills and lives; else one it lives through; else one it trades with. It throws itself in front only to save the hunter. **A kin blocks once a turn**, for a strike made now as much as for one at the end.
 - **"Strikes twice", "strikes once more"**: its strikes land one after another on whatever blocks it. When that has sunk, the rest reach the hunter. It gulps before each.
 - **"Strikes now"**: at once, in the middle of your turn. New or tapped, it can, and it is not tapped by it. Kin may block it.
@@ -82,7 +81,7 @@ Six fry joining a full floor are six joins, six sinkings and six food.
 
 - **Guest.** Play it on to one of your followers, or by itself as a plain body. Aboard, it takes no place: the two are one creature with both bodies, and its line speaks of its host. A host carries two guests. When the host leaves or sinks, its guests are unhurt and join by themselves; if it only leaves and joins again, they stay aboard. *One Body* is the same rule: all in one place, all their bodies, all they do.
 - **Young N.** You may cast it for 1 mana. It is then a 1/1 with no words, and shows the food it still needs. What it eats counts that down first and is used up. At 0 it is grown: it has its full body and words, and it joins. Food left over is growth. If it goes back to your hand it is the whole card again. If it leaves and joins again it is as young as it was.
-- **Rise.** As your turn ends it can go back to your hand, even if it joined this turn. That is what it does this round, in place of striking or guarding.
+- **Rise.** Once a turn it can go back to your hand, 1 cheaper. It goes in the middle of your turn, at once, and its card costs 1 less from then on, each time it rises, for the rest of the fight. One that is new or tapped cannot rise, so it gives up its strike; cast again it can guard. Once a turn is by the card: one that is Quick rises once too. A source that lets a follower rise, Dim Water, does so beside that once, and for a new one or a tapped one as well.
 - **Act.** What a follower does by itself, on the sea bed beside eating: at once, once, and it is tapped by it. No follower has more than one.
 - **Growth** is a number on the follower. It is fixed as it is gained: if the Pelican Eel leaves, nobody shrinks. It is gone when the follower leaves your floor, but for the cards that say they keep it.
 - **A copy** has everything the creature has but its card: off the floor, it is gone.
@@ -115,9 +114,11 @@ A card of two colours does both. A card of none does the one you pick. A source 
 - **You lay one source a turn.** It gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
 - **Mana stones** count as sources and are not laid. No card sinks or moves them.
 - **Tricks that say "for the rest of the fight"** stay in one of Maren's arms, and go back to your deck when the fight ends. Two of the same both work. They cost nothing to keep.
-- **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages. This takes the place of the rule from turn 20.
+- **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1 or does nothing, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages. This takes the place of the rule from turn 20.
+- **A rule of its own.** A hunter may have one, true in its hunt and in no other: one sentence on its plate, of twelve words or fewer, with the count beside it where it counts something. What it will do is told before END TURN like everything else.
+- **A quiet turn.** A hunter may have turns that do nothing to you. The plate says so, by a word of the animal's own: it dives.
 - **Food, and when a foe eats**, stay exactly as they are.
-- **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: it hits every follower for N. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it.
+- **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: it hits every follower for N. *Tail N*: it hits each follower that struck this turn for N; that is a hit and no strike, and growth does not raise it. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it.
 - **Carmine has a second body.** When he falls he eats every squid of his own still standing and rises, at 95 health and 10 for each. He Calls no more. What was left of the blow is gone, and so are his marks. Every other hunter falls once.
 
 ## 10. Between fights

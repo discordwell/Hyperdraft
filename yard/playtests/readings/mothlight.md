@@ -1,12 +1,11 @@
-# Mothlight: the build of 22 December 2026, 20:02 (27695b2f9), read by 20:23
+# Mothlight: the build of 22 December 2026, 21:24 (9dea9fcba), read by 21:36
 
-- **The build that is live since 20:22 (e48b4e671) is a little kinder:** there a win that puts the lantern out heals 3 for each light. All else on this page holds for it.
-- **On Hard the strongest test player won 9 of 30 runs, so 17 to 48 in 100;** the game's lead counted 25 of 80 with it. From the same thirty starts it won 10 on the build of 19:32. **On Regular it won 18 of 30, so 42 to 75.**
-- **Expect it to be easier than that for a person who finds the cards that double.** They were cut on this build after people won six of six with them; the test player plans one turn at a time and never could play them, so it does not feel the cut either.
-- **Act 1 loses nobody much:** one run of thirty; its hard fights cost 10 health, its bosses 7, its ordinary fights 1.
-- **Act 2's bosses got dearer:** 15 health where they cost 10, All the Stops 17. An ordinary fight there costs 5, a hard one 14.
-- **Act 3 ends most runs (13 of 21 lost):** ordinary fights cost 9, hard ones 14, the last boss 18. Noon Hole, The Still Point and The Wake ended two runs each.
-- **Light carried from fight to fight matters:** with that rule switched off the same player won 4 of 30.
-- **The three deals make it harder, none hopeless** (twenty runs each; 9 won without a deal): Keep It Lit 7, Two Moons 6, Nothing Overboard 4.
-- **The Dark Lantern** was taken in 8 of the 30 Hard runs and won one of them.
-- How: 150 runs by a test player that sees only what a player sees, in its quick form. The player with a person's habits was not played on this build.
+- **Hard is about half as winnable as on the build before.** The strongest test player won 4 of 29 runs, so 5 to 31 in 100, where it won 9 of 30 from the same starts; the game's lead counted 14 of 80 with it.
+- **A player that also looks one turn ahead won 6 of 30,** where it won 10. No start got easier for either player.
+- **Regular should be as it was:** 15 of 30 on the build before, so 33 to 67 in 100. Its foes have not changed since, and it was not played again.
+- **Act 1 still loses nobody much, and Act 3 ends most runs:** 16 of the planner's 24 lost runs. Call Them Home ended three; First Rehearsal, The Wake, The Trench and The Still Point two each.
+- **First Rehearsal bites hardest of what changed:** 20 health where it cost 12. Act 3's ordinary fights cost 9 or 10, as before.
+- **The second foe that comes in when a lone one falls costs no health by itself.** It means hardly a late fight is over in one turn.
+- **What the winning decks held** as Act 3 began, on this build and the three before: North Star, Charred Rope, Plimsoll Line and Beach Fire.
+- **What the losing decks held:** Urchin Spines, Breakers and Slipstream. The test player may play Spines badly, so read that as a hint.
+- How: 59 runs on Hard by two test players that see only what a player sees. The player with a person's habits was not played on this build.
