@@ -229,7 +229,7 @@ describe("the acts' cases", () => {
   it("hold the eight measured fights under keys.ts' ids, with the things and tiers keys.ts writes for them", () => {
     const want: Readonly<Record<string, readonly ThingKey[]>> = {
       moths: ["moth", "moth", "moth"], guards: ["guard", "guard"], drain: ["hands", "hands", "moth"], chairs: ["chair", "chair", "guard"],
-      drains: ["rats", "moth"], eyes: ["eyes", "moth"], monitor: ["monitor", "guard"], boss: ["grey", "moth", "moth"],
+      drains: ["rats", "moth"], eyes: ["eyes", "moth"], monitor: ["monitor", "guard"], boss: ["grey"],
     };
     for (const k of FIGHT_KEYS) {
       const c = caseOf(fightId(k));
