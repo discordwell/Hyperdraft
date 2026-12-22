@@ -83,7 +83,7 @@ export function rewriteDelta(p: Extract<PartView, { readonly part: "rewrite" }>,
  * `who` names the enemy a Defeat way of the new step names.
  */
 export function rewriteLine(p: Extract<PartView, { readonly part: "rewrite" }>, now: string, who: (enemy: EnemyId, cast: string | null) => string): string {
-  const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
+  const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : g.goal === "deed" ? g.says : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
   return words("rewrite", { change: now === p.name ? `"${now}" now asks ${asks}.` : `"${now}" turns into "${p.name}" (${asks}).` }).line;
 }
 
@@ -218,6 +218,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "untag":
         out.push(plain("case", null, { title: i.name, line: "Every tag comes off your relics." }));
+        break;
+      case "giveBack":
+        out.push(plain("case", p.n === 0 ? null : String(p.n), { title: i.name, line: p.n === 0 ? "Whatever he holds of yours comes back to your hand. It stays there, free, till you use it." : `${p.n === 1 ? "The card he holds comes" : `The ${p.n} cards he holds come`} back to your hand. ${p.n === 1 ? "It stays" : "They stay"} there, free, till you use ${p.n === 1 ? "it" : "them"}.` }));
         break;
       case "flees":
         out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));

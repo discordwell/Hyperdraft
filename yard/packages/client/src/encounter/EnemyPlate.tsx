@@ -29,6 +29,7 @@ import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
 import { aimChip, clearedFlags } from "./chips.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
@@ -241,6 +242,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       ) : (
         body
       )}
+      <Holds m={m} uid={uid} />
       {clears !== undefined && <ClearTag m={m} then={clears} plate={r} reduced={props.reduced} />}
     </div>
   );

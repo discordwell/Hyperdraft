@@ -33,7 +33,7 @@ import { SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import { writeArrived } from "./arrived.ts";
 import type { Named, Paintings } from "./paintings.ts";
-import { artCache, paintingsByContent, pointerOf, readPaintings, sha } from "./paintings.ts";
+import { artCache, blobOf, paintingsByContent, plainFiles, pointerOf, readPaintings, sha } from "./paintings.ts";
 import type { Picture } from "./pictures.ts";
 import { lazyPress, placePictures, writeTables } from "./pictures.ts";
 
@@ -131,9 +131,10 @@ if (got !== null) {
   // The folder the list names is on disk: the list says what is in it now.
   if (finals !== null && list !== null && relative(repo, finals) === list.folder) {
     const files: Record<string, Named> = {};
+    const plain = plainFiles(finals);
     for (const p of [...got.list].sort((a, b) => (a.file < b.file ? -1 : 1))) {
       const bytes = readFileSync(p.at);
-      files[p.file] = [sha(bytes), bytes.length];
+      files[p.file] = plain.has(p.file) ? [sha(bytes), bytes.length, blobOf(bytes)] : [sha(bytes), bytes.length];
     }
     if (writeIfChanged(LIST, listText({ folder: list.folder, files })) ) pictures += "; art/paintings.json updated";
     if (manifest !== null) writeIfChanged(MANIFEST, readFileSync(manifestFrom, "utf8"));
