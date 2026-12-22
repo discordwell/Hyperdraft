@@ -2,13 +2,19 @@
 // shell draws that has a wiki, no thing and no word on a page names a page the wiki does not hold. Such a mark is dead:
 // its explanation shows no way to the wiki, and a click on it does nothing.
 
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
-import { askFor, packGame } from "../../wiki/bin/ask.ts";
+import type { AskFile } from "../../wiki/src/registry.ts";
+import { writeShellAsk } from "../bin/build.ts";
 import { loadClientWith, shellGameIds } from "../node/load.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import type { Mark } from "./fixture/marks.tsx";
+
+/** What the test reads of a game's pack: the ids of its cards, relics and foes. */
+type Pack = Readonly<Record<string, { readonly content: { readonly cards: object; readonly relics: object; readonly enemies: object } }>>;
 
 const MARKS = join(import.meta.dirname, "fixture/marks.tsx");
 
@@ -25,16 +31,17 @@ const lost = (marks: readonly Mark[], held: ReadonlySet<string>, inPack: (page: 
 describe("a mark on a game's pages", () => {
   it.each(games)("names a page its wiki holds: %s", async (id) => {
     const m = readManifest(id);
-    const file = await askFor(m);
+    const at = await writeShellAsk(m, mkdtempSync(join(tmpdir(), "marks-")));
     // No wiki in the page yet: nothing there offers a way to one.
-    if (file === null) return;
-    const { cards, relics, enemies } = (await packGame(m)).content;
+    if (at === null) return;
+    const file = JSON.parse(readFileSync(at, "utf8")) as AskFile;
+    const { client, other, also } = await loadClientWith<typeof import("./fixture/marks.tsx"), GameClient<GameShape>, Pack>(m, MARKS, join(m.root, m.pack.module));
+    const { cards, relics, enemies } = also![m.pack.export]!.content;
     const things: Readonly<Record<string, object>> = { c: cards, r: relics, e: enemies };
     const inPack = (page: string): boolean => {
       const [kind, thing] = [page.slice(0, 1), page.slice(2)];
       return things[kind] === undefined || thing in things[kind];
     };
-    const { client, other } = await loadClientWith<typeof import("./fixture/marks.tsx"), GameClient<GameShape>>(m, MARKS);
     const { marks, drawn } = other.marksOf(client, 40);
     const held = new Set([...file.pages, ...(file.later ?? [])].map((p) => p.id));
     expect(drawn).toBeGreaterThan(50);
