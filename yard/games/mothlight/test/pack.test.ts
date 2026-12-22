@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { caseId, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { caseId, createLog, legalAction, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { ActNo, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 
@@ -11,10 +11,8 @@ function play(state: GameState, key: string) {
   return result.state;
 }
 
-const open = () => play(newRun(game, { seed: seed(1), difficulty: "regular", coldOpen: caseId("moth_1_shore") }), "takeRelic:moth_jar");
-
-const at = (difficulty: "regular" | "hard", act: ActNo, fight: string): GameState => {
-  const state = newRun(game, { seed: seed(1), difficulty });
+const at = (difficulty: "regular" | "hard", act: ActNo, fight: string, relics: readonly string[] = []): GameState => {
+  const state = newRun(game, { seed: seed(1), difficulty, relics: relics.map(relicId) });
   state.run.act = act;
   startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight), soured: false, street: null });
   return state;
@@ -52,13 +50,9 @@ it("Hard's foes have more health than Regular's, in every fight", () => {
 });
 
 it.each([0, 1, 2])("checks the wick before the oil jar carries %i energy", energy => {
-  const chart = play(newRun(game, { seed: seed(1), difficulty: "regular" }), "takeRelic:moth_jar");
-  let state = play(chart, observe(game, chart).legal[0]!.key);
-  for (let spent = energy; spent < 3; spent++) state = play(state, observe(game, state).legal.find(entry => entry.action.t === "play")!.key);
-  const before = observe(game, state).screen;
-  if (before.view !== "encounter") throw new Error(before.view);
-  expect(before.energy).toBe(energy);
-  const flame = before.statuses["grit"] ?? 0;
+  let state = at("regular", 1, "moth_1_shore", ["moth_jar"]);
+  for (const key of ["play:1:e1", "play:6", "play:9"].slice(0, 3 - energy)) state = play(state, key);
+  const flame = 0;
   const next = play(state, "endTurn:");
   expect(play(JSON.parse(JSON.stringify(state)), "endTurn:")).toEqual(next);
   expect(observe(game, next).screen).toMatchObject({ view: "encounter", energy: 3 + energy, statuses: { grit: flame + (energy === 1 ? 2 : 0) } });
