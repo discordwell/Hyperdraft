@@ -269,9 +269,10 @@ class Seat:
         for n, said in enumerate(line):
             if not self.mine:
                 return played, None if match.ended else f"your turn ended before \"{clean(said, 60)}\""
-            move = telling.find(match.legal(self.seat), said)
+            here = match.legal(self.seat)
+            move = telling.find(here, said)
             if move is None:
-                return played, f"\"{clean(said, 60)}\" is not a move now"
+                return played, f"\"{clean(said, 60)}\" {telling.no_move(here, said)}"
             try:
                 refused = match.act(move.id, self.seat)
             except Stale:
