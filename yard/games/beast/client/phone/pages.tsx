@@ -364,59 +364,60 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
 
-/**
- * A card on Nan's shelf on a phone: a narrow face as tall as the shelf, its price under it. At a card's own shape (1.4) a
- * shelf of seven had its rules cut at the foot over an empty third of the page (2026-12-21). `least`: what seven take in
- * the narrowest phone box; at 76 the first stood off the page's left and the last under her trophies at 712 wide.
- */
-export const GOODS = { least: 56, most: 112 } as const;
-export const PRICE_H = lineH(12) + 4;
-/** A trophy on her shelf: a row of the column (its picture, its name, its price), a tap raising its words and BUY. */
-export const SHELF_TROPHY_H = 52;
+/** The take-out's row in the column. */
+export const TAKE_OUT_H = 56;
+/** A tray on a phone: its steel round its two things, the gap between them, and its rim, where the tag stands. */
+export const TRAY = { pad: 4, gap: 3, rim: lineH(12) + 9, row: 3 } as const;
 
-export type ShopNeeds = { readonly bar: BarNeeds; readonly cards: number; readonly trophies: number; readonly removal: boolean; readonly story: boolean };
+export type ShopNeeds = { readonly bar: BarNeeds; readonly trays: number; readonly removal: boolean; readonly story: string | null };
 
 /**
- * Nan's hatch: her face, "The Shop" and her line over the shelf of cards (each a tap raising its whole face and BUY), in
- * the column her trophies, TAKE A CARD OUT (which opens the deck to pick from, the shell's `TakeOut`) and LEAVE.
+ * Nan's hatch: her face, "The Shop" and her line over the trays of her lift (each a tap raising its two things whole and
+ * BUY), three to a deck; in the column TAKE A CARD OUT (which opens the deck to pick from, the shell's `TakeOut`) and LEAVE.
  */
-export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly goods: { readonly w: number; readonly h: number } } {
+export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly thing: { readonly w: number; readonly h: number } } {
   const col = column(size);
   const ways = wayParts(col, ["leave"]);
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
-  // The column's rows over LEAVE. Three trophies and the take-out at their full height stood under LEAVE on a phone 300
-  // tall (2026-12-21): there the rows give up height alike, to a finger's size at the least.
-  const rows = need.trophies + (need.removal ? 1 : 0);
-  const rowH = Math.max(TAP, Math.min(SHELF_TROPHY_H, Math.floor((ways.top - col.y) / Math.max(1, rows)) - GAP));
-  let y = col.y;
-  for (let k = 0; k < need.trophies; k++) {
-    parts.push(part(`trophy ${k + 1}`, "control", { x: col.x, y, w: col.w, h: rowH }, { px: 12 }));
-    y += rowH + GAP;
-  }
-  if (need.removal) parts.push(part("take out", "control", { x: col.x, y, w: col.w, h: Math.max(rowH, Math.min(SHELF_TROPHY_H + 4, ways.top - GAP - y)) }, { px: 13 }));
+  if (need.removal) parts.push(part("take out", "control", { x: col.x, y: col.y, w: col.w, h: Math.max(TAP, Math.min(TAKE_OUT_H, ways.top - GAP - col.y)) }, { px: 13 }));
   const c = content(size, true);
   parts.push(part("nan", "explain", { x: c.x, y: c.y, w: TAP, h: TAP }));
-  const heading = { x: c.x + TAP + 8, y: c.y, w: Math.min(160, c.w - TAP - 8), h: TAP };
-  parts.push(part("heading", "words", heading, { px: 18 }));
-  parts.push(part("bag", "words", { x: heading.x + heading.w + GAP, y: c.y, w: c.x + c.w - heading.x - heading.w - GAP, h: TAP }, { px: 12 }));
-  let top = c.y + TAP + GAP;
-  if (need.story) {
-    const h = 2 * lineH(13) + 4;
-    parts.push(part("story", "words", { x: c.x, y: top, w: c.w, h }, { px: 13 }));
-    top += h + GAP;
-  }
+  // Her line stands beside her face, in the heading's place: the trays keep their height for their names.
+  const said = { x: c.x + TAP + 8, y: c.y, w: need.story === null ? 160 : Math.floor((c.w - TAP - 8) * 0.55), h: TAP };
+  parts.push(need.story === null ? part("heading", "words", said, { px: 18 }) : part("story", "words", said, { px: 13 }));
+  parts.push(part("bag", "words", { x: said.x + said.w + GAP, y: c.y, w: c.x + c.w - said.x - said.w - GAP, h: TAP }, { px: 12 }));
+  const top = c.y + TAP + GAP;
   const room: Rect = { x: c.x, y: top, w: c.w, h: c.y + c.h - top };
-  const n = Math.max(1, need.cards);
-  const w = Math.max(GOODS.least, Math.min(GOODS.most, Math.floor((room.w - (n - 1) * GAP) / n), Math.floor((room.h - PRICE_H - 2) / 1.4)));
-  const goods = { w, h: Math.max(Math.floor(w * 1.4), room.h - PRICE_H - 2) };
-  const span = n * w + (n - 1) * GAP;
-  const x0 = Math.round(room.x + (room.w - span) / 2);
-  parts.push(part("shelf", "area", room));
-  for (let k = 0; k < need.cards; k++) {
-    parts.push(part(`card ${k + 1}`, "control", { x: x0 + k * (w + GAP), y: room.y, w, h: goods.h }, { in: "shelf" }));
-    parts.push(part(`price ${k + 1}`, "words", { x: x0 + k * (w + GAP), y: room.y + goods.h + 2, w, h: PRICE_H }, { in: "shelf", px: 12 }));
+  const decks = Math.max(1, Math.ceil(need.trays / TRAY.row));
+  const w = Math.floor((room.w - (TRAY.row - 1) * GAP) / TRAY.row);
+  const h = Math.floor((room.h - (decks - 1) * GAP) / decks);
+  const thing = { w: Math.floor((w - 2 * TRAY.pad - TRAY.gap) / 2), h: h - TRAY.pad - TRAY.rim };
+  parts.push(part("lift", "area", room));
+  for (let k = 0; k < need.trays; k++) {
+    const d = Math.floor(k / TRAY.row);
+    const on = Math.min(TRAY.row, need.trays - d * TRAY.row);
+    const x0 = Math.round(room.x + (room.w - on * w - (on - 1) * GAP) / 2);
+    const r = { x: x0 + (k % TRAY.row) * (w + GAP), y: room.y + d * (h + GAP), w, h };
+    parts.push(part(`tray ${k + 1}`, "control", r, { in: "lift", px: 12 }));
   }
-  return { size, parts, goods };
+  return { size, parts, thing };
+}
+
+/**
+ * A tray read whole over the hatch: its things side by side, as large as the room holds, and at the right the close mark
+ * and, at the foot, BUY with its price.
+ */
+export function phoneTraySheet(room: Rect, things: number): { readonly faces: readonly Rect[]; readonly close: Rect; readonly act: Rect } {
+  const act: Rect = { x: room.x + room.w - SIDE - COL_W, y: room.y + room.h - FOOT - TAP - 8, w: COL_W, h: TAP + 8 };
+  const h = Math.min(250, room.h - FOOT - 10);
+  const across = act.x - 2 * GAP - (room.x + SIDE) - (things - 1) * GAP;
+  const w = Math.min(Math.floor(across / Math.max(1, things)), Math.round(h / 1.2));
+  const x0 = room.x + SIDE + Math.max(0, Math.floor((across + (things - 1) * GAP - things * w - (things - 1) * GAP) / 2));
+  return {
+    faces: Array.from({ length: things }, (_, i) => ({ x: x0 + i * (w + GAP), y: room.y + 10, w, h })),
+    close: { x: room.x + room.w - SIDE - TAP, y: room.y + 2, w: TAP, h: TAP },
+    act,
+  };
 }
 
 /** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */

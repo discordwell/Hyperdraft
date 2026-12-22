@@ -579,6 +579,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
         break;
       }
+      case "moved":
+        lines.push(`${n.enemy(e.enemy)} moves to place ${e.at + 1} in the line.`);
+        break;
       case "stoodUp":
         lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
         break;

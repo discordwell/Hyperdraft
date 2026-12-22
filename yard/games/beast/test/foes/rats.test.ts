@@ -12,6 +12,7 @@ describe("the Rat Swarm", () => {
     expect([cageIn(g.s, g.game).inCage.length, lineOf(g, 0).push]).toEqual([1, 7]);
     const h = playIn(g, 1);
     expect(lineOf(h, 0).push).toBe(7 + more);
+    expect([g.signs, h.signs]).toEqual([[], [{ foe: f.things[0], kind: "swells", on: { thing: f.things[0] }, n: more }]]);
     expect(viewOf(playIn(h, 2)).push).toBe(7 + 2 * more);
   });
 

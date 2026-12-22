@@ -14,6 +14,7 @@ import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
+import { stillFrom, stillOfPainting } from "./pictures.ts";
 
 const SHELL = join(import.meta.dirname, "..");
 const DRAW = join(SHELL, "src/app/early-draw.tsx");
@@ -37,7 +38,8 @@ const DRAWN: Readonly<Record<Form, Grid>> = { desk: { w: [1024, 1280, 1440, 1665
 const nearest = (lines: readonly number[], v: number): number => lines.reduce((best, x) => (Math.abs(x - v) < Math.abs(best - v) ? x : best));
 
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
-const DRAWING = /url\(&quot;data:image\/svg\+xml[^,]*,(.*?)&quot;\)/g;
+/** What stands in for a picture on its way: a drawing's address, or a small copy's (src/art/coming.ts `stillOf`). */
+const STAND_IN = /url\(&quot;data:image\/(?:svg\+xml[^,]*,(.*?)|webp;base64,[^&]*)&quot;\)/g;
 const unescaped = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const EMPTY = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
@@ -49,7 +51,7 @@ export function quietMarkup(html: string): { readonly text: string; readonly dra
   const drawings: string[] = [];
   const text = html
     .replace(/<link\b[^>]*>/g, "")
-    .replace(DRAWING, (_, svg: string) => `url(&quot;${drawingMark(drawings.push(sizeless(decodeURIComponent(unescaped(svg)))) - 1)}&quot;)`)
+    .replace(STAND_IN, (all: string, svg: string | undefined) => `url(&quot;${drawingMark(drawings.push(svg === undefined ? all.slice("url(&quot;".length, -"&quot;)".length) : sizeless(decodeURIComponent(unescaped(svg)))) - 1)}&quot;)`)
     .replace(/(<img\b[^>]*?\ssrc=")(?!data:)[^"]*"/g, `$1${EMPTY}"`)
     .replace(/\ssrc[sS]et="[^"]*"/g, "")
     .replace(/url\((?!&quot;[\ue001d]|#)[^)]*\)/g, "none")
@@ -88,8 +90,33 @@ export function pageOf(texts: readonly string[], rowAt: (row: Row) => number): E
   return { texts: written, text, rows };
 }
 
-/** The titles of a game whose client is loaded with src/app/early-draw.tsx, for `standEarly`. `planned`: the build has the page a run is planned from, and the title leads to it. */
-export function titlesOf(game: Client, draw: Draw, title: string, planned = false): EarlyTitles {
+/** The boxes a form's titles are drawn at, row by row. */
+const boxesOf = (form: Form, fills: boolean) =>
+  gridOf(form, fills).h.flatMap((h) =>
+    gridOf(form, fills).w.map((w) => {
+      const fit = boxOf({ w, h }, [form], undefined, fills);
+      if (!fit.ok || fit.box.size.w !== w || fit.box.size.h !== h) throw new Error(`no ${form} box is ${w} by ${h}`);
+      return fit.box;
+    }),
+  );
+
+/** Where a picture lies that a client loaded in Node names by its address there, and the other way about in `urlOf`s. */
+const fileOf = (address: string): string => address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
+
+/** The small copies of the pictures a game's title shows, and of the scenes it paints in code, by their addresses and names there. */
+async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
+  const shown = draw.shownOn(game, (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, game.fillsWindow === true)));
+  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across)] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
+  return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
+}
+
+/**
+ * The titles of a game whose client is loaded with src/app/early-draw.tsx, for `standEarly`. `planned`: the build has the
+ * page a run is planned from, and the title leads to it. `stills`: the small copies its pictures stand in (`stillsOf`), by
+ * their addresses here; `urlOf`: where the page has a picture itself.
+ */
+export function titlesOf(game: Client, draw: Draw, title: string, planned = false, stills: Readonly<Record<string, string>> = {}, urlOf: (address: string) => string | null = () => null): EarlyTitles {
+  draw.keepStills(stills);
   const forms = game.forms ?? (["desk"] as const);
   const fills = game.fillsWindow === true;
   const devices = game.slice.device?.titles ?? [];
@@ -108,13 +135,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, planned = fals
     const g = gridOf(form, fills);
     const sites: number[][] = [];
     const siteAt = placeIn(sites, (by) => by.join());
-    const boxes = g.h.flatMap((h) =>
-      g.w.map((w) => {
-        const fit = boxOf({ w, h }, [form], undefined, fills);
-        if (!fit.ok || fit.box.size.w !== w || fit.box.size.h !== h) throw new Error(`no ${form} box is ${w} by ${h}`);
-        return fit.box;
-      }),
-    );
+    const boxes = boxesOf(form, fills);
     const drawnFor = (k: Kept): EarlyPage => {
       const title = draw.titleOf(game, k, planned);
       const each = boxes.map((box) => quietMarkup(title(box)));
@@ -142,9 +163,14 @@ export function titlesOf(game: Client, draw: Draw, title: string, planned = fals
       }
     [grid[form], runs[form], drawn[form]] = [g, counts, sites];
   }
+  draw.keepStills({});
+  const left = Object.entries(stills).flatMap(([address, still]) => {
+    const [url, n] = [urlOf(address), drawings.indexOf(still)];
+    return url === null || n < 0 ? [] : [[url, n] as const];
+  });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), at, pages, rows, drawings, drawn, busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**
@@ -162,14 +188,14 @@ const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 /** What the build puts in the page for it. */
 export type EarlyTitle = { readonly css: string; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
 
-/** The game's title before the script, or why it has none: a client whose title draws only in a browser. `planned`: `titlesOf`. */
-export async function earlyTitle(m: Manifest, planned: boolean): Promise<EarlyTitle | { readonly none: string }> {
+/** The game's title before the script, or why it has none: a client whose title draws only in a browser. `planned`, `urlOf`: `titlesOf`. */
+export async function earlyTitle(m: Manifest, planned: boolean, urlOf: (address: string) => string | null = () => null): Promise<EarlyTitle | { readonly none: string }> {
   let titles: EarlyTitles;
   let css: string;
   let faces: readonly Face[];
   try {
     const { client, other } = await loadClientWith<Draw, Client>(m, DRAW);
-    titles = titlesOf(client, other, m.title, planned);
+    titles = titlesOf(client, other, m.title, planned, await stillsOf(client, other), urlOf);
     css = other.lookOf(client).css;
     faces = await other.facesOf(client);
   } catch (e) {
