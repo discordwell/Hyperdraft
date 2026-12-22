@@ -194,7 +194,7 @@ export function App() {
   }, [store]);
 
   const run = useLater(BETWEEN, snap.closing || snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
-  if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
+  if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
   const f = framed;
   const on: HTMLAttributes<HTMLDivElement> = {
     onPointerDownCapture: (e) => {
@@ -236,7 +236,7 @@ export function App() {
     },
   };
   return (
-    <DesignBox frame={f} ask={ask} box={box} on={on}>
+    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on}>
       <Screen frame={f} />
       {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.closing && run !== null && (
