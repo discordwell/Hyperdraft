@@ -24,6 +24,15 @@ than about a kilometer and a half.
 
 In the first look `near(p, k)` in `dawn.js` makes it night by taking her sun away and not by `uNight`, so her lamps stay warm and nothing jumps when the eye arrives at the board. The eye begins low over her town, under the great wall (`eyes.first`).
 
+## What tells how large she is
+
+Asked how long she is, people who had never seen her said 600 to 1200 m of the dam with only villages on her, and of this one 2400 to 3000 on a page shrunk to less than half, 2000 to 2500 from an arm's length, 3000 to 4000 at full size (2026-12-22, a picture each, three answers).
+
+- `skyline()` in `body.js`: high houses of dark glass in the middle of every village, round her bridge and along the steps of the hill. A village alone was taken for the crowd in a stadium. They stand in the first look and in the first lamp too. On a phone there is a quarter of them.
+- Her windows are smaller on the board (`uFine`), so nobody counts them as ten storeys, and the lamps of her rim and her shore are a line and not beads.
+- `weather.js`: clouds over her villages and their shadows, steam from her three stacks that stays where it was, a train on each avenue. The clouds, the steam and the timetable are those of `../organ/weather.js`, and what is said there holds: none of it can cover a foe, a number or a cell. A side tears the cloud over it. On a phone there is only one train. With reduced motion all of it stands.
+- `#without=weather`, `breath`, `train` and `windows` leave these out.
+
 ## What the dam costs
 
 Counted 2026-12-22 in the sample at 1728 x 934, drawn without a graphics card on a busy machine (load 9 to 13), the clock held. Milliseconds for one picture, the fastest of fourteen, in three runs. Only the ratio means anything: nobody has measured a real graphics card or a phone.
@@ -33,4 +42,6 @@ Counted 2026-12-22 in the sample at 1728 x 934, drawn without a graphics card on
 | at rest | 189, 98, 106 | 452, 324, 327 |
 | in a full side, 2.3 s after the order | 268, 175, 122 | 502, 337, 406 |
 
-About three times the block at rest, and two to three times in a full side. The spouts of ice make no difference that can be told from the noise. By parts, in a quieter hour (230 to 250 for the whole picture): her body 110 to 160, nearly all of it pixels and not points; the ice 25 to 45. To measure her again, hide `sway` and not the ship: `put` in `her.js` shows the ship again before every picture.
+About three times the block at rest, and two to three times in a full side. The spouts of ice make no difference that can be told from the noise. By parts, in a quieter hour (230 to 250 for the whole picture): her body 110 to 160, nearly all of it pixels and not points; the ice 25 to 45. With her high houses and her weather a picture of the board takes about a fifth longer than before them on the same machine (2026-12-22, medians of sixteen), and has as many triangles, 103 thousand in 37 calls.
+
+To measure her again, hide `sway` and not the ship: `put` in `her.js` shows the ship again before every picture.

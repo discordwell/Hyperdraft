@@ -10,6 +10,7 @@ export const eyes = { first: { x: -142, y: 46, z: 72, yaw: 1.22, pitch: -0.33, f
 
 /** The first look (../pieces/firstlook.js): she is on her board as the fight has her, and is seen from close by. k: 1 there, 0 where the board's eye stands; null: it is over */
 export function near(p, k) {
+  U.uClose.value = k ?? 0 // no cloud and no steam from close by: they come while the eye rises
   if (k === null) { if (!p.away) return; for (const c of p.away) c.visible = true; for (const n in LIGHTS) U[n].value.copy(FIGHT[n]); p.away = null; return }
   if (!p.away) { for (const n in LIGHTS) FIGHT[n] = U[n].value.clone(); p.away = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body && c.visible); for (const c of p.away) c.visible = false }
   U.uSunC.value.copy(FIGHT.uSunC).multiplyScalar(1 - 0.94 * k); U.uSky.value.copy(FIGHT.uSky).multiplyScalar(1 - 0.35 * k); U.uLow.value.copy(FIGHT.uLow).multiplyScalar(1 - 0.35 * k) // down there it is night
