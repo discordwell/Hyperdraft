@@ -137,9 +137,10 @@ export function OfferPage(props: Props) {
   return (
     <Page {...props} at="offer">
       <div className="bs-offer" data-both={both}>
-        <Head under={page.gold > 0 || gained !== null ? (
+        <Head under={page.gold > 0 || page.mended > 0 || gained !== null ? (
           <span className="bs-spoils">
             {page.gold > 0 && <Coin n={page.gold} plus size={phone ? 24 : 32} />}
+            {page.mended > 0 && <b className="bs-mend"><Picture name="hull" size={phone ? 24 : 32} />{OFFER_WORDS.crew(page.mended)}</b>}
             {gained !== null && <Gained id={gained} phone={phone} />}
           </span>
         ) : undefined}>{OFFER_WORDS.title[page.from] ?? (cards === null ? OFFER_WORDS.artifact : OFFER_WORDS.card)}</Head>
