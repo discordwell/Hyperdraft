@@ -6,7 +6,9 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
+import { UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import { faceTexts } from "../../art/faces.ts";
+import { game } from "../../content/index.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { CONTROL, ZONE } from "../shape.tsx";
@@ -265,7 +267,9 @@ describe("the pages between fights on a phone", () => {
     const seen = new Set<string>();
     for (const id of ["run-ways", "run-offer", "rest", "seam-1"]) {
       const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
-      const map = chartWords(mapOf(pageObs(model)?.inner)!);
+      const dealt = chartWords(mapOf(pageObs(model)?.inner)!);
+      // No frame's chart is dealt an Unknown: one stands at its end.
+      const map = { ...dealt, kinds: { ...dealt.kinds, [UNKNOWN_STOP]: game.content.map!.unknown! }, stops: [...dealt.stops, { id: "unknown", kind: UNKNOWN_STOP }] };
       const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(KeyLines, { map }))));
       const pages = new Set(tagsWith(drawn, { "data-term": null }).map((t) => `t:${attr(t, "data-term")!}`));
       for (const word of keyKinds(map).map((k) => map.kinds[k]!)) {
@@ -455,7 +459,10 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     const { model } = onPhone("fight-aboard", PHONES[1]!, "touch");
     const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, ...l.action.action }] : []));
     expect(plays.length).toBeGreaterThan(0);
+    const screen = pageObs(model)!.inner.screen;
+    const strong = new Set((screen.view === "encounter" ? screen.enemies : []).flatMap((e) => ((e.statuses["grit" as never] ?? 0) > 0 ? [e.uid] : [])));
     const card = plays[0]!.card as unknown as number;
+    expect(plays.some((p) => (p.card as unknown as number) === card && strong.has(p.target!)), "a foe with Strength to play it at").toBe(true);
     const aim = (s: Parameters<NonNullable<Parameters<typeof drawnAt>[4]>>[0]) => s.send({ kind: "local", msg: { t: "aim", card } });
     for (const size of PHONES) {
       const { markup } = onPhone("fight-aboard", size, "touch", aim);
@@ -476,7 +483,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const inside = markup.slice(at, end < 0 ? undefined : end);
         expect(inside, where).toContain(`data-action-key="${p.key}"`);
         const explainers = [...inside.matchAll(/<[a-z]+ [^>]*data-tip="([^"]*)"[^>]*>/g)].filter((m) => !m[0].includes("data-action-key")).map((m) => m[1]);
-        expect(explainers, where).toContain("Strength");
+        expect(explainers.includes("Strength"), where).toBe(strong.has(p.target!));
       }
       // Put down, the plate explains again: no rule, no mark.
       const rest = onPhone("fight-aboard", size, "touch").markup;

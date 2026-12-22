@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Stage } from './stage.ts';
+import { standBack } from './stage.ts';
 import { P, random } from './palette.ts';
 import { box, canvas, egg, group, mesh, rgb, rod, v as point, type Pt } from './materials.ts';
 import { ground, poolOfLight, underSheet } from './pictures.ts';
@@ -38,7 +39,7 @@ function apron(s:Stage,low:boolean) {
         gl_FragColor=vec4(col,cover);
       }`
   });
-  mesh(s.actors,mat,new T.PlaneGeometry(9,5),0,0,-4);
+  mesh(s.actors,mat,new T.PlaneGeometry(9,7),0,0,-4);
 }
 
 function steps(s:Stage) {
@@ -57,11 +58,62 @@ function steps(s:Stage) {
   poolOfLight(p,0x0a0a18,-1.94,-.39,.13,5.2,3.45,.98,true);
 }
 
+// The same blunt bob and fringe, now paper white. Retain the dark
+// under-eye lines, cheekbones and lashes of the face she sold with.
+function whiten(head:T.Object3D) {
+  head.traverse(o=>{
+    if(!(o instanceof T.Mesh)) return;
+    const dye=o.geometry.getAttribute('pigment');
+    const colour=new T.Color();
+    for(let i=0;i<dye.count;i++)
+      if(colour.fromBufferAttribute(dye,i).getHex(T.LinearSRGBColorSpace)===P.hair)
+        dye.setXYZ(i,.99,.99,1);
+  });
+}
+
+// She rolls across the open flat, bent over the board with both arms out
+// for balance, and Scuff coasts beside her with a hand ready at her back.
+export function rolling(s:Stage) {
+  ground(s,'bg.park.last');
+  apron(s,false);
+  steps(s);
+  const w=stand(s,'wheels',-3.15,.428,-1.1,1.58,'idle',.16);
+  joint(w,'cart').visible=false;
+  joint(w,'crown').rotation.x=.3;
+  const floor=-1.36;
+  const v=player(s,'velvet',1.12,floor,1,3.05,'roll');
+  whiten(joint(v,'crown'));
+  // The worn-out board off the pump room's wall, in place of the one that never touched the ground.
+  const spare=player(s,'hero',0,floor,1,3.05,'roll'), wood=joint(spare,'board'), hers=joint(v,'board');
+  hers.parent!.add(wood);
+  wood.position.copy(hers.position);
+  wood.rotation.copy(hers.rotation);
+  hers.name='cracked';
+  hers.visible=false;
+  spare.visible=false;
+  joint(v,'crown').rotation.set(.3,.34,-.1);
+  v.rotation.z=-.07;
+  reach(v,-1,[-26,62,6],[-44,55,14]);
+  joint(v,'fist-1').rotation.z=-1.5;
+  reach(v,1,[24,64,4],[43,68,10]);
+  joint(v,'fist1').rotation.z=1.6;
+  hover(v,floor,.004);
+  contact(s,1.12,floor+.09,.4,2.5);
+  const scuff=player(s,'hero',-1.12,floor+.13,.4,2.62,'roll');
+  joint(scuff,'crown').rotation.set(.05,.7,.04);
+  reach(scuff,1,[22,56,8],[38,54,12]);
+  hover(scuff,floor+.13,.004);
+  contact(s,-1.12,floor+.2,-.2,2.2);
+  poolOfLight(s.actors,P.fill,.7,-.5,-2.7,4.2,1.8,.34);
+  for(const a of [w,scuff,v]) underSheet(a);
+}
+
 // On the stair, behind her, Wheels is still. On the near bank Scuff
 // has dropped to her knees and Velvet is asking for a hand.
 export function down(s:Stage) {
   ground(s,'bg.park.last');
   s.sea.setViewOffset(s.w,s.h,0,-111,s.w,s.h);
+  standBack(s,1.26,.4);
   apron(s,true);
   steps(s);
   const w=stand(s,'wheels',-3.15,.428,-1.1,1.58,'idle',.16);
@@ -81,16 +133,7 @@ export function down(s:Stage) {
 
   const v=player(s,'velvet',.91,-2.143,1.4,4.12,'idle');
   const head=joint(v,'crown');
-  // The same blunt bob and fringe, now paper white. Retain the dark
-  // under-eye lines, cheekbones and lashes of the face she sold with.
-  head.traverse(o=>{
-    if(!(o instanceof T.Mesh)) return;
-    const dye=o.geometry.getAttribute('pigment');
-    const colour=new T.Color();
-    for(let i=0;i<dye.count;i++)
-      if(colour.fromBufferAttribute(dye,i).getHex(T.LinearSRGBColorSpace)===P.hair)
-        dye.setXYZ(i,.99,.99,1);
-  });
+  whiten(head);
   head.rotation.set(-.16,-.63,.09);
   v.rotation.set(-.83,0,Math.PI/2);
   reach(v,-1,[-15,61,4],[-8,48,14]);

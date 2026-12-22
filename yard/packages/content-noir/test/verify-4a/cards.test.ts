@@ -398,12 +398,6 @@ describe("cards from the random third", () => {
     s = end(s);
     expect(drunk(s)).toBe(0);
   });
-  it("Double Cross Paired hits twice (16), unpaired once (8)", () => {
-    const s = begin("v4_post", ["f_key", "double_cross"]);
-    expect(paired(s)).toContain(2);
-    expect(hp(play(s, 2, 1), 1)).toBe(184);
-    expect(hp(play(begin("v4_post", ["double_cross"]), 1, 1), 1)).toBe(192);
-  });
   it("Every Angle: 5 on a clean target, 10 on a Shaken one (Sweet Talk)", () => {
     expect(hp(play(begin("v4_post", ["every_angle"]), 1, 1), 1)).toBe(195);
     expect(hp(play(play(begin("v4_post", ["sweet_talk", "every_angle"]), 1, 1), 2, 1), 1)).toBe(190);

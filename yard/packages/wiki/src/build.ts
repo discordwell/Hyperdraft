@@ -80,7 +80,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   const baseline = game.baseline === null ? [] : opts.raiseBaseline === true ? raiseBaseline(cov, game.baseline) : readBaseline(game.baseline);
 
   const checks: CheckResult[] = [checkRulesCurrent(book, game.bible), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
-  const claims = claimResults(model, simulateFights(source.game, seeds));
+  const claims = claimResults(model, simulateFights(source.game, seeds, undefined, model.own.readings));
   checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model), checkFlagClauses(model));
 
   const manual = buildManual(model);

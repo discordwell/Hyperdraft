@@ -32,7 +32,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { ON_BOARD, applyHub, hubOffers, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, nextStops, onMap, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
+import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
@@ -87,7 +87,7 @@ export function startDay(sim: Sim): void {
     const map = ensureMap(sim);
     if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
     for (const x of rowScenes(mapRulesOf(game)!, run.act, run.day - 1)) playSceneAct(sim, x);
-    const next = nextStops(map);
+    const next = openStops(game, run);
     sim.log.close();
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight
@@ -134,18 +134,18 @@ function goStraightOn(sim: Sim): void {
 /**
  * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
  * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
- * such a stop, and waits where it would (content `MapRules.waits`). The step's log says what the act did, for the page
- * it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day). At an event stop, a way
+ * such a stop, and waits where it would (content `MapRules.waits`), or after any such act where the game says so
+ * ("acted"). The step's log says what the act did, for the page it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day). At an event stop, a way
  * taken that leaves none ends its day (map.ts `settleEvent`).
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
   if (!onMap(game) || settleEvent(sim) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
-  if (choosingAt(game, state.run) !== null) return;
+  if (choosingAt(game, state.run) !== null || mapRulesOf(game)?.waits?.includes("acted") === true) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
   if (way === null || way.t !== "travel") return;
-  const stop = state.run.map === undefined ? undefined : nextStops(state.run.map).find((s) => s.id === way.stop);
+  const stop = openStops(game, state.run).find((s) => s.id === way.stop);
   if (stop !== undefined && !waitsAt(game, state.run, stop)) travel(sim, way.stop);
 }
 
@@ -172,7 +172,7 @@ export function endDay(sim: Sim): void {
     // Rule 186: the closing, its pictures chosen by the flags as the act ends; then the heal between acts, which is not
     // a heal on closing a case, so a relic that stops those (V32, The Float) does not stop it.
     sim.log.emit({ e: "actEnded", act: ended.act, panels: panelsOf(game, run, ended.closing ?? []) });
-    healRun(sim, healBetweenActs(game, run));
+    healRun(sim, healBetweenActs(game, run, next));
     run.act = next.act;
     run.day = 1;
     // Rule 186: the act card (its number and name) and the opening, before day 1.

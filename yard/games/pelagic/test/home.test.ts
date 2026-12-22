@@ -34,6 +34,13 @@ describe("a card taken", () => {
     expect(deckCards(s.run).some((c) => c.card === id("scraps"))).toBe(true);
   });
 
+  it("sends home one of several alike before the only one of its kind, so Bosun is not the first to go", () => {
+    const s = taking(g, start, ["lanternfish"]);
+    expect(runOf(s).home).not.toContain(uidOf(s, "grouper"));
+    const [gone] = deckCards(s.run).filter((c) => runOf(s).home.includes(c.uid));
+    expect(deckCards(s.run).filter((c) => c.card === gone!.card).length).toBeGreaterThan(1);
+  });
+
   it("says which card stays at home for it", () => {
     const at = offered(cast(start, { scraps: 1 }), ["lanternfish"], ["lanternfish"]);
     const r = step(g, at, legalAction(g, at, `takeCard:${id("lanternfish")}`)!.action, { events: true });

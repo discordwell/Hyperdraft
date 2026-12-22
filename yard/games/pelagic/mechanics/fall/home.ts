@@ -8,6 +8,7 @@ import type { CardInstance, Game, RunState, SettingOffer, Sim } from "../../../.
 import { cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
 import type { FallRun } from "../types.ts";
 import { FALL } from "../types.ts";
+import { sourcesLine } from "./button.ts";
 import { cardOf } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -36,8 +37,9 @@ export const firstRows = (game: Game, run: RunState): Record<string, number> => 
 
 /**
  * The run's state with every card in its place: a card just taken goes in, and where the deck then holds more than the
- * least, the card cast least goes home, never one of the last two taken before it, the oldest of two cast alike. A deck
- * below the least, as an act begins or a card is given up, is filled from home: the most cast first, then the newest.
+ * least, the card cast least goes home, never one of the last two taken before it; of those cast alike, one that has the
+ * most of its like beside it (a third Rockfish before the only Bosun), then the oldest. A deck below the least, as an act
+ * begins or a card is given up, is filled from home: the most cast first, then the newest.
  */
 export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const all = owned(run);
@@ -50,9 +52,10 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const down = (): CardInstance[] => mine.filter((c) => !home.has(c.uid));
   for (const one of taken) {
     const fresh = new Set(mine.filter((c) => c.uid < one.uid && gainedOnTheWay(c)).slice(-FRESH));
+    const like = (c: CardInstance): number => down().filter((x) => x.card === c.card && x.tier === c.tier).length;
     const out = down()
       .filter((c) => c.uid < one.uid && !fresh.has(c))
-      .sort((a, b) => castOf(r, a) - castOf(r, b) || a.uid - b.uid)[0];
+      .sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || a.uid - b.uid)[0];
     if (out !== undefined && down().length > least) home.add(out.uid);
   }
   const back = mine.filter((c) => home.has(c.uid)).sort((a, b) => castOf(r, b) - castOf(r, a) || b.uid - a.uid);
@@ -72,6 +75,39 @@ export function tellHome(sim: Sim, before: FallRun, after: FallRun): void {
     if (was !== is) emitMech(sim, FALL, is ? HOME : DOWN, c.uid, () => (is ? `${nameOf(sim.game, c)} stays at home from here on.` : `${nameOf(sim.game, c)} is in the deck again.`));
   }
 }
+
+/**
+ * How a card of hers stands to the deck: it `counts` toward the least; it is `free` to come and go (a special source); it
+ * `follows` the deck by itself (a plain source); or it comes `always` (Hard's silt).
+ */
+export type Stands = "counts" | "free" | "follows" | "always";
+export type DeckCard = { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number };
+/**
+ * Her cards for the deck's page: who stays home and how often each was cast, the act's least beside how many go down that
+ * it counts, and the deck's sources in words. `practice`: what the shop asks for the next one, and `dearer` for the one after it.
+ */
+export type DeckView = {
+  readonly least: number;
+  readonly down: number;
+  readonly cards: readonly DeckCard[];
+  readonly sources: string;
+  readonly practice: number;
+  readonly dearer: number;
+};
+
+export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
+  const all = owned(run);
+  const cards = all.map((c): DeckCard => ({
+    uid: c.uid as number,
+    stands: counts(game, c) ? "counts" : canStay(game, c) ? "free" : cardOf(game, c.card) === null ? "always" : "follows",
+    home: r.home.includes(c.uid),
+    cast: castOf(r, c),
+  }));
+  return { least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
+}
+
+/** What the next practice at the shop costs. */
+export const practicePrice = (game: Game, r: FallRun | null): number => fallTuning(game).practice.price + fallTuning(game).practice.more * (r?.practised ?? 0);
 
 /** Each card she can leave at home or put back, as a setting between fights. */
 export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] {

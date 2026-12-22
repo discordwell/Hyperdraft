@@ -99,11 +99,27 @@ export function figureUrl(key: string, pose: string): string | null {
   const id = paintedId(key);
   if (id === null) return null;
   if (id === ART.flat) return FLAT_CAR ?? null;
-  const own = FINALS[`char.${id}.${pose}`];
-  if (own !== undefined) return own;
-  const idle = FINALS[`char.${id}.idle`];
-  if (idle === undefined) return null;
-  return CARD_KINDS.has(pose) ? (FINALS[`char.${id}.attack`] ?? idle) : idle;
+  const name = drawnName(id, pose);
+  return name === null ? null : FINALS[name]!;
+}
+
+/** The final a painted figure is drawn by in a pose, by name. */
+function drawnName(id: string, pose: string): string | null {
+  const has = (p: string) => FINALS[`char.${id}.${p}`] !== undefined;
+  if (has(pose)) return `char.${id}.${pose}`;
+  if (!has("idle")) return null;
+  return CARD_KINDS.has(pose) && has("attack") ? `char.${id}.attack` : `char.${id}.idle`;
+}
+
+/**
+ * The px of the picture on the page for one px of the painting it was made from: the page is sent a figure no larger
+ * than it is drawn (sent.ts). `w`: how wide the picture on the page is.
+ */
+export function sentShare(key: string, pose: string, w: number): number {
+  const id = paintedId(key);
+  const name = id === null || id === ART.flat ? null : drawnName(id, pose);
+  const painting = id === ART.flat ? FLAT_BOX.w : name === null ? undefined : SIZES[name]?.w;
+  return painting === undefined ? 1 : w / painting;
 }
 
 /** The rail's row in every act's painted place, as a share of its height (packet section 3). */

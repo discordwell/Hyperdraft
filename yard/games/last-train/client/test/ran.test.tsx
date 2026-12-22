@@ -17,6 +17,7 @@ import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { client } from "../index.tsx";
+import { AGAIN } from "../ran.ts";
 import { ENDING_LINE_PX, phoneEndingLayout, phoneTitleLayout } from "../phone/pages.tsx";
 import { PHONE_GRID, inside, least, meets, TAP } from "../phone/rect.tsx";
 import type { Shape } from "../shape.tsx";
@@ -58,7 +59,7 @@ describe("his runs, remembered", () => {
       const m = draw(store, size, form);
       expect(m).toContain("Your 3 in a row ends here. Best 5.");
       expect(m).toContain(`aria-label="${run.by} beat you"`);
-      expect(m).toMatch(/data-control="again"[^>]*>(?:<[^>]+>)*Take it again, on (?:<!-- -->)?Hard/);
+      expect(m).toMatch(new RegExp(`data-control="again"[^>]*>(?:<[^>]+>)*${AGAIN}(?:<!-- -->)?, on (?:<!-- -->)?Hard`));
       for (const c of ["choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);
     }
   });

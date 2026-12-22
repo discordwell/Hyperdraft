@@ -22,15 +22,16 @@
 // Counts (synthesis 11, draft-2 10.6): three Hard fights an act that has them, and two Pick-ups an act, each reached by
 // more than one way, so a herd route takes more flatcars and a fighting route fewer; one Offer in Act 2.
 //
-// The row scenes (content/seams.ts `ROW_SCENES`): The First Switch on Act 1's story row 2, where Buck climbs aboard on
-// every run (the train's act `pick-up`, story 6.2); each act's midpoint on row 6 and its late scene on row 10, Act 1's
+// The row scenes (content/seams.ts `ROW_SCENES`): The First Switch on Act 1's story row 2, where Buck climbs aboard with
+// his carriage on every run and holds out three cards to choose from (the train's act `buck`); each act's midpoint on row 6 and its late scene on row 10, Act 1's
 // The Back Car taking the back car (the train's act `back-car`, promise 23).
 
-import type { MapRules, RowScene, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { CaseId, MapRules, RowScene, StopKindDef } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { ACTS, OWN_ROWS } from "./fights.ts";
+import { DEALT_FIGHTS, FIGHTS, fight } from "./keys.ts";
 import { ROW_SCENES, rowPictures } from "./seams.ts";
 
 /** A word of the chart's key, by its story path (bible/story.ts strings `chart/key/<key>`). */
@@ -60,11 +61,15 @@ export type ChartKind = "open" | "fight" | "hard" | "pickup" | "deal" | "find" |
  */
 const WEIGHTS: Readonly<Record<Exclude<ChartKind, "open">, number>> = { fight: 10, hard: 3, pickup: 3, deal: 1, find: 2, water: 3, shop: 2 };
 
+/** The plain fights the charts deal: every dealt one but the acts' cold opens. */
+const PLAIN: readonly CaseId[] = DEALT_FIGHTS.filter((k) => FIGHTS[k].tier === "normal").map(fight).filter((c) => !ACTS.some((a) => a.coldOpens.includes(c)));
+
 const KINDS: Readonly<Record<ChartKind, StopKindDef>> = {
   // The act's cold open, the chart's first row: the run's own in Act 1 (core `run.coldOpen`).
   open: { does: { does: "fight", tier: "normal", cases: ACTS.flatMap((a) => a.coldOpens) }, word: keyWord("fight"), weight: 0 },
   // The act's plain fights, dealt as the chart is made, so each shows where its trouble comes from from the act's start.
-  fight: { does: { does: "fight", tier: "normal" }, word: keyWord("fight"), weight: WEIGHTS.fight },
+  // Named, so the Slag Run, which is opened alone, is on no chart.
+  fight: { does: { does: "fight", tier: "normal", cases: PLAIN }, word: keyWord("fight"), weight: WEIGHTS.fight },
   hard: { does: { does: "fight", tier: "elite" }, word: keyWord("hard-fight"), weight: WEIGHTS.hard, acts: [1, 3] },
   pickup: { does: { does: "mech", id: TRAIN, act: TRAIN_ACTS.pickUp }, word: keyWord("pick-up"), weight: WEIGHTS.pickup },
   deal: { does: { does: "mech", id: TRAIN, act: TRAIN_ACTS.offer }, word: sceneOf("a2-deal").title, weight: WEIGHTS.deal, hidden: true, acts: [2] },
@@ -73,8 +78,8 @@ const KINDS: Readonly<Record<ChartKind, StopKindDef>> = {
   shop: { does: { does: "fence" }, word: keyWord("shop"), weight: WEIGHTS.shop },
 };
 
-/** What a row scene does to the train as it plays, by its story key: Buck climbs aboard at the first switch, the hook takes the back car. */
-const SCENE_ACTS: Readonly<Record<string, string>> = { "a1-switch": TRAIN_ACTS.pickUp, "a1-late": TRAIN_ACTS.backCar };
+/** What a row scene does to the train as it plays, by its story key: Buck climbs aboard at the first switch and holds out a card, the hook takes the back car. */
+const SCENE_ACTS: Readonly<Record<string, string>> = { "a1-switch": TRAIN_ACTS.buck, "a1-late": TRAIN_ACTS.backCar };
 
 /** The row scenes, each on the core's row of its story row, with its pictures and what it does to the train. */
 export const SCENES: readonly RowScene[] = ROW_SCENES.map((s): RowScene => {
