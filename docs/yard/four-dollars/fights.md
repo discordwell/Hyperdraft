@@ -222,40 +222,43 @@ The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
 
 *The letter is torn in four, and the pieces are in your deck.*
 
-- **Says:** "A Torn Page counts as 2 books. The janitor burns whatever is on top of your discard pile."
-- **Who:** four **Torn Pages** shuffled into your draw pile (they can't be played, only pitched, and they are gone after the case). Pops Wetzel, janitor, 20, never swings: from T2 he burns the top card of your discard pile for the rest of the case. Gil Haskett, house detective, 36: 7 from T2, 10 from T4.
-- **Asks:** *Put it together*, book or lens 8.
-- **Pays:** 10 to 14 gold, and the card that closes it is upgraded for good.
-- **Rewards:** scry and draw. Here you scry to find the good card, and keep it.
-- **Best:** two pages in one hand: 4 in a turn. **Wrong:** leave a page unused in your hand. It goes on top of the pile, and he burns it.
-- **Cost** 6 · Comes as Lesson, Evidence · **Needs** dealt cards; new pay
+- **Says:** "Four Torn Pages are in your deck, 2 books each. Every turn he burns the card on top of your draw pile."
+- **Who:** four **Torn Pages** shuffled into your draw pile: 2 books each, they can't be played, and one you don't spend is gone at the turn's end. Pops Wetzel, janitor, 20, never swings: from T2 he burns the top card of your draw pile for the rest of the case, and that card lies face up all along under *He burns this next*. Gil Haskett, house detective, 36: 9 on T2 and T3, 12 from T4.
+- **Asks:** *Put it together*, book or lens 10.
+- **Pays:** 10 to 14 gold, and you upgrade a card.
+- **Rewards:** draw. A page on top of the pile is a page you can still save: draw it before he gets it.
+- **Best:** two pages in one hand, 4 in a turn, and a draw card kept for the turn a page lies on top. **Wrong:** go for Haskett and watch the letter burn.
+- **Cost** 4 · Comes as Lesson, Evidence · Built (rule `burns`, `CaseDef.shuffledIn`, `faceUp`)
+- **Built** 2026-12-22. He burned the top of your discard pile at first, and nobody could see it coming or do anything about it. Off the draw pile, face up, he is a man with your letter in his hand. On Hard, days 2 to 11 (42 a row): blind 6.2, careful 3.7, the owner's habits 3.3, by its steps in 95, 67 and 79 of 100.
 
 #### 12. Mrs. Toth's Furniture
-An eviction on Tar Street · plate `case/the_paddy_wagon_act1`, the movers' van at the curb
+An eviction on Tar Street · her own flat, `case/mrs_toths_furniture`
 
 *Six things in the flat, two movers, and whatever is still inside is your pay.*
 
-- **Says:** "They carry out two things a turn. What's inside at the end is yours."
-- **Who:** the Nowak cousins, 26 each. From T1 each carries one thing out a turn. Hit one, and that turn he drops it and swings for 8 instead. Marshal Odom, 30: T1 he reads the order aloud; from T2, 7 and 1 Shaken.
-- **The things,** in the order they go: a radio (8 gold), a mattress (heal 6), a stove (12 gold), a trunk (1 of 3 cards), her husband's overcoat (4 max health), the sewing machine (upgrade a card).
-- **Asks:** *Read the marshal his own order*, book, lens or lips 5. It ends the case. Any time, 1 boot or key carries one thing of your choice back in. 15 gold is a symbol here: it is rent.
-- **Pays:** 8 to 12 gold, and the things. If the flat empties, the movers go home and you get the gold.
+- **Says:** "Each cousin carries a thing out a turn. What's still inside when you close is your pay." Short: "Next out: radio", with the six things and what each is worth to you in a list under it.
+- **Who:** the Nowak cousins, 26 each. From T2 each carries one thing out a turn. Hit one, and that turn he puts it down and swings for 10 instead. Marshal Odom, 30: from T2, 8 and 1 Shaken.
+- **The things,** in the order they go: a radio (8 gold), a stove (10 gold), a trunk (a card), a mattress (12 gold sewn in it), her husband's overcoat (4 max health), the sewing machine (upgrade a card).
+- **Asks:** *Read the marshal his own order*, book or lips 7. It ends the case. 20 gold is a symbol here: it is rent. Optional, as often as you like: *Carry one back in*, boot or key 2, and 1 more each time after.
+- **Pays:** 4 to 8 gold, and the things. If the flat empties, the movers go home.
 - **Breaks:** dealing first with the man who has a number over his head. The two without one are taking your pay.
-- **Best:** a small hit on each cousin early, two 8s into your Block, four things saved. **Wrong:** beat the movers. They were never against you, and the marshal gets free swings.
-- **Cost** 5 to 15, as you choose · Comes as Neighbor's Trouble · **Needs** a second move; money; pay that counts; new pay
+- **Best:** a small hit on each cousin, two 10s into your Block, everything saved. **Wrong:** beat the movers. They were never against you, and the marshal gets free swings.
+- **Cost** 2 to 5, as you choose · Comes as Neighbor's Trouble · Built (rule `the_movers`, an answer that is a hit, pay that counts)
+- **Built** 2026-12-22. At 15 gold a symbol the owner's hands paid their way out on T2 with everything in the flat, so it is 20. On Hard, days 2 to 11: blind 4.7 (42), out with 11 gold and what was left; careful 0.4 (9), more than half by the order; the owner's habits 0.7 (25), who still buys his way out on T2, 30 gold down, for a card, 4 max health and an upgrade: a fair price, and his to pay.
 
 #### 13. Five on the Stairs
-The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch`
+The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch`, turned round
 
 *Only the top man can reach you, and only he can be reached.*
 
 - **Says:** "Only the front man can be hit, and only he hits: 4, and 2 more for each man behind him."
-- **Who:** in a line, a Goon, a Goon, Tiny Roarke (40), a Mugger, a Goon. T1 they climb. From T2 the front man swings: 12 with all five up. A hit on everybody goes all the way down. When a man drops, what is left of that hit lands on the man behind.
-- **Asks:** *The gate behind you*, key or lens 4, then *Over the tracks*, boot or key 3.
+- **Who:** in a line, a Cable Street Tough (16), a Heavy (20), Tiny Roarke (40), a Tough, a Heavy. From T2 the front man swings: 12 with all five up. When a man drops, what is left of that hit lands on the man behind.
+- **Asks:** *The gate behind you*, key or lens 5, then *Over the tracks*, boot or key 3.
 - **Pays:** 12 to 20 gold and a card.
-- **Breaks:** picking off the weak one. Rewards one huge hit, Dragnet, Bar Brawl, and Bleeding on all.
+- **Breaks:** picking off the weak one. Rewards one huge hit.
 - **Best:** the big hit on a man with 5 health left, and two go down the stairs together. **Wrong:** a turn of small hits at a man who only gets replaced.
-- **Cost** 7 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** out of reach; own rule (what is left of a hit goes on)
+- **Cost** 5 · Comes as Walk-in, Cash Up Front, Rush Job · Built (rule `the_stairs`; `afterFoeHit` hands on what is left of a hit)
+- **Built** 2026-12-22. On Hard, days 2 to 11 (42 a row): blind 5.5, careful 5.0, the owner's habits 4.6, four turns, nearly always by its steps, nobody lost.
 
 #### 14. Ring the Bell
 Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`
@@ -344,17 +347,18 @@ A dice game behind the fish market · plate `act/2`
 - **Built** 2026-12-22. At 3 to leave, and hits of 2, everybody was out on turn 2 with 32 gold and not a scratch, so leaving asks 6 now. On Hard, days 2 to 11: 2.4 played carefully (16), 3.3 on the owner's decks (18), 3.3 blind (42), out on turn 3 with 28 to 34 gold. Made to stay until turn 5 or 6, careful hands come out with 51 gold and 15.6 health down.
 
 #### 20. Mrs. Abernathy Goes In
-A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`
+A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`, turned round
 
 *A sixty-year-old woman with a hatchet goes for whoever is holding the drink.*
 
-- **Says:** "The hatchet: 14, to whoever holds the glass. Pitch a lips or a key at somebody, and it's his."
-- **Who:** Mrs. Abernathy of the Temperance League, 45. T1 she breaks the bar mirror, then 14 a turn. The doorman, 30, hands you the glass as each of your turns starts. A Goon.
-- **Asks:** *The count room*, key or boot 3. *The ledger behind the bar*, book or lens 3.
+- **Says:** "The hatchet: 14, to whoever holds the glass. Give a man any card, and it's his."
+- **Who:** Mrs. Abernathy of the Temperance League, 45: from T2, 14 a turn. The Doorman, 34, puts the glass back in your hand as each of your turns starts. Stumpy Regan, 26, swings for 8, glass or no glass. With both men down, she goes home.
+- **Asks:** *Past the doorman* (put him down) and *The ledger behind the bar*, book or lens 3, together. Then *The count room*, key or boot 3.
 - **Pays:** 14 to 20 gold and a card. If you never hit her, she owes you one.
-- **Breaks:** every card you pitch goes at the case. Here one a turn is worth more as somebody else's trouble.
-- **Best:** pass the glass every turn; she does your fighting at 14 a swing. **Wrong:** hit the old lady. She stops caring who has the glass.
-- **Cost** 6 · Comes as Walk-in, Crook's Errand · **Needs** answer (a card pitched at a person); favors
+- **Breaks:** every card you spend goes at the case. Here one a turn is worth more as somebody else's trouble.
+- **Best:** hand the glass to the doorman twice: she puts him down for you. **Wrong:** hit the old lady. She comes at you whoever has the glass, and that is 22 a turn with Regan's.
+- **Cost** 3 · Comes as Walk-in, Crook's Errand · Built (rule `the_glass`, an answer any card can be)
+- **Built** 2026-12-22. With only the two asks, passing the glass was free and the fight cost half a point: so the doorman is in the way now, and a man with a glass in his hand still swings. On Hard, days 2 to 11: blind 4.9 (42, 1 lost), careful 3.4 (42), the owner's habits 2.0 (23), 39, 48 and 35 of 100 by the steps, three to four turns.
 
 #### 21. The Ice House
 Front Street, among the blocks · a room of its own, `case/the_ice_house`
@@ -431,22 +435,24 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`
 | Duchess | Brindle mastiff, gray muzzle, a lantern strap for a collar | (a low growl; a tail) |
 | Silk Dunphy | White cuffs, green eyeshade, a pianist's hands | "Cards don't care who's asking, Mr. Sloane." |
 | Skeets Marsh | A small man in a big driving coat, goggles on his forehead | "Not the face. I drive with my face." |
-| Pops Wetzel | A bent janitor, ash to the elbows, a shovel | "Paper's paper. It all burns nice." |
+| Pops Wetzel | A bent janitor, ash to the elbows, a shovel | "Trash is trash, mister. It all goes in." |
 | Gil Haskett | House detective, brown derby, toothpick | "Guests use the front, pal." |
-| Mrs. Toth | Hat on, sitting on her own trunk | "The machine goes back in first." |
+| Mrs. Toth | Hat on, sitting on her own trunk | "Thirty-one years I pay. One month I don't." |
 | The Nowak cousins | Leather aprons, one rope for the two of them | "Lady, it's a dollar a room." |
 | Marshal Odom | Long coat, the order in one hand, his watch in the other | "I read it. I don't write it." |
-| Tiny Roarke | Fills the stairs, bowler on the back of his head | "'Scuse me. 'Scuse me. Coming up." |
+| Tiny Roarke | Fills the stairs, bowler on the back of his head | "One at a time, boys. Plenty of him." |
+| Cable Street Toughs and Heavies | Caps and chains, one behind the other, all the way down | (feet on iron) |
 | The Great Magnus | Leopard skin over long johns, waxed moustache, cold | "Is good! Now with the arm." |
 | Kid Donnelly | Green trunks, thick ears, a very clean robe | "Hit me where it shows, all right?" |
 | Mr. Laszlo | Camel coat over his shoulders, ringside, peanuts | "Third round. I bought a hat on it." |
 | Mr. Plumb | A tall hat gone green, patched gloves | "I had his father." |
 | Mr. Osgood | Striped trousers, a new hearse, a receipt book | "The county pays by the box." |
 | The visitors | Good suits, lilies held in front | "Family." |
-| Sparrow Quinn | Blanket, goggles, a bucket on a string | "What day is it down there?" |
-| The sawyers | Two men, one saw | "Don't look up. He waves." |
+| Sparrow Quinn | Blanket, goggles, a bucket on a string | (up the pole; the sawyers do the talking) |
+| The sawyers | Two men, one saw | "Hold still up there, Mr. Quinn. Nearly through." |
 | Nickels and the Butcher | A fur coat and no shirt; an apron and sleeve garters | "Again." |
 | Mrs. Abernathy | Black bonnet, white ribbon, a small bright hatchet | "Who has the glass?" |
+| The Doorman and Stumpy Regan | A tray hand and a sash; a man who has had enough and is having more | "Same again, Mr. Sloane." |
 | Arne Skog | Leather shoulder pad, tongs, frost in his eyebrows | "Nineteen's sold." |
 | Stitch, Deaf Lou, Lester | Two big men with their knees up; a driver who won't use the mirror | "Nice night for it." "I just drive." |
 | Sid Pomeroy | One cuff, one sleeve garter, a crushed hat | "I'm left-handed. I told them I'm left-handed." |
@@ -1807,7 +1813,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's** (done).
 8. The desk: the ten kinds (done), openings as a list (done), the two mornings with Act 1's events (done; `actN/callers.ts` for Acts 2 and 3).
 9. **The Pot**, **Day Twenty**, **Taken for a Ride** (done; pay that counts is `PayWay.counts`).
-10. When Act 2's Answer, money, dealt cards and out of reach are in, and Act 3's new pay and favors: **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you.
+10. **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you (done).
 11. The old Act 1 cases, from section 6.
 
 ### Part two: Act 2, and the shared parts 8 to 14

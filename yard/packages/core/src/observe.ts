@@ -1262,8 +1262,8 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
   const kase = caseHere(es);
   if (enc.tier !== "normal" || kase.shut === true || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
-  // Nor is there a way through somebody who is not yours to hit.
-  if (touchable(es).length < enc.enemies.length) return null;
+  // Nor is there a way through somebody who is never yours to hit; one out of reach only for now has his turn.
+  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return null;
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
   const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
