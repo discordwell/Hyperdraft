@@ -157,7 +157,8 @@ export function Announce() {
   const held = shows && (face || !el(thing(shows.id))) ? shows : null; // one nobody may know is held up as its back, unless it stands there
   const played = held?.id === id;
   const own = coming.by === 'you' && !table.page?.watch && played; // your own card: you know what it says
-  const text = held && face && !own ? aboutOf(game, face, held.id, coming.board).text : undefined;
+  const about = held && face && !own ? aboutOf(game, face, held.id, coming.board) : undefined;
+  const text = about?.announced === undefined ? about?.text : about.announced;
   const spots = beat ? (beat.targets ?? []).map(thing)
     : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
   const from = beat ? (beat.source ?? null) : id;
