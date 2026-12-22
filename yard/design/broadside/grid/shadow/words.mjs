@@ -28,3 +28,8 @@ export const WORDS = {
     tug: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' }, bombers: { name: given.cards.bombers.name, text: given.cards.bombers.text, piece: 'bomber' },
   },
 }
+// The drilled cards: the same name and picture, another text. The road marks by itself which words are new (../../run/README.md).
+const TEXTS = { charge: 'charge', double: 'doubleCharge', breath: 'heldBreath', hands: 'allHands', roll: 'longRoll', escort: 'escort', echo: 'echo', gust: 'gust', hook: 'hook', shutter: 'shutter', deep: 'deepNote', winch: 'winch', tug: 'tug', fighters: 'fighters', bombers: 'bombers', torpedo: 'torpedo' }
+for (const [id, long] of Object.entries(TEXTS)) WORDS.cards[`${id}2`] = { ...WORDS.cards[id], text: given.cards[long].drilled, drilled: true }
+/** { id: its drilled id } */
+export const DRILLED = Object.fromEntries(Object.keys(TEXTS).map((id) => [id, `${id}2`]))

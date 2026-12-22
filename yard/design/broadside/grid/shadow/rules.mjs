@@ -1,7 +1,7 @@
 // Her Shadow on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md.
-import { FIGHTS, NOTES, WORDS } from './words.mjs'
+import { DRILLED, FIGHTS, NOTES, WORDS } from './words.mjs'
 import { FIGHTS as ROADS, FIRST, TRADES } from './road.mjs'
-import { B, CARDS, FOES, ROWS, RULES, W, asNow, berth, bodyOf, canFire, canHide, canLay, canPull, canRing, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, hide, inWake, isShip, lay, lineOf, listen, marksOf, newFight, pull, ring, shuffle, smallOf, tugOf, wheel } from './core.mjs'
+import { B, CARDS, FOES, ROWS, RULES, W, asNow, berth, bodyOf, canFire, canHide, canLay, canPull, canRing, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, hide, inWake, isShip, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, tugOf, wheel } from './core.mjs'
 
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
@@ -33,7 +33,7 @@ const PLACE_OF = {}; for (const f of ROADS) { FOES_OF[f.id] = f.foes; PLACE_OF[f
 export const ROAD = {
   trades: ['A Full Side', 'Small Ships', 'Under Her'],
   cards: { hands: [0, 'plain'], breath: [0, 'plain'], roll: [0, 'seldom'], echo: [0, 'seldom'], tug: [1, 'plain'], escort: [1, 'seldom'], winch: [2, 'plain'], deep: [2, 'seldom'] },
-  drilled: {},
+  drilled: DRILLED,
   ships: { tug: 'tug', fighters: 'fighters', third: 'bombers' },
   parts: { breech: 'small', telegraph: 'small', grapnels: 'great' },
   ways: ['bowTugs', 'telegraph'],
@@ -69,13 +69,13 @@ const inWay = (s, g, b) => { const [x, y] = berth(s, b), v = g[y * W + x], mine 
 /** Why a lifted card cannot go on a bay: no press is swallowed (a fresh player, 2026-12-22, laid a Tug on a bay that had one, and nothing was said). */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c) return []
-  const id = asNow(s, c.id), g = grid(s), out = [], says = (b) => (s.orders < costs(id, c.id) ? 'No orders left' : id === 'tug' && s.tugs[b] ? 'A Tug is here already' : canLay(s, c.id, b, g) ? null
+  const as = asNow(s, c.id), id = plain(as), g = grid(s), out = [], says = (b) => (s.orders < costs(as, c.id) ? 'No orders left' : id === 'tug' && s.tugs[b] ? 'A Tug is here already' : canLay(s, c.id, b, g) ? null
     : id === 'anchor' ? (marksOf(s, c.id).length ? null : s.helm ? 'The wheel is over already' : 'She is told to fire') : CARDS[id].now || id === 'fighters' ? (marksOf(s, c.id).length ? `This goes ${WORDS.cards[id].goes.replace(/^On/, 'on')}` : 'Nobody here for this now')
     : isShip(id) && id !== 'tug' ? inWay(s, g, b) : s.bays[b] ? 'Loaded already' : null)
   for (let b = 0; b < 6; b++) { const why = says(b); if (why) for (const at of [...outer(s, b), ...(isShip(id) ? beside(s, b) : [])]) out.push({ to: { own: at }, why, ...(isShip(id) && id !== 'tug' && s.orders && { cell: berth(s, b) }) }) }
   // and whom it cannot go to: a ferry that did not light up took the press and said nothing (a fresh player, 2026-12-22)
   if (id === 'winch' || id === 'fighters') { const to = marksOf(s, c.id), no = (q, why) => { for (const at of cellsOf(q)) out.push({ to: { cell: at }, why }) }
-    for (const f of s.foes) if (s.orders < costs(id, c.id) || !to.includes(fid(f))) no(f, s.orders < costs(id, c.id) ? 'No orders left' : id === 'fighters' ? 'Too large for Fighters' : f.pulled ? 'Pulled this turn already' : !FOES[f.kind].go ? 'It is moored: no Winch moves it' : near(s, f) ? 'It lies beside her already' : 'Something lies in its way')
+    for (const f of s.foes) if (s.orders < costs(as, c.id) || !to.includes(fid(f))) no(f, s.orders < costs(as, c.id) ? 'No orders left' : id === 'fighters' ? 'Too large for Fighters' : f.pulled ? 'Pulled this turn already' : !FOES[f.kind].go ? 'It is moored: no Winch moves it' : near(s, f) ? 'It lies beside her already' : 'Something lies in its way')
     for (const q of s.late) if (!q.from) no(q, 'It is not here yet') }
   return told(s, out)
 }
@@ -90,7 +90,7 @@ export function legal(s) {
   if (canHide(s)) keys.push({ key: 'dark', kind: 'helm', text: 'Darken Ship', hot: 'L' })
   const g = grid(s)
   for (const c of s.hand.filter((q) => s.orders >= costs(asNow(s, q.id), q.id))) {
-    const id = asNow(s, c.id), add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[id], card: c.uid, to, undo: `${NAMES[c.id]}${id === c.id ? '' : ' as a Tug'}, ${where}` })
+    const as = asNow(s, c.id), id = plain(as), add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[id], card: c.uid, to, undo: `${NAMES[c.id]}${as === c.id ? '' : ' as a Tug'}, ${where}` })
     for (const at of marksOf(s, c.id)) at[0] === 'w' ? add(at, { own: [0, 1, 2].flatMap((i) => outer(s, i + (at === 'w1' ? 3 : 0))) }, at === 'w1' ? 'to starboard' : 'to port') : add(at, { id: at }, at[0] === 's' ? 'their torpedo' : WORDS.kinds[s.foes.find((f) => fid(f) === at).kind].name)
     for (let b = 0; b < 6; b++) if (canLay(s, c.id, b, g)) add(b, isShip(id) ? { own: outer(s, b), beside: beside(s, b) } : { own: outer(s, b) }, BAYS[b])
   }
