@@ -102,20 +102,26 @@ export function boxFor(viewport: Size, form: Form = "desk", fills = false): BoxR
 /** A game that names no forms lays out the desk box alone. */
 export const DESK_ONLY: readonly Form[] = ["desk"];
 
+/** How far the window goes past each side of a box, in the box's own px. */
+function past(viewport: Size, { size, scale, offset }: DesignBox): Insets {
+  const over = (px: number) => Math.max(0, px) / scale;
+  return { top: over(offset.y), right: over(viewport.w - offset.x - size.w * scale), bottom: over(viewport.h - offset.y - size.h * scale), left: over(offset.x) };
+}
+
 /**
  * The box a game gets: its first form that fits the window inside its insets, placed inside them. None fitting, a
  * window held upright that would fit turned is asked to turn (`turn` for a phone-form game, `landscape` for a desk-only
  * one); any other, a window already on its side among them, gets `small`, which never asks for a turn. `fills`: a desk
- * box as wide as the window (`boxFor`).
+ * box as wide as the window (`boxFor`). `bleeds`: a phone's box says how far the window goes past it (`DesignBox.bleed`).
  */
-export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS, fills = false): BoxResult {
+export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS, fills = false, bleeds = false): BoxResult {
   const room = { w: Math.max(0, viewport.w - insets.left - insets.right), h: Math.max(0, viewport.h - insets.top - insets.bottom) };
   const list = forms.length === 0 ? DESK_ONLY : forms;
   for (const form of list) {
     const r = boxFor(room, form, fills);
     if (!r.ok) continue;
-    if (insets.left === 0 && insets.top === 0) return r;
-    return { ok: true, box: { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } } };
+    const box = insets.left === 0 && insets.top === 0 ? r.box : { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } };
+    return { ok: true, box: bleeds && form === "phone" ? { ...box, bleed: past(viewport, box) } : box };
   }
   // Regression (the YARD kit, 2026-12-20; the hosted King Below at 844 by 390 and 932 by 430): a desk-only game asked a
   // phone already held on its side to "turn the device to landscape". An ask to turn is given only to a window held
