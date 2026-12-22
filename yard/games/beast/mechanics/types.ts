@@ -91,6 +91,11 @@ export type ThingData = {
   readonly parts?: number;
   /** It checks his bag as it comes in (cage/bag.ts): each card of the deck past this many makes every hit of it 1 harder. */
   readonly bag?: number;
+  /**
+   * Each burst lets it out with half as much nerve left as the burst before (tuning.ts `burstFright`), so no deck goes
+   * round with it (2026-12-22). Both the Doorman's forms.
+   */
+  readonly wanes?: true;
 };
 
 
@@ -721,6 +726,8 @@ export type ThingView = {
   /** Its data's `allOne` and `parts` (the Doorman Unlocked), where it has them. */
   readonly allOne?: number;
   readonly parts?: number;
+  /** Its data's `wanes` (the Doorman), where it has it. */
+  readonly wanes?: true;
   /** Its shown intent's largest hit, and how many times it lands (0 and 0 for none): what Cornered is sized from. */
   readonly hit: number;
   readonly times: number;

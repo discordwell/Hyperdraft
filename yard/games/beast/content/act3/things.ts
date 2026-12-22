@@ -105,6 +105,8 @@ export type ActThreeThing = {
   readonly parts?: number;
   /** The cards it lets in free before it makes each one more of the deck a harder hit (mechanics/types.ts `ThingData.bag`). */
   readonly bag?: number;
+  /** Each burst lets it out with half as much nerve left as the burst before (mechanics/types.ts `ThingData.wanes`). */
+  readonly wanes?: true;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
@@ -148,6 +150,12 @@ export const DOOR_SWINGS = 65;
 export const ALL_ONE = 75;
 /** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
 const DOORMAN_PARTS = 3;
+/**
+ * What a burst does to him, in either form (2026-12-22; the coordinator: "each time he is out of a cage again he is worse,
+ * for good" and "what comes back is less each time"). A deck with few bars ran him in, burst the cage and met him at half
+ * his nerve again, for as long as it liked. Cornered is every thing's; the nerve is his own (`ThingData.wanes`).
+ */
+const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out with half as much nerve left as the time before, and his hits land half again as hard for each time he has got out." };
 /** The things out at which his door lets nobody more in: the row a fight's screen lays. */
 const OUT_MOST = 3;
 /** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
@@ -247,9 +255,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // 2026-12-22, later: Mind the Door is one hit of 6 (two of 3 before), so the bag lands on it once. With 31 to 33 cards no
   // play kept the loss to 8 in 5 of the 9 turns it came. Every move of both his forms is one hit now.
   gate_one: {
-    name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS,
+    name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
-    traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
+    traits: [bagTrait(FREE_CARDS), OUT_AGAIN, HUNDRED_DAYS_ON.gate_one],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
@@ -275,7 +283,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // turns (`takeTurns`). That alone took a third of the fight's sting out, so his hits are 14 and 16 (9 and 11 before), what
   // he let in counts as high as he does, and Ring for Service lets the first in, so the turn between is theirs from the start.
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
+    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS, wanes: true,
     opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     traits: [
@@ -283,6 +291,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
       { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between, it does, and it counts as high as he does: each of its hits lands harder by his count." },
       { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
       bagTrait(FREE_CARDS),
+      OUT_AGAIN,
       HUNDRED_DAYS_ON.gate_two,
     ],
   },
@@ -363,6 +372,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
     ...(t.parts === undefined ? {} : { parts: t.parts }),
     ...(t.bag === undefined ? {} : { bag: t.bag }),
+    ...(t.wanes === undefined ? {} : { wanes: t.wanes }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
   };

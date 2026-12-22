@@ -117,6 +117,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
     ...(d.parts === undefined ? {} : { parts: d.parts }),
+    ...(d.wanes === undefined ? {} : { wanes: d.wanes }),
     hit,
     times,
     // A move only his look holds back is still its own to lose (cage/foes/scp_173.ts).
