@@ -208,10 +208,45 @@ function Festival() {
   );
 }
 
+/** An arena under a steel dome: seats in the dark, light on the floor. */
+function Cage() {
+  const ribs = [-760, -560, -370, -185, 0, 185, 370, 560, 760];
+  return (
+    <>
+      <defs>
+        <linearGradient id="pk-c-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#1c2a4a" /><stop offset=".7" stopColor="#3d5c8c" /><stop offset="1" stopColor="#7fa6c9" /></linearGradient>
+        <linearGradient id="pk-c-ground" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8fa9bd" /><stop offset=".4" stopColor="#6c8aa3" /><stop offset="1" stopColor="#48647f" /></linearGradient>
+        <radialGradient id="pk-c-pool"><stop offset="0" stopColor="#f3fbff" stopOpacity=".6" /><stop offset="1" stopColor="#f3fbff" stopOpacity="0" /></radialGradient>
+        <linearGradient id="pk-c-beam" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#e9f6ff" stopOpacity=".5" /><stop offset="1" stopColor="#e9f6ff" stopOpacity="0" /></linearGradient>
+      </defs>
+      <rect width="1728" height="360" fill="url(#pk-c-sky)" />
+      {[214, 246, 278, 310].map((y, row) => (
+        <g key={y}>
+          <path d={`M-20 ${y + 16}Q864 ${y - 26} 1748 ${y + 16}V${y + 60}H-20Z`} fill={['#2a3d63', '#31476f', '#39527c', '#425d89'][row]} />
+          <g fill={['#516b98', '#6480ab', '#7893bb', '#8ba5c9'][row]}>{Array.from({ length: 44 }, (_, i) => {
+            const x = i * 40 + (row % 2) * 20;
+            return <circle key={i} cx={x} cy={y + 10 - 21 * (1 - ((x - 864) / 884) ** 2)} r="8" />;
+          })}</g>
+        </g>
+      ))}
+      <path d="M250 0h170L720 420H330ZM1478 0h-170l-300 420h390Z" fill="url(#pk-c-beam)" />
+      <g fill="none" stroke="#b9cbdc" strokeWidth="6">
+        {ribs.map((x) => <path key={x} d={`M${864 + x} 352Q${864 + x * 0.94} 120 ${864 + x * 0.5} -20`} />)}
+      </g>
+      <g fill="none" stroke="#b9cbdc" strokeWidth="4" opacity=".8"><path d="M133 260Q864 206 1595 260M200 168Q864 106 1528 168M302 82Q864 20 1426 82" /></g>
+      <rect y="344" width="1728" height="600" fill="url(#pk-c-ground)" />
+      <rect y="338" width="1728" height="14" fill="#d5e2ec" /><rect y="352" width="1728" height="6" fill="#36506b" opacity=".6" />
+      <ellipse cx="864" cy="600" rx="760" ry="230" fill="url(#pk-c-pool)" />
+      <Court line="#eef7ff" opacity={0.85} />
+    </>
+  );
+}
+
 const PLACES: Record<string, { draw: () => ReactNode; dark?: boolean }> = {
   'Beach Court': { draw: Beach },
   Artazon: { draw: Artazon },
   'Festival Grounds': { draw: Festival, dark: true },
+  'Battle Cage': { draw: Cage, dark: true },
 };
 const NOWHERE = { draw: Meadow, dark: false };
 
