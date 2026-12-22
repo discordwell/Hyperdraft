@@ -32,8 +32,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import type { Copy } from "../pages.tsx";
-import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, shedOut } from "../pages.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, shedOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -43,7 +42,7 @@ import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, dif
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFaces, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
+import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -348,40 +347,15 @@ export function PhoneShop(props: Props) {
   const s = o.screen;
   const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
   const leave = key("leaveFence", () => true);
-  const removals = o.run.deck.map((c) => ({ c, k: key("removeCard", (a) => a["card"] === c.uid) }));
-  const removing = !s.removalUsed && removals.some((r) => r.k !== null);
-  const removeKeys = removals.flatMap((r) => (r.k === null ? [] : [r.k]));
-  const open = removing && m.removing === true;
-  const setOpen = (v: boolean) => props.send({ kind: "local", msg: { t: "removing", open: v } });
+  const removal = removalOf(m);
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
-  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: removing, open, line: said.map((x) => x.text).join(" ") });
+  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: removal !== null, line: said.map((x) => x.text).join(" ") });
   const f = L.frame;
   const named = (n: string) => L.parts.find((p) => p.name === n)?.r;
-  const piles = pilesOf(removals, (r) => copyOf(r.c, berthOfCard(pageObs(m), r.c.uid as unknown as number)));
-  const face = phoneFaces(1, { w: f.content.w, h: f.content.h - TAP }).face;
   return (
-    <>
+    <WithRemoval {...props} top={BAR_H}>
       <div data-region="shop" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-        {/* The deck opened by its control stands first; the crate stays under it, a finger's scroll away (every offer
-            still pressable while the deck is open, as on the desk). */}
-        {open && (
-          <div data-region="remove" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 8, minHeight: TAP }}>
-              <Glyph name="junk" size={20} title="Take a card off your hands" />
-              <span className="display" style={{ fontSize: 16 }}>
-                {REMOVE_HEAD}
-              </span>
-              <Price style={FINGER} n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
-            </span>
-            <div data-zone={ZONE.remove} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              {piles.map((p) => (
-                <Pile key={p.id} step={PILE_STEP_PHONE} berth={berthOfCard(pageObs(m), p.copies[0]!.c.uid as unknown as number)} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
-              ))}
-            </div>
-          </div>
-        )}
-
-          <div style={{ display: "flex", gap: GAP, alignItems: "flex-start", ...SCROLLS_ALONG, ...(open ? { marginTop: 12 } : {}) }}>
+          <div style={{ display: "flex", gap: GAP, alignItems: "flex-start", ...SCROLLS_ALONG }}>
             {s.cards.map((c, i) => {
               const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
               return (
@@ -420,19 +394,14 @@ export function PhoneShop(props: Props) {
           <span data-words="story">{bible(`shop/act-${o.run.act}`)}</span>
         </p>
       </Abs>
-      {removing && !open && <RemoveCard price={s.removalPrice} on={removeKeys} onOpen={() => setOpen(true)} style={{ ...at(named("remove a card")!), minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4 }} />}
-      {open && (
-        <TipButton words={REMOVE_BACK} data-control={CONTROL.removeBack} onClick={() => setOpen(false)} style={{ ...at(named("back")!), minWidth: 0, padding: 0, fontSize: WAY_PX }}>
-          BACK
-        </TipButton>
-      )}
+      {removal !== null && <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} style={{ ...at(named("remove a card")!), minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4 }} />}
       {leave !== null && (
         <Way r={named("leave")!} actionKey={leave} tip={{ title: "Leave", line: `${W.leaveShop[0]!.toUpperCase()}${W.leaveShop.slice(1)}, and roll on.` }} moveOn="leave">
           LEAVE
         </Way>
       )}
       <TrainBar model={m} send={props.send} />
-    </>
+    </WithRemoval>
   );
 }
 
