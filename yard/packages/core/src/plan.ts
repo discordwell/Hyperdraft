@@ -39,7 +39,7 @@ import type { MechEvent } from "./mechanic.ts";
 import { payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
-import { arrivalOf, partsOf, zeroed } from "./parts.ts";
+import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
@@ -172,12 +172,12 @@ export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): 
 export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
-  const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
+  const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
   const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const answer = answerView(now, f);
   const second = secondView(now, f);
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(answer === null ? {} : { answer }), ...(second === null ? {} : { second }) };
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(answer === null ? {} : { answer }), ...(second === null ? {} : { second }) };
 }
 
 const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));

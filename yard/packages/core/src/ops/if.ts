@@ -8,12 +8,19 @@
 // need the operation before the `if`.
 
 import type { OpModule } from "../rules.ts";
+import { isThroughBlock } from "../ops.ts";
+import { cardDef } from "../engine/lookup.ts";
 import { evalCondition, pushEffect } from "../engine/interpreter.ts";
 import { clauses, conditionText } from "../text/render.ts";
 
 export const ifOp: OpModule<"if"> = {
   execute(op, ctx, es) {
-    const branch = evalCondition(es, op.cond, ctx) ? op.then : op.else;
+    const holds = evalCondition(es, op.cond, ctx);
+    const branch = holds ? op.then : op.else;
+    if (!holds && isThroughBlock(op.cond) && ctx.source.src === "enemy") {
+      const junk = op.then.find((x) => x.op === "addJunk");
+      es.log.emit({ e: "keptOut", enemy: ctx.source.enemy, card: junk === undefined ? null : cardDef(es.game.content, junk.card).name });
+    }
     if (branch.length > 0) pushEffect(es, branch, ctx, null);
   },
   text(op, tc) {

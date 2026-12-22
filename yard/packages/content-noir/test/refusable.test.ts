@@ -4,8 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { CallerGift, CallerWay, GameState, Op, RelicDef, RewardChoice, StaticMod } from "@yard/core";
-import { SCHEMA, contentHash, initialRun, legalActions, relicText, seed } from "@yard/core";
+import { SCHEMA, contentHash, observe, initialRun, isThroughBlock, legalActions, relicText, seed } from "@yard/core";
 import { noir } from "../src/index.ts";
+import { edit, enc, end, start } from "./verify/helpers.ts";
 
 const { content } = noir;
 const relics: readonly RelicDef[] = Object.values(content.relics);
@@ -26,12 +27,21 @@ const priced = (r: RelicDef): boolean => (r.maxHp ?? 0) < 0 || r.passives.static
 /** A dead card that is still in the deck when the case is over. */
 const stays = (id: unknown): boolean => {
   const def = content.cards[id as keyof typeof content.cards];
-  return def?.type === "junk" && (def.leaves === "never" || def.leaves === "shop");
+  return def?.type === "junk" && def.leaves !== "encounter";
 };
+/** The same content with every part of a move that Block keeps out left out. */
+const unblockable = (x: unknown): unknown =>
+  Array.isArray(x) ? x.filter((o) => !(o?.op === "if" && isThroughBlock(o.cond))).map(unblockable) : typeof x === "object" && x !== null ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, unblockable(v)])) : x;
 
 const reward = (choice: RewardChoice): GameState => {
   const run = initialRun(noir, { seed: seed(4), difficulty: "regular", forced: {}, flags: [] } as never);
   return { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "reward", queue: [choice], later: [], followUps: [], bossClosed: false } };
+};
+
+const enemiesOf = (s: GameState) => {
+  const o = observe(noir, s).screen;
+  if (o.view !== "encounter") throw new Error("not in a fight");
+  return o.enemies;
 };
 
 const free = (w: CallerWay): boolean => (w.pays ?? []).length === 0;
@@ -59,9 +69,26 @@ describe("whatever has a price can be left", () => {
     for (const g of gives(rest, "namedRelic")) expect(priced(content.relics[g["relic"] as RelicDef["id"]]!), String(g["relic"])).toBe(false);
     expect(relics.filter((r) => r.rarity === "common" && r.place === undefined && priced(r)).map((r) => r.id)).toEqual([]);
     expect(gives(rest, "relic").filter((g) => g["tier"] === "normal")).toEqual([]);
-    expect([...within(rest)].filter((o) => o["op"] === "addJunk" && stays(o["card"]))).toEqual([]);
+    expect([...within(unblockable(rest))].filter((o) => o["op"] === "addJunk" && stays(o["card"]))).toEqual([]);
     // A card that does is one he plays himself.
     expect(Object.values(cards).filter((c) => [...within(c)].some((o) => o["op"] === "addJunk" && stays(o["card"]))).map((c) => c.id)).toEqual(["sign_it"]);
+  });
+
+  // Enter It in the Book is his second move and Chalk Your Palm the Lamplighter's, and nobody swings on turn 1: turn 3 of Every Death.
+  it("a Chalked Palm comes only with a blow that gets through your Block, and the moves show which it will be", () => {
+    const at = end(noir, end(noir, start(noir, { case: "every_death_in_harrow", deck: Array<string>(12).fill("duck") })));
+    const palms = (block: number) => {
+      const s = edit(at, (x) => { enc(x).player.block = block; });
+      const shown = enemiesOf(s).flatMap((e) => e.intent === null ? [] : [{ lands: e.intent.parts.filter((x) => x.part === "junk").length, stopped: e.intent.stopped?.length ?? 0 }]);
+      const after = end(noir, s);
+      return { shown, deck: Object.values(after.run.deck).filter((c) => c.card === "chalked_palm").length };
+    };
+    expect(palms(0)).toEqual({ shown: [{ lands: 1, stopped: 0 }, { lands: 1, stopped: 0 }], deck: 2 });
+    expect(palms(99)).toEqual({ shown: [{ lands: 0, stopped: 1 }, { lands: 0, stopped: 1 }], deck: 0 });
+    // Enough for the first blow and not for the second.
+    const first = enemiesOf(at)[0]!.intent!.parts.find((x) => x.part === "hit")!;
+    expect(palms(first.part === "hit" ? first.perHit : 0)).toEqual({ shown: [{ lands: 0, stopped: 1 }, { lands: 1, stopped: 0 }], deck: 1 });
+    expect(enemiesOf(at).map((e) => e.intent!.text)).toEqual([expect.stringContaining("if it gets through your Block, puts a Chalked Palm on top of your draw pile"), expect.stringContaining("if it gets through your Block, adds a Chalked Palm to your discard pile")]);
   });
 
   it("every caller takes a plain no, but one who comes to collect what was agreed", () => {
