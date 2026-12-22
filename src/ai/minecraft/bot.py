@@ -22,18 +22,23 @@ from src.engine.minecraft_core import BLOCK, BUILDING, FOLK, MONSTER, World
 WIN = 1e6
 
 W = {
-    "atk": 0.62, "hp": 0.42, "card": 0.8, "mat": 1.0, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 3.8, "bedhp": 0.8,
-    "wall": 0.22, "torch": 0.2, "depth": 0.6, "next": 0.7, "later": 0.7, "threat": 0.55, "deadly_threat": 8.0, "building": 0.9, "oil": 0.75, "gear": 1.0,
-    "inside": 1.0, "worker": 0.8, "dark": 1.5, "darks": 0.1, "burn": 0.35, "frozen": 0.5, "guard": 0.6, "out": 1.0,
+    "atk": 1.05, "hp": 0.59, "card": 0.58, "mat": 1.6, "mat_much": 0.12, "health": 0.39, "low": 17.4, "bed": 4.44,
+    "bedhp": 0.76, "wall": 0.16, "torch": 0.19, "depth": 0.57, "next": 0.54, "later": 0.69, "threat": 0.45,
+    "deadly_threat": 6.57, "building": 0.89, "oil": 0.64, "gear": 1.06, "inside": 0.89, "worker": 0.79, "dark": 1.44,
+    "darks": 0.1, "burn": 0.35, "frozen": 0.41, "guard": 0.61, "out": 1.07,
 }
-MAT = (0.5, 0.5, 0.8, 0.9, 1.3)  # a wood, a stone, an iron, a redstone, a diamond that a card in hand asks for
-KEY = {"flies": 0.7, "ranged": 0.6, "reach": 0.2, "climbs": 0.3, "digs": 0.4, "quick": 0.0, "oil": 0.6, "deadly": 1.5,
-       "sentinel": 0.8, "hides": 0.8, "stalks": 0.6, "strides": 0.2, "dreads": 0.4, "floats": 0.8}
-SPECIAL = {"Chest": 4.5, "Phyrexian Arena": 4.0, "Beacon": 5.5, "Furnace": 3.0, "Mycosynth Garden": 5.0, "Monster Spawner": 3.5,
-           "Farm Plot": 2.5, "Enchanting Table": 2.5, "Crafting Table": 1.5, "Village Watchtower": 2.5, "Nether Portal": 1.5,
-           "Sculk Catalyst": 1.5, "Sheoldred, the Whispering One": 5.0, "Vorinclex, Voice of Hunger": 2.0,
-           "Iron Sword": 3.6, "Iron Pickaxe": 3.5, "Diamond Sword": 6.5, "Diamond Armor": 6.0,
-           "Pillager Patrol": 1.0, "Elder Guardian": 1.0, "Sangromancer": 0.6, "Blaze": 1.2}
+MAT = (0.71, 0.59, 0.83, 1.08, 1.3)  # a wood, a stone, an iron, a redstone, a diamond that a card in hand asks for
+KEY = {
+    "flies": 0.66, "ranged": 0.54, "reach": 0.21, "climbs": 0.28, "digs": 0.4, "quick": 0.12, "oil": 0.58, "deadly": 1.77,
+    "sentinel": 0.73, "hides": 0.84, "stalks": 0.6, "strides": 0.18, "dreads": 0.37, "floats": 0.84,
+}
+SPECIAL = {
+    "Chest": 4.92, "Phyrexian Arena": 3.64, "Beacon": 6.63, "Furnace": 3.17, "Mycosynth Garden": 3.43,
+    "Monster Spawner": 4.13, "Farm Plot": 3.28, "Enchanting Table": 2.67, "Crafting Table": 1.25, "Village Watchtower": 2.54,
+    "Nether Portal": 1.77, "Sculk Catalyst": 1.47, "Sheoldred, the Whispering One": 4.75, "Vorinclex, Voice of Hunger": 2.46,
+    "Iron Sword": 2.41, "Iron Pickaxe": 3.84, "Diamond Sword": 5.86, "Diamond Armor": 6.22, "Pillager Patrol": 1.09,
+    "Elder Guardian": 0.92, "Sangromancer": 0.58, "Blaze": 1.34,
+}
 
 
 def value(w: World, me: int) -> float:

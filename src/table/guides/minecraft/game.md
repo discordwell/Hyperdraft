@@ -2,15 +2,15 @@
 
 Two bases of nine squares face each other down three lanes: forest, hills, cave. You win when the other player falls with no Bed left, or holds 8 oil.
 
-Each turn your own figure acts once: it mines a lane (which gets deeper and gives more) or strikes. Your mobs each strike, work or step once, from the turn after they come. A mob that has acted is tired and guards nothing until your next turn.
+Each turn your own figure acts once: it mines a lane (which gets deeper and gives more) or strikes. Each mob strikes, works or steps once, from the turn after it comes. A mob that has acted is tired and guards nothing until your next turn.
 
-A strike down a lane must be aimed at an awake enemy mob there, if there is one. What is left of it goes on through the base column behind (front, middle, back square), then into the player. The Bed stands on the back hills square.
+A strike down a lane must be aimed at an awake enemy mob there, if there is one. The rest of it goes on through the base column behind (front, middle, back square), then into the player. The Bed stands on the back hills square.
 
-By day forest, hills and both bases are lit, the cave never; at night nothing is, except by torches. Folk come and work only in lit lanes. Monsters come only in dark lanes, and at night onto any dark empty square of the enemy base, where they strike the player past all walls. A torch lights its lane for both sides, or its base square and those beside it.
+By day forest, hills and both bases are lit, the cave never; at night only torches give light. Folk come and work in lit lanes. Monsters come in dark lanes, and at night onto any dark empty square of the enemy base, where they strike the player past all walls. A torch lights its lane for both sides, or its base square and those beside it.
 
 Where your figure acted it stands until your next turn; with no guard awake there it can be struck past your walls.
 
-Crafting is always open: Torch 1 wood, Wall 2 stone, Iron Sword 1 wood 2 iron (your strike deals 3).
+Always open to craft: Torch 1 wood, Wall 2 stone, Iron Sword 1 wood 2 iron (your strike deals 3).
 
 ## Night
 
