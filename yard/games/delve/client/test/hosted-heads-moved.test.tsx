@@ -1,8 +1,7 @@
 // A run saved on a hosted head opens after the content has moved (ADDENDUM-15, 2026-12-20). The stage changes the content
-// after a head is hosted, which moves the content hash; a save made there then opens only through `migrateSave`, for a
-// hash engine.tsx RELEASED lists. Here the pack is changed in the test (one card renamed, as a fix round renames one), so
-// the head's hash is not the hosted head's, and every folder make-saves.test.tsx wrote must still open and play on. A
-// folder whose hashes RELEASED does not list fails here: its saves open as another build's.
+// after a head is hosted, which moves the content hash; a save made there then opens only through `migrateSave`. Here the
+// pack is changed in the test (one card renamed, as a fix round renames one), so the head's hash is not the hosted
+// head's, and every folder of a hosted head's saves must still open and play on.
 //
 // A run is played on here only for a head whose content is still the pack's. Any other's saves are carried as the pack
 // stands, and hosted-heads.test.tsx plays each of them on (2026-12-22: 200 fights, played in both files).
@@ -32,7 +31,7 @@ vi.mock("../../content/index.ts", async (actual) => {
 
 const HOSTED = hostedFolders();
 
-it("reads the saves made at the hosted f3793bc54 among the folders make-saves.test.tsx wrote", () => {
+it("reads the saves made at the hosted f3793bc54 among the folders", () => {
   expect(HOSTED.map((h) => h.name)).toContain("hosted-f3793bc54");
 });
 
@@ -76,16 +75,20 @@ for (const h of HOSTED) {
       }
     });
 
-    // What carries each save is its hash's listing: the same save under a hash RELEASED does not list is another build's.
-    it("opens each save as another build's under a content hash RELEASED does not list", () => {
-      const unlisted = "0000000000000000";
+    // Every build's saves go on, one nobody listed too (2026-12-22; until then a build's hashes had to be listed first).
+    it("opens each save under a content hash no build is known by, and refuses one that names a card this build has not", () => {
       for (const f of h.saves) {
-        const env = JSON.parse(textIn(h, f)) as { contentHash: string; state: { inner: { contentHash: string } }; undo: { base: { inner: { contentHash: string } } } | null };
-        env.contentHash = unlisted;
-        env.state.inner.contentHash = unlisted;
-        if (env.undo !== null) env.undo.base.inner.contentHash = unlisted;
-        expect(pageHolding(JSON.stringify(env)).store.getSnapshot().shell.save, f).toEqual({ kind: "stale", why: "the save is of another build's content", said: SAVE_REFUSED.version });
-        expect(savedIn(h, f).contentHash, f).not.toBe(unlisted);
+        type Env = { contentHash: string; state: DelveState; undo: { base: DelveState } | null };
+        const other = (env: Env): Env => {
+          const of = (s: DelveState): DelveState => ({ ...s, inner: { ...s.inner, contentHash: "0000000000000000" } });
+          return { ...env, contentHash: "0000000000000000", state: of(env.state), undo: env.undo === null ? null : { ...env.undo, base: of(env.undo.base) } };
+        };
+        const env = other(JSON.parse(textIn(h, f)) as Env);
+        expect(pageHolding(JSON.stringify(env)).store.getSnapshot().shell.save?.kind, f).not.toBe("stale");
+        const run = env.state.inner.run;
+        const deck = Object.fromEntries(Object.entries(run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as unknown as typeof run.deck;
+        const gone = { ...env, state: { ...env.state, inner: { ...env.state.inner, run: { ...run, deck } } } };
+        expect(pageHolding(JSON.stringify(gone)).store.getSnapshot().shell.save, f).toEqual({ kind: "stale", why: "the save is of another build's content", said: SAVE_REFUSED.version });
       }
     });
   });
