@@ -286,7 +286,6 @@ def test_medium_ai_defense_sees_pumped_power():
 
     # Build a state with two GameObjects: attacker at SURFACE, flagship at PERISCOPE.
     state = GameState()
-    state.interceptors = {}
 
     attacker = GameObject(
         id="att_1",
@@ -384,7 +383,6 @@ def test_medium_ai_detects_chip_stream():
 
     # Build a state with a flagship and a single 2-power attacker (chip).
     state = GameState()
-    state.interceptors = {}
 
     # Two players so flagship lookup works.
     state.players = {
@@ -524,7 +522,6 @@ def test_medium_ai_detects_drone_swarm():
 
     adapter = DepthsAIAdapter(difficulty="medium")
     state = GameState()
-    state.interceptors = {}
     state.players = {
         "A": Player(id="A", name="A"),
         "B": Player(id="B", name="B"),
@@ -619,7 +616,6 @@ def test_detection_fires_without_interceptors_when_lethal_threat():
 
     adapter = DepthsAIAdapter(difficulty="medium")
     state = GameState()
-    state.interceptors = {}
     state.players = {
         "A": Player(id="A", name="A"),
         "B": Player(id="B", name="B"),

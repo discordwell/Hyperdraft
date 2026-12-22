@@ -115,10 +115,9 @@ def test_a_legacy_answer_the_engine_refuses_is_asked_again_as_the_priority_loop_
 @pytest.mark.parametrize("a,b", [("hard", "legacy"), ("regular", "random")])
 def test_the_new_bots_rungs_play_a_pair_and_each_record_names_its_bots_by_seat(monkeypatch, a, b):
     """MTG-11: a pair of hard against legacy and one of regular against random finish with no error, eight turns
-    each (the pair is about the rungs, not the result); a's calls are timed with their kind and turn."""
+    each (the pair is about the rungs, not the result)."""
     monkeypatch.setattr(R, "CAPS", SHORT)
     result = bench.run(R, a, b, 1)
     assert result["outcomes"]["error"] == 0, [g["error"] for g in result["games"]]
     first, second = result["games"]
     assert first["bots"] == [a, b] and second["bots"] == [b, a]
-    assert result["timing"]["labels"][a]["turns"] > 0

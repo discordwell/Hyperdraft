@@ -1,0 +1,99 @@
+"""The rules around the cards: who is asked, what an answer does to an attack, and what stays hidden."""
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from src.ai.core.fork import fork_for_seat
+from src.ai.yugioh.port import HAND, PORT, SEATS, new_game
+from src.cards.yugioh.core_decks import DECKS
+from src.engine import yugioh_core as Y
+from src.table.games.yugioh import GAME
+from tests.yugioh_scene import Scene
+
+
+def test_a_face_down_card_is_asked_about_when_it_could_answer_whatever_it_is():
+    """The other side must not learn from being kept waiting, or not, what lies there."""
+    def struck(lies: str, other: str) -> Scene:
+        return Scene(mine=["Luster Dragon"], theirs=["Sangan"], their_backs=[lies], their_deck=[other], plain=False).do(
+            "attack", "Luster Dragon", "their Sangan")
+
+    trap, dud = struck("Mirror Force", "Trade-In"), struck("Trade-In", "Mirror Force")
+    assert trap.asked == dud.asked == (1, "respond")
+    assert [m[0] for m in trap.moves()] == ["answer", "pass"] and [m[0] for m in dud.moves()] == ["pass"]
+    assert struck("Trade-In", "Pot of Greed").asked == (0, "main")  # nothing in that deck answers an attack
+
+
+def test_a_card_answers_from_the_turn_after_it_was_set():
+    s = Scene(hand=["Sakuretsu Armor"], theirs=["Luster Dragon"], mine=["Sangan"], their_deck=["Kuriboh"], deck=["Kuriboh"])
+    s.do("set", "Sakuretsu Armor").do("end").do("attack", "their Luster Dragon", "Sangan")
+    assert s.asked == (0, "respond")
+    s.do("answer", "Sakuretsu Armor", *next(m[2] for m in s.moves("answer")))
+    assert s.at("their Luster Dragon") == "grave" and s.at("Sangan") == "field" and s.life == (8000, 8000)
+
+
+def test_an_answer_can_be_answered():
+    s = Scene(mine=["Luster Dragon"], theirs=["Sangan"], backs=["Seven Tools of the Bandit"], their_backs=["Mirror Force"])
+    s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Mirror Force")
+    assert s.asked == (0, "respond")
+    s.do("answer", "Seven Tools of the Bandit")
+    assert s.at("Luster Dragon") == "field" and s.at("their Sangan") == "grave" and s.life == (7000, 7100)
+
+
+def test_an_attacker_whose_target_is_gone_may_attack_again():
+    s = Scene(mine=["Luster Dragon"], theirs=["Sheep Token/def", "Sangan"], their_backs=["Enemy Controller"])
+    s.do("attack", "Luster Dragon", "their Sheep Token")
+    give_up = next(m for m in s.moves("answer") if len(m[2]) == 2 and m[2][0] == "their Sheep Token")
+    s.do("answer", "their Enemy Controller", *give_up[2])
+    assert s.at("Luster Dragon") == "their field"
+    s = Scene(mine=["Luster Dragon", "Spear Dragon"], theirs=["Sangan", "Kuriboh"], their_backs=["Ring of Destruction"])
+    s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Ring of Destruction", "their Sangan")
+    while s.asked[1] == "choice":
+        s.pick(*s.moves("pick")[0][2])
+    assert s.can("attack", "Luster Dragon", "their Kuriboh")
+
+
+def test_a_summon_closes_the_battle_and_a_quick_card_does_not():
+    s = Scene(mine=["Luster Dragon", "Spear Dragon"], theirs=["Sangan", "Kuriboh"], hand=["Rush Recklessly", "Mystic Tomato"])
+    s.do("attack", "Luster Dragon", "their Sangan").do("play", "Rush Recklessly", "Luster Dragon")
+    assert s.can("attack", "Spear Dragon")
+    s.do("summon", "Mystic Tomato")
+    assert not s.moves("attack")
+
+
+@pytest.mark.parametrize("decks", [("goat", "warrior"), ("burn", "monarch"), ("dragon", "goat")])
+def test_what_a_side_sees_is_the_same_whatever_the_hidden_cards_are(decks):
+    """Deal everything a side cannot see anew: its board, its moves and the words it hears must not change."""
+    rng = random.Random(4)
+    game = new_game(*(DECKS[k] for k in decks), 11)
+    for _ in range(160):
+        d = PORT.decision(game)
+        if d is None:
+            break
+        for seat in SEATS:
+            dealt = fork_for_seat(game, seat, PORT, rng)
+            assert GAME.board(dealt, seat) == GAME.board(game, seat)
+            assert GAME.unseen(dealt, seat, SEATS[1 - SEATS.index(seat)]) == GAME.unseen(game, seat, SEATS[1 - SEATS.index(seat)])
+            if seat == d.seat and d.kind != "choice":
+                assert [(a.id, a.label, a.disabled_reason) for a in HAND.legal(dealt, d)] == [
+                    (a.id, a.label, a.disabled_reason) for a in HAND.legal(game, d)]
+        move = rng.choice(PORT.legal(game, d))
+        other = SEATS[1 - SEATS.index(d.seat)]
+        if move.kind == "set":
+            assert game.duel.name[move.source] not in GAME.heard(game, move)
+        assert PORT.apply(game, move).ok, other
+
+
+def test_a_card_that_fails_to_reach_the_field_is_no_monster_on_it():
+    """Solemn Judgment undoes a summon: the monster was never there, so what it does when summoned does not happen."""
+    s = Scene(hand=["Breaker the Magical Warrior"], their_backs=["Solemn Judgment", "Mirror Force"])
+    s.do("summon", "Breaker the Magical Warrior").do("answer", "their Solemn Judgment")
+    assert s.at("Breaker the Magical Warrior") == "grave" and s.life == (8000, 4000) and not s.moves("use")
+
+
+def test_running_out_of_cards_loses():
+    s = Scene(their_deck=[])
+    s.d.deck[1] = []
+    s.do("end")
+    assert s.d.over is not None and s.d.over[0] == 0 and Y.moves(s.d) == []
