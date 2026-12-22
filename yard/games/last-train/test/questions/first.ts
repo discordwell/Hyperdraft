@@ -46,7 +46,9 @@ const COWS = actOf("cowhand", "played", "cows", 1).n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
-const BLANKET = actOf("ash_blanket", "coupled", "block").n;
+/** A coupled Ash Blanket's Block each time it activates, and for each Cinder that burns. */
+const BLANKET_CAR = actOf("ash_blanket", "coupled", "block").n;
+const BLANKET = KINDS.ash_blanket.coupled[0].flatMap((a) => (a.do === "on" ? a.then : [])).flatMap((a) => (a.do === "block" ? [a.n] : []))[0]!;
 const BUCKSHOT = actOf("buckshot", "coupled", "hit") as { readonly n: number; readonly times: number };
 /** What a played Steer Into It deals for each Block it loses. */
 const STEERS = actOf("ram", "played", "ram").bps / 10_000;
@@ -544,16 +546,16 @@ export const PROOFS: Proofs = {
   },
   "done-short": {
     says: "fact",
-    shows: `Well Done coupled at ${SHOVEL_BETTER} Heat: nothing as it couples or in the pass, and the Heat stays. At ${2 * SHOVEL_BETTER}, over its ${DONE}, it spends all of it and hits.`,
+    shows: `Well Done coupled at ${SHOVEL_PLAYED} Heat: nothing as it couples or in the pass, and the Heat stays. At ${SHOVEL_PLAYED + SHOVEL_BETTER}, over its ${DONE}, it spends all of it and hits.`,
     plays: [
       {
-        setup: models([c("Shovel1", "coal_shovel", true), c("Done", "well_done"), ...spare(3), c("Shovel2", "coal_shovel", true), ...spare(9, 4)]),
+        setup: models([c("Shovel1", "coal_shovel"), c("Done", "well_done"), ...spare(3), c("Shovel2", "coal_shovel", true), ...spare(9, 4)]),
         script: [
           play("Shovel1"),
           end("{Done}@1"),
-          now(seen("heat", SHOVEL_BETTER), events(couples("Done", 1), ...fires("Done", 1), "build:1", ...fires("Done", 1), "run:1")),
+          now(seen("heat", SHOVEL_PLAYED), events(couples("Done", 1), ...fires("Done", 1), "build:1", ...fires("Done", 1), "run:1")),
           play("Shovel2"),
-          now(seen("heat", 2 * SHOVEL_BETTER)),
+          now(seen("heat", SHOVEL_PLAYED + SHOVEL_BETTER)),
           end(),
           now(seen("heat", 0), foesAre("Town", "Model2")),
         ],
@@ -610,11 +612,11 @@ export const PROOFS: Proofs = {
   },
   "blanket-held": {
     says: "yes",
-    shows: `Ash Blanket laid with two Cinders in the hand: they burn for ${2 * ash.burn} health and give ${2 * BLANKET} Block, which meets the Drovers' hit. On the next turn Clinker's Rake burns one, for ${BLANKET} more.`,
+    shows: `Ash Blanket laid with two Cinders in the hand: they burn for ${2 * ash.burn} health and give ${2 * BLANKET} Block beside the ${BLANKET_CAR} it gives as it couples, which meets the Drovers' hit. On the next turn Clinker's Rake burns one, for ${BLANKET} more.`,
     plays: [
       {
         setup: drovers([c("Blanket", "ash_blanket"), ...cinders(2), ...spare(2), c("Rake", "clinkers_rake"), ...cinders(1, 3), ...spare(8, 3)]),
-        script: [end("{Blanket}@1"), now(hp(HP - 2 * ash.burn - (blow("drover", 1) - 2 * BLANKET)), block(0)), play("Rake"), now(block(BLANKET))],
+        script: [end("{Blanket}@1"), now(hp(HP - 2 * ash.burn - (blow("drover", 1) - BLANKET_CAR - 2 * BLANKET)), block(BLANKET_CAR)), play("Rake"), now(block(BLANKET_CAR + BLANKET))],
       },
     ],
   },

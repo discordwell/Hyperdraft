@@ -1,0 +1,94 @@
+// The builds `matchups.ts` plays: decks a player could hold at a point of the run, by name, in sets that are played against
+// the same fights. "+" is an upgraded card.
+
+import { mix, mixString, unit } from "../../../packages/sim/src/index.ts";
+import { DECK_KINDS } from "../content/deck-kinds.ts";
+import { FITTINGS, NOT_GIVEN } from "../content/fittings.ts";
+import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
+import { CARD_KEYS, FITTING_KEYS, STARTER } from "../content/keys.ts";
+import { KINDS } from "../mechanics/train/cards.ts";
+
+export type Build = { readonly deck: readonly (CardKey | `${CardKey}+`)[]; readonly flatcars: number; readonly fittings?: readonly FittingKey[]; readonly berth?: CardKey };
+/** A set's builds: a deck by hand, or one drawn for each seed (`drafted`). */
+export type BuildSet = { readonly fights: readonly FightKey[]; readonly hp: number; readonly builds: Readonly<Record<string, Build | ((nth: number) => Build)>> };
+
+const times = (n: number, k: CardKey): CardKey[] => Array.from({ length: n }, () => k);
+const ACT3: readonly FightKey[] = ["a3_ties", "a3_outriders", "a3_coyotes", "a3_drovers", "a3_devil"];
+
+/** What a plain fight offers: a rarity's share of the cards. */
+const ODDS = { starter: 0, common: 0.6, uncommon: 0.35, rare: 0.05 } as const;
+
+/**
+ * The deck of somebody who builds toward a kind of deck, drawn for a seed: the starter less `gone`, and `picks` cards at
+ * the rarities a fight offers them, three in four from the kind and the others from anywhere; `better` of the picks
+ * upgraded. The fittings are drawn too, the same for every kind on a seed. `any` is somebody who builds toward nothing.
+ */
+const drafted = (kind: string, at: { readonly picks: number; readonly better: number; readonly gone: number; readonly flatcars: number; readonly fittings: number }) => (nth: number): Build => {
+  let n = 0;
+  const roll = (what: string): number => unit(mix(mixString(`${what} ${n++}`), nth));
+  const every = CARD_KEYS.filter((k) => KINDS[k].rarity !== "starter");
+  const its = DECK_KINDS.find((k) => k.id === kind)?.cards.map((c) => c as string as CardKey) ?? every;
+  const one = (from: readonly CardKey[]): CardKey => {
+    const weight = (k: CardKey): number => ODDS[KINDS[k].rarity] / from.filter((x) => KINDS[x].rarity === KINDS[k].rarity).length;
+    let at = roll(kind) * from.reduce((a, k) => a + weight(k), 0);
+    return from.find((k) => (at -= weight(k)) < 0) ?? from.at(-1)!;
+  };
+  const picks = Array.from({ length: at.picks }, (_, i) => `${one(roll(kind) < 0.75 ? its : every)}${i < at.better ? "+" : ""}` as Build["deck"][number]);
+  const given = FITTING_KEYS.filter((f) => !NOT_GIVEN.includes(f) && !f.startsWith("berth") && FITTINGS[f].rarity !== "rare");
+  n = 0;
+  const fittings = [...given].sort((a, b) => unit(mix(mixString(a), nth)) - unit(mix(mixString(b), nth))).slice(0, at.fittings);
+  return { deck: [...STARTER.slice(Math.ceil(at.gone / 2), STARTER.length - Math.floor(at.gone / 2)), ...picks], flatcars: at.flatcars, fittings };
+};
+const EVERY_KIND = ["any", ...DECK_KINDS.map((k) => k.id)];
+const kindsAt = (at: Parameters<typeof drafted>[1]): BuildSet["builds"] => Object.fromEntries(EVERY_KIND.map((k) => [k, drafted(k, at)]));
+
+/** An Ash deck at Act 3, six starters left in it. */
+const HOPPER: Build["deck"] = [...times(3, "headbutt"), ...times(3, "brace"), "ash_hopper+", "ash_hopper", "ash_blanket+", "ash_blanket", "clinkers_rake", "blowdown+", "open_her_up", "spark_shower", "steam_hammer+", "rivet_gun", "mail_car+", "cowcatcher+"];
+/** A Firebox deck of the same size and as many upgrades. */
+const FIREBOX: Build["deck"] = [...times(3, "headbutt"), ...times(3, "brace"), "coal_shovel+", "coal_shovel", "bellows", "steam_hammer+", "steam_hammer", "firebox_blast", "hot_box", "stokers_pride", "scalding_jet+", "well_done", "mail_car+", "cowcatcher+"];
+
+/** The best either can be: a short deck of its own cards, all made better, and every fitting that helps it. */
+const HOPPER_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "ash_hopper+", "ash_hopper+", "open_her_up+", "open_her_up+", "blowdown+", "blowdown+", "mail_car+", "mail_car+", "ash_blanket+", "double_shift+"];
+const FIREBOX_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "steam_hammer+", "steam_hammer+", "coal_shovel+", "coal_shovel+", "firebox_blast+", "runaway_boiler", "mail_car+", "mail_car+", "hot_box+", "double_shift+"];
+
+export const SETS: Readonly<Record<string, BuildSet>> = {
+  // An Ash Hopper on the First Berth with Bigger Whistle, and the same train without each.
+  hopper: {
+    fights: ACT3,
+    hp: 72,
+    builds: {
+      "berth and whistle": { deck: HOPPER, flatcars: 8, fittings: ["bigger_whistle"], berth: "ash_hopper" },
+      "berth": { deck: HOPPER, flatcars: 8, fittings: ["ash_pan"], berth: "ash_hopper" },
+      "whistle": { deck: HOPPER, flatcars: 8, fittings: ["bigger_whistle"] },
+      "neither": { deck: HOPPER, flatcars: 8 },
+      "firebox berth": { deck: FIREBOX, flatcars: 8, fittings: ["bigger_whistle"], berth: "steam_hammer" },
+      "firebox": { deck: FIREBOX, flatcars: 8 },
+    },
+  },
+  "hopper-best": {
+    fights: ACT3,
+    hp: 72,
+    builds: {
+      "berth and whistle": { deck: HOPPER_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "ash_hopper" },
+      "berth": { deck: HOPPER_BEST, flatcars: 8, fittings: ["brass_bell"], berth: "ash_hopper" },
+      "whistle": { deck: HOPPER_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"] },
+      "firebox both": { deck: FIREBOX_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"], berth: "steam_hammer" },
+      "firebox whistle": { deck: FIREBOX_BEST, flatcars: 8, fittings: ["bigger_whistle", "brass_bell"] },
+    },
+  },
+  // A boiler of commons and what lets it off: two of a spender, and one beside a Steam Hammer.
+  boiler: {
+    fights: ["a1_hangman", "a2_gang", "a2_committee", "a2_repo"],
+    hp: 72,
+    builds: Object.fromEntries(
+      ([["well_done", "well_done"], ["steam_hammer", "steam_hammer"], ["firebox_blast", "firebox_blast"], ["steam_hammer", "well_done"], ["steam_hammer", "scalding_jet"], ["steam_hammer", "rivet_gun"]] as const).map((two) => [
+        two.join(" "),
+        { deck: [...times(4, "headbutt"), ...times(4, "brace"), "coal_shovel+", "coal_shovel", "bellows", "hot_box", "runaway_boiler", ...two], flatcars: 5 },
+      ]),
+    ),
+  },
+  // Each kind of deck as it stands at the end of Act 1, at the Hangman and in the act's other hard fights.
+  act1: { fights: ["a1_gate", "a1_rustlers", "a1_inspector", "a1_hangman"], hp: 64, builds: kindsAt({ picks: 6, better: 1, gone: 0, flatcars: 4, fittings: 1 }) },
+  // And at the end of Act 3.
+  act3: { fights: ["a3_ties", "a3_coyotes", "a3_drovers", "a3_devil"], hp: 72, builds: kindsAt({ picks: 14, better: 5, gone: 3, flatcars: 7, fittings: 3 }) },
+};

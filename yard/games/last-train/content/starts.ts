@@ -38,7 +38,7 @@ export type StartId = "slag";
  * - The sight has two foes to choose between, and every carriage but the Powder Car's blast hits the one in it.
  * - Two empty carriages, and a first hand with something to lay, something to play and the energy to pull the lever
  *   instead: the starter's two plain cards among it, for a hand that never held a card of the game. The other new cards
- *   come by turn 3; the Coal Shovels and Bellows make the 12 Heat Well Done asks for.
+ *   come by turn 3; the Coal Shovels and Bellows make the 8 Heat Well Done asks for.
  * - On Regular a hand that plays and lays at random wins in 3 to 5 turns with 58 of 80 health left, and the first Wide
  *   open, pulled on turn 3, ends the fight for one in two (40 seeds, 2026-12-22): it ends the fight while the lever is new.
  */
