@@ -68,9 +68,13 @@ const lanterns = (g) => { for (const { x, z, y } of LANTERNS) g.turn(x, z, STREE
 const LOW = { 1: [-205, -92, -20, 40, 96, 140], [-1]: [-190, -54, 32, 90, 140] }
 export const swell = (x, s) => { const L = LOW[s]; let i = 0; while (i < L.length - 2 && x > L[i + 1]) i++; const t = clamp((x - L[i]) / (L[i + 1] - L[i])); return Math.pow(Math.sin(t * Math.PI), 0.85) }
 const tall = (x) => lerp(54, 22, smooth(-150, 150, x) * 0.5 + clamp((x + 150) / 300) * 0.5)
+/** round her stem, from port (-1) to starboard (1), d in from her edge, and the way out from there */
+const stem = (u, d = 0) => { const k = Math.abs(u), s = u < 0 ? -1 : 1, x = 171.5 - 33 * k ** 1.25, q = inside(x, d, s), n = lerp(0, 1, Math.min(1, k * 1.5)), a = -slope(x); return { x: k < 0.02 ? 171.5 - d : q.x, z: k < 0.02 ? 0 : q.z, a: q.a, s: 0, dir: [lerp(1, Math.sin(a), n), s * lerp(0, Math.cos(a), n)] } }
 function pipes() {
   const list = []
   for (const s of [1, -1]) for (const [d, k, thin, from, to] of [[6.4, 1, 1, -158, 138], [2.0, 0.22, 0.62, -160, 142]]) for (let x = from; x < to;) { const t = tall(x), w = swell(x, s), H = t * k * (0.26 + 0.74 * w), R = thin * lerp(1.35, 2.75, (t - 22) / 32) * (0.80 + 0.26 * w), q = inside(x + R, d, s); list.push({ x: q.x, z: q.z, H, R, a: q.a, s, main: k === 1 }); x += R * 2.06 }
+  // her two ends, for the toys in which they fire: a low rank round the stem and one round the stern galleries. u: from port to starboard
+  for (let i = 0; i < 27; i++) { const u = i / 13 - 1, q = stem(u, 5); list.push({ ...q, H: 11 + 5 * Math.cos(u * 1.4), R: 1.35, main: true, end: 1, u }) } for (let i = 0; i < 39; i++) { const u = i / 19 - 1, a = Math.PI - u * 1.02; list.push({ x: -128 + Math.cos(a) * 45, z: Math.sin(a) * 45, H: 13 + 7 * Math.cos(u * 1.5), R: 1.25, a: 0, s: 0, main: true, end: -1, u }) }
   return list
 }
 const pipeGeo = (seg) => { const g = new Geo(); g.turn(0, 0, 0, [[0.55, 0, M.ivory, 0.7], [1, 0.12, M.ivory, 1], [1, 0.955, M.gilt, 1], [1.12, 0.965, M.gilt, 1], [1.12, 1, M.gilt, 1], [0.80, 1, M.throat, 0.5], [0.80, 0.93, M.throat, 0.2], [0, 0.93, M.throat, 0.2]], seg); return g.bake() }
@@ -78,6 +82,8 @@ const pipeGeo = (seg) => { const g = new Geo(); g.turn(0, 0, 0, [[0.55, 0, M.ivo
 // ---------------------------------------------------------------- her guns: trumpets lying level, five to a cell in two rows. They are drawn in when a side is empty
 function guns() {
   const list = []; for (const s of [1, -1]) for (let r = 0; r < 7; r++) for (let i = 0; i < 5; i++) for (const row of [0, 1]) { const x = r * 50 - 150 + (i - 2 + (row ? 0.5 : 0)) * 9.6, k = clamp((x + 170) / 340), q = inside(clamp(x, -164, 163), 0, s); list.push({ x: q.x, z: q.z, x0: x, a: q.a * 0.55, s, y: 7.6 - row * 6.4, L: lerp(27, 17, k) * (0.90 + 0.10 * Math.cos((i - 2) * 1.2)) }) }
+  for (const g of list) g.dir = [Math.sin(g.a) * g.s, g.s]
+  for (let i = 0; i < 9; i++) for (const row of [0, 1]) { const u = (i + row * 0.5 - 0.25) / 4 - 1, k = clamp(u, -1, 1), q = stem(k); list.push({ ...q, x: q.x - q.dir[0] * 2, z: q.z - q.dir[1] * 2, y: 7.6 - row * 6.4, L: 18, end: 1, u: k }); const a = Math.PI - k * 0.85, x = -HALF + 10 * k * k; list.push({ x, z: Math.sin(a) * 46, y: 7.6 - row * 6.4, L: 22, dir: [Math.cos(k * 0.6) * -1, Math.sin(k * 0.6)], s: 0, end: -1, u: k }) }
   return list
 }
 const gunGeo = () => { const g = new Geo(); g.turn(0, 0, 0, [[0.044, -0.2, M.gilt, 0.6], [0.044, 0.34, M.gilt], [0.060, 0.35, M.gilt], [0.060, 0.40, M.gilt], [0.046, 0.41, M.gilt], [0.058, 0.76, M.gilt], [0.084, 0.90, M.gilt], [0.130, 1.0, M.gilt], [0.092, 0.97, M.throat, 0.7], [0.045, 0.80, M.throat, 0.4], [0, 0.78, M.throat, 0.3]], 10); return g.bake() }
@@ -100,7 +106,7 @@ function lamps(P) {
   const L = [], add = (x, y, z, k = 1) => L.push(x, y, z, k)
   for (const s of [1, -1]) { for (const [d, y, step, k] of [[-0.6, 1.5, 3.4, 0.55], [-0.6, 10.2, 3.4, 0.6], [-0.7, DECK + 0.4, 2.6, 1.0], [10.1, DECK + 0.4, 3.4, 0.8], [20.1, 14.9, 3.4, 0.7]]) for (let x = -168; x < 165; x += step) { const q = inside(x, d, s); if (q.k < 0.3) continue; add(q.x, d > 12 ? sunk(y, q.k) : y, q.z, k) } for (let x = -156; x < 146; x += 2.4) if (!nearDome(x, 0, 1.12)) add(x, sunk(STREET, room(x)) + 0.8, s * 1.5, 1.5) }
   for (const { x, r, water } of DOMES) for (const [R, y] of water ? [[r * 0.73, 1.4], [r * 0.90, 5.0], [r * 1.05, 7.4]] : [[r * 0.69, 3.4], [r * 0.98, 7.6]]) for (let a = 0.62; a < 5.66; a += 2.4 / R) add(x + Math.cos(a) * R, STREET + y, Math.sin(a) * R, 1.1)
-  for (const p of P) if (p.main) add(p.x, DECK + p.H + 0.5, p.z + p.s * -p.R, 0.55)
+  for (const p of P) if (p.main && !p.end) add(p.x, DECK + p.H + 0.5, p.z + p.s * -p.R, 0.55)
   const n = L.length / 4, g = new T.BufferGeometry(), pos = new Float32Array(n * 3), k = new Float32Array(n); for (let i = 0; i < n; i++) { pos.set(L.slice(i * 4, i * 4 + 3), i * 3); k[i] = L[i * 4 + 3] } g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('k', new T.BufferAttribute(k, 1)); const m = new T.Points(g, lampMat()); m.renderOrder = 2; m.frustumCulled = false; return m
 }
 
@@ -114,7 +120,7 @@ export function build() {
   const stand = (down = () => 0) => { for (const [m, l] of [[mb, big], [ml, low]]) { l.forEach((p, i) => { const k = Math.max(0.001, 1 - down(p)); m.setMatrixAt(i, X.compose(A.set(p.x, DECK, p.z), Q.setFromEuler(E.set(0, p.a, 0)), B.set(p.R, p.H * k, p.R))) }); m.instanceMatrix.needsUpdate = true } }
   const airs = [[mb, big], [ml, low], [mg, G]].map(([m, l]) => { const a = new T.InstancedBufferAttribute(new Float32Array(l.length * 2).fill(1), 2); m.geometry.setAttribute('air', a); return [a, l] })
   /** air(it): [how full, 0 to 1, seconds since it fired] of every pipe and gun. A gun is run out as far as it is full */
-  const breathe = (air) => { for (const [a, l] of airs) { l.forEach((g, i) => { const [k, age] = air(g); a.setXY(i, k, age); if (l !== G) return; const o = 0.10 + 0.90 * smooth(0.1, 1, k), dir = B.set(Math.sin(g.a) * g.s, 0.02, g.s).normalize(); Q.setFromUnitVectors(Y, dir); A.set(g.x, g.y, g.z).addScaledVector(dir, (o - 1) * g.L * 0.82 - 1); mg.setMatrixAt(i, X.compose(A, Q, S.set(g.L, g.L, g.L))) }); a.needsUpdate = true } mg.instanceMatrix.needsUpdate = true }
+  const breathe = (air) => { for (const [a, l] of airs) { l.forEach((g, i) => { const [k, age] = air(g) ?? [0, -1]; a.setXY(i, k, age); if (l !== G) return; const o = 0.10 + 0.90 * smooth(0.1, 1, k), dir = B.set(g.dir[0], 0.02, g.dir[1]).normalize(), L = air(g) ? g.L : 0.001; Q.setFromUnitVectors(Y, dir); A.set(g.x, g.y, g.z).addScaledVector(dir, (o - 1) * g.L * 0.82 - 1); mg.setMatrixAt(i, X.compose(A, Q, S.set(L, L, L))) }); a.needsUpdate = true } mg.instanceMatrix.needsUpdate = true }
   C.blocks.forEach(([x, y, z, a, l, hh, d], i) => blocks.setMatrixAt(i, X.compose(A.set(x, y, z), Q.setFromEuler(E.set(0, a, 0)), B.set(l, hh, d)))); C.trees.forEach(([x, y, z, k], i) => trees.setMatrixAt(i, X.compose(A.set(x, y, z), Q.identity(), B.set(k, k, k))))
   all.add(lamps(P)); stand(); breathe(() => [1, -1])
   const count = (m) => (m.geometry.attributes.position.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh).reduce((n, m) => n + count(m), 0))

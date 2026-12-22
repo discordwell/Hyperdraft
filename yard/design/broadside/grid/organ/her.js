@@ -14,6 +14,7 @@ export { hear } from './voice.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), WARM = '#ffb45e', HOT = '#ffc98a', S = 50
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI))
 let light, clock = 0, she = null, rush = 0
+const small = new Set()
 
 /** as ../pieces/space.js, with a low sun and a floor of ice */
 export function makeSpace(R, o) {
@@ -21,7 +22,7 @@ export function makeSpace(R, o) {
   s.render = (cam) => { R.getDrawingBufferSize(size); U.uPx.value = cam.projectionMatrix.elements[5] * size.y / 2; render(cam) }
   return s
 }
-export function begin(scene) { pieces.begin(scene); light = new Light({ glows: 600, streaks: 400, marks: 4, bits: 1 }); scene.add(light) }
+export function begin(scene) { pieces.begin(scene); light = new Light({ glows: 600, streaks: 400, marks: 60, bits: 1 }); scene.add(light) }
 export const finish = () => { rush = 2; pieces.finish() }
 
 // ---------------------------------------------------------------- the parts of her sides, each with a card or without
@@ -30,9 +31,11 @@ const FROM = { port: [-1, 0], starboard: [1, 0], 'port bow': [-1, 75], 'port ste
 function layout(p, load) {
   const old = p.parts, had = (k) => old?.find((q) => q.key === k); p.parts = []
   for (const [side, list] of Object.entries(load)) list.forEach((want, i) => { const key = `${side} ${i}`, n = list.length, f = FROM[side], c = (n - 1) / 2 - i, end = f ? 0 : side === 'bow' ? 1 : -1, x = f ? f[1] + c * S : end * 175, z = f ? f[0] * S : -c * S * end; p.parts.push({ key, side, i, n, s: f ? f[0] : 0, end, x, z, want, air: had(key)?.air ?? want, shot: had(key)?.shot ?? -99 }) })
-  const near = (g) => { let best = null, d = 1e9; for (const q of p.parts) { const e = g.end || q.end ? (g.end === q.end ? Math.abs(g.z - q.z * 0.4) : 1e9) : q.s === g.s ? Math.abs(q.x - g.x) : 1e9; if (e < d) { d = e; best = q } } return d < 1e8 ? best : null }
+  const near = (g) => { let best = null, d = 1e9; for (const q of p.parts) { const e = g.end || q.end ? (g.end === q.end ? Math.abs(g.u * 75 - q.z) : 1e9) : q.s === g.s ? Math.abs(q.x - g.x) : 1e9; if (e < d) { d = e; best = q } } return d < 1e8 ? best : null }
   p.of = new Map(); for (const g of p.body.pipes) p.of.set(g, near(g)); for (const g of p.body.guns) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
-  p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(0, ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
+  /* a notch between two parts, so that they can be counted: not between seven, for then they are one side and nobody counts */
+  const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R) ? 0.62 : 0 }
+  p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), Math.max(0, ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0))))))
 }
 const key = (load) => Object.entries(load).map(([k, l]) => `${k}${l.length}`).join()
 /** load: { port: [1, 1, 0.5, 0, 1], starboard: [...] } or her six sides by name, with nought to three numbers each */
@@ -46,14 +49,14 @@ const part7 = (q) => Math.round(clamp((150 - q.x) / 300) * 6)
 
 // ---------------------------------------------------------------- a piece like any other
 export function make(kind, o = {}) {
-  if (kind !== 'her') return pieces.make(kind, o)
+  if (kind !== 'her') { const q = pieces.make(kind, o); if (!q.part) { q.traverse((m) => { m.castShadow = false }); small.add(q) } return q }
   const { side = 'you', square = 50 } = o, p = new T.Group(), b = build(); p.sway = new T.Group(); p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
   Object.assign(p, { kind, side, square, u: square / 50, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, house: [1, 1], beam: 0, at0: { x: 0, z: 0, turn: 0, lights: LIGHTS } }); p.scale.setScalar(p.u); fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }); she = p; return p
 }
 /** beside what every piece takes: load, as above; lights: how many of her twelve still burn */
 export function pose(p, o = {}) { if (p.kind !== 'her') return pieces.pose(p, o); const { load, lights, ...rest } = o; Object.assign(p.at0, rest); if (load) { p.told = true; fill(p, load) } if (lights != null) burn(p, lights); return put(p) }
 export function bolt(ship, part, col, row, ...turn) { const q = pieces.bolt(ship, part, col, row, ...turn); if (ship.kind === 'her') { ship.bolted.push({ part, x: (3 - row) * S, z: (col - 1) * S }); ship.shape = ''; refill(ship) } return q }
-export function drop(p) { if (p.kind === 'her') { if (she === p) she = null; return p.removeFromParent() } const s = p.ship; pieces.drop(p); if (s?.kind === 'her') { s.bolted = s.bolted.filter((b) => b.part !== p); s.shape = ''; refill(s) } }
+export function drop(p) { if (p.kind === 'her') { if (she === p) she = null; return p.removeFromParent() } const s = p.ship; small.delete(p); pieces.drop(p); if (s?.kind === 'her') { s.bolted = s.bolted.filter((b) => b.part !== p); s.shape = ''; refill(s) } }
 const refill = (p) => { const l = {}; for (const q of p.parts) (l[q.side] ??= [])[q.i] = q.want; fill(p, l) }
 function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, o.kick ?? 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.run = o.run ?? 0; p.dim = o.dim ?? 1; p.dims = o.dims; p.hush = o.dims ? 1 : 0; p.look = o.look ?? 0.10 * Math.sin(clock * 0.21); return p }
 
@@ -100,14 +103,14 @@ function step(p) {
   if (t < a.len) return a.f(t); if (rush) a.f(a.len); p.act = null; Object.assign(p.at0, a.end); put(p); a.done()
 }
 export function frame(camera, seconds) {
-  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; pieces.frame(camera, seconds); U.uT.value = seconds; light.begin(); U.uOn.value = she ? 1 : 0; if (she) live(she, dt); if (rush) rush--; light.end(seconds)
+  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; pieces.frame(camera, seconds); U.uT.value = seconds; light.begin(); U.uOn.value = she ? 1 : 0; for (const q of small) if (q.visible && !q.ship && q.parent) light.disc(V(q.position.x + 5, 0, q.position.z + 7), S * 0.30, '#000008', 0.8); if (she) live(she, dt); if (rush) rush--; light.end(seconds)
 }
 function live(p, dt) {
   step(p); p.blows = p.blows.filter((b) => { const t = clock - b.t0; p.sway.rotation.x -= Math.sign(b.z) * 0.014 * Math.exp(-t * 3) * Math.sin(t * 11); if (t > 1.3) b.done(); return t <= 1.3 }); p.updateMatrixWorld(true); U.uShip.value.copy(p.matrixWorld); U.uInv.value.copy(p.matrixWorld).invert()
   for (const i of [0, 1]) { const to = p.dims?.[i] ?? 1; p.house[i] += (to - p.house[i]) * (1 - Math.exp(-dt * (to < p.house[i] ? 9 : 1.7))) } U.uHouse.value.set(...p.house); U.uHush.value += (p.hush - U.uHush.value) * (1 - Math.exp(-dt * (p.hush ? 5 : 1.4)))
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)), b = blow ? clock - blow.t0 : 9; p.lit[i] = off ? (b < 0.8 ? (Math.sin(b * 43) + Math.sin(b * 71) > 0 ? 0.9 * (1 - b) : 0.05) : Math.max(0, p.lit[i] - dt * 2)) : Math.min(1, p.lit[i] + dt * 1.5) } U.uLit.value.set(p.lit)
   for (const q of p.parts) { if (!p.told && q.want < 1 && clock > q.back) { q.want = 1; voice.breath(part7(q), 1, q.s) } q.air += (q.want - q.air) * (1 - Math.exp(-dt * 2.4)) }
-  p.body.breathe((g) => { const q = p.of.get(g); return q ? [q.air, clock - q.shot > 6 ? -1 : clock - q.shot] : [0, -1] })
+  p.body.breathe((g) => { const q = p.of.get(g); return q ? [q.air, clock - q.shot > 6 ? -1 : clock - q.shot] : g.end ? null : [0, -1] })
   U.uBeam.value.set(p.look, p.dim); U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p)
 }
 /** what is brighter than a surface can be: her lamp, her twelve lights, the mouths of her guns and the shots that leave them */
@@ -116,6 +119,6 @@ function shine(p) {
   LANTERNS.forEach((l, i) => { const k = p.lit[i] * p.house[l.z > 0 ? 0 : 1]; light.glow(at(l.x, l.y, l.z), 17, WARM, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 6, '#ffe6bd', 0.9 * k) })
   for (const b of p.blows) { const m = at(b.x, 24, b.z), k = Math.max(0, 1 - (clock - b.t0) / 0.5) ** 2; light.glow(m, 44, '#ffffff', k * 0.9); light.glow(m, 90, '#8fb4ff', k * 0.5, { core: 0 }) }
   for (let k = 0; k < SHOTS; k++) { const e = p.fired[k], age = e ? clock - e.t0 : -1; U.uShot.value[k] = age >= 0 && age < 14 ? age : -1; if (!e || age > 0.9) continue
-    const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const m = at(g.x + Math.sin(g.a) * g.s * g.L * 0.3, g.y, g.z + (g.end ? 0 : g.s * g.L * 0.5)), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)
+    const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const m = at(g.x + g.dir[0] * g.L * 0.5, g.y, g.z + g.dir[1] * g.L * 0.5), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)
       if (i % 2) return; const q = s / 0.24, off = m.clone().sub(a); off.addScaledVector(d, -off.dot(d)); if (q < 1.5) { const far = b.clone().addScaledVector(d, 20).add(off), from = m.clone().lerp(far, clamp(q - 0.45)), to = m.clone().lerp(far, clamp(q)); light.streak(from, to, 2.2, '#ffe0b0', 1, 0.2) } }) }
 }
