@@ -162,7 +162,7 @@ export const FOES2: readonly Foe[] = [
   // sim `licensed`: a hit and a fee of 8 coin while her line rides, then a hit.
   {
     key: "privateer", name: "Licensed Privateer", hp: 30, data: { party: "privateers" },
-    cycle: [move("Collect the Fee", "gun", [hit(7), onLine("fee", 8)]), move("Shot", "gun", [hit(6)])],
+    cycle: [move("Collect the Fee", "gun", [hit(6), onLine("fee", 8)]), move("Shot", "gun", [hit(5)])],
   },
   // sim `trooper2`: 18 health (T5 fixer); 5 taking coin, then 6, each 1 more for each other trooper standing.
   {
@@ -174,10 +174,10 @@ export const FOES2: readonly Foe[] = [
     key: "crater_attendant", name: "Crater Attendant", hp: 32, data: { party: "keepers" },
     cycle: [move("Polish", "club", [hit(6), onLine("polish", 1)]), move("Rope It Off", "club", [hit(7), onLine("rope")]), move("Sweep", "club", [hit(10)])],
   },
-  // sim `huntsman`: 120 health; his net, a knife of 20 and 4 more each time (LN180) that misses when she takes 25 of his
+  // sim `huntsman`: his net, a knife of 20 and 4 more each time (LN180) that misses when she takes a fifth of his
   // health in its turn, the net again.
   {
-    key: "huntsman", name: castName("hunter"), hp: 120, data: { party: "hunter" },
+    key: "huntsman", name: castName("hunter"), hp: 125, data: { party: "hunter" },
     traits: [{ id: "bloodied_knife", name: "Bloodied Knife", says: "His Trophy Knife hits 4 more each time he uses it." }],
     cycle: [NET, move("Trophy Knife", "knife", [onLine("aim", 25), hit(20)], 4), NET],
   },
@@ -191,7 +191,7 @@ export const FOES2: readonly Foe[] = [
   // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab of 8, the pot of 12 (the header), the cleaver from 8
   // and 4 more each swing, a bite of 10 that mends 6. Every act takes health.
   {
-    key: "cook", name: castName("boss-2"), hp: 120, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 20 } },
+    key: "cook", name: castName("boss-2"), hp: 130, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 30 } },
     traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
     cycle: [
       move("Grab for the Pot", "fist", [hit(8), onLine("grab")]),
@@ -229,8 +229,28 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-boss": ["cook"],
 };
 
-/** What comes up once a room is cleared: the Teeming's own mother with one more, so one huge landing clears half the road. */
-const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a2-road": ["swarm_mother", "crawler"] };
+/**
+ * Who steps in once a room is cleared. Nothing of a landing carries on to them, so the biggest one ends no fight by itself:
+ * a turn's work is a room, and the next turn's is whoever heard it. They do nothing the turn they come.
+ */
+const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
+  "a2-first-scouts": ["brute"],
+  "a2-first-swarm": ["crawler", "crawler", "crawler"],
+  "a2-trench": ["front_trooper", "front_trooper"],
+  "a2-seal": ["privateer"],
+  "a2-bigger": ["privateer"],
+  "a2-bowl": ["crater_attendant"],
+  "a2-air": ["bought"],
+  "a2-debt": ["bought"],
+  "a2-gravy": ["brute"],
+  "a2-fees": ["front_trooper"],
+  "a2-rubble": ["crawler", "crawler", "crawler"],
+  "a2-larder": ["brute"],
+  "a2-pots": ["brute"],
+  "a2-gap": ["front_trooper", "front_trooper"],
+  // The road's own mother, once what came up first is off it.
+  "a2-road": ["swarm_mother", "crawler"],
+};
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {

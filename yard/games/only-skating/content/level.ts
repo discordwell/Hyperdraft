@@ -21,7 +21,7 @@ export type ActLevel = { readonly hp: number; readonly hit: number };
 
 /** By act: health and hits times these; a boss's and a hard fight's foes times `boss` and `elite` again. */
 export const LEVEL: { readonly acts: Readonly<Record<1 | 2 | 3, ActLevel>>; readonly boss: ActLevel; readonly elite: ActLevel } = {
-  acts: { 1: { hp: 1.4, hit: 1.1 }, 2: { hp: 3, hit: 1.6 }, 3: { hp: 5.5, hit: 2 } },
+  acts: { 1: { hp: 1.4, hit: 1.1 }, 2: { hp: 3, hit: 1.45 }, 3: { hp: 4.8, hit: 1.8 } },
   boss: { hp: 1.2, hit: 1.5 },
   elite: { hp: 1.2, hit: 1.3 },
 };

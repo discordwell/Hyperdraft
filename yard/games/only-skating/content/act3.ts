@@ -63,7 +63,7 @@ export const FOES3: readonly Foe[] = [
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
   // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
   {
-    key: "oathless", name: "Oathless Knight", hp: 110, data: { party: "turncoats" },
+    key: "oathless", name: "Oathless Knight", hp: 145, data: { party: "turncoats" },
     traits: [
       { id: "oathbreaker", name: "Oathbreaker", says: "His Great Swing hits 3 more each time he swings it." },
       { id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." },
@@ -74,7 +74,7 @@ export const FOES3: readonly Foe[] = [
   // 10), sand for 6 that takes 6 off her next landing, an Attendant called with a point of his cane (8), "Off the
   // floor, please" for 16 and 4 more each time.
   {
-    key: "lord", name: castName("boss-3"), hp: 125, data: { party: "keepers", role: "boss", habit: { does: "seen", n: 2 } },
+    key: "lord", name: castName("boss-3"), hp: 150, data: { party: "keepers", role: "boss", habit: { does: "seen", n: 2 } },
     traits: [{ id: "patience", name: "Patience", says: "Each time he says \"Off the floor, please\" it hits 4 more." }],
     cycle: [
       move("The Floor Heaves", "earth", [hit(9), block(10)]),
@@ -117,8 +117,25 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-boss": ["lord"],
 };
 
-/** What comes in once a room is cleared: the guests are out, and the gallery's own come for her. */
-const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a3-private": ["deep_attendant", "deep_attendant"] };
+/** Who steps in once a room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
+const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
+  "a3-first-brooms": ["deep_attendant"],
+  "a3-first-play": ["mummer"],
+  "a3-ledges": ["deep_attendant"],
+  "a3-seen": ["framer"],
+  "a3-masks": ["seer"],
+  "a3-ditch": ["deep_trooper", "deep_trooper"],
+  "a3-review": ["critic"],
+  "a3-hook": ["deep_attendant"],
+  "a3-next": ["mummer"],
+  "a3-bids": ["critic"],
+  // The play's new ending.
+  "a3-rewrite": ["critic"],
+  "a3-lost": ["deep_trooper", "deep_trooper"],
+  "a3-famous": ["deep_attendant"],
+  // The guests are out, and the gallery's own come for her.
+  "a3-private": ["deep_attendant", "deep_attendant"],
+};
 
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {

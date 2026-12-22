@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, enemyMaxHp, faceOf, defOf, hereOf, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -565,7 +565,7 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
     for (const slot of kase.waves[i]?.enemies ?? []) {
       if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
       const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
-      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
+      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyMaxHp(es.game, es.run, enemyDef(content, slot.enemy)) + w.enemyAlive;
     }
     return cost;
   };

@@ -10,16 +10,17 @@
 // `deck-fit.ts` (players/worths.ts `--refit` writes it): how far a played turn falls short of the one on paper (`READS`),
 // and what each card does beside what this file reads in it (`OWN`; a card no fight was played with has none).
 
-import type { CardDef, CardId, DeckCard, Game } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardId, DeckCard, EnemyDef, Game } from "../../../../packages/core/src/index.ts";
 import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { ActKey, Bar, BarRead, CardLine, Clause, CountKey, Do, Kind, LineTuning, Moment } from "../types.ts";
 import { KINDS, barSize, emptyBar } from "../types.ts";
 import { spinTimes } from "./bar.ts";
-import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
+import { cardFxOf, cardLineOf, foeLineOf, isPlain, symbolsAt } from "./data.ts";
 import type { Prices } from "./effects.ts";
 import { OWN, READS } from "./deck-fit.ts";
 import { fxWorth } from "./effects.ts";
 import { COIN_HP } from "./value.ts";
+import { receiverOf } from "./park.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** How a turn on paper reads as a turn played: each is a share or a size, fitted all at once. */
@@ -250,32 +251,38 @@ function past(mean: number, n: number): number {
 
 // ---- against the foes to come --------------------------------------------------------------------------------------------
 
-/** A fight as a deck meets it: its foes' health, and what they hit for a turn while all of them stand. */
-export type Stands = { readonly id: string; readonly act: number; readonly hp: number; readonly hits: number; readonly foes: number };
+/**
+ * A fight as a deck meets it: its foes' health, one wave's after another's, what they hit for a turn while all of a wave
+ * stand, how many open it, and how much harder they hit each turn it lasts.
+ */
+export type Stands = { readonly id: string; readonly act: number; readonly hp: number; readonly hits: number; readonly foes: number; readonly grows: number };
 
 const stands = new WeakMap<Game["content"], readonly Stands[]>();
 
-/** Every fight of the acts as it stands on Hard, read off the content, so a foe that is changed is met as changed. */
+/** What a foe hits for a turn on the mean, over its first moves on Hard. */
+function hitsOf(e: EnemyDef): number {
+  const first = [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])].slice(0, 4);
+  const each = first.map((id) => {
+    const a = e.pattern.actions.find((x) => x.id === id);
+    return a === undefined ? 0 : [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
+  });
+  return each.reduce((a, b) => a + b, 0) / Math.max(1, each.length);
+}
+
+/** Every fight of the run as it stands on Hard, read off the content, so a foe that is changed is met as changed. The Last Park's Receiver is its last wave. */
 export function standsOf(game: Game): readonly Stands[] {
   const known = stands.get(game.content);
   if (known !== undefined) return known;
   const out = Object.values(game.content.cases).flatMap((c): Stands[] => {
-    const act = /^a([123])_/.exec(c.id as string)?.[1];
+    const act = /^a([1234])_/.exec(c.id as string)?.[1];
     if (act === undefined) return [];
-    let hp = 0;
-    let hits = 0;
-    for (const slot of c.enemies) {
-      const e = game.content.enemies[slot.enemy];
-      if (e === undefined) continue;
-      hp += e.hardBaseHp ?? e.hp;
-      const first = [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])].slice(0, 4);
-      const each = first.map((id) => {
-        const a = e.pattern.actions.find((x) => x.id === id);
-        return a === undefined ? 0 : [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
-      });
-      hits += each.reduce((a, b) => a + b, 0) / Math.max(1, each.length);
-    }
-    return [{ id: c.id as string, act: Number(act), hp, hits, foes: c.enemies.length }];
+    const last = act === "4" ? receiverOf(game) : null;
+    const waves = [c.enemies, ...c.waves.map((w) => w.enemies)].map((w) => w.map((s) => s.enemy));
+    if (last !== null) waves.push([last]);
+    const read = waves.map((w) => w.flatMap((id) => game.content.enemies[id] ?? [])).map((w) => ({ hp: w.reduce((n, e) => n + (e.hardBaseHp ?? e.hp), 0), hits: w.reduce((n, e) => n + hitsOf(e), 0) }));
+    const hp = read.reduce((n, w) => n + w.hp, 0);
+    const habit = last === null ? undefined : foeLineOf(game, last)?.habit;
+    return [{ id: c.id as string, act: Number(act), hp, hits: read.reduce((n, w) => n + w.hits * w.hp, 0) / Math.max(1, hp), foes: c.enemies.length, grows: habit === undefined ? 0 : (habit.hard ?? habit.n) }];
   });
   stands.set(game.content, out);
   return out;
@@ -286,14 +293,14 @@ export function costsHer(game: Game, turn: Turn, at: Stands, r: Reads = READS): 
   const most = game.content.economy.maxHp;
   const turns = r.slow + (at.hp / Math.max(1, turn.hurts)) ** r.over;
   // Several foes fall one by one, so a crowd hits for about two thirds of its whole on the way.
-  const comes = at.hits * (at.foes > 1 ? 0.7 : 1);
+  const comes = at.hits * (at.foes > 1 ? 0.7 : 1) + (at.grows * turns) / 2;
   const past_ = comes * Math.max(0.05, 1 - (r.block * turn.block) / Math.max(1, comes)) + 0.15 * comes;
   const cost = turns * (past_ + r.pays * turn.pays);
   return cost <= most ? cost : most * (2 - most / cost);
 }
 
-/** How much each act weighs in a deck's worth: what a run is lost to lies late. */
-const WEIGHS: Readonly<Record<number, number>> = { 1: 0.5, 2: 1, 3: 1 };
+/** How much a fight of each act weighs in a deck's worth: what a run is lost to lies late, and every run that gets there meets the one fight of the last. */
+const WEIGHS: Readonly<Record<number, number>> = { 1: 0.5, 2: 1, 3: 1, 4: 6 };
 
 const worths = new WeakMap<Game["content"], Map<string, number>>();
 const KEPT = 4096;

@@ -131,6 +131,8 @@ const tuning: SkateGameTuning = {
   substitution: null,
   pairs: false,
   waveOffset: 0,
+  // A cleared room brings in who comes next, so a test player counts them as foes there already.
+  roomWaves: true,
   topTier: 1,
   starterTier: 0,
   // A Yanked foe deals half (line/foes.ts `YANKED`, the only status that makes a hit smaller).

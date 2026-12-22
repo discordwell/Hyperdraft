@@ -156,6 +156,13 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
   return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
+/** The wave a cleared room brings, each kind of foe once with its count, or nobody. */
+function nextIn(es: EncSim): LineView["next"] {
+  const i = es.enc.waves.findIndex((w) => w.came === 0);
+  const names = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
+  return [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length }));
+}
+
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */
 function named(es: EncSim, uid: number): string {
   const e = es.enc.enemies.find((x) => (x.uid as number) === uid);
@@ -308,6 +315,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
     stale: open ? staleKind(es, s) : null,
     management: managementNow(es, s),
+    next: nextIn(es),
     tricksThisTurn: s.tricksThisTurn,
     lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     ride: ridePrice(es, s),

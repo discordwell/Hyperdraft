@@ -618,6 +618,8 @@ export type LineView = {
   readonly stale: Kind | null;
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
+  /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
+  readonly next: readonly { readonly name: string; readonly n: number }[];
   readonly tricksThisTurn: number;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;

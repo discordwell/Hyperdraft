@@ -190,6 +190,21 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
   );
 }
 
+/**
+ * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
+ * them, so she knows it before she spends a huge one on what stands now.
+ */
+export function NextIn(props: { readonly next: LineView["next"]; readonly style: CSSProperties }) {
+  const who = props.next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: "Clear the room and they step in. Nothing of a landing carries on to them, and they do nothing the turn they come." }));
+  if (props.next.length === 0) return null;
+  return (
+    <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
+      Next in: {who}
+    </span>
+  );
+}
+
 /** The room the line's counts take beside its chips at most. */
 export const COUNTS_W = 590;
 

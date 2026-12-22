@@ -92,6 +92,10 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
 /** The foes' health and Block standing: what any landing can take at most. */
 const standing = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp > 0).reduce((n, e) => n + e.hp + e.block, 0);
 
+/** The health of the foes a cleared room still brings in. */
+const toCome = (es: EncSim): number =>
+  es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
+
 /** What a line of these points and this bar lands for on the best foe she may land on, capped at what stands. */
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead): number {
   const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar } };
@@ -308,7 +312,7 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
   const s = lineOf(es);
   if (s === null) return 0;
   const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
-  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, standing(es) / Math.max(1, lands) - 1));
+  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es)) / Math.max(1, lands) - 1));
   return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }
 

@@ -2,10 +2,13 @@
 // each act (the starter, offered cards most of them of one kind, some made better, some parts), fought on Hard by the
 // ladder's reference player, and each card's share of the health kept read out of them all at once (a ridge).
 //
-//   node games/only-skating/players/worths.ts --refit 540 [--workers 4] [--out DIR/rows]   plays for 540 seconds, fits, writes
-//   node games/only-skating/players/worths.ts --play 200 --from 1 > rows-1.jsonl     200 seconds of fights, a row each
+//   node games/only-skating/players/worths.ts --refit 540 [--decks runs.jsonl] [--workers 4] [--out DIR/rows]   plays for 540 seconds, fits, writes
+//   node games/only-skating/players/worths.ts --play 200 --from 1 [--decks runs.jsonl] > rows-1.jsonl     200 seconds of fights, a row each
 //   node games/only-skating/players/worths.ts --fit rows-*.jsonl                     fits and writes from rows played before
 //   node games/only-skating/players/worths.ts --read rows-*.jsonl                    each card's own share, and its price
+//
+// `--decks` names a file of runs (players/rows.ts): then two fights in three are of a deck one of them had, its parts with
+// it, a few cards of it changed for others, so the fit says most of the decks a run really brings.
 //
 // A deck is priced whole (`mechanics/line/deck.ts`) by what the fit writes to `mechanics/line/deck-fit.ts`: how a turn on
 // paper reads as a turn played, then what each card does beside that. Run it again when cards or foes change much. The
@@ -27,7 +30,8 @@ import type { Reads, Stands } from "../mechanics/line/deck.ts";
 import { costsHer, deckOfNames, lineDeckWorth, standsOf, turnOf } from "../mechanics/line/deck.ts";
 import { OWN, READS } from "../mechanics/line/deck-fit.ts";
 import { playerFlags } from "./forks.ts";
-import { QUICK } from "./rows.ts";
+import type { Run } from "./rows.ts";
+import { QUICK, readRuns } from "./rows.ts";
 
 /** One fight of a random deck: the cards beside the starter ("+" for one made better), the starter's a shop has taken out, the parts held, the fight, the health it cost. */
 export type Row = { readonly cards: readonly string[]; readonly gone?: readonly string[]; readonly parts?: readonly string[]; readonly fight: string; readonly lost: number };
@@ -40,6 +44,7 @@ const deckOfRow = (r: Pick<Row, "cards" | "gone">): string[] => {
 };
 
 export const OFFERED = Object.values(game.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
+const KNOWN = new Set<string>([...OFFERED.map((c) => c.id as string), ...STARTER]);
 const REFERENCE = parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK]).spec;
 /**
  * The places a deck is asked to stand, as often as each weighs here, with what a run brings there: how many cards beside
@@ -52,6 +57,7 @@ const PLACES = [
   { act: 2, boss: true, often: 1, cards: [4, 16], gone: 4, better: 0.3, parts: 6 },
   { act: 3, boss: false, often: 2, cards: [5, 20], gone: 6, better: 0.35, parts: 8 },
   { act: 3, boss: true, often: 1, cards: [6, 22], gone: 7, better: 0.4, parts: 9 },
+  { act: 4, boss: true, often: 2, cards: [6, 24], gone: 8, better: 0.5, parts: 13 },
 ].map((p) => ({ ...p, fights: Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === p.act && (FIGHTS[k]!.tier === "boss") === p.boss && FIGHTS[k]!.under !== true && FIGHTS[k]!.newcomer !== true) }));
 const PARTS = Object.values(game.content.relics).filter((r) => r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare").map((r) => r.id as string);
 
@@ -89,7 +95,17 @@ export function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], 
   return state.screen.screen === "over" ? hp * (1 + foes) : hp - Math.max(0, state.run.hp);
 }
 
-function play(seconds: number, from: number): void {
+/** A deck a run had, as an act of it began or as the run ended there. */
+type Had = { readonly act: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
+const hadOf = (runs: readonly Run[]): Had[] =>
+  runs.flatMap((r) => [
+    ...r.began.map(([act, deck, parts]) => ({ act, deck, parts })),
+    // What an act began with is what the one before it ended with.
+    ...r.began.map(([act, deck, parts]) => ({ act: act - 1, deck, parts })),
+    { act: r.act, deck: r.deck, parts: r.parts },
+  ]);
+
+function play(seconds: number, from: number, had: readonly Had[]): void {
   const bot = makeBot(game, REFERENCE);
   const r = random(from);
   const next = (): number => r.next().value;
@@ -101,12 +117,30 @@ function play(seconds: number, from: number): void {
     const at = one(places);
     const own = new Set<string>(one(DECK_KINDS).cards);
     const hers = OFFERED.filter((c) => own.has(c.id));
+    const key = one(at.fights);
+    const fought = (cards: readonly string[], gone: readonly string[], parts: readonly string[]): void => {
+      console.log(JSON.stringify({ cards, gone, parts, fight: key, lost: loses(bot, deckOfRow({ cards, gone }), parts, key, n) } satisfies Row));
+    };
+    const theirs = had.filter((h) => h.act === at.act);
+    if (theirs.length > 0 && next() < 2 / 3) {
+      const { deck, parts } = one(theirs);
+      const gone = [...STARTER] as string[];
+      const cards: string[] = [];
+      for (const c of deck) {
+        const i = gone.indexOf(c);
+        if (i >= 0) gone.splice(i, 1);
+        else if (KNOWN.has(c.replace("+", ""))) cards.push(c);
+      }
+      for (let k = Math.floor(next() * 4); k > 0 && cards.length > 0; k--) cards.splice(Math.floor(next() * cards.length), 1);
+      for (let k = Math.floor(next() * 4); k > 0; k--) cards.push(`${one(next() < 0.5 ? hers : OFFERED).id as string}${next() < at.better ? "+" : ""}`);
+      fought(cards, gone, parts);
+      continue;
+    }
     const [least, most] = at.cards as [number, number];
     const cards = Array.from({ length: least + Math.floor(next() * (most - least + 1)) }, () => `${one(next() < 0.6 ? hers : OFFERED).id as string}${next() < at.better ? "+" : ""}`);
     const parts = [...new Set(Array.from({ length: at.parts }, () => one(PARTS)))];
     const gone = [...STARTER].sort(() => next() - 0.5).slice(0, Math.floor(next() * (at.gone + 1)));
-    const key = one(at.fights);
-    console.log(JSON.stringify({ cards, gone, parts, fight: key, lost: loses(bot, deckOfRow({ cards, gone }), parts, key, n) } satisfies Row));
+    fought(cards, gone, parts);
   }
 }
 
@@ -233,13 +267,13 @@ export const priceIn = (cards: readonly string[], card: string): number => {
 };
 
 /** The rows of `threads` players at once, each its own process, `seconds` long. */
-async function playMany(seconds: number, threads: number, out: string): Promise<string[]> {
+async function playMany(seconds: number, threads: number, out: string, decks: string | undefined): Promise<string[]> {
   const from = Math.floor(Date.now() / 1000) % 40_000;
   return Promise.all(
     Array.from({ length: threads }, (_, i) => new Promise<string>((done, fail) => {
       const file = `${out}-${i + 1}.jsonl`;
       const to = openSync(file, "w");
-      const p = spawn(process.execPath, [fileURLToPath(import.meta.url), "--play", String(seconds), "--from", String(from + i)], { stdio: ["ignore", to, "inherit"] });
+      const p = spawn(process.execPath, [fileURLToPath(import.meta.url), "--play", String(seconds), "--from", String(from + i), ...(decks === undefined ? [] : ["--decks", decks])], { stdio: ["ignore", to, "inherit"] });
       p.on("exit", (code) => (code === 0 ? done(file) : fail(new Error(`a player stopped with ${code}`))));
     })),
   );
@@ -269,9 +303,9 @@ function fitTo(files: readonly string[]): void {
 
 if (process.argv[1]?.endsWith("players/worths.ts") === true) {
   const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
-  if (arg("--play") !== undefined) play(Number(arg("--play")), Number(arg("--from") ?? 1));
+  if (arg("--play") !== undefined) play(Number(arg("--play")), Number(arg("--from") ?? 1), arg("--decks") === undefined ? [] : hadOf(readRuns([arg("--decks")!])));
   else if (process.argv.includes("--refit")) {
-    const files = await playMany(Number(arg("--refit")), Number(arg("--workers") ?? 4), arg("--out") ?? join(tmpdir(), "worths"));
+    const files = await playMany(Number(arg("--refit")), Number(arg("--workers") ?? 4), arg("--out") ?? join(tmpdir(), "worths"), arg("--decks"));
     fitTo(files);
   } else if (process.argv.includes("--fit")) fitTo(process.argv.slice(process.argv.indexOf("--fit") + 1).filter((a) => !a.startsWith("--")));
   else {
