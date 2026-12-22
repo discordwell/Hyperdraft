@@ -21,17 +21,19 @@ export const U = {
   uCast: { value: 1 }, // does the ice take her shadow of the sun
   uEye: { value: new T.Vector4(0, 0, 0, 434) }, // the middle of the picture, which way is right in it, and how much of the board it shows
   uNight: { value: 0 }, uGlow: { value: 0 }, uMorn: { value: new T.Vector4(1, 0, 1e6, 60) }, // the first lamp, ../pieces/dawn.js: 1 when the fight's own evening is gone, how far the sky is bright, and the morning on the ground: the way to the lamp, how far along it the light has come (all beyond is lit), how soft its edge is
+  uAir: { value: new T.Vector4() }, uCrook: { value: 0 }, // in the dawn she is seen from close by: what the air between is colored like, and how much of it lies in one unit; how far the crook at her bow has turned to port (and then it stands taller: it is her sign, and it has to be seen against the lamp)
   uBeam: { value: new T.Vector2(0, 1) }, uRun: { value: 0 }, uHush: { value: 0 }, // where her lamp looks, in her own frame, and how bright; how fast she goes; how far the evening itself holds its breath
 }
 const COMMON = /* glsl */`
-  uniform float uT, uPx, uCast, uOn, uRun, uHush, uNight, uGlow, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uLine[${SHOTS}]; ${WIDE}
+  uniform float uT, uPx, uCast, uOn, uRun, uHush, uNight, uGlow, uCrook, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uAir, uLine[${SHOTS}]; ${WIDE}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
   float softs(vec2 p){ return soft(p)*0.5 + soft(p*2.1 + 17.0)*0.28 + soft(p*4.3 + 41.0)*0.15 + soft(p*8.9 + 73.0)*0.07; }
   float lit(vec2 q){ return uLit[(q.y > 0.0 ? 0 : 6) + int(clamp(floor((q.x + 156.0)/51.0), 0.0, 5.0))]; }
   float house(vec2 q){ return (q.y > 0.0 ? uHouse.x : uHouse.y)*lit(q); }
-  float morning(vec3 w){ return uNight <= 0.0 ? 0.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*1.3 - uMorn.z); } // what stands high has it first
+  float morning(vec3 w){ return uNight <= 0.0 ? 0.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*0.5 - uMorn.z); } // what stands high has it first
   vec3 low(vec3 em){ return mix(em, dot(em, vec3(0.30, 0.50, 0.20))*vec3(0.70, 0.88, 1.16), uNight); } // her lamps turned down burn cold, so the first warm thing is the morning
+  vec3 haze(vec3 c, float far){ return uNight <= 0.0 ? c : mix(uAir.rgb, c, exp(-far*uAir.a)); } // seven kilometers of her: her far end is paler than her near one
   vec3 seat(vec3 v){ float c = cos(uEye.z), n = sin(uEye.z); return vec3(v.x*c - v.z*n, v.y, v.x*n + v.z*c); } // a direction said from where the table is looked at
   float burst(float t){ return t < 0.0 ? 0.0 : (1.0 - exp(-t*45.0))*(exp(-t*4.2) + 0.10*exp(-t*0.9)); }
   // how far a place on the ice is from her side: a round body and a bow that runs out, melted into one line without a corner
@@ -70,12 +72,19 @@ export const bodyMat = (kind) => lit({
           vAir = air;
         #endif
       #endif
+      #ifndef USE_INSTANCING
+        if(uCrook != 0.0 && p.x > 144.0 && abs(p.z) < 4.6 && p.y > 26.0){ float a = uCrook*smoothstep(26.0, 44.0, p.y), c = cos(a), s = sin(a); mat3 turn = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); float k = 1.0 + 0.6*smoothstep(26.0, 50.0, p.y); l.xyz = turn*((p - vec3(148.0, 26.0, 0.0))*vec3(k, 1.6, k)) + vec3(148.0, 26.0, 0.0); n = turn*n; }
+      #endif
       vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vUV = u; vMat = mat; vOcc = occ; vec4 worldPosition = modelMatrix*l; vP = worldPosition.xyz; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
   fragmentShader: /* glsl */`varying vec2 vAir; varying vec3 vL, vN, vP; varying vec2 vUV, vAt; varying vec4 vI; varying float vOcc; flat varying float vMat; ${LIT_F}${COMMON}
     // rows of windows. Too small to be seen one by one they become the light they give together
-    vec2 panes(vec2 uv, vec2 cell, float some){ vec2 g = uv/cell, w = fwidth(g), f = fract(g); float k = clamp(1.5 - 1.5*max(w.x, w.y), 0.0, 1.0), hole = smoothstep(0.16, 0.30, f.x)*smoothstep(0.16, 0.30, 1.0 - f.x)*smoothstep(0.18, 0.32, f.y)*smoothstep(0.10, 0.24, 1.0 - f.y), on = step(1.0 - some, hash(floor(g)))*(0.6 + 0.8*hash(floor(g) + 7.0)); return vec2(mix(some*0.42, on*hole, k), mix(0.42, hole, k)); }
+    vec2 pane(vec2 g, float some){ vec2 f = fract(g); return vec2(smoothstep(0.16, 0.30, f.x)*smoothstep(0.16, 0.30, 1.0 - f.x)*smoothstep(0.18, 0.32, f.y)*smoothstep(0.10, 0.24, 1.0 - f.y)*step(1.0 - some, hash(floor(g)))*(0.6 + 0.8*hash(floor(g) + 7.0)), 0.0); }
+    // from close by they are as small as they are, and far along her one light stands for many: never a gray wall
+    vec2 many(vec2 g, float some){ vec2 w = fwidth(g), l = max(vec2(0.0), log2(max(w, vec2(1e-5))*2.6)), i = floor(l), f = smoothstep(0.3, 0.7, l - i); vec2 a = g/exp2(i); float far = 0.75*some/(1.0 + 0.16*(l.x + l.y));
+      return vec2(mix(mix(pane(a, far).x, pane(a*vec2(0.5, 1.0) + 3.0, far).x, f.x), mix(pane(a*vec2(1.0, 0.5) + 5.0, far).x, pane(a*0.5 + 9.0, far).x, f.x), f.y)*1.25, 0.42); }
+    vec2 panes(vec2 uv, vec2 cell, float some){ if(uNight > 0.0) return many(uv/cell*6.0, some); vec2 g = uv/cell, w = fwidth(g), f = fract(g); float k = clamp(1.5 - 1.5*max(w.x, w.y), 0.0, 1.0), hole = smoothstep(0.16, 0.30, f.x)*smoothstep(0.16, 0.30, 1.0 - f.x)*smoothstep(0.18, 0.32, f.y)*smoothstep(0.10, 0.24, 1.0 - f.y), on = step(1.0 - some, hash(floor(g)))*(0.6 + 0.8*hash(floor(g) + 7.0)); return vec2(mix(some*0.42, on*hole, k), mix(0.42, hole, k)); }
     float seam(float x, float every, float w0){ float w = fwidth(x), d = abs(fract(x/every + 0.5) - 0.5)*every; return clamp(0.5 - (d - w0*0.5)/max(w, 1e-4), 0.0, 1.0)*clamp(w0/max(w, 1e-4), 0.0, 1.0); }
     void main(){
       vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if(dot(N, V) < 0.0) N = -N;
@@ -84,7 +93,7 @@ export const bodyMat = (kind) => lit({
       else if(m < 1.5){ al = vec3(1.0, 0.68, 0.28); metal = 1.0; gloss = 0.6; em = al*lamp*0.22*h; }
       else if(m < 2.5){ al = vec3(0.085, 0.022, 0.040); gloss = 0.8; float g = seam(vL.y, 5.2, 0.45); al = mix(al, vec3(1.0, 0.68, 0.28), g); metal = g; vec2 b = panes(vL.xy*vec2(1.0, 1.0) + vec2(0.0, 0.6), vec2(1.7, 2.6), 0.34); em = lamp*b.x*1.5*h; }
       else if(m < 3.5){ vec2 b = panes(vec2(vUV.x, vL.y), vec2(1.55, 2.0), 0.86); al = mix(vec3(0.86, 0.78, 0.66), vec3(0.34, 0.06, 0.07), b.y*0.8); em = lamp*b.x*3.2*h; }
-      else if(m < 4.5){ float g = soft(vL.xz*0.33), q = 0.45 + 1.1*soft(vL.xz*0.085 + 3.0); al = vec3(0.13, 0.11, 0.15); em = vec3(1.0, 0.50, 0.17)*(0.20 + 0.42*pow(soft(vL.xz*0.9), 2.0))*q*h; al = mix(al, vec3(0.05, 0.11, 0.06), smoothstep(0.55, 0.7, g)*0.7); em *= 1.0 - 0.6*smoothstep(0.55, 0.7, g); em += lamp*1.5*exp(-vL.z*vL.z*0.9)*h; /* the avenue: one bright thread from stern to bow */ }
+      else if(m < 4.5){ float g = soft(vL.xz*0.33), q = 0.45 + 1.1*soft(vL.xz*0.085 + 3.0); al = vec3(0.13, 0.11, 0.15); em = vec3(1.0, 0.50, 0.17)*(0.20 + 0.42*pow(soft(vL.xz*0.9), 2.0))*q*h; al = mix(al, vec3(0.05, 0.11, 0.06), smoothstep(0.55, 0.7, g)*0.7); em *= 1.0 - 0.6*smoothstep(0.55, 0.7, g); em += lamp*1.5*exp(-vL.z*vL.z*0.9)*h*(1.0 - 0.9*uNight); /* the avenue: one bright thread from stern to bow */ }
       else if(m < 5.5){ al = vec3(0.02, 0.05, 0.10); gloss = 1.0; vec2 q = vL.xz - vec2(-54.0, 0.0); float r = length(q)/15.0; em = lamp*0.55*pow(r, 6.0)*(0.7 + 0.5*soft(vL.xz*1.2))*h + vec3(0.012, 0.045, 0.115); }
       else if(m < 6.5){ em = vec3(1.0, 0.80, 0.50)*9.0; al = vec3(0.0); }
       else if(m < 7.5){ al = vec3(0.05, 0.02, 0.03); em = lamp*0.10*h; }
@@ -94,31 +103,41 @@ export const bodyMat = (kind) => lit({
       else if(m > 11.5){ al = vec3(0.10); em = vec3(1.0, 0.76, 0.44)*7.0*h; }
       else { al = vec3(0.15, 0.022, 0.045); em = vec3(0.30, 0.07, 0.045)*h; }
       if(uNight*uGlow > 0.0){ float g = uNight*uGlow; if(m > 3.5 && m < 4.5) al = mix(al, vec3(0.46, 0.41, 0.38), g*0.8); else if(m > 8.5 && m < 9.5) al = mix(al, al*2.6 + vec3(0.05, 0.02, 0.01), g); else if(m > 9.5 && m < 10.5) al *= 1.0 + 0.6*g; else if(m > 1.5 && m < 2.5) al *= 1.0 + 0.8*g*(1.0 - metal); } // by day her roofs and streets have colors of their own
+      // seen from close by she is old: metal that has run, and been polished, and run again
+      if(uNight > 0.0){ float around = atan(vN.z, vN.x)*3.0 + vAt.x*1.7; float run = softs(vec2(around*2.6, vL.y*1.9)), spot = softs(vec2(around*0.7, vL.y*0.6) + 7.0); al *= mix(1.0, (0.78 + 0.44*run)*(0.70 + 0.60*spot), m < 1.5 ? 0.75 : 0.35); gloss *= m < 1.5 ? 0.55 + 0.9*spot : 1.0; }
+      // and whatever stands on her has floors: her posts are towers of seven hundred meters
+      if(uNight > 0.0){ float up = smoothstep(0.75, 0.45, abs(N.y)), along = abs(N.x) > abs(N.z) ? vL.z : vL.x;
+        #ifdef PIPE
+          if(m < 0.5){ vec2 b = panes(vec2(vUV.x*vI.w*1.3 + vI.x*40.0, vL.y), vec2(1.7, 6.0), 0.13)*up; em += lamp*b.x*1.5*h; }
+        #else
+          if(m < 0.5){ vec2 b = panes(vec2(along, vL.y), vec2(1.7, 3.6), 0.30)*up; al *= 1.0 - 0.50*b.y - 0.20*seam(vL.y, 1.8, 0.05); em += lamp*b.x*1.6*h; }
+        #endif
+        if(m > 11.5){ float bar = max(seam(vL.y, 0.62, 0.07), seam(along, 0.44, 0.05))*up; al = mix(vec3(0.16, 0.20, 0.30), vec3(0.62, 0.50, 0.34), bar); em *= 1.0 - 0.75*bar; gloss = mix(0.9, 0.2, bar); } }
       float shut = 1.0;
       #ifdef PIPE
         float H = vI.z, r = vI.w, y = vI.y, y0 = 0.17*H + 1.0, px = vUV.x, gold = step(0.76, vI.x), air = vAir.x, ready = smoothstep(0.80, 1.0, air), age = vAir.y, slow = 0.82 + 0.18*sin(uT*0.9 + vAt.x*0.03), breath = ready*slow;
         float level = air*1.10 - 0.05 + (1.0 - ready)*smoothstep(0.05, 0.3, air)*0.045*sin(uT*2.1 + vAt.x*0.16), full1 = smoothstep(level + 0.05, level - 0.05, y/H), edge = exp(-pow((y/H - level)*H/2.2, 2.0))*(1.0 - ready)*smoothstep(0.05, 0.3, air);
         float dim = mix(0.30, 1.0, full1); h = max(h, smoothstep(0.1, 0.5, air)*(0.9 + 0.5*uHush)*(0.80 + 0.20*lit(vAt)));
-        if(m < 0.5){ al = mix(vec3(0.90, 0.86, 0.82), vec3(1.0, 0.70, 0.32), gold)*(0.90 + 0.2*fract(vI.x*5.0)); al *= mix(vec3(0.62, 0.74, 1.0), vec3(1.0), full1)*dim; metal = mix(0.6, 1.0, gold); gloss = 0.65;
-          al *= 1.0 - 0.20*seam(y, 6.0, 0.35); float slot = step(abs(px), 0.72)*smoothstep(0.9*r, 0.5*r, abs(y - y0)); al = mix(al, vec3(0.03), slot); metal *= 1.0 - slot; em = lamp*slot*(2.9*breath + 1.6*smoothstep(0.1, 0.4, air)*(1.0 - ready))*h;
-          em += al*lamp*(1.4*exp(-y/(0.12*H + 1.0))*(0.15 + 0.85*smoothstep(0.0, 0.4, air)) + (0.20 + 0.18*breath)*full1 + 0.30*exp(-(H - y)/3.0)*ready)*h + lamp*edge*1.5*h; shut = 1.0 - 0.65*smoothstep(0.60, 1.0, abs(px)); }
-        else if(m > 6.5) em = lamp*1.7*breath*h; else { al *= mix(0.35, 1.0, ready); em = al*lamp*0.42*ready*h; }
+        if(m < 0.5){ al = mix(vec3(0.90, 0.86, 0.82), vec3(1.0, 0.70, 0.32), gold)*(0.90 + 0.2*fract(vI.x*5.0)); al *= mix(vec3(0.62, 0.74, 1.0), vec3(1.0), full1)*dim; metal = mix(0.6, 1.0, gold); gloss = 0.65; vec3 rooms = uNight > 0.0 ? em : vec3(0.0); // whoever keeps them in tune lives in their walls
+          al *= 1.0 - 0.20*seam(y, 6.0, mix(0.35, 0.10, uNight)); if(uNight > 0.0) al *= 1.0 - 0.16*seam(y, 1.0, 0.035) - 0.10*seam(asin(clamp(px, -0.99, 0.99))*r + floor(y)*0.37, 0.9, 0.03) - 0.55*smoothstep(0.30, 0.38, fract(y/6.0)*6.0)*smoothstep(0.66, 0.58, fract(y/6.0)*6.0)*seam(asin(clamp(px, -0.99, 0.99))*r, 0.42, 0.18); // courses of plates, and over every sixth a row of windows float slot = step(abs(px), 0.72)*smoothstep(0.9*r, 0.5*r, abs(y - y0)); al = mix(al, vec3(0.03), slot); metal *= 1.0 - slot; em = lamp*slot*(2.9*breath + 1.6*smoothstep(0.1, 0.4, air)*(1.0 - ready))*h;
+          em += rooms + al*lamp*(1.4*exp(-y/(0.12*H + 1.0))*(0.15 + 0.85*smoothstep(0.0, 0.4, air)) + (0.20 + 0.18*breath)*full1*mix(1.0, 0.45, uNight) + 0.30*exp(-(H - y)/3.0)*ready)*h + lamp*edge*1.5*h; shut = 1.0 - 0.65*smoothstep(0.60, 1.0, abs(px)); }
+        else if(m > 6.5) em = lamp*1.7*breath*h*(1.0 - 0.75*uNight); else { al *= mix(0.35, 1.0, ready); em = al*lamp*0.42*ready*h; }
         if(age >= 0.0) em += (m > 6.5 ? 5.0 : 0.8)*lamp*exp(-age*2.6)*(0.3 + 0.7*y/H);
       #endif
       #ifdef GUN
         al = vec3(1.0, 0.68, 0.28); metal = 1.0; gloss = 0.7; float age = vAir.y, air = smoothstep(0.80, 1.0, vAir.x); em = al*lamp*(0.16*h + 0.35*air*uHush);
-        if(m > 6.5){ al = vec3(0.09, 0.02, 0.03); metal = 0.0; em = vec3(1.0, 0.48, 0.16)*(0.15 + 2.4*air*(0.75 + 0.25*sin(uT*0.9 + vAt.x*0.03))); } if(age >= 0.0) em += (m > 6.5 ? vec3(1.0, 0.62, 0.26)*8.0 : vec3(1.0, 0.45, 0.15)*0.9)*exp(-age*1.4);
+        if(m > 6.5){ al = vec3(0.09, 0.02, 0.03); metal = 0.0; em = vec3(1.0, 0.48, 0.16)*(0.15 + 2.4*air*(0.75 + 0.25*sin(uT*0.9 + vAt.x*0.03)))*(1.0 - 0.88*uNight); } if(age >= 0.0) em += (m > 6.5 ? vec3(1.0, 0.62, 0.26)*8.0 : vec3(1.0, 0.45, 0.15)*0.9*(1.0 - 0.7*uNight))*exp(-age*1.4);
       #endif
-      float day = morning(vP), sun = getShadowMask(), nl = max(dot(N, uSun), 0.0); em = low(em)*(1.0 - 0.97*day); vec3 S = mix(vec3(1.0, 0.74, 0.48)*3.4*(1.0 - 0.72*uHush), vec3(1.0, 0.80, 0.58)*4.6*day, uNight)*sun, sky = mix(vec3(0.17, 0.23, 0.42), mix(vec3(0.010, 0.016, 0.032), vec3(0.27, 0.34, 0.60), uGlow), uNight), ice = mix(vec3(0.10, 0.14, 0.27), mix(vec3(0.004, 0.006, 0.014), vec3(0.36, 0.30, 0.38), uGlow), uNight), amb = mix(ice, sky, N.y*0.5 + 0.5)*ao*shut*(1.0 - 0.35*uHush);
+      float day = morning(vP), sun = getShadowMask(), nl = max(dot(N, uSun), 0.0); em = low(em)*(1.0 - 0.97*day); vec3 S = mix(vec3(1.0, 0.74, 0.48)*3.4*(1.0 - 0.72*uHush), vec3(1.0, 0.79, 0.54)*5.6*day, uNight)*sun, sky = mix(vec3(0.17, 0.23, 0.42), mix(vec3(0.010, 0.016, 0.032), mix(vec3(0.105, 0.160, 0.370), vec3(0.27, 0.33, 0.55), day), uGlow), uNight), ice = mix(vec3(0.10, 0.14, 0.27), mix(vec3(0.004, 0.006, 0.014), mix(vec3(0.080, 0.100, 0.235), vec3(0.42, 0.33, 0.33), day), uGlow), uNight), amb = mix(ice, sky, N.y*0.5 + 0.5)*ao*shut*(1.0 - 0.35*uHush);
       amb += vec3(0.80, 0.66, 0.62)*0.62*max(dot(N, normalize(seat(vec3(0.42, 0.45, 0.79)))), 0.0)*ao*shut*(1.0 - uNight); // the lit edge of the world, on the side the table is looked at from
       vec3 q = vL; float fl = full(q, 26.0); vec3 F = vec3(1.0, 0.62, 0.28)*fl*3.2;
       vec3 R = reflect(-V, N), env = mix(vec3(0.10, 0.14, 0.30), vec3(0.30, 0.38, 0.62), smoothstep(-0.5, 0.9, R.y))*mix(0.35, 1.0, ao*shut); env += vec3(0.95, 0.70, 0.52)*pow(max(dot(R, normalize(seat(vec3(0.42, 0.50, 0.76)))), 0.0), 7.0)*0.9*shut; if(uNight > 0.0){ vec3 dark = mix(vec3(0.004, 0.006, 0.014), vec3(0.020, 0.030, 0.060), smoothstep(-0.3, 0.6, R.y)), day1 = mix(mix(vec3(0.24, 0.28, 0.48), vec3(1.05, 0.62, 0.44), pow(0.5 + 0.5*dot(normalize(R.xz + 1e-4), uMorn.xy), 2.0)), vec3(0.16, 0.24, 0.52), smoothstep(0.05, 0.7, R.y))*mix(0.80, 1.0, smoothstep(-0.25, 0.05, R.y)) + vec3(1.0, 0.82, 0.60)*2.4*day*sun*pow(max(dot(R, uSun), 0.0), 6.0); env = mix(env, mix(dark, day1, uGlow)*mix(0.35, 1.0, ao*shut), uNight); } env += low(lamp)*0.25*h*(1.0 - smoothstep(-0.2, 0.4, R.y))*(1.0 - day);
       vec3 dif = al*(1.0 - metal)*(S*nl + amb + F), spec = mix(vec3(0.04 + 0.4*pow(1.0 - max(dot(N, V), 0.0), 5.0)), al, metal)*(env + S*(pow(max(dot(R, uSun), 0.0), mix(8.0, 40.0, gloss))*1.6 + nl*0.35*metal) + F*0.5)*max(gloss, metal);
-      gl_FragColor = vec4(finish(dif + spec + em*mix(1.0, 0.8, 1.0 - ao)), 1.0); }`,
+      gl_FragColor = vec4(finish(haze(dif + spec + em*mix(1.0, 0.8, 1.0 - ao), length(cameraPosition - vP))), 1.0); }`,
 })
 /** her lamps: one point of light each, never smaller than one can see */
 export const lampMat = () => new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending,
-  vertexShader: `attribute float k; varying float vK; varying vec3 vC; ${COMMON} void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0); vC = low(vec3(1.0, 0.72, 0.36)); float px = uPx*0.9/-v.z, size = max(px, 1.7); gl_PointSize = size; vK = k*(0.86 + 0.14*sin(uT*1.7 + position.x*3.0 + position.z*5.0))*house(position.xz)*min(1.0, px*px/(size*size) + 0.35)*(1.0 - morning((modelMatrix*vec4(position, 1.0)).xyz)); v.xyz *= 0.996; gl_Position = projectionMatrix*v; }`,
+  vertexShader: `attribute float k; varying float vK; varying vec3 vC; ${COMMON} void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0); vC = low(vec3(1.0, 0.72, 0.36)); float px = uPx*mix(0.9, 0.34, uNight)/-v.z, size = max(px, 1.7); gl_PointSize = size; vK = k*(0.86 + 0.14*sin(uT*1.7 + position.x*3.0 + position.z*5.0))*house(position.xz)*min(1.0, px*px/(size*size) + 0.35)*(1.0 - morning((modelMatrix*vec4(position, 1.0)).xyz)); v.xyz *= 0.996; gl_Position = projectionMatrix*v; }`,
   fragmentShader: 'varying float vK; varying vec3 vC; void main(){ vec2 q = gl_PointCoord - 0.5; gl_FragColor = vec4(vC*vK*exp(-dot(q, q)*9.0), 1.0); }' })
 
 // ---------------------------------------------------------------- the floor: a sheet of ice under the cells. It is dark and quiet, because what is painted on the cells is read before it

@@ -5,6 +5,8 @@ import * as rules from './rules.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
+import { makeSix } from '../board/six.js'
+import { gridOf } from '../board/cells.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k), press = (s, k) => (assert.ok(has(s, k), k), rules.step(s, k).state), foes = (s) => rules.see(s).foes.length
 /** A fight played at random; `each` sees every state, the key pressed in it and what came of it. */
@@ -12,7 +14,7 @@ function play(seed, lineup, deck, each) {
   let s = rules.start(seed, lineup, 'hard', deck), n = seed
   for (let i = 0; i < 90 && !rules.over(s); i++) { const keys = rules.legal(s); n = (n * 48271) % 2147483647; const { key } = keys[n % 4 ? n % keys.length : 0], to = rules.step(s, key); each(s, key, to); s = to.state }
 }
-const everyFight = (f) => { for (const { id } of rules.LINEUPS) for (const deck of Object.keys(rules.DECKS)) for (let seed = 1; seed <= 3; seed++) play(seed, id, deck, f) }
+const everyFight = (f) => { for (const { id } of rules.LINEUPS) for (const deck of [...Object.keys(rules.DECKS), ...rules.VOYAGE.parts.map(({ id: part }) => ({ deck: rules.DECKS.first, parts: [part], lights: 9 }))]) for (let seed = 1; seed <= 3; seed++) play(seed, id, deck, f) }
 
 test('a lesson is solved by its right move and by no other, and its words tell what it costs', () => {
   const solved = [(s) => s.hull === 12 && !foes(s), (s) => !foes(s), (s) => !foes(s), (s) => !foes(s), (s) => s.hull === 9]
@@ -62,4 +64,19 @@ test('nobody stands on somebody, nobody fires on turn one, and everything has it
     assert.equal(new Set(at).size, at.length); if (s.turn === 1) assert.ok(!to.events.some((e) => e.t === 'shot'))
     for (const c of [...v.hand, ...v.fleet]) assert.ok(WORDS.cards[c.id]?.text, c.id); for (const q of [...v.foes, ...v.small]) assert.ok(WORDS.kinds[q.kind]?.text, q.kind)
   })
+})
+
+// Both were asked for by a player who was told nothing (2026-12-22): a row said "Hit 5" and it cost 2; the Tug was moved there and the row still said 6; three cards were wasted on the side an Icebreaker points at.
+test('a row says what it costs in lights, the Tug at once, and which side cannot hurt an Icebreaker', () => {
+  const six = makeSix({ sc: { g: gridOf('hex') }, words: WORDS, cards: WORDS.cards, phone: false })
+  const row = (s) => { const [d] = rules.deals(s), q = { ...d, over: rules.over(d.state), V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut(d.state), F: future(rules, d.state, 1), crash: [] }; return { text: six.says(q), cost: q.F.cost, lost: q.F.over === 'lost', shut: Object.values(q.shut).flat(), hits: q.F.turns[0].shots.flatMap((x) => x.hits).filter((h) => h.to === 'me') } }
+  let lights = 0, tug = 0, shut = 0
+  everyFight((s, key) => {
+    if (key !== 'end' || rules.deals(s).length < 4) return
+    const a = row(s); if (rules.over(rules.deals(s)[0].state)) return
+    if (a.hits.length && !a.lost && !/Runs over/.test(a.text) && a.cost === a.hits.reduce((n, h) => n + h.dmg, 0)) { if (a.cost) { assert.ok(a.text.includes(`<em>−${a.cost}</em>`), `cost ${a.cost}: ${a.text}`); lights++ } else assert.ok(!a.text.includes('<em>'), `cost 0: ${a.text} ${JSON.stringify(a.hits)}`) }
+    if (a.shut.length) { if (/cannot be hurt there/.test(a.text)) shut++ }
+    const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { assert.ok(row(press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)).text.includes('The Tug takes it')); tug++ }
+  })
+  assert.ok(lights > 10 && tug > 5 && shut > 5, `${lights} ${tug} ${shut}`)
 })

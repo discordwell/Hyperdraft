@@ -4,7 +4,7 @@ import * as T from 'three'
 import { bodyMat, lampMat, clamp, lerp, smooth, rng, wide, HALF, M } from './look.js'
 
 /** faces with a surface of their own (mat) and how much sky they see (occ) */
-class Geo {
+export class Geo {
   p = []; n = []; u = []; m = []; o = []
   tri(a, b, c, na, nb, nc, ua, ub, uc, mat, oa = 1, ob = oa, oc = oa) { this.p.push(...a, ...b, ...c); this.n.push(...na, ...nb, ...nc); this.u.push(...ua, ...ub, ...uc); this.m.push(mat, mat, mat); this.o.push(oa, ob, oc) }
   quad(a, b, c, d, n, uv, mat, occ = 1) { const N = Array.isArray(n[0]) ? n : [n, n, n, n], O = Array.isArray(occ) ? occ : [occ, occ, occ, occ]; this.tri(a, b, c, N[0], N[1], N[2], uv[0], uv[1], uv[2], mat, O[0], O[1], O[2]); this.tri(a, c, d, N[0], N[2], N[3], uv[0], uv[2], uv[3], mat, O[0], O[2], O[3]) }
@@ -92,12 +92,13 @@ const gunGeo = () => { const g = new Geo(); g.turn(0, 0, 0, [[0.044, -0.2, M.gil
 const blockGeo = () => { const g = new Geo(), q = (a, b, c, d, n, m, o) => g.quad(a, b, c, d, n, [[0, 0], [1, 0], [1, 1], [0, 1]], m, o), e = 0.5, h = 0.66, i = 0.22; for (const [x0, z0, x1, z1, nx, nz] of [[-e, e, e, e, 0, 1], [e, e, e, -e, 1, 0], [e, -e, -e, -e, 0, -1], [-e, -e, -e, e, -1, 0]]) { q([x0, 0, z0], [x1, 0, z1], [x1, h, z1], [x0, h, z0], [nx, 0, nz], M.house, [0.6, 0.6, 1, 1]); const k = i / e; q([x0, h, z0], [x1, h, z1], [x1 * k, 1, z1 * k], [x0 * k, 1, z0 * k], [nx * 0.7, 0.7, nz * 0.7], M.slate) } q([-i, 1, i], [i, 1, i], [i, 1, -i], [-i, 1, -i], [0, 1, 0], M.slate); return g.bake() }
 const treeGeo = () => { const g = new Geo(), P = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; g.tri(a, b, [0, 1.5, 0], [a[0], 0.4, a[2]], [b[0], 0.4, b[2]], [0, 1, 0], [0, 0], [1, 0], [0.5, 1], M.green, 0.8) } return g.bake() }
 const nearDome = (x, z, m = 1.2) => (x < -128 && Math.hypot(x + 128, z) > 22) || DOMES.some((d) => Math.hypot(x - d.x, z) < d.r * m)
-function town() {
+/** f: how fine. On the board a house is as large as a block of them, or it would not be seen; 1 is that */
+function town(f = 1) {
   const blocks = [], trees = [], r = rng(3)
-  for (const s of [1, -1]) for (const [d0, d1, y] of TERRACE) for (let x = -158; x < 142;) { const len = 3.2 + r() * r() * 7, X = x + len / 2; x += len + (r() < 0.14 ? 2.6 : 1.3); const k = room(X), most = Math.min(d1, wide(X) / k - 4.4 / k)
-    for (let d = d0; d + 2.2 < most;) { const deep = Math.min(most - d, 2.8 + r() * 3.2), q = inside(X, d + deep / 2, s), o = r(); d += deep + 1.3; if (nearDome(q.x, q.z) || LANTERNS.some((l) => Math.hypot(l.x - q.x, l.z - q.z) < 3.4 + len * 0.45)) continue; if (o < 0.08) { for (let i = 0; i < 3; i++) trees.push([q.x + (r() - 0.5) * len, sunk(y, q.k), q.z + (r() - 0.5) * deep, 0.9 + r() * 0.5]); continue }
-      const tower = r() < 0.07; blocks.push([q.x, sunk(y, q.k), q.z, q.a, tower ? 2.6 : len, tower ? 6 + r() * 5 : 2.2 + r() * 2.4, tower ? 2.6 : deep * q.k]) } }
-  for (const s of [1, -1]) for (let x = -150; x < 140; x += 3.4) if (!nearDome(x, 0, 1.12)) trees.push([x, sunk(STREET, room(x)), s * 2.9, 0.95 + r() * 0.3])
+  for (const s of [1, -1]) for (const [d0, d1, y] of TERRACE) for (let x = -158; x < 142;) { const len = (3.2 + r() * r() * 7) * f, X = x + len / 2; x += len + (r() < 0.14 ? 2.6 : 1.3) * (f < 1 ? 0.36 + (r() < 0.05) : 1); const k = room(X), most = Math.min(d1, wide(X) / k - 4.4 / k)
+    for (let d = d0; d + 2.2 * f < most;) { const deep = Math.min(most - d, (2.8 + r() * 3.2) * f), q = inside(X, d + deep / 2, s), o = r(); d += deep + 1.3 * (f < 1 ? 0.30 : 1); if (nearDome(q.x, q.z) || LANTERNS.some((l) => Math.hypot(l.x - q.x, l.z - q.z) < 3.4 + len * 0.45)) continue; if (o < 0.08) { for (let i = 0; i < 3; i++) trees.push([q.x + (r() - 0.5) * len, sunk(y, q.k), q.z + (r() - 0.5) * deep, (0.9 + r() * 0.5) * (f < 1 ? 0.34 : 1)]); continue }
+      const tower = r() < 0.07; blocks.push([q.x, sunk(y, q.k), q.z, q.a, ...(f < 1 ? [len, tower ? 2.6 + r() * 2.6 : 0.8 + r() * r() * 1.5, deep * q.k] : [tower ? 2.6 : len, tower ? 6 + r() * 5 : 2.2 + r() * 2.4, tower ? 2.6 : deep * q.k])]) } }
+  for (const s of [1, -1]) for (let x = -150; x < 140; x += f < 1 ? 1.0 : 3.4) if (!nearDome(x, 0, 1.12)) trees.push([x, sunk(STREET, room(x)), s * 2.9, (0.95 + r() * 0.3) * (f < 1 ? 0.38 : 1)])
   return { blocks, trees }
 }
 
@@ -112,17 +113,20 @@ function lamps(P) {
 
 // ---------------------------------------------------------------- all of her
 const Q = new T.Quaternion(), E = new T.Euler(), A = new T.Vector3(), B = new T.Vector3(), S = new T.Vector3(), X = new T.Matrix4(), Y = new T.Vector3(0, 1, 0)
+const settle = (C, blocks, trees) => { C.blocks.forEach(([x, y, z, a, l, hh, d], i) => blocks.setMatrixAt(i, X.compose(A.set(x, y, z), Q.setFromEuler(E.set(0, a, 0)), B.set(l, hh, d)))); C.trees.forEach(([x, y, z, k], i) => trees.setMatrixAt(i, X.compose(A.set(x, y, z), Q.identity(), B.set(k, k, k)))) }
 export function build() {
   const all = new T.Group(), P = pipes(), G = guns(), C = town(), put = (geo, kind, n, shadow = true) => { const m = n ? new T.InstancedMesh(geo, bodyMat(kind), n) : new T.Mesh(geo, bodyMat(kind)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; all.add(m); return m }
   const h = new Geo(); hull(h); crook(h); open(h); lanterns(h); put(h.bake(), '', 0)
   const big = P.filter((p) => p.main), low = P.filter((p) => !p.main), mb = put(pipeGeo(12), 'PIPE', big.length), ml = put(pipeGeo(8), 'PIPE', low.length), mg = put(gunGeo(), 'GUN', G.length), blocks = put(blockGeo(), 'BLOCK', C.blocks.length), trees = put(treeGeo(), 'TREE', C.trees.length, false)
   /** down(pipe): how far it has gone into the deck, 0 to 1: they make room for what is bolted on her */
-  const stand = (down = () => 0) => { for (const [m, l] of [[mb, big], [ml, low]]) { l.forEach((p, i) => { const k = Math.max(0.001, 1 - down(p)); m.setMatrixAt(i, X.compose(A.set(p.x, DECK, p.z), Q.setFromEuler(E.set(0, p.a, 0)), B.set(p.R, p.H * k, p.R))) }); m.instanceMatrix.needsUpdate = true } }
+  let last = () => 0, close = false; const stand = (down = last) => { last = down; for (const [m, l] of [[mb, big], [ml, low]]) { l.forEach((p, i) => { const k = Math.max(0.001, close && p.main && p.s === 1 && p.x < -150 ? 0 : 1 - down(p)); /* the last pipe of the row stands half in the one before it: not when the eye is beside it */ m.setMatrixAt(i, X.compose(A.set(p.x, DECK, p.z), Q.setFromEuler(E.set(0, p.a, 0)), B.set(p.R, p.H * k, p.R))) }); m.instanceMatrix.needsUpdate = true } }
   const airs = [[mb, big], [ml, low], [mg, G]].map(([m, l]) => { const a = new T.InstancedBufferAttribute(new Float32Array(l.length * 2).fill(1), 2); m.geometry.setAttribute('air', a); return [a, l] })
   /** air(it): [how full, 0 to 1, seconds since it fired] of every pipe and gun. A gun is run out as far as it is full */
   const breathe = (air) => { for (const [a, l] of airs) { l.forEach((g, i) => { const [k, age] = air(g) ?? [0, -1]; a.setXY(i, k, age); if (l !== G) return; const o = 0.10 + 0.90 * smooth(0.1, 1, k), dir = B.set(g.dir[0], 0.02, g.dir[1]).normalize(), L = air(g) ? g.L : 0.001; Q.setFromUnitVectors(Y, dir); A.set(g.x, g.y, g.z).addScaledVector(dir, (o - 1) * g.L * 0.82 - 1); mg.setMatrixAt(i, X.compose(A, Q, S.set(L, L, L))) }); a.needsUpdate = true } mg.instanceMatrix.needsUpdate = true }
-  C.blocks.forEach(([x, y, z, a, l, hh, d], i) => blocks.setMatrixAt(i, X.compose(A.set(x, y, z), Q.setFromEuler(E.set(0, a, 0)), B.set(l, hh, d)))); C.trees.forEach(([x, y, z, k], i) => trees.setMatrixAt(i, X.compose(A.set(x, y, z), Q.identity(), B.set(k, k, k))))
+  settle(C, blocks, trees); let fine = null
+  /** seen from close by her town is a town: thousands of houses in the place of some hundred blocks */
+  const near = (on) => { close = on; stand(); if (on && !fine) { const F = town(0.24); fine = [put(blockGeo(), 'BLOCK', F.blocks.length), put(treeGeo(), 'TREE', F.trees.length, false)]; settle(F, ...fine) } for (const m of fine ?? []) m.visible = on; blocks.visible = trees.visible = !on }
   all.add(lamps(P)); stand(); breathe(() => [1, -1])
   const count = (m) => (m.geometry.attributes.position.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh).reduce((n, m) => n + count(m), 0))
-  return { all, stand, breathe, guns: G, pipes: P, tris }
+  return { all, stand, breathe, near, guns: G, pipes: P, tris }
 }
