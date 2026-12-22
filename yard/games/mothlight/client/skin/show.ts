@@ -72,7 +72,7 @@ const AFLOAT = [[-1.0, -0.6], [2.1, -0.45], [0.62, -1.2], [-1.35, 0.3], [2.55, 0
 type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
 
 /** Where a foe's own light comes from: the brightest spots of its body, found in its shape so a new creature has them too; and the lamp of its own each is lit by. */
-function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D; readonly eye: Eye; readonly lamp: number }[] {
+function eyesOf(root: THREE.Object3D, most: number): readonly { readonly part: THREE.Object3D; readonly eye: Eye; readonly lamp: number }[] {
   const spots: { part: THREE.Object3D; lamp: number; sum: THREE.Vector3; color: THREE.Color; n: number; low: THREE.Vector3; high: THREE.Vector3 }[] = [];
   const v = new THREE.Vector3(), c = new THREE.Color();
   root.traverse((node) => {
@@ -93,7 +93,7 @@ function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D;
       s.n++;
     }
   });
-  return spots.sort((a, b) => b.n - a.n).slice(0, 4).map(({ part, lamp, sum, color, n, low, high }) => ({
+  return spots.sort((a, b) => b.n - a.n).slice(0, most).map(({ part, lamp, sum, color, n, low, high }) => ({
     part, lamp, eye: { at: sum.divideScalar(n), color: color.multiplyScalar(1 / n), size: Math.min(22, high.distanceTo(low)) },
   }));
 }
@@ -106,7 +106,7 @@ function actor(art: string, edge: THREE.IUniform<number>) {
   const moves = mover(model);
   group.add(moves.bob);
   if (pip === null) answerToLight(model.root, edge);
-  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
+  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, wades: foe?.wades ?? false, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -239,7 +239,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
       group.visible = s.alpha > 0.01;
       const down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground);
-      a.sinks = s.sunk > 0;
+      a.sinks = a.wades || s.sunk > 0;
       a.line?.set(a.sinks ? 1 : 0, a.sinks ? -ground : 1);
       group.position.set(s.x, s.y - down + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
@@ -251,7 +251,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
       group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;
       group.updateWorldMatrix(true, true);
-      const spot: Spot = { id: s.id, x, y, size: s.size, foe: a.pip === null };
+      const spot: Spot = { id: s.id, art: s.art, x, y, size: s.size, foe: a.pip === null };
       spots.push(spot);
       if (a.pip !== null) {
         a.pip.lamp.getWorldPosition(at);
@@ -391,5 +391,5 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   };
 }
 
-export type Spot = { readonly id: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean };
+export type Spot = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean };
 export type Spots = { readonly list: readonly Spot[]; readonly lamp: { readonly x: number; readonly y: number }; readonly ground: number; readonly half: number; readonly time: number };
