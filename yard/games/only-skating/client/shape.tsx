@@ -35,6 +35,7 @@ import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
+import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Best, Left } from "./end.tsx";
 import type { PartyId } from "../bible/story.ts";
@@ -153,8 +154,8 @@ export type Seized = { readonly by: number; readonly card: string };
 /** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
 
-/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, and who has turned up again. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly trace?: Trace };
+/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, what a part offered reads of her run, and who has turned up again. */
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
@@ -168,7 +169,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
 /** `n`: the debt's id, or for a Bailiff come over to her his god's place in `KINDS`. */
-export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "turned" | "hangs" | "receiver"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "turned" | "hangs" | "receiver" | "enough"; readonly n: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -418,11 +419,14 @@ export const ZONE = {
   fix: "study",
   line: "line",
   inPlay: "in-play",
+  /** The Wood Chipper: what it eats flies there, and what comes out flies from there. */
+  chipper: "chipper",
 } as const;
 
-/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land). */
+/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it). */
 export const DROP = {
   stage: "stage",
+  chipper: "chipper",
   foe: (uid: number): string => `e${uid}`,
 } as const;
 
@@ -430,6 +434,7 @@ export const DROP = {
 export const CONTROL = {
   endTurn: "end-turn",
   playHere: "play-here",
+  feed: "feed",
   line: "line",
   deck: "deck",
   map: "map",
@@ -495,7 +500,7 @@ export const GLYPHS = [
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, put by for the next fight, or free
-  "worm", "put_by", "stamped",
+  "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, and the health he gets back up with
   "seen", "fat", "gets_up",
   // intents, by the parties' wants (packet section 4) and their acts

@@ -356,8 +356,11 @@ export type LineState = {
   landings: number;
   /** Coin her cards have taken this fight, less what they paid her: what the test player counts against them. */
   paid: number;
-  /** The card the Wood Chipper took this fight, which the test player counts against it too. */
-  chipped: { readonly card: CardId; readonly upgraded: boolean } | null;
+  /** The cards that left her deck for good in this fight (the Wood Chipper's, the worms'), which the test player counts against it too. */
+  lost: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  /** The Wood Chipper has had its card for this fight, and the copies that came out of it, by uid (`chipper.ts`). */
+  fed: boolean;
+  chips: readonly number[];
   /** What a clause outside her turn owes her next one: cards to draw, energy, and cards that come back to her hand, by uid. */
   next: { draw: number; energy: number; back: number[] };
   /** Whether a hit took health since her last turn ended (Not a Scratch). */
@@ -375,14 +378,16 @@ export type LineState = {
   sponsored: boolean;
   /** The bar the landing that won the fight had, which Long Ride Home keeps; null until then. */
   wonWith: Bar | null;
+  /** How many times over the landing that won the fight could have won all of it, from the health they came with (`habits.ts` `wholeFight`); null until one has. */
+  over: number | null;
   /** The points the Notched Deck has given each card for good (`LineRun`). */
   notches: Notches;
   /** Whoever came up out of the undercity with her (`LineRun`). */
   company: Company;
 };
 
-/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, and what whoever came up out of the undercity with her has done. */
-export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company };
+/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, what whoever came up out of the undercity with her has done, and how many times over the last landing that won a fight could have won all of it. */
+export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null };
 /**
  * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the symbols the worms
  * have eaten; her best landing since the Inspector came, and the cards it has stamped, free for good; the cards Lost
@@ -420,8 +425,8 @@ export type Landing = {
   readonly deals: number;
   readonly trickPoints: number;
   readonly plainPoints: number;
-  /** What it has left once the last foe of the fight falls (Hat on the Ground's coin); 0 for one that leaves the fight on. */
-  readonly spare: number;
+  /** Whether it wins the fight: every foe falls for good, and none is still to come. */
+  readonly endsFight: boolean;
   /** The multiplier on trick points: spin's figure and the additions for each trick and for the kinds (LN665, LN666). */
   readonly times: number;
   /** What `times` is made of, beside the 1 it starts at. */
@@ -475,6 +480,10 @@ export const LINE_EV = {
   ultimate: "ultimate",
   /** A ride; n: the closing-in hit dealt (0 when held). */
   rode: "rode",
+  /** They have had enough: from this turn on they close in even when she lands. */
+  enough: "enough",
+  /** They closed in after a landing; n: the hit. */
+  closedIn: "closedIn",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
   /** What Dead Hang held landed on her; n: its size. */
@@ -496,6 +505,8 @@ export const LINE_EV = {
   cheered: "cheered",
   /** A line with the called kind in it is landed; n: how many of them it holds. */
   roared: "roared",
+  /** She fed the Wood Chipper; about.card: what it ate; n: how many copies come out. */
+  fed: "fed",
   /** A card's clause happened, or a part of hers did something; n: how much; about.card or about.relic: whose. A Style in play and a part in the run bar light on it. */
   fired: "fired",
 } as const;
@@ -639,6 +650,9 @@ export type CrowdView = {
   readonly step: number;
 };
 
+/** The Wood Chipper beside her (`line/chipper.ts`): whether it has had this fight's card, how many copies come out, and the copies out in this fight, by uid. */
+export type ChipperView = { readonly fed: boolean; readonly n: number; readonly chips: readonly number[] };
+
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
@@ -650,7 +664,8 @@ export type LineView = {
   readonly bar: BarRead;
   readonly lead: Kind | null;
   readonly grip: number;
-  readonly closing: { readonly turns: number; readonly next: number };
+  /** The next closing-in hit; `anyway`: a landing no longer keeps them off. */
+  readonly closing: { readonly turns: number; readonly next: number; readonly anyway: boolean };
   readonly held: number;
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean };
   readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean };
@@ -665,6 +680,8 @@ export type LineView = {
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
+  /** The Wood Chipper; null for a run without one. */
+  readonly chipper: ChipperView | null;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;
   readonly skate: string | null;
@@ -714,8 +731,8 @@ export type LineTuning = {
    * `kinds[n]` for a bar that holds n kinds, both on top of spin's own figure.
    */
   readonly adds: { readonly perTrick: number; readonly kinds: readonly [number, number, number, number, number] };
-  /** The closing-in hit: `first`, then times `times` for each turn since her last landing (LN619, built as given). */
-  readonly closing: { readonly first: number; readonly times: number };
+  /** The closing-in hit: `first`, then times `times` for each turn since her last landing (LN619, built as given); from turn `enough` of a fight a landing no longer keeps them off. */
+  readonly closing: { readonly first: number; readonly times: number; readonly enough: number };
   /** A wipe-out: health more, and energy less next turn (2.4). */
   readonly wipeOut: { readonly hp: number; readonly energy: number };
   /** Riding on out of a foe's grab: the Grip it takes; short of it she wipes out. */
@@ -789,8 +806,10 @@ export type LineTuning = {
     readonly twoTone: number;
     /** Notched Deck: the points a landing that fells a foe gives its last trick, for good. */
     readonly notch: number;
-    /** Hat on the Ground: how much of what a winning landing had to spare makes one coin. */
+    /** Hat on the Ground: the coin for a landing that wins a fight, and as much again for each time it could have won the whole of it. */
     readonly hatPer: number;
+    /** Wood Chipper: the copies that come out for the card that goes in. */
+    readonly chips: number;
     /** All-Nighter: the cards a Rest fixes. */
     readonly allNighter: number;
   };

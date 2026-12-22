@@ -363,6 +363,27 @@ export const SYMBOLS = {
     title: "Changes a move",
     line: "When this fills, the move {from} turns into {to}.",
   },
+  hatchet: {
+    family: "attack",
+    svg: `<g transform="rotate(40 12 12)"><rect x="11" y="1.4" width="3.2" height="21.6" rx="1.5"/><path d="M10 3.2V10.4C7 10.8 4.4 12.2 2.6 14.4 1.4 10 1.5 5.2 2.8.8 4.6 2.4 7 3.2 10 3.2Z"/><path d="M15.2 3.6h2.4v6h-2.4Z"/></g>`,
+    name: "Hatchet",
+    title: "Hatchet {n}",
+    line: "",
+  },
+  stove: {
+    family: "case",
+    svg: `<path d="M12 1.4c.6 3.2 5.4 5 5.4 10 0 1.2-.3 2.2-.8 3.2H7.4a7 7 0 0 1-.8-3.2c0-2.4 1.2-3.8 2.2-4.8.2 1.4.7 2.2 1.5 2.7C10 6.6 10.4 3.6 12 1.4Z"/><path d="M4 16.4h16v2.4h-1.4L17.4 23H6.6l-1.2-4.2H4Z"/>`,
+    name: "Into the stove",
+    title: "Into the stove",
+    line: "The card on top of your draw pile is burned.",
+  },
+  mover: {
+    family: "case",
+    svg: `<path d="M1.6 9.4h11.6v11.4H1.6Z"/><path d="M4.4 13.2h6" ${CUT(1.6)}/><path d="M13.6 2.2 22.6 7l-5 8.4-.9-4.2-6-3.4 4.6-1Z"/>`,
+    name: "Carried out",
+    title: "Carried out",
+    line: "The next thing goes to the curb.",
+  },
   saw: {
     family: "case",
     svg: `<path d="M2.4 9.2 15.6 5.6l1.6 6.2-1.5 2.2-1.9-1.2-1.6 2-1.9-1.2-1.6 2-1.9-1.2-1.6 2-1.7-1.3Z"/><path d="M16.4 4.6 20.4 3.4a2 2 0 0 1 2.4 1.3l1 3.4a2 2 0 0 1-1.3 2.4l-4 1.2Z"/><path d="M19.4 6.4l1.2 2.4" ${CUT(1.6)}/>`,
@@ -651,7 +672,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   drunk: "t:drunk", miss: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
   arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
-  advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
+  advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",
   deck: "t:draw-pile", discard: "t:discard-pile", eye: "t:window", exhaust: "t:exhaust", spend: "t:spend", undo: null,
@@ -668,11 +689,11 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "swap", "heal", "clue", "coin"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
@@ -690,10 +711,13 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
 /** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */
 export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist", knife: "knife", club: "club", hook: "hook", bite: "bite", bottle: "bottle", gun: "gun", flame: "flame", water: "water",
   // Acts 2 and 3: their own glyphs (notes/acts-client-asks.md item 5).
-  earth: "earth", reach: "reach" };
+  earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", crash: "wheel" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
+
+/** The number beside it where that is no gain (`+n`): what somebody else is hit for, one card burned, a thing carried out. */
+export const mechNumber = (ev: string, n: number): string | null => (ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" ? `\u2212${n}` : `+${n}`);
 
 export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
 

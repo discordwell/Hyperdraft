@@ -22,13 +22,13 @@ describe("F2: the stage lines do not say the fight ends while something told is 
   /** A fight of the noise's fixture after a dig of three on turn 1: one arrival told at turn 2's start, no wave to come. */
   const told = (): GameState => work(fight("first", 7, noiseFixture), "dug:3", noiseFixture).state;
 
-  it("with an arrival told and no wave to come, the screen says to beat those standing before the one told comes in", () => {
+  it("with an arrival told and no wave to come, the screen says to beat those standing before one more comes in", () => {
     const s = told();
     expect(noiseOf(s, noiseFixture).told).toHaveLength(1);
     const v = observe(noiseFixture, s);
     expect(v.screen.view === "encounter" ? v.screen.fightThrough : null).toEqual({ standing: expect.any(Number), coming: 1 });
     const text = renderObservation(v);
-    expect(text).toMatch(/standing to win the fight before the one told comes in\./);
+    expect(text).toMatch(/standing to win the fight before one more comes in\./);
     expect(text).not.toContain("The last of them are in");
   });
 

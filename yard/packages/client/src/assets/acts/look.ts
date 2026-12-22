@@ -17,7 +17,7 @@ export type ActLook = {
    * kind painted as more than one person (two hired mourners): each next one in the row is the next of them.
    */
   readonly painted?: Readonly<Record<string, string | readonly string[]>>;
-  /** The one pose of those paintings somebody is ever seen in, where he is no standing man: `towel`, in a barber's chair. Until that pose has a body he borrows another's. */
+  /** The one pose of those paintings somebody is ever seen in, where he is no standing man: `towel`, in a barber's chair. Until that pose has a body he borrows the same pose of `paintedAs`. */
   readonly keeps?: Readonly<Record<string, string>>;
   /** By case id, the name its own room is painted under, where that is not the id (`bg.case.<name>`). */
   readonly rooms?: Readonly<Record<string, string>>;
@@ -27,8 +27,6 @@ export type ActLook = {
   readonly standsAs: Readonly<Record<string, string>>;
   /** The people who stand on top of a pole, which leans as the fight's own rule says (stage/scene.ts `leanOf`), by person id. */
   readonly onPole?: readonly string[];
-  /** The fights had in an open car (stage/car.ts), by case id. */
-  readonly inCar?: readonly string[];
   /** By person id, whose standing painting (`person.<name>`) a bystander wears until his own is made. */
   readonly wears: Readonly<Record<string, string>>;
   /** By person id, the painted portrait shown beside his words, where he has none of his own (`bust.<name>`). */
