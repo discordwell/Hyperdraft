@@ -8,14 +8,32 @@ import { freshTurnState } from "../state.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
 import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
-import { drive, pushEffect } from "./interpreter.ts";
+import { drive } from "./interpreter.ts";
+import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runGoesOn, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnStart } from "../mechanic.ts";
+import { waveAfterTurnEnd } from "./waves.ts";
+
+/**
+ * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
+ * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
+ * it tells then never comes, as the fight is over before the next turn's start. Between the two, a wave that waited for
+ * the defining module's turn end comes into the room it cleared, so the risk module hears a fight that goes on.
+ *
+ * It stands here and not beside the modules' other hooks: mechanic.ts imports none of the engine's steps, and with the
+ * waves imported there a test's stand-in for the encounter was passed over by whatever the waves had loaded first
+ * (2026-12-22, thirteen of the run's tests).
+ */
+export function runTurnEnd(es: EncSim, payload: string): void {
+  const heard = runDefiningTurnEnd(es, payload);
+  waveAfterTurnEnd(es);
+  runRiskTurnEnd(es, payload, heard);
+}
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -81,10 +99,9 @@ export function startPlayerTurn(es: EncSim): void {
   // V11: effects stored for this turn, after relics and Habits, in the order
   // stored. They go on the stack together, the first on top, so one that
   // pauses for a choice carries the rest into `pending` with it.
-  const due = enc.delayed.filter((d) => d.turn === enc.turn);
-  enc.delayed = enc.delayed.filter((d) => d.turn !== enc.turn);
+  const due = takeDue(es);
   if (enc.outcome === null) {
-    for (let i = due.length - 1; i >= 0; i--) pushEffect(es, due[i]!.effect, { source: due[i]!.source, target: null, subject: null, paired: false }, null);
+    runLines(es, due);
     drive(es);
   }
   log.close();
@@ -124,6 +141,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     return false;
   }
   runTurnEnd(es, payload);
+  closeLines(es);
   if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);

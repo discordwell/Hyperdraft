@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { ActNo, GameState, MapStop } from "../../../packages/core/src/index.ts";
-import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
@@ -23,7 +23,7 @@ function act(state: GameState, key: string): GameState {
 function standing(n: number, on: ActNo, find: (stop: MapStop, state: GameState) => boolean, lit = 3): { state: GameState; stop: MapStop } | null {
   const good = Object.values(game.content.cards).filter(card => card.rarity === "rare").slice(0, 2).map(card => card.id);
   const deck = [...["beam", "beam", "beam", "fold", "fold", "fold", "soot"].map(key => cardKey(key)), ...good].map(card => ({ card, upgraded: false }));
-  const state = act(newRun(game, { seed: seed(n), difficulty: "hard", deck }), "takeRelic:moth_jar");
+  const state = act(newRun(game, { seed: seed(n), difficulty: "hard", deck, relics: [relicId("moth_jar")] }), "leaveRelic");
   const { run } = state;
   run.act = on;
   run.map = makeMap(game, run, on);
@@ -142,7 +142,7 @@ it("an answer that does more than open the next row can be given where every sto
   expect(viewOf(swim.state, swim.stop, "gap", "swim").not).toBe("You can reach every stop already");
 });
 
-it("a lantern lit for one fight buys no card, relic, upgrade, gold or health for good", () => {
+it("a lantern with one light buys no card, relic, upgrade, gold or health for good", () => {
   let asked = 0;
   for (const choice of choices) for (const answer of choice.answers) {
     const gone = answer.does.find(change => change.do === "lanternOut");
@@ -150,7 +150,7 @@ it("a lantern lit for one fight buys no card, relic, upgrade, gold or health for
     if (gone.goldEach !== undefined) continue;
     asked++;
     const one = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id, 1);
-    expect(viewOf(one.state, one.stop, choice.id, answer.id).not, `${choice.name}: ${answer.says}`).toBe("Yours has been lit for one fight");
+    expect(viewOf(one.state, one.stop, choice.id, answer.id).not, `${choice.name}: ${answer.says}`).toBe("Yours has one light");
     const three = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id, 3);
     expect(viewOf(three.state, three.stop, choice.id, answer.id).not, `${choice.name}: ${answer.says}`).toBeNull();
   }

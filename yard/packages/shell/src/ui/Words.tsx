@@ -60,7 +60,7 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
 
 /**
  * The handlers of a part of a card that has words of its own (its kind, its rarity's mark): as a word's on the page, so
- * a right click anywhere on an offered card is for its upgrades. Regression (Mothlight's reward page, 2026-12-22): one
+ * a right click anywhere on an offered card is for its upgrades. Regression (a game of the yard's reward page, 2026-12-22): one
  * on the kind, in the middle of the card, held what the kind means.
  */
 export function useCardPart(words: TipWords): ReturnType<typeof wordOnPage<TipProps>> {

@@ -26,12 +26,13 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
 | How a card or a foe strikes | `client/skin/blows.ts` reads it off the card's own data, so a new card has a blow without being named; a card named in its `OWN` has one to itself, drawn in `rares.ts`. `strikes.ts` draws each plan's blows and each foe's moves, and `client/beats.tsx` says when they come |
 | The opening pictures and the cover | drawn from the same scene: `node export-panels.mjs` in `yard/games/mothlight/`, run again when the night changes |
+| The game on a phone held sideways | `client/phone/`: the fight (`fight.tsx`, placed by `layout.ts`), a card read before it is taken (`sheet.tsx`), the sea out to the window's edges (`edges.ts`) and at rest when nobody touches it (`calm.ts`), the chart (`chart.tsx`) and the road's other pages (`road.tsx`); its style sheet is `client/skin/phone.ts`. The reward, the study, the title and the deck are the desk's, laid out for less room |
 | The chart, the shop, the cove, the wreck, the dark water, the last page | `client/road/` (their pictures, drawn by code: `client/road/skin/pictures/`) |
 | The title, the new run, a card or a relic to take, an upgrade | `client/pages/`; `client/views.tsx` says which page stands when |
 | Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
 | What comes next | [next.md](next.md) |
 
-Drag a card out of the hand onto the stage or onto a foe. A click or a tap never spends one; letting go back in the hand cancels.
+Drag a card out of the hand onto the stage or onto a foe. A click or a tap never spends one; letting go back in the hand cancels. On a phone a tap lifts a card and shows it large with its rule and its upgrade; a tap on a foe or the sea then plays it, and dragging works as it does with a mouse. A tap on a stop of the chart says what waits there and lights the ways through it; a second tap, or its warm button, sails. Held upright, it asks for the turn.
 
 ## The road
 
@@ -52,7 +53,7 @@ A fight added to an act in `content/coasts.ts` is on the road without another wo
 
 A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
 
-Putting the lantern out buys the big things (a rare card, two upgrades, 80 gold, 12 max health) only when it has been lit for 2 fights in a row, and the relic for 3 (`lanternOut`'s `least`). For one fight it buys health or a little gold.
+Putting the lantern out buys the big things (a rare card, two upgrades, 80 gold, 12 max health) only when it has 2 lights, and the relic when it has 3 (`lanternOut`'s `least`). One light buys health or a little gold.
 
 A chart keeps its picture for the whole act: it is drawn from the act's seed and the ways it began with, because an answer can open new ones.
 

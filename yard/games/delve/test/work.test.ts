@@ -978,7 +978,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: Temper on its block lifting every edge on the course, those to its left too, caught by the left-untouched example", async () => {
-    const m = await planted(["if (!isTemper(r.data(s.card)) || (s.at >= 0 && s.at + s.width - 1 >= b)) continue;", "if (!isTemper(r.data(s.card))) continue;"]);
+    const m = await planted(["if (!isTemper(r.data(s.card)) || !works(s) || (s.at >= 0 && s.at + s.width - 1 >= b)) continue;", "if (!isTemper(r.data(s.card))) continue;"]);
     expect(() => leftUntouched(m)).toThrow(/the counted edge to the left of a Temper kept on its block: expected/);
   });
 

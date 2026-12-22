@@ -19,7 +19,7 @@ const draw = (state: GameState): string => renderState(client, state, [1728, 934
 /** A run on an act's chart, standing on the first stop that answers, over as many seeds as it takes; its lantern out. */
 function standing(on: ActNo, find: (stop: MapStop, state: GameState) => boolean): GameState {
   for (let n = 1; n <= 200; n++) {
-    const state = act(newRun(game, { seed: seed(n), difficulty: "hard" }), "takeRelic:moth_jar");
+    const state = act(newRun(game, { seed: seed(n), difficulty: "hard" }), "leaveRelic");
     state.run.act = on;
     state.run.map = makeMap(game, state.run, on);
     const stop = state.run.map.stops.find(s => find(s, state));

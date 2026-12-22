@@ -35,7 +35,7 @@ function clientFiles(): { readonly f: string; readonly rel: string; readonly tex
 }
 
 const COLOUR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(/;
-const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*\b(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b/;
+const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*(?<![\w.-])(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b/;
 
 /** Every line of the client files outside skin files that matches `re`. */
 function linesMatching(re: RegExp, fs = clientFiles()): string[] {
@@ -56,6 +56,8 @@ describe("the skins' tokens", () => {
     expect(linesMatching(COLOUR, planted)).toHaveLength(1);
     expect(linesMatching(COLOUR, [{ ...planted[0]!, rel: "games/x/client/skin.ts" }])).toEqual([]);
     expect(linesMatching(KEYWORD, [{ f: "x", rel: "a.tsx", text: 'style={{ background: "black" }}' }])).toHaveLength(1);
+    // A colour of the skin's own by its name there is no keyword (the Beast's `PALETTE.pink`, 2026-12-22).
+    expect(linesMatching(KEYWORD, [{ f: "x", rel: "a.tsx", text: "style={{ background: held ? PALETTE.pink : PALETTE.ink }}" }])).toEqual([]);
   });
 
   // A component reads its colours, sizes and faces through var(--...). A name the skin does not define would draw

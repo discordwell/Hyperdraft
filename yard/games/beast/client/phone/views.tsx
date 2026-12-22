@@ -14,6 +14,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { CardsCell, fullestOf } from "../offer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
@@ -24,7 +25,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
 import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
@@ -35,8 +36,8 @@ import { CHALK } from "../skin.tsx";
 import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords } from "../views.tsx";
+import type { Offer, TakeOutState, TrophyOffered } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -104,7 +105,7 @@ export function PhoneBar(props: Dressed) {
           <>
             <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
             <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
-            {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
+            {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
           </>
         }
         variant={folds.includes("variant") ? null : (o.run.tuning?.name ?? null)}
@@ -347,7 +348,8 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
-  const l = phoneRewardLayout(props.box.size, { bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const shut = fullestOf(o);
+  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
@@ -360,6 +362,7 @@ export function PhoneReward(props: Dressed) {
           <NanPicture w={rectOf(l, "nan")!.w} h={rectOf(l, "nan")!.h} />
         </div>
       )}
+      {rectOf(l, "cell") !== null && <CardsCell kinds={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
         <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
           {parts.cards.map((c, i) => {
@@ -464,28 +467,31 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
     </>
   );
   const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: short ? 3 : 5 } as const;
-  // One more part is said by its name; more than one, as one number, their names a tap away.
-  const extra = p.extra ?? [];
-  const more =
-    p.tier !== undefined && extra.length === 0
-      ? { name: TIER_SAID[p.tier.of].label as string, n: p.tier.n, field: VALUE.paidTier as string, attrs: { "data-paid-tier": p.tier.of } as Readonly<Record<string, string>> }
-      : p.tier === undefined && extra.length === 1
-        ? { name: extra[0]!.short ?? extra[0]!.name, n: extra[0]!.n, field: VALUE.paidExtra(0), attrs: { "data-paid-extra": extra[0]!.name } }
-        : extra.length === 0
-          ? null
-          : { name: "And more", n: paidAll(p) - p.pay, field: VALUE.paidMore as string, attrs: { "data-paid-more": "" } };
+  // One part past the cells is said by its name; more than one, each by its mark, their names a tap away. The last number
+  // is all the purse gained.
+  const parts = paidParts(p);
+  const one = parts.length === 1;
   return (
-    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(more === null ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
-      {more === null ? (
+    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(parts.length === 0 ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
+      {parts.length === 0 ? (
         cells
       ) : (
         <>
           <span style={row}>{cells}</span>
-          <span {...more.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 2, maxWidth: "100%", color: CHALK }}>
-            <span style={{ marginRight: 4, overflow: "hidden", textOverflow: "ellipsis" }}>{more.name}</span>
-            <Glyph name="prize" size={14} />
-            {more.n < 0 ? "−" : "+"}
-            <span data-value-of={more.field}>{Math.abs(more.n)}</span>
+          <span style={{ ...row, gap: one ? 4 : 3, maxWidth: "100%" }}>
+            {parts.map((x) => (
+              <span key={x.field} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: one ? 4 : 1, minWidth: 0 }}>
+                {one ? <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{x.short}</span> : <Glyph name={x.glyph} size={13} />}
+                <span>
+                  {x.n < 0 ? "−" : one ? "+" : ""}
+                  <span data-value-of={x.field}>{Math.abs(x.n)}</span>
+                </span>
+              </span>
+            ))}
+            <span>=</span>
+            <span style={{ color: CHALK }}>
+              +<span data-value-of={VALUE.paidAll}>{paidAll(p)}</span>
+            </span>
           </span>
         </>
       )}

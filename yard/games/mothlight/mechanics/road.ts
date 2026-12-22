@@ -35,7 +35,7 @@ export type Road = {
   readonly omens: readonly Waiting[];
   /** The way through each act whose beacon is lit. */
   readonly way: readonly { readonly act: number; readonly stops: readonly Passed[] }[];
-  /** The most fights in a row the lantern stayed lit. */
+  /** The most lights the lantern has had. */
   readonly best: number;
 };
 
@@ -141,7 +141,7 @@ export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | 
 
 const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
-const fights = (n: number): string => (n === 1 ? "one fight" : `${n} fights in a row`);
+const lights = (n: number): string => (n === 1 ? "one light" : `${n} lights`);
 
 function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const { foes = {}, you = {} } = omen;
@@ -168,8 +168,8 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health` }];
     case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
-      { cost: true, icon: "dark", text: lit < (change.least ?? 1) ? `Put out a lantern lit for ${fights(change.least ?? 1)}` : `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
-      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each fight in a row it has burned` }]),
+      { cost: true, icon: "dark", text: lit < (change.least ?? 1) ? `Put out a lantern with ${lights(change.least ?? 1)}` : `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
+      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
     ];
     case "card": {
       const card = cardGiven(game, run, stop, change);
@@ -180,7 +180,7 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
       return relic === null ? [{ cost: false, icon: "relic", text: "Nothing is left to find" }] : [{ cost: false, icon: "relic", text: `Get ${game.content.relics[relic]!.name}`, relic }];
     }
     case "soot": return [{ cost: true, icon: "soot", text: change.n === 1 ? "A Soot joins your deck" : `${change.n} Soot join your deck` }];
-    case "burn": return [{ cost: change.good === true, icon: "burn", text: change.good === true ? "Burn an uncommon or rare card for good" : "Burn a card of your choice for good" }];
+    case "burn": return [{ cost: change.good === true, icon: "burn", text: change.good === true ? "Remove an uncommon or rare card from your deck" : "Remove a card of your choice from your deck" }];
     case "better":
     case "everyBetter": {
       const names = bettered(game, run, stop, change).map(card => game.content.cards[card.card]!.name);
@@ -201,7 +201,7 @@ function barred(game: Game, run: RunState, r: Json | null, stop: MapStop, change
       if (change.n !== "all" && change.n < 0) return run.hp <= -change.n ? { why: "You would not live through it" } : null;
       return run.hp >= run.maxHp ? { why: "You are not hurt", idle: true } : null;
     case "mostHealth": return run.maxHp + change.n < 20 ? { why: "There is too little of you left" } : null;
-    case "lanternOut": return lit === 0 ? { why: "Your lantern is already out" } : lit < (change.least ?? 1) ? { why: `Yours has been lit for ${fights(lit)}` } : null;
+    case "lanternOut": return lit === 0 ? { why: "Your lantern is already out" } : lit < (change.least ?? 1) ? { why: `Yours has ${lights(lit)}` } : null;
     case "relic": return relicGiven(game, run, stop, change) === null ? { why: "Nothing is left to find", idle: true } : null;
     case "burn": return burnable(game, run, change.good === true).length === 0 ? { why: "You have no card for it" } : null;
     case "better":

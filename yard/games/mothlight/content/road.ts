@@ -68,7 +68,7 @@ export type Change =
   | { readonly do: "mostHealth"; readonly n: number }
   /** Lights the lantern if it is out, and the next fight starts with 2 Flame for each `n`. */
   | { readonly do: "lantern"; readonly n: number }
-  /** `least`: only a lantern that has stayed lit for so many fights in a row will do, so what one fight lit does not buy a rare card. */
+  /** `least`: only a lantern with so many lights will do, so what one fight lit does not buy a rare card. */
   | { readonly do: "lanternOut"; readonly goldEach?: number; readonly least?: number }
   | { readonly do: "card"; readonly plan: Plan; readonly rarity: "uncommon" | "rare"; readonly better?: true }
   | { readonly do: "relic"; readonly pick?: number }
