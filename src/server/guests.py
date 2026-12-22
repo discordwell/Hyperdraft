@@ -166,7 +166,7 @@ async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], 
     except Late:
         return
     if line and known(chair, line) is None:
-        await _thought(chair, GLANCE_S, until - LEAST_S, [line])
+        await _thought(chair, GLANCE_S, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S), [line])  # or played unweighed
     if line and (words := doubt(chair, line)):
         chair.warned = len(match.log)
         raise Asked(words)
