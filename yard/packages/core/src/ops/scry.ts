@@ -3,7 +3,12 @@
 // Text, for example: scry 3
 //
 // In combat the text shows the number beginScry will reveal, scryBonus
-// statics included, so shown and done cannot differ.
+// statics included, so shown and done cannot differ. A text whose counts are
+// not known yet (a part after a choice, text/hand.ts) leaves out a bonus whose
+// condition reads the cards (F1: Shiner's Paired cards in hand): the condition
+// is read as the scry begins, in a state the screen cannot know, and the
+// relic's own text says when it adds. One on your Drunk is read now
+// (staticTotal).
 
 import type { OpModule } from "../rules.ts";
 import { beginScry } from "../engine/scry.ts";
@@ -20,7 +25,7 @@ export const scry: OpModule<"scry"> = {
   },
   text(op, tc) {
     const combat = tc.combat;
-    const bonus = combat === null ? 0 : staticTotal(combat.es, "scryBonus");
+    const bonus = combat === null ? 0 : staticTotal(combat.es, "scryBonus", combat.countsUnknown === true ? "unseen" : "now");
     return words("scry", quantity(tc, op.n, () => "", { fix: (n) => n + bonus }));
   },
 };

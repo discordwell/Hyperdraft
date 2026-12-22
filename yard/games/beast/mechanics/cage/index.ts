@@ -27,7 +27,7 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx, StepOwed } from "../types.ts";
 import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -35,7 +35,7 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { cageCounts } from "./counts.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, thingDataOf, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
-import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, kitOf, pickLock, pickRunners, short, turnStartRules } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, short, turnStartRules } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -60,17 +60,27 @@ const stateIn = (es: EncSim): CageState | null => {
   return s === null ? null : cageOf(s);
 };
 
-/** The things the fight writes as it starts: those on the board, every written wave's, the case's call list, and the gate's queue. */
+/** The things the fight writes as it starts: those on the board, every written wave's, and the case's call list or, at the gate, its line. */
 function writtenOf(es: EncSim, waiting: readonly string[]): number {
   const c = caseDef(es.game.content, es.enc.caseId);
   // A4 r3: the front gate's chain writes his second form, SCP-3125's part and its five spiders from the start too
   // (gate.ts), so `progress` never falls as they come in, walked away from or not.
   const gate = gateOf(es) === undefined ? 0 : GATE_WRITTEN;
-  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (caseDataOf(es.game, es.enc.caseId).calls?.length ?? 0) + waiting.length + gate;
+  const data = caseDataOf(es.game, es.enc.caseId);
+  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : (data.calls?.length ?? 0)) + gate;
 }
 
-/** The queue a fight starts with: the run's walked-past Hard rooms' things at a room that holds the gate's queue, else none. */
-const queueAt = (es: EncSim): string[] => (caseDataOf(es.game, es.enc.caseId).queue === true ? [...queueOf(es.game, es.run.flags)] : []);
+/**
+ * The line a fight starts with: at the front gate, the run's walked-past Hard rooms' things, then the room's own (its
+ * `calls`), so what a run walked past is who comes through first; else none. Until the Hard tuning (2026-12-22) the
+ * room's own two came first, and in a fight of five turns the run met one of up to nine it had walked past. The order
+ * costs no more health: 40 arrivals played both ways lost 0.7 less (within 1.9) with the line than with the guard and
+ * the walker alone. Two or three come in before he is shut in, and the first in line are Act 1's, about their size.
+ */
+function queueAt(es: EncSim): string[] {
+  const data = caseDataOf(es.game, es.enc.caseId);
+  return data.queue === true ? [...queueOf(es.game, es.run.flags), ...(data.calls ?? [])] : [];
+}
 
 /** One thing from the front of the gate's queue comes in through core's `addEnemy`, as a call's does, and acts a turn later. */
 function letThrough(es: EncSim, s: CageState): void {
@@ -104,6 +114,24 @@ function forget(es: EncSim, s: CageState, n: number, by: EnemyUid | null): void 
   const th = cagePort(es, null).things().find((x) => x.uid === by);
   if (th === undefined || th.left >= th.nerve) return;
   cagePort(es, null).restoreNerve(by, Math.min(th.nerve, th.left + n));
+}
+
+/** Whether the move a thing makes now ends in the door swinging back (its shown intent's `swing`). */
+function swings(es: EncSim, by: EnemyUid): boolean {
+  const e = es.enc.enemies.find((x) => x.uid === by);
+  const move = e?.intent == null ? undefined : enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
+  return move?.effect.some((o) => o.op === "mech" && o.id === CAGE && o.ev === "swing") === true;
+}
+
+/**
+ * The Doorman's own door (the Hard tuning, 2026-12-22), said after his move's hits: where none of them got past his Block
+ * or his bars (`beforeBlock` marks one that does, `through`), it swings back on him for `n` Fright.
+ */
+function swing(es: EncSim, s: CageState, n: number, by: EnemyUid | null): void {
+  if (by === null || (s.through ?? []).includes(by)) return;
+  const port = cagePort(es, null);
+  const lands = frightenShort(s, port, ruleCtx(es), by, n);
+  if (lands > 0) port.emit("swung", lands, by);
 }
 
 /** A face is a quiet Block card: it guards him and its Loud number is none (2.2, promise 13). */
@@ -356,6 +384,7 @@ export const cage: Mechanic = {
       if (ev === "call") return call(es, st, n);
       if (ev === "open") return open(es, st, n);
       if (ev === "forget") return forget(es, st, n, by);
+      if (ev === "swing") return swing(es, st, n, by);
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
       if (ev === "fade") return;
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
@@ -422,7 +451,11 @@ export const cage: Mechanic = {
   // The forecast plays the things' turn on a copy, so Incoming, the end's preview and the fight read this one step.
   beforeBlock: (es: EncSim, s: Json, hit) => {
     if (s === null || hit.source.src !== "enemy") return { pass: hit.amount, block: true };
-    return { pass: breakBars(cageOf(s), cagePort(es, null), hit.source.enemy as unknown as number, hit.amount), block: true };
+    const st = cageOf(s);
+    const by = hit.source.enemy;
+    const pass = breakBars(st, cagePort(es, null), by, hit.amount);
+    if (pass > es.enc.player.block && swings(es, by)) st.through = [...new Set([...(st.through ?? []), by as number])];
+    return { pass, block: true };
   },
   // 10, promise 15: a hider's intent is hidden until a card is aimed at it this fight.
   intentHidden: (es: EncSim, s: Json, enemy: EnemyUid): boolean => {
