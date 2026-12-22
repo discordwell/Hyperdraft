@@ -68,6 +68,6 @@ These stand in folders your builders had open. Each needs the line beside it; `W
 | `client/road/chart.tsx`, a mark of the key | `useTip({ title: map.kinds[kind], line: "" }, { page: stopPage(kind) })` on the span |
 | `client/road/cove.tsx`, what an answer does | `<Words text={props.does} />` |
 | `client/road/dark.tsx`, the choice's lines and an answer's | `<Words text={l} />`, `<Words text={line.text} />`, and `tips` for `tips={false}` |
-| `client/road/dark.tsx`, an answer's tooltip | `{ page: relic !== undefined ? `r:${relic.relic}` : card !== undefined ? `c:${card.card}` : null }` |
-| `client/road/shop.tsx`, a relic for sale | `attrs={{ "data-thing": `r:${r.relic}` }}`, and `tips` for `tips={false}` |
-| `client/road/ending.tsx`, a relic | `useTip({ … }, { page: `r:${props.relic.relic}` })` |
+| `client/road/dark.tsx`, an answer's tooltip | ``{ page: relic !== undefined ? `r:${relic.relic}` : card !== undefined ? `c:${card.card}` : null }`` |
+| `client/road/shop.tsx`, a relic for sale | ``attrs={{ "data-thing": `r:${r.relic}` }}``, and `tips` for `tips={false}` |
+| `client/road/ending.tsx`, a relic | ``useTip({ … }, { page: `r:${props.relic.relic}` })`` |
