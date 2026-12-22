@@ -11,7 +11,7 @@ import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { caseDef, deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
+import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
@@ -40,7 +40,7 @@ export function formDrawPile(es: EncSim): void {
  */
 export function turnUp(es: EncSim): void {
   const { piles, caseId } = es.enc;
-  const want = caseDef(es.game.content, caseId).faceUp ?? 0;
+  const want = es.game.content.cases[caseId]?.faceUp ?? 0;
   while (piles.window.length < want && piles.unseen.length > 0) {
     const uid = piles.unseen.shift()!;
     piles.window.push(uid);
