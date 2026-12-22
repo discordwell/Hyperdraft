@@ -237,6 +237,19 @@ describe("the page", () => {
     expect(more).toContain("| The Big One | 100% | 0 of 80 |");
   });
 
+  it("says where being told what cards are worth hurts, from the same starts, and what the told player went by", () => {
+    const players = ["strongest", "told"];
+    const both = planOf(sat, { players, deckRuns: 40 });
+    const deck = (n: number) => many(n, (i) => `c${i}`);
+    const rows = (toldWins: boolean) => new Map(both.jobs.map((j) => {
+      const arm = j.rows.split(".").at(-1)!;
+      return [`${j.rows}|${j.starts}`, arm === "drawn" ? many(50, (i) => row(`d${i}`, i < 5, 0, other)) : both.starts[j.starts]!.flatMap((s) => many(j.salts, (salt) => ({ ...row(s.runId, (arm === "told") === toldWins, salt, other), deck: deck(arm === "told" ? 12 : 20) })))] as const;
+    }));
+    const of = (toldWins: boolean) => page({ sat, short: [], none: 0, unread: 0, titles: { "made-up": "A Made-up Game" }, names: {}, players, plan: both, rows: rows(toldWins), cannot: {}, lost: {}, done: { played: 1, of: 2 } }).short;
+    expect(of(false)).toContain("HURTS in A Made-up Game, Hard (0 of 40 against 40 of 40 from the same starts; decks of 12 cards against 20; its table from 5 won runs of 50).");
+    expect(of(true)).toContain("HELPS in A Made-up Game, Hard (40 of 40 against 0 of 40");
+  });
+
   it("sets a second player beside the first from the same starts too", () => {
     const players = ["strongest", "expert"];
     const both = planOf(sat, { players, deckRuns: 40 });

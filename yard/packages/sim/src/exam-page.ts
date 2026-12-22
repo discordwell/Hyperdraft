@@ -34,6 +34,20 @@ const points = (x: number): string => `${x < 0 ? "-" : "+"}${Math.abs(Math.round
 const plural = (n: number, what: string): string => `${n} ${what}${n === 1 ? "" : "s"}`;
 const cap = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 
+const rollOf = (r: KitRow): string => `${r.start ?? ""}|${r.salt}`;
+const sizeOf = (rows: readonly KitRow[]): number => rows.reduce((s, r) => s + r.deck.length, 0) / rows.length;
+
+function toldBeside(builds: readonly Build[], first: string): Beside | null {
+  const its = builds.filter((b) => b.arm(TOLD).length > 0 && b.arm(first).length > 0);
+  const [a, b] = [its.flatMap((x) => x.arm(TOLD)), its.flatMap((x) => x.arm(first))];
+  const [inA, inB] = [new Set(a.map(rollOf)), new Set(b.map(rollOf))];
+  const [told, plain] = [a.filter((r) => inB.has(rollOf(r))), b.filter((r) => inA.has(rollOf(r)))];
+  if (told.length === 0 || first === TOLD) return null;
+  const table = its.flatMap((x) => x.arm("drawn"));
+  const [ft, fp] = [foundOf([], told), foundOf([], plain)];
+  return { told: ft, plain: fp, apart: apart(ft, fp, "won"), cards: { told: sizeOf(told), plain: sizeOf(plain) }, table: { won: table.filter((r) => r.result === "won").length, runs: table.length } };
+}
+
 /** What a player found on the builds a person won on, beside a player that draws its cards and one set on the decks. */
 type Search = { readonly player: string; readonly found: Found; /** How much oftener it holds such a deck than drawn cards do. */ readonly over: Apart };
 
@@ -50,8 +64,13 @@ type Part = {
   readonly random: Found;
   readonly set: Found;
   readonly why: Why | null;
+  /** The player told what cards are worth beside the first player, from the same starts and rolls. */
+  readonly told: Beside | null;
   readonly builds: readonly Build[];
 };
+
+/** Two arms of the same starts and rolls. `cards`: how many cards their decks ended with; `table`: the runs the told one's table was made from. */
+type Beside = { readonly told: Found; readonly plain: Found; readonly apart: Apart; readonly cards: { readonly told: number; readonly plain: number }; readonly table: { readonly won: number; readonly runs: number } };
 
 type Build = {
   readonly name: string;
@@ -90,14 +109,15 @@ function partsOf(x: Exam): Part[] {
     });
     // As the player chooses, on the very starts and rolls the set runs have had.
     const pairs = builds.flatMap((b) => {
-      const its = new Set(b.arm("set").map((r) => `${r.start ?? ""}|${r.salt}`));
-      return b.arm(armOf(x.players[0]!)).filter((r) => its.has(`${r.start ?? ""}|${r.salt}`));
+      const its = new Set(b.arm("set").map(rollOf));
+      return b.arm(armOf(x.players[0]!)).filter((r) => its.has(rollOf(r)));
     });
-    const both = new Set(pairs.map((r) => `${r.start ?? ""}|${r.salt}`));
-    const why = whyOf(foundOf([], pairs), foundOf([], builds.flatMap((b) => b.arm("set")).filter((r) => both.has(`${r.start ?? ""}|${r.salt}`))), { won: runs.filter((r) => r.won).length, runs: runs.length });
+    const both = new Set(pairs.map(rollOf));
+    const why = whyOf(foundOf([], pairs), foundOf([], builds.flatMap((b) => b.arm("set")).filter((r) => both.has(rollOf(r)))), { won: runs.filter((r) => r.won).length, runs: runs.length });
+    const told = toldBeside(builds, armOf(x.players[0]!));
     const title = x.titles[game] ?? game;
     const id = title.toLowerCase().replace(/[^a-z]+/g, "").includes(game.replace(/[^a-z]+/g, "")) ? "" : ` (${game})`;
-    return { called: (card) => x.names[card] ?? card, name: `${title}${id}, ${cap(difficulty)}${others ? `, ${acts === 1 ? "one act" : `${acts} acts`}` : ""}`, runs, short: shorts.get(k)?.length ?? 0, wins, searches, random, set, why, builds };
+    return { called: (card) => x.names[card] ?? card, name: `${title}${id}, ${cap(difficulty)}${others ? `, ${acts === 1 ? "one act" : `${acts} acts`}` : ""}`, runs, short: shorts.get(k)?.length ?? 0, wins, searches, random, set, why, told, builds };
   });
 }
 
@@ -172,6 +192,15 @@ function inShort(parts: readonly Part[]): string {
   return `**In short, for ${called(parts[0]!.wins[0]!.player)}.** Does it win as often? ${say([["PASSED", wins("passed")], ["FAILED", wins("failed")], ["Not settled", wins("open")], ["Too few runs of a person to say", wins("too few")]])}. Does it win with a deck like theirs? ${say([["Yes", deck("finds")], ["NEVER", deck("never")], ["Not clearly oftener than chance", deck("chance")], ["Still being played", deck("few", "bare")]])}.`;
 }
 
+/** Game by game, whether being told what cards are worth helps the first player. */
+function toldLine(parts: readonly Part[]): string | null {
+  const its = parts.flatMap((p) => (p.told === null || p.told.told.runs < LOOKED ? [] : [{ name: p.name, ...p.told }]));
+  if (its.length === 0) return null;
+  const clear = (t: Beside): boolean => t.apart.p < 0.05;
+  const say = (what: string, ts: typeof its): string[] => (ts.length === 0 ? [] : [`${what} ${ts.map((t) => `${t.name} (${t.told.won} of ${t.told.runs} against ${t.plain.won} of ${t.plain.runs} from the same starts; decks of ${Math.round(t.cards.told)} cards against ${Math.round(t.cards.plain)}; its table from ${t.table.won} won runs of ${t.table.runs})`).join("; ")}.`]);
+  return `**Being told what cards are worth** ${[...say("HURTS in", its.filter((t) => clear(t) && t.apart.more < 0)), ...say("HELPS in", its.filter((t) => clear(t) && t.apart.more > 0)), ...say("makes no clear difference yet in", its.filter((t) => !clear(t)))].join(" It ")}`;
+}
+
 /** The page has room for this many lines. */
 const LINES = 25;
 
@@ -183,7 +212,7 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
   const lines = [
     `# The exam of the strongest test player, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
     "",
-    `It asks two things wherever a person has played: does the player win at least as often from the same starts on the same build, and does it win with a deck like the ones the person won with. ${x.players.includes(TOLD) ? "Told: the strongest player, told what each card is worth on that build by a table made from some 400 quick runs. " : ""}${x.done.played} of the ${x.done.of} runs it wants are played.`,
+    `It asks two things wherever a person has played: does the player win at least as often from the same starts on the same build, and does it win with a deck like the ones the person won with. The player is the one each of those builds had: a build made since may hold a better one. ${x.players.includes(TOLD) ? "Told: the strongest player, told what each card is worth on that build by a table made from some 400 quick runs. " : ""}${x.done.played} of the ${x.done.of} runs it wants are played.`,
     "",
     ...(has.length === 0 ? [] : [`- ${inShort(has)}`]),
     ...together.map(({ player, w }) => `- **All games together, ${called(player)}:** ${w.player.won} of ${w.player.runs} (each start counted once ${rate(w.player)}) against the person's ${w.person.won} of ${w.person.runs} (${rate(w.person)}): ${points(w.more.rate)} points (${points(w.more.low)} to ${points(w.more.high)})${w.unplayed === 0 ? "" : `; still to play: ${w.unplayed} of the person's ${x.sat.length} starts`}.`),
@@ -191,6 +220,8 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
   const looked = (p: Part): boolean => p.builds.some((b) => b.decks.length > 0);
   // Nothing was won there and too little played: one line for all such games.
   const small = has.filter((p) => !looked(p) && p.wins[0]!.wins.verdict === "too few");
+  const told = toldLine(has);
+  if (told !== null) lines.push(`- ${told}`);
   for (const p of has.filter((p) => !small.includes(p))) {
     lines.push(`- ${winsLine(p)}`);
     if (looked(p)) lines.push(`  - ${deckLine(p)}`);
