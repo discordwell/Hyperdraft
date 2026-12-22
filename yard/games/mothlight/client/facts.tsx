@@ -284,7 +284,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
-  // The deals (deals.tsx) as a player who has won on Hard meets them: on the new-run page, over a run won with none, in a
+  // The deals (skin/deals.tsx) as a player who has won on Hard meets them: on the new-run page, over a run won with none, in a
   // fight under one, and on the last page of a run lost with one.
   const [deal] = dealsOf(game);
   if (deal !== undefined) {

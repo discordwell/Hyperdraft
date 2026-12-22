@@ -24,7 +24,7 @@ import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.
 import { Strip } from "./phone/strip.tsx";
 import { scaled } from "./skin/phone.ts";
 import { Reward, Study } from "./pages/offers.tsx";
-import { DEALS_DRESS } from "./deals.tsx";
+import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";

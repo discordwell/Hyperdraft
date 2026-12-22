@@ -10,7 +10,7 @@
 // - The client reads this file, and so does Node: it imports no .tsx.
 
 import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
-import { cardTextAt, computeHit, goldRange } from "../../../packages/core/src/index.ts";
+import { cardTextAt, computeHit, dealsOf, goldRange } from "../../../packages/core/src/index.ts";
 import type { AskRule, GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -1019,6 +1019,17 @@ export const terms: GameTerms = {
         "If your health comes to 0, the run is over.",
       ].join("\n"),
       asks: ["do I win", "how to win", "win the game", "win this game", "win the run", "win a run", "beat the game", "beat this game", "goal", "point of the game", "objective", "supposed to do", "game over"],
+    },
+    // The deals (deals/), each by its own face. A page and no term: "deal" is a word every attack says.
+    {
+      id: "deals",
+      title: "Deals",
+      text: [
+        "Win a run on Hard, and deals are laid out each time you start one on Hard. You take one or none.",
+        "A deal is a gift with a catch. Both last the whole run.",
+        ...dealsOf(game).map((d) => `${d.name}: ${d.face}`),
+      ].join("\n"),
+      asks: ["a deal", "take a deal", "the deals", "no deal", "gift with a catch", "after I win on Hard", "won on Hard", ...dealsOf(game).map((d) => d.name)],
     },
     {
       id: "play-card",

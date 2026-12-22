@@ -3,11 +3,11 @@
 // cards' are (card-art/kit.ts); a deal nobody has drawn yet shows its letters.
 
 import type { CSSProperties, ComponentProps } from "react";
-import type { DealDress } from "../../../packages/shell/src/game.ts";
-import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
-import type { Picture, Plan } from "./card-art/kit.ts";
-import { drawn } from "./card-art/kit.ts";
-import { lantern } from "./card-art/things.ts";
+import type { DealDress } from "../../../../packages/shell/src/game.ts";
+import { dealLetters } from "../../../../packages/shell/src/ui/Deals.tsx";
+import type { Picture, Plan } from "../card-art/kit.ts";
+import { drawn } from "../card-art/kit.ts";
+import { lantern } from "../card-art/things.ts";
 
 const LAMP = "255, 207, 120", MOON = "214, 236, 246", NIGHT = "7, 13, 34";
 

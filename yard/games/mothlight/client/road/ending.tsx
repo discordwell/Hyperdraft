@@ -42,7 +42,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
         </span>
       )}
       {/* The deals come in once the picture has been seen: the ferry, and Pip on the rock. */}
-      {offer && <DealOffer<Shape> send={props.send} none={false} style={{ position: "absolute", right: 64, top: 68, height: 296, animation: "road-late .5s 2.2s both" }} />}
+      {offer && <DealOffer<Shape> send={props.send} none={false} style={{ position: "absolute", right: 64, top: 64, height: 324, animation: "road-late .5s 2.2s both" }} />}
       <div className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
           <div style={{ flex: 1 }}>
