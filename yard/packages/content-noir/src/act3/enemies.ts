@@ -7,7 +7,7 @@
 import type { ActionDef, EnemyDef, PatternDef, StepGrowth } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
-import { LETTER_BURNED, LETTER_FOUND } from "../flags.ts";
+import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
 import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");

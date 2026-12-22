@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { observe } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { RAGMAN_WARNED } from "../src/flags.ts";
+import { RAGMAN_WARNED } from "../src/act1/flags.ts";
 import { start } from "./verify/helpers.ts";
 
 const screen = (s: GameState): EncounterView => {

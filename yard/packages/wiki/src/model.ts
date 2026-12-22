@@ -127,6 +127,9 @@ export function typeNames(game: Game): Readonly<Record<CardDef["type"], string>>
 
 export const RARITY_ORDER = ["starter", "common", "uncommon", "rare", "special", "boss", "fence"] as const;
 
+/** A relic's rarity as the game says it: one only the shop sells is a shop relic (the content's word for the shop is the older `fence`). */
+export const relicRarity = (rarity: string): string => (rarity === "fence" ? "shop" : rarity);
+
 export function textCtx(game: Game): TextCtx {
   return withVoice({ game, combat: null }, "you");
 }

@@ -42,7 +42,7 @@ export function tableEnv(table: StageTable = fixtureTable(), art: ArtTable = fix
 }
 
 /** One figure of the fixture's cast. */
-export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>> };
+export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly turned?: boolean; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>> };
 
 /** The hero of the fixture: a duelist at 400, facing right. */
 export const HERO: Cast = { id: "hero", art: "duelist", weight: "medium", x: 400, faces: "right" };
@@ -64,6 +64,7 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
         weight: c.weight ?? "medium",
         kind: c.kind ?? "fighter",
         dark: c.dark ?? false,
+        ...(c.turned === undefined ? {} : { turned: c.turned }),
         ...(c.rides === undefined ? {} : { rides: c.rides }),
         ...(c.lifts === undefined ? {} : { lifts: c.lifts }),
       }),
@@ -91,6 +92,8 @@ export type FxEvent =
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
   /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
   | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
+  /** A count that a press ends. */
+  | { readonly e: "count"; readonly ms: number }
   | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
 
 /** Who stands, their health and weight, and who acts: what the fixture's views draw from. */
@@ -134,6 +137,8 @@ export const fixtureCues: CueTable<FxShape> = {
         return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who) }];
       case "hurt":
         return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
+      case "count":
+        return [{ beat: "hold", ms: e.ms, press: "ends" }];
       case "hp":
         return [];
       case "fall":

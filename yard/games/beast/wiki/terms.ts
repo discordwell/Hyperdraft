@@ -722,7 +722,7 @@ export const terms: GameTerms = {
       id: T.tally,
       name: "counts your cards",
       kind: "term",
-      forms: ["counts your (?:cards|draws|noise)"],
+      forms: ["[Cc]ounts your (?:cards|draws|noise)"],
       short: "While it is loose, each card it counts past the free ones gives the cage panic: 1, then 2, then 3. In the cage it counts nothing.",
       page: [
         "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free.",
