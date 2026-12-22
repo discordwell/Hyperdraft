@@ -76,7 +76,7 @@ export const tunnelMouth: CaseDef = {
     at: { x: 0.45, lift: 0.1 },
   },
   beats: inOrder(
-    step("drop_the_gate", "Drop the gate", [symbols(4, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the timber gate", at: { x: 0.45, lift: 0.1 } } }),
+    step("drop_the_gate", "Drop the gate", [symbols(4, "boot", "key")], { at: 0.17, pose: "force", subject: { thing: "the gate's post", at: 0.26 } }),
     step("the_crates", "The crates", [symbols(5, "boot", "lens")], { at: 0.26, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],

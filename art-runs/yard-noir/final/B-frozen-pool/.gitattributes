@@ -227,6 +227,7 @@ card.owed_big_sal.webp -filter -diff -merge
 card.owed_captain_toomey.webp -filter -diff -merge
 card.owed_caspar_lund.webp -filter -diff -merge
 card.owed_emil_ostrow.webp -filter -diff -merge
+card.owed_jimmy_zelenko.webp -filter -diff -merge
 card.owed_judge_birdsall.webp -filter -diff -merge
 card.owed_kid_donnelly.webp -filter -diff -merge
 card.owed_kid_donnelly_2.webp -filter -diff -merge
