@@ -19,7 +19,8 @@ from src.table.games._ladder import deal_from
 
 
 def picture(card: Card) -> str:
-    return f"/api/pic/ygo/{card.art}.jpg"
+    """Its painting, as a path under ``/api/pic/``."""
+    return f"ygo/{card.art}.jpg"
 
 
 class Yugioh(TableGame):
