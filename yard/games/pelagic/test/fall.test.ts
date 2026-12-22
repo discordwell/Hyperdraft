@@ -187,6 +187,11 @@ describe("mana", () => {
   it("any mana pays the rest of a cost, first what the other cards in her hand can spare", () => {
     expect(refilled(["source-glow", "source-drift", "source-drift"], ["two", "glow"]).cast("two").s.mana).toEqual({ glow: 1, drift: 0, heat: 0, any: 0 });
   });
+  it("any mana pays the rest of a cost so that the most of her hand stays within reach", () => {
+    // By hand, 2026-12-22: the young Wreckfish took the one Drift, which her hand asks for least, and the Barrel Shrimp was out of reach.
+    const w = refilled(["source-heat", "source-heat", "source-drift"], ["wreckfish", "barrel-shrimp", "boil-up", "eelpout"]);
+    expect(w.cast("wreckfish", { young: true }).s.mana).toEqual({ glow: 0, drift: 1, heat: 1, any: 0 });
+  });
   it("mana comes anew each turn, and what is left is gone", () => {
     const w = refilled(["source-heat", "source-heat"], ["two"]);
     w.take({ t: "endTurn", payload: "" });

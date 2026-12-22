@@ -20,7 +20,7 @@ import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { lies, moveCard } from "./card.ts";
-import { drop } from "./food.ts";
+import { drop, grow } from "./food.ts";
 import { gain } from "./ground.ts";
 import { hit } from "./strike.ts";
 
@@ -202,8 +202,10 @@ export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void 
   const ward = cause.key === "room" ? undefined : wardOf(es, s, f);
   if (ward !== undefined) {
     const back = ownStatic(es, s, ward, "ward") >= 2;
+    const grows = ownStatic(es, s, ward, "ward_grows");
     f.damage = 0;
     dies(es, s, ward, cause, back ? "hand" : "spent");
+    grow(es, s, f, grows, causeOf(ward));
     return;
   }
   if (byHunter(es, cause) && ownKeeps(es, s)) swallowsSunk(es, s, f, cause);
