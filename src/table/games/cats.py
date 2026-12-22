@@ -109,7 +109,7 @@ class Cats(TableGame):
         secret = hidden and h.cats[t.lead].power.hides_place
         out: dict[str, Any] = {"by": WHO[h.leader != me], "place": None if secret else E.PLACES[t.place],
                                "lead": None if hidden else show(t.lead), "covered": hidden,
-                               "blanket": E.unseen(h, t.lead, h.leader),
+                               "blanket": E.unseen(h, t.lead),
                                "smaller_wins": None if hidden else E.low_wins(h, t.lead)}
         if t.answer is None:
             why: list[tuple[str, int]] = []
