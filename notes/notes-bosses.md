@@ -14,3 +14,7 @@
 - All fights begin at 80 health. A run comes to Carmine with less: then he ends more of them than 11 of 48.
 - The search breaks Broadbill's sword on turn 3 nearly always; by hand waiting a turn was worth 10 health. So strong's number for him is an upper bound for a player who reads the plate.
 - `later` stands on no page yet (view.hunter.own.later). boss.sh and real.ts measure any commit; FOES in the environment works only with a scratch commit that reads it (ae7b3c36f).
+- 22:47 after landing: starter against Carmine 0 of 24 (strong, Hard). Builds, three fights each, strong, Hard: Broadbill vent 10 7 5, bones 14 0 5, gulp 10 13 6, shoal 20 3 12, rise 5 0 3; Glim vent 21 22 0, bones 42 1 37, gulp 11 17 39, shoal 73 41 47, rise 13 14 33; Carmine late: vent 0 51 0, bones 52 47 51, gulp 18 31 80L, rise 11 21 7, shoal 68 52 40. No build is shut off; Shoal pays most to Glim and Carmine.
+- Regular: strong 13.2 +-3.4 (27 of 28), 18.8 +-3.8 (26 of 26), 24.4 +-5.2 (22 of 24); looks 19.7 +-4.3 (26 of 28), 35.5 +-4.0 (25 of 26), 56.7 +-5.4 (13 of 24).
+- The players' first 23 runs on 2871a0047 (lead, 22:41): 13 won, Carmine 48 health and ended 9 of 22, Glim 27 and 1, Broadbill 11 and none. The lead has the numbers of boss-1 and boss-3 now.
+- 22:48 pelagic/screen is 74a4d1495 with the mended test of a full water.

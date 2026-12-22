@@ -1,2 +1,3 @@
 - 21:51 UTC started: tree made.
 - 22:25 UTC built (uncommitted): own.ts live wears, scene beats smells/arms/unfound/air, skin-bottom.ts (scent, food in lanes, mud, crab's limb), Sponge on the crab's back, Wavers' count, air mark. Looks right on 5368 (n-*.jpg). Next: film lizard/wavers, sounds, tests, commit, 3 real turns each, phone, land.
+- 22:33 UTC committed + merged pelagic/screen (8100fb590); tests in client/test/hunts.test.tsx; now three real turns each (p-*.jpg, /tmp/r-o2.txt), then phone, then land.

@@ -21,3 +21,9 @@ Goal: the six hunts of docs/yard/pelagic/anew/hunts-more.md in the rules, land a
 - 19:46 landed e0e221c53, 19:56 landed d8394fd98 (both read back). The lead mended the dark hunter's guard in his own way at the same time: his stands, mine is out.
 - Next, if anyone goes on: shoal-6 pays most at the Thresher and the Humpback (17 to 21, and lost 1 of 16 at each): watch it in whole runs. The Barracudinas cost a slow deck 4 a turn on turns 2 and 3 whatever it does.
 - 20:12 measure of the final Mackerel, Tiger and Humpback with n 16 not finished, stopped by me (workers busy).
+
+## 22 December, the mending after the players' word
+- Faults 1 to 5, 7, 9 of the player's list are mended and tested (a22bcdda0, b2eb5e425). Gannets: `every` (a bird every turn); Thresher: the tail stuns whoever struck (1e72716e1).
+- The Lancetfish has a rule: `keeps`, "It swallows whole what it sinks, and every 6 damage frees one." (own.ts, join.ts swallowsSunk and frees, value.ts, wiki). By hand on Hard: starter seed 5 won turn 6, lost 3 (first numbers); mid-1.2 seed 11 won turn 7, lost 19 (third numbers, then one strike fewer on turn 5): two Wreckfish and a Rockfish in its belly at once, one struck out again each turn. Its strikes are of two now, one big and Through, unlike the three-strike volley of the others.
+- Bot, seeds from 9000, 12 decks x 4, Hard (before in brackets): lancet 4.0 (1.5), gannets 3.7 (1.8), mackerel 2.0 (2.5), thresher 9.9 (7.9), humpback 9.6.
+- Tools for the page: ~/play/hunts/mend1/tools (server 5345, driver 5346; `hand FILE` loads a game played by hand).

@@ -224,3 +224,15 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - Left: Sixgill, Numb, Remora, Tongue Louse, Leatherback: within 2 of a Rockfish either way.
 - starter.sh plays THE STARTER ALONE (scratch copy with no card at shop or Unknown, --draft none); play-build's --draft none alone lets cards in by the shop (a run with it bought three, took a Beaked Whale, and won: thrown away). First start tried (seed 1001893): lost in Act 2 to A Sea Serpent.
 - buildread.py: what each build pays in an act (a deck's build is the one most of its taken cards name).
+
+## 22:20 The starter alone on 2871a0047 (the new bosses), and the eight cards
+- Starter alone: starter.sh from ~/wt/value-base (detached on 2871a0047), places 240 to 269 on Hard as alone-240 (w1), alone-250 (w2), alone-260 (w3), Regular 240 to 249 as alone-reg (w4). Rows /tmp/alone-*.jsonl, also ~/results/strong on the workers. Never edit starter.sh while one runs: bash reads the script as it goes, and starter2's last lines were lost by it (its row was whole).
+- starter2 (a22e5265b, the OLD bosses, Hard): place 270 lost in Act 2 to A Sea Serpent; place 271 WON the run with the starter alone, no card came in (Broadbill 14 lost, Glim 32, Carmine 25).
+- What the eight cards said before (966990e04):
+  - Jelly Bloom 1H "Everything on both sides is Stung 2, yours too." / "... The hunter is Stung 1 more for each follower you have."; `sting(everything,2)`, the word `everything` gone, `followers` in its place.
+  - Trailing Threads 1G "A foe is Stung 1 for each follower you have." / "Each foe ...", no card.
+  - Mantis Shrimp 2/3, Blanket Octopus 2/4, Viperfish 3/2.
+  - Cloak Anemone 0H 0/2 "Guest. When its host would sink, this sinks instead." / "..., and goes back to your hand."
+  - Angler's Mate 0G 0/1 "Guest. When its host strikes, a fry joins." / "... joins and strikes with it."
+  - Pearlfish 0D 1/1 "Guest. When its host leaves or sinks, this keeps all the host had grown." / "... and moves into your biggest other follower."
+- New words of a rule: event `guards` (a follower told to guard, once the strikers have struck, whether or not a strike meets it), static `ward_grows`.
