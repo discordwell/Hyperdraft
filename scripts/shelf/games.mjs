@@ -25,7 +25,7 @@ export const RECIPES = {
   clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
   scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
   minecraft: {
-    seed: 5, decks: { deck: 'builder', foe_deck: 'raider' }, pick: 'turn5', window: { width: 1440, height: 900 }, unready: '.mc:not([data-ready])',
+    seed: 5, decks: { deck: 'builder', foe_deck: 'raider' }, pick: 'turn3-played', window: { width: 1440, height: 900 }, unready: '.mc:not([data-ready])',
     full: (board) => board.lanes.reduce((n, lane) => n + 3 * lane.you.mobs.length, 0) + board.you.base.filter((s) => s.piece).length + Object.values(board.you.materials).reduce((a, b) => a + b, 0) / 10,
   },
 };
