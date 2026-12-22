@@ -7,7 +7,7 @@ from typing import Any
 from src.ai.core.port import Action
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def, Game,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
                                          Minion, words)
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
@@ -68,13 +68,10 @@ class Hearthstone(TableGame):
             def held(c: Card) -> str:
                 id = card(c)
                 cards[id]["cost"] = g.cost(i, c)
-                cards[id]["trap_only"] = d.is_trap if (d := c.d) else False
                 return id
 
-            def stone(x: Any) -> dict[str, Any]:
-                if x.down and not own:
-                    return {"id": str(x.card.id), "down": True}
-                return {"id": card(x.card), "down": x.down}
+            def stone(x: Any) -> str:
+                return str(x.card.id) if x.down and not own else card(x.card)
 
             def unit(m: Minion) -> str:
                 d = CARDS[m.key]
@@ -96,9 +93,10 @@ class Hearthstone(TableGame):
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor,
-                "mana": s.mana, "stones": len(s.hearth), "stones_max": HEARTH_MAX,
-                "hearth": [stone(x) for x in s.hearth],
-                "tended": s.tended and not s.free_burns, "burns_left": 0 if s.tended and not s.free_burns else 1 + s.free_burns - s.tended,
+                "mana": s.mana, "mana_next_turn": FIRE + len(s.hearth) - min(s.dim, len(s.hearth)),
+                "stones": len(s.hearth), "stones_max": HEARTH_MAX,
+                "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
+                "tended": s.tended, "burns_left": (not s.tended) + s.free_burns,
                 "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "spell_damage": bonus,
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
@@ -124,6 +122,7 @@ class Hearthstone(TableGame):
         me, out = SEATS.index(seat), []
         for e in after.core.log or []:
             beat = {k: str(v) if k in ("id", "card", "src", "target", "of") and v else v for k, v in e.items()}
+            beat["kind"] = beat.pop("what")
             if "seat" in beat:
                 beat["who"] = "you" if beat.pop("seat") == me else "foe"
             hidden = e["what"] == "draw" and e["seat"] != me or e["what"] == "burn" and e.get("down") and e["seat"] != me
@@ -151,7 +150,7 @@ class Hearthstone(TableGame):
             burning = [("a face-down trap" if x.down and not own else x.card.d.name + (" (face down)" if x.down else ""))
                        for x in s.hearth]
             line = (f"{who}: {s.cls}, {s.life} life" + (f" and {s.armor} Armor" if s.armor else "")
-                    + (f", {s.mana} of {len(s.hearth)} mana" if i == g.active else f", {len(s.hearth)} stones")
+                    + (f", {s.mana} mana left" if i == g.active else f", {FIRE + len(s.hearth)} mana a turn")
                     + (f", {s.dim} stones dim next turn" if s.dim else "") + f", {len(s.hand)} cards in hand, {len(s.deck)} in the deck"
                     + (f", weapon {s.weapon.d.name} {s.blade[0]}/{s.blade[1]}" if s.weapon else ""))
             return [line, f"  Hearth: {', '.join(burning) or 'cold'}",

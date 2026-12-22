@@ -113,6 +113,7 @@ def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
             v += 2.2
         elif d.glow is not None or d.glow_aura is not None:
             v += 1.6
+        v += INVEST * d.cost
     hand = s.hand
     if known is None:
         v += AVERAGE_CARD * len(hand)
@@ -130,7 +131,8 @@ def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
     return v
 
 
-_STONES = [sum(STONE[:i]) for i in range(HEARTH_MAX + 1)]
+INVEST = 0.0  # what each mana of a stone's printed cost is worth: it can come back
+_STONES = [sum(STONE[:i]) for i in range(len(STONE) + 1)]
 
 
 def reach(g: Game, seat: int) -> int:
@@ -382,7 +384,7 @@ class Bot:
         """The next move, for the core."""
         if game.phase == "mulligan":
             wanted = [i for i in toss(game, self.seat) if i not in game.tossed]
-            return Move("toss", wanted[0]) if wanted else Move("keep")
+            return Move("toss", wanted[0]) if wanted else Move("done")
         legal = game.legal()
         if len(legal) == 1:
             return legal[0]

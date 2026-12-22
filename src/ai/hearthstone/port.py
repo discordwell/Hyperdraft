@@ -19,7 +19,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.hearth import decks  # noqa: F401  (the cards register themselves)
-from src.engine.hearthstone_core import CARDS, END, MINION, Card, Game, Illegal, Move, Side, Stone, new_game
+from src.engine.hearthstone_core import CARDS, MINION, SPELL, Card, Game, Illegal, Move, Side, Stone, new_game
 
 SEATS = ("p1", "p2")
 
@@ -92,9 +92,24 @@ class HearthPort:
 
     def action(self, game: Hearth, m: Move) -> Action:
         g = game.core
+        more = {"modes": (m.option,) if m.option >= 0 else (), "chance": self._chance(g, m)}
+        if m.kind in ("pick", "toss"):  # these start nowhere: the card is pointed at
+            return Action(move_id(m), self._label(g, m), m.kind, targets=(str(m.src),) if m.src else (), **more)
         return Action(move_id(m), self._label(g, m), m.kind, source=str(m.src) if m.src else None,
-                      targets=(str(m.target),) if m.target else (), modes=(m.option,) if m.option >= 0 else (),
-                      chance=self._chance(g, m))
+                      targets=(str(m.target),) if m.target else (), placement=self._place(g, m), **more)
+
+    @staticmethod
+    def _place(g: Game, m: Move) -> Optional[str]:
+        """Where the card is put: into the ``hearth``, back into the ``hand``, onto the ``table``. A spell with a target
+        goes straight to it."""
+        if m.kind == "burn":
+            return "hearth"
+        if m.kind == "take":
+            return "hand"
+        if m.kind == "play":
+            d = CARDS[next(c.key for c in g.sides[g.active].hand if c.id == m.src)]
+            return None if d.kind == SPELL and (m.target or d.target) else "table"
+        return None
 
     def _name(self, g: Game, id: int) -> str:
         """What the seat to move calls this: its own things apart from the enemy's, and two of a kind apart."""
@@ -134,7 +149,7 @@ class HearthPort:
         on = f" on {self._name(g, m.target)}" if m.target else ""
         if kind == "end":
             return "End turn"
-        if kind == "keep":
+        if kind == "done":
             n = len(g.tossed)
             return "Keep this hand" if not n else f"Put back {n} card{'s' if n > 1 else ''}"
         if kind == "toss":
@@ -167,7 +182,7 @@ class HearthPort:
 
     @staticmethod
     def _chance(g: Game, m: Move) -> bool:
-        if m.kind in ("end", "keep"):
+        if m.kind in ("end", "done"):
             return True
         if m.kind == "toss":
             return False
@@ -216,7 +231,8 @@ class HearthPort:
             return Result(False, "The match is over")
         if a.disabled_reason is not None:
             return Result(False, a.disabled_reason)
-        move = Move(a.kind, int(a.source or 0), int(a.targets[0]) if a.targets else 0, a.modes[0] if a.modes else -1)
+        at = int(a.targets[0]) if a.targets else 0
+        move = Move(a.kind, at) if a.kind in ("pick", "toss") else Move(a.kind, int(a.source or 0), at, a.modes[0] if a.modes else -1)
         seat = g.active
         card = next((c for c in g.sides[seat].hand if c.id == move.src), None) if move.kind in ("play", "burn") else None
         g.log, g.blind = [], False

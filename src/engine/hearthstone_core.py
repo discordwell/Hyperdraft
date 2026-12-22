@@ -4,7 +4,7 @@
     game.legal()                                 # the moves of the seat to act
     game.do(move)                                # make one of them, to its end
 
-The rules it runs are on one page in ``docs/cards/hearthstone.md``. The cards are in ``src/cards/hearthstone/hearth``:
+The rules it runs are on one page in ``docs/cards/hearthstone.md``. The cards are in ``src/cards/hearth``:
 a card is a ``Def`` with its numbers and small functions, one per moment (``play``, ``ember``, ``dies``, ``on``,
 ``glow``, ``aura``, ``trap``), that change the game only through the verbs of ``Game`` (``hit``, ``heal``, ``draw``, ...).
 
@@ -24,6 +24,9 @@ BOARD_MAX = 6
 HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
+COOK = 0  # how much less a stone's card costs for each turn of its owner's that begins
+COOK_MAX = 9
+EXTRA_BURN = 0
 OPENING = (4, 5)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
@@ -231,14 +234,14 @@ class Ask(NamedTuple):
 class Move(NamedTuple):
     """One thing a seat may do."""
 
-    kind: str  # toss, keep, burn, take, play, power, attack, end, pick
+    kind: str  # toss, done, burn, take, play, power, attack, end, pick
     src: int = 0
     target: int = 0
     option: int = -1
 
 
 END = Move("end")
-KEEP = Move("keep")
+KEEP = Move("done")
 
 
 @dataclass
@@ -801,6 +804,10 @@ class Game:
             m.sick, m.swings = False, 0
             m.frozen = 1 if m.frozen else 0
         s.hero_frozen = 1 if s.hero_frozen else 0
+        if COOK:
+            s.hearth = [x._replace(card=x.card._replace(less=min(x.card.less + COOK, COOK_MAX, CARDS[x.card.key].cost))) for x in s.hearth]
+        if EXTRA_BURN and self.turn == 2:
+            s.free_burns = EXTRA_BURN
         self.note("turn", seat=seat)
         self.fire("start", seat)
         self.settle()
@@ -1025,7 +1032,7 @@ class Game:
                 raise Illegal("It is not in your hand")
             self.tossed = tuple(i for i in self.tossed if i != move.src) if move.src in self.tossed \
                 else self.tossed + (move.src,)
-        elif kind == "keep" and self.phase == "mulligan":
+        elif kind == "done" and self.phase == "mulligan":
             self.mulligan(self.tossed)
         else:
             raise Illegal("Not now")
