@@ -8,7 +8,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { createPortal } from "react-dom";
 import { upgradesOf } from "../table.tsx";
 import { ReadCard } from "./face.tsx";
-import { installPhoneCss, scaled } from "./style.ts";
+import { installPhoneCss, scaled } from "../skin/phone.ts";
 
 installPhoneCss();
 

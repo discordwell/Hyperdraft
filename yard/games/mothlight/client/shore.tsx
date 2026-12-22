@@ -30,7 +30,7 @@ import { installPageCss } from "./skin/pages.ts";
 import { useCalm } from "./phone/calm.ts";
 import { overWindow, windowIn } from "./phone/edges.ts";
 import { ReadFirst } from "./phone/sheet.tsx";
-import { scaled } from "./phone/style.ts";
+import { scaled } from "./skin/phone.ts";
 import { barOf } from "./table.tsx";
 
 installPageCss();

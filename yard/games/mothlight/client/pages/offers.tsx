@@ -65,13 +65,13 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
   return { face, gap, cols, size: least, scrolls: Math.ceil(n / cols) * (face.h * least + under + gap) - gap > room.h };
 }
 
-/** The width of each side of a phone's page: three cards stand between them on the narrowest (phone/style.ts). */
+/** The width of each side of a phone's page: three cards stand between them on the narrowest (skin/phone.ts). */
 export const PHONE_SIDE = 118;
 
 /** The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side, `lines` under its head. */
 export function roomOf(box: Box, sides: boolean, lines = 0): { readonly w: number; readonly h: number } {
   const u = unitOf(box);
-  // A phone's page full of cards has its head in the strip over it (phone/style.ts).
+  // A phone's page full of cards has its head in the strip over it (skin/phone.ts).
   const head = box.form === "phone" && !sides ? 6 : Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15 + lines * Math.max(18, 32 * u);
   const foot = Math.max(52, 88 * u);
   return { w: box.size.w - 2 * (sides ? (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : Math.max(12, 40 * u)), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };

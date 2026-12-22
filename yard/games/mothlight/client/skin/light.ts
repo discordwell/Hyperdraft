@@ -70,3 +70,13 @@ export function beaconAt(t: number): { readonly lamp: number; readonly beam: num
     turn: -1.9 + 3.5 * ramp(t, BEACON.beam + 100, BEACON.sweep - BEACON.beam + 300),
   };
 }
+
+/** What a cue tells the stage beyond the shell's own beats, as the name of a pose. */
+export const say = {
+  /** A Habit goes off, by its card (or a relic, by no card): `hits` blows of it follow. */
+  again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
+  /** What was set to come last turn comes: `hits` blows of it. */
+  later: (hits: number) => `later::${hits}`,
+  /** The fight is won with the wick alight, or without; it is lost; its beacon is lit. */
+  kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon",
+} as const;

@@ -26,7 +26,7 @@ import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
 import { Strip } from "./phone/strip.tsx";
-import { scaled } from "./phone/style.ts";
+import { scaled } from "./skin/phone.ts";
 import { Deal, OnButton, Reward, Study, fitCards, keyOf, roomOf } from "./pages/offers.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { Shore, unitOf } from "./shore.tsx";

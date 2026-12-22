@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
-import { LIFT } from "./layout.ts";
+import { LIFT } from "../phone/layout.ts";
 
 export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
 

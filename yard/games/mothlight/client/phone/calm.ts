@@ -16,7 +16,7 @@ if (typeof window !== "undefined") {
   for (const e of ["pointerdown", "pointermove", "pointerup", "keydown"]) window.addEventListener(e, touched, { capture: true, passive: true });
 }
 
-/** The coast of the pages between fights rests as the sea does: what twinkles and turns there stops where it is (style.ts). */
+/** The coast of the pages between fights rests as the sea does: what twinkles and turns there stops where it is (skin/phone.ts). */
 export function useCalm(on: boolean): void {
   useEffect(() => {
     if (!on) return;

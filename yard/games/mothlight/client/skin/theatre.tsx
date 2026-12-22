@@ -11,9 +11,9 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
-import { makeFray, say } from "./fray.ts";
+import { makeFray } from "./fray.ts";
 import type { Mood } from "./light.ts";
-import { CATCHES, beaconAt, eclipseOf } from "./light.ts";
+import { CATCHES, beaconAt, eclipseOf, say } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 

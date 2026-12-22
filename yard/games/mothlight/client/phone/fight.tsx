@@ -25,7 +25,7 @@ import { HeldCard } from "./held.tsx";
 import type { PhoneFight } from "./layout.ts";
 import { phoneFight, tapOf } from "./layout.ts";
 import { Strip } from "./strip.tsx";
-import { installPhoneCss, scaled } from "./style.ts";
+import { installPhoneCss, scaled } from "../skin/phone.ts";
 import { listed } from "./words.tsx";
 
 installPhoneCss();

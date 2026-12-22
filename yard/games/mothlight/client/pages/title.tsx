@@ -15,7 +15,7 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { art, titleSky } from "../art.tsx";
-import { Harbour } from "../crossing.tsx";
+import { Harbour } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
 import { overWindow } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";

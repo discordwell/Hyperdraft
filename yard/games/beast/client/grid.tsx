@@ -52,7 +52,7 @@ import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { stills } from "./skin/theatre.tsx";
+import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { foePage } from "./wiki.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
