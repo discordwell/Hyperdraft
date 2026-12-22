@@ -94,6 +94,18 @@ describe("a tooltip's place", () => {
       }
     });
 
+    // Regression (a first player, 2026-12-22): the words of a keepsake offered stood on the gold won and half of DIG ON.
+    it("of three things offered in a row, the words of each cover nothing else that may be pressed", () => {
+      const things = [396, 714, 1032].map((x) => ({ x, y: 232, w: 300, h: 308 }));
+      const kept = [{ x: 575, y: 147, w: 777, h: 57 }, { x: 453, y: 565, w: 822, h: 262 }];
+      for (const words of [{ w: 247, h: 60 }, { w: 311, h: 203 }, { w: 311, h: 260 }])
+        for (const thing of things) {
+          const others = [...kept, ...things.filter((t) => t !== thing)];
+          const at = { ...placeTip(thing, words, room, others), ...words };
+          expect([thing, ...others].filter((c) => meets(at, c)), `${words.h} tall by the thing at ${thing.x}`).toEqual([]);
+        }
+    });
+
     it("stands where it did when nothing near its anchor is clear", () => {
       const all = { x: 0, y: 200, w: 1728, h: 734 };
       expect(placeTip(block(0), tip, room, [all])).toEqual(placeTip(block(0), tip, room));

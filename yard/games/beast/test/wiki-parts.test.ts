@@ -17,7 +17,7 @@ import { caseParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
 const cases = Object.values(game.content.cases);
-const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/ };
+const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/, copy: /second/ };
 
 describe("a room one hand long, on its page", () => {
   it("pays each of its own prizes and no cards, and no other fight says so", () => {

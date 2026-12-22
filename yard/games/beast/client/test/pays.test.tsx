@@ -21,7 +21,7 @@ import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { OfferFan, cellRow, fullestOf } from "../offer.tsx";
+import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
 import { Leaving, Mores } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
@@ -239,8 +239,9 @@ describe("the cards a won fight gives", () => {
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(OfferFan, { offer: now, preview, boxOf: () => ({ x: 0, y: 0, w: 300, h: 200 }) })));
   };
 
-  it("are one more than its fullest cell held, as the fight's last fan said, and that cell is drawn over them", () => {
+  it("are one more than its fullest cell held, as the fight's last fan said, and everybody shut in is drawn over them", () => {
     const shown = new Set<number>();
+    let several = 0;
     for (const room of ["moths", "chairs", "gym", "a2_lab"])
       for (let seed = 1; seed <= 4; seed++) {
         const states = played(start(room, seed));
@@ -249,10 +250,13 @@ describe("the cards a won fight gives", () => {
         const heads = Math.max(...o.paid.cells.map((c) => c.heads));
         expect([room, seed, cardsOf(o)]).toEqual([room, seed, Math.min(5, heads + 1)]);
         expect([room, seed, offer(seen(states.at(-2)!)).cards]).toEqual([room, seed, cardsOf(o)]);
-        expect(fullestOf(o)).toHaveLength(heads);
+        // Regression (a first-time player, 2026-12-22): the fullest cell's alone were drawn, so a guard shut in too was missing.
+        expect(shutInOf(o).map((c) => c.length)).toEqual(o.paid.cells.map((c) => c.heads));
+        if (o.paid.cells.length > 1) several++;
         shown.add(cardsOf(o));
       }
     expect(shown.size).toBeGreaterThan(1);
+    expect(several).toBeGreaterThan(0);
   });
 
   it("are three after a Hard fight and a boss, whatever the cells hold", () => {
@@ -294,5 +298,16 @@ it("the cell over the cards he won holds each thing whole, no bar across one, ho
         expect(bars.filter((x) => x + post > mid - size / 2 + 0.01 && x < mid + size / 2 - 0.01), at).toEqual([]);
       }
       for (const [i, x] of bars.entries()) if (i > 0) expect(x - bars[i - 1]!, at).toBeGreaterThanOrEqual(post);
+    }
+});
+
+it("the fight's cells stand side by side as wide as the cards, everybody in them of one size", () => {
+  for (const [w, h] of [[444, 150], [648, 150], [240, 46]] as const)
+    for (const cells of [[1], [1, 1], [2, 1], [1, 3, 1], [1, 1, 1, 1, 1]]) {
+      const [rail, post] = [Math.max(5, Math.round(h * 0.1)), Math.max(4, Math.round(h * 0.08))];
+      const row = cellsRow(cells, w, h - 2 * rail, post), at = `${cells} in ${w} by ${h}`;
+      expect(row.reduce((a, c) => a + c.w, 0) + 6 * (cells.length - 1), at).toBeCloseTo(w);
+      expect(new Set(row.map((c) => c.size)).size, at).toBe(1);
+      expect(row[0]!.size, at).toBeGreaterThan(20);
     }
 });

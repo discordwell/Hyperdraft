@@ -9,7 +9,7 @@ import { IDS } from "../content/act1/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { canTake } from "../mechanics/course/events.ts";
-import { forecast } from "../mechanics/course/forecast.ts";
+import { forecast, preview } from "../mechanics/course/forecast.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import type { Kind, KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
@@ -345,6 +345,17 @@ describe("Pass It Down", () => {
     expect(fires(["swing", "brace", "pick"])).toEqual([[1, 1], [1, 2], [1, 2]]);
     // Without the deal the same row fires a lifter as often as it is told to.
     expect(fires(["swing", "shim", "pick"], game)).toEqual([[1, 1], [1, 2], [5, 1]]);
+  });
+
+  it("a Brace guards more once, as the first card anywhere to its right digs ore, however many dig", () => {
+    const guard = (r: Row, g: Game = dealt): number => {
+      const f = laid(r, g);
+      asShown(f);
+      return preview(g, f.s, f.payload)!.guards.reduce((n, x) => n + x.n, 0);
+    };
+    const far: Row = ["brace", "chisel", null, null, null, null, null, "pick"], both: Row = ["brace", "claimcairn", null, null, null, null, null, "pick"];
+    expect([guard(far), guard(both), guard(["brace", "pick", "pick"])]).toEqual([12, 12, 6]);
+    expect(guard(far, game)).toBe(6);
   });
 
   it("Cast the Light throws every hit of the row at every foe, and a wall it reaches gains for each", () => {

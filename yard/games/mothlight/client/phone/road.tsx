@@ -20,7 +20,7 @@ import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { Deck, pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { bedOf } from "../road/cove.tsx";
+import { bedShown } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { burnedWords, endedWords } from "../road/ending.tsx";
@@ -51,7 +51,7 @@ export function PhoneRoad(props: Props) {
   if (lit?.run.map !== undefined && model.shell.settings.speed !== "instant") return <><PhoneChart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />{bar}</>;
   if (o.road.choice !== null) return <PhoneDark key={o.road.choice.stop} box={box} model={model} bar={bar} act={act} choice={o.road.choice} deck={o.run.deck} />;
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
-  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedOf(legal, o.run, o.road.bed)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (map === undefined) return bar;
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />{bar}</>;
 }

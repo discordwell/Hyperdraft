@@ -90,7 +90,7 @@ export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
   readonly hitting: (card: number, foe: number, deal: () => void) => void;
-  readonly guarded: (gained: number) => void;
+  readonly guarded: (gained: number, by?: number) => void;
   readonly counts: NonNullable<WorkPort["counts"]>;
 };
 
@@ -148,10 +148,10 @@ export function coursePort(es: EncSim): WorkPort {
       out.guard = Math.max(0, guard - e.block);
       return out satisfies Dealt;
     },
-    guard: (amount) => {
+    guard: (amount, by) => {
       const was = es.enc.player.block;
       addBlock(es, { unit: "player" }, amount);
-      watch?.guarded(es.enc.player.block - was);
+      watch?.guarded(es.enc.player.block - was, by);
     },
     counts: (card, count, n) => watch?.counts(card, count, n),
     stone: (foe) => hesitate(es, foe as EnemyUid),

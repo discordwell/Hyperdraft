@@ -13,12 +13,16 @@ const SRC = join(CORE, "src");
 /** The one file allowed to divide and round. */
 const MATH_FILE = "math.ts";
 
-/** Replaces comments, string and template text with spaces, keeping line breaks and `${}` code. */
+/** What stands before a slash that opens a pattern. After a value (a name, a number, a closing bracket) a slash divides. */
+const BEFORE_PATTERN = /(?:^|[(,=:[&|?{;>]|\breturn)\s*!*$/;
+
+/** Replaces comments, patterns, string and template text with spaces, keeping line breaks and `${}` code. */
 export function codeOnly(src: string): string {
   let out = "";
   let i = 0;
   const braceStack: ("code" | "template")[] = [];
-  let mode: "code" | "line" | "block" | "single" | "double" | "template" = "code";
+  let mode: "code" | "line" | "block" | "single" | "double" | "template" | "pattern" = "code";
+  let inClass = false;
   const blank = (c: string) => (c === "\n" ? "\n" : " ");
   while (i < src.length) {
     const c = src[i]!;
@@ -27,6 +31,7 @@ export function codeOnly(src: string): string {
       case "code":
         if (c === "/" && next === "/") { mode = "line"; out += "  "; i += 2; continue; }
         if (c === "/" && next === "*") { mode = "block"; out += "  "; i += 2; continue; }
+        if (c === "/" && BEFORE_PATTERN.test(out)) { mode = "pattern"; inClass = false; out += " "; break; }
         if (c === "'") { mode = "single"; out += " "; break; }
         if (c === '"') { mode = "double"; out += " "; break; }
         if (c === "`") { mode = "template"; out += " "; break; }
@@ -48,6 +53,13 @@ export function codeOnly(src: string): string {
       case "double":
         if (c === "\\") { out += "  "; i += 2; continue; }
         if ((mode === "single" && c === "'") || (mode === "double" && c === '"')) mode = "code";
+        out += blank(c);
+        break;
+      case "pattern":
+        if (c === "\\") { out += "  "; i += 2; continue; }
+        if (c === "[") inClass = true;
+        if (c === "]") inClass = false;
+        if (c === "/" && !inClass) mode = "code";
         out += blank(c);
         break;
       case "template":
@@ -129,6 +141,9 @@ describe("determinism lint", () => {
     ["const t = Date.now();", "clock"],
     ["const half = hp / 2;", "division"],
     ["x /= 2;", "division"],
+    ["const half = (hp + block) / 2;", "division"],
+    ["const half = hits[0]! / 2;", "division"],
+    ["const half = s.search(/[/']/) / 2;", "division"],
     ["const exposed = dmg * 1.5;", "float literal"],
     ["const shaken = dmg * .75;", "float literal"],
     ["const d = Math.floor(dmg * 3);", "rounding"],
@@ -144,6 +159,8 @@ describe("determinism lint", () => {
     ["// halve it: hp / 2", "a comment"],
     ['const s = "a/b 1.5";', "a string"],
     ["const s = `rng/${key}/${n}`;", "a template"],
+    ['const s = meaning.replace(/^You have /, "");', "a pattern"],
+    ["return !/[/'] 1.5/.test(s);", "a pattern with a slash and a quote in it"],
     ["const v = idiv(hp, 2) + mulBps(x, 15000);", "integer helpers"],
     ['import type { Seed } from "./ids.ts";', "a relative import"],
     ["hand.sort((a, b) => a.uid - b.uid);", "a sort with a comparator"],

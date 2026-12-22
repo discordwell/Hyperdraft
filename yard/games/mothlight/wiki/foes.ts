@@ -80,7 +80,7 @@ export function caseParts(id: string): readonly OwnPart[] {
       return n === 1 ? `${more ? "another" : "the"} ${name} (${health(foe)})` : `${n} ${more ? "more " : ""}${name}s (each ${health(foe)})`;
     });
     const many = wave.length > 1;
-    return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}. Nothing hurts ${many ? "them" : "it"} until your next turn, ${fight.tier === "normal" ? `and ${many ? "they make" : "it makes"} no move before then` : `but ${many ? "they strike" : "it strikes"} at once`}.`;
+    return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}${fight.tier === "normal" ? ` behind Block for half ${many ? "their" : "its"} health` : ""}. Nothing hurts ${many ? "them" : "it"} until your next turn, ${fight.tier === "normal" ? `and ${many ? "they make" : "it makes"} no move before then` : `but ${many ? "they strike" : "it strikes"} at once if the last of them fell on yours`}.`;
   });
   return [{ title: "More to come", lines }];
 }
