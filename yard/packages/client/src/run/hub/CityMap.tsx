@@ -6,7 +6,7 @@
 // The words build (BUILD-WORDS W8, 2026-12-09; first-run.new.md screen 19): the map draws its states. The first time a
 // profile opens it, each district's name shows on it and each pin lifts once while the day strip's square for today
 // glows; after that a name shows only under the pointer (or on focus). A pin ringed in red shows a relic among its pay; a
-// lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case.
+// lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case, or of which you can follow one.
 // The office is the shoe repair's iron boot sign, OFFICE under the pointer.
 
 import type { ActNo, AheadPerson, AheadView, BoardView, LeadView, Observation } from "@yard/core";
@@ -316,13 +316,13 @@ export function CityMap(props: { readonly frame: Frame }) {
   const city = noirCity.acts[act];
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
   const office = town.buildings.office;
-  // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too.
+  // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too, and an act's two openings.
   const strings: { x1: number; y1: number; x2: number; y2: number }[] = [];
   pins.forEach((p, i) => {
     const j = pins.findIndex((q, k) => k > i && q.lead.lead === p.lead.lead);
     if (j > i) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[j]!.x, y2: at[j]!.y });
     pins.forEach((q, k) => {
-      if (k > i && q.lead.lead !== p.lead.lead && q.caseId === p.caseId) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
+      if (k > i && q.lead.lead !== p.lead.lead && (q.caseId === p.caseId || q.lead.joined === p.lead.title)) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
     });
   });
   // An arrival pressed in the office comes here with its lead: its card turns up at its pin.

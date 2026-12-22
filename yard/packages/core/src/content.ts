@@ -803,11 +803,11 @@ export type ActDef = {
    */
   readonly firstRun?: CaseId;
   /**
-   * Rule 107: the lead that brings the act's first case to its board. With it the act starts on a choice: day 1 is a
-   * board day with this lead among its three, and day 2 brings a new lead as every later day does. Absent, day 1 starts
-   * the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+   * Rule 107: the leads that can bring the act's first case to its board. With them the act starts on a choice: day 1 is a
+   * board day with two of them among its three (run/deal.ts), joined: follow one and the other goes cold. Day 2 brings a
+   * new lead as every later day does. Absent, day 1 starts the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
    */
-  readonly opensOn?: LeadId;
+  readonly opensOn?: NonEmpty<LeadId>;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;

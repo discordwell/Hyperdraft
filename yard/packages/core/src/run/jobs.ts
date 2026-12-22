@@ -9,6 +9,7 @@ import type { DealtJob, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollFrom, rollIndex } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
+import { idiv } from "../math.ts";
 import { goldBounds } from "./economy.ts";
 
 export function jobDef(game: Game, id: JobId): JobDef {
@@ -60,7 +61,7 @@ const waited = (run: RunState, job: DealtJob): number => Math.max(0, run.day - j
 export function morePeople(game: Game, run: RunState, job: DealtJob | undefined): number {
   if (job === undefined) return 0;
   const def = jobDef(game, job.id);
-  return (def.more ?? 0) + (def.waits === undefined ? 0 : Math.floor(waited(run, job) / def.waits.people));
+  return (def.more ?? 0) + (def.waits === undefined ? 0 : idiv(waited(run, job), def.waits.people));
 }
 
 /** The case with the people its kind of lead brings, in its last arrival, or beside its first where nobody comes later. */

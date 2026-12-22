@@ -1,11 +1,12 @@
 // The kinds of lead (docs/yard/four-dollars/fights.md 7): what each stamp pays, risks and changes. Which kinds a case can
 // come as is its act's to say (act1/jobs.ts to act3/jobs.ts); how they are dealt is core run/jobs.ts.
 
-import type { Condition, FlagDef, Gold, JobDef, Jobs, PayWay } from "@yard/core";
-import { flagId, jobId } from "@yard/core";
+import type { Condition, Gold, JobDef, Jobs, PayWay } from "@yard/core";
+import { jobId } from "@yard/core";
 import { GOON, MUGGER } from "./act1/enemies.ts";
 import { FLATFOOT, TORPEDO } from "./act2/enemies.ts";
 import { MASKED_GUEST, USHER } from "./act3/enemies.ts";
+import { KIND_EXHIBITS } from "./exhibits.ts";
 
 export const WALK_IN = jobId("walk_in");
 export const CASH_UP_FRONT = jobId("cash_up_front");
@@ -17,16 +18,6 @@ export const ERRAND = jobId("errand");
 export const OLD_FILE = jobId("old_file");
 export const LESSON = jobId("lesson");
 export const GRUDGE = jobId("grudge");
-
-/** What a lead stamped Evidence turns up: exhibits, held for the last act like the ones the cases give. */
-export const DOCS_CARBONS = flagId("docs_carbons");
-export const TUESDAYS_MAP = flagId("tuesdays_map");
-export const DEAD_MANS_RECEIPT = flagId("dead_mans_receipt");
-export const jobFlags: readonly FlagDef[] = [
-  { id: DOCS_CARBONS, name: "Doc's carbon copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },
-  { id: TUESDAYS_MAP, name: "Old Tuesday's chalk map", meaning: "You have Old Tuesday's map of every chalked door in Harrow." },
-  { id: DEAD_MANS_RECEIPT, name: "a dead man's receipt", meaning: "You have the receipt out of a dead man's pocket." },
-];
 
 /** What an ordinary case pays, by act (economy.ts, and each act's own `gold`). */
 const TIER: readonly [number, number][] = [[12, 20], [14, 24], [16, 28]];
@@ -64,7 +55,7 @@ const kinds: readonly JobDef[] = [
   {
     id: EVIDENCE, name: "Evidence", says: "What you find counts in the last act.",
     pays: always(way("What he had on him", { min: 5, max: 10 })),
-    inKind: jobFlags.map((f) => ({ grant: "exhibit" as const, flag: f.id })),
+    inKind: KIND_EXHIBITS.map((flag) => ({ grant: "exhibit" as const, flag })),
   },
   {
     id: ERRAND, name: "Crook's Errand", says: "A {man} of his stands beside this act's boss.", sends: [MUGGER, TORPEDO, USHER],

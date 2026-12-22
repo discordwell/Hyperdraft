@@ -17,7 +17,7 @@ import type { OfferSlot } from "./economy.ts";
 import { economyValue, goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
-import { dealtAct, midpointsOf } from "./deal.ts";
+import { OPENINGS, dealtAct, midpointsOf } from "./deal.ts";
 import { dealJob, hasOwnKind, jobDef, takeJob, waysOf } from "./jobs.ts";
 import { gainGold } from "./rewards.ts";
 import { grantText } from "../ops/reward.ts";
@@ -519,7 +519,7 @@ export function newLeadArrives(sim: Sim): void {
   offer(sim, lead, lastDayOf(game, run, lead, day));
 }
 
-/** The act's three opening leads (rule 114): an elite whose day it is, the lead the act opens on (rule 107), then leads drawn by rule 149 with rngKeys.openingLeads(act). */
+/** The act's three opening leads (rule 114): an elite whose day it is, the two leads the act opens on (rule 107), then leads drawn by rule 149 with rngKeys.openingLeads(act). */
 export function openingLeads(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
@@ -533,8 +533,13 @@ export function openingLeads(sim: Sim): void {
   eliteDays(game, run).forEach((d, i) => {
     if (d === day && !run.offered.includes(elites[i]!)) add(leadDef(game.content, elites[i]!));
   });
-  const opensOn = actDef(game, run).opensOn;
-  if (opensOn !== undefined) add(leadDef(game.content, opensOn));
+  const openings = (actDef(game, run).opensOn ?? []).slice(0, OPENINGS);
+  for (const id of openings) add(leadDef(game.content, id));
+  // Two of them are joined: following one is leaving the other.
+  if (openings.length === 2) for (const open of run.leads) {
+    const other = openings.find((id) => id !== open.lead);
+    if (openings.includes(open.lead) && other !== undefined) open.joined = other;
+  }
   const key = rngKeys.openingLeads(run.act);
   for (let n = 0; added < game.content.economy.leadsOnDay2; n++) {
     const lead = drawLead(game, run, (pool) => drawFrom(run.seed, key, n, pool, leadIdOf));
@@ -576,6 +581,9 @@ export function dropClosedLeads(sim: Sim): void {
   }
 }
 
+/** What a lead joined to another says, on its card and in the text game. */
+export const joinedLine = (other: string): string => `Follow this one and “${other}” goes cold tonight.`;
+
 /** Rule 119: removes the lead (the other route closes) and starts the route's case, soured if the lead is. */
 export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straightOn?: 120 | 132 | "one"): void {
   const { game, state } = sim;
@@ -586,6 +594,8 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straight
   run.leads.splice(run.leads.indexOf(open), 1);
   run.actLog.followed += 1;
   sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed", ...(straightOn === undefined ? {} : { straightOn }) });
+  const joined = run.leads.find((l) => l.joined === lead);
+  if (joined !== undefined) goCold(sim, joined);
   if (open.job !== undefined) takeJob(sim, lead, open.job, (gold) => gainGold(sim, gold));
   playCase(sim, target, open.soured, open.job);
 }

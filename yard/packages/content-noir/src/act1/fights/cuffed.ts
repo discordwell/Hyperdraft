@@ -41,7 +41,7 @@ export const cuffed: Fight = {
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Sid Pomeroy keeps the Ragman's books, and he'll talk. The county wants him walked out the back tonight.", by: "bust/desk_sergeant" },
-  where: { district: "flats", spot: [0.28, 0.66] },
+  where: { district: "flats", spot: [0.24, 0.53] },
   close: {
     speaker: "bust/desk_sergeant", knows: ["precinct", "street"],
     cracked: ["He signed it on your back, I hear. Every page."],

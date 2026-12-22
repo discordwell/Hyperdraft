@@ -87,6 +87,8 @@ export type OpenLead = {
   readonly tip?: true;
   /** The kind of lead it came as (run/jobs.ts); absent where its case lists none, and in a save from before the kinds. */
   readonly job?: DealtJob;
+  /** The other lead it is joined to: follow either and the other goes cold (an act's two openings). */
+  joined?: LeadId;
 };
 
 /** A kind of lead as it was dealt: the day it came, and which of the kind's things in kind it promises. */
@@ -108,7 +110,7 @@ export type ActLog = { followed: number; lastOffDuty: number };
 export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp"; readonly elite: boolean };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
-export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[] };
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[] };
 
 /** The run's deal (run/deal.ts): its places by act, and the cases the player's last run met, whose leads are drawn last. */
 export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[] };

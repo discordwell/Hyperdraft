@@ -16,6 +16,7 @@
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, EnemyId, FlagId, LeadDef, LeadId, LeadView, Observation, OfferSlot, PersonId, Sym } from "@yard/core";
+import { joinedLine } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { cardWords, leadPictures, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
@@ -396,6 +397,7 @@ export function LeadCard(props: LeadCardProps) {
           )}
         </div>
         {l.job !== undefined && l.job.says !== "" && <span className="lead-job">{l.job.says}</span>}
+        {l.joined !== undefined && <span className="lead-job" data-joined="true">{joinedLine(l.joined)}</span>}
         {l.ready !== undefined && <Ready ready={l.ready} />}
         <Facts lead={l} day={obs.run.day} act={act} />
         {go.length > 0 && (

@@ -11,7 +11,8 @@ import { favorCards, favors } from "./favors.ts";
 import { relics } from "./relics/index.ts";
 import { acts, packs } from "./acts.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
-import { jobFlags, jobsOf } from "./jobs.ts";
+import { exhibitFlags } from "./exhibits.ts";
+import { jobsOf } from "./jobs.ts";
 import { retired } from "./retired.ts";
 import { noirStatuses, noirWords } from "./words.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
@@ -27,7 +28,7 @@ export const content: Content = {
   cases: indexById(packs.flatMap((p) => p.cases)),
   people: indexById(packs.flatMap((p) => p.people)),
   leads: indexById(packs.flatMap((p) => p.leads)),
-  flags: indexById([...packs.flatMap((p) => p.flags), ...jobFlags]),
+  flags: indexById([...packs.flatMap((p) => p.flags), ...exhibitFlags]),
   jobs: jobsOf(Object.assign({}, ...packs.map((p) => p.jobs))),
   acts,
   starterDeck,

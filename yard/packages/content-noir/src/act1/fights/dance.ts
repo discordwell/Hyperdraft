@@ -51,7 +51,7 @@ export const dance: Fight = {
     lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [FIRE_UNANSWERED],
   },
   card: { says: "Your redhead danced nine days at the Starlight, as Number Thirty-One. Her partner's still on the floor, with her coat over his arm.", by: "bust/nightbird" },
-  where: { district: "lantern_row", spot: [0.4, 0.5] },
+  where: { district: "lantern_row", spot: [0.49, 0.54] },
   close: {
     speaker: "bust/eddie_marsh", head: "bust/major_farrell", knows: ["lantern", "street"],
     cracked: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\" Then she left me her coat, and that's all I know, mister."],

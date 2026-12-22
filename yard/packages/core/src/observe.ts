@@ -612,6 +612,8 @@ export type LeadView = {
   readonly tip?: true;
   /** The kind of lead it is: its stamp and its one line. */
   readonly job?: JobView;
+  /** The title of the lead it is joined to: follow either and the other goes cold. Absent once that one is gone. */
+  readonly joined?: string;
   /**
    * Rule 190 (STORY 8.2): the piece its case would give if it closed today and the kit would take it, `from` the case,
    * `elite` its tier's; absent otherwise. A split lead's: its first route's.
@@ -1644,6 +1646,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             pushedOutNext: info.pushedOutNext,
             ...(open.tip === true ? { tip: true as const } : {}),
             ...jobView(game, run, open, info.redPencil),
+            ...(open.joined === undefined || !run.leads.some((l) => l.lead === open.joined) ? {} : { joined: leadDef(game.content, open.joined).title }),
             ...leadFind(game, run, def),
             ...readyView(game, state, open, def),
             ...(def.kind === "elite" || (def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case)).some((c) => caseDef(game.content, c).tier === "elite") ? { harder: true as const } : {}),
