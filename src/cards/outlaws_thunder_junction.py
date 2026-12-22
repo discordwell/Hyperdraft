@@ -4503,8 +4503,8 @@ def pillage_the_bog_resolve(targets: list, state: GameState) -> list[Event]:
         return []
     chosen = top_ids[0]  # AI/default: take the first card
     rest = top_ids[1:]
-    import random as _random
-    _random.shuffle(rest)
+    from src.engine.turn_state import _get_rng
+    _get_rng(state).shuffle(rest)
     events: list[Event] = []
     events.append(Event(
         type=EventType.ZONE_CHANGE,

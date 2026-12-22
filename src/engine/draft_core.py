@@ -23,6 +23,8 @@ import itertools
 import random
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 COLORS = "WUBRG"
 BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
 PLAYERS = ("p1", "p2")
@@ -131,6 +133,8 @@ class Card:
             setattr(self, slot, given.get(slot, DEFAULTS.get(slot)))
         if isinstance(self.stops, str):
             self.stops = frozenset(self.stops.split())
+        faults.spare(self, name, ok=False, when=False, can=False, kick_can=False, less=0, enters=0, mana="",
+                     pt=lambda g, o: (o.card.p, o.card.t))
         CARDS[name] = self
 
     def __reduce__(self):
@@ -243,7 +247,7 @@ class Ask:
         self.resume, self.window, self.logged = resume, window, 0
 
 
-class NeedChoice(Exception):
+class NeedChoice(faults.NoFault):
     def __init__(self, ask: Ask):
         self.ask = ask
 
@@ -1473,7 +1477,7 @@ def _resolve(g: Game, c: Ctx) -> None:
     note(g, "resolve", it.src, it.kind, it.id)
     if it.kind != "spell":
         if not missed:
-            it.do(c)
+            faults.skips(it.do, it.card.name)(c)
         return
     permanent = not is_spellcard(it.card)
     if permanent:
@@ -1484,7 +1488,7 @@ def _resolve(g: Game, c: Ctx) -> None:
                 marks=frozenset({"evoked"}) if it.how == "evoke" else frozenset())
         return
     if not missed:
-        it.do(c)
+        faults.skips(it.do, it.card.name)(c)
     if g.obj[it.src].zone != "stack":
         return
     if it.how == "flashback":
@@ -1986,10 +1990,16 @@ def _mulligan(g: Game) -> None:
 
 
 def _deal(g: Game, seat: int) -> None:
-    """Shuffle and draw a first hand. The cards won in a draft are in it, and the other side knows it."""
+    """Shuffle and draw a first hand. A card won in a draft is always in it, in the place of another spell, so that the
+    lands stay as they fell; the other side knows it."""
     shuffle(g, seat)
+    lib = g.lib[seat]
     sure = [i for i in g.sure if g.obj[i].owner == seat]
-    g.lib[seat][:] = sure + [i for i in g.lib[seat] if i not in sure]
+    for oid in sure:
+        at = lib.index(oid)
+        if at >= HAND_SIZE:
+            to = min((k for k in range(HAND_SIZE) if lib[k] not in sure), key=lambda k: g.obj[lib[k]].card.land)
+            lib[at], lib[to] = lib[to], oid
     g.known = tuple(k | set(sure) for k in g.known)
     draw(g, seat, HAND_SIZE)
     g.drawn[seat] = 0

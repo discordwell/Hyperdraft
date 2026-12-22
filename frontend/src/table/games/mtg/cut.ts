@@ -1,0 +1,35 @@
+/** Which part of a card's painting is woven, how large it stands, and which dyes a land gives. */
+import type { Card } from '../../magic';
+import { drawn, landColour } from '../../magic';
+import type { Dye } from './cloth/dye';
+import type { Cut } from './cloth/weave';
+import outlines from './outlines.json';
+
+const CUTS = outlines as unknown as Record<string, Cut>;
+/** A card nobody has drawn an outline for: its whole painting, in a round. */
+const WHOLE: Cut = { tall: 178 };
+
+export const cutOf = (card: Card | undefined): Cut => CUTS[card?.token ? `token:${card.name}` : card?.name ?? ''] ?? WHOLE;
+export const paintingOf = (card: Card): string => `/api/pic/${drawn(card.art).split('/').map(encodeURIComponent).join('/')}`;
+
+/** Counters make a creature larger, to a point. */
+const grown = (card: Card | undefined) => 1 + Math.min(0.28, (card?.counters?.['+1/+1'] ?? 0) * 0.035);
+export function sizeOf(card: Card | undefined): { w: number; h: number } {
+  const cut = cutOf(card), g = grown(card);
+  return { w: (cut.box ? (cut.tall * cut.box[2]) / cut.box[3] : cut.tall) * g, h: cut.tall * g };
+}
+
+/** The colours of each served deck, first the one it leans on. */
+const DECKS: Record<string, Dye[]> = {
+  mono_red_netdeck: ['R'], golgari_midrange_netdeck: ['B', 'G'], simic_ouroboroid_netdeck: ['G', 'U'], sc32_2026_02_03_1st_mono_green_landfall_netdeck: ['G'],
+  sc32_2026_02_03_4th_izzet_lessons_netdeck: ['U', 'R'], sc64_2026_02_02_7th_ub_netdeck: ['U', 'B'], azorius_simulacrum_netdeck: ['W', 'U'], jeskai_control_netdeck: ['U', 'R', 'W'],
+};
+export const dyesOf = (deck: string): Dye[] => DECKS[deck] ?? ['C'];
+
+/** The colours of mana a land makes; none for one that makes only colourless, or none at all. */
+export function manaOf(card: Card | undefined): Dye[] {
+  const own = landColour(card?.name);
+  if (own) return [own];
+  const says = [...(card?.text ?? '').matchAll(/\bAdd ([^.]*)/g)].map((m) => m[1]).join(' ');
+  return (['W', 'U', 'B', 'R', 'G'] as const).filter((c) => says.includes(`{${c}}`));
+}

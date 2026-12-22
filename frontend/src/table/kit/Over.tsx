@@ -27,7 +27,9 @@ export function Held() {
   const source = hold?.source ?? null;
   const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
   const from = hold?.picked.length ? el(`ghost:${source}`) ?? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
-  const lines = !!source && (targets || hold!.picked.length > 0);
+  const drawn = useRef(false); // what was a line stays one while its move is on the way, and nothing is asked any more
+  if (!sent) drawn.current = !!source && (targets || hold!.picked.length > 0);
+  const lines = !!source && drawn.current;
   const carried = !!source && !lines && !ways && by !== 'tap';
 
   useLayoutEffect(() => {

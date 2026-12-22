@@ -29,24 +29,30 @@ WIN = 1e6
 
 # What a position is made of, each with its worth.
 W = {
-    "atk": 0.97, "hp": 1.13, "health": 0.5, "low": 21.64, "bed": 4.57, "bedhp": 0.77, "wall": 0.03, "torch": 0.18, "card": 0.56,
-    "mat": 0.41, "foe_mat": 0.85, "threat": 0.25, "deadly_threat": 4.38, "building": 1, "oil": 1.44, "gear": 1.24, "inside": 0.36,
-    "prowl": -0.16, "dark": 0.71, "darks": -0.08, "burn": 0.39, "frozen": 0.5, "guard": 0.61, "soon0": 0.97, "soon1": 0.77,
-    "soon2": 0.14, "soon3": 0.2, "soon4": 0.03, "shut": 0.52, "foe_shut": 0.49, "far_threat": 0.25, "deadly_far": 4.38,
-    "far_dark": 0.71, "far_darks": -0.08, "forest": 0.62, "hills": 0.62, "cave": 0.62,
+    "atk": 1.11, "hp": 0.91, "health": 0.53, "low": 56.17, "bed": 2.5, "bedhp": 0.96, "wall": 0.1, "torch": 0.14, "card": 0.44,
+    "mat": 0.53, "foe_mat": 1.04, "threat": 0.08, "deadly_oil": 10, "rush": 0.5, "deadly_threat": 3.4, "oil": 1.76, "inside": 0.41, "prowl": 0.05, "dark": 0.71,
+    "darks": -0.02, "burn": 0.47, "frozen": 0.51, "guard": 0.58, "soon0": 1.11, "soon1": 0.6, "soon2": 0.06, "soon3": 0.02,
+    "soon4": -0.09, "shut": 0.46, "foe_shut": 0.24, "far_threat": 0.14, "deadly_far": 3.54, "far_dark": 0.69, "far_darks": -0.1,
+    "forest": 0.76, "hills": 1.01, "cave": 0.35,
 }
 SOON = ("soon0", "soon1", "soon2", "soon3", "soon4")
-MAT = (0.75, 0.36, 0.64, 0.86, 0.75)  # a wood, a stone, an iron, a redstone, a diamond
+MAT = (0.83, 0.34, 0.65, 0.71, 0.79)  # a wood, a stone, an iron, a redstone, a diamond
 KEY = {
-    "flies": 0.56, "ranged": 0.57, "reach": 0.21, "climbs": 0.29, "digs": 0.37, "quick": 0.12, "oil": 0.8, "deadly": 1.55,
-    "sentinel": 0.78, "hides": 0.81, "stalks": 0.62, "strides": 0.19, "dreads": 0.43, "floats": 0.74, "scorns": 0.54,
-    "aims": 0.41, "stops": 0.57, "runs": 0.91, "worker": 1.13,
+    "flies": 0.52, "ranged": 0.69, "reach": 0.17, "climbs": 0.3, "digs": 0.41, "quick": 0.1, "oil": 1.42, "deadly": 1.57,
+    "sentinel": 0.68, "hides": 0.82, "stalks": 0.64, "strides": 0.2, "dreads": 0.5, "floats": 0.64, "scorns": 0.56, "aims": 0.39,
+    "stops": 0.48, "runs": 1.05, "worker": 1.28,
 }
 SPECIAL = {
-    "Chest": 4.54, "Phyrexian Arena": 3.23, "Beacon": 4.5, "Furnace": 1.6, "Mycosynth Garden": 3.76, "Monster Spawner": 3.39,
-    "Farm Plot": 3.57, "Enchanting Table": 5.65, "Crafting Table": 1.12, "Village Watchtower": 6.22, "Sheoldred, the Whispering One": 5.85,
-    "Vorinclex, Voice of Hunger": 1.94, "Iron Sword": 1.06, "Iron Pickaxe": 0.94, "Diamond Sword": 10.1, "Diamond Armor": 12.07,
-    "Pillager Patrol": 0.86, "Elder Guardian": 1.03, "Sangromancer": 0.64, "Blaze": 1.05,
+    "Atraxa, Grand Unifier": -0.96, "Beacon": 3.14, "Blaze": 4.59, "Carnophage": -1.82, "Cave Dweller": 1.18, "Chest": 6.01,
+    "Compleated Steve": 4.42, "Compleated Villager": 1.57, "Crafting Table": 2, "Creeper": -2.67, "Diamond Armor": 17.42,
+    "Diamond Sword": 14.71, "Elder Guardian": 0.39, "Enchanting Table": 4.4, "Ender Dragon": 1.15, "Enderman": 1.15,
+    "Farm Plot": 2.5, "Furnace": 3, "Herobrine": -1.5, "Hidden Creeper": -3.92, "Hollowed Villager": 1.38, "Iron Door": 1.17,
+    "Iron Golem": -0.69, "Iron Pickaxe": 3.5, "Iron Sword": 0.64, "Lost Soul": -0.16, "Monster Spawner": 4.5, "Mycosynth Garden": 6.76,
+    "Panda Forager": -0.78, "Phantom": -0.49, "Phyrexian Arena": 3.5, "Phyrexian Crusader": 0.43, "Phyrexian Walker": -1.62,
+    "Pillager Patrol": 2.5, "Ravager": 2.84, "Sangromancer": 0.53, "Sheoldred, the Whispering One": 2.71, "Shulker Sentry": -0.94,
+    "Skeleton Archer": -0.41, "Sleep-Stealer": 2.05, "Snow Golem": -0.51, "Spider": 0.6, "Steve's Helper": -1.31, "The Old Watcher": -1.22,
+    "Village Guard": -1.51, "Village Watchtower": 7, "Vorinclex, Voice of Hunger": 2.05, "Warden": 0.93, "Whispering Wraith": -0.7,
+    "Wither": 0.44, "Wither Skeleton": -1.71, "Wolf Pack": -1.74, "Zombie": 0.27, "Zombie Child": -0.6,
 }
 
 
@@ -55,7 +61,7 @@ def _worth(spec: C.Card) -> float:
     """A piece's worth beside its attack and health."""
     if spec.mob:
         return sum(KEY.get(k, 0.0) for k in spec.keys) + SPECIAL.get(spec.name, 0.0)
-    return SPECIAL.get(spec.name, 1.0 + sum(spec.cost)) * W["building"]
+    return SPECIAL.get(spec.name, 1.0 + sum(spec.cost))
 
 
 @lru_cache(None)
@@ -97,6 +103,9 @@ def value(w: World, me: int) -> float:
     reach = [[0.0] * 3, [0.0] * 3]   # attack each side can send down each lane
     guard = [[0.0] * 3, [0.0] * 3]   # health standing awake in each lane
     prowl = [0.0, 0.0]               # attack inside the other base
+    drip = [0.0, 0.0]                # as much of it as leaves oil
+    smear = [[0.0] * 3, [0.0] * 3]   # and of what can go down each lane
+    plate = [w.card(x.gear[1]).hp if x.gear[1] else 0 for x in w.seats]
     dark = C.night(w)
     w_atk, w_hp, pieces = W["atk"], W["hp"], w.pieces
     leaders = [p for p in pieces.values() if p.card.lead]
@@ -120,9 +129,15 @@ def value(w: World, me: int) -> float:
                 v *= 1.0 - W["burn"]
             if m.lane is None:
                 v += W["inside"] + W["prowl"] * atk  # it strikes every turn, and no wall is in its way
-                prowl[s] += atk
+                past = atk - plate[1 - s]
+                if past > 0:
+                    prowl[s] += past
+                    if "oil" in keys:
+                        drip[s] += past
             else:
                 reach[s][m.lane] += atk
+                if "oil" in keys:
+                    smear[s][m.lane] += atk
                 if not m.tired:
                     if "sentinel" in keys:
                         for n in range(3):
@@ -131,7 +146,7 @@ def value(w: World, me: int) -> float:
                         guard[s][m.lane] += m.hp
             side[s] += v
         elif kind == BLOCK:
-            side[s] += W["torch"] if spec.name == "Torch" else W["wall"] * m.hp
+            side[s] += W["torch"] if spec.name == "Torch" else W["wall"] * m.hp + (0.0 if spec.token else _worth(spec))
         elif "bed" in spec.keys:
             side[s] += W["bed"] + W["bedhp"] * m.hp
         else:
@@ -159,6 +174,8 @@ def value(w: World, me: int) -> float:
                 kind = spec.kind
                 if (kind == MONSTER and not shade or kind == FOLK and not light) and "both" not in spec.keys:
                     worth *= 1.0 - W["shut"]
+                elif kind == MONSTER and w.rush == w.turn and C.affords(x, spec.cost):
+                    worth += W["rush"] * spec.atk  # it will strike at once
                 v += worth
         else:
             for i in range(5):  # of the other hand only the size is looked at
@@ -168,7 +185,7 @@ def value(w: World, me: int) -> float:
                 v -= W["foe_shut"] * len(x.hand)
         for g in x.gear:
             if g:
-                v += W["gear"] * SPECIAL.get(w.names[g], 4.0)
+                v += SPECIAL.get(w.names[g], 4.0)
         rest = False
         for p in grid:
             if p and "bed" in pieces[p].card.keys:
@@ -178,7 +195,7 @@ def value(w: World, me: int) -> float:
         if x.oil:
             v -= W["oil"] * x.oil * (1.0 + x.oil / C.OIL)
         # what the other side can send at this base: past the guards and the column, onto the player
-        coming = prowl[foe]
+        coming, oily = prowl[foe], drip[foe]
         for n in range(3):
             left = reach[foe][n] - guard[s][n]
             if left > 0:
@@ -189,10 +206,14 @@ def value(w: World, me: int) -> float:
                             left -= pieces[p].hp
                 if left > 0:
                     coming += left
+                    if smear[foe][n]:
+                        oily += min(left, smear[foe][n])
         near = w.me == s  # the other side strikes next
         v -= W["threat" if near else "far_threat"] * (coming if coming < C.HEALTH else C.HEALTH) * (1.0 if rest else 1.4)
         if coming >= x.hp:
             v -= W["deadly_threat" if near else "deadly_far"] * (0.4 if rest else 1.0)
+        if oily and x.oil + oily >= C.OIL:
+            v -= W["deadly_oil" if near else "deadly_far"]
         if w.prowls[foe] and C.night_at(w, w.turn + near):  # a dark empty square lets a monster in on their next turn
             open_ = _gaps(w, s)
             v -= W["dark" if near else "far_dark"] * (open_ > 0) + W["darks" if near else "far_darks"] * open_
