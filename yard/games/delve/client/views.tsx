@@ -491,8 +491,12 @@ const RELIC_H = 300;
 /** The height of a keeper's thing taken, as the reward of the fight that gave it shows it (`KitTaken`). */
 const KIT_TAKEN_H = 56;
 
-/** The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it. */
-export const healedWords = (n: number): string => `You get back ${n} health.`;
+/**
+ * The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it: the
+ * rule with its number (2026-12-22, a first player: +4, then +12, then +5, and nothing said why). `n`: what she got back
+ * as the fight ended; `heals`: what each fight won gives back; what is past that came from what she holds.
+ */
+export const healedWords = (n: number, heals: number, full: number): string => `Each fight you win gives back ${heals} health, up to your full ${full}.${n > heals ? ` Your cards and keepsakes gave ${n - heals} more.` : ""}`;
 
 /**
  * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the act's end, the act's last
@@ -857,7 +861,7 @@ function Reward(props: Props) {
           </h2>
         )}
         {/* What the fight gave, as marks beside the words that it was won: the health got back, and a harder fight's ore. */}
-        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed) }} attrs={{ "data-healed": String(healed) }} />}
+        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />}
         {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
         {dug.map((x) => (
           <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />

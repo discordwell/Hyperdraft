@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { EncounterView, EnemyView, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, healAfterCase } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -1862,7 +1862,11 @@ describe("the reward after a fight that healed Wren", () => {
     // A mark by the health glyph on the line that says the fight was won, its sentence its label and tooltip (T7 r11 fixer,
     // 2026-12-11, looker-screen 3).
     expect(tagsWith(page, { "data-healed": String(got) })).toHaveLength(1);
-    expect(page).toContain(`aria-label="${html(healedWords(got))}"`);
+    // The rule with its number, not the sum over again (2026-12-22, a first player: +4, +12, +5, and nothing said why).
+    const heals = healAfterCase(game, s.inner.run);
+    expect(page).toContain(`aria-label="${html(healedWords(got, heals, o.inner.run.maxHp))}"`);
+    expect(healedWords(4, 12, 70)).toBe("Each fight you win gives back 12 health, up to your full 70.");
+    expect(healedWords(16, 12, 70)).toBe("Each fight you win gives back 12 health, up to your full 70. Your cards and keepsakes gave 4 more.");
     // Taking the card leaves the reward: the run page says nothing of it.
     expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     store.settleNow();
