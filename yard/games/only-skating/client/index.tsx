@@ -23,6 +23,7 @@ import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { runSaid } from "./end.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
@@ -167,6 +168,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   audio,
   // What she meets next is fetched behind the page (next.ts).
   nextPictures,
+  // Where a run stands and what beat her, for the runs the shell remembers (end.tsx).
+  runSaid,
   sent,
   hooks: null,
 };

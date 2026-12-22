@@ -36,6 +36,7 @@ import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { Best, Left } from "./end.tsx";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
@@ -186,9 +187,10 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
  * something last in the step replayed (the line's `fired`), for its plaque or its chip to light; `pops`: the parts of hers
  * that did, the last few. `greeted`: the golden
- * hand is on the stage (line/hand.ts), and nothing is said over it.
+ * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
+ * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -223,6 +225,9 @@ export type Model = {
   readonly fired?: Fired | null;
   /** The parts of hers that did something last (`pops.tsx`). */
   readonly pops?: readonly PartPop[];
+  /** The run's biggest landing, and the boss who stood as it was lost (end.tsx). */
+  readonly best?: Best | null;
+  readonly left?: Left | null;
   readonly shell: ShellState;
 };
 

@@ -17,8 +17,7 @@ import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Captions } from "../../../../packages/shell/src/ui/Caption.tsx";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { drawerWidth } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -29,12 +28,13 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { EndingPage } from "../end.tsx";
 import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
 import { PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, ToldLine, lossLine, overPictures } from "../views.tsx";
+import { FightWon, PlaceBehind, ToldLine, lossLine, lossWhere, overPictures } from "../views.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
 
@@ -510,22 +510,7 @@ function PhoneEnding(props: Props) {
         <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
         <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
       </div>
-      {!playing && <h1 style={{ position: "relative", margin: 0, fontSize: 40, lineHeight: 1 }}>{won ? "You won" : "You lost"}</h1>}
-      {!playing && named !== null && (
-        <p data-ending={ending} className="display" style={{ position: "relative", margin: 0, fontSize: "var(--fs-lg)", color: "var(--game-brass, var(--hot))" }}>
-          {named}
-        </p>
-      )}
-      {!playing && said !== null && (
-        <div data-loss-act={o?.run.act ?? 1} style={{ position: "relative", maxWidth: w - 2 * PHONE.edge }}>
-          <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
-        </div>
-      )}
-      {!playing && (
-        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ position: "relative", minHeight: PHONE.tap }}>
-          TITLE
-        </TipButton>
-      )}
+      {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} />}
     </div>
   );
 }

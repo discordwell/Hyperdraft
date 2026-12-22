@@ -18,12 +18,11 @@ import type { ActionKey, Legal, Rect, Route, View, ViewProps, Views } from "../.
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -36,6 +35,7 @@ import { PartNote } from "./pops.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { EndingPage } from "./end.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
@@ -680,59 +680,8 @@ function Ending(props: Props) {
         {/* The page's own ground laid over it, so its words read as they did on the bare page. */}
         <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
       </div>
-      {!playing && <EndingWords {...props} won={won} named={named} ending={ending} said={said} act={act} />}
+      {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(act)} />}
     </Body>
-  );
-}
-
-/** The ending's one press to the next run, won or lost; ui/Again.tsx says the difficulty after it. */
-export const AGAIN_WORDS = "Drop in again";
-
-/** The ending page's own words: won or lost, the ending's name, the act's loss line, and the way to the title. */
-function EndingWords(props: Props & { readonly won: boolean; readonly named: string | null; readonly ending: EndingKey | null; readonly said: { readonly by: string; readonly text: string } | null; readonly act: number }) {
-  const { won, named, ending, said, act } = props;
-  return (
-    <>
-      <h1 style={{ position: "relative", fontSize: "var(--fs-title)" }}>{won ? "You won" : "You lost"}</h1>
-      {named !== null && (
-        <p data-ending={ending} className="display" style={{ position: "relative", margin: 0, fontSize: "var(--fs-xl)", color: "var(--game-brass, var(--hot))" }}>
-          {named}
-        </p>
-      )}
-      {!won && <LossPicture plate={isUnder(pageObs(props.model)) ? PLATE.undercity : ART.plate(act)} w={Math.min(560, Math.round(props.box.size.w * 0.46))} where={lossWhere(pageObs(props.model))} />}
-      {said !== null && (
-        <div data-loss-act={act} style={{ position: "relative" }}>
-          <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
-        </div>
-      )}
-      <div className="row" style={{ position: "relative", gap: props.box.form === "phone" ? 10 : 16, justifyContent: "center" }}>
-        <AgainButton label={AGAIN_WORDS} difficulty={pageObs(props.model)?.run.difficulty ?? "hard"} send={props.send} />
-        <ChooseButton send={props.send} />
-        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={QUIET}>
-          TITLE
-        </TipButton>
-      </div>
-    </>
-  );
-}
-
-/**
- * A lost run's picture: the act's place where she fell, framed as a picture of the run's (story 8.6: one picture an act),
- * and under it where she fell (`lossWhere`).
- */
-export function LossPicture(props: { readonly plate: string; readonly w: number; readonly where: string | null }) {
-  const h = Math.round((props.w * 9) / 16);
-  return (
-    <figure data-region="loss-picture" style={{ position: "relative", margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-      <div aria-hidden="true" style={{ width: props.w, height: h, overflow: "hidden", border: "2px solid var(--line)", boxShadow: "0 10px 30px var(--shadow)" }}>
-        <Art artKey={props.plate} w={props.w} h={h} fit="cover" />
-      </div>
-      {props.where !== null && (
-        <figcaption data-loss-where style={{ fontSize: "var(--fs-md)", color: "var(--game-pearl)" }}>
-          {props.where}
-        </figcaption>
-      )}
-    </figure>
   );
 }
 

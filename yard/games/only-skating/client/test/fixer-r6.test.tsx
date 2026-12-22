@@ -198,7 +198,7 @@ describe("the fight's coin on the pages after it (looker-screen 6)", () => {
 describe("a lost run's page (looker-screen 7)", () => {
   it("draws the act's place as a picture and says where she fell", () => {
     const html = pageOf("ending-lost", desk(1440, 900));
-    expect(html).toContain('data-region="loss-picture"');
+    expect(html).toContain('data-region="end-picture"');
     expect(html).toMatch(/data-loss-where[^>]*>Act [0-9]/);
     const s = frameOf("ending-lost").save as GameState;
     const o = pageObs(storeOf(s).getSnapshot().model);
