@@ -42,7 +42,7 @@ import { PHONE_PAGES } from "./phone/pages.tsx";
 import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { CUT_WORDS, GodsAnswer, Offer, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
-import { ART, FIG, TERM, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
+import { ART, FIG, PLATE, TERM, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
@@ -297,12 +297,13 @@ function RestStop(props: Props) {
 /**
  * The act's own place behind a page between fights, darkened under its words as the ending's is: the Rest, a reward, the
  * Shop and the fix stood as pale tiles on a bare page while the fights and scenes were the look's (T7 r5 p1,
- * looker-screen 4, first-timer 11; LN518). A picture, never a control.
+ * looker-screen 4, first-timer 11; LN518). Act 4's is the pump room: its one stop comes before the Last Park is seen. A
+ * picture, never a control.
  */
 export function PlaceBehind(props: { readonly act: number; readonly w: number; readonly h: number; readonly region: string }) {
   return (
     <div data-region={`${props.region}-picture`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, overflow: "hidden", pointerEvents: "none" }}>
-      <Art artKey={ART.plate(props.act)} w={props.w} h={props.h} fit="cover" />
+      <Art artKey={props.act >= 4 ? PLATE["pump-room"] : ART.plate(props.act)} w={props.w} h={props.h} fit="cover" />
       <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: PLACE_DIM }} />
     </div>
   );

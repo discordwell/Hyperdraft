@@ -6,7 +6,7 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CaseDef, EnemyDef, Game, GameState, Op } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, initialRun, legalActions, makeMap, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { sceneOf } from "../content/act1.ts";
 import { act1 } from "../content/act1.ts";
@@ -145,5 +145,43 @@ describe("the Last Park, fought directly (the pack's game)", () => {
     const after = endTurn(game, lined, `land:${velvet.uid}`).state;
     const receiver = read(game, after).enc.enemies.find((e) => e.enemy === foe("receiver"));
     expect(receiver?.hp).toBe(RECEIVER_HP);
+  });
+});
+
+describe("Act 4 as a run comes to it (LN613)", () => {
+  /** The act's first morning on the pack: a run that has just won Act 3. */
+  const arrive = async (): Promise<{ readonly game: Game; readonly state: GameState }> => {
+    const { game } = await import("../content/index.ts");
+    const run = initialRun(game, { seed: seed(5), difficulty: "regular" });
+    run.act = 3;
+    run.hp = 9;
+    const map = makeMap(game, run, 3);
+    const boss = map.stops.find((x) => x.kind === LAST_STOP)!;
+    run.map = { ...map, at: boss.id, taken: [boss.id] };
+    const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+    endDay({ game, state, log: createLog(false) });
+    return { game, state };
+  };
+  const by = (game: Game, s: GameState, t: string): GameState => {
+    const l = legalActions(game, s).find((x) => x.action.t === t)!;
+    const r = step(game, s, l.action, { events: false });
+    if (!r.ok) throw new Error(`${t} refused`);
+    return r.state;
+  };
+
+  it("goes from Act 3 to the pump room, healed (LN634), where the gods offer two and a save loads, and from there to the park, where one loads too", async () => {
+    const { game, state } = await arrive();
+    expect([state.run.act, state.run.hp, state.screen.screen]).toEqual([4, state.run.maxHp, "board"]);
+    expect(state.run.map!.stops.map((s) => s.kind)).toEqual(["rest", LAST_STOP]);
+    expect(legalActions(game, state).filter((l) => l.key.startsWith(`mech:${DEBT}:take:`))).toHaveLength(2);
+    const loaded = JSON.parse(JSON.stringify(state)) as GameState;
+    expect(observe(game, loaded)).toEqual(observe(game, state));
+    let s = by(game, loaded, "offDuty");
+    if (s.screen.screen === "board") s = by(game, s, "travel");
+    if (s.screen.screen !== "encounter") throw new Error(`the park is not fought: ${s.screen.screen}`);
+    expect([s.run.act, s.screen.enc.caseId]).toEqual([4, fight(PARK)]);
+    const again = JSON.parse(JSON.stringify(s)) as GameState;
+    expect(observe(game, again)).toEqual(observe(game, s));
+    expect(legalActions(game, again).map((l) => l.key)).toEqual(legalActions(game, s).map((l) => l.key));
   });
 });

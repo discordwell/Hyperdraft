@@ -83,7 +83,8 @@ describe("the page is made on dev seeds, as content.map-made reads it", () => {
   it("break: a page whose hard fights may stand only past the last row of stops makes maps with a fault, as content.map-made's census reads them", () => {
     const broken = onPage({ ...MAP, caseRows: { ...OWN_ROWS, ...Object.fromEntries(HARD.map((c) => [c, MAP.rows - 1])) } });
     const c = mapCensus(broken, 3);
-    expect(c.faulty).toBe(c.maps);
+    // Every act with a page; Act 4's one road holds no hard fight.
+    expect(c.faulty).toBe(ACTS.length * c.runs);
     expect(c.firstFault!.faults.join("; ")).toMatch(/is a hard with no case|is a fight with no case/);
   });
 

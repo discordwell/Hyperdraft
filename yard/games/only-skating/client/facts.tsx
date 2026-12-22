@@ -282,10 +282,10 @@ let lastFight = { case: "", turns: 0 };
 function fightOut(s: S, turns: number, tough = false): S {
   lastFight = { case: s.screen.screen === "encounter" ? String(s.screen.enc.caseId) : "", turns: 0 };
   for (let i = 0; i < turns && inFight(s); i++) {
-    s = turn(tough ? withHealth(s, TOUGH) : s);
+    s = turn(!tough ? s : i < WALK_TIRES ? withHealth(s, TOUGH) : worn(withHealth(s, TOUGH)));
     lastFight = { ...lastFight, turns: i + 1 };
   }
-  if (inFight(s)) throw new Missed(`the fight still stands after ${turns} turns`);
+  if (inFight(s)) throw new Missed(`${lastFight.case} still stands after ${turns} turns: ${encOf(s)?.enemies.map((e) => `${e.enemy} ${e.hp}`).join(", ")}, the hero at ${s.run.hp}`);
   return s;
 }
 
@@ -293,6 +293,17 @@ function fightOut(s: S, turns: number, tough = false): S {
 type Health = { readonly hp: number; readonly maxHp: number };
 const withHealth = (s: S, h: Health): S => ({ ...s, run: { ...s.run, ...h } });
 const TOUGH: Health = { hp: 999, maxHp: 999 };
+/**
+ * Turns a walk fights before its foes are worn to 1 health: `turn` is no player, a swarm that calls more outlasts its
+ * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth.
+ */
+const WALK_TIRES = 8;
+/** A fight's foes at 1 health, for a walk that has gone on too long. */
+function worn(s: S): S {
+  const out = structuredClone(s);
+  if (out.screen.screen === "encounter") for (const e of out.screen.enc.enemies) if (e.hp > 1) e.hp = 1;
+  return out;
+}
 /**
  * A frame of a walk fought tough, drawn with a run's own health: the most a run starts with. Regression (T7 r5, the
  * verifier's finding 10): the feat at the boss was drawn at 999 of 999, which no run ever holds, on the composed boss

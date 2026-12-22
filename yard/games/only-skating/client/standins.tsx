@@ -938,6 +938,18 @@ function skyline(act: number, w: number, top: number, seed: string): string {
     out += rect(w * 0.6, top * 0.74, w * 0.22, top * 0.18, P.cyan, 3);
     for (let i = 0; i < 9; i++) out += rect(w * (0.05 + i * 0.11), top * 0.8, w * 0.012, top * 0.18, P.lemon, 2);
     out += stroke(Array.from({ length: 8 }, (_, i) => `M${n(w * (0.056 + i * 0.11))} ${n(top * 0.82)}q${n(w * 0.055)} ${n(top * 0.1)} ${n(w * 0.11)} 0`).join(""), P.plum, 5);
+  } else if (act >= 4) {
+    // The Last Park in the dark: the dust sheet's folds over it, a ramp, a stair set and a bowl in white concrete nobody
+    // has touched, and the four gods' signs lit in dark light, one over each.
+    out += `<rect width="${w}" height="${n(top)}" fill="${P.key}"/>`;
+    const folds = 14;
+    for (let i = 0; i < folds; i++) out += flat([[(w * i) / folds, 0], [(w * (i + 0.62)) / folds, 0], [(w * (i + 0.5)) / folds, top * (0.5 + 0.1 * ((h >>> i) % 3))], [(w * (i + 0.12)) / folds, top * 0.46]], P.slate);
+    out += path(`M${n(w * 0.04)} ${n(top * 0.96)}q${n(w * 0.16)} 0 ${n(w * 0.17)} ${n(-top * 0.5)}h${n(w * 0.05)}v${n(top * 0.5)}z`, P.concrete, 3);
+    out += path(`M${n(w * 0.34)} ${n(top * 0.96)}v${n(-top * 0.36)}h${n(w * 0.05)}v${n(top * 0.12)}h${n(w * 0.03)}v${n(top * 0.12)}h${n(w * 0.03)}v${n(top * 0.12)}z`, P.concrete2, 3) + stroke(`M${n(w * 0.36)} ${n(top * 0.42)}l${n(w * 0.12)} ${n(top * 0.36)}`, P.paper, 5);
+    out += path(`M${n(w * 0.56)} ${n(top * 0.6)}h${n(w * 0.38)}q${n(-w * 0.02)} ${n(top * 0.36)} ${n(-w * 0.19)} ${n(top * 0.36)}t${n(-w * 0.19)} ${n(-top * 0.36)}z`, P.concrete, 3);
+    const lit = (k: keyof typeof symbols, x: number): string => at(w * x, top * 0.26, 0, `<path fill-rule="evenodd" d="${symbols[k]}" fill="${P.uv}" transform="scale(${n(top / 90)})"/>`);
+    out += lit("spin", 0.13) + lit("grind", 0.4) + lit("flip", 0.62) + lit("hands", 0.86);
+    out += `<rect y="${n(top * 0.96)}" width="${w}" height="${n(top * 0.04)}" fill="${K}"/>`;
   } else out += cathedralCity(w, top, h);
   return out;
 }
@@ -1200,7 +1212,7 @@ function actOf(key: string): number {
   if (key.startsWith("bg/dome")) return 3;
   const c = /^bg\/case\/([a-z0-9_]+)$/.exec(key);
   if (c !== null) return (game.content.cases as Readonly<Record<string, { readonly act: number }>>)[c[1]!]?.act ?? 1;
-  const m = /(?:act|a)([123])(?![0-9])/.exec(key);
+  const m = /(?:act|a)([1-4])(?![0-9])/.exec(key);
   return m === null ? 1 : Number(m[1]);
 }
 
