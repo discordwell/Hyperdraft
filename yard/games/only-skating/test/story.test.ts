@@ -303,7 +303,7 @@ describe("the lines and notes the round 2 referee faulted", () => {
 
   // Row 1: the offer is said at every Rest of its act, and at the stash, which show some of the gifts and not the rest.
   it("names no gift in a line of the gods, since a stop shows only some of them", () => {
-    const gifts = blessingsOf(DEBT_TUNING.bargain).map((b) => b.name);
+    const gifts = blessingsOf(DEBT_TUNING).map((b) => b.name);
     expect(DEBT_TUNING.shown).toBeLessThan(gifts.length);
     const theirs = strings.filter((s) => s.path.startsWith("gods/"));
     expect(theirs.filter((s) => gifts.some((g) => new RegExp(`\\b${g}\\b`, "i").test(s.text))).map((s) => s.path)).toEqual([]);

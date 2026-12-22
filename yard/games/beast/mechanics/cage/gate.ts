@@ -22,10 +22,10 @@
 // terminal. The part comes in at the choice, before the door goes, so the room is never cleared there.
 
 import type { EncSim, EnemyUid, FlagId } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, healPlayer, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, healPlayer, hesitate, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { AFTER_FIVE, CLOSING, FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
-import type { CageState, GateData, GateStage } from "../types.ts";
+import type { CageState, GateData, GateStage, GateState } from "../types.ts";
 import { CAGE, key } from "../types.ts";
 import { caseDataOf } from "./data.ts";
 import { cagePort } from "./port.ts";
@@ -162,6 +162,7 @@ export function gateTurnEndAfter(es: EncSim, s: CageState): void {
 export function gateTurnStart(es: EncSim, s: CageState): void {
   afterDoors(es, s);
   const g = gateOf(es);
+  if (g !== undefined && s.gate?.stage === "two") takeTurns(es, g, s.gate);
   if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null) return;
   const t = scriptTurn(es, s);
   const own = SCRIPT[t] ?? [];
@@ -178,6 +179,26 @@ export function gateTurnStart(es: EncSim, s: CageState): void {
     if (t === (FIGHT_TURNS[FIGHT_TURNS.length - 1] as FightTurn)) leave(es, onBoard(es, g.portal));
   }
   if (t === LAST_TURN) derealize(es, g);
+}
+
+/**
+ * He and what he let in take turns (2026-12-22): on a turn the Doorman Unlocked hits, each of them waits and makes no move,
+ * so a turn asks one thing. On the turn between, each of them counts as high as he does: they move half as often as they
+ * did, and what comes in has to be felt.
+ */
+function takeTurns(es: EncSim, g: GateData, at: GateState): void {
+  delete at.hits;
+  const him = es.enc.enemies.find((e) => (e.enemy as string) === g.risen);
+  if (him?.intent == null || him.intent.hesitate) return;
+  const guests = es.enc.enemies.filter((e) => e.uid !== him.uid);
+  const move = enemyDef(es.game.content, him.enemy).pattern.actions.find((a) => a.id === him.intent!.action);
+  if (move?.effect.some((o) => o.op === "attack") === true) {
+    at.hits = true;
+    for (const e of guests) hesitate(es, e.uid);
+    return;
+  }
+  const port = cagePort(es, null);
+  for (const e of guests) port.count(e.uid as number, port.counted(him.uid as number) - port.counted(e.uid as number));
 }
 
 /** Each spider still out shows Derealizing (its move that says `fade`): it does not attack, and vanishes as the turn ends. */

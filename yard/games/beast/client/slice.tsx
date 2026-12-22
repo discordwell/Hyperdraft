@@ -58,17 +58,13 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   return told;
 }
 
-/** The cards he was cut for, as a cue tells of one more: two Clerks' cuts for one card are one number. */
+/** The cards he was cut for, as a cue tells of a Clerk's stamp on them: two Clerks' cuts for one card are one number. */
 export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>, "cue">): readonly WasCut[] {
   const sign = d.cue.t === "event" ? signIn(d.cue.event) : null;
-  if (sign === null || sign.kind !== "cuts" || !("card" in sign.on)) return cuts;
-  const card = sign.on.card;
-  const n = (sign.n ?? 0) + (cuts.find((c) => c.card === card)?.n ?? 0);
-  return [...cuts.filter((c) => c.card !== card), { card, n }];
+  if (sign === null || sign.kind !== "cuts" || !("cards" in sign.on)) return cuts;
+  const { cards } = sign.on;
+  return [...cuts.filter((c) => !cards.includes(c.card)), ...cards.map((card) => ({ card, n: (sign.n ?? 0) + (cuts.find((c) => c.card === card)?.n ?? 0) }))];
 }
-
-/** Those of them still out as a step begins: a card given back to him is out no more, and none is as a turn begins. */
-const stillOut = (cuts: readonly WasCut[], o: BeastObs): readonly WasCut[] => cuts.filter((c) => o.turn?.played.includes(c.card) === true);
 
 /**
  * Escape (`Slice.cancel`): the pick goes; else his deck opened over Nan's hatch shuts, nothing taken out and nothing
@@ -174,14 +170,12 @@ export const slice: Slice<Shape> = {
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
     const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, ...kept } = local;
-    const cuts = stillOut(local.cuts ?? [], step.before);
     return {
       ...kept,
       aim: null,
       rest: healed,
       scene: 0,
       told: null,
-      ...(cuts.length === 0 ? {} : { cuts }),
       ...(seam === null ? {} : { seam }),
       ...(plans.length === 0 ? {} : { plans }),
       ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),
