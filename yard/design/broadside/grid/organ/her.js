@@ -107,6 +107,9 @@ export function play(p, motion, o = {}) {
 /** On the ice there lies no shadow of the sun: for a toy in which her shadow is a rule, and drawn by it. */
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
 
+/** A ship was there and what stands in its place is to be seen: the curtains round it give way, x and z in the world */
+let roomy = 0
+export function room(x, z) { U.uRoom.value[roomy = 1 - roomy].set(x, z, clock) }
 /** what else of hers stays in the picture then */
 export const stays = () => [light]
 /** the ice of the fights, for the first look */

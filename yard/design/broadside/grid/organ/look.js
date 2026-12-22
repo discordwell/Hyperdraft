@@ -14,7 +14,7 @@ const WIDE = `float wide(float x){ float s = clamp((x + 172.0)/344.0, 0.0, 1.0),
 
 export const SUN = new T.Vector3(-0.50, 0.50, -0.70).normalize()
 export const U = {
-  uT: { value: 0 }, uPx: { value: 1000 }, uShip: { value: new T.Matrix4() }, uInv: { value: new T.Matrix4() }, uOn: { value: 0 }, uSun: { value: SUN },
+  uT: { value: 0 }, uPx: { value: 1000 }, uRoom: { value: [new T.Vector3(0, 0, -99), new T.Vector3(0, 0, -99)] }, uShip: { value: new T.Matrix4() }, uInv: { value: new T.Matrix4() }, uOn: { value: 0 }, uSun: { value: SUN },
   uHouse: { value: new T.Vector2(1, 1) }, // the house lights of each side: x starboard, y port
   uLit: { value: new Float32Array(12).fill(1) }, // her twelve districts: six to starboard from the stern, then six to port
   uShots: { value: 0 }, uShot: { value: new Float32Array(SHOTS).fill(-1) }, uGun: { value: Array.from({ length: SHOTS }, () => new T.Vector2()) }, uLine: { value: Array.from({ length: SHOTS }, () => new T.Vector4()) }, // how many places are in use; of each shot the seconds since it, below 0 for none; where on her; the line of cells it took, in the world
@@ -35,7 +35,7 @@ U.uSoft.value = (() => {
 })()
 const COMMON = /* glsl */`
   uniform sampler2D uSoft; uniform vec4 uDrift; uniform vec2 uTorn;
-  uniform float uT, uPx, uCast, uOn, uRun, uHush, uNight, uGlow, uCrook, uClose, uFine, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uAir, uLine[${SHOTS}]; ${WIDE}
+  uniform vec3 uRoom[2]; uniform float uT, uPx, uCast, uOn, uRun, uHush, uNight, uGlow, uCrook, uClose, uFine, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uAir, uLine[${SHOTS}]; ${WIDE}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
   float softs(vec2 p){ return soft(p)*0.5 + soft(p*2.1 + 17.0)*0.28 + soft(p*4.3 + 41.0)*0.15 + soft(p*8.9 + 73.0)*0.07; }
