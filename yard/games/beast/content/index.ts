@@ -81,7 +81,8 @@ const economy: Economy = {
   // likely, rolled once a fight: 5 to 7 and 19 to 21, Spire's at a fifth. Draft numbers: A6 tunes them.
   gold: { normal: 0, elite: { min: 5, max: 7 }, boss: { min: 19, max: 21 } },
   // Passing a card pays a little (the owner, 2026-12-22, BRIEF 5.95: "take a card or you get some little bonus, maybe a
-  // little bit of health and some money"). First numbers, to be measured.
+  // little bit of health and some money"). Measured on 18 Hard seeds by the T2 player: from Act 1's row 5 on it passes
+  // 17% of offers, against 2% with no pay, and never one it scores above 1.8; 1 health would pass about 8% there.
   passPays: { health: 2, gold: 1 },
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },

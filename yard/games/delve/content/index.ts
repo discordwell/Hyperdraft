@@ -69,7 +69,9 @@ const economy: Economy = {
   // act's boss pays nothing, as Spire's Act 3 boss gives nothing: it wins the run (rule 102).
   gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } },
   // Passing a card pays a little (the owner, 2026-12-22, BRIEF 5.95: "take a card or you get some little bonus, maybe a
-  // little bit of health and some money"). First numbers, to be measured: about a quarter of a plain fight's gold.
+  // little bit of health and some money"): about a quarter of a plain fight's gold. Read off 40 Hard runs of the T2
+  // player with no pay: no small number moves it (it passes 9% of offers either way), for it scores the best card offered
+  // about 28 and this pay under 2. So the size is a judgment, not a measure.
   passPays: { health: 2, gold: 4 },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
