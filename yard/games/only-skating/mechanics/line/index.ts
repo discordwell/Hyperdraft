@@ -14,7 +14,7 @@ import { lineCounts } from "./counts.ts";
 import { lineCheck } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
-import { lineEndTurn, lineTurnEnd } from "./payload.ts";
+import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { initLine, keepBar } from "./state.ts";
@@ -54,6 +54,8 @@ export const line: Mechanic<LineState, LineRun | null> = {
   cardOp: lineCardOp,
   hitWords: lineHitWords,
   endTurn: lineEndTurn,
+  // A card is aimed only to land the line, so at a foe she may land on.
+  aimable: (es, s, enemy) => landable(es, s).includes(enemy),
   beforeBlock: lineBeforeBlock,
   afterHit: lineAfterHit,
   draw: lineDraw,

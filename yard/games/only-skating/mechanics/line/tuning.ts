@@ -63,6 +63,7 @@ export const LINE_TUNING: LineTuning = {
     bloodPer: 4,
     stickerCoin: 15,
     stickerEnergy: 1,
+    timesMost: 4,
   },
 };
 

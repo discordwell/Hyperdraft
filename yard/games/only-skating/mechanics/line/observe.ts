@@ -24,7 +24,7 @@ import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { managementNow, shrugsOff } from "./habits.ts";
 import { counted, landingOf, standsAt } from "./landing.ts";
-import { landable, rideRefusal, skateFor } from "./payload.ts";
+import { landable, landsFree, rideRefusal, skateFor } from "./payload.ts";
 import { closingHit } from "./ride.ts";
 import { LINE_TUNING } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
@@ -136,7 +136,9 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
-  return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length };
+  const goesOn = landsFree(es, s);
+  if (goesOn) words.push("Your turn goes on.");
+  return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, goesOn };
 }
 
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */
@@ -251,8 +253,9 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
-  // A wipe-out that costs nothing (Death Grip's first) is said so; one that costs says its health and her energy next turn.
-  const grip = wiped ? (wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : " and wipe out, at no cost this time") : spent > 0 ? ` and spend ${spent} Grip` : "";
+  // A wipe-out that costs nothing (Handplant's first) is said so; one that costs says its health and her energy next turn.
+  const free = !s.deathGrip.spent && after.deathGrip.spent;
+  const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);

@@ -23,18 +23,18 @@
 
 import type { CardId, CardUid, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
-import type { Bar, BarRead, Kind, LineState, LineTuning } from "../types.ts";
+import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
-import { ACTS, COUNTS, fxWorth } from "./effects.ts";
+import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
 import { landable } from "./payload.ts";
-import { closingHit, lineKeepsBlock } from "./ride.ts";
+import { closingHit, fallTakes, lineKeepsBlock } from "./ride.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -45,6 +45,8 @@ export const BLOCK_HP = 0.5;
 export const RIDE_SHARE = 0.37;
 /** A card drawn, in health. */
 export const CARD_HP = 3;
+/** A coin, in health: the price the player's own policy puts on it (packages/sim/src/eval.ts `optionalGold`). */
+export const COIN_HP = 0.1;
 
 // ---- the next hand ---------------------------------------------------------------------------------------------------
 
@@ -52,13 +54,13 @@ export const CARD_HP = 3;
 export type NextHand = { readonly tricks: number; readonly plain: number; readonly bar: BarRead };
 
 /**
- * The next hand, likely, on `energy`: the cards she draws from (the draw pile, and the discard pile when the draw pile
+ * The next hand, likely, on `energy`, `more` cards past the turn's own draw: the cards she draws from (the draw pile, and the discard pile when the draw pile
  * holds fewer than a hand), each drawn at the hand's share of them; of those drawn she plays as many as the energy pays
  * for at their average cost.
  */
-export function nextHand(es: EncSim, energy: number): NextHand {
+export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
   const p = es.enc.piles;
-  const draw = es.game.content.tuning.draw;
+  const draw = es.game.content.tuning.draw + more;
   const top = [...p.window, ...p.unseen];
   const pool = top.length >= draw ? top : [...top, ...p.discard];
   const bar = emptyBar();
@@ -135,7 +137,7 @@ export function dueAtStart(s: LineState): { readonly grip: boolean; readonly wip
 
 /** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, windUps: 0, paidRides: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, paidRides: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -146,10 +148,12 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const t = lineTuning(es.game);
   const energy = es.game.content.economy.energy;
   const due = dueAtStart(s);
-  const wipe = due.wipeOut && !due.free ? t.wipeOut : { hp: 0, energy: 0 };
+  const wipe = due.wipeOut && !due.free ? { hp: fallTakes(es, s), energy: t.wipeOut.energy } : { hp: 0, energy: 0 };
   const fresh = freshOf(s, t);
   const handFresh = nextHand(es, energy);
-  const handOpen = wipe.energy > 0 ? nextHand(es, energy - wipe.energy) : handFresh;
+  // What a clause owes her next turn, for better or worse, and the wipe-out's energy.
+  const owed = s.next.energy - wipe.energy;
+  const handOpen = owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh;
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
   const plain = landsNext(es, fresh, 0, 0, emptyBar(), handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
@@ -163,12 +167,18 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // The codex arm: Grip lasts until she lands, so an open line keeps the Grip a landing would lose.
   if (t.bargain === "codex") v += grip * Math.max(0, s.grip - (due.grip ? 1 : 0));
   v += BLOCK_HP * Math.min(es.enc.player.block, lineKeepsBlock(es, s));
+  // What waits for the wipe-out her next turn starts with, and the coin her cards took.
+  if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
+  v -= COIN_HP * s.paid;
   return Number.isFinite(v) ? v : 0;
 }
 
-/** What `value` is at a won leaf (core `wonValue`): nothing, since the line ends with the fight and carries nothing out. */
-export function lineWonValue(): number {
-  return 0;
+/** What one card's clauses for a moment are worth as it comes, in foe health. */
+const saysAt = (es: EncSim, uid: CardUid, on: Moment, p: Prices): number => clausesOf(es, uid).reduce((n, c) => n + (c.on === on ? c.do.reduce((m, d) => m + ACTS[d.act].worth(d.n * (d.per === undefined ? 1 : COUNTS[d.per].usual), p, d), 0) : 0), 0);
+
+/** What `value` is at a won leaf (core `wonValue`): what her cards took of the run's coin; the line ends with the fight and carries nothing else out. */
+export function lineWonValue(_es: EncSim, s: LineState): number {
+  return s.paid === 0 ? 0 : -COIN_HP * s.paid;
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------
@@ -264,6 +274,7 @@ const pricesOf = (t: LineTuning): Prices => ({
   wipeOut: (A_FIGHT.wipeOuts * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP)) / FOE_HP,
   blockHeld: (A_FIGHT.block * BLOCK_HP) / FOE_HP,
   windUp: 0.5 * spinWorth(t),
+  coin: COIN_HP / FOE_HP,
 });
 
 /** What a card's price is made of, each in foe health as the rules say it, then the cards it draws, the energy it costs, and 1 for a Style and 1 for a card that is not a starter's. */

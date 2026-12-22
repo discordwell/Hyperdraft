@@ -254,6 +254,25 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     makes: ["block"],
     fx: KNEE_PADS,
   },
+  double_set: {
+    says: () => "Your first landing each turn does not end it.",
+    did: () => "Your turn goes on",
+    // A turn's energy goes into two landings where it went into one: the second one's Block, Grip and fells come sooner.
+    worth: (w) => 0.4 * w.turns * w.energy + 0.3 * w.turns * w.hits,
+    reads: ["land"],
+  },
+  bolts: {
+    says: () => "When you land, your last trick stays in the line.",
+    did: () => "Still in the line",
+    worth: (w) => Math.max(0, w.landings - 1) * (6 * w.foe + w.symbol("spin")),
+    reads: ["land", "trick"],
+  },
+  training_wheels: {
+    says: (p) => `You can't wipe out. Your multiplier stops at ${p.timesMost}.`,
+    did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
+    worth: (w) => 0.7 * w.rides,
+    reads: ["wipe-out"],
+  },
 };
 
 /** A part's words by key at a tuning. */

@@ -5,7 +5,7 @@
 // A card says what it does in the rule's own words and leaves the rule to its tooltip and the wiki (LN495): "+9 to the
 // line. A flip." and never what a flip does. Its words are its face's operations at the tier, in order:
 // - the trick: "+N to the line.", N its operation's number, then the symbols it prints ("A spin and a flip.", "Two
-//   spins.", "A Hands."), its own kind first. A reader that pays points says its count after the points, "+3 to the
+//   spins.", "A hand trick."), its own kind first. A reader that pays points says its count after the points, "+3 to the
 //   line, plus 3 for each other spin on the bar."; one that pays Block, after the symbols, "Gain 3 Block for each other
 //   grind on the bar." A count is said in the plan's `scalesSaid` words (`scales.ts` `SAID`) and no other card says them;
 // - every other operation in core's own words, so a card's Block reads as Brace's does and the debt words its own;
@@ -17,14 +17,14 @@
 // One word means one thing (LN450): "the line" is the points, "the bar" the symbols; "adds" and "+N" are points, "puts"
 // is symbols, "Gain" is Block. The parts and the rules keep the same words.
 
-import type { ActionCardDef, Amount, CardDef, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, Amount, CardDef, CardFace, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
 import { lineOf } from "../state.ts";
-import type { Arm, CardAct, CardLine, Clause, LineTuning, Reader } from "../types.ts";
+import type { Arm, CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
 import { cardFxOf, cardLineOf, isPlain } from "./data.ts";
-import { ACTS, clauseWords, countSaid, shareOf } from "./effects.ts";
+import { ACTS, COUNTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
 import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, symbolWords } from "./say.ts";
@@ -40,15 +40,16 @@ const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 /** The tier's index in a card's line data: 0 at tier 0, 1 at every tier above (`ByTier`). */
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
-/** The trick's sentences: its points (with a reader that pays points), its symbols, and a reader that pays Block. */
-function trickSentences(arm: Arm, d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number): string[] {
+/** The trick's sentences: its points (with a reader that pays points, or what its first clause adds for each thing it counts, `plus`), its symbols, and a reader that pays Block. */
+function trickSentences(arm: Arm, d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number, plus: Do | null): string[] {
   const r: Reader | undefined = d.reader;
   const per = r?.per[at(tier)] ?? 0;
   const out: string[] = [];
   if (r !== undefined && r.pays === "points") {
     if (r.count === "grindBlock") out.push(n > 0 ? `+${n} to the line, plus ${shareOf(per, countSaid("grindBlock", arm))}.` : `Add ${shareOf(per, countSaid("grindBlock", arm))} to the line.`);
     else out.push(n > 0 ? `+${n} to the line, plus ${figure(per)} ${countSaid(r.count, arm)}.` : `+${figure(per)} to the line ${countSaid(r.count, arm)}.`);
-  } else if (n !== 0) out.push(`+${n} to the line.`);
+  } else if (plus !== null) out.push(`+${n} to the line, plus ${figure(plus.n)} ${perSaid(plus, arm)}.`);
+  else if (n !== 0) out.push(`+${n} to the line.`);
   const symbols = symbolWords(d.symbols[at(tier)], d.kind);
   if (symbols !== "") out.push(`${capitalize(symbols)}.`);
   if (r !== undefined && r.pays === "block") out.push(r.count === "grindBlock" ? `Gain Block equal to ${shareOf(per, countSaid("grindBlock", arm))}.` : `Gain ${figure(per)} Block ${countSaid(r.count, arm)}.`);
@@ -63,20 +64,35 @@ const isAct = (ev: string): ev is CardAct => (CARD_ACTS as readonly string[]).in
 /** The sentences of a card's clauses: what it does as it is played (`now`), or what it does later. */
 const fxSentences = (fx: readonly Clause[], now: boolean, style: boolean, arm: Arm): string[] => fx.filter((c) => (c.on === "play") === now).map((c) => clauseWords(c, style, arm));
 
+/** The points a face adds to the line, or null for one that joins none. */
+function pointsOf(face: CardFace): number | null {
+  for (const op of face.effect) if (op.op === "mech" && op.id === LINE && op.ev === "trick" && typeof op.n === "number") return op.n;
+  return null;
+}
+
+/** The points a card's first clause adds for each thing it counts, said with the card's own points ("+3 to the line, plus 2 for each card left in your hand."), and its clauses without them. */
+function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | null; readonly fx: readonly Clause[] } {
+  const [c, ...rest] = fx;
+  const d = c?.do[0];
+  if (c === undefined || d === undefined || points <= 0 || c.on !== "play" || c.spend !== undefined || c.if !== undefined || d.act !== "points" || d.per === undefined || COUNTS[d.per].noun === true) return { plus: null, fx };
+  const left = c.do.slice(1);
+  return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
+}
+
 /** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap). */
 export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false): string {
   const arm = lineTuning(game).bargain;
   const face = tier > 0 ? card.upgraded : card.base;
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
-  const fx = d.fx?.[at(tier)] ?? [];
+  const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], pointsOf(face) ?? 0);
   // A card act is said after the face's other operations ("Gain 6 Block. Your Block does not fall ..."): it acts on a
   // later moment of the turn, and none reads what the others did.
   const acts: string[] = [];
   for (const op of face.effect as readonly Op[]) {
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(arm, d, tier, op.n));
+        out.push(...trickSentences(arm, d, tier, op.n, plus));
         continue;
       }
       if (op.ev === "fx") {
@@ -162,7 +178,7 @@ function godTrickRules(): MechRule[] {
     { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block does not fall at the start of your next turn.` },
     {
       id: "line.dead-hang",
-      text: `${n.deadHang}: ride with Hands leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without Hands leading, or land with a foe still standing. A landing that wins the fight pays none of it.`,
+      text: `${n.deadHang}: ride with hand tricks leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without hand tricks leading, or land with a foe still standing. A landing that wins the fight pays none of it.`,
     },
     { id: "line.four-under", text: `${n.fourUnder}: ride with flips leading. Nothing comes off the bar that turn.` },
   ];
@@ -200,7 +216,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     },
     {
       id: "line.grip",
-      text: `Each Hands you put on the bar gives 1 Grip. While your line rides, a turn of theirs that takes your health spends 1 Grip, and one Grip covers the whole turn. ${codex ? "Grip lasts until you land." : "Grip lasts all fight."}`,
+      text: `Each hand trick you put on the bar gives 1 Grip. While your line rides, a turn of theirs that takes your health spends 1 Grip, and one Grip covers the whole turn. ${codex ? "Grip lasts until you land." : "Grip lasts all fight."}`,
     },
     { id: "line.wipe-out", text: `With no Grip to spend, you wipe out: you lose ${t.wipeOut.hp} more health and have ${numberWord(t.wipeOut.energy)} energy less next turn. You keep the line.` },
     {

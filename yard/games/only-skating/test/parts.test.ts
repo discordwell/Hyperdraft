@@ -9,6 +9,7 @@ import type { PartKey } from "../content/keys.ts";
 import { PART_KEYS, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import type { FightOpts } from "./helpers/fight.ts";
+import type { LineState } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 
@@ -144,6 +145,42 @@ describe("the parts at work", () => {
     };
     expect(turns(40)).toEqual([25, 4, 4]);
     expect(turns(14)).toEqual([14, 3, 3]);
+  });
+
+  it("Double Set: the first landing of a turn leaves it going on, the second ends it, and they do not close in on such a turn", () => {
+    let s = edit(game, at(["double_set"], ["ollie", "brace", "kickflip"]), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
+    s = play(game, s, one(s, "ollie")).state;
+    const first = endTurn(game, s, `land:${firstFoe(s)}`);
+    expect(read(game, first.state).enc.turn).toBe(1);
+    expect(read(game, first.state).enc.enemies[0]!.hp).toBeLessThan(500);
+    expect(inHand(game, first.state, "kickflip").length).toBe(1);
+    expect(seen(first.events)).toContainEqual(["double_set", 1]);
+    const ridden = endTurn(game, first.state, "ride");
+    expect(lineIn(game, ridden.state).closing).toBe(0);
+    const again = play(game, first.state, one(first.state, "kickflip")).state;
+    expect(read(game, endTurn(game, again, `land:${firstFoe(again)}`).state).enc.turn).toBe(2);
+  });
+
+  it("Bolts: the last trick stays in the line as she lands, a plain card after it does not", () => {
+    let s = edit(game, at(["bolts"], ["kickflip", "fifty_fifty", "ollie"]), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
+    for (const k of ["kickflip", "fifty_fifty", "ollie"]) s = play(game, s, one(s, k)).state;
+    const r = endTurn(game, s, `land:${firstFoe(s)}`);
+    expect(lineIn(game, r.state).cards.map((c) => c.key)).toEqual(["fifty_fifty"]);
+    expect(lineIn(game, r.state).bar).toEqual({ spin: 0, grind: 1, hands: 0, flip: 0 });
+    expect(seen(r.events)).toContainEqual(["bolts", 1]);
+  });
+
+  it("Training Wheels: she never wipes out, and a landing is multiplied by 4 at most", () => {
+    let s = edit(game, at(["training_wheels"], ["kickflip"], { hp: 900, maxHp: 900 }), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
+    s = play(game, s, one(s, "kickflip")).state;
+    const big = edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as LineState).bar.spin = 9));
+    const deals = 500 - read(game, endTurn(game, big, `land:${firstFoe(big)}`).state).enc.enemies[0]!.hp;
+    expect(deals).toBe(4 * lineIn(game, big).trickPoints);
+    const hurt = edit(game, s, (es) => void (es.enc.player.block = 0));
+    const rides = [endTurn(game, hurt, "ride")];
+    while (rides.length < 4) rides.push(endTurn(game, rides.at(-1)!.state, "ride"));
+    expect(rides.flatMap((r) => flat(r.events as never)).filter((e) => e.e === "mech" && e.ev === "wipedOut")).toEqual([]);
+    expect(rides.flatMap((r) => seen(r.events)).map(([k]) => k)).toContain("training_wheels");
   });
 
   it("Stencil: a card fixed at a stop takes its copies along", () => {

@@ -8,20 +8,20 @@
 // line is emptied. Every other end is a ride (`ride.ts` `rideOn`): an empty line can only stay on, and it counts the
 // same (2.1; LN652).
 
-import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
-import type { BarRead, LinePayload, LineState } from "../types.ts";
+import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
-import { fire, spinsCounted, standing as standing_, stood } from "./effects.ts";
+import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood } from "./effects.ts";
 import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
-import { deal, landingShares } from "./landing.ts";
+import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { payHeld, rideOn } from "./ride.ts";
@@ -185,6 +185,15 @@ export const lineEndTurn: EndTurnPayloads = {
   menu: menuOf,
   problem: problemOf,
   name: (payload, _card, fight) => nameOf(payload, fight),
+  goesOn: (es, payload) => {
+    const p = parsePayload(payload);
+    const s = lineOfFight(es);
+    if (p?.t !== "land" || s === null || !landsFree(es, s)) return null;
+    return () => {
+      landOn(es, s, p.foe as EnemyUid);
+      partDid(es, "double_set", 1);
+    };
+  },
   cards: () => [],
   read: (typed) => readTyped(typed),
   search: {
@@ -204,16 +213,36 @@ function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid): void {
   defeatEnemies(es, [velvet], "fled");
 }
 
-/** The landing's public events, read off the bar before it deals: `landed` with the bar packed, then an `ultimate` for each kind at four or more. */
-function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead): void {
-  emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s) });
+/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind at four or more. */
+function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?: CardLanding): void {
+  emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s), ...(own === undefined ? {} : { own: own as unknown as Json }) });
   KINDS.forEach((k, i) => {
     if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
   });
 }
 
-/** Lands the line on `foe` (see the header). */
-function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
+/**
+ * A card lands the line in the middle of her turn, and the turn goes on: on every foe for `all`, else on the foe it was
+ * aimed at, or on the one with the least health she may land on where it was aimed at none. All a landing does happens;
+ * her hand, energy, Block and count of tricks stay. The foes it reached: 0 where there was nothing to land.
+ */
+export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | null): number {
+  const open = landable(es, s);
+  if (!holdsCard(s) || open.length === 0) return 0;
+  const hp = (uid: EnemyUid): number => enemyByUid(es, uid)?.hp ?? 0;
+  const least = [...open].sort((a, b) => hp(a) - hp(b))[0]!;
+  const foe = aim !== null && aim !== "all" && open.includes(aim) ? aim : least;
+  const all = aim === "all";
+  const reached = all ? es.enc.enemies.filter((e) => e.hp > 0).length : 1;
+  landOn(es, s, foe, { all });
+  return reached;
+}
+
+/** Whether a landing now leaves her turn going on: the first of a turn, under Double Set. */
+export const landsFree = (es: EncSim, s: LineState): boolean => s.landedOn.length === 0 && holds(es, "double_set");
+
+/** Lands the line on `foe` (see the header); `mid`, from a card in the middle of her turn, on every foe where it says `all`. */
+function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: boolean }): void {
   const t = lineTuning(es.game);
   const bar: BarRead = { ...s.bar };
   const before = velvetOf(es);
@@ -223,11 +252,12 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
   if (s.grip > 0) stood(es, s, "gripTimes");
   if (bar.flip > 0) stood(es, s, "flipTimes");
-  emitLanded(es, s, foe, bar);
+  emitLanded(es, s, foe, bar, mid === undefined ? undefined : { all: mid.all, landing: landingOf(es, s, foe) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
-  const landing = deal(es, s, foe);
+  const landing: Landing = mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
+  if (landing.parts.some((p) => p.what === "most")) partDid(es, "training_wheels", t.parts.timesMost);
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
@@ -248,10 +278,22 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   }
   if (es.enc.outcome === "victory") s.wonWith = { ...bar };
   const landed = s.cards;
-  const kept = standing_(es, s, "keepSpins") > 0 ? bar.spin : 0;
-  if (kept > 0) stood(es, s, "keepSpins");
+  const stays = staysNow(es, s);
+  if (stays.cards.size > 0 || (stays.spins && bar.spin > 0)) stood(es, s, "stays");
+  if (es.enc.outcome === null && holds(es, "bolts") && lastTrick(s) !== null) partDid(es, "bolts", 1);
+  const puts = heldPuts(s);
   freshLine(es, s);
-  s.bar.spin = kept;
+  // What stays keeps its points, and its symbols that were still on the bar.
+  landed.forEach((c, i) => {
+    if (!stays.cards.has(c)) return;
+    Object.assign(c.put, puts[i]);
+    c.kept = true;
+    s.cards.push(c);
+    if (c.plain) s.plainPoints += c.points;
+    else s.trickPoints += c.points;
+    for (const k of KINDS) s.bar[k] += c.put[k];
+  });
+  if (stays.spins) s.bar.spin = Math.max(s.bar.spin, bar.spin);
   // What a landed card does as it lands is done on the empty line her next turn starts from.
   fire(es, s, "land", {}, landed);
   if (landing.seven20) fire(es, s, "seven20", {}, landed);

@@ -97,6 +97,49 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     s.cut(C.ply, [[-.72, -.86], [.72, -.86], [.72, .86], [-.72, .86]], .04, {}, [bolt(.72)]); s.box(glow(0xff2f7e), 1.3, 1.6, .01, { at: [0, 0, -.05] });
     k.rod(C.red, [.74, -.82, .4], [.74, .1, .4], .27); k.rod(C.steel, [.74, .1, .4], [.74, .2, .4], .27, .12); k.rod(C.cream, [.74, .2, .4], [.74, .36, .4], .09); k.box(C.cream, .02, .4, .3, { at: [.74, -.34, .67] });
   } },
+  locals_only: { ground: 0x7cc04b, from: [-14, 6], lean: -4, build(k) {
+    k.box(C.wood, .2, 2.3, .16, { at: [0, -.5, -.1] }); for (const [y, t] of [[.42, 3], [-.16, -3]] as const) k.box(C.ply, 2.2, .52, .12, { at: [0, y, .05], turn: [0, 0, t] });
+    k.words('LOCALS', C.black, 2, .46, { at: [0, .42, .125], turn: [0, 0, 3] }); k.words('ONLY', C.black, 1.5, .46, { at: [0, -.16, .125], turn: [0, 0, -3] });
+  } },
+  long_ride_home: { ground: 0x6a3585, build(k) {
+    k.cut(glow(C.orange), Array.from({ length: 40 }, (_, i) => { const a = i/39*Math.PI; return [Math.cos(a)*.86, Math.sin(a)*.86] as const; }), .05, { at: [0, .05, -.1] });
+    for (const y of [.2, .42]) k.box(0x6a3585, 1.9, .05, .02, { at: [0, y, -.03] });
+    k.cut(C.black, [[-.14, .05], [.14, .05], [1.05, -1.1], [-1.05, -1.1]], .08); for (const [y, h, w] of [[-.08, .14, .05], [-.36, .22, .08], [-.78, .34, .13]] as const) k.box(C.yellow, w, h, .06, { at: [0, y, .04] });
+    k.box(C.green, 1.5, .1, .06, { at: [-1.0, .03, -.02] }); k.box(C.green, 1.5, .1, .06, { at: [1.0, .03, -.02] });
+  } },
+  cargo_shorts: { ground: 0x2c6e9e, from: [-10, 6], build(k) {
+    const khaki = 0xb8a565, seam = 0x7d6d3a;
+    k.cut(khaki, [[-.84, .8], [.84, .8], [1.12, -.84], [.2, -.94], [0, -.02], [-.2, -.94], [-1.12, -.84]], .3); k.box(seam, 1.74, .2, .36, { at: [0, .74, 0] }); k.box(C.brass, .24, .2, .06, { at: [0, .74, .2] });
+    for (const s of [-1, 1]) { k.box(khaki, .62, .56, .16, { at: [s*.64, -.4, .22], turn: [0, 0, s*7] }); k.box(seam, .66, .18, .2, { at: [s*.62, -.16, .22], turn: [0, 0, s*7] }); k.ball(C.cream, .05, { at: [s*.62, -.2, .34] }); }
+    k.box(C.cream, .3, .42, .03, { at: [.66, .12, .2], turn: [0, 0, 14] }); k.box(C.pink, .3, .42, .03, { at: [.5, .1, .16], turn: [0, 0, -4] });
+  } },
+  blood_tape: { ground: 0xf3d9c4, from: [-34, 24], build(k) {
+    k.ring(C.red, .66, .3, { size: [1, 1, 1.4] }); k.ring(0xb01c1c, .68, .305, { at: [0, 0, -.05], size: [1, 1, .7] }); k.rod(C.cream, [0, 0, -.36], [0, 0, .36], .4, .4, 40); k.rod(C.black, [0, 0, -.38], [0, 0, .38], .31, .31, 40);
+    k.box(C.red, .07, 1.1, .66, { at: [.94, -.5, 0], turn: [0, 0, 5] }); for (const [z, y] of [[-.22, -1.16], [.02, -1.3], [.24, -1.12]] as const) { k.rod(C.red, [.98, -.9, z], [.99, y, z], .05, .07); k.ball(C.red, .09, { at: [.99, y, z] }); }
+  } },
+  dumpster_key: { ground: 0x9277d6, from: [-12, 10], lean: 40, build(k) {
+    k.ring(C.steel, .44, .13, { at: [-.86, 0, 0] }); k.box(C.steel, 1.6, .2, .16, { at: [.3, 0, 0] }); for (const [x, h] of [[.62, .3], [.84, .42], [1.04, .26]] as const) k.box(C.steel, .13, h, .15, { at: [x, -h/2, 0] });
+    const t = k.sub({ at: [-1.1, -.72, .12], turn: [0, 0, -34] }); t.cut(C.green, [[-.36, -.5], [.36, -.5], [.36, .3], [.16, .5], [-.16, .5], [-.36, .3]], .06); t.words('BIN', C.cream, .6, .32, { at: [0, -.12, .06] }); t.ring(C.brass, .16, .03, { at: [0, .56, 0], turn: [0, 60, 0] });
+  } },
+  sponsors_sticker: { ground: 0xff7152, lean: -10, build(k) {
+    k.star(C.cream, 1.24, 14, { at: [0, 0, -.06] }, .84); k.star(C.blue, 1.1, 14, {}, .84); k.words('$', C.yellow, 1.3, 1.3, { at: [0, .04, .08] });
+    k.cut(C.white, [[.36, -1.02], [1.02, -.36], [.36, -.36]], .05, { at: [-.02, .02, .14] });
+  } },
+  knee_pads: { ground: 0xf7e27a, from: [-16, 6], build(k) {
+    for (const [x, y, z, t] of [[-.5, .16, -.3, 10], [.46, -.12, .3, -8]] as const) { const p = k.sub({ at: [x, y, z], turn: [0, 0, t] }); p.box(C.violet, .96, 1.36, .3, { size: 1 }); p.ball(C.white, .5, { size: [.86, 1.1, .56], at: [0, 0, .12] }); for (const h of [-.52, .52]) p.box(C.black, 1.16, .16, .24, { at: [0, h, -.06] }); for (const h of [-.2, 0, .2]) p.box(C.dark, .42, .05, .05, { at: [0, h, .4] }); }
+  } },
+  double_set: { ground: 0xe4588c, from: [-38, 20], build(k) {
+    const step = (i: number, x: number, y: number, w = .3) => k.box(i % 2 === 0 ? C.cream : C.stone, w, .22, .9, { at: [x, y, 0] });
+    for (let i = 0; i < 4; i++) step(i, -1.2+i*.26, .72-i*.2, .34); k.box(C.cream, .84, .22, .9, { at: [.18, -.06, 0] }); for (let i = 0; i < 4; i++) step(i+1, .72+i*.26, -.26-i*.2, .34);
+    k.rod(C.steel, [-1.3, 1.24, .5], [-.3, .5, .5], .05); k.rod(C.steel, [-.3, .5, .5], [.5, .5, .5], .05); k.rod(C.steel, [.5, .5, .5], [1.5, -.3, .5], .05); for (const [x, y, d] of [[-1.2, 1.18, .6], [.5, .5, .56], [1.44, -.24, .56]] as const) k.rod(C.steel, [x, y, .5], [x, y-d, .5], .045);
+  } },
+  bolts: { ground: 0x2f8f6b, from: [-18, 10], build(k) {
+    for (const [t, z, c] of [[38, -.2, C.steel], [-38, .22, C.gold]] as const) { const b = k.sub({ at: [0, 0, z], turn: [0, 0, t] }); b.rod(c, [0, -1.1, 0], [0, .8, 0], .15); for (let i = 0; i < 9; i++) b.ring(c, .15, .035, { at: [0, -1.02+i*.11, 0], turn: [84, 0, 0] }); b.rod(c, [0, .78, 0], [0, 1.02, 0], .2, .42); b.box(C.black, .5, .06, .1, { at: [0, 1.02, 0] }); b.rod(c, [0, -.72, 0], [0, -.46, 0], .32, .32, 6); }
+  } },
+  training_wheels: { ground: 0x9fd6f2, from: [-24, 12], build(k) {
+    k.box(C.pink, 1.3, .12, 1.7, { at: [0, .34, 0] }); k.box(C.grip, 1.26, .03, 1.66, { at: [0, .42, 0] }); k.truck(C.steel, { at: [0, -.1, .55], size: .62 }, C.yellow); k.truck(C.steel, { at: [0, -.1, -.6], size: .62 }, C.yellow);
+    for (const s of [-1, 1]) { k.wire(C.red, [[s*.4, .2, .7], [s*.95, .24, .74], [s*1.18, -.1, .76], [s*1.2, -.42, .76]], .06); k.wheel(C.red, .27, { at: [s*1.24, -.44, .76], turn: [0, s*78, 0] }, C.white); }
+  } },
 };
 
 /** A hopper: a square mouth narrowing down. */

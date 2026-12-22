@@ -34,7 +34,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
@@ -111,6 +111,8 @@ export type End = {
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
   readonly ultimates: readonly Kind[];
+  /** A landing that leaves her turn going on (`LandPrice.goesOn`). */
+  readonly goesOn?: boolean;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
@@ -163,8 +165,8 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  */
 export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut"; readonly n: number };
 
-/** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, and when it began on which replay's clock. */
-export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number };
+/** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
+export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
 
 /** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
 export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };

@@ -13,10 +13,10 @@
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { ActKey, CardLine, Kind, LineCard, LineState, Reader } from "../types.ts";
+import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, costHeard, countSaid, fire, firePlay, fxNow, heldNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, priceNow, standing, stood } from "./effects.ts";
 import { blessingSize, blockOf, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { cardLineOf, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
@@ -29,8 +29,7 @@ const PLAYER = { unit: "player" } as const;
 
 /** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down (Lean On It: half the Block of the grind tricks in the line). */
 export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number): number {
-  const at: At = { es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, ops: [] };
-  return Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(at) + 1e-9);
+  return Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(atNow(es, s, by)) + 1e-9);
 }
 
 /** A card's line data and tier by its uid, or null for a card that carries none. */
@@ -125,10 +124,10 @@ export const lineCardOp: {
 } = {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n);
-    if (ev === "fx") return firePlay(es, s, at.card);
+    if (ev === "fx") return firePlay(es, s, at.card, at.target);
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
     const act = ev as ActKey;
-    ACTS[act].apply({ es, s, by: at.card, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, ops: [] }, n, { act, n });
+    ACTS[act].apply(atNow(es, s, at.card), n, { act, n });
   },
   text: (ev, n, said, at) => trickOpWords(ev, n, said, at),
 };
@@ -176,10 +175,22 @@ export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: Card
   return free ? Math.max(0, lineCosts(es, s, card, face)) : own;
 }
 
-/** Why a card cannot be played now: a grind trick on a roped turn. */
-export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, _face: CardFace): string | null {
+/** Why a card that only does something would do nothing now, or null: its price is more than she has, or it lands an empty line. */
+function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
+  const says = clausesOf(es, card).filter((c) => c.on === "play");
+  if (says.length === 0 || face.effect.some((op) => !(op.op === "mech" && op.id === LINE && op.ev === "fx"))) return null;
+  const lands = (c: Clause): boolean => c.do.some((d) => d.act === "land" || d.act === "landAll");
+  if (says.every(lands) && s.cards.length === 0) return "Your line is empty: there is nothing to land.";
+  if (!says.every((c) => priceNow(es, s, c) === null)) return null;
+  const purse = PURSES[says[0]!.purse ?? "grip"];
+  const held = purse.held(es, s);
+  return `You have ${held === 0 ? "no" : `only ${held}`} ${purse.none}.`;
+}
+
+/** Why a card cannot be played now: a grind trick on a roped turn, or a card that would do nothing at all. */
+export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
   const at = dataOf(es, card);
-  if (at === null) return null;
+  if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
   if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
   return null;
 }
@@ -213,10 +224,10 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   }
   if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (s.sponsored) delta += t.parts.stickerEnergy;
-  delta += s.next.energy;
+  delta = Math.max(-es.enc.player.energy, delta + s.next.energy);
   s.next.energy = 0;
   if (delta === 0) return;
-  es.enc.player.energy = Math.max(0, es.enc.player.energy + delta);
+  es.enc.player.energy += delta;
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
 }
 
@@ -229,5 +240,5 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? op.amount : 0), 0);
   const print = at === null ? emptyBar() : printOf(es, s, at.d, at.tier);
   const now = fxNow(es, s, card, print, block + blockOf(es, s, print));
-  return now === null ? null : { n: now.n, after: countSaid(now.per, arm) };
+  return now === null ? null : { n: now.n, after: perSaid(now.d, arm) };
 }

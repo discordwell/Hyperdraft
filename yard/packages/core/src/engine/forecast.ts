@@ -50,6 +50,7 @@ import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, payloadsOf, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
@@ -252,7 +253,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     sim.enc.pending = null;
     for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid)) e.intent = null;
     let mark = { events: 0, swaps: 0 };
-    endTurnThroughEnemyTurn(sim, payload, (at, actor, moment) => {
+    const watch: ActWatch = (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);
       const entry = actor.actor === "scene" ? scene : (enemies.get(actor.uid) ?? arrivals.get(actor.uid));
       if (moment === "comes") {
@@ -286,7 +287,9 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
           entry.didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
         }
       }
-    }, opts.between);
+    };
+    // An end that leaves the turn going on is done, and then the turn is ended.
+    if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between);
     opts.after?.(sim);
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";

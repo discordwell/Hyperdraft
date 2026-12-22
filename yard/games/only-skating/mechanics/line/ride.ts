@@ -43,9 +43,10 @@ const hpBefore = new WeakMap<object, number>();
 /** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). */
 export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn);
 
-/** The next closing-in hit (promise 7; none while `allJustIn`): first times growth to the count of turns since her last landing, less a Grip a point at a Hands spot, later under Loophole. */
+/** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in): first times growth to the count of turns since her last landing, less a Grip a point at a Hands spot, later under Loophole. */
 export function closingHit(es: EncSim, s: LineState): number {
-  if (allJustIn(es)) return 0;
+  // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
+  if (allJustIn(es) || s.landedOn.length > 0) return 0;
   const t = lineTuning(es.game);
   // Loophole (the Catch's, session): they close in two turns late.
   const late = blessingWorks(es, "loophole") ? (debtTuning(es.game).blessings.loophole?.["late"] ?? 0) : 0;
@@ -86,7 +87,7 @@ export function rideOn(es: EncSim, s: LineState): void {
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
   const hit = closingHit(es, s);
-  if (!allJustIn(es)) s.closing += 1;
+  if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
   // Hangtime: they close in on her line, not on her.
   const hung = hit > 0 ? standing(es, s, "hang") : 0;
   if (hung > 0) {
@@ -107,17 +108,28 @@ export function rideOn(es: EncSim, s: LineState): void {
   if (es.enc.outcome === null) foesAtRide(es, s);
 }
 
-/** A wipe-out (promise 8): 4 more health and one energy less this turn (`afterDraw` reads `wipedOut`); the line is kept. Death Grip's first costs nothing. */
-function wipeOut(es: EncSim, s: LineState): void {
+/** The health a wipe-out takes now: none while a card says it takes none. */
+export const fallTakes = (es: EncSim, s: LineState): number => (standing(es, s, "softFall") > 0 ? 0 : lineTuning(es.game).wipeOut.hp);
+
+/**
+ * A wipe-out (promise 8): 4 more health and one energy less; the line is kept. From a ride it settles as her turn starts,
+ * and the energy is that turn's (`afterDraw` reads `wipedOut`); from a card in the middle of her turn (`now`) it is her
+ * next one's. Death Grip's first costs nothing. What waits for a wipe-out hears it either way.
+ */
+export function wipeOut(es: EncSim, s: LineState, now = false): void {
+  if (holds(es, "training_wheels")) return partDid(es, "training_wheels", 1);
   if (s.deathGrip.armed && !s.deathGrip.spent) {
     s.deathGrip.spent = true;
     emitMech(es, LINE, LINE_EV.wipedOut, 0);
-    return;
+  } else {
+    const takes = fallTakes(es, s);
+    if (now) s.next.energy -= lineTuning(es.game).wipeOut.energy;
+    else s.wipedOut = true;
+    emitMech(es, LINE, LINE_EV.wipedOut, takes);
+    if (takes > 0) loseHealth(es, s, takes);
+    else stood(es, s, "softFall");
   }
-  const t = lineTuning(es.game);
-  s.wipedOut = true;
-  emitMech(es, LINE, LINE_EV.wipedOut, t.wipeOut.hp);
-  loseHealth(es, s, t.wipeOut.hp);
+  fire(es, s, "wipeOut", { now });
 }
 
 /** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Wire Pads' and Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */

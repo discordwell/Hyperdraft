@@ -58,6 +58,9 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: "passRemoves" },
   sponsors_sticker: { name: "Sponsor's Sticker", rarity: "uncommon", from: "shop" },
   knee_pads: { name: "Knee Pads", rarity: "common" },
+  double_set: { name: "Double Set", rarity: "boss" },
+  bolts: { name: "Bolts", rarity: "rare" },
+  training_wheels: { name: "Training Wheels", rarity: "rare", from: "run" },
 };
 
 /** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */

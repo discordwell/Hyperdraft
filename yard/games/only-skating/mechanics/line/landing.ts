@@ -16,7 +16,7 @@
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
+import type { Bar, BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
@@ -54,17 +54,10 @@ export function counted(es: EncSim, s: LineState, foe: number | null): Counted {
   return { tricks: Math.max(0, s.trickPoints - [...framed].reduce((n, c) => n + c.points, 0)), plain: s.plainPoints, framed };
 }
 
-/**
- * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
- * once each card was in it. What decay has taken is taken from the oldest cards that put it there; what is on the bar and
- * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
- * own points and parts.
- */
-export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], line: Counted): readonly TallyStep[] {
-  const t = lineTuning(es.game);
-  const spot = spotPays(s, "spin");
+/** What each card of the line put on the bar that is still there: what decay has taken is taken from the oldest cards that put it there. */
+export function heldPuts(s: LineState): Bar[] {
   const bar = { ...s.bar };
-  const puts = [...s.cards].reverse().map((c) => {
+  return [...s.cards].reverse().map((c) => {
     const put = emptyBar();
     for (const k of KINDS) {
       put[k] = Math.min(bar[k], c.put[k]);
@@ -72,6 +65,20 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
     }
     return put;
   }).reverse();
+}
+
+/**
+ * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
+ * once each card was in it (`heldPuts`); what is on the bar and
+ * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
+ * own points and parts.
+ */
+export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], line: Counted): readonly TallyStep[] {
+  const t = lineTuning(es.game);
+  const spot = spotPays(s, "spin");
+  const bar = { ...s.bar };
+  const puts = heldPuts(s);
+  for (const put of puts) for (const k of KINDS) bar[k] -= put[k];
   let tricks = 0;
   let plain = 0;
   return s.cards.map((c, i) => {
@@ -297,18 +304,40 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
   let left = l.deals;
   for (const uid of carryOrder(es, foe as EnemyUid)) {
     if (left <= 0 || es.enc.outcome !== null) break;
-    const e = enemyByUid(es, uid);
-    if (e === null) continue;
+    if (enemyByUid(es, uid) === null) continue;
     const velvet = isVelvet(es, uid);
-    const r = onFoe(es, uid, left);
-    if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
-    if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
-    landedOnHabit(es, uid);
-    const still = enemyByUid(es, uid);
-    while (s.mostTaken.length < uid) s.mostTaken.push(0);
-    s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - (still === null ? 0 : Math.max(0, still.hp)));
-    left = r.on;
+    left = hitWith(es, s, uid, left);
     if (velvet) break;
   }
   return l;
+}
+
+/** One foe takes its part of a landing of `left`; what goes on to the next. */
+function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): number {
+  const e = enemyByUid(es, uid)!;
+  const r = onFoe(es, uid, left);
+  if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
+  if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
+  landedOnHabit(es, uid);
+  const still = enemyByUid(es, uid);
+  while (s.mostTaken.length < uid) s.mostTaken.push(0);
+  s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - (still === null ? 0 : Math.max(0, still.hp)));
+  return r.on;
+}
+
+/**
+ * Deals the line to every foe standing, each the whole landing against its own Block: nothing carries on. One landing:
+ * Blood In is paid once, and the foes it fells are all of them it fells.
+ */
+export function dealAll(es: EncSim, s: LineState): Landing {
+  const each = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  const fells: EnemyUid[] = [];
+  for (const { uid, landing } of each) {
+    if (es.enc.outcome !== null) break;
+    if (enemyByUid(es, uid) === null) continue;
+    hitWith(es, s, uid, landing.deals);
+    if (enemyByUid(es, uid) === null) fells.push(uid);
+  }
+  return { ...each[0]!.landing, fells, heldLands: es.enc.outcome === null ? s.held : 0 };
 }
