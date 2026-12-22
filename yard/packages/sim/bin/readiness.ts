@@ -6,6 +6,7 @@
 //
 // score: each kept state's readiness trials, --k fights a case, by the trials' quick pilot; a row a state in
 //   DIR/WAY.ready.jsonl. It reads the states and never a run's end. A row that is there is not made again.
+//   Rows of two builds, two players or two numbers of samples are never read together.
 // judge: every pair of ways of every game, wins against scores, then runs of WAY against each other, and the verdict.
 
 import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
@@ -13,13 +14,17 @@ import { join, resolve } from "node:path";
 import { treeBuild } from "../../../harness/run/build-cache.ts";
 import { parseFlags } from "../src/cli.ts";
 import type { DeckRun } from "../src/deck-score.ts";
+import { holdFile } from "../src/hold-file.ts";
 import { runJobs } from "../src/pool.ts";
 import type { Readiness, Tested } from "../src/readiness.ts";
-import { lossOf, sayRuling } from "../src/readiness.ts";
+import { sayRuling } from "../src/readiness.ts";
+import { lostIn } from "../src/score-read.ts";
 import { seedsOf } from "../src/seeds.ts";
 
-type RunLine = DeckRun & { readonly way: string };
-type ReadyLine = Readiness & { readonly way: string; readonly seed: number; readonly commit: string; readonly plays: string };
+/** How a row was made: the build, the player's flags, the samples of a trial. */
+type Making = { readonly commit: string; readonly plays: string; readonly samples?: number };
+type RunLine = DeckRun & Making & { readonly way: string };
+type ReadyLine = Readiness & Making & { readonly way: string; readonly seed: number };
 
 const [command = "", ...argv] = process.argv.slice(2);
 const own = new Map<string, string>();
@@ -47,6 +52,14 @@ function rowsOf<T>(file: string, key: (row: T) => string): T[] {
   }
   return [...rows.values()];
 }
+/** Rows are read together only if they were made alike. */
+function alike<T extends Making>(dir: string, rows: readonly T[], keys: readonly (keyof Making)[], as: Making | undefined = rows[0]): readonly T[] {
+  for (const k of keys) {
+    const other = rows.find((r) => r[k] !== as![k]);
+    if (other !== undefined) throw new Error(`${dir} holds rows whose ${k} is "${other[k]}", not "${as![k]}": give another folder`);
+  }
+  return rows;
+}
 const runsOf = (dir: string, way: string): RunLine[] => rowsOf<RunLine>(join(dir, `${way}.runs.jsonl`), (r) => `${r.seed}`);
 const readyOf = (dir: string, way: string): ReadyLine[] => rowsOf<ReadyLine>(join(dir, `${way}.ready.jsonl`), (r) => `${r.seed}|${r.act}`);
 const waysIn = (dir: string): string[] => readdirSync(dir).flatMap((f) => /^(.+)\.runs\.jsonl$/.exec(f)?.[1] ?? []).sort();
@@ -63,10 +76,10 @@ if (command === "score") {
   const todo: { readonly way: string; readonly seed: number; readonly act: number; readonly state: string }[] = [];
   for (const way of own.get("ways")?.split(",") ?? waysIn(dir)) {
     const file = join(dir, `${way}.ready.jsonl`);
+    const held = holdFile(file);
+    if (held !== null) throw new Error(`${file} is being written by another command (process ${held.heldBy})`);
     if (existsSync(file) && !readFileSync(file, "utf8").endsWith("\n")) appendFileSync(file, "\n");
-    const had = readyOf(dir, way);
-    const other = had.find((r) => r.commit !== commit || r.plays !== plays || r.samples !== samples);
-    if (other !== undefined) throw new Error(`${file} holds rows of ${other.commit}, ${other.samples} samples, "${other.plays}": give another folder`);
+    const had = alike(dir, readyOf(dir, way), ["commit", "plays", "samples"], { commit, plays, samples });
     const done = new Set(had.map((r) => `${r.seed}|${r.act}`));
     for (const { seed, starts } of runsOf(dir, way)) for (const s of starts) if ((wanted?.has(seed) ?? true) && (acts?.includes(s.act) ?? true) && !done.has(`${seed}|${s.act}`)) todo.push({ way, seed, act: s.act, state: s.state });
   }
@@ -88,10 +101,14 @@ if (command === "score") {
     const dir = resolve(at);
     const ways = existsSync(dir) ? waysIn(dir) : [];
     if (ways.length === 0) throw new Error(`${a}: no runs there; give GAME=DIR`);
+    const runs = ways.flatMap((way) => alike(dir, runsOf(dir, way), ["plays"]));
+    const scores = ways.flatMap((way) => readyOf(dir, way));
+    const commit = alike(dir, runs, ["commit"])[0]!.commit;
+    alike(dir, scores, ["commit", "plays", "samples"], scores[0] && { ...scores[0], commit });
     return {
       game,
-      runs: ways.flatMap((way) => runsOf(dir, way).map((r) => ({ way, seed: r.seed, won: r.result === "won" }))),
-      starts: ways.flatMap((way) => readyOf(dir, way).flatMap((r) => { const loss = lossOf(r); return loss === null ? [] : [{ way, seed: r.seed, act: r.act, loss }]; })),
+      runs: runs.map((r) => ({ way: r.way, seed: r.seed, won: r.result === "won" })),
+      starts: scores.flatMap((r) => { const loss = lostIn(r, "ready"); return loss === null ? [] : [{ way: r.way, seed: r.seed, act: r.act, loss }]; }),
     };
   });
   if (tested.length === 0) throw new Error("judge needs GAME=DIR, one for each game");

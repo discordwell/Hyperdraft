@@ -10,7 +10,7 @@ import { seededSet, unpackState } from "./deck-score.ts";
 import { mix, unit } from "./model.ts";
 import { applyOverrides } from "./overrides.ts";
 import type { Est } from "./score-read.ts";
-import { clear, est } from "./score-read.ts";
+import { clear, est, pairedP } from "./score-read.ts";
 import { botOptions, loadGame } from "./task.ts";
 import type { Pilot } from "./trials.ts";
 import { runTrials, t2Pilot, trialsOf } from "./trials.ts";
@@ -50,33 +50,13 @@ export async function readinessJob(job: DeckScoreJob): Promise<Readiness & { rea
   return { ...r, seconds: Math.round((performance.now() - from) / 100) / 10 };
 }
 
-const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / xs.length;
-
-/** The score: the mean share of full health lost, each case weighing the same; null where the act has no readiness trials (the last). */
-export function lossOf(r: Pick<Readiness, "maxHp" | "fights">): number | null {
-  const ready = r.fights.filter((f) => f.role === "ready");
-  return ready.length === 0 ? null : mean(ready.map((f) => mean(f.lost) / r.maxHp));
-}
-
 // ---------------------------------------------------------------------------
 // The test
 
 export type Ended = { readonly way: string; readonly seed: number; readonly won: boolean };
 export type Stood = { readonly way: string; readonly seed: number; readonly act: number; readonly loss: number };
-/** One game's runs, and the score of every act's start that is read. */
+/** One game's runs, and the score of every act's start that is read: `loss` is `lostIn(row, "ready")` (score-read.ts). */
 export type Tested = { readonly game: string; readonly runs: readonly Ended[]; readonly starts: readonly Stood[] };
-
-/** The chance that a fair coin splits `a + b` throws at least as unevenly as `a` to `b`. */
-export function coin(a: number, b: number): number {
-  const n = a + b;
-  let term = 0.5 ** n;
-  let tail = 0;
-  for (let i = 0; i <= Math.min(a, b); i++) {
-    tail += term;
-    term = (term * (n - i)) / (i + 1);
-  }
-  return Math.min(1, 2 * tail);
-}
 
 /** Two ways at one act's start, the one that won more first. */
 export type PairRead = {
@@ -109,7 +89,7 @@ export function pairReads(t: Tested): PairRead[] {
           const [p, q] = [at.get(`${a}|${s}|${act}`), at.get(`${b}|${s}|${act}`)];
           return p === undefined || q === undefined ? [] : [q - p];
         });
-        return { game: t.game, act, a, b, seeds: both.length, onlyA: only(a, b), onlyB: only(b, a), p: coin(only(a, b), only(b, a)), score: est(diffs) };
+        return { game: t.game, act, a, b, seeds: both.length, onlyA: only(a, b), onlyB: only(b, a), p: pairedP(only(a, b), only(b, a)), score: est(diffs) };
       }),
     ),
   );
@@ -193,7 +173,7 @@ export function sayRuling(ts: readonly Tested[], drafter: string): string {
     for (const way of [...new Set(t.runs.map((x) => x.way))].sort()) {
       const mine = t.runs.filter((x) => x.way === way);
       const acts = [...new Set(t.starts.map((s) => s.act))].sort((x, y) => x - y);
-      out.push(`  ${way}: ${mine.filter((x) => x.won).length} of ${mine.length}; ${acts.map((act) => { const xs = t.starts.filter((s) => s.way === way && s.act === act).map((s) => s.loss); return `act ${act}: ${xs.length === 0 ? "none came" : `${n2(mean(xs))} (${xs.length})`}`; }).join(", ")}`);
+      out.push(`  ${way}: ${mine.filter((x) => x.won).length} of ${mine.length}; ${acts.map((act) => { const xs = t.starts.filter((s) => s.way === way && s.act === act).map((s) => s.loss); return `act ${act}: ${xs.length === 0 ? "none came" : `${n2(xs.reduce((a, x) => a + x, 0) / xs.length)} (${xs.length})`}`; }).join(", ")}`);
     }
   }
   out.push("", "pairs, the way that won more first: seeds only it won against seeds only the other won, p by a fair coin; the health it lost less, where both came to the act");

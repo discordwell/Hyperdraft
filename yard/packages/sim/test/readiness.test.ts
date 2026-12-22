@@ -2,7 +2,7 @@
 // plays the trials on the map's fixture.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "@yard/core";
@@ -10,7 +10,7 @@ import { newRun, seed } from "@yard/core";
 import { BOT_DEFAULTS } from "../src/index.ts";
 import { scoreDeck } from "../src/deck-score.ts";
 import type { Ended, Stood, Tested } from "../src/readiness.ts";
-import { coin, lossOf, pairReads, readinessOf, rule, within } from "../src/readiness.ts";
+import { pairReads, readinessOf, rule, within } from "../src/readiness.ts";
 import { t2Pilot } from "../src/trials.ts";
 import { tempDir } from "../../tmp/src/index.ts";
 import { game as stub } from "../../../games/stub-map/content/index.ts";
@@ -30,24 +30,7 @@ const luck = (s: number): number => ((s * 13) % 11) / 100;
 const good = (name: string): Tested =>
   game(name, way("own", 40, (s, won) => (won ? 0.3 : 0.4) + luck(s)), way("a", 28, (s) => 0.5 + luck(s)), way("b", 14, (s) => 0.6 + luck(s)), way("random", 5, (s) => 0.7 + luck(s)), way("none", 0, (s) => 0.8 + luck(s)));
 
-describe("the exact paired test", () => {
-  it("is the chance of a fair coin as uneven as the seeds only one of the two won", () => {
-    expect(coin(5, 0)).toBeCloseTo(0.0625, 6);
-    expect(coin(0, 6)).toBeCloseTo(0.03125, 6);
-    expect(coin(15, 6)).toBeCloseTo(0.0784, 4);
-    expect(coin(9, 2)).toBeCloseTo(0.0654, 4);
-    expect(coin(3, 3)).toBe(1);
-    expect(coin(0, 0)).toBe(1);
-  });
-});
-
 describe("the score", () => {
-  it("is the mean share of full health lost, each case weighing the same, and none without readiness trials", () => {
-    const f = (role: "ready" | "boss", lost: number[]) => ({ role, case: "c", lost, foes: lost.map(() => 0), turns: lost.map(() => 3) });
-    expect(lossOf({ maxHp: 80, fights: [f("ready", [80, 40]), f("ready", [20, 20, 20]), f("boss", [80])] })).toBeCloseTo((0.75 + 0.25) / 2, 10);
-    expect(lossOf({ maxHp: 80, fights: [] })).toBeNull();
-  });
-
   it("comes from the same fights a whole score of the deck plays for its own", () => {
     const g: Game = { ...stub, content: { ...stub.content, enemies: Object.fromEntries(Object.entries(stub.content.enemies).map(([id, e]) => [id, { ...e, hp: 60 }])) as Game["content"]["enemies"] } };
     const s: GameState = newRun(g, { seed: seed(7), difficulty: "regular" });
@@ -122,14 +105,14 @@ describe("the rule", () => {
 });
 
 describe("the command", () => {
-  it("reads each game's folder, takes a row there twice once, and says so when a folder holds no runs", () => {
+  it("reads each game's folder, takes a row there twice once, and refuses a folder with no runs or with rows of two makings", () => {
     const dir = tempDir("readiness-");
     const t = good("g");
     for (const name of ["g", "h"]) {
       mkdirSync(join(dir, name));
       for (const w of new Set(t.runs.map((r) => r.way))) {
-        const runs = t.runs.filter((r) => r.way === w).map((r) => JSON.stringify({ way: w, seed: r.seed, result: r.won ? "won" : "lost", starts: [] }));
-        const starts = t.starts.filter((s) => s.way === w).map((s) => JSON.stringify({ way: w, seed: s.seed, act: s.act, maxHp: 100, fights: [{ role: "ready", case: "c", lost: [100 * s.loss], foes: [0], turns: [3] }] }));
+        const runs = t.runs.filter((r) => r.way === w).map((r) => JSON.stringify({ way: w, commit: "abc", plays: `--draft ${w}`, seed: r.seed, result: r.won ? "won" : "lost", starts: [] }));
+        const starts = t.starts.filter((s) => s.way === w).map((s) => JSON.stringify({ way: w, commit: "abc", plays: "--draft own", samples: 1, seed: s.seed, act: s.act, maxHp: 100, fights: [{ role: "ready", case: "c", lost: [100 * s.loss], foes: [0], turns: [3] }] }));
         writeFileSync(join(dir, name, `${w}.runs.jsonl`), [...runs, ...runs.slice(0, 5), '{"way":"own","se'].join("\n"));
         writeFileSync(join(dir, name, `${w}.ready.jsonl`), [...starts, ...starts.slice(0, 5), ""].join("\n"));
       }
@@ -140,5 +123,7 @@ describe("the command", () => {
     expect(out).toContain("own: 40 of 60");
     expect(out).toContain("YES by the rule");
     expect(() => run("--drafter", "own", `g=${dir}`)).toThrow(/no runs there/);
+    appendFileSync(join(dir, "h", "none.ready.jsonl"), `${JSON.stringify({ way: "none", commit: "abc", plays: "--draft own", samples: 8, seed: 70, act: 2, maxHp: 100, fights: [] })}\n`);
+    expect(() => run("--drafter", "own", `h=${join(dir, "h")}`)).toThrow(/samples is "8", not "1"/);
   });
 });
