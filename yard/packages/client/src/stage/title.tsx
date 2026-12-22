@@ -73,7 +73,7 @@ export function Harrow({ still }: { readonly still: boolean }) {
       city.size(fit.current.scale, fit.current.form);
       const his = stands(w, h, t);
       augie.root.visible = his !== null && bodyOf(AUGIE) !== null;
-      if (his !== null && augie.root.visible) augie.show(his.stance, { tint: null, toward: 0, drain: 0, value: 1, alpha: 1, rim: 0, rimColor: RIM, clip: null, lamp: 0.6, act: 1, side: 1, sway: his.sway, now: t, time: t, wind: still ? 0 : windAt(t) }, 0, 5 / Math.max(1, h), w / 2, h / 2);
+      if (his !== null && augie.root.visible) augie.show(his.stance, { tint: null, toward: 0, drain: 0, value: 1, alpha: 1, rim: 0, rimColor: RIM, clip: null, lamp: 0.6, act: 1, side: 1, sway: his.sway, now: t, time: t, wind: still ? 0 : windAt(t), still: true }, 0, 5 / Math.max(1, h), w / 2, h / 2);
       city.draw(t);
     };
     let frame = 0;
@@ -88,7 +88,11 @@ export function Harrow({ still }: { readonly still: boolean }) {
     tick(0);
     redraw.current = () => draw(Math.max(0, previous));
     const feet = artManifest()?.characters["augie"];
-    void loadBody(AUGIE, { x: feet?.anchor ?? 0, y: feet?.baseline ?? 0 }).then(() => redraw.current());
+    void loadBody(AUGIE, { x: feet?.anchor ?? 0, y: feet?.baseline ?? 0 }).then(() => {
+      redraw.current();
+      // Until he has come the still of the same picture stands under it (run/TitlePage.tsx `SoftStreet`).
+      canvas.style.opacity = "1";
+    });
     const resize = new ResizeObserver(() => redraw.current());
     resize.observe(canvas);
     return () => {
@@ -101,5 +105,5 @@ export function Harrow({ still }: { readonly still: boolean }) {
   }, [still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => redraw.current(), [fit.current.scale, fit.current.form]);
-  return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{ position: "absolute", inset: 0, pointerEvents: "none", width: "100%", height: "100%", display: "block" }} />;
+  return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{ position: "absolute", inset: 0, pointerEvents: "none", width: "100%", height: "100%", display: "block", opacity: 0, transition: still ? "none" : "opacity 400ms" }} />;
 }
