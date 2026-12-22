@@ -91,11 +91,10 @@ const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 /** The Thing from the Bottom, hiding behind the guards at the control room's door (story 7.2). */
 const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
 
-// The ways of the second waves of 2026-12-22: the top of the stairs, the back office's door, the control room's own, and
-// the one the burned cage stands by.
+// The ways of the second waves of 2026-12-22: the top of the stairs, the back office's door, and the one the burned cage
+// stands by.
 const STAIR_TOP: Way = { id: wayId("stair_top"), at: { x: 0.95, lift: 0.06 } };
 const BACK_OFFICE: Way = { id: wayId("back_office"), at: { x: 0.95, lift: 0.06 } };
-const CONTROL_DOOR: Way = { id: wayId("control_door"), at: { x: 0.95, lift: 0.06 } };
 const BURNED_DOOR: Way = { id: wayId("burned_door"), at: { x: 0.95, lift: 0.06 } };
 
 /**
@@ -149,9 +148,10 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // 2026-12-22: no second guard after them. Every run meets this room, and on Hard it ended 11 of the 64 that did; on the
   // same decks it costs 7 health where it cost 11.
   { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], people: [RUTH_BEHIND] },
-  // The last guard post: her guards three deep, two at the door and one behind it, the Thing from the Bottom hiding
-  // behind them.
-  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], then: { things: ["security"], via: CONTROL_DOOR }, people: [RUNNER_HIDING] },
+  // The last guard post: two of her guards side by side, the Thing from the Bottom hiding behind them. 2026-12-22: no
+  // third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same decks it costs 8 health
+  // where it cost 15.
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], people: [RUNNER_HIDING] },
   // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
   // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
