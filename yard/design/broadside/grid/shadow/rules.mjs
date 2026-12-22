@@ -5,7 +5,7 @@ import { B, CARDS, FOES, ROWS, RULES, W, asNow, blocked, bodyOf, canFire, canLay
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
 export const OPEN = [8, 5.8, 0.76]
-// Counted with THREE, 22 December: about 9 turns for the first, 10 for the two in the middle, 8 to 10 for the two last ones.
+// Counted with THREE, 22 December: about 7 turns for the first, 8 to 10 for the two in the middle, 8 to 13 for the two last ones.
 export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 12, 8, 2], [2, 'chaser', -7, -4, 0], [3, 'toll', 9, 0, 2]],
   ferries: [[0, 'ferry', 12, 2, 2], [0, 'freighter', 8, 6, 3], [1, 'chaser', -7, -4, 0], [2, 'ferry', 8, 5, 3], [2, 'toll', 8, 0, 2]],
