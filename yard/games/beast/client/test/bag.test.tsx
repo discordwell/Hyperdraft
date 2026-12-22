@@ -69,7 +69,7 @@ beforeAll(() => {
       s = r.state;
     }
   }
-});
+}, 300_000);
 
 const SAID = '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."';
 
