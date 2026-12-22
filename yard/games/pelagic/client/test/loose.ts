@@ -146,8 +146,10 @@ export function anyhow(seed: number): (s: PgState) => readonly ActionKey[] {
   return (s) => {
     const o = engine.observe(s);
     const listed = new Set(engine.legal(o).map((l) => l.key));
-    const sent = looseKeys(r, o).filter((k) => listed.has(k) && engine.step(s, k).ok);
-    if (sent.length > 0 && (plays > 0 || o.turn === null || o.turn.end.why !== null)) {
+    const must = o.turn === null || o.turn.end.why !== null;
+    const loosely = looseKeys(r, o).filter((k) => listed.has(k) && engine.step(s, k).ok);
+    const sent = loosely.length > 0 || !must ? loosely : [...listed];
+    if (sent.length > 0 && (plays > 0 || must)) {
       plays--;
       const acts = sent.filter((k) => k.startsWith("mech:fall:act"));
       return [(acts.length > 0 ? acts : sent)[r(acts.length > 0 ? acts.length : sent.length)]!];
