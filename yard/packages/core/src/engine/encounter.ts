@@ -2,9 +2,9 @@
 
 import type { FallenFoe, PlayedTo } from "../mechanic.ts";
 import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runFightClose, runFoeCame, runFoeGone } from "../mechanic.ts";
-import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import type { ActionId, CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
-import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
+import type { ActNo, CardFace, CastRef, EnemyDef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
 import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
@@ -76,9 +76,19 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
   return out;
 }
 
+/** The place in an enemy's order of one of its moves, from 0: its opener, then its cycle. */
+function placeOf(def: EnemyDef, move: ActionId): number {
+  const { opener, then } = def.pattern;
+  const at = [...opener, ...(then.kind === "cycle" ? then.order : [])].indexOf(move);
+  if (at === -1) throw new Error(`${def.id} has no ${move} in its order to open on`);
+  return at;
+}
+
 /** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
-  const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
+  const def = enemyDef(es.game.content, enemy);
+  const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, def);
+  const from = arrival.opensOn === undefined ? 0 : placeOf(def, arrival.opensOn);
   es.enc.arrived.push(arrival.origin);
   const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
@@ -91,7 +101,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     maxHp: hp,
     block: 0,
     statuses: noStatuses(statusTableOf(es.game)),
-    cursor: { taken: 0, lastPick: null, prevPick: null },
+    cursor: { taken: from, ...(from === 0 ? {} : { from }), lastPick: null, prevPick: null },
     intent: null,
     justIn: false,
     exposedFresh: false,
@@ -150,7 +160,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
-    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null });
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }) });
   });
   formDrawPile(es);
   initEncMech(es);
@@ -487,7 +497,7 @@ export function aimable(es: EncSim, card: CardUid): EnemyState[] {
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
  * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp).
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly opensOn?: ActionId };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment
