@@ -53,6 +53,10 @@ export function initLine(es: EncSim): LineState {
     paid: 0,
     next: { draw: 0, energy: 0, back: [] },
     scratched: false,
+    rides: 0,
+    plays: 0,
+    flinch: [],
+    bailed: false,
   };
 }
 

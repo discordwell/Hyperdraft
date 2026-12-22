@@ -147,7 +147,7 @@ export const card = (k: CardKey): CardId => cardId(k);
  */
 export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie_180", "ollie_flip", "brace", "brace", "five_o", "nose_grab", "boneless"];
 
-// ---- board parts (6.3's fourteen; the run's relics) ---------------------------------------------------------------------
+// ---- board parts (6.3's fourteen, then pool.md's; the run's relics) ---------------------------------------------------------------------
 
 export const PART_KEYS = [
   "bell_metal_bearings",
@@ -164,6 +164,14 @@ export const PART_KEYS = [
   "marble_bearings",
   "patchwork_deck",
   "trench_wheels",
+  "flat_bar",
+  "razor_tail",
+  "strongbox",
+  "wood_chipper",
+  "provosts_whistle",
+  "shopping_cart",
+  "bail_money",
+  "stencil",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);

@@ -11,6 +11,8 @@
 import type { Action, EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
+import type { PartPop } from "./pops.tsx";
+import { poppedAt } from "./pops.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { armOf } from "../mechanics/state.ts";
@@ -257,9 +259,11 @@ const HERO_NAME = game.words?.hero ?? "Scuff";
 /** The parts of an observation `wonOf` reads. */
 type SkateObsLike = { readonly screen: { readonly view: string; readonly opening?: true; readonly choice?: { readonly choice: string } }; readonly run: { readonly gold: number; readonly maxHp: number } };
 
+const NO_POPS: readonly PartPop[] = [];
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, greeted: i.local.greeted ?? false, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -298,7 +302,8 @@ export const slice: Slice<Shape> = {
     const own = d.cue.t === "event" ? cardLanding(d.cue.event) : null;
     const landed = own !== null ? { foe: null, own: own.landing, replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fired = firedAt(d, local.fired ?? null);
-    return said === local.said && landed === (local.landed ?? null) && fired === (local.fired ?? null) ? local : { ...local, said, landed, fired, greeted: said === local.said && local.greeted === true };
+    const pops = poppedAt(d, local.pops ?? NO_POPS);
+    return said === local.said && landed === (local.landed ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, fired, pops, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more: a line said is a moment of the replay, never a word at rest.
   onSettle: (obs, local) => ({ ...local, said: null, landed: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),

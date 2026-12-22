@@ -178,14 +178,16 @@ describe("a fix (promise 36)", () => {
 });
 
 describe("the parts", () => {
-  it("are content/keys.ts's parts in its order, each with its own name and no passives", () => {
+  it("are content/keys.ts's parts in its order, each with its own name and no triggers", () => {
     expect(RELICS.map((r) => r.id)).toEqual(PART_KEYS.map(part));
     expect(new Set(RELICS.map((r) => r.name)).size).toBe(RELICS.length);
     for (const key of PART_KEYS) {
       const r = partDefOf(key);
       expect(r).toEqual(RELICS.find((x) => x.id === part(key)));
-      expect([r.name, r.rarity]).toEqual([PARTS[key].name, PARTS[key].rarity]);
-      expect(r.passives).toEqual({ triggers: [], statics: [] });
+      expect(r.name).toBe(PARTS[key].name);
+      // A shop's own is sold and never found, which core knows by its rarity.
+      expect(r.rarity).toBe(PARTS[key].from === "shop" ? "fence" : PARTS[key].rarity);
+      expect(r.passives.triggers).toEqual([]);
       // Its words are the line's from the game's tuning (core relicText), so a part carries none of its own.
       expect(r.says).toBeUndefined();
     }

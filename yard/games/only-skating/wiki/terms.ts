@@ -26,6 +26,7 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
+import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
@@ -157,27 +158,13 @@ function cardRoles(def: CardDef, tier: number, g: Game): RoleOf[] {
   return out;
 }
 
-/**
- * What each board part does to the terms (its words, line/words.ts `partText`, and the line's rules that read it by its
- * key). The parts' data holds no operation (their passives are empty: the line reads each by its key), so this is their
- * reading. A part not listed has no roles here.
- */
-const PART_ROLES: Readonly<Partial<Record<PartKey, readonly RoleOf[]>>> = {
-  bell_metal_bearings: [makes("spin"), reads("trick")],
-  folded_deck: [reads("flip"), reads("decay")],
-  slate_tape: [makes("grip")],
-  organ_trucks: [makes("block"), reads("grind")],
-  gods_wheels: [reads("land"), reads("blessing"), reads("awake")],
-  cracked_deck: [makes("line"), reads("trick"), reads("blessing"), reads("awake")],
-  wire_pads: [makes("block")],
-  shrine_nose: [makes("line"), reads("trick")],
-  brass_kicktail: [makes("block"), reads("spin")],
-  toe_caps: [makes("block")],
-  night_wheels: [reads("ride")],
-  marble_bearings: [makes("block"), reads("ultimate")],
-  patchwork_deck: [makes("block"), reads("land"), reads("bar")],
-  trench_wheels: [reads("land"), reads("ride")],
-};
+/** What a board part does to the terms: its row's (line/parts.ts), and what its clauses touch. */
+function partRoles(key: PartKey | null): RoleOf[] {
+  if (key === null) return [];
+  const row = PART_ROWS[key];
+  const fx = touches(row.fx ?? []);
+  return [...[...(row.makes ?? []), ...fx.makes].map(makes), ...[...(row.reads ?? []), ...fx.reads].map(reads)];
+}
 
 /** A foe's words to the line (types.ts `LineFoeEv`, `HitFlag`), as the terms they touch: a mark it gives her, a count it reads. */
 const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
@@ -223,7 +210,7 @@ function foeRoles(def: EnemyDef): RoleOf[] {
 export const reading: RoleReading = {
   block: "block",
   card: cardRoles,
-  trophy: (def: RelicDef) => PART_ROLES[def.id as PartKey] ?? [],
+  trophy: (def: RelicDef) => partRoles(partKey(def.id)),
   foe: foeRoles,
 };
 

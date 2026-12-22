@@ -23,8 +23,6 @@
 
 import type { CardId, CardUid, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
-import type { PartKey } from "../../content/keys.ts";
-import { PART_KEYS } from "../../content/keys.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
@@ -33,6 +31,8 @@ import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { landingOf } from "./landing.ts";
+import type { UsualFight } from "./parts.ts";
+import { PART_ROWS, partKey } from "./parts.ts";
 import { landable } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock } from "./ride.ts";
 import { lineTuning } from "./tuning.ts";
@@ -231,6 +231,8 @@ export const A_FIGHT = {
   block: 6,
   /** A fight's chance of a wipe-out (Death Grip). */
   wipeOuts: 0.5,
+  /** What the foes hit her for in a turn. */
+  hits: 11,
 } as const;
 
 /** The line's multiplier at a fight's usual landing, as it reads trick points: spin's figure and the additions (LN665). */
@@ -358,34 +360,12 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
 
 // ---- the parts ---------------------------------------------------------------------------------------------------------
 
-/** Each part the line reads by its key, its worth in health a fight, from its own number in the tuning and a fight of the probe pack. */
-function partsWorth(t: LineTuning): Readonly<Record<PartKey, number>> {
-  const f = A_FIGHT;
-  const p = t.parts;
-  const times = usualTimes(t);
-  const symbol = (k: Kind): number => symbolWorth(t, k) * FOE_HP;
-  return {
-    // The second trick of a kind each turn puts one more of it (LN663): on about two turns in five, a symbol of the
-    // kinds' mean worth, landed in a landing's share of them.
-    bell_metal_bearings: f.turns * 0.4 * p.bellMetal * (KINDS.reduce((n, k) => n + symbol(k), 0) / KINDS.length) * (f.landings / f.turns),
-    folded_deck: f.rides * p.foldedDeck * symbol("spin"),
-    slate_tape: p.slateTape * gripHp(t),
-    organ_trucks: f.grindsPlayed * p.organTrucks * BLOCK_HP,
-    gods_wheels: t.bargain === "codex" ? 2 * CARD_HP : f.landings * f.line * times * p.wheelsShare * f.blessings * FOE_HP,
-    cracked_deck: f.turns * f.tricks * p.crackedDeck * f.blessings * times * FOE_HP,
-    wire_pads: p.wirePads * BLOCK_HP,
-    shrine_nose: f.turns * p.shrineNose * times * FOE_HP,
-    brass_kicktail: f.spinsPlayed * p.brassKicktail * BLOCK_HP,
-    toe_caps: f.turns * p.toeCaps * BLOCK_HP,
-    night_wheels: f.rides * p.nightWheels * CARD_HP,
-    marble_bearings: f.ultimates * p.marbleBearings * BLOCK_HP,
-    patchwork_deck: f.threeKinds * p.patchworkDeck * BLOCK_HP,
-    trench_wheels: f.landings * f.paidRides * p.trenchWheels * times * FOE_HP,
-  };
-}
+/** A fight of the probe pack as the parts price themselves by it (`parts.ts` `PartRow.worth`), everything in her health. */
+const usualFight = (t: LineTuning): UsualFight => ({ ...A_FIGHT, times: usualTimes(t), foe: FOE_HP, block: BLOCK_HP, card: CARD_HP, energy: CARD_HP, grip: gripHp(t), symbol: (k) => symbolWorth(t, k) * FOE_HP });
 
 /** What a part the line reads is worth a fight, in health (core `relicWorth`); 0 for any other relic. */
 export function lineRelicWorth(game: Game, relic: RelicId): number {
-  const key = PART_KEYS.find((k) => k === (relic as string));
-  return key === undefined ? 0 : partsWorth(lineTuning(game))[key];
+  const key = partKey(relic);
+  const t = lineTuning(game);
+  return key === null ? 0 : PART_ROWS[key].worth(usualFight(t), t.parts, t);
 }
