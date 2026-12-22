@@ -118,7 +118,8 @@
 .fi .fi-trader::after { display: none; }
 /* Balloons may stand before each other, their numbers never: the bodies are laid at --z, every row above all of them. */
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }
-.fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s ease-in-out var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
+.fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
+.fi-trader[data-rest] .fi-body, .t-play[data-holding] .fi-body { animation-play-state: paused; }
 .fi-air { position: absolute; inset: 0; transition: transform .25s; transform-origin: 50% 100%; }
 .fi-air img { transition: left .3s cubic-bezier(.3, 1.9, .5, 1), top .3s cubic-bezier(.3, 1.9, .5, 1), width .3s cubic-bezier(.3, 1.9, .5, 1), height .3s cubic-bezier(.3, 1.9, .5, 1); }
 .fi-trader:is(:hover, [data-aimed]) .fi-air { transform: scale(1.035); }

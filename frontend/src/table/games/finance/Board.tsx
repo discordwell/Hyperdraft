@@ -33,7 +33,8 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
         const hose = pair.kind === 'hose';
         const x0 = a.left + a.width * (hose ? 0.92 : 0.5) - box.left, y0 = a.top + a.height * (hose ? 0.8 : 0.35) - box.top;
         const x1 = b.left + b.width / 2 - box.left, y1 = b.top + b.height * (hose ? 0.86 : 0.55) - box.top;
-        path.setAttribute('d', hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`);
+        const d = hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`;
+        if (path.getAttribute('d') !== d) path.setAttribute('d', d);
       });
       frame = requestAnimationFrame(draw);
     };
@@ -102,6 +103,9 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   });
   useEffect(() => fetchAll([...board.you.floor, ...board.foe.floor, ...board.you.hand].map((id) => board.cards[id]?.draw ?? '')), [board]);
   useEffect(() => { for (let r = 0; r < 4; r++) new Image().src = picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`); }, [lay.phone]);
+  // How many cards they swap says nothing: your own hand is asked for at once.
+  const dealt = table.watching && !table.thinking && !table.lookingBack && table.steps[table.steps.length - 1]?.board.phase === 'deal';
+  useEffect(() => { if (dealt) table.skip(); }, [dealt, table]);
   const beat = table.beat;
   const burst = useMemo(() => (beat && Array.isArray(beat.burst) ? { ids: list(beat.burst), n: table.beats.length } : null), [beat, table.beats.length]);
 
@@ -129,7 +133,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   return (
     <div ref={own} className="fi" data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <i key={r} className="fi-street" data-on={r === rate ? '' : undefined} style={{ backgroundImage: r === rate || size.w ? `url(${picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)})` : undefined }} />)}
-      <Sky rate={rate} burst={burst} stood={stood} />
+      <Sky rate={rate} burst={burst} stood={stood} calm={!!play.hold || deal} />
       <Tape />
       {WHO.map((who) => (
         <Place
