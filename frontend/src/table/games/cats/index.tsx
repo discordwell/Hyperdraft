@@ -2,7 +2,7 @@ import type { Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
-import { DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
+import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
 import { BREEDS, Face } from './Face';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
@@ -45,6 +45,7 @@ export default defineGame<CatsBoard>({
   ],
   Picture: DoorPicture,
   DeckFace,
+  Art: CatPicture,
   tell,
   beat: beatOf as never,
   endWord: (move) => move.label, // "Take nobody"

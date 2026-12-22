@@ -177,8 +177,14 @@ function Text({ children }: { children: string }) {
   return <>{parts.map((p, i) => (p.to ? <TermLink key={i} text={p.text} to={p.to} /> : p.text))}</>;
 }
 
+/** How the game draws its own pictures, if it does. */
+const Drawn = createContext<GameModule['Art']>(undefined);
+
 /** A picture, at about this many CSS pixels. */
 function Art({ art, width }: { art: string; width: number }) {
+  const Own = useContext(Drawn);
+  if (Own) return <span className="wiki-art"><Own art={art} width={width} /></span>;
+  if (art.includes(':')) return null; // one that only its game can draw
   return <img className="wiki-art" src={pic(art, width)} srcSet={`${pic(art, width)} 1x, ${pic(art, width * 2)} 2x`} alt="" loading="lazy" decoding="async" />;
 }
 
@@ -297,7 +303,7 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
   ].filter((p) => ({ 'wiki-manual': found.rules, 'wiki-glossary': found.words, 'wiki-cards': found.cards, 'wiki-decks': found.decks })[p.id]!.length > 0);
 
   return (
-    <Linked.Provider value={links}>
+    <Linked.Provider value={links}><Drawn.Provider value={game?.Art}>
       <div ref={body} className="wiki-body">
         <nav className="wiki-ways" aria-label="Contents">
           <input type="search" className="wiki-search" placeholder="Search" aria-label="Search the wiki" value={asked} onChange={(e) => setAsked(e.target.value)} />
@@ -389,7 +395,7 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
           <footer>rules {wiki.rules_version}</footer>
         </div>
       </div>
-    </Linked.Provider>
+    </Drawn.Provider></Linked.Provider>
   );
 }
 

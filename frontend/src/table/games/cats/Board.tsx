@@ -5,8 +5,10 @@ import { Controls, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
 import { FIRST, LATER, bake } from './bake';
 import { whyWon, type CatBeat } from './beats';
-import { Cat, Drawing, Painted, catJob, pxFor } from './Drawn';
-import { layoutOf, type Area, type HouseAt, type Layout } from './layout';
+import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
+import { useStirring } from './idle';
+import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout';
+import { PlainRoom } from './Plain';
 import { BOWL_BOX } from './paint/signs';
 import { Paper, PlaceSign, Score, Token } from './Signs';
 import { Stander, Z, numberOf, useSpots } from './Stage';
@@ -14,9 +16,18 @@ import { PLACES, type CatsBoard, type PlaceName, type Trick, type Who } from './
 
 const areaOf = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y, width: w, height: h });
 
+export const windowBox = () => ({ w: window.innerWidth, h: window.innerHeight - (window.innerWidth < 700 ? 44 : 40) });
+
+/** Paints what is the same in every match for this window, so that a match opens on a finished room. */
+export function makeAhead() {
+  const { w, h } = windowBox(), at = layoutOf(w, h), px = dense();
+  for (const what of ['room', 'lap', 'hedge'] as const) void bake({ what, at, px }, LATER);
+  at.curtains.forEach((c, i) => void bake({ what: 'curtain', w: c.w, h: c.h, px, flip: i === 1 }, LATER));
+}
+
 function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
   // The first drawing goes by the window: a board that stands later has no places yet when the frame looks for them.
-  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight - (window.innerWidth < 700 ? 44 : 40) }));
+  const [size, setSize] = useState(windowBox);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -37,11 +48,12 @@ const overOf = (aim: string | null, hold: Hold | null): PlaceName | null => {
 };
 
 export function Board({ board, table }: BoardProps<CatsBoard>) {
-  const box = useRef<HTMLDivElement>(null), at = useLayoutOf(box), late = (board.turn - 1) / Math.max(1, board.rounds - 1);
+  const box = useRef<HTMLDivElement>(null), at = useLayoutOf(box);
   // While a place is asked for, the cats lying in it are not in the way of the hand.
   const places = [...usePlay<CatsBoard>().asked.spots.keys()].some((s) => s.startsWith('place:'));
+  useStirring(box);
   return (
-    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-asking={places ? '' : undefined} data-staked={board.phase === 'answer' && board.trick?.place ? '' : undefined} style={{ '--k': at.s, '--late-day': late } as CSSProperties}>
+    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-asking={places ? '' : undefined} data-staked={board.phase === 'answer' && board.trick?.place ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
       <Room at={at} board={board} table={table} />
     </div>
   );
@@ -51,12 +63,13 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const play = usePlay<CatsBoard>(), { hold, aim } = play, over = overOf(aim, hold);
   const beat = table.beat as CatBeat | null, bout = beat?.kind === 'bout' ? beat : null;
   const spots = useSpots(at, over, !!bout), leading = board.phase === 'lead' && hold !== null;
-  const px = Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
+  const px = dense();
+  const late = (board.turn - 1) / Math.max(1, board.rounds - 1); // each round the room is a little later
   useWarm(at, board);
   return (
     <>
-      <Painted rank={FIRST} job={{ what: 'room', at, px }} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
-      <div className="cats-day" aria-hidden />
+      <PlainRoom at={at} />
+      <Painted rank={FIRST} job={{ what: 'room', at, px }} late={late} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
       <Neighbours at={at} board={board} />
       <Painted job={{ what: 'hedge', at, px }} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
       <Curtains at={at} px={px} />
@@ -71,20 +84,14 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   );
 }
 
-/** Paint what is about to be wanted while nobody waits: the poses the cats of the hand will take. */
-function useWarm(at: Layout, board: CatsBoard) {
-  const hand = board.you.hand.join();
+/** Paint what is about to be wanted while nobody waits: how a cat hangs when it is taken up, jumps, and lies down. */
+function useWarm(at: Layout, { you, cards }: CatsBoard) {
+  const hand = you.hand.join();
   useEffect(() => {
-    const s = at.s;
-    for (const id of board.you.hand) {
-      const k = board.cards[id]?.key;
-      if (!k) continue;
-      void bake(catJob(k, 'dangle', at.hand.u * s * 1.05), LATER);
-      void bake(catJob(k, 'leap', at.standU * s), LATER);
-      void bake(catJob(k, 'sit', at.standU * s), LATER);
-      void bake(catJob(k, 'loaf', at.hand.u * s, 'back'), LATER);
-      for (const pose of ['loaf', 'curl', 'sprawl', 'eat'] as const) void bake(catJob(k, pose, at.you.u * s), LATER);
-    }
+    const keys = you.hand.flatMap((id) => cards[id]?.key ?? []);
+    for (const k of keys) void bake(catJob(k, 'dangle', at.hand.u * at.s * 1.05), LATER);
+    for (const k of keys) void bake(catJob(k, 'leap', at.standU * at.s), LATER);
+    for (const k of keys) for (const place of PLACES) void bake(catJob(k, poseAt(k, place, you[place].length), at.you.u * at.s), LATER);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hand, at]);
 }
@@ -107,7 +114,7 @@ function Neighbours({ at, board }: { at: Layout; board: CatsBoard }) {
       {Array.from({ length: all - known }, (_, i) => {
         const n = known + i, x = at.ears.x + (n - (all - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
         return (
-          <svg key={n} className="cats-ears" viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * 0.86, width: w, height: w, zIndex: Z.ears, '--nth': i } as CSSProperties} aria-hidden>
+          <svg key={n} className="cats-ears" data-may-stir="" viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * 0.86, width: w, height: w, zIndex: Z.ears }} aria-hidden>
             <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
             <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
             <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />
@@ -147,7 +154,7 @@ function Head({ who, house, board, s, mine }: { who: Who; house: HouseAt; board:
   return (
     <>
       <Thing id={`${who}_head`} className="cats-thing cats-boss" style={{ left: house.head.x - wide / 2, top: house.head.y - 116 * u, width: wide, height: 116 * u, zIndex: mine ? Z.you : Z.foe }}>
-        <span className="cats-act" style={{ left: wide / 2, top: 116 * u }}><Cat k={head.key} pose="sit" u={u} live={2} /></span>
+        <span className="cats-act" style={{ left: wide / 2, top: 116 * u }}><Cat k={head.key} pose="sit" u={u} first /></span>
       </Thing>
       <Score who={who} size={house.score.h} style={{ left: house.score.x, top: house.score.y, zIndex: mine ? Z.you : Z.foe }} />
       <span className="cats-rule" data-look={`${who}_head`} data-who={who} style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>

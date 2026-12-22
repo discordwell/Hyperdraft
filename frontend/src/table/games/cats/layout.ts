@@ -206,9 +206,12 @@ const LYING: Record<PlaceName, PoseName[]> = {
 const sum = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 const mixed = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** How a cat lies at a place where `i` came before it. */
+export const poseAt = (key: string, place: PlaceName, i: number): PoseName => LYING[place][(sum(key) + (place === 'couch' ? i : 0)) % LYING[place].length];
+
 /** Where `ids` lie at a place of a house, the first who came first. `sick`: they lie on their backs round the bowl. */
 export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: string) => string, sick = false): Seat[] {
-  const n = ids.length, pose = (id: string, i: number) => LYING[place][(sum(keys(id)) + (place === 'couch' ? i : 0)) % LYING[place].length];
+  const n = ids.length, pose = (id: string, i: number) => poseAt(keys(id), place, i);
   if (place === 'couch') {
     const { x, y, w } = at.couch, q = w / 506;
     const front = n <= 4 ? n : Math.ceil(n / 2), wide = 372 * q;
