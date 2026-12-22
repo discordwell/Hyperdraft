@@ -136,15 +136,15 @@ function artOf(from: PoseFile, m: Shape & { readonly mask: PoseArt["mask"] }, te
 const shapes = new Map<string, PoseArt | null>();
 
 /**
- * A figure's pose with no painting: its measures alone (shared/assets/shapes.ts), at once, for a fighter who is drawn as a
+ * A figure's pose with no painting: its measures alone (shared/assets/shapes.ts), at once, for somebody who is drawn as a
  * 3D body. Null where the pose is no painting the build measured (a drawing, a stand-in), which `loadPose` loads.
  */
-export function poseShape(id: string, pose: string, act: number): PoseArt | null {
-  const from = poseFile(id, pose, act, "char");
+export function poseShape(id: string, pose: string, act: number, kind: "char" | "person" = "char"): PoseArt | null {
+  const from = poseFile(id, pose, act, kind);
   let art = shapes.get(from.key);
   if (art === undefined) {
     const shape = from.status !== "real" || from.url === null ? null : shapeAt(from.url);
-    art = shape === null ? null : artOf(from, { ...shape, mask: null }, Texture.EMPTY, id, "char");
+    art = shape === null ? null : artOf(from, { ...shape, mask: null }, Texture.EMPTY, id, kind);
     shapes.set(from.key, art);
   }
   return art;
@@ -343,13 +343,14 @@ export class ActorView {
   /**
    * Loads every pose of the figure once, so a swap mid-move never waits. A bystander (role "person") has one figure.
    * `needs`: "all" of its paintings; "one", the idle alone, for someone who only stands and waits; "measures", none of
-   * them, for a fighter drawn as a 3D body, whose paintings say only where he stands (`poseShape`).
+   * them, for somebody drawn as a 3D body, whose paintings say only where he stands (`poseShape`).
    * Returns the loads it starts (none when the figure is already loading), so the stage draws again as each lands.
    */
   load(id: string, role: string, act: number, needs: "all" | "one" | "measures" = "all"): readonly Promise<void>[] {
     const want = `${id}@${act} ${needs}`;
     if (this.loading === want) return [];
     this.loading = want;
+    const kind = role === "person" ? "person" : "char";
     this.id = id;
     this.act = act;
     // The filter is the act's (Augie's tie): chosen again on the next draw.
@@ -362,13 +363,13 @@ export class ActorView {
     this.solid = needs === "measures" && poseShape(id, "idle", act) !== null && isMade(paintingFile(id, role, "idle"));
     const poses = needs === "one" ? ["idle"] : posesOf(id, role).filter((pose) => !this.solid || !canAct(pose) || poseShape(id, pose, act) !== null);
     return poses.filter((pose) => {
-      const art = needs === "measures" ? poseShape(id, pose, act) : null;
+      const art = needs === "measures" ? poseShape(id, pose, act, kind) : null;
       if (art === null) return true;
       this.arts.set(pose, art);
       if (pose === "idle") this.idle = art;
       return false;
     }).map((pose) =>
-      loadPose(id, pose, act, role === "person" ? "person" : "char").then((art) => {
+      loadPose(id, pose, act, kind).then((art) => {
         if (art === null || this.destroyed || this.loading !== want) return;
         this.arts.set(pose, art);
         if (pose === "idle") this.idle = art;

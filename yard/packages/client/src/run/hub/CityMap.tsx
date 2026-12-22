@@ -273,6 +273,10 @@ export function CityMap(props: { readonly frame: Frame }) {
   useEffect(() => {
     if (first) store.markTaught(MAP_FIRST);
   }, [first, store]);
+  const reading = openLead?.lead ?? (snap.hub.at === "map" ? (snap.hub.lead ?? null) : null);
+  useEffect(() => {
+    store.readLead(reading);
+  }, [reading, store]);
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const board: BoardView = obs.screen;
