@@ -250,19 +250,16 @@ function follow(l: Landing, head: string, ours: string): string | null {
 const inStore = (root: string, files: readonly string[]): boolean => files.length > 0 && / filter: lfs$/m.test(gitTry(root, ["check-attr", "filter", "--", ...files.slice(0, 5000)]).out);
 
 export async function land(l: Landing): Promise<Landed> {
-  let drop = (): void => undefined;
+  // Before the snapshot: what waits for another landing takes the files as they stand once that one is done.
+  const { dir, drop } = await holdFolder(l.root, l.under ?? join(homedir(), ".cache/yard/land"), l.say);
   try {
-    return await landing(l, async () => {
-      const held = await holdFolder(l.root, l.under ?? join(homedir(), ".cache/yard/land"), l.say);
-      drop = held.drop;
-      return held.dir;
-    });
+    return await landing(l, dir);
   } finally {
     drop();
   }
 }
 
-async function landing(l: Landing, folder: () => Promise<string>): Promise<Landed> {
+async function landing(l: Landing, dir: string): Promise<Landed> {
   const { root, say } = l;
   const no = (why: string): Landed => (say(`NOT LANDED, nothing moved: ${why}`), { landed: null, why });
   const began = Date.now();
@@ -308,7 +305,6 @@ async function landing(l: Landing, folder: () => Promise<string>): Promise<Lande
   let joined = joinedOf();
   if ("conflict" in joined) return clash(joined.conflict);
 
-  const dir = await folder();
   const changedBy = (commit: string): readonly string[] => (theirs === null ? taken : names(git(root, ["diff-tree", "-r", "-z", "--name-only", "--no-renames", theirs, commit])));
   const look = async (commit: string, much: Much): Promise<Checked> => {
     const site = join(dir, "site");
