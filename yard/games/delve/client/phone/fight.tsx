@@ -164,27 +164,8 @@ export const HERO_SHARE = 0.78;
 const FOE_SHARE = 0.68;
 const FOE_SPREAD = 1.15;
 const COMMON_PACK = 3;
-const EXIT_SLIDE = 30;
-/** How far in from the one before it each later figure waiting past the light stands, as a share of a figure's width. */
 const TOLD_STEP = 0.5;
-
-/**
- * How wide each figure waiting past the light stands in a rim `inner` wide, and how far each stands in from the one
- * before. They share the rim, one half over the next; where the stage keeps their places beside it (`kept`, wide), they
- * stand side by side. The boss's fight opens with up to three (2026-12-22: three dark wolves in the rim were one shape).
- */
-export function toldRow(inner: number, kept: number, told: number): { readonly w: number; readonly step: number } {
-  if (told <= 1) return { w: inner, step: 0 };
-  const w = inner / (1 + TOLD_STEP * (told - 1));
-  const step = Math.min(inner, (inner + kept) / told);
-  return step > w ? { w: step * 0.92, step } : { w, step: w * TOLD_STEP };
-}
-
-/** The rim's own press on a phone: the rim, and as far into the stage as the figures waiting past it stand. */
-const toldBox = (rim: Rect, waiting: readonly Placed[], w: number): Rect => {
-  const x = Math.floor(Math.min(rim.x, ...waiting.map((p) => p.feet.x - w / 2)));
-  return { ...rim, x, w: rim.x + rim.w - x };
-};
+const EXIT_SLIDE = 30;
 
 /**
  * Where the chips over the waiting figures stand, each given its own figure's head: from the lowest up, one that would
@@ -324,14 +305,13 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
   const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
   const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
-  const kept = group > foes.length ? to - (first + (foes.length - 0.5) * slot) : 0;
-  const { w: toldW, step: toldStep } = toldRow(inner, kept, told);
+  const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
-    const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldStep, height, rimW);
+    const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
     return p;
   });
-  const chipsY = !names && toldStep >= toldW ? waiting.map((p) => p.intent.y) : chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
 
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
@@ -341,7 +321,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
       const top = Math.max(BAR_H, f.id === HERO ? f.feet.y - f.height : f.intent.y - (names ? INTENT_NAMED_H : INTENT_H));
       return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: top, w, h: Math.min(f.plate.y + f.plate.h, course.y) - top } };
     }),
-    ...(told > 0 ? [{ id: "rim" as FigureId, r: toldBox(rim, waiting, toldW) }] : []),
+    ...(told > 0 ? [{ id: "rim" as FigureId, r: rim }] : []),
   ];
 
   // The raised card's room: over the course, the bar's top to the marks' row.

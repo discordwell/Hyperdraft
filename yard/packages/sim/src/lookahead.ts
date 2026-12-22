@@ -268,13 +268,23 @@ export class LookaheadBot implements Bot {
     const own = stopActs(obs);
     const beside = obs.legal.filter((l) => l.action.t === "mech" && !own.includes(l));
     if (beside.length === 0) return this.stop(obs, model, own);
+    // What is to be taken comes before what may be left: an offer to leave waits until nothing else is listed.
+    const due = beside.filter((l) => hubLeave(this.game, obs, l) === null);
+    if (due.length > 0) return { key: this.best(due.slice(0, this.p.hubOptions), obs, model).key, steps: 0, search: null };
+    // Offers a player may leave (core HubActs.leave, HubOffer.leave; ask T3-hub-refuse) are weighed against leaving them:
+    // what the player does without them is one more option on the same futures.
     const acts = beside.slice(0, this.p.hubOptions);
-    // Offers a player may leave (core HubActs.leave; ask T3-hub-refuse) are weighed against leaving them: the run
-    // policy's best action that is no module act is one more option on the same futures.
-    const leavable = acts.filter((l) => l.action.t === "mech" && hubLeave(this.game, l.action.id) !== null);
-    const away = leavable.length === 0 ? undefined : runChoice(this.game, obs, this.o.run, this.o.variant).find((s) => s.legal.action.t !== "mech");
-    if (away !== undefined) acts.push(away.legal);
+    const away = this.away(obs, model);
+    if (away !== undefined) acts.push(away);
     return { key: this.best(acts, obs, model).key, steps: 0, search: null };
+  }
+
+  /** What the player does with no module's act listed: the run policy's best, or its drafter's card where it has one. */
+  private away(obs: Observation, model: PublicModel): Observation["legal"][number] | undefined {
+    const rest = obs.legal.filter((l) => l.action.t !== "mech");
+    if (this.o.draft === null || rest.length === 0) return runChoice(this.game, obs, this.o.run, this.o.variant).find((s) => s.legal.action.t !== "mech")?.legal;
+    const { key } = this.inner.decide({ ...obs, legal: rest }, model);
+    return rest.find((l) => l.key === key);
   }
 
   /**

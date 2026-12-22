@@ -138,13 +138,13 @@ export class RunRecord {
       listed.push(...obs.screen.choice.options.map((r) => ({ id: `relic:${r.relic}`, name: r.name })));
     const acts = obs.legal.filter((l): l is LegalAction & { action: { t: "mech"; id: string; payload: string } } => l.action.t === "mech");
     if (acts.length > 0) {
-      const names = new Map(("hub" in obs.screen ? (obs.screen.hub ?? []) : []).map((h) => [h.key as string, h.name]));
+      const offers = new Map(("hub" in obs.screen ? (obs.screen.hub ?? []) : []).map((h) => [h.key as string, h]));
       const mechanics = [game.rules.mechanics.defining, game.rules.mechanics.risk];
       const hubOf = (id: string) => mechanics.find((m) => m?.id === id)?.hub;
-      const open = ({ action: a }: (typeof acts)[number]): boolean => hubOf(a.id)?.leave !== undefined || hubOf(a.id)?.trap?.(game, a.payload) === true;
+      const open = (l: (typeof acts)[number]): boolean => hubOf(l.action.id)?.leave !== undefined || offers.get(l.key)?.leave !== undefined || hubOf(l.action.id)?.trap?.(game, l.action.payload) === true;
       // A choice the game waits on: nothing but the module's acts can be done, and there is more than one.
       const waits = acts.length > 1 && acts.length === obs.legal.length;
-      if (waits || acts.some(open)) listed.push(...acts.map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: names.get(l.key) ?? l.action.payload })));
+      listed.push(...(waits ? acts : acts.filter(open)).map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: offers.get(l.key)?.name ?? l.action.payload })));
     }
     if (listed.length === 0) return;
     let g = this.gifts.at(-1);
