@@ -473,8 +473,7 @@ describe("the facts", () => {
     const w = facts.where!(obsOf("example-1-laid"));
     const e = fightOf("example-1-laid");
     for (const c of e.hand) expect(w[WHERE.card(c.uid as number)]).toBe("hand");
-    // A4 r3 (LN701): the Grey Man's field throws a card of the first hand to the discard pile at every second card, so
-    // its five are each played or discarded, and the played are the turn's.
+    // The first hand's five are each in hand, played or discarded, and the played are the turn's.
     const played = Object.values(w).filter((x) => x === "played");
     expect(played).toHaveLength(obsOf("example-1-laid").turn!.played.length);
     expect(played.length + Object.values(w).filter((x) => x === "discard").length + e.hand.length).toBe(5);

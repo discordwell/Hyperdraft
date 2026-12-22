@@ -158,8 +158,8 @@ const BUILDS = {
   headband: (p) => { p.ring(chalk, 0, 9, 3, 27, 3, PI / 2); for (const side of sides) p.box(chalk, 27 + side * 2, 4 - side * 3, -8, 16, 4, 2, -.6 - side * .3); },
   nightcap: (p) => { p.shape(blue, new THREE.CylinderGeometry(3, 25, 34, 22), -6, 32, 2, .3); p.ring(white, 0, 17, 2, 24, 4, PI / 2); p.cord(blue, 4, [-11, 47, 2], [-24, 50, 4], [-34, 36, 6]); p.ball(white, -36, 31, 6, 6.4); for (const [x, y] of [[-6, 27], [5, 31], [-11, 38]] as const) p.ball(lemon, x, y, 21 - (y - 27) * .7, 2.4); },
   ghost: (p) => { p.ball(pale, 0, 4, 1, 33, 28, 27); p.shape(pale, new THREE.CylinderGeometry(33, 44, 58, 26), 0, -25, 1); for (let k = 0; k < 13; k++) { const a = k * 2 * PI / 13; p.ball(pale, sin(a) * 38, -54, cos(a) * 38 + 1, 10, 8, 10); } for (const side of sides) p.ball(ink, side * 10, 7, 26, 5.4, 8.4, 3); p.ball(ink, 0, -10, 29, 7, 9, 4); },
-  bed_sheet: (p) => { p.ball(lilac, 0, 9, -4, 34, 25, 25); p.shape(lilac, new THREE.CylinderGeometry(33, 46, 52, 26, 1, false, PI * .55, PI * .9 + .85), 0, -18, -6); for (let k = 0; k < 7; k++) { const a = PI * .62 + k * .27; p.ball(lilac, sin(a) * 42, -44, cos(a) * 42 - 6, 9, 7, 9); } for (let k = -2; k <= 2; k++) p.box(plum, k * 12, 25 - k * k * 1.6, 9, 3, 14, 3, -k * .3); },
-  blanket: (p) => { p.ball(red, 0, 4, -2, 35, 28, 27); p.shape(red, new THREE.CylinderGeometry(34, 52, 60, 28, 1, false, PI * .25, PI * 1.5), 0, -26, -3); for (const up of [12, -8, -30]) p.shape(lemon, new THREE.CylinderGeometry(35.4 - Math.min(0, up) * .31, 36.4 - Math.min(0, up) * .31, 4, 28, 1, false, PI * .25, PI * 1.5), 0, up, -3); },
+  bed_sheet: (p) => { p.ball(lilac, 0, 9, -5, 35, 25, 25); for (let k = 0; k < 11; k++) { const a = PI * (.34 + k * .132); p.ball(k % 2 === 0 ? lilac : chalk, sin(a) * 34, -18, cos(a) * 30 - 3, 10, 36, 10); } for (let k = -3; k <= 3; k++) p.ball(white, k * 10, 24 - k * k * 1.5, 15 - k * k * .9, 7, 5, 6); },
+  blanket: (p) => { p.ball(red, 0, 5, -4, 36, 28, 27); for (let k = 0; k < 13; k++) { const a = PI * (.3 + k * .117), x = sin(a) * 36, z = cos(a) * 32 - 3; p.ball(k % 2 === 0 ? red : 0xb52a3a, x, -28, z, 11, 44, 11); for (const up of [0, -30]) p.ball(lemon, x * 1.05, up, z * 1.05, 9.6, 3.4, 10); } },
 
   // ---- the dark, and what is left of the house
   cord: (p) => { p.cord(cream, 1.6, [0, 0, 0], [0, 40, 0], [1, 92, 0]); p.ball(wood, 0, -4, 0, 5.4, 8, 5.4); p.ball(gold, 0, 5, 0, 3); },
@@ -182,6 +182,8 @@ const BUILDS = {
 export type PropName = keyof typeof BUILDS;
 export const PROP_NAMES = Object.keys(BUILDS) as readonly PropName[];
 
+/** What has letters on it, which read the right way round whichever way he faces. */
+export const LETTERED: ReadonlySet<PropName> = new Set<PropName>(['full_sign', 'live_lamp']);
 /** What he wears, drawn on his head, and what he holds one of in each hand. */
 export const HEAD_WORN: ReadonlySet<PropName> = new Set<PropName>(['mask', 'shades', 'pop_eyes', 'pumpkin', 'headband', 'nightcap', 'ghost', 'bed_sheet', 'blanket']);
 export const PAIRED: ReadonlySet<PropName> = new Set<PropName>(['pompoms', 'maracas', 'flags', 'wands', 'gloves', 'cymbals', 'pointers']);

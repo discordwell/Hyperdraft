@@ -37,8 +37,10 @@ const MOTHS = { ...base, case: fightId("moths"), enemies: { M1: 1, M2: 2, M3: 3 
 const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { M1: 1, M2: 2 } } as const;
 /** One Hall Moth (*The Tenant*): a door on it clears the room. */
 const TENANT = { ...base, case: pieceCaseId({ key: "tenant" }), enemies: { M: 1 } } as const;
-/** Act 1's boss: the Grey Man and two Hall Moths. */
-const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1, M1: 2, M2: 3 } } as const;
+/** Act 1's boss: the Grey Man. */
+const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1 } } as const;
+/** SCP-173 and two Hall Moths, an Act 1 Hard room. */
+const STATUE = { ...base, case: pieceCaseId({ key: "room_173" }), enemies: { S: 1, M1: 2, M2: 3 } } as const;
 
 /** The cage's word for a card that did nothing, as its event writes it (`idle:<why>`). */
 const idle = (why: (typeof IDLE_WHY)[number]): string => `idle:${IDLE_WHY.indexOf(why)}`;
@@ -202,25 +204,21 @@ const DARE_SLAM: ModuleExample = {
 // dare.door (promise 19's seventh fight): a door shut before a dare is taken never judges it. Slam the Door shuts on one;
 // Last to Leave is played after it, and the door at the turn's end on one loses it. A3 r1: Last to Leave's bars hold the
 // second moth, so that door shuts as pressed (held where the bars are short, as dare-held shows a hold judges alike).
-// A3 r2 (judge-sameness 1.1): Slam the Door now frightens what is still loose after its door, so it is played at the boss:
-// its Fright and Loud run the second moth in, and the Grey Man stays loose, so the turn's door is on one. A4 r3 (the
-// integrator, 2026-12-21; LN701): the Grey Man's field takes a card at the turn's second card, stated as the second
-// Found You!, which the line no longer plays.
+// A3 r2 (judge-sameness 1.1): Slam the Door now frightens what is still loose after its door, so it is played where a big
+// thing stands behind two moths: its Fright and Loud run the second moth in, and the big one stays loose, so the turn's
+// door is on one. That was Act 1's boss room until 2026-12-22, when the moths left it; it is SCP-173's now.
 const DARE_AFTER_SLAM: ModuleExample = {
   id: "dare-after-slam",
   title: "A dare taken after Slam the Door shut on one is not judged by it: the door on one at the turn's end loses it",
   teaches: [],
   setup: {
-    ...BOSS,
+    ...STATUE,
     deck: [card("FoundA", "found_you"), card("Still", "hold_still"), card("Slam", "slam"), card("LtL", "last_to_leave"), card("FoundB", "found_you")],
     shuffles: [["FoundA", "Still", "Slam", "LtL", "FoundB"], ["FoundA", "Still", "Slam", "FoundB"]],
-    // The field's pick (cage/field.ts), a place in the hand by uid: FoundB of Slam, LtL, FoundB.
-    rolls: [{ key: "handPick/{enc}/1/2", index: 2 }],
   },
   script: [
     { act: { do: "play", card: "FoundA", target: "M1" } },
     { act: { do: "play", card: "Still", target: null } },
-    { expect: [{ check: "hand", is: ["Slam", "LtL"] }] },
     { act: { do: "play", card: "Slam", target: null } },
     { act: { do: "play", card: "LtL", target: null } },
     { expect: [{ check: "observed", id: "dare", at: "open.0.now", is: "open" }, { check: "observed", id: "cage", at: "door.heads", is: 1 }] },
@@ -397,9 +395,9 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 // the Grey Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
 // while the pack had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the
 // hand at every second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on
-// turn 1, Put Up Bars on turn 2. Turn 1 shuts the two moths in and frightens the Grey Man to 43 of his nerve, and his
-// hit takes him from 8 to 2. Turn 2 frightens him to 11, Last One In runs him in, the door shuts on one, and it
-// loses Last to Leave's dare on two. Its forfeit of 7 finds him at 2 and takes 1.
+// turn 1, Put Up Bars on turn 2. Turn 1 frightens the Grey Man to 43 of his nerve, and his hit takes the Beast from 8
+// to 2. Turn 2 frightens him to 11, Last One In runs him in, the door shuts on one, and it loses Last to Leave's dare on
+// two. Its forfeit of 7 finds the Beast at 2 and takes 1.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
   title: "A dare lost as the run's last room clears lands at once, and never takes his last health: a forfeit of 7 at 2 health leaves 1",
@@ -411,7 +409,7 @@ const DARE_LAST_FIGHT: ModuleExample = {
     deck: [
       card("Lights", "lights_out"),
       card("Hello", "hello"),
-      // Bars that hold the two moths' push and panic after two loud cards (Steel Bars did, until it came in two parts).
+      // Bars that hold him after two loud cards (Steel Bars did, until it came in two parts).
       card("Wall", "wall_of_sound"),
       card("Selfie", "selfie"),
       card("TakeA", "double_take", true),
@@ -432,7 +430,7 @@ const DARE_LAST_FIGHT: ModuleExample = {
   script: [
     { act: { do: "play", card: "Lights", target: null } },
     { act: { do: "play", card: "Hello", target: null } },
-    { expect: [{ check: "events", id: "cage", are: ["panicked:1/Hello", "panicked:1/Hello", "ran:1/Hello", "ran:1/Hello", "field:1/Selfie"] }] },
+    { expect: [{ check: "events", id: "cage", are: ["field:1/Selfie"] }] },
     { act: { do: "play", card: "Wall", target: null } },
     { act: { do: "play", card: "TakeA", target: "C" } },
     { act: { do: "endTurn", payload: "press" } },

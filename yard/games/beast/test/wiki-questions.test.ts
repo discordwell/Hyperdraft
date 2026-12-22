@@ -595,20 +595,19 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "skip-pays": {
     says: "fact",
-    shows: "A fight won: the cards skipped ten health short pay 2 health and 1 prize money, one short 1 and 1, whole the money alone, and each time the page says so first. A card taken pays nothing.",
+    shows: "A fight won: the cards skipped ten health short and whole pay no health and no prize money, the page says no pay, and the deck is as it was. A card taken puts one in.",
     plays: [],
     holds: () => {
-      for (const short of [10, 1, 0]) {
+      for (const short of [10, 0]) {
         const s = cloneState(won(onto("fight")));
         s.run.hp = s.run.maxHp - short;
         const { screen } = observe(game, s);
         const said = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.pass : undefined;
-        const paid = (to: GameState) => ({ health: to.run.hp - s.run.hp, gold: to.run.gold - s.run.gold });
-        const pays = { health: Math.min(2, short), gold: 1 };
-        expect([said, paid(take(s, (a) => a.t === "skipCard"))]).toEqual([pays, pays]);
-        expect(paid(take(s, (a) => a.t === "takeCard"))).toEqual({ health: 0, gold: 0 });
+        const changed = (to: GameState) => ({ health: to.run.hp - s.run.hp, gold: to.run.gold - s.run.gold, cards: Object.keys(to.run.deck).length - Object.keys(s.run.deck).length });
+        expect(said).toBeUndefined();
+        expect(changed(take(s, (a) => a.t === "skipCard"))).toEqual({ health: 0, gold: 0, cards: 0 });
+        expect(changed(take(s, (a) => a.t === "takeCard"))).toEqual({ health: 0, gold: 0, cards: 1 });
       }
-      expect(answer("skip-pays")).toContain("pays 1 prize money, and up to 2 health");
     },
   },
   "red-ring": {
