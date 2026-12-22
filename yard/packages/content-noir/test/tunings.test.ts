@@ -4,7 +4,7 @@
 // harness's other games (DESIGN.md 5.6): it is held here on a test game, noir's content with a test tuning beside it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionId, CardId, Game, GameState, NamedTuning, RelicId, ShownIntent } from "@yard/core";
+import type { ActionId, CardId, Game, GameState, LeadId, NamedTuning, RelicId, ShownIntent } from "@yard/core";
 import { applyTuning, contentHash, continueRetired, defaultTuning, gameForRun, knownVariant, legalActions, newRun, observe, readVariant, seed, step, tuningFaults, tuningOf, variantFileFaults, variantsOf, withDeals, withNamedTuning } from "@yard/core";
 import { noir } from "../src/index.ts";
 
@@ -92,6 +92,31 @@ describe("a save of a tuning the game no longer has", () => {
     expect(continueRetired(game, moved(taken, "another-build", "deal-four-cards"))).toEqual(taken);
     expect(continueRetired(game, taken)).toBeNull();
     expect(continueRetired(game, moved(taken, "another-build", "deal-gone"))).toBeNull();
+  });
+
+  // Regression (Mothlight's runs of 2026-12-22, 07:00): a run opened, and threw "unknown lead" as its fight was won.
+  it("is another build's when a lead it has still to follow is gone, and not for one behind it", () => {
+    const old = moved(now, "another-build");
+    const gone = "a_lead_gone" as LeadId;
+    expect(continueRetired(noir, { ...old, run: { ...old.run, leads: [...old.run.leads, { lead: gone, lastDay: 9, soured: false }] } })).toBeNull();
+    expect(continueRetired(noir, { ...old, run: { ...old.run, nextLead: gone } })).toBeNull();
+    expect(continueRetired(noir, { ...old, run: { ...old.run, offered: [...old.run.offered, gone] } })).not.toBeNull();
+  });
+
+  // Regression (Last Train's lead, 2026-12-22): 130 of 158 of its runs of that morning lacked what a module keeps since.
+  it("starts anew what a module did not keep yet, and gives back nothing where the run plays without it", () => {
+    const own = noir.rules.mechanics.defining;
+    const keeps = (needs: boolean): Game => ({ ...noir, rules: { ...noir.rules, mechanics: { ...noir.rules.mechanics, defining: {
+      ...own,
+      init: (es, run) => ({ ...(own.init === undefined ? {} : (own.init(es, run) as object)), bells: [3] }),
+      hooks: { ...own.hooks, afterDraw: (es, s) => { if (needs && (s as { bells?: readonly number[] }).bells!.length > 9) throw new Error("no"); own.hooks.afterDraw?.(es, s); } },
+    } } } });
+    const bells = (g: Game): unknown => {
+      const s = continueRetired(g, moved(now, "another-build"))!;
+      return s.screen.screen === "encounter" ? (s.screen.enc.mech?.[own.id] as { bells?: unknown } | undefined)?.bells : "no fight";
+    };
+    expect(bells(keeps(true))).toEqual([3]);
+    expect(bells(keeps(false))).toBeUndefined();
   });
 
   // Regression (Pelagic's lead, 2026-12-22): 13 of 82 old fights were refused, for a move renamed since they were saved.

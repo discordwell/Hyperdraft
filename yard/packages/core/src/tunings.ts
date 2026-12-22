@@ -16,6 +16,8 @@ import type { NonEmpty } from "./symbols.ts";
 import type { Game } from "./rules.ts";
 import type { GameState, RunState } from "./state.ts";
 import { contentHash } from "./rng.ts";
+import type { Json } from "./mechanic.ts";
+import { initEncMech, initRunMech } from "./mechanic.ts";
 import { observe } from "./observe.ts";
 import { cloneState } from "./engine/clone.ts";
 import { showMovesGone } from "./engine/intents.ts";
@@ -186,10 +188,11 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
 /**
  * A state saved by an earlier build of the game, moved onto the game as it is: the state's own numbers stay (an enemy in
  * a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to come is read from the content
- * as it is; a foe about to make a move that is gone makes the one its pattern has there now. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
+ * as it is; a foe about to make a move that is gone makes the one its pattern has there now, and what a
+ * module did not keep yet it starts anew. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
  * with `anyBuild` takes a state of any other build too, under the tuning or the deal its run was started with, where the
  * game still has it. Null when the state is this build's, or a build's the game does not take, when it names a tuning,
- * card or relic that is gone, or cannot be shown or played on: such a save is another build's (the one-tuning check,
+ * a card, a relic or a fight ahead that is gone, or cannot be shown or played on: such a save is another build's (the one-tuning check,
  * 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that held it was continued and then
  * threw "unknown relic four_dollars" as it was shown; the Beast's lead, 2026-12-22: a run with a deal was refused, and a
  * save that is shown may still throw at its first action, so each is taken once on a copy).
@@ -203,15 +206,55 @@ export function continueRetired(game: Game, state: GameState): GameState | null 
   const hash = contentHash(under.content);
   if (state.contentHash === hash) return null;
   const { tuning: _dropped, ...run } = state.run;
-  const moved: GameState = cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } });
-  const { cards, relics } = under.content;
-  if (!Object.values(moved.run.deck).every((c) => Object.hasOwn(cards, c.card)) || !moved.run.relics.every((r) => Object.hasOwn(relics, r))) return null;
+  const moved = (): GameState => cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } });
+  if (!stillHere(under.content, state.run)) return null;
+  // As it was saved, if it plays so: a module may have dropped a field on purpose, and is not given it again.
+  return playedOn(under, moved()) ?? playedOn(under, filledIn(under, moved()));
+}
+
+/** Whether the content has every card and relic the run holds, and every lead and case it names that is still ahead of it. */
+function stillHere(content: Content, run: RunState): boolean {
+  const dealt = Object.entries(run.deal?.places ?? {}).flatMap(([act, p]) => (Number(act) < run.act || p === undefined ? [] : [p]));
+  const leads = [...run.leads.map((l) => l.lead), run.tip, run.nextLead, ...dealt.flatMap((p) => [p.midpoint, ...(p.elites ?? []), ...(p.openings ?? [])])];
+  const cases = [...(run.map?.stops ?? []).map((s) => s.case ?? undefined), ...Object.values(run.map?.dealt ?? {}), ...dealt.flatMap((p) => [p.boss, p.late])];
+  const has = (of: object, ids: readonly (string | undefined)[]): boolean => ids.every((id) => id === undefined || Object.hasOwn(of, id));
+  return has(content.cards, Object.values(run.deck).map((c) => c.card)) && has(content.relics, run.relics) && has(content.leads, leads) && has(content.cases, cases);
+}
+
+/** The state where this game can show it and take each of its legal actions, else null. */
+function playedOn(game: Game, state: GameState): GameState | null {
   try {
-    if (moved.screen.screen === "encounter") showMovesGone(encSim({ game: under, state: moved, log: createLog(false) }));
-    observe(under, moved);
-    if (!legalActions(under, moved).every((l) => step(under, moved, l.action, { events: false }).ok)) return null;
+    if (state.screen.screen === "encounter") showMovesGone(encSim({ game, state, log: createLog(false) }));
+    observe(game, state);
+    return legalActions(game, state).every((l) => step(game, state, l.action, { events: false }).ok) ? state : null;
   } catch {
     return null;
   }
-  return moved;
+}
+
+/** What a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it keeps it at a run's and a fight's start. */
+function filledIn(game: Game, state: GameState): GameState {
+  const { run, screen } = state;
+  try {
+    run.mech = lacking(run.mech, initRunMech(game, cloneState(state).run));
+    if (screen.screen === "encounter") {
+      const es = encSim({ game, state: cloneState(state), log: createLog(false) });
+      delete es.enc.mech;
+      screen.enc.mech = lacking(screen.enc.mech, initEncMech(es));
+    }
+  } catch {
+    // A module that cannot start from this run: it is another build's, and `playedOn` says so.
+  }
+  return state;
+}
+
+const isRecord = (x: Json | undefined): x is Readonly<Record<string, Json>> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+function lacking(was: Record<string, Json> | undefined, start: Record<string, Json> | undefined): Record<string, Json> {
+  const out: Record<string, Json> = { ...was };
+  for (const [id, fresh] of Object.entries(start ?? {})) {
+    const own = out[id];
+    out[id] = isRecord(own) && isRecord(fresh) ? { ...fresh, ...own } : (own ?? fresh);
+  }
+  return out;
 }
