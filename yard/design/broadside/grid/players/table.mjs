@@ -65,12 +65,12 @@ function table(rules, logs, how) {
 
   const three = of('THREE'), won = three.filter((l) => l.won);
   const ends = won.flatMap((l) => l.ends);
-  out.push('', 'WHERE THE WINNER ENDS ITS TURNS   from the nearest foe: ahead of it, abeam (half of all there is) or astern; door to door up to 2 squares, near up to 5');
+  out.push('', 'WHERE THE WINNER ENDS ITS TURNS   from the nearest foe: ahead of it, abeam (half of all there is) or astern; alongside up to 2 squares, near up to 5');
   const at = most(count(ends.map((e) => e.at)));
   for (const [k, n] of at.slice(0, 6)) out.push(`  ${k.padEnd(24)}${pct(n / ends.length).padStart(5)}`);
   if (at[0]) mark(at[0][1] / ends.length <= 0.36, `the winner's commonest place is ${at[0][0]}, ${pct(at[0][1] / ends.length)} of its turns (no place more than about a third)`);
   const shows = most(count(ends.map((e) => e.shows)));
-  out.push(`  and the foe then lies ${shows.map(([k, n]) => `${k} of her ${pct(n / ends.length)}`).join(', ')}`);
+  out.push(`  and the foe then lies ${shows.filter(([, n]) => n >= ends.length / 200).map(([k, n]) => `${k} of her ${pct(n / ends.length)}`).join(', ')}`);
 
   out.push('', 'DOES THE PLAN CHANGE WITH THE FOE');
   const kinds = {}, deeds = {};

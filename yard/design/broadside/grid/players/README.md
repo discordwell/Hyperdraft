@@ -37,12 +37,12 @@ export function now(state)                      // -> the same state, but from h
 `events`, of which the table reads three; add any others for your page:
 
 ```js
-{ t: 'use', id: 'fulltank' }                              // a card was played, a part worked, a small ship of hers acted: id is its name, not its number
-{ t: 'hit', by: 'fulltank', to: 'f1', dmg: 12, stopped: 4 } // by: that same name, or a foe's id; to: 'me', a foe's or a small ship's id; dmg came off the hull
+{ t: 'use', id: 'longwatch' }                              // a card was played, a part worked, a small ship of hers acted: id is its name, not its number
+{ t: 'hit', by: 'longwatch', to: 'f1', dmg: 12, stopped: 4 } // by: that same name, or a foe's id; to: 'me', a foe's or a small ship's id; dmg came off the hull
 { t: 'side', side: 'port', hits: 2 }                      // a full side of hers fired, and hit so many ships; 0 when it hit nothing
 ```
 
-Optional: `export const NAMES = { fulltank: 'Full Tank' }`, every card, part and small ship of hers, so that the table can say which never did
+Optional: `export const NAMES = { longwatch: 'The Long Watch' }`, every card, part and small ship of hers, so that the table can say which never did
 anything; `size: [w, h]` in what `see` returns, for the drawn board.
 
 Three things that make the players honest: **no log in the state** (two ways to the same position must be the same state); **the delay is a number
@@ -57,4 +57,8 @@ in the state**, so that `now` is one line; and `step` at 10,000 a second or fast
 - **NOW** picks the best plan as if orders took effect at once, and then has to live with when they do.
 
 Choices of a card or part are the same for all: what there is most of already, and never nothing. Every player gets the same fights.
-`tiny/` is a made-up fight that proves the tool, and `tiny/hide.mjs` the same fight made bad on purpose; `node test.mjs` checks that the table tells them apart.
+All plans of a turn are weighed over the same number of ends, or whatever takes time would look worse than doing nothing.
+
+`tiny/` holds made-up fights that prove the tool, and are no toys: `huge.mjs`, 3 by 7 cells and a wheel that answers two turns later, which THREE wins about half
+the time and the dull ones seldom; `rules.mjs`, the same rules at 1 by 3 on ten by ten squares, which hiding wins too often; `hide.mjs`, where she answers at once and is always
+loaded, which everybody wins. `node test.mjs` checks that the table tells them apart, and that each dull player does what its name says.
