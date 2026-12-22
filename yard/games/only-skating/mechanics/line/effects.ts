@@ -879,6 +879,12 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
   const said: string[] = [];
   let puts: string[] = [];
   for (const [i, d] of c.do.entries()) {
+    // The same thing done flat and then by a count is said once: "it takes 6, plus 6 for each grind on the bar".
+    const flat = c.do[i - 1];
+    if (flat !== undefined && flat.act === d.act && d.act !== "put" && flat.per === undefined && d.per !== undefined && COUNTS[d.per].noun !== true) {
+      said.push(`${said.pop()}, plus ${figure(d.n)} ${perSaid(d, arm, c.purse)}`);
+      continue;
+    }
     const alone: Do = one ? { act: d.act, n: d.n, ...(d.kind === undefined ? {} : { kind: d.kind }) } : d;
     if (alone.act === "put" && alone.per === undefined) {
       puts.push(some(alone.n, alone.kind!));

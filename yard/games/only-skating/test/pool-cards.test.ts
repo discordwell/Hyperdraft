@@ -235,8 +235,8 @@ describe("the pool's words", () => {
           "+5 to the line. Ride: gain 1 energy and draw 1 card next turn for each ride on this line.",
         ],
         [
-          "+4 to the line, plus 8 for each ride on this line.",
-          "Pocket. +4 to the line, plus 8 for each ride on this line.",
+          "+4 to the line, plus 8 for each ride on this line. Gain 5 Block.",
+          "Pocket. +4 to the line, plus 8 for each ride on this line. Gain 5 Block.",
         ],
       ]
     `);

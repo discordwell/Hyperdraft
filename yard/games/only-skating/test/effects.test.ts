@@ -187,11 +187,11 @@ describe("grind", () => {
     expect(blockOf(land(played(["wallride"])))).toBeGreaterThanOrEqual(12);
     expect(blockOf(land(played(["bail_out", "handrail"])))).toBe(0);
   });
-  it("Rot: every foe loses 5 for each grind on the bar as she rides, through Block", () => {
+  it("Rot: every foe loses 5, plus 5 for each grind on the bar, as she rides, through Block", () => {
     const s = edit(game, played(["rot", "handrail", "handrail"], "seer_pair"), (es) => void es.enc.enemies.forEach((e) => (e.block = 50)));
     const before = read(game, s).enc.enemies.map((e) => e.hp);
     const after = read(game, ride(s)).enc.enemies.map((e) => e.hp);
-    expect(before.map((hp, i) => hp - after[i]!)).toEqual([10, 10]);
+    expect(before.map((hp, i) => hp - after[i]!)).toEqual([15, 15]);
   });
   it("Gravel Rash: Block gained hits the foe with the least health for as much", () => {
     const s = edit(game, at(["gravel_rash", "bail_out"], "seer_pair"), (es) => void (es.enc.enemies[1]!.hp = 20));
@@ -200,11 +200,11 @@ describe("grind", () => {
     expect(after[1]!.hp).toBe(20 - blockOf(end));
     expect(after[0]!.hp).toBe(read(game, s).enc.enemies[0]!.hp);
   });
-  it("Sparks: a foe that hits her takes 6 for each grind on the bar, through its Block or into her Block alike", () => {
+  it("Sparks: a foe that hits her takes 6, plus 6 for each grind on the bar, through its Block or into her Block alike", () => {
     const s = played(["sparks", "handrail", "handrail"], "seer");
     const before = read(game, s).enc.enemies[0]!.hp;
     const after = ride(s);
-    const hits = (before - (read(game, after).enc.enemies[0]?.hp ?? 0)) / 12;
+    const hits = (before - (read(game, after).enc.enemies[0]?.hp ?? 0)) / 18;
     expect(hits).toBeGreaterThanOrEqual(1);
     expect(Number.isInteger(hits)).toBe(true);
   });
