@@ -1,110 +1,49 @@
-// The forks' decks (T4 unit forks, 2026-12-19; bible/forks.json's populations), every one built from content/keys.ts
-// keys: the routes measure's decks for Shoal, Gorge, Vent and Ink (synthesis 8.1's lines); the colours fork's one colour,
-// splash and even starters (F8, LN2058); the stacking fork's decks with none, one and two looks (F9, L26).
-//
-// A route's decks, as discover's routes measure reads a scaler (packages/discover/src/routes.ts): its base (the starter's
-// spells and six basics of the route's colours), the base and the scaler (`-alone`), the base and the partners
-// (`-partners`), and the base, the scaler and the partners (the route's own name). The partners are what 8.1's table says
-// the player arranges for the line, at most three kinds (ROUTE_SHAPE.partners), named here and not searched: the routes
-// measure's own search runs after the forks in T5's job (harness/jobs/T5.job.ts `t5Chunks`).
+// Decks worth playing again and again: what a run holds at a point of it, by name. The test players' measures and the
+// value's own tests play them. A deck's plain sources are the ones a run would give it (mechanics/fall/button.ts).
 
-import { BASIC, NAMED, STARTER } from "../content/keys.ts";
-import type { Colour } from "../mechanics/types.ts";
+import type { CardInstance, Game } from "../../../packages/core/src/index.ts";
+import { cardId } from "../../../packages/core/src/index.ts";
+import { BASIC, STARTER } from "../content/keys.ts";
+import { plainSources } from "../mechanics/fall/button.ts";
+import { idOf } from "../mechanics/fall/data.ts";
+import { COLOURS } from "../mechanics/types.ts";
 
-export const ROUTES = ["shoal", "gorge", "vent", "ink"] as const;
-export type RouteName = (typeof ROUTES)[number];
+/** The cards beside its sources by key, "+" after one that is practised; the keepsakes held; the act it is a deck of. */
+export type Deck = { readonly cards: readonly string[]; readonly keepsakes: readonly string[]; readonly act: 1 | 2 | 3 };
 
-export type RouteDeck = {
-  readonly scaler: string;
-  readonly partners: readonly string[];
-  /** The six basics of the route's base, by colour. */
-  readonly sources: Readonly<Partial<Record<Colour, number>>>;
-  /** Keepsakes the partner deck holds (Ink's Old Shell: health to pay the bills). */
-  readonly keepsakes: readonly string[];
+const words = (s: string): readonly string[] => s.split(" ").filter((w) => w !== "");
+const BASICS: ReadonlySet<string> = new Set(Object.values(BASIC));
+/** The starter's cards beside its sources. */
+export const STARTER_CARDS: readonly string[] = STARTER.filter((k) => !BASICS.has(k));
+
+/** Six commons of each build that Act 1 can start, in the order a player who wants the build would take them. */
+const COMMONS = {
+  shoal: "krill bristlemouth little-fry krill spawning-run bristlemouth",
+  rise: "lanternfish glass-shrimp snipe-eel undertow moray lanternfish",
+  bones: "sea-spider swimming-cucumber grenadier old-bones kitefin-shark swimming-cucumber",
+  vent: "vent-shrimp boil-up settle eelpout giant-larvacean vent-shrimp",
+  gulp: "sea-cucumber settle grenadier glass-shrimp sea-spider settle",
+} as const;
+
+const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
+
+export const DECKS: Readonly<Record<string, Deck>> = {
+  starter: starterWith([]),
+  ...Object.fromEntries(Object.entries(COMMONS).flatMap(([build, six]) => [3, 6].map((n) => [`${build}-${n}`, starterWith(words(six).slice(0, n))]))),
+  // A drafted deck of each of the two builds that are whole, as Act 2 begins: three keepsakes, three cards practised.
+  bones: {
+    cards: words("sea-spider king-crab+ swimming-cucumber swimming-cucumber grenadier+ vent-shrimp barrel-shrimp settle cannonball down-they-go the-bones-rise coelacanth kitefin-shark+"),
+    keepsakes: words("rusty_bell picked_bones bit_of_amber"), act: 2,
+  },
+  rise: {
+    cards: words("lanternfish+ lanternfish glass-shrimp+ snipe-eel nautilus+ moray undertow comb-jelly false-bottom pyrosome krill follow-the-light grouper"),
+    keepsakes: words("egg_case barnacles cork"), act: 2,
+  },
 };
 
-/** The starter's spells: the starter less its basics. */
-export const STARTER_SPELLS: readonly string[] = STARTER.filter((k) => !(Object.values(BASIC) as string[]).includes(k));
-
-/**
- * Each line's scaler and partners (synthesis 8.1, "What the player arranges"). Vent's base holds Heat in place of the
- * starter's Glow, so the Keeper is cast on curve; the other lines keep the starter's Glow and Drift.
- */
-export const ROUTE_DECKS: Readonly<Record<RouteName, RouteDeck>> = {
-  // Many small Shoal bodies at once, and Spawning Run.
-  shoal: { scaler: "lantern-shark", partners: ["lanternfish", "lanternfish", "hatchetfish", "spawning-run"], sources: { glow: 3, drift: 3 }, keepsakes: [] },
-  // Gulp strikers and food made for them.
-  gorge: { scaler: "pelican-eel", partners: ["sea-cucumber", "brittle-star", "settle", "sea-lily"], sources: { glow: 3, drift: 3 }, keepsakes: [] },
-  // Tenders and Settle.
-  vent: { scaler: "vent-keeper", partners: ["vent-shrimp", "vent-shrimp", "tube-worms", "settle"], sources: { heat: 3, drift: 3 }, keepsakes: [] },
-  // Turns worth inking and health to pay the bills: Out of the Cloud reads inks too, and Old Shell halves a bill's health.
-  ink: { scaler: "black-water", partners: ["out-of-the-cloud", "out-of-the-cloud"], sources: { glow: 3, drift: 3 }, keepsakes: ["old-shell"] },
-};
-
-const basics = (s: Readonly<Partial<Record<Colour, number>>>): string[] => (Object.entries(s) as [Colour, number][]).flatMap(([c, n]) => Array.from({ length: n }, () => BASIC[c]));
-
-/** A deck by name: its cards by key and the keepsakes it holds. */
-export type Deck = { readonly cards: readonly string[]; readonly keepsakes: readonly string[] };
-
-/** A route's four decks: its base, the scaler alone, the partners alone, and the route whole. */
-export function routeDecks(route: RouteName): Readonly<Record<string, Deck>> {
-  const r = ROUTE_DECKS[route];
-  const base = [...STARTER_SPELLS, ...basics(r.sources)];
-  return {
-    [`${route}-base`]: { cards: base, keepsakes: [] },
-    [`${route}-alone`]: { cards: [...base, r.scaler], keepsakes: [] },
-    [`${route}-partners`]: { cards: [...base, ...r.partners], keepsakes: r.keepsakes },
-    [route]: { cards: [...base, r.scaler, ...r.partners], keepsakes: r.keepsakes },
-  };
+/** The whole deck as a run holds it: its cards, then the sources that follow them. */
+export function deckOf(game: Game, d: Deck): readonly { readonly card: string; readonly tier: 0 | 1 }[] {
+  const cards = d.cards.map((k) => ({ card: idOf(k.replace("+", "")), tier: k.endsWith("+") ? (1 as const) : (0 as const) }));
+  const n = plainSources(game, cards.map((c) => ({ card: cardId(c.card), tier: c.tier }) satisfies Pick<CardInstance, "card" | "tier">));
+  return [...cards, ...COLOURS.flatMap((c) => Array.from({ length: n[c] }, () => ({ card: idOf(BASIC[c]), tier: 0 as const })))];
 }
-
-// ---- F8 colours: a run's starting deck in three shapes (LN2058, LN2059a) ---------------------------------------------
-
-export const SHAPES = ["even", "splash", "mono"] as const;
-export type Shape = (typeof SHAPES)[number];
-
-/**
- * The starter in three shapes, each fourteen cards. Even is the starter (three Glow and three Drift sources, Bosun's
- * Drift and Whisk's Glow). A splash keeps Drift as its main colour with two Glow sources for Whisk, a single-pip card
- * (synthesis 8.2: "A splash is the second colour's single-pip cards"). One colour is Drift alone: six Drift sources,
- * Whisk replaced by Sea Cucumber, Drift's one-drop.
- */
-export const SHAPE_DECKS: Readonly<Record<Shape, readonly string[]>> = {
-  even: STARTER,
-  splash: [...basics({ glow: 2, drift: 4 }), ...STARTER_SPELLS],
-  mono: [...basics({ drift: 6 }), ...STARTER_SPELLS.map((k) => (k === "goatfish" ? "sea-cucumber" : k))],
-};
-
-// ---- F9 stacking: decks with none, one and two looks (L26, LN2080) ------------------------------------------------------
-
-export const LOOK_COUNTS = [0, 1, 2] as const;
-export type LookCount = (typeof LOOK_COUNTS)[number];
-
-/** The arms of F9 by `tuning.mech.fall.stacking`: three looks in the pool, or Whisk's alone. */
-export type Stacking = "three" | "whisk";
-
-/**
- * The starter's spells but Whisk, and two cards: each look stands where a plain card of its own cost and kind would. With
- * three looks in the pool the second look is Pick Through ({1}, a trick that draws on a second look in a turn), set
- * against Curl Up; with Whisk's alone it is a second Whisk ({G}, a body) against Lanternfish. The first look is Whisk
- * against Lanternfish in both. Fifteen cards each, with the starter's six basics.
- */
-export function lookDeck(n: LookCount, arm: Stacking): Deck {
-  const rest = STARTER.filter((k) => k !== "goatfish");
-  const plain2 = arm === "three" ? "curl-up" : "lanternfish";
-  const look2 = arm === "three" ? "pick-through" : "goatfish";
-  const two = n === 0 ? ["lanternfish", plain2] : n === 1 ? ["goatfish", plain2] : ["goatfish", look2];
-  return { cards: [...rest, ...two], keepsakes: [] };
-}
-
-/** Every card key the decks name, for a check that each is the pack's. */
-export function deckKeys(): readonly string[] {
-  const all = new Set<string>([...STARTER]);
-  for (const r of ROUTES) for (const d of Object.values(routeDecks(r))) for (const k of [...d.cards, ...d.keepsakes]) all.add(k);
-  for (const s of SHAPES) for (const k of SHAPE_DECKS[s]) all.add(k);
-  for (const arm of ["three", "whisk"] as const) for (const n of LOOK_COUNTS) for (const k of lookDeck(n, arm).cards) all.add(k);
-  return [...all].sort();
-}
-
-/** The named cards of the pool (8.1) by line, for a check that a deck's card is one the pool names. */
-export const NAMED_KEYS: ReadonlySet<string> = new Set(Object.values(NAMED).flat());

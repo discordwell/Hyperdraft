@@ -1,67 +1,88 @@
-// A fight's opening state (T4 unit fall-play; the architect's header, 2026-12-19): the fall at 0 or the case's (the
-// whale: 20, 6.1 `init`); no followers, or the kit up to the floor in the run's order and the rest waiting (promise 30);
-// no sources; Combs of Light's food; the foes standing in `known`. The opening
-// six and their one free redeal (promise 19) are the hand's (`dealAgain` in hand.ts), called from here.
+// A fight's opening state, and what stands with her as it opens.
 //
-// The kit stands on her side as the fight opens, before the first turn: it is not new on turn one (as the joined
-// simulation played Carmine's crowd; LN2071 names the crowd joining new as T5's to read). A piece stands as its
-// `KIT_BODIES` (content/kit.ts), and each body's `joins` triggers fire as it joins (the integrator, T4 round 1).
+// `initFall` runs before her first turn, when the hunt has not shown itself: it makes the state and nothing happens in it.
+// What happens as a fight opens (the kit joins, a keepsake's `fight:` lines) happens as her first turn starts (`opens`,
+// called by the queue), so that what it does to the hunt lands on a hunt that is there.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
+import type { KitPiece } from "../../content/keys.ts";
+import { KIT_BODIES } from "../../content/keys.ts";
+import { fallRunOf } from "../state.ts";
 import type { FallRun, FallState } from "../types.ts";
-import { COLOURS } from "../types.ts";
-import { caseOf, cardOf, fallKeepsakes } from "./data.ts";
-import { KIT_BODIES, type KitPiece } from "../../content/kit.ts";
-import { joinKit } from "./cardop.ts";
-import { dealAgain } from "./hand.ts";
+import { caseOf, idOf, keepsakeWords, wordsOf } from "./data.ts";
+import { allMine, wordsNow } from "./floor.ts";
+import { newLedger } from "./ledger.ts";
+import { Ctx } from "./lines.ts";
+import { oneThing } from "./queue.ts";
+import { stonesIn } from "./run.ts";
+import { fallTuning } from "./tuning.ts";
+import { NEXT_GROW, RUN_GROW } from "./verbs/index.ts";
+import { join } from "./verbs/join.ts";
 
-export function initFall(es: EncSim, run: FallRun | null): FallState {
-  const c = caseOf(es.game, es.enc.caseId);
-  const keepsakes = fallKeepsakes(es.game, es.run);
-  const s: FallState = {
-    fall: c.fall ?? 0,
+export function initFall(es: EncSim, _run: FallRun | null): FallState {
+  const stones = stonesIn(es.game, es.run.act);
+  return {
+    fall: caseOf(es.game, es.enc.caseId).fall ?? 0,
     followers: [],
     nextId: 1,
     joins: 0,
+    foes: {},
     sources: [],
-    laid: false,
+    stones: { n: stones, colours: stones === 0 ? [] : null },
+    lays: 0,
     mana: { glow: 0, drift: 0, heat: 0, any: 0 },
-    putDown: 0,
+    kept: [],
+    aside: [],
+    memo: {},
+    looks: [],
+    playing: null,
+    ledger: newLedger(),
     floorPump: { power: 0, toughness: 0 },
-    inkLine: 0,
-    grown: {},
-    tapped: [],
-    glowing: keepsakes.some((k) => k.k === "alwaysGlow"),
-    glowNext: false,
-    away: false,
-    awayDraws: 0,
-    looks: 0,
-    known: es.enc.enemies.map((e) => e.uid as number),
-    deaths: 0,
-    dealtAgain: false,
+    flags: {},
     kitWaiting: [],
     orders: [],
-    struckThisTurn: false,
-    struckThisFight: false,
     touched: false,
-    hpAtHit: 0,
+    hpAtHit: es.run.hp,
+    risen: false,
   };
-  // Comb of Light: a fight starts with n in the fall for each colour among her sources (the deck's).
-  const comb = keepsakes.reduce((n, k) => n + (k.k === "combOfLight" ? k.n : 0), 0);
-  if (comb > 0) {
-    const colours = new Set(Object.values(es.run.deck).flatMap((inst) => cardOf(es.game, inst.card)?.source?.colours ?? []));
-    s.fall += comb * COLOURS.filter((col) => colours.has(col)).length;
+}
+
+/** The fight opens: the kit joins as far as there is room, and the keepsakes do what they do as a fight starts. None of it is new, or counts as this turn's. */
+export function opens(es: EncSim, s: FallState): void {
+  if (caseOf(es.game, es.enc.caseId).kit === true) for (const piece of fallRunOf(es.run).kit) for (let i = 0; i < (KIT_BODIES[piece as KitPiece] ?? 1); i++) s.kitWaiting.push(idOf(piece));
+  oneThing(es, s, () => {
+    while (comeIn(es, s));
+    for (const w of keepsakeWords(es.game, es.run)) for (const line of w.on.fight ?? []) line.run!(new Ctx(es, s, { by: "keepsake", key: w.key }));
+  });
+  for (const f of allMine(s)) f.isNew = false;
+  s.ledger.turn.joined = 0;
+}
+
+/** The next piece of the kit that waits for a place joins, if there is one. */
+export function comeIn(es: EncSim, s: FallState): boolean {
+  if (s.kitWaiting.length === 0 || s.followers.length >= fallTuning(es.game).floor) return false;
+  const key = s.kitWaiting.shift()!;
+  const body = wordsOf(es.game, key, 0).face?.body;
+  if (body !== undefined) join(es, s, { key, power: body.power, toughness: body.toughness }, { cause: { by: "rule", key: "kit" } });
+  return true;
+}
+
+type Growth = Pick<FallRun, "grown" | "next">;
+/** A fight is won: what those on her floor and her keepsakes do then. Gives what her cards have grown, as the run keeps it. */
+export function wonGrowth(es: EncSim, s: FallState, r: Growth): Growth {
+  for (const f of allMine(s)) for (const line of wordsNow(es, f).on.won ?? []) {
+    const c = new Ctx(es, s, { by: "follower", key: f.key, id: f.id });
+    c.me = f;
+    line.run!(c);
   }
-  // Each piece stands as its bodies (the first ones there three, the sea pigs two: a full kit is nine), and a body
-  // that joins fires its `joins` triggers; the bodies past the floor's six wait (promise 30).
-  if (c.kit === true) {
-    for (const piece of run?.kit ?? []) {
-      for (let i = 0; i < (KIT_BODIES[piece as KitPiece] ?? 1); i++) {
-        const f = joinKit(es, s, piece);
-        if (f !== null) f.isNew = false;
-      }
-    }
+  for (const w of keepsakeWords(es.game, es.run)) for (const line of w.on.won ?? []) line.run!(new Ctx(es, s, { by: "keepsake", key: w.key }));
+  const grown = { ...r.grown };
+  const next = { ...r.next };
+  for (const at of Object.keys(s.ledger.timesjoined)) delete next[at];
+  for (const [flag, n] of Object.entries(s.flags)) {
+    if (n <= 0) continue;
+    if (flag.startsWith(RUN_GROW)) grown[flag.slice(RUN_GROW.length)] = (grown[flag.slice(RUN_GROW.length)] ?? 0) + n;
+    if (flag.startsWith(NEXT_GROW)) next[flag.slice(NEXT_GROW.length)] = n;
   }
-  dealAgain(es, s);
-  return s;
+  return { ...(Object.keys(grown).length === 0 ? {} : { grown }), ...(Object.keys(next).length === 0 ? {} : { next }) };
 }

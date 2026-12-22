@@ -97,19 +97,19 @@ export const STARTER_CARDS: Cards = {
   "source-glow": source({
     name: "Glow Source", rarity: "starter",
     gives: ["glow"], basic: true,
-    text: "Glow.",
+    text: "Gives 1 Glow mana each turn.",
   }),
 
   "source-drift": source({
     name: "Drift Source", rarity: "starter",
     gives: ["drift"], basic: true,
-    text: "Drift.",
+    text: "Gives 1 Drift mana each turn.",
   }),
 
   "source-heat": source({
     name: "Heat Source", rarity: "starter",
     gives: ["heat"], basic: true,
-    text: "Heat.",
+    text: "Gives 1 Heat mana each turn.",
   }),
 };
 

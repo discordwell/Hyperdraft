@@ -171,6 +171,8 @@ export type Words = {
    * word of what leaves.
    */
   readonly exhaust?: string;
+  /** The piles line's word for the discard pile, before its count: absent, "Discard". Pelagic's says "Spent pile". */
+  readonly discardPile?: string;
   /**
    * The piles line's word for the cards a module says stand on its board (`Mechanic.standing`), before their count:
    * absent, "Standing" (the second game's course). The fourth game's cars say "In cars": its goal line counts the foes

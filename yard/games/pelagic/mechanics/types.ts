@@ -150,7 +150,7 @@ export type Follower = {
   readonly id: number;
   /** The uid of its card, which stands in the exhausted pile while it stands; null for a fry, a pup, a ghost, a copy, a kin or a kit piece. */
   readonly card: number | null;
-  /** Its card's key, or "fry", "pup", "ghost", "kin", or a kit piece's key. A copy has the key of what it copies. */
+  /** Its card's key, or "fry", "pup", "ghost", or a kit piece's key. A copy has the key of what it copies, a kin that joined her the enemy's id ("kin_squid_1"). */
   readonly key: string;
   readonly tier: number;
   /** The order it joined in: every "in the order they joined" and every tie reads it. */
@@ -399,11 +399,23 @@ export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: C
 
 /** One thing that would happen, as the screen and the text game tell it: the event with its cause. */
 export type Told = ToldOf & { readonly ev: FallEv; readonly n: number };
+/** One of hers that will take its Sting as her next turn starts, and whether it sinks of it. */
+export type StingAhead = { readonly follower: number; readonly n: number; readonly sinks: boolean };
 /**
  * What an action would do, run on a copy with everything hidden taken out of it: every event in order, the state after,
  * and what it cannot know. `draws`: cards that would be drawn or looked at. A number after the first of them may change.
+ * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
+ * For END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
+ * fight is over before it; and `stings`: what comes just past `after`, before she can do anything about it.
  */
-export type Ahead<S> = { readonly told: readonly Told[]; readonly after: S; readonly unknown: { readonly draws: number; readonly from: number | null } };
+export type Ahead<S> = {
+  readonly told: readonly Told[];
+  readonly after: S;
+  readonly unknown: { readonly draws: number; readonly from: number | null };
+  readonly blind: readonly number[];
+  readonly hunt: number | null;
+  readonly stings: readonly StingAhead[];
+};
 
 // ---- tuning: `content.tuning.mech.fall` -------------------------------------------------------------------------------------
 
@@ -412,6 +424,8 @@ export type FallTuning = {
   readonly floor: number;
   readonly hand: { readonly limit: number; readonly late: number; readonly lateAct: number; readonly opening: number };
   readonly draw: { readonly perTurn: number; readonly sources: readonly [number, number] };
+  /** How many sources a deck holds, and how many cards beside them make it a bigger one, which holds more. */
+  readonly sources: { readonly few: number; readonly more: number; readonly from: number };
   readonly eat: number;
   /** The most food one that sinks leaves. */
   readonly deathMost: number;
@@ -419,6 +433,8 @@ export type FallTuning = {
   readonly vent: number;
   /** What a Through strike loses more at the first guard, the second, the third and after. */
   readonly through: readonly number[];
+  /** The Sting that Threads leave on what they hit, or on what hits them. */
+  readonly threads: number;
   readonly guests: number;
   readonly young: number;
   /** The clouds: a ghost's toughness, what each kin and the hunter take. */

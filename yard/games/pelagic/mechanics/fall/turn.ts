@@ -1,84 +1,73 @@
-// The start of her turn (T4 unit fall-round; 6.1 `hooks.turnStart`, 3.2 steps 1 and 3, promises 1, 11 and 30), after
-// the ink's bill (core runs the risk module first). In order: `sinkTheDead`; what lived through the hunt's turn (Curl Up
-// practised gulps its `eatsIfLives`; `survives` triggers, from turn 2); Away and Glowing end (Glowing again if
-// `glowNext`, or always under Scrap of Glim's light); followers ready and no longer new, pumps gone; damage on followers
-// and kin worn off (kin by `healEnemy`), the hunter's wounds kept; sources
-// ready, none laid this turn, mana from them; looks, `struckThisTurn` and `putDown` reset; a waiting kit piece joins
-// where a place is open, new as any follower that joins (promise 30); from the tuning's `late` turn the hunter Grows;
-// last, the hunt's intents (`drawHunt`, fall-hunt).
+// Her turn's start (rules 2), before the draw and after it. What was Dazzled no longer is, damage wears off, her followers
+// untap and are no longer new; the Stung take their Sting; new kin arrive, the hunter's stage turns and every foe shows
+// what it will do; then all that says "as your turn starts" happens, and her mana is there. The draw is core's, of the
+// cards `sureDraw` put on top; each card of it is heard as drawn.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
-import { healEnemy } from "../../../../packages/core/src/index.ts";
 import type { FallState } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { joinKit, sinkNow } from "./cardop.ts";
-import { drawHunt, huntGrows } from "./foes.ts";
-import { gulpMore, join, putIn, setAway, theHunter } from "./floor.ts";
-import { refillMana } from "./mana.ts";
+import { guardsStood } from "./block.ts";
+import { arrive, drawHunt, huntRests, ruleCause, stageTurns } from "./foes.ts";
+import { allMine } from "./floor.ts";
 import { sureDraw } from "./hand.ts";
-import { FRY } from "../../content/keys.ts";
-import { byJoined, eatNow, emitFall, fireOwn, isKin, keepsake, keepsakeN } from "./round.ts";
-import { fallTuning } from "./tuning.ts";
+import { turnOver } from "./ledger.ts";
+import { refillMana } from "./mana.ts";
+import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { askLooks } from "./verbs/card.ts";
 
-/**
- * What each follower that lived through the hunt's turn does as her next turn starts (Survive), in the order they
- * joined. Apart from the rest of the start, so the page can run it on the forecast's copy before End turn (client
- * turn.tsx `afterOf`): what the turn ends with is known then, whatever she draws.
- */
-export function survivors(es: EncSim, s: FallState): void {
-  for (const f of byJoined(s.followers)) {
-    if (f.eatsIfLives > 0) eatNow(es, s, f, f.eatsIfLives + gulpMore(es), FALL_EV.gulp);
-    f.eatsIfLives = 0;
-    fireOwn(es, s, f, "survives");
-    if (es.enc.outcome !== null) return;
+/** Everything that was for one turn ends, she may be asked again, and her side is ready. */
+function rests(s: FallState): void {
+  turnOver(s.ledger);
+  for (const k of Object.keys(s.flags)) if (k.startsWith("turn.")) delete s.flags[k];
+  s.orders = [];
+  s.floorPump = { power: 0, toughness: 0 };
+  for (const f of allMine(s)) {
+    f.damage = 0;
+    f.pump = { power: 0, toughness: 0 };
+    f.tapped = false;
+    f.isNew = false;
+    f.stood += 1;
+    f.more = 0;
+    f.clear = false;
+    f.wake = false;
+    f.rise = false;
   }
 }
 
+/** Each of her Stung followers takes its Sting, which then falls by 1. */
+function stings(es: EncSim, s: FallState): void {
+  const cause = ruleCause("sting");
+  oneThing(es, s, () => {
+    for (const f of allMine(s)) {
+      if (f.stung <= 0) continue;
+      const n = f.stung;
+      f.damage += n;
+      hurtFrom(f, cause);
+      f.stung -= 1;
+      tell(es, s, FALL_EV.stung, n, { who: { f: f.id }, cause });
+    }
+  });
+}
+
 export function fallTurnStart(es: EncSim, s: FallState): void {
-  sinkNow(es, s);
-  if (es.enc.outcome !== null) return;
-
-  if (es.enc.turn > 1) survivors(es, s);
-  if (es.enc.outcome !== null) return;
-
-  setAway(es, s, false);
-  s.awayDraws = 0;
-  s.glowing = s.glowNext || keepsake(es, "alwaysGlow") !== undefined;
-  s.glowNext = false;
-
-  for (const f of s.followers) {
-    f.isNew = false;
-    f.tapped = false;
-    f.pump = { power: 0, toughness: 0 };
-    f.damage = 0;
-  }
-  s.floorPump = { power: 0, toughness: 0 };
-  for (const e of es.enc.enemies) if (isKin(es, e) && e.hp < e.maxHp) healEnemy(es, e.uid, e.maxHp - e.hp);
-
-  s.laid = false;
-  refillMana(s);
-  s.looks = 0;
-  s.struckThisTurn = false;
-  s.putDown = 0;
-  // Pearl Shell: two or more colours among her sources put food in, put down by her this turn.
-  if (new Set(s.sources.flatMap((x) => x.colours)).size >= 2) putIn(es, s, keepsakeN(es, "twoColours"), true);
-
-  const floor = fallTuning(es.game).floor;
-  while (s.kitWaiting.length > 0 && s.followers.length < floor) {
-    joinKit(es, s, s.kitWaiting.shift()!);
-  }
-  // Bright Pebble: the fight's first turn opens with fry on her floor, after the kit.
-  if (es.enc.turn === 1) for (let i = 0; i < keepsakeN(es, "fryAtStart"); i++) join(es, s, FRY, null, 0);
-  // A fight that runs long: from the tuning's turn the hunter Grows as each of her turns starts, before its intents are
-  // shown, so the strike it shows is the strike that comes.
-  const late = fallTuning(es.game).late;
-  const hunter = theHunter(es);
-  if (late !== null && es.enc.turn >= late.from && hunter !== null) {
-    huntGrows(es, s, late.grow);
-    emitFall(es, FALL_EV.late, late.grow, { foe: hunter });
-  }
-  // The hunt's intents as the turn starts: an Eat over an empty fall shows the next act (fall-hunt).
+  guardsStood(es, s);
+  huntRests(es, s);
+  rests(s);
+  stings(es, s);
+  arrive(es, s);
+  stageTurns(es, s);
   drawHunt(es, s);
-  // F15: the draw is fixed as the turn starts, a moment before it comes.
+  happen(es, s, { what: "starts", who: null, n: 0, cause: ruleCause("starts") });
+  if (es.enc.outcome !== null) return;
+  refillMana(es, s);
   sureDraw(es, s);
+  s.flags["turn.hand"] = es.enc.piles.hand.length;
+}
+
+/** The turn's own draw is heard, card by card; the first turn's six are her hand, and nobody hears them. Then a look that waited is asked. */
+export function fallAfterDraw(es: EncSim, s: FallState): void {
+  const held = s.flags["turn.hand"] ?? 0;
+  delete s.flags["turn.hand"];
+  if (es.enc.turn > 1) for (const h of es.enc.piles.hand.slice(held)) happen(es, s, { what: "draws", who: { c: h.uid }, n: 1, cause: ruleCause("draw") });
+  askLooks(es, s);
 }

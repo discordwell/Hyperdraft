@@ -1,7 +1,7 @@
 import type { CardId } from '../../../packages/core/src/index.ts'
 import { game } from '../content/index.ts'
 import { cardOf, faceAt } from '../mechanics/fall/data.ts'
-import type { Clause, Colour } from '../mechanics/types.ts'
+import type { Colour } from '../mechanics/types.ts'
 import { stamp } from './marks.ts'
 import { p, sequence, type Act } from './palette.ts'
 import { animalOf } from './roster.ts'
@@ -186,50 +186,35 @@ function change(act: Act) {
     stamp('glow',222,525,175) + stamp('drift',374,208,175) + stamp('heat',1309,369,175)
 }
 
-function trick(c: Clause, act: Act, second?: Clause) {
-  switch (c.do) {
-    case 'damage':
-      if (act === 'bottom') return jet(act,typeof c.n !== 'number')
-      if (typeof c.n === 'number') return nibble(act)
-      return portrait('maren',act,394,383,797,651,false,-24) + ink(566,420,1.09)
-    case 'fry':
-      if (c.n>1) {
-        return '<g id="young">' + portrait('fry',act,496,553,685,302,false,-21) +
-          '</g><use href="#young" transform="translate(475 -408) scale(1.19)"/>'
-      }
-      return oval(815,392,362,367,p.foam,.32) + oval(614,157,72,46,p.paper) +
-        portrait('fry',act,842,409,684,513,false,-31)
-    case 'vent':
-      if (c.n==='all') return plume(807,548,1.22,true) +
-        portrait('vent_keeper',act,436,514,776,494,false,-22)
-      return plume(463,435,1.17) + portrait('vent_shrimp',act,1042,352,1030,534,true,16)
-    case 'glow': return plume(1175,562,.78) + portrait('pyrosome',act,623,334,935,505) +
-      oval(797,637,804,236,'url(#halo)')
-    case 'away': return path('M1560 61Q1341 359 588 369Q1534 652 1627 514Z',p.foam) +
-      path('M1616 573Q1250 410 766 439Q1406 613 1532 762Z',p.glow) +
-      portrait('maren',act,561,360,1016,681,false,-40)
-    case 'sink': return fall(14,527,1087) + portrait('fry',act,825,414,872,382,true,219)
-    case 'feed':
-      if (second?.do === 'vent') return plume(941,509,.92) + fall(21,406,1429) +
-        portrait('squat_lobster',act,471,532,914,423)
-      return floorMeal(act,false)
-    case 'double': return floorMeal(act,true)
-    case 'eat': return portrait('gulper',act,476,437,1652,682,false,-4) + fall(13,1052,1503)
-    case 'pump':
-      if (typeof c.power !== 'number') return ink(-172,453,.9) +
-        portrait('whisk',act,801,239,671,317,false,-18) + portrait('bosun',act,1044,508,984,467,false,-7)
-      if (c.toughness) return curl()
-      return portrait('flashlight_fish',act,712,379,1312,659) + flash(1126,446,198)
-    case 'daze': return surprise(act,c.status === 'grabbed')
-    case 'mana': return change(act)
-    case 'look':
-      return portrait('whisk',act,619,311,1097,567,false,18) +
-        portrait('limpet',act,1085,640,350,215) + portrait('scaly_snail',act,1379,565,378,277)
-    case 'draw': return portrait('maren',act,412,407,791,641) +
-      arm('M660 518C987 722 914 173 1302 358Q1487 455 1320 598Q1242 654 1163 538')
-    case 'inkLine': return ink(110,326,1.31)
-    case 'returnEaten': return floorMeal(act,false)
-  }
+/** What a trick's picture shows, by the first of its verbs there is a picture for (mechanics/fall/verbs/index.ts names them). */
+const TRICKS: readonly (readonly [verbs: RegExp, picture: (act: Act, line: string) => string])[] = [
+  [/\b(?:down|sink|marrow|fuse)\(/, act => fall(14,527,1087) + portrait('fry',act,825,414,872,382,true,219)],
+  [/\b(?:hit|strike|fight)\(/, (act,line) => act === 'bottom' ? jet(act,true) : /\b(?:hit|strike)\([a-z]+,\d/.test(line) ? nibble(act)
+    : portrait('maren',act,394,383,797,651,false,-24) + ink(566,420,1.09)],
+  [/\b(?:fry|hatch|ghostcopy)\((?:1)?\)/, act => oval(815,392,362,367,p.foam,.32) + oval(614,157,72,46,p.paper) +
+    portrait('fry',act,842,409,684,513,false,-31)],
+  [/\b(?:fry|again_joins|alltricks)\(/, act => '<g id="young">' + portrait('fry',act,496,553,685,302,false,-21) +
+    '</g><use href="#young" transform="translate(475 -408) scale(1.19)"/>'],
+  [/\bvent_each\(/, act => plume(807,548,1.22,true) + portrait('vent_keeper',act,436,514,776,494,false,-22)],
+  [/\b(?:vent|boil)\(/, act => plume(463,435,1.17) + portrait('vent_shrimp',act,1042,352,1030,534,true,16)],
+  [/\b(?:lift|lift_many)\(/, act => path('M1560 61Q1341 359 588 369Q1534 652 1627 514Z',p.foam) +
+    path('M1616 573Q1250 410 766 439Q1406 613 1532 762Z',p.glow) + portrait('maren',act,561,360,1016,681,false,-40)],
+  [/\b(?:raiseup|raise_sunk|regain)\(/, act => floorMeal(act,true)],
+  [/\b(?:drop|tally)\(/, act => floorMeal(act,false)],
+  [/\b(?:gulp|feast)\(/, act => portrait('gulper',act,476,437,1652,682,false,-4) + fall(13,1052,1503)],
+  [/\b(?:pumpall|strike_all)\(/, act => portrait('flashlight_fish',act,712,379,1312,659) + flash(1126,446,198)],
+  [/\b(?:growall|wake_all)\(/, () => curl()],
+  [/\b(?:sting|numb)\(/, act => surprise(act,true)],
+  [/\bdazzle\(/, act => surprise(act,false)],
+  [/\bmana\(/, act => change(act)],
+  [/\b(?:draw|spend|again)\(/, act => portrait('maren',act,412,407,791,641) +
+    arm('M660 518C987 722 914 173 1302 358Q1487 455 1320 598Q1242 654 1163 538')],
+]
+
+function trick(rule: readonly string[], act: Act) {
+  const lines = rule.join(' ')
+  const found = TRICKS.find(([verbs]) => verbs.test(lines))
+  return found === undefined ? portrait('maren',act,800,400,990,660) : found[1](act,lines)
 }
 
 export function windowArt(id: string, colours: readonly Colour[]) {
@@ -245,6 +230,5 @@ export function windowArt(id: string, colours: readonly Colour[]) {
     const edge = id === 'drop_off' || id === 'reef_edge'
     return (edge ? water : a) + source(id,colours)
   }
-  const [first,second] = faceAt(game,data,0).does ?? []
-  return a + (first ? trick(first,act,second) : portrait('maren',act,800,400,990,660))
+  return a + trick(faceAt(data,0).rule,act)
 }

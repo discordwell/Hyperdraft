@@ -184,6 +184,18 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
   return "common";
 }
 
+/** Which rarity stands in for one the pool has no card of, the nearest first: a rare's place never goes to a common while an uncommon is left. */
+const INSTEAD: Readonly<Record<RewardRarity, readonly RewardRarity[]>> = { rare: ["rare", "uncommon", "common"], uncommon: ["uncommon", "common", "rare"], common: ["common", "uncommon", "rare"] };
+
+/** The cards of the rarity rolled, or where none is left those of the nearest. */
+export function nearestRarity(left: readonly RewardCard[], wanted: RewardRarity): readonly RewardCard[] {
+  for (const r of INSTEAD[wanted]) {
+    const of = left.filter((c) => c.rarity === r);
+    if (of.length > 0) return of;
+  }
+  return left;
+}
+
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
   const pool = rewardCards(game);
@@ -203,8 +215,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     // else a rare.
     const power = slot === "power" ? left.filter((c) => (eco.powers ?? []).includes(c.id)) : [];
     const wanted = slot === "power" || slot === "rare" ? "rare" : rollRarity(eco.offerOdds[slot], run.rarePity, rollBelow(run.seed, key, n, 10000));
-    const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
-    const from = ofRarity.length > 0 ? ofRarity : left;
+    const from = power.length > 0 ? power : nearestRarity(left, wanted);
     const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => (may.length > 0 ? weight.get(c.id)! : 1)))!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;

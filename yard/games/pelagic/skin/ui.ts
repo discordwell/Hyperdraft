@@ -1,8 +1,5 @@
-import { mechCardText, type CardId } from '../../../packages/core/src/index.ts'
-import { game } from '../content/index.ts'
-import { cardOf, faceAt } from '../mechanics/fall/data.ts'
-import { costOf } from '../mechanics/fall/mana.ts'
-import { fallTuning } from '../mechanics/fall/tuning.ts'
+import { NAMED_CARDS } from '../content/cards.ts'
+import { faceAt } from '../mechanics/fall/data.ts'
 import { COLOURS, COLOUR_WORD } from '../mechanics/types.ts'
 import { pearlCount, stamp, type Mark } from './marks.ts'
 import { p, type Act } from './palette.ts'
@@ -147,20 +144,21 @@ export function sources(x: number, y: number, k = 1) {
   return group(x, y, a, k)
 }
 
+// The pictures are of cards of every step, so the cards are the pool's own and not only those offered. The hairy crab is Hoff Crab's.
+const keyOf = (id: Subject) => id === 'hairy_crab' ? 'hoff-crab' : id.replaceAll('_','-')
+
 function printed(id: Subject, tier: number) {
-  const def = game.content.cards[id as CardId]!
-  const fc = cardOf(game,def.id)!
-  const cost = costOf(fc,tier,fallTuning(game))
+  const { name, rarity, data } = NAMED_CARDS[keyOf(id)]!
+  const { cost, body, text } = faceAt(data,tier)
   const pips = COLOURS.flatMap(c => Array.from({ length: cost.pips[c] ?? 0 }, () => c))
-  const words = mechCardText(game,def,tier) ?? ''
   const rules: string[] = []
-  for (const word of words.split(' ')) {
+  for (const word of text.split(' ')) {
     const last = rules.at(-1)
     if (last && last.length + word.length < 16) rules[rules.length-1] += ' ' + word
     else rules.push(word)
   }
-  return { id, tier, name: def.name, pips, generic: cost.generic, rules,
-    rare: pearlCount(def.rarity), body: faceAt(game,fc,tier).body }
+  return { id, tier, name, pips, generic: cost.generic, rules,
+    rare: pearlCount(rarity), body }
 }
 
 const deck = subjects.map(id => [printed(id,0),printed(id,1)] as const)

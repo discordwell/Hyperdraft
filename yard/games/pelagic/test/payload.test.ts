@@ -1,165 +1,68 @@
-// The end of the turn's payloads (T4 unit fall-round, 2026-12-19): promise 5 of bible/plan.ts, what the menu and the
-// search offer, and the search's growth in every order. Each example is a function of what it tests, so the break runs
-// the same example on a planted copy and sees it fail.
-//
-// The sim's growth check (sim grow-order.ts, `search.one-order`) reads a payload's parts by `cards`, the cards it
-// spends; a Pelagic payload's parts are its orders, which `cards` does not name, so that check cannot see an order
-// grown in one order only. The planted beam here can (ask T4-grow-orders).
+// The orders she gives with END TURN: which are refused and why, what is proposed, and the words for them.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, EndTurnPayloads, Game, GameState } from "../../../packages/core/src/index.ts";
-import { legalAction } from "../../../packages/core/src/index.ts";
-import { growUnderBeam } from "../../../packages/sim/src/index.ts";
-import { BASIC } from "../content/keys.ts";
-import { idOf } from "../mechanics/fall/data.ts";
-import { join, theHunter } from "../mechanics/fall/floor.ts";
-import { fallOf } from "../mechanics/state.ts";
-import type { FallState } from "../mechanics/types.ts";
-import { parsePayload } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, read } from "./helpers/fight.ts";
-import { HUNT, game as fixture } from "./helpers/fixture.ts";
-import { withTestFoes } from "./helpers/foes.ts";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { fallEndTurn } from "../mechanics/fall/payload.ts";
+import { edit, endTurn, fallIn, inHand, read } from "./helpers/fight.ts";
+import type { Stage, TestCard, TestHunt } from "./helpers/hunt.ts";
+import { foeAt, stage, strike, wait, withCards, withHunt } from "./helpers/hunt.ts";
 
-const game = withTestFoes(fixture);
-const DECK = [...Array.from({ length: 4 }, () => idOf(BASIC.drift)), ...Array.from({ length: 6 }, () => "rockfish")];
-const payloadsOf = (g: Game): EndTurnPayloads => {
-  const p = g.rules.mechanics.defining.endTurn;
-  if (p === undefined) throw new Error("the fall has no payloads");
-  return p;
+const at = (h: TestHunt, o: Stage, cards: Readonly<Record<string, TestCard>> = {}): readonly [Game, GameState] => {
+  const g = withCards(withHunt(game, h), cards);
+  return [g, stage(g, o)];
 };
-
-/** The fight's floor: `ready` followers (joined before this turn), then `fresh` ones (joined this turn), ids from 1. */
-function withFloor(g: Game, s: GameState, ready: readonly string[], fresh: readonly string[] = [], change: (f: FallState) => void = () => {}): GameState {
-  return edit(g, s, (es) => {
-    const f = fallOf(es);
-    if (f === null) throw new Error("no fall in this fight");
-    for (const [kinds, isNew] of [[ready, false], [fresh, true]] as const) {
-      for (const k of kinds) {
-        const x = join(es, f, idOf(k), null, 0);
-        if (x !== null) x.isNew = isNew;
-      }
-    }
-    change(f);
-  });
-}
-function hunterHp(g: Game, s: GameState): number {
-  const es = read(g, s);
-  const h = theHunter(es);
-  return es.enc.enemies.find((e) => e.uid === h)?.hp ?? 0;
-}
-
-// ---- promise 5: one order each ---------------------------------------------------------------------------------------
-
-/** Promise 5's example: three ready followers, one named. */
-function oneOrderEach(g: Game): string[] {
-  const faults: string[] = [];
-  const s = withFloor(g, fightOf(g, HUNT.alone, DECK), ["rockfish", "grouper", "lanternfish"]);
-  const named = endTurn(g, s, "1:s").state;
-  if (hunterHp(g, s) - hunterHp(g, named) !== 2) faults.push("the Rockfish named to strike did not strike for 2");
-  // A follower not named waits: naming the others to wait changes nothing.
-  const waits = endTurn(g, s, "1:s,2:w,3:w").state;
-  if (JSON.stringify(waits) !== JSON.stringify(named)) faults.push("naming the others to wait is not the same turn as leaving them unnamed");
-  // One order a follower: a second order for one is refused, and so is an order for one not on the floor.
-  for (const p of ["1:s,1:e", "1:s,1:g>h", "4:s"]) {
-    if (legalAction(g, s, `endTurn:${p}`) !== null) faults.push(`"${p}" was taken`);
-  }
-  const why = payloadsOf(g).problem(read(g, s), "4:s");
-  if (why === null || !why.includes("4")) faults.push(`an order for a follower not on the floor says ${JSON.stringify(why)}`);
-  return faults;
-}
+const body = (power: number, toughness: number, more: object = {}) => ({ power, toughness, ...more });
+const refused = (g: Game, s: GameState, text: string): string | null => fallEndTurn.problem(read(g, s), text);
 
 describe("the orders", () => {
-  it("promise 5: each ready follower takes one order a turn, and a follower not named waits", () => {
-    expect(oneOrderEach(game)).toEqual([]);
+  const h: TestHunt = { turns: [[wait], [strike(4, "heavy")]], kin: { biter: { power: 2, toughness: 2, moves: [[strike(2)]] } }, comes: { 2: ["biter"] } };
+
+  it("a new follower guards or waits; it strikes and eats once it is Quick", () => {
+    const quick: TestCard = { power: 1, toughness: 1, keywords: [{ kw: "quick" }] };
+    const [g, s] = at(h, { fall: 5, floor: [body(1, 1, { isNew: true }), body(1, 1, { isNew: true, key: "quick" }), body(1, 1, { tapped: true })] }, { quick });
+    expect(["1:g>h", "2:s", "2:e", "1:w", "3:w"].map((x) => refused(g, s, x))).toEqual([null, null, null, null, null]);
+    expect(["1:s", "1:e", "3:s", "3:g>h", "4:s"].map((x) => refused(g, s, x) !== null)).toEqual([true, true, true, true, true]);
   });
 
-  it("every payload the menu lists, the search seeds and grows is one the turn takes", () => {
-    // A floor of every kind of order: two ready strikers, a ready tender, a new follower, food for one eater, and a
-    // hunter and two kin that strike.
-    const s = withFloor(game, fightOf(game, HUNT.pack, DECK), ["rockfish", "lanternfish", "sea-lily"], ["grouper"], (f) => (f.fall = 2));
-    const es = read(game, s);
-    const p = payloadsOf(game);
-    const seeds = p.search.seeds(es, true);
-    const grown = seeds.flatMap((x) => p.search.grow?.(es, x) ?? []);
-    const offered = [...new Set([...p.menu(es), ...seeds, ...grown])];
-    expect(offered.length).toBeGreaterThan(20);
-    expect(offered.filter((x) => p.problem(es, x) !== null)).toEqual([]);
-    expect(p.menu(es)).toContain(p.none(es));
-    // The turn takes the empty payload, and refuses the new follower (Bosun, 4) set to strike.
-    expect(p.problem(es, p.none(es))).toBeNull();
-    expect(p.problem(es, "4:s")).not.toBeNull();
+  it("a ghost of the ink eats nothing: no order to eat, and none proposed", () => {
+    const [g, s] = at(h, { fall: 5, floor: [body(0, 3, { key: "ghost" })] });
+    expect(refused(g, s, "1:e")).not.toBeNull();
+    expect(fallEndTurn.menu(read(g, s)).filter((p) => p.includes(":e"))).toEqual([]);
   });
 
-  // Regression (integrator, round 1): `read` took only the payload's own form, so a turn typed as `name` words it
-  // ("End turn: follower 1 guards the hunter's strike; ink; bite") read as nothing, and mechanic.contract failed.
-  it("every turn the search offers, typed in its name's words with or without the fight, reads back as the same turn", () => {
-    const s = withFloor(game, fightOf(game, HUNT.pack, DECK), ["rockfish", "lanternfish", "sea-lily"], ["grouper"], (f) => (f.fall = 2));
-    const es = read(game, s);
-    const p = payloadsOf(game);
-    const seeds = p.search.seeds(es, true);
-    const offered = [...new Set([...seeds, ...seeds.flatMap((x) => p.search.grow?.(es, x) ?? []), "1:s,2:g>h;ink;spend:7.9"])];
-    const named = (uid: number): string => `Card #${uid}`;
-    const card = (text: string) => {
-      const m = /^Card #(\d+)$/.exec(text);
-      return m === null ? null : (Number(m[1]) as never);
-    };
-    const back = (text: string): string | null => {
-      const r = p.read?.(text, card) ?? null;
-      return r === null || typeof r !== "string" ? null : r;
-    };
-    expect(offered.filter((x) => x.includes("ink")).length).toBeGreaterThan(0);
-    for (const x of offered) {
-      expect([x, back(p.name(x, named as never))]).toEqual([x, x]);
-      expect([x, back(p.name(x, named as never, es))]).toEqual([x, x]);
+  it("a guard names a strike the hunt shows", () => {
+    const [g, s] = at(h, { floor: [body(1, 1)] });
+    const kin = foeAt(g, s, 1)!.uid as number;
+    expect(["1:g>h", `1:g>${kin}`].map((x) => refused(g, s, x))).toEqual([null, null]);
+    expect(["1:g", "1:g>h2", "1:g>99", "1:r"].map((x) => refused(g, s, x) !== null)).toEqual([true, true, true, true]);
+  });
+
+  it("only as many cards are given up as the hand is over its limit, those that rise counted in it", () => {
+    const [g, start] = at(h, {});
+    const s = edit(g, start, (es) => {
+      const { piles } = es.enc;
+      while (piles.hand.length < 9) piles.hand.push({ ...piles.hand[0]!, uid: piles.unseen.shift()! });
+    });
+    const [a, b] = inHand(g, s, "source_glow");
+    expect([refused(g, s, `;spend:${a}`), refused(g, s, `;spend:${a}.${b}`) !== null, refused(g, start, `;spend:${inHand(g, start, "source_glow")[0]}`) !== null]).toEqual([null, true, true]);
+    // The one she named goes, and she keeps eight and draws two.
+    const after = endTurn(g, s, `;spend:${a}`).state;
+    expect([read(g, after).enc.piles.hand.length, inHand(g, after, "source_glow").includes(a!)]).toEqual([10, false]);
+  });
+
+  it("every turn that is proposed is legal, the first is a sound one, and each reads back from its own words", () => {
+    const [g, s] = at(h, { fall: 3, floor: [body(5, 5), body(1, 1), body(2, 6, { isNew: true })] });
+    const es = read(g, s);
+    const menu = fallEndTurn.menu(es);
+    expect(menu.length).toBeGreaterThan(2);
+    for (const p of menu) {
+      expect([p, fallEndTurn.problem(es, p)]).toEqual([p, null]);
+      const words = fallEndTurn.name(p, (uid) => `card ${uid}`, es);
+      expect([words, fallEndTurn.read!(words, (named) => Number(named.slice(5)) as never)]).toEqual([words, p]);
     }
-    expect(back("End turn: all wait")).toBe(p.none(es));
-    expect(back("end turn")).toBe(p.none(es));
-    expect(p.read?.("End turn: all wait; spend Nothing", card)).toEqual({ refused: '"Nothing" is not a card in your hand to spend.' });
-  });
-});
-
-// ---- the search grows every order in every place ---------------------------------------------------------------------
-
-type Grow = (es: EncSim, payload: string) => readonly string[];
-
-/**
- * The growth's example: a beam from one seed that orders follower 2, under a leaf that pays 1 for each of the two
- * Rockfish striking. Growth that gives an order to any follower the payload leaves waiting reaches both; growth that
- * adds only after the payload's last-named follower never reaches follower 1.
- */
-function growsIntoEveryPlace(g: Game, grow: Grow): boolean {
-  const s = withFloor(g, fightOf(g, HUNT.alone, DECK), ["rockfish", "rockfish"]);
-  const es = read(g, s);
-  const score = (payload: string): number => {
-    const p = parsePayload(payload);
-    return "refused" in p ? -1 : p.orders.filter((o) => o.kind === "s").length;
-  };
-  const best = growUnderBeam(es, { seeds: () => ["2:s"], grow }, true, 10, score);
-  return best !== null && best.value === 2;
-}
-
-const lastNamed = (payload: string): number => {
-  const p = parsePayload(payload);
-  return "refused" in p ? 0 : Math.max(0, ...p.orders.map((o) => o.follower));
-};
-/** Growth in one order only: an order added only to a follower after every one the payload names. */
-const rightwardOnly = (grow: Grow): Grow => (es, payload) =>
-  grow(es, payload).filter((q) => {
-    const p = parsePayload(q);
-    const before = parsePayload(payload);
-    if ("refused" in p || "refused" in before) return false;
-    const added = p.orders.filter((o) => !before.orders.some((b) => b.follower === o.follower));
-    return added.every((o) => o.follower > lastNamed(payload));
-  });
-
-describe("the search's growth", () => {
-  it("grows an order into any follower the payload leaves waiting, in every place", () => {
-    const grow = payloadsOf(game).search.grow;
-    expect(grow).toBeDefined();
-    expect(growsIntoEveryPlace(game, grow!)).toBe(true);
-  });
-
-  it("break: a grow that adds in one order only, caught by the planted beam", () => {
-    expect(growsIntoEveryPlace(game, rightwardOnly(payloadsOf(game).search.grow!))).toBe(false);
+    // It strikes with the one no kin can kill, and stands somebody before the hunter's strike.
+    const after = endTurn(g, s, menu[0]!).state;
+    expect([foeAt(g, after, 0)!.hp < 200, fallIn(g, after).followers.length]).toEqual([true, 3]);
   });
 });

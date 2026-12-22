@@ -1,7 +1,5 @@
-// Pelagic's pack (T4 unit pack, round 1, 2026-12-19), replacing the scaffold pack's own test: the pack holds nothing of
-// the scaffold's, its tables point at one another, its acts open on their plain fights and end on their bosses, and
-// whole runs play in the text game's own path (the screen as text, the actions by number as a person types them, what
-// happened) to their end on both difficulties.
+// The pack as a whole: its tables point at one another, and whole runs go from the first fight to Carmine in the text
+// game's own path (the screen as text, an action by its number as a person types it, what happened as text).
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../../packages/core/src/index.ts";
@@ -11,9 +9,10 @@ import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { isScaffold, scaffoldIn } from "../../../harness/scaffold/mark.ts";
 import { fightId } from "../content/fights.ts";
 import { PELAGIC, game } from "../content/index.ts";
-import { FIGHTS, KIT, STARTER } from "../content/keys.ts";
+import { FIGHTS, KIT, STARTER, STOP } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { KIT_FINDS } from "../mechanics/fall/run.ts";
+import { collecting } from "./helpers/run.ts";
 
 /** A small seeded generator: the same seed types the same commands. */
 function typist(n: number): () => number {
@@ -26,34 +25,45 @@ function typist(n: number): () => number {
   };
 }
 
-/**
- * One run in the text game, typed by a seeded player who plays a card when the screen lists one and otherwise picks
- * among the listed actions, by number.
- */
-export function playInText(g: Game, runSeed: number, difficulty: "regular" | "hard"): { readonly result: string; readonly commands: number; readonly screens: ReadonlySet<string>; readonly act: number } {
+/** The pack with health enough that no fight is lost, so a player who picks at random still sees every act. */
+const sturdy = (g: Game): Game => ({ ...g, content: { ...g.content, economy: { ...g.content.economy, maxHp: 1_000_000 } } });
+
+/** Turns past which a fight is taken for one that never ends. */
+const ENDLESS = 150;
+
+type Walk = { readonly result: string; readonly fights: readonly string[]; readonly stops: ReadonlySet<string> };
+
+/** One run in the text game, typed by a seeded player who plays what the screen lists before it ends a turn. */
+function walk(g: Game, runSeed: number, difficulty: "regular" | "hard"): Walk {
   let state = newRun(g, { seed: seed(runSeed), difficulty });
   const pick = typist(runSeed);
-  let commands = 0;
-  const screens = new Set<string>();
-  while (state.screen.screen !== "over") {
-    if (commands > 20_000) throw new Error(`seed ${runSeed}: no end after ${commands} commands`);
+  const fights: string[] = [];
+  const stops = new Set<string>();
+  for (let typed = 0; state.screen.screen !== "over"; typed++) {
+    const at = state.screen.screen === "encounter" ? `${state.screen.enc.caseId} turn ${state.screen.enc.turn}` : state.screen.screen;
+    const where = `seed ${runSeed} ${difficulty}, act ${state.run.act}, ${at}`;
+    if (typed > 40_000) throw new Error(`${where}: the run has no end`);
+    if (state.screen.screen === "encounter") {
+      if (state.screen.enc.turn > ENDLESS) throw new Error(`${where}: the fight has no end`);
+      if (fights.at(-1) !== state.screen.enc.caseId) fights.push(state.screen.enc.caseId);
+    }
+    for (const s of state.run.map?.stops ?? []) if (s.id === state.run.map!.at) stops.add(s.kind);
     const obs = observe(g, state);
-    expect(renderObservation(obs).length).toBeGreaterThan(0);
-    screens.add(state.screen.screen);
+    if (renderObservation(obs).length === 0) throw new Error(`${where}: an empty screen`);
     const named = actionNames(obs);
-    expect(named.length).toBeGreaterThan(0);
-    const numbers = named.map((_, i) => i + 1);
-    const plays = numbers.filter((n) => named[n - 1]!.legal.action.t !== "endTurn");
-    const from = plays.length > 0 ? plays : numbers;
-    const parsed = parseCommand(String(from[Math.floor(pick() * from.length)]), named, obs);
-    if (!parsed.ok) throw new Error(`seed ${runSeed}: ${parsed.error}`);
+    if (named.length === 0) throw new Error(`${where}: nothing can be done`);
+    const plays = named.flatMap((n, i) => (n.legal.action.t === "endTurn" ? [] : [i + 1]));
+    const first = named.findIndex((n) => n.legal.action.t === "endTurn") + 1;
+    // Her followers strike as the screen proposes; now and then she ends the turn with cards still in hand.
+    const typedNumber = plays.length > 0 && (first === 0 || pick() < 0.9) ? plays[Math.floor(pick() * plays.length)]! : first;
+    const parsed = parseCommand(String(typedNumber), named, obs);
+    if (!parsed.ok) throw new Error(`${where}: ${parsed.error}`);
     const r = step(g, state, parsed.legal.action);
-    if (!r.ok) throw new Error(`seed ${runSeed}: rejected ${parsed.legal.key}: ${r.rejected.reason}`);
+    if (!r.ok) throw new Error(`${where}: ${parsed.legal.key} is listed and refused: ${r.rejected.reason}`);
     narrate(r.events, obs, observe(g, r.state));
     state = r.state;
-    commands++;
   }
-  return { result: state.screen.result, commands, screens, act: state.run.act };
+  return { result: state.screen.result, fights, stops };
 }
 
 describe("Pelagic's pack", () => {
@@ -79,19 +89,12 @@ describe("Pelagic's pack", () => {
     }
   });
 
-  // Regression (T4 unit pack, round 1): the fall's run (mechanics/fall/run.ts `KIT_FINDS`) found the late squid in
-  // `a3-flashes`, the story's "The Pack, Freezing", which content/keys.ts `FIGHTS` does not hold, so no run of the pack
-  // could find that piece. The integrator keyed it on the pack's frozen pack, `a3-first-frozen`.
   it("every fight the kit is found in is a fight of the pack", () => {
     expect(Object.keys(KIT_FINDS).filter((k) => game.content.cases[fightId(k)] === undefined)).toEqual([]);
   });
 
-  // Regression (T4 fixer, the verifier's finding 6): a card in the text game's hand read "Whisk (plain) #8: When it
-  // joins, ...", and its cost showed only once it could not be paid ("[cannot play: 1 Glow short]"). The game has no
-  // energy for core's cost to say; the fall's `cardHead` says the cost, the kind and a follower's body by its name.
   it("the text game's hand names each card's cost and kind, and a follower's body, by its name", () => {
-    // The first fight's hand on the first dev-style seed whose turn one holds the four kinds of card read here (the
-    // pack's draw deals a turn one of six, F15).
+    // The first hand that holds a card of each kind read here.
     const handOf = (n: number): string[] => {
       const start = newRun(game, { seed: seed(n), difficulty: "regular" });
       const obs = observe(game, start);
@@ -101,29 +104,28 @@ describe("Pelagic's pack", () => {
       if (!r.ok) throw new Error(r.rejected.reason);
       return renderObservation(observe(game, r.state)).split("\n").filter((l) => /^ {2}\S.* #\d+ /.test(l));
     };
-    const names = ["Whisk", "Bosun", "Nip", "Drift Source"];
-    const holds = (h: readonly string[]) => names.every((name) => h.some((l) => l.startsWith(`  ${name} (plain) #`)));
+    const names = ["Whisk", "Wreckfish", "Nip", "Drift Source"];
+    const holds = (h: readonly string[]) => names.every((name) => h.some((l) => l.startsWith(`  ${name} #`)));
     const hand = Array.from({ length: 40 }, (_, i) => handOf(i + 3)).find(holds) ?? [];
     expect(hand.length).toBeGreaterThan(0);
-    const said = (name: string) => hand.find((l) => l.startsWith(`  ${name} (plain) #`));
-    expect(said("Whisk")).toMatch(/ #\d+ \(1 Glow, 1\/2 follower\): When it joins/);
-    expect(said("Bosun")).toMatch(/ #\d+ \(1 mana \+ 1 Drift, 2\/3 follower\): /);
+    const said = (name: string) => hand.find((l) => l.startsWith(`  ${name} #`));
+    expect(said("Whisk")).toMatch(/ #\d+ \(1 Glow, 1\/2 follower\): When he joins, look at /);
+    expect(said("Wreckfish")).toMatch(/ #\d+ \(4 mana, or 1 young; 4\/4 follower\): /);
     expect(said("Nip")).toMatch(/ #\d+ \(1 mana, trick\): 2 damage to a foe\./);
-    expect(said("Drift Source")).toMatch(/ #\d+ \(source\): Gives Drift mana\./);
+    expect(said("Drift Source")).toMatch(/ #\d+ \(source\): Gives 1 Drift mana each turn\./);
   });
 
-  it("plays whole runs in the text game to their end, on both difficulties", () => {
-    const results = new Set<string>();
-    const screens = new Set<string>();
-    for (const s of seedsOf("dev", 4)) {
-      for (const difficulty of ["regular", "hard"] as const) {
-        const run = playInText(game, s, difficulty);
-        results.add(run.result);
-        for (const x of run.screens) screens.add(x);
-      }
-    }
-    expect([...results].every((r) => r === "won" || r === "lost")).toBe(true);
-    // Past the first fight: its reward, and the slope's map between fights.
-    expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
+  it.each([
+    ["regular", false],
+    ["regular", true],
+    ["hard", false],
+    ["hard", true],
+  ] as const)("a run on %s goes from the first fight to Carmine without a dead end (cards kept at home: %s)", (difficulty, collection) => {
+    const g = sturdy(collecting(collection));
+    const run = walk(g, seedsOf("dev", 1, (collection ? 2 : 0) + (difficulty === "hard" ? 1 : 0))[0]!, difficulty);
+    expect(run.result).toBe("won");
+    const bosses = FIGHTS.filter((f) => f.tier === "boss").map((f) => fightId(f.key) as string);
+    expect(run.fights.filter((f) => bosses.includes(f))).toEqual(bosses);
+    expect([...run.stops]).toEqual(expect.arrayContaining([STOP.fight, STOP.rest]));
   });
 });

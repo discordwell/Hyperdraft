@@ -1,268 +1,367 @@
-// The hunt (T4 unit fall-hunt; the architect's headers, 2026-12-19; 3.3, 10, promises 8, 10, 24, 25). A hunter and its
-// kin are chassis foes whose intents are core ops: a strike is `attack` with its hit words (`HitFlag` in `flags`), a
-// Call is `summon` (six stand at most), and Eat, Grow and Wait are `{ op: "mech", id: "fall", ev, n }` (`FoeEv`). The
-// hunt eats after her (promise 8): a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite (F4 `hunter-feed`'s
-// other arm heals it); nothing else heals. Grown is also a chassis `hitBonus` status on the foe (the pack's
-// statuses.ts), so the strike an intent shows is the strike that comes. An Eat over an empty fall is skipped as the
-// intents are drawn; Blot stops the hunt eating on an inked turn (`inkedNow`).
+// The hunt (rules 2, 7 and 9): what each foe shows and does, how it grows, who comes, and how a hunter falls.
 //
-// A kin's toughness is its health on the chassis, so a kin's bite raises its health and its most health together: its
-// wounds stay what they were, and nothing is healed. The hunter's bite raises only its strikes (its Grown).
+// A foe's turn is core's: an action of its pattern, a strike core's `attack` with its words (`HitFlag`), everything else
+// the fall's own (`FoeEv`). A hunter's pattern is one action a turn, `opener` from turn 1 to the turn before its frenzy and
+// then its cycle, so its stage is the turn and nothing moves it. A kin's is its cycle, which begins on the first round it
+// may act in: on turn 1 nothing strikes and nothing eats, and each kin waits.
+//
+// A kin is a creature. Its toughness is its health, and what it grows raises its health and its most health together, so
+// its wounds stay what they were. A hunter is a life total, and only its strikes grow. What a foe has grown also stands as
+// a status that adds to core's hits, so the strike an intent shows is the strike that comes.
 
-import type { ActionDef, ActionId, EncSim, EnemyId, EnemyState, EnemyUid, Game, MechFault, Mechanic, Op } from "../../../../packages/core/src/index.ts";
-import { actionDef, caseSlots, changeStacks, emitMech, enemyByUid, enemyDef, healEnemy, opsIn, patternOf, showEnemyIntent } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, Game, MechFault, Mechanic, Op } from "../../../../packages/core/src/index.ts";
+import {
+  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
+} from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
-import { fallOf, inkedNow } from "../state.ts";
-import type { FallFoe, FallState, FoeEv, HitFlag } from "../types.ts";
+import { fallOf } from "../state.ts";
+import type { Cause, FallFoe, FallState, FoeEv, HitFlag } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
-import { fallKeepsakes, foeOf } from "./data.ts";
-import { foePowerOf, sinkTheDead, takeOut, tapKin, theHunter } from "./floor.ts";
-import { rivalIntents } from "./rival.ts";
+import { cardOf, caseOf, foeOf, idOf } from "./data.ts";
+import { allMine, anyStatic, floorStatic, foeMark, foeRead, isKin, kinPower, staticOf, theHunter } from "./floor.ts";
+import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 
-// ---- reading a foe ---------------------------------------------------------------------------------------------------
+// ---- reading a foe -----------------------------------------------------------------------------------------------------
 
-/** The action a foe shows now, or null (no intent yet). */
-function shownAction(es: EncSim, e: EnemyState): ActionDef | null {
-  if (e.intent === null) return null;
-  return actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
+// A declaration, not a const: round.ts calls it as the files load, which may be before this one has.
+export function ruleCause(key: string): Cause {
+  return { by: "rule", key };
+}
+export const foeCause = (es: EncSim, uid: EnemyUid): Cause => ({ by: "foe", key: enemyByUid(es, uid)?.enemy ?? "", id: uid as number });
+
+export const foeData = (es: EncSim, e: EnemyState): FallFoe | null => foeOf(es.game, e.enemy);
+
+/** The action a foe shows now, or null before it shows any. */
+export function shownAction(es: EncSim, e: EnemyState): ActionDef | null {
+  return e.intent === null ? null : actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
 }
 
-/** Whether an action's effect holds an operation of this kind. */
+const isFall = (op: Op, ev: FoeEv): boolean => op.op === "mech" && op.id === FALL && op.ev === ev;
 const holds = (a: ActionDef, test: (op: Op) => boolean): boolean => opsIn(a.effect).some(test);
-const isEat = (op: Op): boolean => op.op === "mech" && op.id === FALL && op.ev === "eat";
-const isStrike = (op: Op): boolean => op.op === "attack";
 
-/** The foe's own data, or null for a foe the fall does not know. */
-const foeData = (es: EncSim, e: EnemyState): FallFoe | null => foeOf(es.game, e.enemy);
+/** The floor glows while a follower of hers with Glow among its colours stands: a dark hunter's numbers show then. */
+export const glowing = (es: EncSim, s: FallState): boolean => allMine(s).some((f) => cardOf(es.game, cardId(idOf(f.key)))?.colours.includes("glow") === true);
 
-/** A foe's name as the narration says it. */
-const nameOf = (es: EncSim, e: EnemyState): string => e.cast ?? enemyDef(es.game.content, e.enemy).name;
+// ---- the marks and the growth of a foe -------------------------------------------------------------------------------------
 
-// ---- the hunt's ops: Eat, Grow, Wait -----------------------------------------------------------------------------------
+/** The chassis's statuses of a foe as the module's numbers say: what the screen shows, and what its strikes add. */
+export function showMarks(es: EncSim, s: FallState, uid: EnemyUid): void {
+  const e = enemyByUid(es, uid);
+  if (e === null) return;
+  const now = foeRead(s, uid);
+  const stacks: Readonly<Record<string, number>> = e.statuses;
+  for (const [id, n] of [[STATUS.grown, now.growth], [STATUS.stung, now.stung], [STATUS.dazzled, now.dazzled]] as const) changeStacks(es, { unit: "enemy", uid }, id, n - (stacks[id] ?? 0));
+}
 
-/** Blot (8.3): on an inked turn the hunt does not eat. */
-const blotted = (es: EncSim): boolean => inkedNow(es) && fallKeepsakes(es.game, es.run).some((k) => k.k === "blot");
+/** A foe grows by `n` for good: a kin its body, the hunter its strikes. */
+export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): void {
+  const e = enemyByUid(es, uid);
+  if (e === null || n <= 0) return;
+  foeMark(s, uid).growth += n;
+  showMarks(es, s, uid);
+  if (!isKin(es, e)) return;
+  // Core has no verb for a foe's most health; its health rises by core's own, so the event the screen folds is the rise.
+  (e as { maxHp: number }).maxHp += n;
+  healEnemy(es, uid, n);
+}
 
-/** A foe's bites in the hunt's turn: up to `n` from the fall; a kin grows +1/+1 a bite, the hunter's strikes 1 a bite. */
-function huntEats(es: EncSim, s: FallState, n: number, by: EnemyUid): void {
-  const e = enemyByUid(es, by);
-  if (e === null || blotted(es)) return;
-  const took = takeOut(s, n);
-  if (took <= 0) return;
-  const foe = foeData(es, e);
-  const feed = fallTuning(es.game).hunterFeed;
-  if (foe?.role === "hunter" && feed.form === "heals") {
-    // F4's other arm (draft-2): the hunter's bite heals it and grows nothing.
-    healEnemy(es, by, feed.heal * took);
-    emitMech(es, FALL, FALL_EV.huntEats, took, () => `${nameOf(es, e)} eats ${took} and mends.`, { foe: by });
+// ---- damage on a foe, and a hunter's fall ------------------------------------------------------------------------------------
+
+/**
+ * Damage on a foe by anything: a card's, a strike's, a Vent's, its Sting's (`stopped: false`: no shell is in its way).
+ * Returns what it lost. A kin with nothing left sinks as the queue says; a hunter with nothing left falls here and now,
+ * and what was left of the blow is gone.
+ */
+export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false } = {}): number {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.hp <= 0 || es.enc.outcome !== null) return 0;
+  const lands = n - (o.stopped === false ? 0 : (foeData(es, e)?.shell ?? 0));
+  if (lands <= 0) return 0;
+  const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
+  if (e.hp <= 0 && !isKin(es, e)) hunterFalls(es, s, e);
+  return lost;
+}
+
+/** The hunter has nothing left: it rises in its second body where it has one, else the kin flee and the fight is won. */
+function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
+  const uid = e.uid;
+  const cause = foeCause(es, uid);
+  const kin = es.enc.enemies.filter((k) => k.uid !== uid && k.hp > 0).map((k) => k.uid);
+  const second = s.risen ? undefined : foeData(es, e)?.second;
+  if (second !== undefined) {
+    s.risen = true;
+    defeatEnemies(es, kin, "fled");
+    const health = second.health + second.each * kin.length;
+    (e as { maxHp: number }).maxHp = health;
+    healEnemy(es, uid, health);
+    Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
+    showMarks(es, s, uid);
+    tell(es, s, FALL_EV.second, health, { who: { e: uid }, cause });
     return;
   }
-  s.grown[String(by)] = (s.grown[String(by)] ?? 0) + took;
-  changeStacks(es, { unit: "enemy", uid: by }, STATUS.grown, took);
-  if (foe?.role === "kin") {
-    // +1 toughness a bite is +1 health and +1 most health: the kin's wounds stay as they were. Core has no verb that
-    // raises a foe's most health, which no event carries; its health rises by `healEnemy`, so the health event the
-    // screen folds is the rise (Tier 0), as a kin's damage wearing off is (turn.ts).
-    (e as { maxHp: number }).maxHp += took;
-    healEnemy(es, by, took);
-  }
-  const grown = s.grown[String(by)] ?? 0;
-  const said = foe?.role === "kin" ? ` and is ${foe.power + grown}/${e.maxHp}` : `: its strikes are ${took} bigger`;
-  emitMech(es, FALL, FALL_EV.huntEats, took, () => `${nameOf(es, e)} eats ${took}${said}.`, { foe: by });
+  if (kin.length > 0) tell(es, s, FALL_EV.flee, kin.length, { cause });
+  defeatEnemies(es, [uid], "killed");
+  defeatEnemies(es, es.enc.enemies.map((k) => k.uid), "fled");
 }
 
-/** A Grow: the hunter's Grown rises by `n`, so every later strike of its is bigger. */
-export function huntGrows(es: EncSim, s: FallState, n: number): void {
-  const hunter = theHunter(es);
-  if (hunter === null || n <= 0) return;
-  s.grown[String(hunter)] = (s.grown[String(hunter)] ?? 0) + n;
-  changeStacks(es, { unit: "enemy", uid: hunter }, STATUS.grown, n);
+// ---- what a foe does in the hunt's turn: eat, Grow, Rake, wait -----------------------------------------------------------------
+
+/** Blot: on a turn she inks the hunt does not eat. */
+const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
+
+/** The flag that keeps what the hunter ate this round: it is stronger by it from the next round on, so the strikes it shows are the strikes that come. */
+const ATE = "turn.ate";
+
+function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+  // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
+  if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
+  const took = blotted(es, s) ? 0 : Math.min(n, s.fall);
+  if (took <= 0) return;
+  s.fall -= took;
+  if (isKin(es, e)) foeGrows(es, s, e.uid, took);
+  else s.flags[ATE] = (s.flags[ATE] ?? 0) + took;
+  tell(es, s, FALL_EV.huntEats, took, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
+}
+
+/** Every follower takes `n`, all of them at once. */
+function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+  const cause = foeCause(es, e.uid);
+  oneThing(es, s, () => {
+    for (const f of [...s.followers]) {
+      const takes = Math.max(0, n - staticOf(es, s, f, "shell"));
+      f.damage += takes;
+      hurtFrom(f, cause);
+      happen(es, s, { what: "struck", who: { f: f.id }, n: takes, foe: { e: e.uid }, cause });
+      tell(es, s, FALL_EV.hurt, takes, { who: { f: f.id }, foe: { e: e.uid }, cause });
+    }
+  });
 }
 
 const isFoeEv = (ev: string): ev is FoeEv => (FOE_EVS as readonly string[]).includes(ev);
 
-/** The module's `enemyOp`: Eat, Grow and Wait, and their words in an intent ("eats up to 2"). */
 export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
   apply: (es, s, ev, n, by) => {
     if (!isFoeEv(ev)) throw new Error(`the fall takes no foe's ${ev}: ${FOE_EVS.join(", ")}`);
-    sinkTheDead(es, s);
-    if (es.enc.outcome !== null) return;
-    if (ev === "eat") {
-      if (by === null) return;
-      // Going to eat is its act of the turn, whatever is left to eat: a kin is tapped for it, as an eater of hers is.
-      tapKin(es, s, by);
-      huntEats(es, s, n, by);
-      return;
-    }
-    if (ev === "grow") {
-      huntGrows(es, s, n);
-      return;
-    }
-    // A Wait does nothing but say so: the kin stays untapped and may block in her next turn (round.ts `blocksNow`).
     const e = by === null ? null : enemyByUid(es, by);
-    if (e !== null) emitMech(es, FALL, FALL_EV.stays, 0, () => `${nameOf(es, e)} stays back.`, { foe: e.uid });
+    if (e === null || e.hp <= 0) return;
+    const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
+    if (ev === "eat") eats(es, s, e, n);
+    else if (ev === "rake") rakes(es, s, e, n);
+    else if (ev === "grow") {
+      foeGrows(es, s, e.uid, n);
+      tell(es, s, FALL_EV.huntGrows, n, own);
+    } else tell(es, s, FALL_EV.stays, 0, own);
   },
   text: (ev, n) => {
     if (ev === "eat") return `eats up to ${n} from the fall`;
     if (ev === "grow") return `its strikes grow by ${n}`;
-    if (ev === "wait") return "stays back, so it can block in your next turn";
+    if (ev === "rake") return `rakes every follower for ${n}`;
+    if (ev === "wait") return "waits, so it can block in your next turn";
     throw new Error(`the fall words no foe's ${ev}`);
   },
 };
 
-// ---- what an intent shows ----------------------------------------------------------------------------------------------
+// ---- as her turn starts: who comes, how it grows, what is shown -------------------------------------------------------------------
+
+const arrivalsOn = (es: EncSim, turn: number): readonly string[] => caseOf(es.game, es.enc.caseId).arrivals?.[String(turn)] ?? [];
+
+/**
+ * The kin the hunt said would come this turn, while there is room for one; none once the hunter has risen, and none after a
+ * turn she inked with Blot. They act from this round on.
+ */
+export function arrive(es: EncSim, s: FallState): void {
+  if (s.risen || (s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0)) return;
+  for (const key of arrivalsOn(es, es.enc.turn)) {
+    if (es.enc.enemies.filter((e) => isKin(es, e)).length >= fallTuning(es.game).floor) return;
+    const kind = enemyId(idOf(key));
+    const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
+    const e = enemyByUid(es, uid);
+    if (e !== null) e.justIn = false;
+    foeMark(s, uid);
+    tell(es, s, FALL_EV.arrives, 1, { who: { e: uid }, cause: ruleCause("arrives") });
+  }
+}
+
+/** The hunter's stage this turn: 1 it circles, 2 it hunts, 3 it is in its frenzy. */
+export function stageOf(foe: FallFoe, turn: number): 1 | 2 | 3 {
+  if (foe.stages === undefined) return 2;
+  return turn >= foe.stages.frenzies ? 3 : turn >= foe.stages.hunts ? 2 : 1;
+}
+
+/** The hunter's stage begins, or its frenzy goes on: each frenzied turn after the first its strikes are stronger. */
+export function stageTurns(es: EncSim, s: FallState): void {
+  const uid = theHunter(es);
+  const e = uid === null ? null : enemyByUid(es, uid);
+  const foe = e === null ? null : foeData(es, e);
+  if (uid === null || foe?.stages === undefined) return;
+  const { turn } = es.enc;
+  const own = { who: { e: uid }, cause: ruleCause("stage") } as const;
+  const stage = stageOf(foe, turn);
+  if (turn === 1 || stageOf(foe, turn - 1) !== stage) tell(es, s, FALL_EV.stage, stage, own);
+  else if (stage === 3) {
+    foeGrows(es, s, uid, foe.stages.grow);
+    tell(es, s, FALL_EV.huntGrows, foe.stages.grow, own);
+  }
+}
+
+/** Shows this action in place of the one it shows. */
+function shows(es: EncSim, e: EnemyState, a: ActionDef | undefined): void {
+  if (a === undefined || e.intent === null || e.intent.action === a.id) return;
+  e.intent.action = a.id;
+  es.log.emit({ e: "intent", actor: e.uid, action: a.id, hesitate: e.intent.hesitate });
+}
+
+/**
+ * What the hunt shows for this round. Core drew each foe's next act as the hunt's last turn ended; on turn 1 each kin waits
+ * instead, and its order begins the round after. A foe shows an Eat only over food: a kin shows its next act in its place,
+ * and a hunter the same turn without its Eat, since its turns are the plate's.
+ */
+export function drawHunt(es: EncSim, s: FallState): void {
+  for (const e of es.enc.enemies) {
+    const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
+    if (pattern === null) continue;
+    if (!isKin(es, e)) {
+      const a = shownAction(es, e);
+      if (a !== null && s.fall <= 0) shows(es, e, pattern.actions.find((x) => x.id === `${a.id}_dry`));
+    } else if (es.enc.turn <= 1) {
+      shows(es, e, pattern.actions.find((a) => holds(a, (op) => isFall(op, "wait"))));
+      e.cursor.taken = 0;
+    } else if (s.fall <= 0) {
+      for (let i = 0; i < pattern.actions.length && holds(shownAction(es, e)!, (op) => isFall(op, "eat")); i++) showEnemyIntent(es, e.uid, es.enc.turn);
+    }
+  }
+}
+
+// ---- as the hunt's turn starts, and as the round ends ---------------------------------------------------------------------------
+
+/**
+ * The hunt's turn begins: the kin untap, then each Stung foe takes its Sting, which falls by 1. A hunter that falls to it
+ * loses the fight here. Then a Dazzled kin is held: it does nothing this turn, and what it was about to do it does next.
+ */
+export function huntBegins(es: EncSim, s: FallState): void {
+  const foes = es.enc.enemies.map((e) => e.uid);
+  for (const uid of foes) foeMark(s, uid).tapped = false;
+  const cause = ruleCause("sting");
+  // A Lion's Mane keeps their Sting from wearing off, or has it grow.
+  const wears = 1 - floorStatic(es, s, "stingstays");
+  oneThing(es, s, () => {
+    for (const uid of foes) {
+      const now = foeMark(s, uid);
+      const n = now.stung;
+      const e = enemyByUid(es, uid);
+      if (n <= 0 || e === null) continue;
+      now.stung -= wears;
+      showMarks(es, s, uid);
+      hurtFrom(e, cause);
+      const lost = foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false });
+      tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause });
+    }
+  });
+  if (es.enc.outcome !== null) return;
+  for (const e of es.enc.enemies) {
+    if (!isKin(es, e) || foeRead(s, e.uid).dazzled <= 0 || e.intent === null) continue;
+    e.intent.hesitate = true;
+    e.cursor.taken = Math.max(0, e.cursor.taken - 1);
+  }
+}
+
+/** The round is over: what the hunter ate makes it stronger, what was Dazzled no longer is, the kin's wounds close, and each may block again. Of a foe that is gone nothing is kept. */
+export function huntRests(es: EncSim, s: FallState): void {
+  const here = new Set(es.enc.enemies.map((e) => String(e.uid)));
+  for (const uid of Object.keys(s.foes)) if (!here.has(uid)) delete s.foes[uid];
+  const hunter = theHunter(es);
+  if (hunter !== null) foeGrows(es, s, hunter, s.flags[ATE] ?? 0);
+  for (const e of es.enc.enemies) {
+    const now = foeMark(s, e.uid);
+    now.dazzled = 0;
+    now.blocked = false;
+    showMarks(es, s, e.uid);
+    if (isKin(es, e)) healEnemy(es, e.uid, e.maxHp - e.hp);
+  }
+}
+
+/** The module's own doing, as core's damage and narration name it. */
+export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
+
+// ---- as the chassis asks ---------------------------------------------------------------------------------------------------------
 
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
-/** Each hit word as the term names it (13): the popout explains it (LN495, LN2011). */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { through: "Through", beckon: "Beckon", gape: "Gape", atGlow: "At glow" };
+/** Each word of a strike as the terms name it. */
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads" };
+export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
-/** The module's `hitWords`: Through, Beckon, Gape and At Glow, each as the intent says it. */
-export function fallHitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }): string | null {
-  if (!isHitFlag(flag)) return null;
-  // On a fight's intent, an At glow strike says whether it lands as the floor stands now.
-  if (flag === "atGlow" && at !== undefined) {
-    const s = at.es.enc.mech?.[FALL] as unknown as FallState | undefined;
-    if (s !== undefined && !s.glowing) return `${HIT_WORD.atGlow}: misses unless the floor glows`;
-  }
-  return HIT_WORD[flag];
-}
-
-/** The module's `foeBody`: a kin's power and toughness, printed or as they stand (its damage off its toughness), and its sting; null for the hunter, which has a life total. */
+/** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */
 export function fallFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }): string | null {
   const foe = foeOf(game, enemy);
   if (foe === null || foe.role !== "kin") return null;
   const e = now === undefined ? null : enemyByUid(now.es, now.uid);
   const s = now === undefined ? null : fallOf(now.es);
-  const body = e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${foePowerOf(now!.es, s, e)}/${e.hp}`;
-  return foe.stings === true ? `${body}, stings` : body;
+  const body = e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${kinPower(now!.es, s, e)}/${e.hp}`;
+  return [body, ...(foe.threads === undefined ? [] : [`Threads ${foe.threads}`]), ...(foe.shell === undefined ? [] : [`each hit on it is ${foe.shell} smaller`])].join(", ");
 }
 
-/** The module's `intentHidden`: a dark foe's strike while the floor is not Glowing (promise 24); nothing else. */
+/** A dark hunter's strikes, while the floor does not glow. */
 export function fallIntentHidden(es: EncSim, s: FallState, enemy: EnemyUid): boolean {
-  if (s.glowing) return false;
   const e = enemyByUid(es, enemy);
-  if (e === null || foeData(es, e)?.dark !== true) return false;
+  if (e === null || foeData(es, e)?.dark !== true || glowing(es, s)) return false;
   const a = shownAction(es, e);
-  return a !== null && holds(a, isStrike);
+  return a !== null && holds(a, (op) => op.op === "attack");
 }
 
-/** The module's `coming`: a Call's kin named before they join. */
+/** The kin still to come. */
 export function fallComing(es: EncSim, s: FallState): number {
-  // Each Call shown brings what core's summon will bring as the board stands, counted in the order the foes act.
-  const standing = new Map<EnemyId, number>();
-  for (const e of es.enc.enemies) standing.set(e.enemy, (standing.get(e.enemy) ?? 0) + 1);
-  let n = 0;
-  for (const e of es.enc.enemies) {
-    if (e.intent === null || e.intent.hesitate) continue;
-    const a = shownAction(es, e);
-    if (a === null) continue;
-    for (const op of opsIn(a.effect)) {
-      if (op.op !== "summon") continue;
-      const on = standing.get(op.enemy) ?? 0;
-      const comes = op.upTo === null ? op.count : Math.max(0, Math.min(op.count, op.upTo - on));
-      standing.set(op.enemy, on + comes);
-      n += comes;
-    }
-  }
-  return n;
+  if (s.risen) return 0;
+  return Object.entries(caseOf(es.game, es.enc.caseId).arrivals ?? {}).reduce((n, [turn, kin]) => n + (Number(turn) > es.enc.turn ? kin.length : 0), 0);
 }
 
-/** The module's `fellToWin`: the hunter (promise 12). */
-export function fallFellToWin(es: EncSim, s: FallState): readonly EnemyUid[] {
+export function fallFellToWin(es: EncSim): readonly EnemyUid[] {
   const hunter = theHunter(es);
   return hunter === null ? [] : [hunter];
 }
 
-// ---- drawing the hunt's intents as her turn starts ------------------------------------------------------------------
-
-/**
- * The hunt's intents as her turn starts (3.2 step 3), called by `fallTurnStart` after `sinkTheDead`. Core showed each
- * foe's next act as the hunt's last turn ended; an Eat shown over an empty fall shows the foe's next act instead, as many
- * times as its pattern has acts. Under F1's `rival` arm the hunter shows the play its public hand makes (`rivalIntents`):
- * the hunter's pattern holds an action for each play, and the one whose effect is that play is shown.
- */
-export function drawHunt(es: EncSim, s: FallState): void {
-  if (fallTuning(es.game).foe === "rival") showRivalPlay(es, s);
-  if (s.fall > 0) return;
-  for (const e of es.enc.enemies) {
-    if (e.justIn) continue;
-    const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
-    const acts = pattern === null ? 0 : pattern.actions.length;
-    for (let i = 0; i < acts; i++) {
-      const a = shownAction(es, e);
-      if (a === null || !holds(a, isEat)) break;
-      showEnemyIntent(es, e.uid, es.enc.turn);
-    }
-  }
-}
-
-/** F1's deck foe: the hunter shows the action of its pattern whose effect is its hand's play now. */
-function showRivalPlay(es: EncSim, s: FallState): void {
-  const hunter = theHunter(es);
-  const e = hunter === null ? null : enemyByUid(es, hunter);
-  if (hunter === null || e === null || e.intent === null) return;
-  const play = JSON.stringify(rivalIntents(es, s, hunter));
-  const pattern = patternOf(es.game, es, { actor: "enemy", uid: hunter });
-  const found: ActionId | undefined = pattern?.actions.find((a) => JSON.stringify(a.effect) === play)?.id;
-  if (found === undefined) throw new Error(`the deck foe's play ${play} is no action of ${e.enemy}'s pattern`);
-  if (e.intent.action === found) return;
-  e.intent.action = found;
-  es.log.emit({ e: "intent", actor: hunter, action: found, hesitate: e.intent.hesitate });
-}
-
-// ---- the check -------------------------------------------------------------------------------------------------------
+// ---- the check -------------------------------------------------------------------------------------------------------------------
 
 const fault = (code: string, path: string, message: string): MechFault => ({ code, path, message });
 
-/** What the foes need of the game: one hunter a hunt, each foe's `mech.fall` whole, each hit word known. */
+/** What the hunts need of the game: a hunter and its stages, each kin's strike its power, every word known, arrivals that are kin. */
 export function foesCheck(game: Game): readonly MechFault[] {
   const out: MechFault[] = [];
-  const foes = new Map<EnemyId, FallFoe>();
   for (const e of Object.values(game.content.enemies)) {
-    const raw = (e.mech as { readonly [FALL]?: unknown } | undefined)?.[FALL];
-    if (raw === undefined) {
-      out.push(fault("fall.foe", `enemies.${e.id}.mech.fall`, `${e.name} carries no mech.fall: every foe is a hunter or a kin`));
+    const at = `enemies.${e.id}`;
+    const foe = foeOf(game, e.id);
+    if (foe === null) {
+      out.push(fault("fall.foe", `${at}.mech.fall`, `${e.name}'s mech.fall is no foe's: a role (hunter or kin), a family and a whole power`));
       continue;
     }
-    const foe = foeOf(game, e.id);
-    if (foe === null) out.push(fault("fall.foe", `enemies.${e.id}.mech.fall`, `${e.name}'s mech.fall is no foe's: a role (hunter or kin), a family and a whole power`));
-    else foes.set(e.id, foe);
-  }
-  const floor = fallTuning(game).floor;
-  for (const e of Object.values(game.content.enemies)) {
-    const foe = foes.get(e.id);
-    if (foe === undefined) continue;
-    for (const a of e.pattern.actions) {
-      const path = `enemies.${e.id}.${a.id}`;
-      // A kin's strike is its printed power, its Grown adding the rest as a status, so the intent shows what comes.
-      for (const op of opsIn(a.effect))
-        if (op.op === "attack" && foe.role === "kin" && op.amount !== foe.power)
-          out.push(fault("fall.kin-strike", path, `${e.name} strikes ${JSON.stringify(op.amount)} but its power is ${foe.power}: a kin strikes for its power`));
-      for (const op of opsIn([...a.effect, ...(a.hardEffect ?? [])])) {
+    const { opener, then, actions } = e.pattern;
+    if (foe.role === "hunter") {
+      const { stages } = foe;
+      if (stages === undefined) out.push(fault("fall.stages", `${at}.mech.fall.stages`, `${e.name} says no turn its hunt and its frenzy begin`));
+      else if (then.kind !== "cycle" || opener.length !== stages.frenzies - 1) out.push(fault("fall.stages", `${at}.pattern`, `${e.name} frenzies from turn ${stages.frenzies} and has ${opener.length} turns before its cycle: one action a turn until then`));
+      if (stages !== undefined && stages.grow < 1) out.push(fault("fall.stages", `${at}.mech.fall.stages`, `${e.name}'s frenzy does not grow, so the fight could be waited out`));
+    } else if (!actions.some((a) => holds(a, (op) => isFall(op, "wait")))) out.push(fault("fall.wait", `${at}.pattern`, `${e.name} has no Wait among its actions, and it waits on turn 1`));
+    for (const a of actions) {
+      const path = `${at}.${a.id}`;
+      const ops = opsIn([...a.effect, ...(a.hardEffect ?? [])]);
+      if (foe.role === "hunter" && !a.id.endsWith("_dry") && holds(a, (op) => isFall(op, "eat")) && holds(a, (op) => op.op === "attack") && !actions.some((x) => x.id === `${a.id}_dry`))
+        out.push(fault("fall.dry", path, `${e.name}'s ${a.name} eats and strikes and has no ${a.id}_dry, the same without its Eat, to show over an empty fall`));
+      for (const op of ops) {
         if (op.op === "attack") {
+          if (foe.role === "kin" && op.amount !== foe.power) out.push(fault("fall.kin-strike", path, `${e.name} strikes ${JSON.stringify(op.amount)} but its power is ${foe.power}: a kin strikes for its power`));
+          if (op.times !== 1) out.push(fault("fall.strikes", path, `${e.name}'s ${a.name} strikes ${JSON.stringify(op.times)} times in one operation: each strike is its own, with its own guards`));
           for (const f of op.flags ?? []) if (!isHitFlag(f)) out.push(fault("fall.hit-word", path, `${e.name}'s ${a.name} carries the hit word ${f}, which the fall does not know: ${HIT_FLAGS.join(", ")}`));
-        } else if (op.op === "mech" && op.id === FALL) {
-          if (!isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} asks the fall to ${op.ev}: a foe Eats, Grows or Waits`));
-          else if (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < (op.ev === "wait" ? 0 : 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number${op.ev === "wait" ? "" : " from 1"}`));
-          else if (op.ev === "grow" && foe.role !== "hunter") out.push(fault("fall.foe-op", path, `${e.name} is a kin and Grows: only a hunter Grows`));
-          else if (op.ev === "wait" && foe.role !== "kin") out.push(fault("fall.foe-op", path, `${e.name} is a hunter and Waits: only a kin Waits`));
-        } else if (op.op === "summon") {
-          if (foes.get(op.enemy)?.role !== "kin") out.push(fault("fall.call", path, `${e.name}'s ${a.name} calls ${op.enemy}, which is no kin: a Call brings one kin`));
-          if (op.upTo === null || op.upTo > floor) out.push(fault("fall.call", path, `${e.name}'s ${a.name} calls with no limit of ${floor} standing`));
-        } else if (op.op === "mend") {
-          // Promise 8: nothing heals in a fight (F4's other arm, the hunter's bite healing it, is the tuning's, not a foe's).
-          out.push(fault("fall.heal", path, `${e.name}'s ${a.name} mends: nothing heals in a fight`));
-        }
+        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes or waits`));
+        else if (op.ev !== "wait" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
       }
     }
   }
   for (const c of Object.values(game.content.cases)) {
-    const slots = caseSlots(c);
-    if (slots.length === 0) continue;
-    const hunters = slots.filter((slot) => foes.get(slot.enemy)?.role === "hunter").length;
-    if (hunters !== 1) out.push(fault("fall.hunter", `cases.${c.id}.enemies`, `${c.name} brings ${hunters} hunters: a hunt has one hunter, whose fall wins it`));
+    const hunters = caseSlots(c).filter((slot) => foeOf(game, slot.enemy)?.role === "hunter").length;
+    if (caseSlots(c).length > 0 && hunters !== 1) out.push(fault("fall.hunter", `cases.${c.id}.enemies`, `${c.name} brings ${hunters} hunters: a hunt has one, whose fall wins it`));
+    for (const [turn, kin] of Object.entries(caseOf(game, c.id).arrivals ?? {}))
+      for (const key of kin) if (game.content.enemies[enemyId(idOf(key))] === undefined || foeOf(game, enemyId(idOf(key)))?.role !== "kin") out.push(fault("fall.arrival", `cases.${c.id}.mech.fall.arrivals`, `${c.name} brings ${key} on turn ${turn}, which is no kin`));
   }
   return out;
 }

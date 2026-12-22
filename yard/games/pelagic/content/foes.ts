@@ -11,6 +11,7 @@
 import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { Family, FallFoe, HitFlag } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { FIGHTS, KIN, hunterOf } from "./keys.ts";
@@ -57,7 +58,7 @@ type Body = readonly [power: number, toughness: number];
 export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], how: "reach" },
   // What it hits, or what hits it, is Stung 2.
-  "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: 2, how: "reach" },
+  "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: FALL_TUNING.threads, how: "reach" },
   "kin-light": { name: "Little Light", family: "lure", bodies: [[1, 2], [2, 3], [3, 3]], moves: ["strike", "wait"] },
   // It strikes every turn, so it never blocks.
   "kin-drawn": { name: "Lightfish", family: "lure", bodies: [[1, 1], [2, 2], [3, 2]], moves: ["strike", "strike"] },
