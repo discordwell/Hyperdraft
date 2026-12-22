@@ -530,6 +530,35 @@ def test_a_drawn_card_can_do_what_it_does_from_the_hand():
     assert any(l.startswith("Harvester of Misery") for l in labels(match))
 
 
+def test_a_card_found_in_the_library_comes_with_all_it_does():
+    """Ugin, taken with Stock Up, came into play without loyalty and died; a Hellkite found that way and warped did no damage
+    (2026-12-22)."""
+    match = table({"board": ["Island"] * 10, "hand": ["Stock Up"], "library": ["Ugin, Eye of the Storms"] + ["Island"] * 9}, {})
+    for start in ("Cast Stock Up", "Choose Ugin", "Choose Island", "Done", "Cast Ugin"):
+        do(match, start)
+    assert next(c for c in match.board()["cards"].values() if c["name"].startswith("Ugin"))["loyalty"] == 7
+
+
+def test_a_warped_creature_cast_again_from_exile_enters_as_it_did():
+    match = table({"board": ["Mountain"] * 5, "hand": ["Nova Hellkite"]}, {"board": ["Demon Wall"], "library": ["Island"] * 20})
+    do(match, "Cast Nova Hellkite (warp")
+    do(match, "Choose their Demon Wall")
+    do(match, "End turn")
+    while match.board()["active"] == "foe":
+        do(match, "Go on" if "Go on without doing anything" in labels(match) else "No blocks")
+    do(match, "Cast Nova Hellkite")
+    do(match, "Choose their Demon Wall")
+    assert next(c for c in match.board()["cards"].values() if c["name"] == "Demon Wall")["damage"] == 1
+
+
+def test_a_class_that_comes_back_begins_at_its_first_level():
+    match = table({"board": ["Island"] * 11, "hand": ["Stormchaser's Talent", "Boomerang Basics"]}, {})
+    for start in ("Cast Stormchaser's Talent", "Stormchaser's Talent: {3}{U}", "Cast Boomerang Basics on your Stormchaser's Talent",
+                  "Cast Stormchaser's Talent", "Stormchaser's Talent: {3}{U}", "Choose your Boomerang Basics in the graveyard"):
+        do(match, start)
+    assert names(match, "you", "hand") == ["Boomerang Basics", "Mountain"]
+
+
 # ---------------------------------------------------------------------------
 # A visiting AI's seat
 # ---------------------------------------------------------------------------

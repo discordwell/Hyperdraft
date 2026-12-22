@@ -1210,6 +1210,8 @@ class GameObject:
 
     # Interceptors this object has registered
     interceptor_ids: list[str] = field(default_factory=list)
+    # Some of them have ended since: it left the battlefield, or never got there (``abilities.enter_battlefield``).
+    stripped: bool = False
 
     # Card definition reference (for tokens, this is None)
     card_def: Optional['CardDefinition'] = None
