@@ -9,9 +9,8 @@ export const CSS = `
 .hff-tell b { display: block; font: 700 19px/1.2 "Averia Serif", serif; margin-bottom: 2px; }
 .hff-tell p { margin: 0; } .hff-tell p + p { margin-top: 5px; } .hff-tell .now { color: var(--game-hurt); font-weight: 700; } .hff-tell .next { color: var(--game-faded); }
 .hff-tell[data-form="phone"] { max-width: 210px; font-size: 13px; padding: 6px 10px 7px; } .hff-tell[data-form="phone"] b { font-size: 15px; }
-.hff-note { position: fixed; z-index: 5; visibility: hidden; border: 0; cursor: pointer; padding: 7px 15px 8px; background: var(--game-lamp, #ffd27a); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 18px/1.2 "Averia Serif", serif; white-space: nowrap; }
-.hff-note::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--game-lamp, #ffd27a); border-bottom: 0; }
-.hf[data-form="phone"][data-page="fight"] .hff-note { font-size: 14px; }
+.hff-note { position: fixed; z-index: 5; visibility: hidden; border: 0; cursor: pointer; padding: 7px 15px 8px; background: var(--game-lamp, #ffd27a); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 18px/1.2 "Averia Serif", serif; max-width: 330px; text-align: left; text-transform: none; letter-spacing: 0; }
+.hff-note[data-form="phone"] { font-size: 14px; padding: 5px 11px 6px; }
 .hf[data-page="fight"] .hf-says { left: 50%; transform: translateX(-50%); bottom: auto; top: 62px; max-width: 46%; text-align: center; opacity: .9; }
 .hf[data-form="phone"][data-page="fight"] .hf-says { display: none; }
 .hf[data-page="fight"] .hf-foot { left: auto; right: 30px; bottom: 26px; }

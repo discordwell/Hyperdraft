@@ -4,10 +4,11 @@ import type { GL, Grid, Pic, Program } from "./gl.ts";
 import { Pictures, grid, pictures, program, sizeOf } from "./gl.ts";
 import { LIGHT, NOISE } from "./light.ts";
 
-export const HANDS = ["plain", "claw", "clamp", "maw", "hook", "seam", "tongue", "coil", "net", "small", "fist", "eye", "gun", "shield", "bell", "jaw"] as const;
+export const HANDS = ["plain", "claw", "clamp", "maw", "hook", "seam", "sling", "tongue", "coil", "net", "small", "fist", "eye", "gun", "shield", "bell", "jaw"] as const;
 const NEAREST: Readonly<Record<string, (typeof HANDS)[number]>> = { arm: "plain", tendril: "coil", plate: "shield", spine: "claw", rib: "clamp", sail: "net", gland: "tongue", lung: "bell", nerve: "seam", battery: "gun", engine: "fist", mast: "hook", longarm: "coil", surgeonsarm: "seam", heart: "tongue", cable: "coil", lamp: "eye", fan: "net", horn: "claw", furnace: "bell", container: "fist" };
-const UNTIL: Readonly<Record<string, string>> = { maw: "jaw", shield: "net", bell: "net", coil: "hook", fist: "clamp", eye: "seam", small: "seam", tongue: "plain" };
-const handOf = (looks: string): string => { const k = (HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"; return [k, UNTIL[k] ?? "plain"].find((n) => pictures.includes(`hand/${n}-open`)) ?? "plain"; };
+/** Parts with a hand of their own, whatever they look like in the ship. */
+const OWN: Readonly<Record<string, (typeof HANDS)[number]>> = { seam: "seam", sling: "sling" };
+const handOf = (looks: string): string => { const k = OWN[looks] ?? ((HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"); return pictures.includes(`hand/${k}-open`) ? k : "plain"; };
 const POINTS = 28;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
@@ -53,10 +54,10 @@ void main(){float m=smoothstep(.30,.70,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  vec3 k=c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),e=lit(k,n0,n,r.a*.6,1.,1.);e+=COLD*pow(1.-clamp(n.z,0.,1.),2.)*smoothstep(-.4,.8,n.y)*.22;
  if(metal>0.){float f=fbm(loc*vec2(15.,11.)+seed*7.),cuff=smoothstep(.10,.03,abs(loc.y-palmY*.52)-.02),kn=smoothstep(.02,.16,loc.y-palmY-.02),q=f+.34*cuff+.22*kn-.30*smoothstep(.12,.0,length(loc-vec2(0,palmY))),s=smoothstep(.56,.60,q);
   float g2=dot(c.rgb,vec3(.3,.55,.15));vec3 st=lit(vec3(.012,.015,.019)+vec3(.16,.19,.22)*g2*g2*1.6,n0,n,0.,1.5,1.);st+=vec3(.45,.56,.64)*smoothstep(.035,.0,abs(q-.60))*.35;e=mix(e,st,s);}
- float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(.25+1.25*pow(clamp(gr,0.,1.),.55)),tired*.8);e+=lit1*(c.rgb*.5+COLD*.25*(1.-n.z));o=vec4(show(e)*al,al);}`;
+ float gr=dot(e,vec3(.3,.55,.15));float skinny=smoothstep(.0,.03,gr)*smoothstep(-.06,.10,(c.r-c.b)/(dot(c.rgb,vec3(.33))+.01))*(metal>0.?.6:1.);e=mix(e,vec3(.62,.60,.585)*(.25+1.25*pow(clamp(gr,0.,1.),.55)),tired*.8*skinny);e+=lit1*(c.rgb*.5+COLD*.25*(1.-n.z));o=vec4(show(e)*al,al);}`;
 
 /** What an arm remembers from one frame to the next, so that what follows the hand comes after it. */
-type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; px: number; py: number; seen: number };
+type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; px: number; py: number; seen: number; go: number; wx: number; wy: number };
 
 export class Limbs {
   private readonly arm: Program; private readonly hand: Program; private readonly ribbon: Grid; private readonly leaf: Grid;
@@ -76,41 +77,45 @@ export class Limbs {
     const seed = hashed(a.id), side = hashed(`${a.id}s`) > 0.45 ? 1 : -1, still = calm ? 0 : 1, palmR = clamp(g(5), 0.11, 0.17), px = a.size / palmR, palmUp = clamp(g(1) - g(4), 0.16, 0.6), wristR = clamp(g(2), 0.05, 0.12) * px;
     const dx = a.palm.x - a.root.x, dy = a.palm.y - a.root.y, far = Math.hypot(dx, dy) || 1, ux = dx / far, uy = dy / far;
     // In use it leaves her outwards, bows to one side, and comes to the palm from a little below. With nothing to do it hangs under her, the hand open and down.
-    const rest = a.on === null && a.lit < 0.5 ? clamp((dy - far * 0.25) / (far * 0.45 + 1)) : 0;
-    let m = this.had.get(a.id); const slack = Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, bow = side * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
+    // A hand that sets off turns to where it goes before it gets there.
+    let m = this.had.get(a.id); if (m !== undefined && !calm && now > m.last) { const dt = Math.min(now - m.last, 0.05), wx = (a.palm.x - m.px) / dt / a.size, wy = (a.palm.y - m.py) / dt / a.size, l = Math.hypot(wx, wy), off = clamp((l - 4) / 8), k = 1 - Math.exp(-dt * (off > m.go ? 40 : 5)); m.go += (off - m.go) * k; if (off > 0) { m.wx = wx / l; m.wy = wy / l; } }
+    const quick = m === undefined || calm ? 0 : m.go, toX = m === undefined ? 0 : m.wx * quick * far * 2, toY = m === undefined ? 0 : m.wy * quick * far * 2, rest = a.on === null && a.lit < 0.5 ? clamp((dy - far * 0.25) / (far * 0.45 + 1)) * (1 - quick) : 0;
+    // Hanging, it comes out of her from a little higher up, so that its faded end lies on her and not in the water.
+    const rootY = a.root.y - a.size * 1.3 * rest;
+    const slack = Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, bow = (uy > 0 ? -side : side) * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
     const grow = (1 - 0.06 * a.tired) * (1 - 0.17 * rest), reach = palmUp * px * grow, mix = (u: number, v: number): number => u + (v - u) * rest, lean = clamp(dx / far, -0.6, 0.6) * 0.5 + (seed - 0.5) * 0.22 + 0.05 * Math.sin(now * 0.6 + seed * 8) * still;
-    const t1x = mix(a.root.x + ux * far * 0.24 - uy * bow * 1.25, a.root.x - side * a.size * 0.55), t1y = mix(a.root.y + uy * far * 0.24 + ux * bow * 1.25 - a.size * 0.8, a.root.y + far * 0.42);
+    const t1x = mix(a.root.x + ux * far * 0.24 - uy * bow * 1.25, a.root.x + side * a.size * 0.45), t1y = mix(a.root.y + uy * far * 0.24 + ux * bow * 1.25 - a.size * 0.8, rootY + (a.palm.y - rootY) * 0.40);
     const hx = a.on === null ? a.palm.x : a.on.x, hy = a.on === null ? a.palm.y : a.on.y, offX = hx - a.palm.x, offY = hy - a.palm.y;
-    const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2) - Math.PI / 2, down = Math.PI + lean, aim = up + Math.atan2(Math.sin(down - up), Math.cos(down - up)) * rest;
+    const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + toY + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2 + toX) - Math.PI / 2, down = Math.PI + lean, aim = up + Math.atan2(Math.sin(down - up), Math.cos(down - up)) * rest + a.limp * side * 0.35;
     const t2x = a.palm.x + Math.sin(aim) * (reach + far * 0.24), t2y = a.palm.y + Math.cos(aim) * (reach + far * 0.24) + a.limp * a.size * 2;
-    if (m === undefined || calm) { m = { c1x: t1x, c1y: t1y, c2x: t2x, c2y: t2y, v: new Float32Array(4), turn: aim, spin: 0, last: now, shut: a.shut, px: a.palm.x, py: a.palm.y, seen: now }; this.had.set(a.id, m); }
+    if (m === undefined || calm) { m = { c1x: t1x, c1y: t1y, c2x: t2x, c2y: t2y, v: new Float32Array(4), turn: aim, spin: 0, last: now, shut: a.shut, px: a.palm.x, py: a.palm.y, seen: now, go: 0, wx: 0, wy: 0 }; this.had.set(a.id, m); }
     const dt = clamp(now - m.last, 0, 0.05); m.last = now; m.seen = now;
     for (let left = dt; left > 1e-5; left -= 1 / 240) {
       const s = Math.min(left, 1 / 240), v = m.v, pull = (i: number, at: number, to: number, k: number, c: number): number => { v[i] = (v[i] as number) + s * ((to - at) * k - (v[i] as number) * c); return at + s * (v[i] as number); };
       m.c1x = pull(0, m.c1x, t1x, 70, 8.5); m.c1y = pull(1, m.c1y, t1y, 70, 8.5); m.c2x = pull(2, m.c2x, t2x, 150, 15); m.c2y = pull(3, m.c2y, t2y, 150, 15);
-      const d = Math.atan2(Math.sin(aim - m.turn), Math.cos(aim - m.turn)); m.spin += s * (d * 130 - m.spin * 13); m.turn += s * m.spin; m.shut += (a.shut - m.shut) * (1 - Math.exp(-s * 16));
+      const d = Math.atan2(Math.sin(aim - m.turn), Math.cos(aim - m.turn)); m.spin += s * (d * (130 + 420 * m.go) - m.spin * (13 + 21 * m.go)); m.turn += s * m.spin; m.shut += (a.shut - m.shut) * (1 - Math.exp(-s * 16));
     }
     const vx = dt > 0 ? (a.palm.x - m.px) / dt : 0, vy = dt > 0 ? (a.palm.y - m.py) / dt : 0; m.px = a.palm.x; m.py = a.palm.y;
     const shake = a.tremble * still * a.size, jx = shake * 0.055 * (Math.sin(now * 71 + seed * 40) + Math.sin(now * 53 + seed * 17)), jy = shake * 0.055 * (Math.sin(now * 64 + seed * 23) + Math.sin(now * 47)), turn = m.turn + 0.035 * Math.sin(now * 0.8 + seed * 7) * still + shake * 0.0012 * Math.sin(now * 58);
     const sx = a.palm.x + jx + Math.sin(turn) * reach, sy = a.palm.y + jy + Math.cos(turn) * reach, ex = sx - Math.sin(turn) * 0.13 * px, ey = sy - Math.cos(turn) * 0.13 * px, bone = this.bone, pull = clamp((a.on === null ? 0.15 : 0.7) * (1 - a.limp) + a.tremble * 0.3);
-    const wide = wristR * (1 - 0.18 * a.tired), thick = 2.1; const run0 = far * 1.15; let run = 0, lx = a.root.x, ly = a.root.y;
+    const wide = wristR * (1 - 0.18 * a.tired - 0.2 * a.limp), thick = 2.1; const run0 = far * 1.15; let run = 0, lx = a.root.x, ly = rootY;
     // The last stretch lies along the hand, so that arm and wrist are one thing.
     const w2x = ex + Math.sin(turn) * far * 0.2, w2y = ey + Math.cos(turn) * far * 0.2, k2x = (m.c2x + w2x) / 2, k2y = (m.c2y + w2y) / 2;
     for (let i = 0; i < POINTS; i++) {
       const u = i / (POINTS - 1), q = 1 - u, b0 = q * q * q, b1 = 3 * q * q * u, b2 = 3 * q * u * u, b3 = u * u * u, mid = Math.sin(Math.PI * u) * u;
       const lag = mid * still * (a.size * 0.30 * Math.sin(now * 1.15 - u * 5 + seed * 20) + a.size * 0.14 * Math.sin(now * 2.05 - u * 9 + seed * 5)) + shake * 0.05 * Math.sin(now * 61 - u * 14) * mid;
-      const x = b0 * a.root.x + b1 * m.c1x + b2 * k2x + b3 * ex - uy * lag, y = b0 * a.root.y + b1 * m.c1y + b2 * k2y + b3 * ey + ux * lag;
+      const x = b0 * a.root.x + b1 * m.c1x + b2 * k2x + b3 * ex - uy * lag, y = b0 * rootY + b1 * m.c1y + b2 * k2y + b3 * ey + ux * lag;
       run += Math.hypot(x - lx, y - ly); lx = x; ly = y;
       const flare = 1 + 0.55 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
       const r = wide * taper * (1 + (flare - 1) * (1 - u)) * (u > 0.97 ? 1 : muscle); bone.set([x, y, r, run / (wide * thick * 0.8)], i * 4);
     }
-    const tint = (p: Program): void => { const c = 1 - a.limp * 0.25; gl.uniform3f(p.at("tint"), c, c, c); };
+    const warm = a.metal ? 0.3 : 1, tint = (p: Program): void => { gl.uniform3f(p.at("tint"), (1 + 0.34 * warm) * (1 - a.limp * 0.66), (1 + 0.08 * warm) * (1 - a.limp * 0.56), (1 - 0.04 * warm) * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
-    gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.5) / Math.max(1, run), 0.04, 0.45)); tint(p);
+    gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.5) / Math.max(1, run), 0.04, 0.26)); tint(p);
     const q = this.hand; const seat = (): void => {
       gl.useProgram(q.it); gl.uniform2f(q.at("field"), w, h); gl.uniform4f(q.at("seat"), sx, sy, px, turn); gl.uniform4f(q.at("wrists"), g(0), g(1), other[0] as number, other[1] as number);
       this.bind(q, "skinA", 0, open.skin); this.bind(q, "reliefA", 1, open.relief); this.bind(q, "skinB", 2, shutPic.skin); this.bind(q, "reliefB", 3, shutPic.relief); this.bind(q, "armSkin", 4, skin.skin);
-      gl.uniform1f(q.at("metal"), a.metal ? 1 : 0); gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); tint(q);
+      gl.uniform1f(q.at("metal"), a.metal ? 1 : 0); gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); tint(q);
       const cross = clamp((vx * Math.cos(turn) - vy * Math.sin(turn)) / 900, -0.5, 0.5); gl.uniform2f(q.at("curl"), -cross * still + a.limp * 0.35 * side, still * 0.5 * Math.sin(now * 0.9 + seed * 5) * (1 - a.shut));
     };
     gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf);

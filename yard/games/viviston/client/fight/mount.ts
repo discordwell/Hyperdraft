@@ -24,27 +24,26 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       card.replaceChildren(Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next));
     }
     said = told;
-    // Beside it, on the side with more room, and never over it.
-    const { offsetWidth: w, offsetHeight: h } = card, right = at.x + at.r + 18 + w < innerWidth;
-    card.style.left = `${right ? at.x + at.r + 18 : Math.max(8, at.x - at.r - 18 - w)}px`;
-    card.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, at.y - h * 0.4))}px`;
+    const p = stage.beside(at, card.offsetWidth, card.offsetHeight);
+    card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
     card.style.visibility = "visible";
   };
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return;
     if (note.textContent !== what.text) note.textContent = what.text;
-    note.style.left = `${Math.max(8, Math.min(innerWidth - note.offsetWidth - 8, what.at.x - note.offsetWidth / 2))}px`;
-    note.style.top = `${Math.max(48, what.at.y - note.offsetHeight)}px`;
+    const p = stage.beside(what.at, note.offsetWidth, note.offsetHeight);
+    note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
   } });
   note.addEventListener("click", () => stage.heard());
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
   const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
-  touch.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
+  let from = { x: 0, y: 0 };
+  touch.addEventListener("pointerdown", (e) => { stage.finger = e.pointerType === "touch"; from = spot(e); if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
   touch.addEventListener("pointermove", (e) => { stage.move(spot(e)); cursor(); });
-  touch.addEventListener("pointerup", (e) => { if (e.button !== 0) return; stage.up(spot(e)); if (e.pointerType === "touch") stage.leave(); cursor(); });
+  touch.addEventListener("pointerup", (e) => { if (e.button !== 0) return; stage.up(spot(e)); const far = Math.hypot(e.clientX - from.x, e.clientY - from.y) > 9; if (e.pointerType === "touch" && far) stage.leave(); cursor(); });
   touch.addEventListener("pointercancel", () => stage.cancel());
-  touch.addEventListener("pointerleave", () => stage.leave());
+  touch.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") stage.leave(); });
   touch.addEventListener("contextmenu", (e) => { e.preventDefault(); stage.other(spot(e)); });
   const key = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName))) return;
@@ -64,7 +63,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   return {
     stage,
     show: (s) => stage.show(s),
-    size(w, h, bar, isPhone) { phone = isPhone; card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
+    size(w, h, bar, isPhone) { phone = isPhone; note.dataset["form"] = card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
     dispose() { removeEventListener("keydown", key, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
   };
 }

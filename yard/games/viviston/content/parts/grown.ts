@@ -478,7 +478,7 @@ export const ticklishBit = part({
 });
 
 /** Ends of turns a foe has been caught, this one counted: the foes have acted, and no hand has tired yet. */
-const caughtFor = (c: C, f: SeenFoe): number => (c.caught(f) ? f.turns + 1 : 0);
+const caughtFor = (c: C, f: SeenFoe): number => (c.stayed(f) ? f.turns + 1 : 0);
 export const hush = part({
   id: "hush", name: "Hush", family: "grown", rarity: "rare", looks: "tongue", grip: 2, places: 1, n: { turns: 2, few: 1 },
   text: "While it holds: when every foe has stayed caught {turns:word} turns running, she has won.",

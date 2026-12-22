@@ -39,14 +39,17 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
   - After a boss the arms on offer are those of that boss (`book.arms[id].boss`).
   - A hard ship frees whoever is locked up in it (`book.foes[id].frees`), and so does a boss, before its arm. People of tier `ship` come no other way.
 - 08:52 **The story's signals are in** (`content/signals.ts` out of `story/signals.ts`, with the parts of `parts/found.ts`), each choice tested once. New: `begins` can hold `wounded` (the next fight starts with one wound open) and `weak` (waits for the act's boss: the first hand on it counts double). `told` on a stop of the chart: a port's deals, a graveyard's things, a lifeboat's people, or where the boss is thin, once she knows. `after` on every choice of a signal: what she has right after the press. `No` has `nothing`: a choice that would gain her nothing now.
+- 09:29 **A part may take an old part's place** (the lead's rule). `graft`, `take`, a port's part, a graveyard's and a signal's can now always be taken. With an empty rack the part joins at once. With none, one more page comes, before anything else that waits: `ask: "room"`, `{ card, from, container, cards }`: `card` is the part that waits (id, level, way), `container` says whether she has one to give, `cards` are the uids of the parts that joined her. Keys: `over:container`, `over:<uid>`. There is no way back but UNDO (it shows nothing new), and what she set out with cannot be chosen, for it has no rack. Two parts at once ask one after the other.
+  - `Room.overboard` still says beforehand that this page will come (`graft`, `take`, `grow`); `open` is always true there. `No`'s `racks` is left for stripping alone: no rack is empty for the container. `page.overboard` in a graveyard counts how many times she will be asked.
+  - Events and story: `part` has `what: "overboard"`, and a line `{ what: "overboard", id }`; nobody "goes home" by it, and nothing that waits for somebody going home hears it. `tally.replaced` counts them, `tally.overboard` still the containers.
+  - `roomOf` is gone: `freeRacks(s)`, `joinedParts(s)`, `grafted(s)` in `rules/reckon.ts`.
+- 09:29 Lanes are shorter: `LONG` and `PROMISES` in `rules/chart.ts` (the short way 4 to 6 days, all stops 15 to 18). Graveyards know the act: `buried(book, act)` in `rules/stock.ts`. `content/bridge.ts`, `content/awaited.ts` and `parts/missing.ts` are gone: `book.door` is `fight/door.ts`.
 - To the pages: `client/say.ts` holds `wilfAboard` false for ever once somebody has gone home; he can come back (`people` has `wilf`), and then it is true again and `wilfHome` is not.
 
 ## The fight (`fight/`)
 - 08:36 **`fight/HOOKS.md` is there**: how a part, a person, an arm and a foe are written, the hooks and their order, the verbs, how to test one. The exact shapes: `fight/types.ts`. The engine behind it is being written now (about 08:55); write records against the types until then: `tsc` checks them.
 - The names of parts stand in their records (`name`), so that a part is in one place; `content/names.ts` will read them from there. Foes' and people's names stay in `names.ts`.
 - **hooks wanted** (one line each, with the part that wants it; all asked for until 08:56 are in, see `HOOKS.md`):
-  - (B) 09:16 Boa: `a.turns++` before the loop that counts `f.turns` (step 7), or a foe only its doubling catches never counts as caught.
-  - (B) 09:16 Lights Out: hands that squeeze "late" before `foesDone` (step 5), or a foe in The Night Watch counts as not hurt.
 
 # The fight's page (client/fight/), what it leans on
 
@@ -67,10 +70,10 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 
 # Her arms and the Orders' ships (ship-painted/)
 
-- `arms.ts`: `createArms(canvas)`, exactly `MakeArms` of `client/fight/arms-types.ts`. Hands by name: plain, claw, clamp, maw, hook, seam, tongue, coil, net, small, fist, eye, gun, shield, bell, jaw; the pool's `looks` and the ship's kinds go to the nearest of them (`NEAREST` in `limb.ts`), and one that is not painted yet to the nearest that is (`UNTIL`). With nothing in it and its palm under its root, an arm hangs; `tired` whitens the skin; `metal` brings black steel.
-- `hulls.ts`: `createHulls(canvas)`, exactly `MakeHulls` of `client/fight/hulls-types.ts`: painting `art/foe/<kind>.webp`, or a stand-in, always the same for the same kind. `hullPicture({ kind, id, wreck, hurt }, w, h)` gives one of them alone as a data URL; the same `id` is torn the same way everywhere.
+- `arms.ts`: `createArms(canvas)`, exactly `MakeArms` of `client/fight/arms-types.ts`. Hands by name: plain, claw, clamp, maw, hook, seam, sling, tongue, coil, net, small, fist, eye, gun, shield, bell, jaw; the pool's `looks` and the ship's kinds go to the nearest of them (`NEAREST` in `limb.ts`), and the parts seam and sling, by their id, to their own (`OWN`). With nothing in it and its palm under its root, an arm hangs; `tired` whitens the skin; `metal` brings black steel.
+- `hulls.ts`: `createHulls(canvas)`, exactly `MakeHulls` of `client/fight/hulls-types.ts`: painting `art/foe/<kind>.webp`, or a stand-in. The twelve of act 1 have an outline of their own, drawn in `stand.mjs` with the place they fire from; all others share three, always the same for the same kind. `hullPicture({ kind, id, wreck, hurt }, w, h)` gives one of them alone as a data URL; the same `id` is torn the same way everywhere.
 - Both want a canvas nobody else has asked for a context, and throw where there is no WebGL 2.
-- Pictures: `node ship-painted/prep.mjs <folder with hand/ foe/ concept/> [name ...]` makes `art/` out of the painted originals. Run it again when more have come; nothing else changes.
+- Pictures: `node ship-painted/prep.mjs <folder with hand/ foe/ concept/> [name ...]` makes `art/` out of the painted originals. Run it again when more have come; a painting takes the place of its stand-in, and nothing else changes.
 - The bench: `node ship-painted/build.mjs --serve 5199`, then `bench.html`.
 
 # Measure first (parts whose value is in doubt, the most doubtful at the head)

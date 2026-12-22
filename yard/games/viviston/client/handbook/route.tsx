@@ -86,7 +86,7 @@ function Editor({ way, spot, set, go, waters }: { readonly way: Route; readonly 
         const full = step?.kind !== k && steps.filter((s) => s.kind === k).length >= most(k);
         return <button key={k} type="button" aria-pressed={step?.kind === k} disabled={full} title={full ? ODDS_SAY.full : undefined} onClick={() => { if (step?.kind !== k) change({ kind: k }); }}><StopPic step={{ kind: k }} size={34} />{STOP_NAMES[k]}</button>;
       })}</span>
-      {step !== undefined && rank !== null && <label>{ODDS_SAY.who}<select value={step.group ?? ""} onChange={(e) => change({ kind: step.kind, ...(e.currentTarget.value === "" ? {} : { group: e.currentTarget.value }) })}><option value="">{ODDS_SAY.any}</option>{groupsOf(book, spot.act + 1, rank).filter((g) => !taken.includes(g)).map((g) => <option key={g} value={g}>{groupName(g)}</option>)}</select></label>}
+      {step !== undefined && rank !== null && <select aria-label={ODDS_SAY.who} value={step.group ?? ""} onChange={(e) => change({ kind: step.kind, ...(e.currentTarget.value === "" ? {} : { group: e.currentTarget.value }) })}><option value="">{ODDS_SAY.any}</option>{groupsOf(book, spot.act + 1, rank).filter((g) => !taken.includes(g)).map((g) => <option key={g} value={g}>{groupName(g)}</option>)}</select>}
       {step?.group !== undefined && rank !== null && waters.length >= ON && <small>{ODDS_SAY.there(standing(waters, rank, step.group).share, act)}</small>}
       {step?.kind === "quiet" && <label>{ODDS_SAY.grown}<Steps n={step.grow ?? 1} least={0} top={4} set={(grow) => change({ kind: "quiet", grow })} /></label>}
       {step !== undefined && <span className="hb-views">
@@ -191,8 +191,8 @@ export function RouteShelf() {
       <section className="hb-brings">
         <header><h2>{ODDS_SAY.shows}</h2><p>{then}</p></header>
         <div className="hb-sift">
-          <fieldset><legend className="hb-hid">{ODDS_SAY.shows}</legend>{(["part", "person"] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{ODDS_SAY.kinds[k]}</button>)}</fieldset>
-          <fieldset><legend className="hb-hid">{ODDS_SAY.means}</legend>{(["seen", "able"] as const).map((k) => <button key={k} type="button" aria-pressed={as === k} onClick={() => setAs(k)}>{ODDS_SAY.as[k]}</button>)}</fieldset>
+          <fieldset aria-label={ODDS_SAY.shows}>{(["part", "person"] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{ODDS_SAY.kinds[k]}</button>)}</fieldset>
+          <fieldset aria-label={ODDS_SAY.means}>{(["seen", "able"] as const).map((k) => <button key={k} type="button" aria-pressed={as === k} onClick={() => setAs(k)}>{ODDS_SAY.as[k]}</button>)}</fieldset>
           <label>{ODDS_SAY.held}<select value={means.held} onChange={(e) => keep({ means: { ...means, held: Number(e.currentTarget.value) } })}>{ODDS_SAY.holds.map(([x, name]) => <option key={x} value={x}>{name}</option>)}</select></label>
           <label>{ODDS_SAY.pays}<Steps n={means.containers} least={0} top={numbers.start.racks} set={(containers) => keep({ means: { ...means, containers } })} /></label>
           <small>{ODDS_SAY.means}</small>

@@ -9,8 +9,9 @@
 //
 // - `took` and `left`: how far runs came that took it, and those that were shown it and did not. The plain question, and a
 //   blunt answer: one part is a small thing in a whole run.
-// - `saves`: the blood it saves her in each fight she has it in. All fights at once say it: what a fight took is laid to
-//   the group, the lights and everything she had with her (least squares, held to small numbers where little was seen).
+// - `saves`: the blood it saves her in each fight she has it in, more or less than any part does. All fights at once say
+//   it: what a fight took is laid to the group, the lights, how many parts have joined her and which, and who is aboard
+//   (least squares, held to small numbers where little was seen). What any part does comes first: `one more part`.
 //
 // `--keep` adds the runs to a file and reads those that are in it already, so that a long measurement can be made in parts.
 
@@ -19,7 +20,6 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
 import { type Die, loose, pick } from "../rules/dice.ts";
-import { roomOf } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
@@ -35,7 +35,7 @@ type Told = { readonly seed: number; readonly far: number; readonly won: boolean
 export function careless(choice: (s: RunState) => string, d: Die, shown: Shown[]): (s: RunState) => string {
   return (s) => {
     const [ask] = s.asks;
-    const cards = roomOf(s).parts <= 0 ? [] : ask?.ask === "parts" ? ask.cards : ask?.ask === "wrecks" ? (ask.wrecks.find((w) => w.fate === null)?.parts ?? []) : [];
+    const cards = ask?.ask === "parts" ? ask.cards : ask?.ask === "wrecks" ? (ask.wrecks.find((w) => w.fate === null)?.parts ?? []) : [];
     if (ask && cards.length > 0) {
       const i = ask.ask === "wrecks" ? ask.wrecks.findIndex((w) => w.fate === null) : 0;
       const card = pick(d, [...cards, null]);
@@ -97,6 +97,8 @@ function fit(rows: readonly { readonly x: ReadonlyMap<number, number>; readonly 
 
 /** A fight that is lost took all she had, and this much more. */
 const SUNK = 25;
+/** One more part is told apart by how many she has: from none, from 4, from 8, from 12. */
+const STEPS = [0, 4, 8, 12];
 
 type Line = { readonly id: string; readonly shown: number; readonly took: number; readonly farTook: number; readonly farLeft: number; readonly wonTook: number; readonly wonLeft: number; readonly had: number; readonly saves: number; readonly se: number };
 export function measure(runs: readonly Told[]): Line[] {
@@ -113,6 +115,9 @@ export function measure(runs: readonly Told[]): Line[] {
     add(`group ${f.group}`, 50);
     add(`lights ${harderAt(f.lights)}`, 10);
     add("blood", 1, f.from / 10);
+    // What one more part does, whichever it is, by how many have joined her already: the first ones tell most.
+    const parts = f.deck.filter((c) => book.cards[c.split("/")[0] as string]?.family !== "start").length;
+    STEPS.forEach((from, i) => add(`more ${from}`, 5, Math.max(0, Math.min(parts, STEPS[i + 1] ?? 99) - from)));
     for (const c of f.deck) {
       const [id = "", way] = c.split("/");
       // What she set out with is in every fight: only what became of it can be told.
@@ -125,7 +130,7 @@ export function measure(runs: readonly Told[]): Line[] {
   }));
   const { b, se } = fit(rows, within.length, within);
   const mean = (xs: readonly number[]): number => (xs.length === 0 ? Number.NaN : xs.reduce((p, q) => p + q, 0) / xs.length);
-  const ids = new Set([...runs.flatMap((r) => r.shown.flatMap((s) => s.from.map((c) => c.split("/")[0] as string))), ...[...at.keys()].filter((k) => !k.includes(" ") && k !== "blood")]);
+  const ids = new Set([...runs.flatMap((r) => r.shown.flatMap((s) => s.from.map((c) => c.split("/")[0] as string))), ...[...at.keys()].filter((k) => (!k.includes(" ") && k !== "blood") || k.startsWith("more "))]);
   return [...ids].map((id): Line => {
     const seen = runs.filter((r) => r.shown.some((s) => s.from.some((c) => c.split("/")[0] === id)));
     const took = seen.filter((r) => r.shown.some((s) => s.took?.split("/")[0] === id));
@@ -148,6 +153,8 @@ export function sheet(lines: readonly Line[]): string {
     const of = parts.filter((l) => book.cards[l.id]?.rarity === rarity);
     if (of.length > 0) rows.push([`${rarity}, ${mid(of)} on the whole`, ...head.slice(1).map(() => "")], ...by(of));
   }
+  const more = lines.filter((l) => l.id.startsWith("more "));
+  if (more.length > 0) rows.splice(1, 0, ["one more part, whichever", ...head.slice(1).map(() => "")], ...more.map((l) => ["  when she has " + l.id.slice(5) + " or more", ...head.slice(1, 8).map(() => ""), f1(l.saves), f1(l.se)]));
   const people = lines.filter((l) => book.people[l.id]);
   if (people.length > 0) rows.push([`people, ${mid(people)} on the whole`, ...head.slice(1).map(() => "")], ...by(people));
   const ways = lines.filter((l) => l.id.includes("/") && l.had >= 20);

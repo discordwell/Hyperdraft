@@ -43,7 +43,7 @@ export type ActLog = {
 };
 /** A stop as she left it, or was lost at it. */
 export type Left = { readonly act: number; readonly kind: StopKind; readonly day: number; readonly lights: number; readonly blood: number; readonly lost: boolean };
-export type Played = { readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number };
+export type Played = { readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number; /** The fight that she would not end, or could not: she gave the run up there. */ readonly stuck: string | null };
 
 /** A player: the next key for a state. Give each run its own. */
 export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1): (s: RunState) => string {
@@ -65,6 +65,9 @@ const less = <T>(a: T, b: T): T => (typeof a === "number" ? ((a - (b as number))
 /** A part and how it has grown, in one word. */
 export const named = (c: Pick<CardInDeck, "id" | "way"> & { readonly both?: boolean }): string => (c.both ? `${c.id}/both` : c.way === null ? c.id : `${c.id}/${c.way}`);
 
+/** Turns after which a fight is given up: nobody plays one that long. */
+const LONG_ENOUGH = 60;
+
 /** `upTo`: she stops once she has left that many behind her. */
 export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string, upTo = 3): Played {
   let s = run.newRun({ seed, difficulty });
@@ -84,8 +87,15 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
   const stops: Left[] = [];
   const left = (at: RunState): void => void stops.push({ act: at.act, kind: stopOf(at.chart, at.at).kind, day: at.day, lights: at.lights, blood: at.blood, lost: run.ended(at) === "lost" });
   let steps = 0;
+  let turns = 0;
+  let stuck: string | null = null;
   while (run.ended(s) === null && s.act <= upTo) {
     const key = choice(s);
+    turns = s.place.at !== "fight" ? 0 : key === "f:end" ? turns + 1 : turns;
+    if (turns > LONG_ENOUGH && s.place.at === "fight") {
+      stuck = s.place.group;
+      break;
+    }
     if (s.asks.length === 0 && (key.startsWith("go:") || s.place.at === "seam")) left(s);
     const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}, after ${steps} steps: ${r.why}`);
@@ -109,12 +119,12 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
     s = n;
     if (++steps > 20_000) throw new Error(`seed ${seed}: a run that does not end`);
   }
-  if (run.ended(s) !== null) {
+  if (run.ended(s) !== null || stuck !== null) {
     close(s);
     left(s);
   }
   const { lights, containers, racks, deck, people, arms, tally, day } = s;
-  return { stops, seed, won: run.ended(s) === "won", act: s.act, acts, fights, end: { lights, containers, racks, deck, people, arms, tally, day }, steps };
+  return { stops, seed, won: run.ended(s) === "won", act: s.act, acts, fights, end: { lights, containers, racks, deck, people, arms, tally, day }, steps, stuck };
 }
 
 // ---------------------------------------------------------------------------

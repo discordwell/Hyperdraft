@@ -85,7 +85,7 @@ the siege (`rules/siege.ts`: +1 to +4 by the lights left), to every act with a `
 | a name of your own | `does: { name: { text, run: (c, f, n, act) => ... } }` |
 
 `in` on any act: it waits, `in` falls by one each turn, and at 0 it is done; while a foe has one that waits, `plan` is not asked. `if: foeId`: only while that foe is there and not caught. `always: true`: done though this foe is caught. `light: true` on the record: once caught it can be thrown the same turn. `look` comes after every act of hers and as a turn begins, once
-the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before this one, those that were put off too. Foe hooks (`FoeHooks`): `canGrab`, `canHit`, `caught`, `squeezed`, `hurts`, `pull`, `thrownAt`,
+the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before this one, those that were put off too. A foe that brings others when it is hurt or broken says so in `owes` (their kinds), or the test players leave it whole; one that keeps another out of reach has `bars: true`, or they never see to it. Foe hooks (`FoeHooks`): `canGrab`, `canHit`, `caught`, `squeezed`, `hurts`, `pull`, `thrownAt`,
 `putsOff`, `forbids`, `room`, `weight` (thrown), `tire` (a hand on it), and the moments `enter`, `look`, `turn`, `grab`, `letGo`, `threw`, `hurt`, `after`, `broke`, `anyBroke`, `night`. A counter: `c.memo(f, "k", v)`,
 `f.memo["k"]`. `meek: true`: the fight is won without breaking it.
 
@@ -111,16 +111,16 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 **A hand opens**: it is limp; hands holding *it* open too; what nobody holds drifts (`drifts`), and is gone at the third end of a turn; then `letGo`, `otherLetGo`. `l.why`: `drop`, `slip`, `throw`, `pass`, `gone` (what it held is no more), `made`
 (by another part's words; a hand that cannot let go does not). So a slip and a throw are lettings go: look at `l.why` when the words mean less. `l.caught`, `l.tame`: how the foe was just before.
 **A hit at a rib**: `blanks` (true: nothing happens), then what stands there, or `covers` it from beside: `stop`, `stopOther` (change `h.loss`, `h.through`; a loss under 0 grows it), it loses, `hitOnHeld`; the rest: `wounds`, a wound, `wounded`.
-**A foe's act**: `foeActs` of every hand and person, for any foe (false: it does not); a shot, or a lob as it leaves: `aimed`, then `foeFires`; if the foe is gone by then the shot does not come. A caught foe's turn: `idles`. After the last foe: `foesDone`.
+**A foe's act**: `foeActs` of every hand and person, for any foe (false: it does not); a shot, or a lob as it leaves: `aimed`, then `foeFires`; if the foe is gone by then the shot does not come. A caught foe's turn: `idles`. After the last foe, and the hands that squeeze late: `foesDone`.
 
 **The end of a turn**
 1. Who is caught is noted. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
 2. `empty` for each empty hand; `after` for every hand, person and foe. The city fires.
 3. Wounds bleed what the hands left of them (`bleeds`), `bled`. Foes that nobody holds bleed. Blood at 0: `dying`, or she is lost.
 4. No foe left (but the meek), and nobody says `mayWin: false`: won. `fightEnd`.
-5. What is in the air lands (what stays up longer: `aloft`). Each foe that was not caught, or is not any more, acts. Hands that `worksAt` "late" squeeze.
+5. What is in the air lands (what stays up longer: `aloft`). Each foe that was not caught, or is not any more, acts. Hands that `worksAt` "late" squeeze. `foesDone`.
 6. Every hand that holds tires by 1, unless a hand holds it (`tire`, `tireOther`); at 0 `slip`, then it opens.
-7. What drifts goes. `night`. Empty hands go among the spent (`stays`, `spent`). From the ninth turn a quarter of the city goes out.
+7. What drifts goes. A hand that holds has held a turn more (`a.turns`), and so has a foe been caught that was so all through the turn's end (`f.turns`, `c.stayed(f)`). `night`. Empty hands go among the spent (`stays`, `spent`). From the ninth turn a quarter of the city goes out.
 8. The next turn: acts that were put off; `room` places are filled (`drawn`); foes plan; `turn`; hands that `worksAt` "dawn" squeeze.
 
 `forecast` is steps 1 to 7 on a copy: the same code.

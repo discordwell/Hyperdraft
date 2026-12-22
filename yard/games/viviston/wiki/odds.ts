@@ -46,8 +46,8 @@ const rarityOf = (b: Lists, id: string): Shown | null => {
 export const partsOf = (b: Lists, family?: "taken" | "grown"): string[] => Object.keys(b.cards).filter((id) => rarityOf(b, id) !== null && b.cards[id]?.family !== "start" && (family === undefined || b.cards[id]?.family === family));
 export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id) => b.people[id]?.tier === "plain");
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
-/** How often none, one or two of an act's fights lie beside the way in, where only some groups may stand (`soft`). Counted on charts the rules draw; test/wiki.test.ts draws some and compares. */
-export const BESIDE: readonly number[] = [0.36, 0.5, 0.14];
+/** How often none, one, two or three of an act's fights lie beside the way in, where only some groups may stand (`soft`). Counted on 3,000 charts of the rules; test/wiki.test.ts draws some and compares. */
+export const BESIDE: readonly number[] = [0.334, 0.517, 0.139, 0.01];
 /** How many fights an act has, and how often. */
 const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
   const { stops, extra, more } = b.numbers, p = extra.includes("fight") ? more / extra.length : 0;
@@ -72,12 +72,13 @@ export function paid(b: Lists, id: string, act: number, containers: number): num
   return (1 - f) * within(part[r], containers) + f * within(part[r], containers - furthered);
 }
 
+export const SHOWN = ["common", "uncommon", "rare"] as const satisfies readonly Shown[];
 /**
- * The chance of each of a list to be among `n` different ones shown of it, each weighed by its rarity. Those of one rarity
- * are alike, so it is enough to follow how many of each rarity are out.
+ * How many of each rarity are among `n` different ones shown of a list, on average, each weighed by its rarity. Those of one
+ * rarity are alike, so it is enough to follow how many of each are out.
  */
-export function among(b: Lists, list: readonly string[], n: number): Map<string, number> {
-  const kinds = ["common", "uncommon", "rare"] as const;
+function drawnOf(b: Lists, list: readonly string[], n: number): { readonly of: readonly (readonly string[])[]; readonly mean: readonly number[] } {
+  const kinds = SHOWN;
   const of = kinds.map((k) => list.filter((id) => rarityOf(b, id) === k));
   const w = kinds.map((k) => b.numbers.weight[k]);
   let at = new Map<string, { out: number[]; p: number }>([["0,0,0", { out: [0, 0, 0], p: 1 }]]);
@@ -95,9 +96,16 @@ export function among(b: Lists, list: readonly string[], n: number): Map<string,
     }
     at = next;
   }
-  const mean = kinds.map((_, k) => [...at.values()].reduce((x, { out, p }) => x + p * (out[k] as number), 0));
+  return { of, mean: kinds.map((_, k) => [...at.values()].reduce((x, { out, p }) => x + p * (out[k] as number), 0)) };
+}
+/** The chance of each of a list to be among `n` different ones shown of it. */
+export function among(b: Lists, list: readonly string[], n: number): Map<string, number> {
+  const { of, mean } = drawnOf(b, list, n);
   return new Map(of.flatMap((l, k) => l.map((id) => [id, (mean[k] as number) / l.length] as const)));
 }
+
+/** How many common, uncommon and rare ones are shown, on average, by every one of these lists together. */
+export const rarities = (b: Lists, lists: readonly (readonly string[])[], n: number): readonly number[] => lists.map((l) => drawnOf(b, l, n).mean).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
 
 /** The chance of each part to be on a wreck she holds of each fight. Kept: only another share of wrecks held changes it. */
 let fromFights: { readonly b: Lists; readonly held: number; readonly of: ReadonlyMap<string, ReadonlyMap<string, number>> } | null = null;

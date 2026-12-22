@@ -24,6 +24,6 @@ export function city(t: CanvasRenderingContext2D, at: Spot, z: number, lights: n
   }
   t.restore();
   t.strokeStyle = "rgba(235,228,216,.5)"; t.lineWidth = 1.5 * z; frame(); t.stroke();
-  write(t, soon > 0 ? "Next turn a light goes out" : "This light goes out", 0, h / 2 + 15 * z, 16 * z, C.lamp);
+  write(t, soon > 0 ? "Goes out next turn" : "Goes out this turn", 0, h / 2 + 15 * z, 16 * z, C.lamp);
   t.restore();
 }

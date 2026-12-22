@@ -8,6 +8,14 @@ const nth = ["", "first", "second", "third", "fourth", "fifth", "sixth", "sevent
 const turns = (n: number): string => (n === 1 ? "one turn" : `${["", "", "two", "three", "four"][n] ?? n} turns`);
 const { dark, drift, foes, least, ribs } = LAW;
 
+/** What the last stop can do to the next fight, beyond the line the game says. */
+export const BEGIN_MORE = {
+  seen: [], tired: [], rested: [],
+  unseen: ["They show nothing, either. What is in the air still comes down."],
+  wounded: [`It is at rib ${LAW.middle + 1}, and bleeds when the first turn ends, like any other.`],
+  weak: [`It counts ${LAW.thin === 2 ? "twice" : `${LAW.thin} times`} for squeezing and for catching, until it lets go. After that no other hand does.`, "Of several ships it is the one with the most hull."],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
 /** What she can do in a turn, and then what happens when it is over, in the order in which it happens. */
 export const TURN = {
   hers: [

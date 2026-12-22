@@ -461,6 +461,10 @@ describe("Hush", () => {
   it("Lights Out: not while one of them is loose", () => {
     expect(night(board({ hand: ["hush+metal"], foes: [{ caught: true }, {}], crates: 1, on: { a0: "c0" } })).over).toBeNull();
   });
+  it("Lights Out: a foe that is caught only after it has fired has not stayed caught that turn", () => {
+    const s = night(board({ hand: ["hush+metal", "hug"], foes: [{ pull: 6, acts: [shot(3, 8)] }], crates: 1, on: { a0: "c0", a1: "f1" } }));
+    expect([s.over, wound(s, 3), hull(s), s.foes[0]?.pull]).toEqual([null, 8, 100, 3]);
+  });
   it("both ways: one that was hurt takes three turns, none hurt takes one", () => {
     const s = board({ hand: ["hush+both"], foes: [{ caught: true }], crates: 1 });
     expect(night(press(s, "grab:a0:c0")).over).toBe("won");

@@ -2,10 +2,11 @@
 //
 //   node players/bench.ts goodRiddance/own,goodRiddance/metal,hug,hug/own [--fights 90] [--who STRONG] [--acts 1]
 //                         [--seed 1] [--workers 3] [--seconds 300] [--copies 1]
+//                         [--rank boss]
 //
 // The fights are those of runs in which she takes parts and people by chance (worth.ts), so that a part is tried in the
 // company of every other. Each is fought as it was, and again with the part added to her deck, from the same seed.
-// `saves` is the blood that made; `beside` a part's way, what the way adds to the plain part.
+// `box3` stands for three more containers. `saves` is the blood that made; `beside` a part's way, what the way adds to the plain part.
 
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -19,7 +20,7 @@ import { pilot, play } from "./run.ts";
 import { columns } from "./table.ts";
 import { careless } from "./worth.ts";
 
-type Job = { readonly tries: readonly string[]; readonly who: Fighter; readonly acts: number; readonly copies: number; readonly first: number; readonly step: number; readonly fights: number; readonly until: number };
+type Job = { readonly tries: readonly string[]; readonly who: Fighter; readonly acts: number; readonly copies: number; readonly rank: string; readonly first: number; readonly step: number; readonly fights: number; readonly until: number };
 type Fought = { readonly blood: number; readonly won: boolean; readonly turns: number; readonly wrecks: number };
 /** One fight, without anything added and with each thing on trial. */
 type Trial = { readonly group: string; readonly from: number; readonly bare: Fought; readonly with: readonly Fought[] };
@@ -54,8 +55,10 @@ function fight(x: FightSetup, who: Fighter): Fought {
   return { blood: r.blood, won: door.over(f) === "won", turns: r.turns, wrecks: r.wrecks.length };
 }
 
-/** Somebody aboard, or a part in the deck. */
+const boxes = (what: string): number => (/^box\d+$/.test(what) ? Number(what.slice(3)) : 0);
+/** Somebody aboard, so many containers, or a part in the deck. */
 const added = (x: FightSetup, what: string, copies: number): FightSetup => {
+  if (boxes(what) > 0) return { ...x, containers: x.containers + boxes(what) };
   if (book.people[what]) return x.people.some((h) => h.id === what) ? x : { ...x, people: [...x.people, { id: what, counts: {} }] };
   const [id = "", way] = what.split("/");
   const more = Array.from({ length: copies }, (_, i): CardInDeck => ({ uid: `try${i}`, id, level: way ? 1 : 0, way: (way as Way | undefined) ?? null, from: "start" }));
@@ -65,7 +68,7 @@ const added = (x: FightSetup, what: string, copies: number): FightSetup => {
 function work(job: Job): void {
   let made = 0;
   for (let seed = job.first; made < job.fights && Date.now() < job.until; seed += job.step) {
-    for (const x of setups(seed, job.acts)) {
+    for (const x of setups(seed, job.acts).filter((y) => job.rank === "" || y.rank === job.rank)) {
       if (made >= job.fights || Date.now() > job.until) break;
       made++;
       parentPort?.postMessage({ group: x.group, from: x.blood, bare: fight(x, job.who), with: job.tries.map((t) => fight(added(x, t, job.copies), job.who)) } satisfies Trial);
@@ -101,11 +104,11 @@ const flag = (name: string, or: string): string => {
 if (!isMainThread && workerData && "tries" in (workerData as object)) work(workerData as Job);
 else if (import.meta.main && isMainThread) {
   const tries = (process.argv[2] ?? "").split(",").filter(Boolean);
-  for (const t of tries) if (!book.cards[t.split("/")[0] as string] && !book.people[t]) throw new Error(`there is no part and nobody "${t}"`);
+  for (const t of tries) if (!book.cards[t.split("/")[0] as string] && !book.people[t] && boxes(t) === 0) throw new Error(`there is no part and nobody "${t}"`);
   const workers = Number(flag("workers", "3"));
   const trials: Trial[] = [];
   await Promise.all(Array.from({ length: workers }, (_, i) => new Promise<void>((good, bad) => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { tries, who: flag("who", "STRONG") as Fighter, acts: Number(flag("acts", "1")), copies: Number(flag("copies", "1")), first: Number(flag("seed", "1")) + i, step: workers, fights: Math.ceil(Number(flag("fights", "90")) / workers), until: Date.now() + Number(flag("seconds", "300")) * 1000 } satisfies Job });
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { tries, who: flag("who", "STRONG") as Fighter, acts: Number(flag("acts", "1")), copies: Number(flag("copies", "1")), rank: flag("rank", ""), first: Number(flag("seed", "1")) + i, step: workers, fights: Math.ceil(Number(flag("fights", "90")) / workers), until: Date.now() + Number(flag("seconds", "300")) * 1000 } satisfies Job });
     w.on("message", (t: Trial | null) => (t === null ? good() : void trials.push(t)));
     w.once("error", bad);
   })));

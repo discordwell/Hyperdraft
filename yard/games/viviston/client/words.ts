@@ -25,7 +25,7 @@ export const TITLE_WORDS = {
 
 export const BAR = {
   blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does quiet water." },
-  racks: { title: "Racks", line: "Each holds a container, or a part that joined her. A new part takes the last free one; when none is free, a container goes overboard." },
+  racks: { title: "Racks", line: "Each holds a container, or a part that joined her. A new part takes a free one. When none is free, you say what goes overboard for it." },
   lights: { title: "Lights", line: "The quarters of Viviston still lit. Every day one goes out. In the last fight they fire with you." },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect.
   siege: (marks: readonly number[]): string => `The siege tightens at ${marks.slice(0, -1).join(", ")} and ${marks.at(-1)}: from each mark on, every shot of theirs hits 1 harder.`,
@@ -42,7 +42,7 @@ export const BAR = {
 export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", can: { title: "Undo", line: "Takes back the last thing you did." } } as const;
 
 export const WHY: Readonly<Record<No, string>> = {
-  racks: "No rack is free. Somebody has to go home first.",
+  racks: "No rack is free.",
   containers: "Too few containers.",
   whole: "Her blood is full.",
   hands: "Her hands are full.",
@@ -98,7 +98,8 @@ export const WRECKS = {
 
 export const ROOM = {
   takes: (n: number): string => `It takes a rack for good. ${n === 1 ? "One is" : `${n} are`} free.`,
-  overboard: "This container goes overboard for it, for good.",
+  overboard: "No rack is free. You say what goes overboard for it.",
+  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free.`, goes: "Overboard", container: "A container",
 } as const;
 
 export const ABOARD = { hard: "was locked up in there", boss: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard" } as const;
@@ -122,7 +123,7 @@ export const QUIET = {
 } as const;
 export const GRAVES = {
   title: "A graveyard", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", nothing: "Take nothing", lift: "Lift", down: "Put down",
-  overboard: (n: number): string => `${boxes(n)} ${n === 1 ? "goes" : "go"} overboard`,
+  overboard: (n: number): string => `${n === 1 ? "one thing goes" : `${n} things go`} overboard for it`,
 } as const;
 export const SIGNAL = { leave: "Go on" } as const;
 export const SEAM = {
@@ -143,7 +144,7 @@ export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
   days: (n: number): string => `${days(n)} went by`,
-  joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, furthered: (name: string): string => `${name} grew further`,
+  joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, overboard: (name: string): string => `${name} went overboard`, furthered: (name: string): string => `${name} grew further`,
   aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, arm: (name: string): string => `Another arm: ${name}`,
   fight: (name: string): string => `A fight: ${name}`, won: (name: string): string => `Beaten: ${name}`,
 } as const;

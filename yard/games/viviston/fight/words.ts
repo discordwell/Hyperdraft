@@ -122,7 +122,7 @@ export function tell(k: Known, s: State, id: string): Told {
     const caught = f.caught(foe);
     const acts = caught || foe.still > 0 ? foe.acts.filter((x) => x.always) : foe.acts;
     return {
-      title: nameOf(k, s, foe.id), words: fill(kind.text, kind.n), now: [caught ? "Caught." : foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
+      title: nameOf(k, s, foe.id), words: fill(kind.text, kind.n), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it counts {x:times}." : "The first hand on it counts {x:times}, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
       ...(foe.next === null ? {} : { next: plans(k, s, foe, foe.next.map((x) => f.sized(foe, x))) }),
     };
   }

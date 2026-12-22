@@ -79,7 +79,7 @@ const PERSON = 40;
 const PARTS: Readonly<Record<Shown, number>> = { common: 8, uncommon: 16, rare: 32 };
 const FURTHER = 18;
 const HOME = 18;
-const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -9, unseen: 10, rested: 10, weak: 12 };
+const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 10, weak: 12 };
 const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 12 };
 const PROMISE = 30;
 
@@ -89,7 +89,6 @@ const dear = (at: Look): number => (at.blood < at.bloodMax * 0.4 ? 1.6 : 1);
 /** What a gain of blood comes to: nothing, once she is whole. */
 const whole = (at: Look): boolean => missing(at) <= 0;
 /** A part can still join: a rack is free, or a container can go overboard for it. */
-const room = (at: Look): boolean => at.racks > at.deck.filter((c) => c.from !== "start").length;
 
 // The numbers are type aliases, not interfaces, so that content can hold them as plain JSON.
 type N = { readonly n: number };
@@ -107,7 +106,6 @@ export const runVerbs = (say: RunWords) => ({
   lights: verb<N, Hands>({ run: (c, p) => c.lights(p.n), can: (at, p) => at.lights + p.n >= 0, idle: (at, p) => p.n > 0 && at.lights >= at.lightsMax, words: (p) => say.lights(p.n), worth: (p) => p.n * DAY }),
   card: verb<{ readonly id: string; readonly way?: Way }, Hands>({
     run: (c, p) => c.card(p.id, p.way ? 1 : 0, p.way ?? null),
-    can: room,
     words: (p, t) => say.card(t.name(p.id), p.way ?? null),
     worth: (p, at, t) => t.cardWorth(p.id, p.way ?? null) * (4 - at.act) / 3,
   }),
@@ -115,7 +113,7 @@ export const runVerbs = (say: RunWords) => ({
   further: verb<None, Hands>({ run: (c) => c.further(), can: (at, _p, t) => at.deck.some((c) => c.level === 0 && t.more(c.id)), idle: (at, _p, t) => !at.deck.some((c) => c.level === 0 && t.more(c.id)), words: () => say.further(), worth: () => FURTHER }),
   twin: verb<None, Hands>({ run: (c) => c.twin(), words: () => say.twin(), worth: () => 10 }),
   home: verb<None, Hands>({ run: (c) => c.home(), can: (at) => at.deck.length > 1, words: () => say.home(), worth: () => HOME }),
-  parts: verb<{ readonly family: Exclude<Family, "start"> | null; readonly rarity: Shown | null }, Hands>({ run: (c, p) => c.parts(p.family, p.rarity), can: room, words: (p) => say.parts(p.family, p.rarity), worth: (p) => PARTS[p.rarity ?? "common"] }),
+  parts: verb<{ readonly family: Exclude<Family, "start"> | null; readonly rarity: Shown | null }, Hands>({ run: (c, p) => c.parts(p.family, p.rarity), words: (p) => say.parts(p.family, p.rarity), worth: (p) => PARTS[p.rarity ?? "common"] }),
   person: verb<None, Hands>({ run: (c) => c.person(), words: () => say.person(), worth: (_p, at) => (PERSON * (4 - at.act)) / 3 }),
   gain: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.people.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.personWorth(p.id) * (4 - at.act) / 3 }),
   // Worth what such a fight pays, less what it costs her.

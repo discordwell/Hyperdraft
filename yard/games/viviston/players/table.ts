@@ -89,7 +89,7 @@ export function tableOf(played: readonly Played[]) {
   const kinds = [1, 2, 3].flatMap((act) => RANKS.map((rank) => {
     const xs = fights.filter((f) => f.act === act && f.rank === rank);
     const won = xs.filter((f) => f.won);
-    return { act, rank, met: xs.length / n, from: mean(xs.map((f) => f.from)), lost: mean(won.map((f) => f.from - f.to)), dies: 1 - won.length / xs.length, turns: mean(won.map((f) => f.turns)), held: mean(won.map((f) => f.held)), of: mean(won.map((f) => f.foes)), thrown: mean(won.map((f) => f.thrown)) };
+    return { act, rank, met: xs.length / n, from: mean(xs.map((f) => f.from)), lost: mean(won.map((f) => f.from - f.to)), each: spread(won.map((f) => f.from - f.to)), dies: 1 - won.length / xs.length, turns: mean(won.map((f) => f.turns)), held: mean(won.map((f) => f.held)), of: mean(won.map((f) => f.foes)), thrown: mean(won.map((f) => f.thrown)) };
   })).filter((k) => k.met > 0);
   const winners = played.filter((p) => p.won);
   const last = fights.filter((f) => f.act === 3 && f.rank === "boss");
@@ -139,7 +139,9 @@ export function tableOf(played: readonly Played[]) {
     stock("containers at the end", (a) => a.containers[1]),
   ];
   const won = mean(winners.map((p) => p.end.containers));
+  const stuck = played.flatMap((p) => (p.stuck === null ? [] : [`seed ${p.seed} in ${p.stuck}`]));
   const text = [
+    ...(stuck.length > 0 ? [`GIVEN UP, a fight that went on for ever: ${stuck.join(", ")}`, ""] : []),
     `WHERE RUNS END   act 1: ${pct(ends.lost[0] as number)}   act 2: ${pct(ends.lost[1] as number)}   act 3: ${pct(ends.lost[2] as number)}   won: ${pct(ends.won)}      lost to a fight ${pct(ends.by[0] as number)}, a hard fight ${pct(ends.by[1] as number)}, a boss ${pct(ends.by[2] as number)}`,
     "",
     "WHAT A RUN MEETS   acts played to their end",
@@ -152,7 +154,7 @@ export function tableOf(played: readonly Played[]) {
     columns(spends),
     "",
     "WHAT A FIGHT COSTS   of the fights won",
-    columns([["", "met a run", "blood before", "blood lost", "lost", "turns", "wrecks held", "containers thrown"], ...kinds.map((k) => [`act ${k.act} ${k.rank}`, k.met.toFixed(2), f1(k.from), f1(k.lost), pct(k.dies), f1(k.turns), `${f1(k.held)} of ${f1(k.of)}`, f1(k.thrown)])]),
+    columns([["", "met a run", "blood before", "takes when won", "low tenth, middle, high tenth", "sinks her", "turns", "wrecks held", "containers thrown"], ...kinds.map((k) => [`act ${k.act} ${k.rank}`, k.met.toFixed(2), f1(k.from), f1(k.lost), k.each, pct(k.dies), f1(k.turns), `${f1(k.held)} of ${f1(k.of)}`, f1(k.thrown)])]),
     "",
     "EACH GROUP",
     byGroup(played),

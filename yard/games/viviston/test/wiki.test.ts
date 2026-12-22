@@ -19,6 +19,7 @@ import { USUAL } from "../wiki/usual.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
 import { QUESTIONS } from "../wiki/words.ts";
 import { begin } from "./quick.ts";
+import { board, end, press, allowed } from "./board.ts";
 
 const at = (id: string) => entryAt.get(id)!;
 const START = run.newRun({ seed: 1, difficulty: "hard" });
@@ -75,12 +76,13 @@ describe("the wiki", () => {
 
   it("finds a thing by its name first", () => {
     for (const e of ENTRIES.filter((x) => !x.later)) expect(lookUp(e.title.toUpperCase()).map((x) => x.title)[0], e.title).toBe(e.title);
+    expect(lookUp("catch")[0]?.title).toBe("Caught");
     expect(lookUp("  ")).toEqual([]);
   });
 });
 
-/** An act nobody has written yet meets another's ships (`content/foes.ts`), and nobody can be locked up in two places. */
-const BORROWED = Object.values(book.groups).some((g) => g.rank !== "fight" && g.foes.some((f) => KINDS[f]?.act !== g.act));
+/** An act nobody has written yet meets another's ships (`content/foes.ts`), and nobody can be locked up in two places: from there on people are not compared. */
+const OWN_ACTS = Math.min(book.numbers.acts + 1, ...Object.values(book.groups).filter((g) => g.rank !== "fight" && g.foes.some((f) => KINDS[f]?.act !== g.act)).map((g) => g.act)) - 1;
 describe("the odds", () => {
   const means = { held: 1, containers: book.numbers.start.containers };
   const route: Route = USUAL.map((a) => a.stops.flatMap((kind): Step[] => (kind === "boss" ? [] : [{ kind: kind as Made }])));
@@ -125,22 +127,25 @@ describe("the odds", () => {
   // `WIKI_RUNS=40000` makes it the long check, some eight minutes: it prints the widest gap, which wiki/usual.ts keeps for the page.
   it("are the ones the run deals, after every stop", { timeout: 1_800_000 }, () => {
     const runs = Number(process.env["WIKI_RUNS"] ?? 300), said = reckon(book, route, means), real = dealt(runs);
+    const turns = turnsOf(route), counted = new Set<string>();
     let widest = { by: 0, at: "" };
     for (const [id, c] of said) {
-      if (id in book.people && (BORROWED || book.people[id]?.tier === "signal")) continue;
+      if (book.people[id]?.tier === "signal") continue;
       for (const as of ["seen", "able"] as const) c[as].forEach((p, k) => {
+        if (id in book.people && (turns[k]?.act ?? 0) > OWN_ACTS) return;
+        counted.add(id);
         const by = Math.abs((real.get(id)?.[as][k] ?? 0) / runs - p), at = `${id} ${as} after stop ${k + 1}: ${(100 * p).toFixed(1)}%, dealt ${((100 * (real.get(id)?.[as][k] ?? 0)) / runs).toFixed(1)}%`;
         if (by > widest.by) widest = { by, at };
         expect(by, at).toBeLessThan(0.004 + 5 * Math.sqrt((p * (1 - p) + 0.002) / runs));
       });
     }
-    if (process.env["WIKI_RUNS"] !== undefined) console.log(`${runs} runs, ${said.size} things, widest gap ${(100 * widest.by).toFixed(2)} points: ${widest.at}`);
+    if (process.env["WIKI_RUNS"] !== undefined) console.log(`${runs} runs, ${counted.size} things, widest gap ${(100 * widest.by).toFixed(2)} points: ${widest.at}`);
   });
 
   it("rolled in the page are the ones worked out", () => {
     const said = reckon(book, route, means), rolled = roll(book, route, means, 2500, 5);
     for (const [id, c] of said) {
-      if (BORROWED && id in book.people) continue;
+      if (OWN_ACTS < book.numbers.acts && id in book.people) continue;
       for (const able of [false, true]) {
         const n = rolled.first(id, able).reduce((x, at) => x + (at < rolled.turns ? 1 : 0), 0) / rolled.runs, p = (able ? c.able : c.seen).at(-1) ?? 0;
         expect(Math.abs(n - p), `${id} ${able}`).toBeLessThan(0.004 + 5 * Math.sqrt((p * (1 - p) + 0.002) / rolled.runs));
@@ -149,8 +154,8 @@ describe("the odds", () => {
   });
 
   it("know how many fights lie beside the way in", () => {
-    const met = [0, 0, 0], charts = 150;
-    for (let i = 0; i < charts; i++) { const { stops } = drawChart(loose(900 + i), book, 1 + (i % book.numbers.acts)), beside = new Set(stops[0]?.lanes.map((l) => l.to)); met[stops.filter((x) => x.kind === "fight" && beside.has(x.id)).length]!++; }
+    const met = BESIDE.map(() => 0), charts = 150;
+    for (let i = 0; i < charts; i++) { const { stops } = drawChart(loose(900 + i), book, 1 + (i % book.numbers.acts)), beside = new Set(stops[0]?.lanes.map((l) => l.to)); const n = stops.filter((x) => x.kind === "fight" && beside.has(x.id)).length; met[n] = (met[n] ?? 0) + 1; }
     met.forEach((n, i) => expect(Math.abs(n / charts - (BESIDE[i] ?? 0)), `${i} beside`).toBeLessThan(0.16));
   });
 
@@ -176,11 +181,15 @@ const joined = (n: number): CardInDeck[] => Array.from({ length: n }, (_, i) => 
 const offer: CardOffer = { id: taken, level: 0, way: null };
 const boxes = (n: number): Place => ({ at: "graveyard", things: [{ card: null, salvage: Object.keys(book.salvage).find((id) => book.salvage[id]?.does.some((u) => u.v === "containers")) as string, hands: 0, lifted: n > 0 }] });
 const wreck = (s: RunState): RunState => ({ ...s, asks: [{ ask: "wrecks", rank: "fight", group: Object.keys(book.groups)[0] as string, wrecks: [{ foe: Object.keys(book.foes)[0] as string, parts: [offer], fate: null }] }] });
+/** She grafts a part off a wreck. */
+const grafts = (s: RunState): RunState => { const w = wreck(s); return go(w, keys(w).find((k) => k.startsWith("graft")) as string); };
 /** She lies before a stop of this kind, with every other stop but the way out made. */
 const before = (kind: StopKind, s = start()): { s: RunState; id: string } => {
   const id = s.chart.stops.find((x) => x.kind === kind)?.id as string;
   return { id, s: { ...s, been: s.chart.stops.filter((x) => x.id !== id && x.kind !== "boss").map((x) => x.id) } };
 };
+/** What a ship on the board does each turn: a shot at the second rib. */
+const shoots = (n: number) => ({ t: "shot", rib: 1, n });
 const quiet = (s: RunState): RunState => ({ ...s, place: { at: "quiet", done: 0 } });
 
 const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number]["id"]]: () => void } = {
@@ -195,22 +204,24 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
   "no-room": () => {
     const s = start();
     const full = { ...s, deck: [...s.deck, ...joined(s.racks - s.containers)] };
-    const after = go(wreck(full), keys(wreck(full)).find((k) => k.startsWith("graft")) as string);
-    expect(after.containers).toBe(s.containers - 1);
-    expect(after.deck.length).toBe(full.deck.length + 1);
+    const asked = grafts(full);
+    expect(keys(asked).sort()).toEqual(["over:container", ...joined(s.racks - s.containers).map((c) => `over:${c.uid}`)].sort());
+    const paid = go(asked, "over:container"), swapped = go(asked, "over:x0");
+    expect([paid.containers, paid.deck.length]).toEqual([s.containers - 1, full.deck.length + 1]);
+    expect([swapped.containers, swapped.deck.length, swapped.deck.some((c) => c.uid === "x0")]).toEqual([s.containers, full.deck.length, false]);
   },
   "all-parts": () => {
-    const s = start({ containers: 0, blood: 20 });
-    const full = wreck({ ...s, deck: [...s.deck, ...joined(s.racks)] });
-    expect(keys(full).some((k) => k.startsWith("graft"))).toBe(false);
-    expect(go(full, keys(full).find((k) => k.startsWith("eat")) as string).blood).toBeGreaterThan(20);
+    const s = start({ containers: 0 });
+    const asked = grafts({ ...s, deck: [...s.deck, ...joined(s.racks)] });
+    expect(keys(asked).sort()).toEqual(joined(s.racks).map((c) => `over:${c.uid}`).sort());
+    expect(go(asked, "over:x1").deck.length).toBe(s.deck.length + s.racks);
   },
   "starter-frees": () => {
     const s = start({ containers: 0 });
     const full = go({ ...s, deck: [...s.deck, ...joined(s.racks)], place: { at: "port", deals: [], home: true } }, "home");
     const less = go(full, `home:${s.deck[0]?.uid}`);
-    expect(keys(wreck(less)).some((k) => k.startsWith("graft"))).toBe(false);
-    expect(keys(wreck(go(full, "home:x0"))).some((k) => k.startsWith("graft"))).toBe(true);
+    expect(grafts(less).asks[0]?.ask).toBe("room");
+    expect(grafts(go(full, "home:x0")).asks[0]?.ask).not.toBe("room");
   },
   "lost-box": () => {
     const s = start();
@@ -223,10 +234,11 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     expect(keys(after).some((k) => k.startsWith("eat") || k.startsWith("strip"))).toBe(false);
   },
   twice: () => {
-    const s = quiet(start());
-    const uid = s.deck[0]?.uid as string;
-    const once = go(go(go(s, "further"), `pick:${uid}`), "way:own");
-    expect(keys(go(once, "further"))).not.toContain(`pick:${uid}`);
+    const s = quiet(start()), uid = s.deck[0]?.uid as string, aboard = (id: string): RunState => ({ ...s, people: [{ id, counts: {} }] });
+    const both = Object.keys(book.people).find((id) => rulesOf(book, aboard(id)).bothWays > 0) as string;
+    const again = (x: RunState): string[] => keys(go(go(go(go(x, "further"), `pick:${uid}`), "way:own"), "further"));
+    expect(again(s)).not.toContain(`pick:${uid}`);
+    expect(again(aboard(both))).toContain(`pick:${uid}`);
   },
   "sail-past": () => {
     const s = start();
@@ -254,6 +266,43 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     const { s, id } = before("port", start({ blood: 60, lights: 0 }));
     const there = go(s, `go:${id}`);
     expect(60 - there.blood).toBe((there.day - s.day) * book.numbers.dark);
+  },
+  "breaks-first": () => {
+    const s = end(board({ hand: ["palm"], foes: [{ hull: 1, acts: [shoots(5)] }, {}], on: { a0: "f1" } }));
+    expect(s.foes.map((f) => f.id)).toEqual(["f2"]);
+    expect(s.wounds.every((w) => w.n === 0)).toBe(true);
+  },
+  "last-grip": () => {
+    let s = board({ hand: ["palm"], foes: [{ pull: 1, acts: [shoots(5)] }], on: { a0: "f1" } });
+    while (s.arms.find((a) => a.id === "a0" && a.on === "f1")) { expect(s.wounds[1]?.n).toBe(0); s = end(s); }
+    expect(s.wounds[1]?.n).toBe(0);
+    expect(end(s).wounds[1]?.n).toBe(5);
+  },
+  "held-wound": () => {
+    const s = board({ hand: ["palm"], foes: [{}], wounds: { 1: 9 }, on: { a0: "w1" } }), left = 9 - (s.arms[0]?.grip ?? 0);
+    expect([end(s).wounds[1]?.n, 70 - end(s).blood]).toEqual([left, left]);
+  },
+  "too-small": () => {
+    const s = end(board({ hand: ["palm"], foes: [{ acts: [shoots(9)] }], things: [{ kind: "crate", n: 4, in: "a0", rib: 1 }] }));
+    expect([s.things.length, s.wounds[1]?.n]).toEqual([0, 5]);
+  },
+  "lives-through": () => {
+    const s = press(end(board({ hand: ["palm"], foes: [{ pull: 1, acts: [shoots(5)] }, { hull: 20 }], on: { a0: "f1" } })), "throw:f1:f2");
+    expect(s.foes.map((f) => f.id)).toEqual(["f1"]);
+    expect(s.arms.some((a) => a.on === "f1")).toBe(false);
+    expect(end(s).wounds[1]?.n).toBe(5);
+  },
+  "others-on-it": () => {
+    const t = board({ hand: ["palm", "seam"], foes: [{}], things: [{ kind: "crate", in: "a0" }] }), id = t.things[0]?.id as string;
+    const both = press(end(press(t, `grab:a1:${id}`)), `throw:${id}:f1`);
+    expect(both.arms.filter((a) => ["a0", "a1"].includes(a.id)).map((a) => [a.on, a.limp])).toEqual([[null, true], [null, true]]);
+  },
+  "both-out": () => expect(end(board({ hand: ["palm"], foes: [{ hull: 1 }], blood: 3, wounds: { 1: 5 }, on: { a0: "f1" } })).over).toBe("lost"),
+  "late-wreck": () => {
+    const t = board({ hand: ["palm", "palm"], foes: [{ hull: 5 }], things: [{ kind: "crate", in: "a0" }] });
+    const s = press(end(t), `throw:${t.things[0]?.id}:f1`), wreck = s.things.find((x) => x.kind === "wreck")?.id;
+    expect([s.foes.length, s.over]).toEqual([0, null]);
+    expect(allowed(s, `grab:a1:${wreck}`)).toBe(true);
   },
   "ask-twice": () => {
     const { s, id } = before("lifeboat");

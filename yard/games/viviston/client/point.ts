@@ -6,7 +6,7 @@ import type { CardOffer } from "../rules/types.ts";
 import type { Maybe } from "./her.ts";
 
 /** What a press would leave, as the bar shows it. */
-export type Will = { readonly blood?: number; readonly containers?: number; readonly lights?: number; readonly day?: number; readonly rack?: "take" | "overboard" | "free" };
+export type Will = { readonly blood?: number; readonly containers?: number; readonly lights?: number; readonly day?: number; readonly rack?: "take" | "free"; /** The rack whose thing goes overboard. */ readonly goes?: number };
 export type Pointing = {
   readonly maybe: Maybe | null;
   readonly will: Will | null;

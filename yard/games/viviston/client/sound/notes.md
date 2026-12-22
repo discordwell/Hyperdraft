@@ -4,27 +4,34 @@ Hear it all: open `bench.html` (`node bench/build.mjs` makes it again). See it a
 
 ## For whoever builds a page
 
-`audio: SOUND` (`sound/index.ts`) in `client/index.tsx`, and the beds follow the pages by themselves: title, the chart of each act, its fights, a hard one, its boss, quiet water, a port, the end won and lost. Everything else a page says at its moment:
+`audio: SOUND` (`sound/index.ts`) in `client/index.tsx`, and the beds follow the pages by themselves: title, the chart of each act, its fights, a hard one, its boss, quiet water, a port, the end won and lost.
 
-`import { sound } from "./sound/mouth.ts"`
+Three places ask for the rest, and a page seldom has to:
+
+- **What a step of the run did** (`heard.ts`): `...heard(cue.event, at.before ?? null)` among the beats of the client's cue table. Days, eating, healing, containers, parts, people, arms, a fight begun, an act.
+- **A press on an act's button, and UNDO** (`mouth.ts`): heard from the click itself.
+- **The fight** (`client/fight/voice.ts`): a sound for each thing the board plays.
+
+Anything else a page says at its moment: `import { sound } from "./sound/mouth.ts"`
 
 | Call | When |
 |---|---|
 | `sound.blood(share)` | A fight's page, each time her blood changes: 0 to 1. Her heart beats by it. `sound.blood(null)` as the page goes |
 | `sound.grown(share)` | Only to overrule: the beds read how grown she is from her racks and arms. `null`: read it again |
 | `sound.breath()`, `sound.groan()` | Now and then where she is seen close; a groan too as an act begins, or something heavy joins |
-| `sound.arm()`, `sound.grip()`, `sound.letGo()` | An arm goes out; it closes on something; it opens |
+| `sound.arm()`, `sound.grip()`, `sound.squeeze(harm)`, `sound.letGo()` | An arm goes out; it closes on something; it presses; it opens |
 | `sound.wound(harm)`, `sound.shut()`, `sound.seal()` | A wound opens, by the blood it cost; a hand holds it shut; it is sealed, or she is healed |
-| `sound.leaves()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; in the air; on its mark. A throw: 0, 900, 1700 ms |
+| `sound.leaves()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; in the air; on its mark |
 | `sound.eat()`, `sound.grow()` | She eats a wreck; a part joins, or grows further, or another arm does |
 | `sound.aboard()`, `sound.home()` | Somebody comes aboard; somebody goes home |
-| `sound.bell()`, `sound.clicks()`, `sound.chord()` | The Orders: before they fire; they load, turn, raise a guard; they say something polite |
-| `sound.gun(harm)`, `sound.hull()`, `sound.dreadnought()` | They fire; a hull breaks; the dreadnought is met, or does what it does |
-| `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | A card up; a card down; a choice made; it cannot be done |
-| `sound.day()` | One light goes out: once for each, some 450 ms apart, as it goes dark |
+| `sound.bell()`, `sound.clicks()`, `sound.chord()` | The Orders: before they fire; they do something exact to her; they say something polite |
+| `sound.gun(harm)`, `sound.dent(harm)`, `sound.caught()`, `sound.hull()` | They fire; something lands on them and they hold; a ship is held fast; it breaks |
+| `sound.dreadnought()` | The last of them is met |
+| `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | Something taken up; put down; a choice made; it cannot be done |
+| `sound.day()` | One light goes out: once for each, some 450 ms apart |
 | `sound.hush()` | The act was skipped |
 
-Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed. UNDO is heard from its button (`data-control="undo"`).
+Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed.
 
 ## Decided
 

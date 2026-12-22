@@ -10,7 +10,7 @@ import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, healOf, roomOf, rulesOf, untold } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { isShown, layGraveyard, layPort, layWrecks, show, shownAt, somebody, strangers } from "./stock.ts";
 import type { Act, Ask, CardInDeck, CardOffer, Deal, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
@@ -38,7 +38,7 @@ const newTally = (): Tally => ({
   stops: { gate: 0, fight: 0, hard: 0, port: 0, quiet: 0, lifeboat: 0, graveyard: 0, signal: 0, boss: 0 },
   won: { fight: 0, hard: 0, boss: 0 },
   turns: 0, bloodLost: 0, bloodBack: { eaten: 0, quiet: 0, port: 0, seam: 0, other: 0 },
-  thrown: 0, overboard: 0, paid: 0, gained: 0, fates: { graft: 0, eat: 0, strip: 0 },
+  thrown: 0, overboard: 0, replaced: 0, paid: 0, gained: 0, fates: { graft: 0, eat: 0, strip: 0 },
   seen: { common: 0, uncommon: 0, rare: 0 }, joined: { common: 0, uncommon: 0, rare: 0 },
   furthered: 0, home: 0, days: { lanes: 0, quiet: 0, other: 0 }, lostTo: null,
 });
@@ -47,20 +47,21 @@ export function runOf(book: Book): Run {
   const { numbers, door } = book;
 
   const asks = (s: RunState, ask: Ask): readonly Act[] => {
-    const room = roomOf(s);
     switch (ask.ask) {
       case "wrecks":
         return ask.wrecks.flatMap((w, i): Act[] => w.fate !== null ? [] : [
-          ...(room.parts > 0 ? w.parts.map((c): Act => ({ key: `graft:${i}:${c.id}`, do: "graft", wreck: i, card: c.id })) : []),
+          ...w.parts.map((c): Act => ({ key: `graft:${i}:${c.id}`, do: "graft", wreck: i, card: c.id })),
           { key: `eat:${i}`, do: "eat", wreck: i },
-          ...(room.free > 0 && rulesOf(book, s).feasts === 0 ? [{ key: `strip:${i}`, do: "strip", wreck: i } as Act] : []),
+          ...(freeRacks(s) > 0 && rulesOf(book, s).feasts === 0 ? [{ key: `strip:${i}`, do: "strip", wreck: i } as Act] : []),
         ]);
       case "aboard":
         return [{ key: "on", do: "on" }];
       case "arm":
         return ask.kinds.map((kind) => ({ key: `arm:${kind}`, do: "arm", kind }));
       case "parts":
-        return [...(room.parts > 0 ? ask.cards.map((c): Act => ({ key: `take:${c.id}`, do: "take", card: c.id })) : []), { key: "none", do: "none" }];
+        return [...ask.cards.map((c): Act => ({ key: `take:${c.id}`, do: "take", card: c.id })), { key: "none", do: "none" }];
+      case "room":
+        return [...(s.containers > 0 ? [{ key: "over:container", do: "over", uid: null } as Act] : []), ...joinedParts(s).map((c): Act => ({ key: `over:${c.uid}`, do: "over", uid: c.uid }))];
       case "further":
         return [
           ...furtherable(book, s).map((c): Act => ({ key: `pick:${c.uid}`, do: "pick", uid: c.uid })),
@@ -176,9 +177,9 @@ class Work {
         const w = this.wreck(a.wreck);
         const card = w.parts.find((c) => c.id === a.card) as CardOffer;
         w.fate = "graft";
-        this.join(card.id, card.level, card.way, w.foe);
-        this.moment("grafted");
-        return this.fated("graft");
+        this.fated("graft");
+        this.join(card, w.foe);
+        return this.moment("grafted");
       }
       case "eat":
         this.wreck(a.wreck).fate = "eat";
@@ -202,12 +203,21 @@ class Work {
       case "take": {
         const ask = s.asks.shift() as AskOf<"parts">;
         const card = ask.cards.find((c) => c.id === a.card) as CardOffer;
-        return this.join(card.id, card.level, card.way, ask.from === "grow" ? "quiet" : (s.chosen.at(-1)?.signal ?? "signal"));
+        return this.join(card, ask.from === "grow" ? "quiet" : (s.chosen.at(-1)?.signal ?? "signal"));
       }
       case "none": return void s.asks.shift();
       case "pick": return void ((s.asks[0] as AskOf<"further">).uid = a.uid);
       case "way": return this.furthered(a.way);
       case "goHome": return this.goneHome(a.uid);
+      case "over": {
+        const { card, from } = s.asks.shift() as AskOf<"room">;
+        if (a.uid === null) this.containers(-1, "overboard");
+        else {
+          s.tally.replaced++;
+          this.away(s.deck.find((c) => c.uid === a.uid) as CardInDeck, "overboard");
+        }
+        return this.grownOn(card, from);
+      }
       case "back": {
         const [ask] = s.asks;
         if (ask?.ask === "further" && ask.uid !== null) return void (ask.uid = null);
@@ -245,7 +255,7 @@ class Work {
       case "done": {
         const lifted = (s.place as PlaceOf<"graveyard">).things.filter((t) => t.lifted);
         this.leave();
-        for (const t of lifted) if (t.card) this.join(t.card.id, t.card.level, t.card.way, "graveyard");
+        for (const t of lifted) if (t.card) this.join(t.card, "graveyard");
         for (const t of lifted) if (t.salvage !== null) this.say(book.salvage[t.salvage]?.does ?? []);
         return;
       }
@@ -284,6 +294,11 @@ class Work {
   /** Starts the fight that waits, once every ask is answered: it has to be given her as she is then. */
   settle(): void {
     const { s, book } = this;
+    // A rack may have come free while a part waited for one.
+    for (let ask = s.asks[0]; ask?.ask === "room" && freeRacks(s) > 0; ask = s.asks[0]) {
+      s.asks.shift();
+      this.grownOn(ask.card, ask.from);
+    }
     if (s.place.at !== "fight" || s.place.fight !== null || s.asks.length > 0) return;
     const { group, rank } = s.place;
     const last = rank === "boss" && s.act === book.numbers.acts;
@@ -382,7 +397,7 @@ class Work {
     s.tally.turns += result.turns;
     s.tally.bloodLost += Math.max(0, s.blood - result.blood);
     s.blood = Math.min(s.bloodMax, result.blood);
-    const left = Math.min(result.containers, roomOf(s).parts);
+    const left = Math.min(result.containers, s.racks - grafted(s));
     s.tally.thrown += Math.max(0, s.containers - left);
     if (left !== s.containers) this.log.push({ e: "containers", n: left - s.containers, why: "fight" });
     s.containers = left;
@@ -464,18 +479,18 @@ class Work {
     const { s, book } = this;
     const ask = s.asks.shift() as AskOf<"home">;
     if (ask.back && s.place.at === "port") s.place.home = false;
-    this.away(s.deck.find((c) => c.uid === uid) as CardInDeck);
+    this.away(s.deck.find((c) => c.uid === uid) as CardInDeck, "home");
     if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.hands.promise(id);
     this.moment("wentHome");
     this.say(ask.then);
   }
 
-  /** A card leaves for good. */
-  away(card: CardInDeck): void {
+  /** A part leaves her for good. */
+  away(card: CardInDeck, what: "home" | "overboard"): void {
     const { s } = this;
     s.deck = s.deck.filter((c) => c !== card);
-    this.log.push({ e: "part", what: "home", uid: card.uid, id: card.id, level: card.level, way: card.way });
-    this.tell({ what: "home", id: card.id });
+    this.log.push({ e: "part", what, uid: card.uid, id: card.id, level: card.level, way: card.way });
+    this.tell({ what, id: card.id });
   }
 
   payDeal(i: number): void {
@@ -492,7 +507,7 @@ class Work {
     // Paid once the part and its way are chosen: looking costs nothing.
     if (goods.kind === "surgery") return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: 0, deal: i }, then: [] });
     this.payDeal(i);
-    if (goods.kind === "part") this.join(goods.card.id, goods.card.level, goods.card.way, "port");
+    if (goods.kind === "part") this.join(goods.card, "port");
     else if (goods.kind === "person") this.aboard(goods.id, "port");
     else this.heal(goods.n, "port");
   }
@@ -558,7 +573,7 @@ class Work {
   /** Containers taken on find a free rack or are lost. */
   containers(n: number, why: "strip" | "paid" | "overboard" | "gained"): void {
     const { s } = this;
-    const by = n > 0 ? Math.min(n, roomOf(s).free) : Math.max(n, -s.containers);
+    const by = n > 0 ? Math.min(n, freeRacks(s)) : Math.max(n, -s.containers);
     if (by === 0) return;
     s.containers += by;
     if (by > 0) s.tally.gained += by;
@@ -566,12 +581,18 @@ class Work {
     this.log.push({ e: "containers", n: by, why });
   }
 
-  /** A part joins her: a rack for good, and a container overboard when none is free. */
-  join(id: string, level: 0 | 1, way: Way | null, from: string): void {
+  /** A part joins her: in an empty rack, or in the place of something else once she has said what. */
+  join(card: CardOffer, from: string): void {
+    const { s } = this;
+    if (freeRacks(s) > 0) return this.grownOn(card, from);
+    // Before all else that waits, but behind the parts that came with it.
+    const i = s.asks.findIndex((a) => a.ask !== "room");
+    s.asks.splice(i < 0 ? s.asks.length : i, 0, { ask: "room", card, from });
+  }
+
+  /** It has its rack. */
+  grownOn({ id, level, way }: CardOffer, from: string): void {
     const { s, book } = this;
-    const room = roomOf(s);
-    if (room.parts <= 0) return;
-    if (room.free <= 0) this.containers(-1, "overboard");
     const uid = `c${s.nextUid++}`;
     s.deck.push({ uid, id, level, way, from });
     const rarity = book.cards[id]?.rarity;
@@ -633,7 +654,7 @@ class Work {
     racks: (n) => {
       this.s.racks += n;
       this.log.push({ e: "racks", n });
-      const over = -roomOf(this.s).free;
+      const over = -freeRacks(this.s);
       if (over > 0) this.containers(-over, "overboard");
     },
     days: (n) => this.days(n, "other"),
@@ -643,15 +664,15 @@ class Work {
       s.lights = Math.max(0, Math.min(book.numbers.start.lights, s.lights + n));
       this.log.push({ e: "days", n: 0, lights: was - s.lights });
     },
-    card: (id, level, way) => this.join(id, level, way, this.s.chosen.at(-1)?.signal ?? "signal"),
+    card: (id, level, way) => this.join({ id, level, way }, this.s.chosen.at(-1)?.signal ?? "signal"),
     lose: (id, uid) => {
-      for (const c of this.s.deck.filter((x) => x.id === id && (uid === undefined || x.uid === uid))) this.away(c);
+      for (const c of this.s.deck.filter((x) => x.id === id && (uid === undefined || x.uid === uid))) this.away(c, "home");
     },
     further: () => {
       if (furtherable(this.book, this.s).length > 0) this.s.asks.push({ ask: "further", uid: null, back: false, pays: { days: 0, deal: null }, then: [] });
     },
     twin: () => {
-      if (this.grown) this.join(this.grown.id, 0, null, "twin");
+      if (this.grown) this.join({ id: this.grown.id, level: 0, way: null }, "twin");
     },
     home: () => {
       if (this.s.deck.length > 1) this.s.asks.push({ ask: "home", back: false, then: [] });

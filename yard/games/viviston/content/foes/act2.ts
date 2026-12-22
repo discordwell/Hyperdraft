@@ -61,7 +61,10 @@ export const loft = foe({
   act: 2, hull: 36, pull: 9, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3 },
   text: "Lets out a pigeon each turn. Broken, it lets out {rest:word} at once.",
   plan: (_f, _turn, _roll, n) => [{ t: "call", of: "pigeon", most: n.most, always: true }],
-  on: { broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); } },
+  on: {
+    broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); },
+    owes: (_c, _f, n) => Array.from({ length: n.rest }, () => "pigeon"),
+  },
 });
 export const pigeon = foe({
   act: 0, hull: 6, pull: 2, wreck: 3, parts: CARRIES.loft, n: { hit: 3 },

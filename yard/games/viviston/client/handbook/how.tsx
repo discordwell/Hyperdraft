@@ -20,7 +20,7 @@ function RuleOf({ r }: { readonly r: Pick<Rule, "id" | "name" | "short"> & { rea
         <h3>{r.name}</h3>
         <p className="hb-short"><Say text={r.short} own={own} inFight={inFight} /></p>
         {(r.more ?? []).map((m) => <p key={m}><Say text={m} own={own} inFight={inFight} /></p>)}
-        {asked.length > 0 && <dl>{asked.map((q) => <div key={q.id}><dt>{q.q}</dt><dd><Say text={q.a} own={own} /></dd></div>)}</dl>}
+        {asked.length > 0 && <dl>{asked.map((q) => <div key={q.id}><dt>{q.q}</dt><dd><Say text={q.a} own={own} inFight={inFight} /></dd></div>)}</dl>}
       </div>
     </article>
   );

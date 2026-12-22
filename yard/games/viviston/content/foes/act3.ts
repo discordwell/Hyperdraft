@@ -1,0 +1,88 @@
+// The Roads: the anchorage over the city. Who they are is in story/ships.ts.
+
+import { type Act, type C, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
+import { CARRIES } from "../parts/found.ts";
+
+/** Whose trouble is it? */
+export const monitor = foe({
+  act: 3, hull: 54, pull: 12, wreck: 9, parts: CARRIES.monitor, n: { wait: 2, lights: 1 },
+  text: "Isn't shooting at us. Every third turn a light goes out in the city.",
+  plan: (_f, _turn, _roll, n) => [{ t: "light", n: n.lights, in: n.wait }],
+});
+
+const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) => a.t === "shot");
+/** Do you wait for it, or leave a hand there? */
+export const oyster = foe({
+  act: 3, hull: 40, pull: 14, wreck: 9, parts: CARRIES.oyster, n: { hit: 15, every: 2 },
+  text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it.",
+  plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }],
+  on: {
+    hurts: (_c, f, _n, x) => (open(f) ? x : 0),
+    night: (c, f) => c.memo(f, "held", open(f) && c.holders(f.id).length > 0 ? 1 : 0),
+  },
+});
+
+/** What would you hold and not hurt? */
+export const hospital = foe({
+  act: 3, hull: 36, pull: 9, wreck: 8, parts: CARRIES.hospital, n: { mend: 8 }, meek: true,
+  text: "Mends each of the others by {mend} a turn, unless it's caught. Holding it does it no harm.",
+  plan: (): readonly Act[] => [{ t: "nurse" }],
+  does: { nurse: { text: "Mends the others.", run: (c, f, n) => { for (const g of c.s.foes.slice()) if (g.id !== f.id && g.kind !== f.kind && g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } } },
+  on: { squeezed: () => 0 },
+});
+
+/** Do you shift it or work round it? */
+export const blockship = foe({
+  act: 3, hull: 80, pull: 99, wreck: 10, parts: CARRIES.blockship, n: { hands: 3 }, meek: true, bars: true,
+  text: "None of our hands can get past it. When {hands:word} haul on it at once, it's out of the way.",
+  plan: (): readonly Act[] => [{ t: "none" }],
+  on: {
+    canGrab: (_c, f, _n, g) => (g.id !== f.id && g.kind !== f.kind ? false : undefined),
+    caught: (c, f, n) => c.holders(f.id).length >= n.hands,
+    after: (c, f, n) => { const on = c.holders(f.id); if (on.length >= n.hands && on[0]) c.breakFoe(f, on[0]); },
+  },
+});
+
+/** What are you saving, if not for this? */
+export const ram = foe({
+  act: 3, hull: 56, pull: 15, wreck: 10, parts: CARRIES.ram, n: { hit: 38, turns: 3 },
+  text: "Takes {turns:word} turns to arrive, and then it's {hit} all at once. Put things in its way.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
+});
+
+/** How much can one hand do? */
+const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
+export const duellist = foe({
+  act: 3, hull: 38, pull: 8, wreck: 8, parts: CARRIES.duellist, n: { hit: 12 },
+  text: "Lets one hand a turn take hold of it or throw something at it, and no more.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  on: {
+    canGrab: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
+    canHit: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
+  },
+});
+
+/** Do you use them before it takes them? */
+export const lighter = foe({
+  act: 3, hull: 46, pull: 11, wreck: 8, parts: CARRIES.lighter, n: { hit: 6 },
+  text: "Lifts a container off us every turn. Broken, it drops the lot.",
+  plan: (_f, _turn, roll, n) => [{ t: "lift" }, { t: "shot", rib: roll(5), n: n.hit }],
+});
+
+/** What it can take over: what they do on their turn, not how they are built. */
+const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram, duellist, lighter };
+/** What order do you do them in? */
+export const relief = foe({
+  act: 3, hull: 44, pull: 11, wreck: 9, parts: CARRIES.relief, n: { hit: 10 },
+  text: "Waits. When another ship breaks, it does that one's job from then on.",
+  plan: (f, turn, roll, n, c) => {
+    const id = f.memo["job"];
+    if (id === undefined) return [{ t: "none" }];
+    const job = JOBS[String(id)];
+    return job ? job.plan(f, turn, roll, job.n, c) : [{ t: "shot", rib: roll(5), n: n.hit }];
+  },
+  does: { nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
+  on: {
+    anyBroke: (c, f, _n, what) => { if (what.kind === "foe" && what.id !== f.id && what.of !== null && what.of !== "blockship" && f.memo["job"] === undefined) c.memo(f, "job", what.of); },
+  },
+});

@@ -30,13 +30,10 @@ export function racksOf({ racks, containers, deck }: Pick<Body, "racks" | "conta
     return card !== undefined ? { holds: "part", card } : i < containers ? { holds: "container" } : { holds: "nothing" };
   });
 }
-/** The place the next part takes, and whether a container goes overboard for it; null when there is no room at all. */
-export function nextRack(body: Pick<Body, "racks" | "containers" | "deck">): { readonly at: number; readonly overboard: boolean } | null {
-  const racks = racksOf(body);
-  const free = racks.findLastIndex((r) => r.holds === "nothing");
-  if (free >= 0) return { at: free, overboard: false };
-  const last = racks.findLastIndex((r) => r.holds === "container");
-  return last < 0 ? null : { at: last, overboard: true };
+/** The rack the next part takes; null when none is empty, and the player says what goes overboard for it. */
+export function nextRack(body: Pick<Body, "racks" | "containers" | "deck">): number | null {
+  const at = racksOf(body).findLastIndex((r) => r.holds === "nothing");
+  return at < 0 ? null : at;
 }
 
 /** Where along her a rack is, 0 the bow. She lies with her bow to the right, so the bar's first rack is her last. */
@@ -94,8 +91,7 @@ export function withMaybe(body: Body, maybe: Maybe): { readonly parts: Part[]; r
   switch (maybe.is) {
     case "card": {
       const rack = nextRack(body);
-      const grown = partsOf(rack?.overboard === true ? { ...body, containers: body.containers - 1 } : body);
-      return { parts: [...grown, lit({ ...lookOf(maybe.card, MAYBE), ...(rack === null ? {} : { at: along(rack.at, body.racks) }) })], look: MAYBE };
+      return { parts: [...partsOf(body), lit({ ...lookOf(maybe.card, MAYBE), ...(rack === null ? {} : { at: along(rack, body.racks) }) })], look: MAYBE };
     }
     case "further": {
       const deck = body.deck.map((c) => (c.uid === maybe.uid ? { ...c, level: 1 as const, way: maybe.way } : c));

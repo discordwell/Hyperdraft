@@ -1,6 +1,6 @@
 // Nine ships with a name and somebody locked up in each (story/ships.ts, HARD).
 
-import { type Act, foe } from "../../fight/types.ts";
+import { type Act, foe, type Hand } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
 import { dropsWhenCaught } from "./common.ts";
 
@@ -102,5 +102,67 @@ export const leastSaid = foe({
   on: {
     squeezed: (_c, _f, n, x) => (x > n.most ? 0 : x),
     hurts: (_c, _f, n, x, by) => (by !== "hands" && x > n.most ? 0 : x),
+  },
+});
+
+/** When do you change hands? */
+export const lightsOutAtNine = foe({
+  act: 3, hull: 84, pull: 17, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { first: 8, big: 16, small: 8, turns: 1 },
+  text: "Puts the hand that's held on longest to sleep: it lets go, and is no use next turn. One that's only just taken hold is safe.",
+  plan: (_f, turn, roll, n) => {
+    const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
+    return [{ t: "snuff" }, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)])];
+  },
+  does: { snuff: { text: "Puts this hand to sleep.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a, "made"); c.out(a, n.turns + 1); } } } },
+  on: {
+    look: (c, f) => {
+      const i = f.acts.findIndex((a) => a.t === "snuff");
+      if (i < 0) return;
+      let best: Hand | undefined;
+      for (const a of c.s.arms) if (a.on !== null && a.stuck === null && a.turns > (best?.turns ?? 0)) best = a;
+      if (best?.id !== f.acts[i]?.id) c.setActs(f, f.acts.map((a, j) => (j === i ? (best ? { t: "snuff", id: best.id } : { t: "snuff" }) : a)));
+    },
+  },
+});
+
+/** What can you finish in two turns? */
+export const wipeYourFeet = foe({
+  act: 3, hull: 88, pull: 17, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 9, big: 17, small: 8 },
+  text: "Every second turn it tidies up, even if it's caught: our hands all let go, and our containers go back where they were.",
+  plan: (_f, turn, roll, n) => {
+    const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
+    if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }];
+    return turn === 1 ? [shot(n.first)] : [shot(n.big)];
+  },
+  does: {
+    tidy: {
+      text: "Tidies up.",
+      run: (c) => {
+        const crates = c.s.things.filter((x) => x.kind === "crate" && x.home === null);
+        for (const a of c.s.arms.slice()) if (a.on !== null) c.letGo(a, "made");
+        for (const x of crates) c.stow(x);
+      },
+    },
+  },
+});
+
+/** What can you do when you can't do that? */
+export const weDontDoThatHere = foe({
+  act: 3, hull: 84, pull: 16, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 9, big: 16, small: 7, rules: 3 },
+  text: "Forbids one thing a turn: throwing, then taking hold of it, then squeezing it. Then throwing again.",
+  plan: (_f, turn, roll, n) => {
+    const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
+    // The notice it puts up tonight is tomorrow's.
+    const notice: Act = { t: turn % n.rules === 1 ? "noHolding" : turn % n.rules === 2 ? "noSqueezing" : "noThrowing", always: true };
+    return [notice, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 0 ? [shot(n.small), shot(n.small)] : [shot(n.big)])];
+  },
+  does: {
+    noThrowing: { text: "Next turn, no throwing.", run: () => {} },
+    noHolding: { text: "Next turn, no taking hold of it.", run: () => {} },
+    noSqueezing: { text: "Next turn, no squeezing.", run: () => {} },
+  },
+  on: {
+    forbids: (c, f, n, act) => (c.s.turn % n.rules === 1 ? act.verb === "throw" || act.verb === "strike" : c.s.turn % n.rules === 2 && (act.verb === "grab" || act.verb === "pass") && act.on === f.id),
+    squeezed: (c, _f, n, x) => (c.s.turn % n.rules === 0 ? 0 : x),
   },
 });

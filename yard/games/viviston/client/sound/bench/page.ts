@@ -108,8 +108,8 @@ for (const [name, list] of PLACES) {
   }
 }
 const SOUNDS: readonly (readonly [string, readonly (readonly [Sound, string])[]])[] = [
-  ["Her", [["breath", "Breath"], ["heart", "Heart"], ["groan", "Groan"], ["arm", "An arm goes out"], ["grip", "Grip"], ["letGo", "Lets go"], ["wound", "A wound opens"], ["shut", "Held shut"], ["seal", "Sealed"], ["leaves", "Container leaves its rack"], ["tumble", "Tumbles"], ["burst", "Bursts"], ["eat", "Eats a wreck"], ["grow", "A part grows in"], ["aboard", "Somebody comes aboard"], ["home", "Somebody goes home"]]],
-  ["The Orders", [["bell", "The bell"], ["clicks", "Clicks"], ["chord", "A polite chord"], ["gun.1", "A gun"], ["gun.2", "Bigger"], ["gun.3", "Biggest"], ["hull", "A hull breaks"], ["dreadnought", "The dreadnought"]]],
+  ["Her", [["breath", "Breath"], ["heart", "Heart"], ["groan", "Groan"], ["arm", "An arm goes out"], ["grip", "Grip"], ["squeeze", "Presses"], ["letGo", "Lets go"], ["wound", "A wound opens"], ["shut", "Held shut"], ["seal", "Sealed"], ["leaves", "Container leaves its rack"], ["tumble", "Tumbles"], ["burst", "Bursts"], ["eat", "Eats a wreck"], ["grow", "A part grows in"], ["aboard", "Somebody comes aboard"], ["home", "Somebody goes home"]]],
+  ["The Orders", [["bell", "The bell"], ["clicks", "Clicks"], ["chord", "A polite chord"], ["gun.1", "A gun"], ["gun.2", "Bigger"], ["gun.3", "Biggest"], ["dent", "A hull is hit"], ["caught", "A ship is held fast"], ["hull", "A hull breaks"], ["dreadnought", "The dreadnought"]]],
   ["The page", [["take", "Card up"], ["lay", "Card down"], ["undo", "Undo"], ["day", "A light goes out"], ["choice", "A choice"], ["no", "No"]]],
 ];
 for (const [name, list] of SOUNDS) {
@@ -118,7 +118,7 @@ for (const [name, list] of SOUNDS) {
   for (const [id, says] of list) make("button", row, says).addEventListener("click", () => void play(id));
 }
 // A turn, to hear them against each other and against whatever plays.
-const TURN: readonly (readonly [number, Sound])[] = [[0, "take"], [500, "lay"], [900, "arm"], [1700, "grip"], [3000, "take"], [3300, "lay"], [3600, "leaves"], [4700, "tumble"], [5700, "burst"], [8000, "bell"], [8700, "clicks"], [9700, "gun.2"], [9900, "wound"], [11200, "gun.1"], [11900, "shut"], [13400, "arm"], [14200, "grip"], [15100, "hull"], [18400, "eat"], [22000, "day"], [22700, "day"]];
+const TURN: readonly (readonly [number, Sound])[] = [[0, "take"], [500, "lay"], [900, "arm"], [1700, "grip"], [2500, "caught"], [3000, "take"], [3300, "lay"], [3600, "leaves"], [4700, "tumble"], [5700, "burst"], [5720, "dent"], [8000, "bell"], [8700, "clicks"], [9700, "gun.2"], [9900, "wound"], [11200, "gun.1"], [11900, "shut"], [13400, "arm"], [14200, "grip"], [14800, "squeeze"], [15100, "hull"], [18400, "eat"], [22000, "day"], [22700, "day"]];
 make("h2", main, "A turn");
 make("button", make("div", main, "", "row"), "Play a whole turn").addEventListener("click", async () => {
   if (now === null) {

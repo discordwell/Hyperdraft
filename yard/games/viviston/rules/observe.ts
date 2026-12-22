@@ -3,13 +3,13 @@
 
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, grafted, healOf, liftOf, roomOf, rulesOf } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import type { Act, Ask, Begin, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
 /** Why something cannot be done now. */
 export type No =
-  /** Every rack holds a part: somebody has to go home first. */
+  /** No rack is empty. */
   | "racks"
   /** Too few containers. */
   | "containers"
@@ -23,7 +23,7 @@ export type No =
   | "grown"
   /** It was done already. */
   | "done"
-  /** What it asks cannot be paid, or what joins has no rack. */
+  /** What it asks cannot be paid. */
   | "price"
   /** She would gain nothing by it now. */
   | "nothing";
@@ -75,7 +75,7 @@ export type SeenStop = Stop & {
   readonly told: Told | null;
 };
 
-/** What a part would do to her racks: whether a container goes overboard for it. */
+/** What a part would do to her racks. `overboard`: none is empty, so the page `room` comes next. */
 export type Room = Can & { readonly overboard: boolean };
 
 export type SeenThing = Thing & {
@@ -103,6 +103,8 @@ export type Page =
   | Extract<Ask, { ask: "aboard" }>
   | Extract<Ask, { ask: "arm" }>
   | (Extract<Ask, { ask: "parts" }> & { readonly take: Room })
+  /** What goes overboard for `card`: `over:container`, where `container` says she has one, or `over:<uid>` for each of `cards`. */
+  | (Extract<Ask, { ask: "room" }> & { readonly container: boolean; readonly cards: readonly string[] })
   /** `cards`: the parts that can be picked, uids. With `uid` set, the page shows its two ways: `way:own`, `way:metal`. */
   | { readonly ask: "further"; readonly uid: string | null; readonly cards: readonly string[]; readonly back: boolean; readonly days: number; readonly price: number }
   /** `frees`: a rack comes free, since it joined her after the start. */
@@ -123,7 +125,7 @@ export type Page =
     }
   /** `known`: who is behind, if she was told. */
   | { readonly at: "lifeboat"; readonly who: string; readonly behind: number; readonly known: readonly string[] }
-  | { readonly at: "graveyard"; readonly hands: number; readonly held: number; readonly things: readonly SeenThing[]; /** Containers that go overboard for the parts lifted. */ readonly overboard: number }
+  | { readonly at: "graveyard"; readonly hands: number; readonly held: number; readonly things: readonly SeenThing[]; /** How many things go overboard for the parts lifted: she says which, one part after the other. */ readonly overboard: number }
   | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null } & Can)[] }
   /** Blood that comes back on the way to the next act. */
   | { readonly at: "seam"; readonly mends: number }
@@ -170,7 +172,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: (
   const parts = grafted(s);
   return {
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
-    blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: s.racks - parts - s.containers }, containers: s.containers,
+    blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
     deck: s.deck, people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
     chart: { stops: seenStops(book, s), at: s.at },
     page: pageOf(book, s, press),
@@ -217,16 +219,13 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
   });
 }
 
-const roomFor = (s: RunState): Room => {
-  const room = roomOf(s);
-  return { ...can(room.parts <= 0 && "racks"), overboard: room.free <= 0 && room.parts > 0 };
-};
+const roomFor = (s: RunState): Room => ({ ...can(null), overboard: freeRacks(s) <= 0 });
 
 function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refused): Page {
   const { tongue, numbers } = book;
   const rules = rulesOf(book, s);
   const missing = s.bloodMax - s.blood;
-  const { free } = roomOf(s);
+  const free = freeRacks(s);
   const [ask] = s.asks;
   if (ask) {
     switch (ask.ask) {
@@ -237,6 +236,8 @@ function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refus
         return ask;
       case "parts":
         return { ...ask, take: roomFor(s) };
+      case "room":
+        return { ...ask, container: s.containers > 0, cards: joinedParts(s).map((c) => c.uid) };
       case "further":
         return { ask: "further", uid: ask.uid, cards: furtherable(book, s).map((c) => c.uid), back: ask.back, days: ask.pays.days + daysMore(book, s, s.deck.find((c) => c.uid === ask.uid)), price: priceOf(s, rules, ask.pays.deal) };
       case "home":
@@ -302,7 +303,6 @@ const priceOf = (s: RunState, rules: Rules, deal: number | null): number => {
 export function dealNo(book: Book, s: RunState, rules: Rules, d: Deal): No | null {
   if (d.done) return "done";
   if (asked(rules, d) > s.containers) return "containers";
-  if (d.goods.kind === "part" && roomOf(s).parts <= 0) return "racks";
   if (d.goods.kind === "blood" && s.blood >= s.bloodMax) return "whole";
   if (d.goods.kind === "surgery" && furtherable(book, s).length === 0) return "grown";
   return null;
@@ -313,7 +313,6 @@ export function quietNo(book: Book, s: RunState, what: "heal" | "further" | "gro
   if (s.place.at !== "quiet") return "done";
   if (what === "heal" && s.blood >= s.bloodMax) return "whole";
   if (what === "further" && furtherable(book, s).length === 0) return "grown";
-  if (what === "grow" && roomOf(s).parts <= 0) return "racks";
   const days = s.place.done + 1;
   const dark = Math.max(0, days - s.lights) * book.numbers.dark;
   return dark >= s.blood || (what === "heal" && dark >= healOf(book, s)) ? "blood" : null;
@@ -323,6 +322,5 @@ export function quietNo(book: Book, s: RunState, what: "heal" | "further" | "gro
 export function thingNo(book: Book, s: RunState, things: readonly Thing[], t: Thing): No | null {
   if (t.lifted) return null;
   const { hands, held } = liftOf(book, s, things);
-  if (held + t.hands > hands) return "hands";
-  return t.card && things.filter((x) => x.lifted && x.card).length >= roomOf(s).parts ? "racks" : null;
+  return held + t.hands > hands ? "hands" : null;
 }

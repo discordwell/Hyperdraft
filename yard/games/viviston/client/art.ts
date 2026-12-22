@@ -8,9 +8,12 @@ import type { CardOffer } from "../rules/types.ts";
 import { alone, lookOf } from "./her.ts";
 import type { Part, Ship } from "./ship.ts";
 
-const FILES = import.meta.glob<string>("./art/*/*.webp", { eager: true, query: "?url", import: "default" });
-const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(FILES).map(([file, url]) => [file.slice("./art/".length, -".webp".length), url]));
-/** The address of a painting, as `foe/picket`; null when it is not there. */
+const FILES = {
+  ...import.meta.glob<string>("../art/{part,person,arm,ship}/*.webp", { eager: true, query: "?url", import: "default" }),
+  ...import.meta.glob<string>("./art/*/*.webp", { eager: true, query: "?url", import: "default" }),
+};
+const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(FILES).map(([file, url]) => [file.slice(file.indexOf("/art/") + "/art/".length, -".webp".length), url]));
+/** The address of a picture, as `foe/picket`; null when it is not there. */
 export const painted = (slot: string): string | null => PAINTED[slot] ?? null;
 
 let maker: Ship | null = null;
@@ -50,16 +53,16 @@ function useStill(key: string | null, parts: () => Part[], view: Parameters<Ship
   return url;
 }
 
-/** A part's picture: painted, a cut-out on nothing, or drawn by the ship. Null until it is there. */
-export function usePartPicture(card: CardOffer): { readonly url: string | null; readonly painted: boolean } {
-  const paint = painted(`part/${card.id}${card.way === null ? "" : `-${card.way}`}`) ?? painted(`part/${card.id}`);
-  const drawn = useStill(paint === null ? `part:${card.id}:${card.way ?? ""}` : null, () => alone(card), { from: "close", part: "one", zoom: 1 }, 360, 280);
-  return { url: paint ?? drawn, painted: paint !== null };
+/** A part's picture: baked from the ship, or until it is, drawn by her now. Null until it is there. */
+export function usePartPicture(card: CardOffer): string | null {
+  const file = (card.way === null ? null : painted(`part/${card.id}-${card.way}`)) ?? painted(`part/${card.id}`);
+  const drawn = useStill(file === null ? `part:${card.id}:${card.way ?? ""}` : null, () => alone(card), { from: "close", part: "one", zoom: 1 }, 360, 280);
+  return file ?? drawn;
 }
-export function useArmPicture(kind: string): { readonly url: string | null; readonly painted: boolean } {
-  const paint = painted(`arm/${kind}`);
-  const drawn = useStill(paint === null ? `arm:${kind}` : null, () => [{ ...lookOf({ id: kind, level: 0, way: null }, "one"), kind: "arm", at: 0.5, size: 1.6 }], { from: "close", part: "one" }, 360, 280);
-  return { url: paint ?? drawn, painted: paint !== null };
+export function useArmPicture(kind: string): string | null {
+  const file = painted(`arm/${kind}`);
+  const drawn = useStill(file === null ? `arm:${kind}` : null, () => [{ ...lookOf({ id: kind, level: 0, way: null }, "one"), kind: "arm", at: 0.5, size: 1.6 }], { from: "close", part: "one" }, 360, 280);
+  return file ?? drawn;
 }
-/** All of her, for the last page. */
-export const useWhole = (key: string, parts: () => Part[], w: number, h: number): string | null => useStill(`whole:${key}:${w}`, parts, { from: "side", zoom: 1.02 }, w, h);
+/** All of her, drawn once; none for a null key. */
+export const useWhole = (key: string | null, parts: () => Part[], w: number, h: number): string | null => useStill(key === null ? null : `whole:${key}:${w}`, parts, { from: "side", zoom: 1.02 }, w, h);

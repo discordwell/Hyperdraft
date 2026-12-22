@@ -3,7 +3,7 @@
 export type GL = WebGL2RenderingContext;
 export type Pic = { readonly w: number; readonly h: number; readonly top: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number] };
 
-type Size = { readonly w: number; readonly h: number; readonly top: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[] };
+type Size = { readonly w: number; readonly h: number; readonly top: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[]; /** Where a ship fires from, in shares of the picture. */ readonly gun?: readonly number[] };
 const info: Readonly<Record<string, Size>> = Object.values(import.meta.glob<Record<string, Size>>("../art/index.json", { eager: true, import: "default" }))[0] ?? {};
 const files = import.meta.glob<string>("../art/{hand,foe}/*.webp", { eager: true, query: "?url", import: "default" });
 /** The names of the pictures that have come, such as `hand/plain-open`. */
@@ -50,6 +50,8 @@ export function grid(gl: GL, nx: number, ny: number): Grid {
 const image = async (url: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
 
 /** Pictures, each loaded once. */
+/** How many pictures are on their way, for the bench to wait on. */
+export const coming = { count: 0 };
 export class Pictures {
   private readonly had = new Map<string, Promise<Pic | null>>();
   private readonly ready = new Map<string, Pic>();
@@ -65,7 +67,7 @@ export class Pictures {
   now(name: string): Pic | null { const p = this.ready.get(name); if (p !== undefined) return p; void this.get(name); return null; }
   get(name: string): Promise<Pic | null> {
     let p = this.had.get(name);
-    if (p === undefined) this.had.set(name, (p = this.load(name).catch((e: unknown) => { console.warn("a picture did not come", name, e); return null; })));
+    if (p === undefined) { coming.count++; this.had.set(name, (p = this.load(name).catch((e: unknown) => { console.warn("a picture did not come", name, e); return null; }).finally(() => { coming.count--; }))); }
     return p;
   }
   private async load(name: string): Promise<Pic | null> {

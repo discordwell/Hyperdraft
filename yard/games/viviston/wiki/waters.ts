@@ -39,6 +39,20 @@ export function standing(waters: readonly Water[], kind: StopKind, group?: strin
   }
   return { days: Array.from({ length: days.length }, (_, i) => (days[i] ?? 0) / Math.max(1, all)), least: Math.min(...counts), most: Math.max(...counts), share: counts.filter((n) => n > 0).length / Math.max(1, counts.length) };
 }
+/** Of the stops of a kind on these charts, the share that has at least one of each other kind a single lane away. */
+export function beside(waters: readonly Water[], kind: StopKind): ReadonlyMap<StopKind, number> {
+  const out = new Map<StopKind, number>();
+  let all = 0;
+  for (const { chart } of waters) {
+    const kinds = new Map(chart.stops.map((s) => [s.id, s.kind]));
+    for (const s of chart.stops) {
+      if (s.kind !== kind) continue;
+      all++;
+      for (const k of new Set(s.lanes.map((l) => kinds.get(l.to) as StopKind))) out.set(k, (out.get(k) ?? 0) + 1);
+    }
+  }
+  return new Map([...out].map(([k, n]) => [k, n / Math.max(1, all)]));
+}
 export const groupsOn = (w: Water, rank: Rank): string[] => w.chart.stops.flatMap((s) => (s.kind === rank && s.group !== null ? [s.group] : []));
 
 // ---------------------------------------------------------------------------

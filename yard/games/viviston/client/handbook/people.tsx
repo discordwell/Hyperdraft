@@ -46,7 +46,8 @@ export function PeopleShelf() {
 export function PersonPage({ id }: { readonly id: string }) {
   const n = peopleOf(book).length, plain = people[id]?.tier === "plain", was = wasOf(id);
   const cell = cellOf(id);
-  const from = signalsWith(id).filter((s) => book.signals[s]?.after === undefined);
+  const [from, after] = [false, true].map((later) => signalsWith(id).filter((s) => (book.signals[s]?.after !== undefined) === later)) as [string[], string[]];
+  const signalRows = (of: readonly string[]) => <ul>{of.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>;
   const rows = [
     { to: "t:lifeboat", p: Math.min(1, numbers.lifeboat / n), line: PEOPLE_SAY.at.lifeboat(numbers.lifeboat) },
     { to: "t:port", p: Math.min(1, numbers.port.deals.person / n), line: PEOPLE_SAY.at.port(...numbers.port.person) },
@@ -64,7 +65,8 @@ export function PersonPage({ id }: { readonly id: string }) {
           <Shut says={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><FoeArt id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>
         </> : <>
           <p>{PEOPLE_SAY.signal}</p>
-          <ul>{from.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{nameOf(s)}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>
+          {signalRows(from)}
+          {after.length > 0 && <Shut says={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}
         </>}
         <Exactly line={EXACT_PEOPLE[id]} more={RULED_PEOPLE[id]} own={`r:${id}`} />
       </section><OnHer of={id} maybe={{ is: "person", id }} /></div>

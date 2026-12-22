@@ -20,7 +20,7 @@ import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { Body, Maybe } from "./her.ts";
-import { boxPart, cardPart, nextRack, personPart, racksOf } from "./her.ts";
+import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
@@ -44,7 +44,7 @@ export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size
 export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
   const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
   const bottom = rest - (isPhone(box) ? 4 : 12);
-  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.35 };
+  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.05 };
 }
 
 // ---------------------------------------------------------------------------
@@ -179,15 +179,12 @@ export function Lines({ id }: { readonly id: string }) {
 }
 
 /**
- * What a part that joins does to her racks, said before the press: which container goes overboard for it, or that a rack
- * is free. The container is the one the bar shows going, and it glows on her while this is pointed at.
+ * What a part that joins does to her racks, said before the press: it takes a free one, or the player will be asked what
+ * goes overboard for it.
  */
 export function Exchange({ obs, room }: { readonly obs: Observation; readonly room: Room }): ReactNode {
   if (room.why !== null) return WHY[room.why];
-  const next = nextRack(bodyOf(obs));
-  if (next === null) return null;
-  if (!room.overboard) return <span className="hf-swap"><i className="hf-rack" data-holds="nothing" />{ROOM.takes(obs.racks.free)}</span>;
-  return <span className="hf-swap" data-overboard="true" data-solid="" onPointerEnter={(e) => point.at({ lit: boxPart(next.at), el: e.currentTarget })} onPointerLeave={() => point.leave()}><Box i={next.at} size={17} />{ROOM.overboard}</span>;
+  return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap"><i className="hf-rack" data-holds="nothing" />{ROOM.takes(obs.racks.free)}</span>;
 }
 
 /** Both ways the part pointed at can go further, one at each side of the foot: names and words, always in the same place. */
@@ -245,8 +242,8 @@ function Racks({ obs, will, small }: { readonly obs: Observation; readonly will:
   return (
     <span className="hf-racks" {...tip} data-value-of="racks">
       {racks.map((r, i) => {
-        const takes = next?.at === i;
-        const change = takes ? (next?.overboard === true ? "overboard" : "take") : i === freed ? "free" : r.holds === "container" && i >= to ? "goes" : r.holds === "nothing" && i >= obs.containers && i < to ? "comes" : undefined;
+        const takes = next === i;
+        const change = takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= obs.containers && i < to ? "comes" : undefined;
         return (
           <i key={i} className="hf-rack" data-holds={r.holds} data-change={change} onPointerEnter={r.holds === "part" ? () => point.at({ lit: cardPart(r.card.uid) }) : undefined} onPointerLeave={r.holds === "part" ? () => point.leave() : undefined}>
             {r.holds === "container" || change === "comes" ? <Box i={i} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
@@ -311,7 +308,7 @@ function Bar({ box, model, send, obs }: Props & { readonly obs: Observation }) {
       <Racks obs={shown} will={will} small={phone} />
       <Lights purse={purse} max={obs.lightsMax} will={will} />
       <span className="hf-day" data-value-of="day">{BAR.day} <Turns now={purse.day} then={will?.day} up="bad" /></span>
-      <span className="hf-crew">{obs.people.map((p) => <PersonMark key={p.id} held={p} size={phone ? 26 : 36} />)}</span>
+      <span className="hf-crew" data-many={obs.people.length > 6}>{obs.people.map((p) => <PersonMark key={p.id} held={p} size={phone ? 26 : 36} />)}</span>
       <Opener words={BAR.her} mark="her" control="her" hint="H" {...(phone ? {} : { label: BAR.her.title })} on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       {!phone && <SoundSwitch model={model} send={send} />}

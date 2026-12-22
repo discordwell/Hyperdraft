@@ -20,6 +20,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   looks: (a) => ({ looks: LOOKS[a.card] ?? "plain", metal: ["vise", "nerve", "great"].includes(a.card) }),
   name: (a) => R.CARDS[a.card]!.name,
   best: () => null,
+  refuses: () => null,
   dark: 99,
   words: (_f, a) => R.CARDS[a.card]!.text,
   bulk: (kind) => ({ gnat: 0.66, pike: 1, mortar: 1.25, comb: 1.6, warden: 1.8, claw: 0.6 })[kind] ?? 1,

@@ -24,11 +24,12 @@ export function rulesOf(book: Book, s: RunState): Rules {
   return book.tongue.rules({ ...base, foeHits: base.foeHits * book.numbers.foeHits[s.difficulty] }, s.people.map((p) => p.id), s.arms);
 }
 
-/** Parts that take a rack: all that joined her after the start. */
-export const grafted = (s: RunState): number => s.deck.filter((c) => c.from !== "start").length;
+/** The parts that take a rack: all that joined her after the start. */
+export const joinedParts = (s: RunState): CardInDeck[] => s.deck.filter((c) => c.from !== "start");
+export const grafted = (s: RunState): number => joinedParts(s).length;
 
-/** `free`: racks with nothing in them. `parts`: how many more parts could join, with every container overboard. */
-export const roomOf = (s: RunState): { free: number; parts: number } => ({ free: s.racks - grafted(s) - s.containers, parts: s.racks - grafted(s) });
+/** Racks with nothing in them. */
+export const freeRacks = (s: RunState): number => s.racks - grafted(s) - s.containers;
 
 /** What `n` days do to her: lights go out first, and once none is left every day costs blood, though never the last of it. */
 export function daysCost(book: Book, s: RunState, n: number): { lights: number; blood: number } {
@@ -40,7 +41,7 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
 export const eatOf = (book: Book, s: RunState): number => Math.round((book.numbers.eat[s.act - 1] ?? 0) * rulesOf(book, s).eat);
 export const healOf = (book: Book, s: RunState): number => Math.round(book.numbers.heal * rulesOf(book, s).heal);
 
-/** Why a signal's choice cannot be made now: its price cannot be paid, a part of it has no rack, or it would gain nothing. */
+/** Why a signal's choice cannot be made now: its price cannot be paid, or it would gain nothing. */
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {
   const at = lookOf(book, s);
   if (!book.tongue.can([...c.price, ...c.gain], at)) return "price";

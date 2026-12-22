@@ -1,5 +1,6 @@
 // Every sentence in the game. Verbs are said here once each; no other file holds a line a player reads.
 
+import { RULES } from "../fight/engine.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
 import type { Begin, Known } from "../rules/types.ts";
 
@@ -11,7 +12,7 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
   tired: "In the next fight we have one hand fewer on the first turn",
   unseen: "In the next fight they do nothing on the first turn",
   rested: "In the next fight we have one hand more on the first turn",
-  wounded: "The next fight starts with one wound already open",
+  wounded: `The next fight starts with a wound of ${RULES.wounded} already open`,
   weak: "We know where this act's boss is thin: the first hand on it there counts double",
 };
 

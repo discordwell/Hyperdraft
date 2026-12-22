@@ -181,7 +181,7 @@ export function Tendon(): ReactNode {
       const grown = Math.min(1, (performance.now() - t0) / 260);
       const from = [r.left + r.width / 2, at.y < r.top ? r.top + 7 : r.bottom - 7] as const;
       const to = [from[0] + (at.x - from[0]) * grown, from[1] + (at.y - from[1]) * grown] as const;
-      const d = tendon(from, to, Math.max(3.5, innerWidth / 330), 0.1);
+      const d = tendon(from, to, Math.max(3.5, innerWidth / 330), at.y < r.top ? -0.17 : 0.1);
       path.current?.setAttribute("d", d);
       shade.current?.setAttribute("d", d);
     };

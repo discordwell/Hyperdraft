@@ -13,31 +13,8 @@ import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
 import { grains } from './grain.ts';
 import { PAINTS, crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
-
-export type Origin = 'cargo' | 'grown' | 'taken';
-export type Part = {
-  /** unique on her */
-  id: string;
-  /** a name in KINDS */
-  kind: string;
-  /** 0 the bow, 1 the stern; missing: a good free place, the same one each time for the same id */
-  at?: number;
-  /** -1 port, 0 the back, 1 starboard, 2 the belly */
-  around?: number;
-  /** 1 is ordinary */
-  size?: number;
-  /** upgrades: 0, 1, 2 */
-  level?: number;
-  origin?: Origin;
-  /** 0 whole .. 1 gone (a scar where it was) */
-  hurt?: number;
-  /** 0..1: ready, chosen, hovered */
-  lit?: number;
-  /** which card, person or arm it is, by its id: two of one kind are then drawn as the two things they are */
-  what?: string;
-  /** the way it was upgraded: her own (bone, and light through the skin) or metal (black steel on it) */
-  way?: 'own' | 'metal';
-};
+import type { Origin, Part } from './part.ts';
+export type { Origin, Part } from './part.ts';
 export type View = { from?: 'side' | 'bow' | 'stern' | 'above' | 'close'; part?: string; zoom?: number; x?: number; y?: number; turn?: number };
 export type Ship = {
   set(parts: Part[]): Promise<void>;
@@ -181,7 +158,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const states = table(), G = grains();
   const blank = new THREE.DataArrayTexture(new Uint8Array(4 * 5).fill(128), 1, 1, 5); blank.needsUpdate = true;
   const common: Shared = {
-    time: { value: 0 }, tone: { value: 0 }, slot: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 },
+    time: { value: 0 }, tone: { value: 0 }, slot: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 },
     keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
@@ -232,8 +209,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   // ---- building
   const memory = new Map<string, readonly [number, number]>();
   const cache: Kept = new Map();
-  async function build(parts: readonly Part[], keep: Kept, mem: Map<string, readonly [number, number]>, bare: boolean, step?: number, coarse = 1): Promise<Hull> {
-    const t0 = performance.now(), P = plan(parts, seed, mem, bare, step), h = H * (1 + 0.17 * P.g) * coarse, B = blocks(P, h), ask: Block[] = [];
+  async function build(parts: readonly Part[], keep: Kept, mem: Map<string, readonly [number, number]>, bare: boolean, step?: number): Promise<Hull> {
+    const t0 = performance.now(), P = plan(parts, seed, mem, bare, step), h = H * (1 + 0.17 * P.g), B = blocks(P, h), ask: Block[] = [];
     for (const b of B.values()) if (keep.get(b.key)?.mark !== b.mark) ask.push(b);
     const got = await yard.run(P, ask, h);
     for (const b of ask) keep.set(b.key, { mark: b.mark, patch: got.get(b.key) ?? null });
@@ -299,9 +276,10 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     if (p) {
       const n = new THREE.Vector3(...p.frame.n);
       if (from === 'close') { d = n.clone().multiplyScalar(0.62).add(new THREE.Vector3(0.32, 0.22, n.z < -0.2 ? -0.75 : 0.75)).normalize(); if (d.y < -0.35) { d.y = -0.35; d.normalize(); } }
+      if (p.from && from === 'close') d.set(...p.from);
       d.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
       // all of it, in the middle, with a little of her round it
-      const X = new THREE.Vector3(0, 1, 0).cross(d).normalize(), Y = d.clone().cross(X), tx = half * aspect * 0.84, ty = half * 0.84, q = new THREE.Vector3();
+      const X = new THREE.Vector3(0, 1, 0).cross(d).normalize(), Y = d.clone().cross(X), tx = half * aspect * (p.cut ? 0.86 : 0.7), ty = half * 0.86, q = new THREE.Vector3();
       let l = -9e9, r2 = -9e9, t = -9e9, b = -9e9; // the four sides of the picture, each as far back as it must be
       look.set(...p.seen);
       for (const c of p.cloud) { q.set(...c).sub(look); const x = q.dot(X), y = q.dot(Y), z = q.dot(d); l = Math.max(l, z + -x / tx); r2 = Math.max(r2, z + x / tx); t = Math.max(t, z + y / ty); b = Math.max(b, z + -y / ty); }
@@ -382,7 +360,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     let n = 0; const M = new THREE.Matrix4();
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i]!, q = (now - s.t0) / s.long;
-      if (q >= 1) { sparks.splice(i, 1); continue; }
+      if (q >= 1 || opts.still) { sparks.splice(i, 1); continue; } // a still has no time in it for them to go out again
       if (q < 0) continue;
       const put = (at: THREE.Vector3, z: number) => { if (n < 64) { M.compose(at, cam.quaternion, new THREE.Vector3(z, z, z)); discs.setMatrixAt(n++, M); } };
       if (s.kind === 'flash') put(s.a, s.size * (0.4 + 1.2 * Math.sqrt(q)) * (1 - q)); else for (let k = 0; k < 7; k++) { const w = clamp(q * 1.15 - k * 0.022); put(s.a.clone().lerp(s.b, w), s.size * (1 - k / 8)); }
@@ -404,8 +382,6 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const s = shapeOf(next), before = new Map(parts.map((p) => [p.id, p]));
     if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next[q.index - 1 - ARMS]; if (p) (q as { part: Part }).part = p; } feel(); return; }
     const first = hull === null, bare = opts.bare ?? false, step = stepOf(toneOf(next));
-    // the first picture is a rough one, at once; the fine one follows
-    if (first && !opts.still) { const h = await build(next, new Map(), memory, bare, step, 2.1); if (gone) { h.dispose(); return; } show(h, next); }
     // one part more or less: the rest of her stays as she is, and what it changes in her bearing comes a little after
     const small = !first && !opts.still && hull !== null && Math.abs(hull.plan.g - step) < 0.23 && next.filter((p) => !before.has(p.id)).length + parts.filter((p) => !next.some((q) => q.id === p.id)).length <= 3;
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
@@ -450,13 +426,14 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const b = await build(list, cache2, mem2, v.bare ?? false);
     const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
     const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value };
+    common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
     point(aim(v, b.plan, w / h), w / h, c);
     common['time']!.value = 0; common['breathe']!.value = 0; common['blowT']!.value = 99; common['tone']!.value = b.plan.tone; common['states']!.value = t2; write(b.plan, t2, true);
     shades(b); s.add(b.group);
     const hurt = wounds.map((w2) => w2.w); wounds.forEach((w2) => { w2.w = 0; });
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c);
     const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); renderer.setRenderTarget(null);
-    common['time']!.value = was.time; common['tone']!.value = was.tone; common['breathe']!.value = was.breathe; common['blowT']!.value = was.blowT; common['states']!.value = states; shadowAge = 99; wounds.forEach((w2, i) => { w2.w = hurt[i]!; });
+    common['time']!.value = was.time; common['tone']!.value = was.tone; common['breathe']!.value = was.breathe; common['blowT']!.value = was.blowT; common['states']!.value = states; common['spot']!.value = 0; shadowAge = 99; wounds.forEach((w2, i) => { w2.w = hurt[i]!; });
     rt.dispose(); t2.dispose(); b.dispose();
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d')!, im = x.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const a = ((h - 1 - y) * w + i) * 4, o = (y * w + i) * 4, A = px[a + 3]! || 1; im.data[o] = Math.min(255, (px[a]! * 255) / A); im.data[o + 1] = Math.min(255, (px[a + 1]! * 255) / A); im.data[o + 2] = Math.min(255, (px[a + 2]! * 255) / A); im.data[o + 3] = px[a + 3]!; }
@@ -496,6 +473,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       l.push.set(0, 0, 0); l.flash = 0;
     },
     hit(at, how) {
+      if (opts.still) return;
       const p = at.part ? placedOf(at.part) : undefined, c = new THREE.Vector3(0, 0.4, 0);
       const w = p ? new THREE.Vector3(...p.mid) : at.x !== undefined && at.y !== undefined ? unproject(at.x, at.y, c) : c;
       (common['blow']!.value as THREE.Vector4).set(w.x, w.y, w.z, clamp(how, 0, 2)); blowAt = now;

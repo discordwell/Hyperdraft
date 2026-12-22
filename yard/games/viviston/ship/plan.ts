@@ -6,15 +6,15 @@ import { ARMS, BAYS, Body, FORE, PITCH, alongX, bayOf, growBody } from './body.t
 import { FOLK } from './folk.ts';
 import { MODELS, mound, roots } from './kinds.ts';
 import { THINGS, further } from './things.ts';
-import type { Thing } from './things.ts';
+import type { Look, Thing } from './things.ts';
 import { tools } from './tools.ts';
 import type { Grow } from './kinds.ts';
 import type { Frame, V3 } from './sculpt.ts';
 import { Sculpt, add, inFrame, mul, rng, smooth, unit } from './sculpt.ts';
-import type { Part } from './index.ts';
+import type { Part } from './part.ts';
 
 /** A part with its place found. */
-export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; /** it sits in one of the sixteen bays */ readonly bay: boolean; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number; /** the middle of its palm, for an arm */ readonly tip: V3; /** points on its outside, to frame a picture by */ readonly cloud: readonly V3[] };
+export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; /** it sits in one of the sixteen bays */ readonly bay: boolean; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number; /** the middle of its palm, for an arm */ readonly tip: V3; /** points on its outside, to frame a picture by */ readonly cloud: readonly V3[]; /** the way its picture is taken from, if it is not the usual one */ readonly from?: V3; /** its picture is filled to the edges: a stretch of something long */ readonly cut?: true };
 export type Plan = {
   readonly prims: Float32Array; readonly tables: Float32Array; readonly crates: readonly Crate[]; readonly placed: readonly Placed[];
   readonly sculpt: Sculpt; readonly body: Body; readonly g: number; readonly tone: number; readonly arms: readonly V3[];
@@ -95,7 +95,7 @@ function reachOf(B: Body, out: 'up' | 'down' | undefined, bay: V3, row: number, 
   return { o: [bay[0], bay[1], bay[2] + 0.2], f, n, s: [0, -n[2], n[1]], z: k };
 }
 /** What lies in the bay itself: folded flesh that has filled the place of a crate and taken hold of the frames, and a cord to what it reaches out with. */
-function organ(S: Sculpt, c: V3, kind: string, metal: boolean, out: 'up' | 'down' | undefined, F: Frame, r: () => number): void {
+function organ(S: Sculpt, B: Body, c: V3, kind: string, metal: boolean, out: 'up' | 'down' | undefined, F: Frame, r: () => number): void {
   const X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], at = (x: number, y: number, z: number): V3 => [c[0] + x, c[1] + y, c[2] + z];
   S.sac(at(0, 0, -0.1), X, Y, 0.56, 0.42, 0.36, { is: 'raw', k: 0.2, own: 0.6 });
   if (out !== undefined) { // a gut, coiled and full
@@ -108,10 +108,17 @@ function organ(S: Sculpt, c: V3, kind: string, metal: boolean, out: 'up' | 'down
   }
   // cords to the frames on either side, tight and thin in the middle, and a web of skin in the corners
   for (const e of [1, -1]) for (let i = 0; i < 4; i++) {
-    const y = [-0.42, -0.14, 0.16, 0.44][i]! + 0.1 * (r() - 0.5), q = 0.75 + 0.5 * r(), sag = -0.05 - 0.05 * r();
-    S.tube([at(e * 0.2, y * 0.55, metal ? 0.1 : 0.16), at(e * 0.4, y * 0.8 + sag, 0.32), at(e * 0.53, y * 1.05, 0.46), at(e * 0.63, y * 1.3, 0.5)], [0.13 * q, 0.045 * q, 0.05 * q, 0.1 * q], { is: (i + (e > 0 ? 1 : 0)) % 2 ? 'tendon' : 'skin', k: 0.1, fine: 4, own: 0.75 });
+    const y = [-0.4, -0.13, 0.15, 0.42][i]! + 0.1 * (r() - 0.5), q = 0.75 + 0.5 * r();
+    // the frame itself, at this height (body.ts, ribs)
+    let phi = 1.4, t: V3 = c; for (let k = 0; k < 8; k++) { const u = (phi - 0.42) / 2.13; t = B.at(c[0] + 0.02 + e * PITCH * 0.5 + 0.1 - 0.3 * Math.sin(u * Math.PI), phi, 1.0); phi += (t[1] - (c[1] + y * 1.35)) * 0.55; }
+    const from = at(e * 0.2, y * 0.55, metal ? 0.1 : 0.16), m: V3 = [(from[0] + t[0]) / 2, (from[1] + t[1]) / 2 - 0.05 - 0.05 * r(), (from[2] + t[2]) / 2 - 0.04];
+    S.tube([from, m, [t[0] - e * 0.07, t[1], t[2] - 0.03], t], [0.13 * q, 0.045 * q, 0.055 * q, 0.085], { is: (i + (e > 0 ? 1 : 0)) % 2 ? 'tendon' : 'skin', k: 0.1, fine: 4, own: 0.75 });
   }
 }
+
+/** what a picture must hold: all of the thing that is near c, or a stretch as wide as `r` on either side */
+const shown = (cloud: V3[], L: Look, c: V3): V3[] => (L.cut ? round(c, L.r) : cloud.filter((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < L.r));
+const round = (c: V3, r: number): V3[] => Array.from({ length: 14 }, (_, i): V3 => { const a = (i / 14) * Math.PI * 2; return [c[0] + Math.cos(a) * r * 0.84, c[1] + Math.sin(a) * r * 0.62, c[2]]; });
 
 export function plan(parts: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>, bare: boolean, step?: number): Plan {
   const S = new Sculpt(), tone = toneOf(parts), g = step ?? stepOf(tone), racks = racksOf(parts, bare, g), places = settle(parts, memory), taken: Taken[] = [];
@@ -141,7 +148,7 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
       if (way) further(T, G, way, part.level ?? 1);
     }
     const end = S.forms.length; S.seat = null;
-    if (bay !== null) organ(S, bay, part.kind, own ? own.metal ?? false : m.origin === 'taken', out, F, r);
+    if (bay !== null) organ(S, body, bay, part.kind, own ? own.metal ?? false : m.origin === 'taken', out, F, r);
     // its middle, for the pointer and the camera
     const cloud: V3[] = [];
     for (let k = from; k < end; k++) {
@@ -150,11 +157,12 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
       for (const m of c) for (const e of [q, -q]) cloud.push([m[0] + e, m[1], m[2]], [m[0], m[1] + e, m[2]], [m[0], m[1], m[2] + e]);
     }
     for (const [T, n0] of [[S.threads, soup], [S.sheets, skins]] as const) for (let k = n0; k < T.n; k += 5) cloud.push([T.pos[k * 3]!, T.pos[k * 3 + 1]!, T.pos[k * 3 + 2]!]);
+    const L: Look | undefined = typeof own?.look === 'function' ? own.look(G) : own?.look && { ...own.look, r: own.look.r * F.z, ...(own.look.c ? { c: p(...own.look.c) } : {}), ...(own.look.d ? { d: unit(G.d(...own.look.d)) } : {}) };
     let lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9];
     for (const c of cloud) { lo = [Math.min(lo[0], c[0]), Math.min(lo[1], c[1]), Math.min(lo[2], c[2])]; hi = [Math.max(hi[0], c[0]), Math.max(hi[1], c[1]), Math.max(hi[2], c[2])]; }
     if (lo[0] > hi[0]) { lo = add(F.o, [-z / 2, -z / 2, -z / 2]); hi = add(F.o, [z / 2, z / 2, z / 2]); }
     const seen = mul(add(lo, hi), 0.5), wide = Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
-    return { part, index, at, around, frame: F, root: bay ?? F.o, bay: bay !== null, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide, tip: S.palm ?? seen, cloud };
+    return { part, index, at, around, frame: F, root: bay ?? F.o, bay: bay !== null, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide, tip: S.palm ?? seen, cloud: L ? shown(cloud, L, L.c ?? S.palm ?? seen) : cloud, ...(L?.d ? { from: L.d } : {}), ...(L?.cut ? { cut: true as const } : {}) };
   });
 
   // in the order they join; a chain stays together

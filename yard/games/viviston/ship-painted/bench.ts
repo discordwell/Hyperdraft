@@ -2,6 +2,7 @@
 import type { Reach } from "../client/fight/arms-types.ts";
 import type { Hull } from "../client/fight/hulls-types.ts";
 import { HANDS, createArms } from "./arms.ts";
+import { coming } from "./gl.ts";
 import { createHulls, hullPicture } from "./hulls.ts";
 
 const q = new URLSearchParams(location.search), num = (k: string, or: number): number => (q.has(k) ? Number(q.get(k)) : or), el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
@@ -24,9 +25,10 @@ function reaches(now: number): Reach[] {
   if (scene === "fleet" && fixed) return [];
   const some = scene === "hands" ? HANDS.slice(num("from", 0), num("from", 0) + 8) : ["plain", "hook", "clamp", "seam", "claw"], n = some.length;
   return some.map((looks, i): Reach => {
-    const root = { x: W * (0.24 + (0.52 * i) / (n - 1)), y: H * 0.67 }, low = { x: W * (0.2 + (0.6 * i) / (n - 1)), y: H * 0.87 }, foe = place([1, 1, 3, 3, 5][i] ?? 1), up = scene === "caught" || (!fixed && mouse.down);
+    const root = { x: W * (0.24 + (0.52 * i) / (n - 1)), y: H * 0.67 }, low = { x: W * (0.2 + (0.6 * i) / (n - 1)), y: H * 0.87 }, foe = place([1, 1, 3, 3, 5][i] ?? 1), t0 = num("t", 0), go = Math.min(1, Math.max(0, (now - t0 - i * 0.07) / 0.32)), ease = go * go * (3 - 2 * go), up = scene === "caught" || (scene === "grab" && go > 0) || (!fixed && mouse.down);
     const palm = scene === "hands" ? { x: W * (0.12 + (0.76 * i) / (n - 1)), y: H * (0.3 + 0.03 * Math.sin(now + i)) } : up ? (fixed ? { x: foe.x + (i % 2 === 0 ? -0.7 : 0.75) * radius, y: foe.y + (i % 2 === 0 ? 0.5 : 0.35) * radius } : { x: mouse.x + (i - 2) * 50 * k, y: mouse.y + Math.abs(i - 2) * 24 * k }) : low;
-    return { id: `a${i}`, looks, metal: q.has("metal") || i === 2, root: scene === "hands" ? { ...root, y: H * 0.72 } : up ? { ...root, y: H * 0.56 } : root, palm, on: up ? { ...(fixed ? foe : mouse), r: radius } : null, size, shut: scene === "hands" ? num("shut", 0) : up ? 1 : 0, tremble: i === 4 ? 1 : 0, tired: i === 4 ? 0.9 : i === 3 ? 0.45 : 0, limp: 0, lit: scene === "hands" || up ? 1 * num("litarm", 0) : 0 };
+    if (scene === "grab") { palm.x = low.x + (palm.x - low.x) * ease; palm.y = low.y + (palm.y - low.y) * ease; }
+    return { id: `a${i}`, looks, metal: q.has("metal") || i === 2, root: scene === "hands" ? { ...root, y: H * 0.72 } : up ? { ...root, y: H * 0.56 } : root, palm, on: up && (scene !== "grab" || go >= 1) ? { ...(fixed ? foe : mouse), r: radius } : null, size, shut: scene === "hands" ? num("shut", 0) : scene === "grab" ? Math.min(1, Math.max(0, (now - t0 - 0.3 - i * 0.07) / 0.2)) : up ? 1 : 0, tremble: i === 4 ? 1 : 0, tired: i === 4 ? 0.9 : i === 3 ? 0.45 : 0, limp: num("limp", 0), lit: scene === "hands" || up ? 1 * num("litarm", 0) : 0 };
   });
 }
 const draw = (now: number): void => { hulls.draw(ships(now), now, false); arms.draw(reaches(now), now, false); };
@@ -34,11 +36,11 @@ const draw = (now: number): void => { hulls.draw(ships(now), now, false); arms.d
 const strip = (t: number): void => {
   const t0 = num("t", 0); broken.clear(); for (let s = Math.max(0, t0 - 0.6); s < t0; s += 1 / 30) arms.draw(reaches(s), s, false); hulls.draw(ships(t0 - 0.05), t0 - 0.05, false);
   if (scene === "break") for (const i of [1, 3]) { hurt[i] = 0.95; hulls.draw(ships(t0), t0, false); hulls.breaks(`f${i}`, `w${i}`); broken.set(i, t0); } if (scene === "fire" || scene === "break") for (const i of [0, 2]) hulls.fires(`f${i}`, { x: W * 0.5, y: H * 0.6 }, 5);
-  for (let s = t0; s < t; s += 1 / 20) hulls.draw(ships(s), s, false); draw(t);
+  for (let s = t0; s < t; s += 1 / 60) arms.draw(reaches(s), s, false); for (let s = t0; s < t; s += 1 / 20) hulls.draw(ships(s), s, false); draw(t);
 };
 Object.assign(globalThis, { strip, ship: { freeze: () => undefined, draw: () => undefined, facts: {} }, hullPicture });
 if (scene === "pictures") { document.getElementById("side")?.remove(); (globalThis as { ready?: Promise<unknown> }).ready = (async () => { for (const [i, kind] of KINDS.entries()) for (const [j, wreck] of [false, true, true].entries()) { const im = new Image(); im.src = await hullPicture({ kind, id: j === 2 ? `other${i}` : `w${i}`, wreck, hurt: wreck ? 1 : 0 }, 260, 260); im.style.cssText = `position:absolute;left:${20 + i * 280}px;top:${20 + j * 290}px`; document.body.append(im); await im.decode(); } })(); }
-else if (fixed) { draw(0); (globalThis as { ready?: Promise<unknown> }).ready = new Promise((r) => setTimeout(r, 1800)).then(() => strip(num("t", 0) + num("after", 0))); } else {
+else if (fixed) { draw(0); (globalThis as { ready?: Promise<unknown> }).ready = (async () => { do await new Promise((r) => setTimeout(r, 300)); while (coming.count > 0); })().then(() => strip(num("t", 0) + num("after", 0))); } else {
   let spent = 0; const loop = (ms: number): void => { requestAnimationFrame(loop); const t0 = performance.now(); draw(ms / 1000); spent = spent * 0.95 + (performance.now() - t0) * 0.05; }; requestAnimationFrame(loop); setInterval(() => { el("facts").textContent = `${spent.toFixed(2)} ms of ours a frame`; }, 500);
   const button = (name: string, on: () => void): void => { const b = document.createElement("button"); b.textContent = name; b.onclick = on; el("acts").append(b); };
   button("fire", () => KINDS.forEach((_, i) => hulls.fires(`f${i}`, { x: W / 2, y: H * 0.6 }, 5))); button("break one", () => { const i = KINDS.findIndex((_, n) => !broken.has(n)); if (i < 0) return; hulls.breaks(`f${i}`, `w${i}`); broken.set(i, performance.now() / 1000); });

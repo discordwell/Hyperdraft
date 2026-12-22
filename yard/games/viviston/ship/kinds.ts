@@ -2,7 +2,7 @@
 import { LAYER } from './field.ts';
 import type { Frame, Opt, V3 } from './sculpt.ts';
 import { Sculpt, add, cross, inFrame, lerp, mix, mul, sub, unit } from './sculpt.ts';
-import type { Origin } from './index.ts';
+import type { Origin } from './part.ts';
 import { THINGS } from './things.ts';
 import { tools } from './tools.ts';
 

@@ -2,12 +2,12 @@
 // stands and how often.
 
 import type { Rank } from "../../rules/types.ts";
-import { among, showsOf } from "../../wiki/odds.ts";
+import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
 import { ACTS, actsOf, groupsWith, rankOf } from "../../wiki/pages.ts";
-import { book, calledBy, nameOf, sheetOf } from "../../wiki/source.ts";
+import { besideLast, book, calledBy, nameOf, sheetOf } from "../../wiki/source.ts";
 import { standing } from "../../wiki/waters.ts";
-import { SHIPS_SAY, STOPS_SAY, oneIn, words } from "../../wiki/words.ts";
+import { SHIPS_SAY, STOPS_SAY, oneIn, percent, words } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
 import { ARM_IDS } from "./people.tsx";
 import { Shut } from "./stops.tsx";
@@ -28,7 +28,7 @@ export function ShipsShelf() {
         <div>{RANKS.map((rank) => (
           <div key={rank} className="hb-rank" data-rank={rank}>
             <h3>{SHIPS_SAY.ranks[rank]}</h3>
-            <div>{Object.keys(foes).filter((f) => rankOf(f) === rank && groupsWith(f).length > 0 && actsOf(f).includes(i + 1)).map((f) => {
+            <div>{Object.keys(foes).filter((f) => rankOf(f) === rank && !besideLast(f) && groupsWith(f).length > 0 && actsOf(f).includes(i + 1)).map((f) => {
               const sheet = sheetOf(f);
               return <To key={f} to={`e:${f}`} quiet className="hb-foe"><FoeArt id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null)}</small><span>{sheet.last ? sheet.looks : sheet.rule}</span></To>;
             })}</div>
@@ -77,20 +77,21 @@ export function ShipPage({ id }: { readonly id: string }) {
   const who = foes[id]?.frees, callers = calledBy(id);
   const waters = useWaters(acts);
   const chances = among(book, parts, showsOf(book, rank));
+  const shown = rarities(book, [parts], showsOf(book, rank)), all = shown.reduce((x, y) => x + y, 0);
   return (
     <article className="hb-page" data-kind="foe">
       <header className="hb-foe-head">
         <FoeArt id={id} w={560} />
-        <div><h1>{nameOf(id)}</h1><p>{SHIPS_SAY.one[rank]}, {acts.map((a) => ACTS[a - 1]).join(", ")}</p>{sheet.looks !== null && <p><Say text={sheet.looks} own={`e:${id}`} /></p>}</div>
+        <div><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p>{sheet.looks !== null && <p>{sheet.looks}</p>}</div>
       </header>
       <Does id={id} />
       <section>
         <h2>{SHIPS_SAY.carries}</h2>
-        <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(showsOf(book, rank))} />}</p>
+        <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(showsOf(book, rank), shown.map((n) => percent(n / Math.max(1, all))))} />}</p>
         {!last && <div className="hb-leaves hb-carried">{parts.map((p) => <span key={p}><To to={`c:${p}`} className="hb-lift"><Leaf id={p} w={158} /></To><Chance p={chances.get(p) ?? 0} /></span>)}</div>}
       </section>
       <div className="hb-two">
-        <section>
+        {!last && <section>
           <h2>{SHIPS_SAY.stands}</h2>
           {callers.length > 0 && <p>{SHIPS_SAY.called} {SHIPS_SAY.calls} {callers.map((f, i) => <span key={f}>{i > 0 && ", "}<To to={`e:${f}`} className="hb-word">{nameOf(f)}</To></span>)}.</p>}
           <ul className="hb-stands">{mine.map((g) => {
@@ -104,7 +105,7 @@ export function ShipPage({ id }: { readonly id: string }) {
             );
           })}</ul>
           {mine.length > 0 && <small className="hb-made">{STOPS_SAY.made(CHARTS)}</small>}
-        </section>
+        </section>}
         {(rank === "hard" || (rank === "boss" && !last)) && <section>
           <h2>{SHIPS_SAY.holds}</h2>
           <p><Say text={rank === "boss" ? SHIPS_SAY.bossHolds : who === undefined ? SHIPS_SAY.stranger : SHIPS_SAY.pool(LOCKED)} /></p>

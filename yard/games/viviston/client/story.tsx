@@ -12,7 +12,7 @@ export function StoryPage(props: Props & { readonly at: string; readonly slot: s
   const url = painted(slot);
   const phone = isPhone(box);
   const { w, h } = box.size;
-  const stand: Stand = { x: w * 0.3, y: h * (phone ? 0.5 : 0.47), w: w * 0.55, band: [barOf(box), h - 4] };
+  const stand: Stand = { x: w * 0.275, y: h * (phone ? 0.5 : 0.47), w: w * 0.49, band: [barOf(box), h - 4] };
   if (url === null) return <Page {...props} at={at} bare rest={barOf(box) + (phone ? 8 : 40)} stand={stand} foot={foot}><article className="hf-story" data-solid=""><p className="hf-seen">{picture}</p>{children}</article></Page>;
   return (
     <Page {...props} at={at} bare rest={phone ? 96 : h * 0.36} foot={foot}>

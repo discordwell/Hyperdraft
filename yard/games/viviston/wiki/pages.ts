@@ -8,9 +8,9 @@ import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
-import { WORDS } from "./fight.ts";
+import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, STOP_NAMES, TITLE, book, calledBy, nameOf, sheetOf, taleOf, tongue } from "./source.ts";
+import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, nameOf, sheetOf, taleOf, tongue } from "./source.ts";
 import type { Rule, Shelf } from "./words.ts";
 import { BEGINS, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, STOP_LINES } from "./words.ts";
 
@@ -35,6 +35,7 @@ export type Entry = {
 
 const { numbers, cards, people, arms, foes, groups, signals } = book;
 export const ACTS: readonly string[] = ACT_NAMES;
+const asked = (id: string): string[] => (QUESTIONS[id as keyof typeof QUESTIONS] ?? []).flatMap((q) => [q.q, q.a, ...q.also]);
 
 export const RULE_LIST: readonly Rule[] = [
   ...RULES({
@@ -45,7 +46,7 @@ export const RULE_LIST: readonly Rule[] = [
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
 export const FIGHT_RULES = Object.entries(WORDS).map(([id, t]) => ({ id, name: t.name, forms: t.forms, inFight: t.inFight ?? [], short: t.short, more: t.more }));
-export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: (BEGINS.names satisfies Readonly<Record<keyof typeof BEGIN_WORDS, string>>)[how as keyof typeof BEGIN_WORDS], short: `${line}.` }));
+export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: (BEGINS.names satisfies Readonly<Record<keyof typeof BEGIN_WORDS, string>>)[how as keyof typeof BEGIN_WORDS], short: `${line}.`, more: BEGIN_MORE[how as keyof typeof BEGIN_WORDS] }));
 
 export type Stop = Exclude<StopKind, "gate">;
 export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"];
@@ -94,15 +95,15 @@ export const ENTRIES: readonly Entry[] = [
   }),
   ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? [])].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
   ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? [])].join(" ") })),
-  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: nameOf(id), short: sheetOf(id).last ? (sheetOf(id).looks ?? "") : sheetOf(id).rule, text: [sheetOf(id).looks ?? "", ...(sheetOf(id).last ? [] : [sheetOf(id).rule, ...sheetOf(id).always, ...sheetOf(id).rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]), ...(foes[id]?.parts ?? []).map(nameOf), ...actsOf(id).map((a) => ACTS[a - 1])].join(" ") })),
+  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: nameOf(id), short: sheetOf(id).last ? (sheetOf(id).looks ?? "") : sheetOf(id).rule, text: [sheetOf(id).looks ?? "", ...(sheetOf(id).last ? [] : [sheetOf(id).rule, ...sheetOf(id).always, ...sheetOf(id).rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]), ...(foes[id]?.parts ?? []).map(nameOf), ...actsOf(id).map((a) => ACTS[a - 1])].join(" "), later: besideLast(id) })),
   ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: linesOf[k].join(" "), forms: STOP_FORMS[k] })),
   ...Object.keys(signals).map((id) => {
     const t = taleOf(id);
     return entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? id, short: t.says, text: [t.says, ...(signals[id]?.choices ?? []).map((c) => `${t.choices[c.id] ?? ""} ${tongue.words(c.price)} ${tongue.words(c.gain)}`)].join(" "), later: signals[id]?.after !== undefined });
   }),
-  ...RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...(QUESTIONS[r.id as keyof typeof QUESTIONS] ?? []).flatMap((q) => [q.q, q.a, ...q.also])].join(" "), forms: r.forms })),
-  ...FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more].join(" "), forms: r.forms, inFight: r.inFight })),
-  ...BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, forms: null })),
+  ...RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms })),
+  ...FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms, inFight: r.inFight })),
+  ...BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more].join(" "), forms: null })),
 ];
 export const entryAt: ReadonlyMap<string, Entry> = new Map(ENTRIES.map((e) => [e.id, e]));
 
@@ -135,9 +136,9 @@ export const leadsTo = (text: string, own?: string, inFight = false): string[] =
 
 const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ'’]/g, "");
 const wordsOf = (s: string): string[] => plain(s).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
-const HAY = ENTRIES.map((e) => ({ e, title: wordsOf(e.title).join(" "), text: plain(e.text) }));
+const HAY = ENTRIES.map((e) => ({ e, title: wordsOf(e.title).join(" "), text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) }));
 
-/** What was typed: things named so first, then those that begin so, then those that say it. What only comes later answers to its name alone. */
+/** What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it. What only comes later answers to its name alone. */
 export function lookUp(typed: string): Entry[] {
   const words = wordsOf(typed);
   if (words.length === 0) return [];
@@ -145,7 +146,7 @@ export function lookUp(typed: string): Entry[] {
   const rank = (x: (typeof HAY)[number]): number => {
     if (x.title === all) return 0;
     if (x.e.later) return 9;
-    if (x.title.startsWith(all)) return 1;
+    if (x.title.startsWith(all) || x.said.some((f) => f.test(all))) return 1;
     if (words.every((w) => x.title.includes(w))) return 2;
     if (words.every((w) => ` ${x.text}`.includes(` ${w}`))) return x.e.kind === "rule" || x.e.kind === "stop" ? 3 : 4;
     return words.every((w) => `${x.title} ${x.text}`.includes(w)) ? 5 : 9;

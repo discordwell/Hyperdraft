@@ -2,7 +2,7 @@
 // are left and how much blood it has, and plans the stops it can afford before the boss. It plans again at every stop.
 
 import { book } from "../content/index.ts";
-import { healOf, roomOf } from "../rules/reckon.ts";
+import { freeRacks, healOf } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Rank, RunState, StopKind } from "../rules/types.ts";
 import type { Habits } from "./captain.ts";
@@ -32,7 +32,7 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
   const ahead = (4 - s.act) / 3;
   const heal = healOf(book, s);
   const rich = Math.min(1.4, 0.3 + s.containers / 8);
-  const full = roomOf(s).parts <= 0;
+  const full = freeRacks(s) <= 0;
 
   /** Days to every stop over open water; a stop that is not open ends the way. */
   const sail = (at: number, been: number): number[] => {

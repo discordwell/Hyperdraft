@@ -1,6 +1,6 @@
 // One at the end of each act (story/ships.ts, BOSSES), and whoever they send.
 
-import { type Act, type C, foe } from "../../fight/types.ts";
+import { type Act, type C, foe, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
 
 const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
@@ -12,8 +12,9 @@ export const usualChannels = foe({
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
-    if (turn % 3 === 2) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, shot(n.small)];
-    return turn % 3 === 0 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    // Somebody comes every second turn, so that it can't all be held still for two together.
+    if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, shot(n.small)];
+    return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
     // What was put off last turn has been done by now, and is not this turn's.
@@ -36,8 +37,8 @@ export const properDistance = foe({
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
-    if (turn % 3 === 0) return [{ t: "call", of: "porter", most: n.porters, always: true }, shot(n.small)];
-    return turn % 3 === 2 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    if (turn % 2 === 0) return [{ t: "call", of: "porter", most: n.porters, always: true }, shot(n.small)];
+    return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && c.s.foes.some((x) => x.kind === "cable") ? false : undefined),
@@ -48,11 +49,12 @@ export const properDistance = foe({
       c.loose(f);
       c.enter("cable");
     },
+    owes: (_c, f) => (f.memo["cut"] === 1 ? [] : ["cable"]),
   },
 });
 /** Each hand on it hauls in one length: its hull is how many are left. */
 export const cable = foe({
-  act: 0, hull: 10, pull: 99, wreck: 4, parts: CARRIES.properDistance, n: { haul: 1 }, meek: true,
+  act: 0, hull: 10, pull: 99, wreck: 4, parts: CARRIES.properDistance, n: { haul: 1 }, meek: true, bars: true,
   text: "Every hand on it when the turn ends hauls in {haul} length.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: { caught: () => false, squeezed: (_c, _f, n) => n.haul, hurts: (_c, _f, _n, x, by) => (by === "hands" ? x : 0) },
@@ -61,5 +63,46 @@ export const cable = foe({
 export const porter = foe({
   act: 0, hull: 12, pull: 4, wreck: 5, parts: ["dogLead", "coldHands"], n: { hit: 5 },
   text: "Would like us to stand back.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+});
+
+const windows = (c: C): readonly SeenFoe[] => c.s.foes.filter((x) => x.kind === "station").sort((p, q) => p.slot - q.slot);
+/** Where the light goes from here: the next along with no hand on it, `k` of them, round to the first. */
+function along(c: C, from: number, k: number): readonly SeenFoe[] {
+  const all = windows(c);
+  return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => c.holders(x.id).length === 0).slice(0, k);
+}
+/** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
+export const everythingInItsPlace = foe({
+  act: 3, hull: 170, pull: 99, wreck: 20, parts: [], n: { half: 2, lit: 1, both: 2, most: 5 },
+  text: "Fires from the lit window. Then the light goes to the next one along, past any with a hand on it. Once it's half gone, {both:word} are lit.",
+  plan: (_f, turn, _roll, n) => (turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : [{ t: "none" }]),
+  on: {
+    // It's as long as she is.
+    caught: () => false,
+    turn: (c, f, n) => {
+      const k = f.hull * n.half <= f.max ? n.both : n.lit;
+      const lit = along(c, Number(f.memo["at"] ?? -1), k);
+      c.memo(f, "lit", lit.map((x) => x.id).join());
+      const last = lit.at(-1);
+      if (last) c.memo(f, "at", last.slot);
+      for (const x of windows(c)) if (!lit.includes(x)) c.setActs(x, [{ t: "none" }]);
+    },
+    // Where it goes next is shown, and changes as hands come and go.
+    look: (c, f, n) => {
+      const lit = String(f.memo["lit"] ?? "").split(",");
+      const next = along(c, Number(f.memo["at"] ?? -1), f.hull * n.half <= f.max ? n.both : n.lit);
+      for (const x of windows(c)) {
+        if (lit.includes(x.id)) continue;
+        const t = next.includes(x) ? "load" : "none";
+        if (x.acts[0]?.t !== t) c.setActs(x, [t === "load" ? { t, in: 1 } : { t }]);
+      }
+    },
+  },
+});
+/** One of ninety. */
+export const station = foe({
+  act: 0, hull: 14, pull: 5, wreck: 6, parts: [], n: { hit: 14 }, meek: true,
+  text: "Fires when it's lit.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

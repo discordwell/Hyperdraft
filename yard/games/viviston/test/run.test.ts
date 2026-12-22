@@ -126,17 +126,41 @@ describe("what a fight pays", () => {
     expect(press(s, "f:slip").asks).toHaveLength(0);
   });
 
-  test("a part takes a rack for good: a free one, then a container's, and when none is left it cannot join", () => {
+  test("a part takes an empty rack, and with none empty the place of a container or of a part that joined her", () => {
     const s = find((_, p) => asks("wrecks")(_, p) && _.tally.fates.graft === 0);
-    const graft = (from: RunState): { key: string | undefined; page: Page } => ({ key: quick.legal(from).find((a) => a.do === "graft")?.key, page: pageOf(from) });
+    const key = quick.legal(s).find((a) => a.do === "graft")?.key as string;
     const free = { ...s, containers: s.racks - 1 - grafted(s) };
-    expect(press(free, graft(free).key as string).containers).toBe(free.containers);
-    const full = { ...s, containers: s.racks - grafted(s) };
-    expect(graft(full).page).toMatchObject({ graft: { open: true, overboard: true }, strip: { open: false, why: "racks" } });
-    expect(press(full, graft(full).key as string).containers).toBe(full.containers - 1);
-    const none = { ...s, racks: grafted(s), containers: 0 };
-    expect(graft(none)).toMatchObject({ key: undefined, page: { graft: { open: false, why: "racks" } } });
-    expect(quick.legal(none).some((a) => a.do === "eat")).toBe(true);
+    expect(press(free, key)).toMatchObject({ containers: free.containers, tally: { overboard: 0, replaced: 0 } });
+
+    // Two joined her before, and all her other racks hold containers.
+    const joined = ["hug", "cork"].map((id, i) => ({ uid: `old${i}`, id, level: 0 as const, way: null, from: "port" }));
+    const full = { ...s, deck: [...s.deck.filter((c) => c.from === "start"), ...joined], containers: s.racks - 2 };
+    expect(pageOf(full)).toMatchObject({ graft: { open: true, overboard: true }, strip: { open: false, why: "racks" } });
+    const asked = press(full, key);
+    expect(pageOf(asked)).toMatchObject({ ask: "room", container: true, cards: ["old0", "old1"] });
+    // Nothing else goes on until she has said it, and what she set out with has no rack to give.
+    expect(quick.legal(asked).map((a) => a.key)).toEqual(["over:container", "over:old0", "over:old1"]);
+    expect(asked.deck).toHaveLength(full.deck.length);
+
+    const box = press(asked, "over:container");
+    expect(box).toMatchObject({ containers: full.containers - 1, tally: { overboard: 1, replaced: 0 } });
+    expect(box.deck).toHaveLength(full.deck.length + 1);
+    const part = press(asked, "over:old0");
+    expect(part).toMatchObject({ containers: full.containers, tally: { overboard: 0, replaced: 1, home: 0 } });
+    expect(part.deck.map((c) => c.uid)).not.toContain("old0");
+    expect(part.deck).toHaveLength(full.deck.length);
+    expect(part.deck.at(-1)?.id).toBe(key.split(":")[2]);
+
+    const bare = press({ ...full, racks: 2, containers: 0 }, key);
+    expect(quick.legal(bare).map((a) => a.key)).toEqual(["over:old0", "over:old1"]);
+  });
+
+  test("of several parts at once each asks for its own place, before the page that waits", () => {
+    const s = find(isAt("graveyard"), 3);
+    const parts = at(s, "graveyard").things.map((t, i) => ({ ...t, hands: 0, i })).filter((t) => t.card !== null).slice(0, 2);
+    const lifted = press({ ...s, containers: s.racks - grafted(s) - 1, place: { at: "graveyard", things: parts } }, "lift:0", "lift:1", "done");
+    expect(lifted.asks).toMatchObject([{ ask: "room", card: { id: parts[1]?.card?.id } }]);
+    expect(press(lifted, "over:container").asks).toHaveLength(0);
   });
 
   test("a hard fight brings somebody aboard, and a boss another hand", () => {
@@ -217,7 +241,8 @@ describe("the stops", () => {
       const page = pageOf(now);
       if (!("at" in page) || page.at !== "graveyard") return expect.fail("no graveyard");
       expect(page.held).toBeLessThanOrEqual(page.hands);
-      const after = press(now, "done");
+      let after = press(now, "done");
+      while (after.asks[0]?.ask === "room") after = press(after, "over:container");
       expect(grafted(after) - grafted(s)).toBe(lifted.filter((t) => t.card).length);
     }
   });
@@ -234,7 +259,10 @@ describe("the content", () => {
   test("every id has a name, every foe carries two to five parts that exist, and every part can be found somewhere", () => {
     const { tongue } = book;
     for (const id of [...Object.keys(book.cards), ...Object.keys(book.people), ...Object.keys(book.arms), ...Object.keys(book.foes), ...Object.keys(book.salvage), ...Object.keys(book.traders)]) expect(tongue.name(id)).not.toBe(id);
-    for (const f of Object.values(book.foes)) {
+    // The last fight pays nothing, so what stands in it carries nothing.
+    const last = new Set(Object.values(book.groups).filter((g) => g.act === book.numbers.acts && g.rank === "boss").flatMap((g) => [...g.foes, "station"]));
+    for (const [id, f] of Object.entries(book.foes)) {
+      if (last.has(id)) continue;
       expect(f.parts.length).toBeGreaterThanOrEqual(2);
       expect(f.parts.length).toBeLessThanOrEqual(5);
       for (const p of f.parts) expect(book.cards[p]?.family).toBe("taken");

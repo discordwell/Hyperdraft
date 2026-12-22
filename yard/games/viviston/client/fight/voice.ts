@@ -11,7 +11,8 @@ export function voice(e: Ev): void {
   switch (e.t) {
     // Her hands.
     case "touch": return sound.take();
-    case "refused": return sound.no();
+    // A tired hand is asked for more; a ship that is pressed is only being read.
+    case "refused": return id[0] === "a" ? sound.no() : undefined;
     case "grab": case "pass": case "snatch": return id[0] === "w" ? sound.shut() : id[0] === "c" ? sound.leaves() : sound.grip();
     case "squeeze": return sound.squeeze(n);
     case "caught": return sound.caught();
@@ -24,8 +25,9 @@ export function voice(e: Ev): void {
     case "drink": return n >= 4 ? sound.eat({ gain: -6 }) : undefined;
     // What she throws, and what is shot.
     case "throw": return sound.tumble();
-    case "land": return sound.burst(n);
-    case "blast": return sound.burst(n + 8);
+    // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
+    case "gone": return id[0] === "c" ? sound.burst(10) : undefined;
+    case "blast": return sound.gun(n + 8, { gain: 2 });
     case "gun": case "city": case "lob": case "blank": return sound.gun(n);
     case "block": sound.gun(n); return id[0] === "c" ? sound.burst(n, { after: 90, gain: -7 }) : undefined;
     // What her hands do to a hull is heard as they press.
@@ -36,9 +38,9 @@ export function voice(e: Ev): void {
     case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
     // The Orders.
     case "ends": return n > 0 ? sound.bell({ gain: -4 }) : undefined;
-    case "enter": return e.kind === "dreadnought" ? sound.dreadnought() : sound.bell();
+    case "enter": return sound.bell();
     case "seize": return sound.leaves();
-    case "stick": case "cut": return sound.clicks();
+    case "stick": case "cut": case "act": return sound.clicks();
     case "dark": for (let i = 0; i < n; i++) sound.day({ after: i * LIGHT }); return;
     default: return undefined;
   }

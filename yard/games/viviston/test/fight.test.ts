@@ -2,13 +2,14 @@
 // what holds for any of them, whoever wrote it. What one part does is in the tests of its file.
 
 import { beforeAll, describe, expect, it } from "vitest";
+import { BEGIN_WORDS } from "../content/words.ts";
 import { door } from "../fight/door.ts";
-import { forecast, type FightBook, heldBy, keys, know, start, step } from "../fight/engine.ts";
+import { forecast, type FightBook, heldBy, keys, know, RULES, start, step } from "../fight/engine.ts";
 import { roller } from "../fight/players.ts";
-import type { FoeKind, Part, Rule, State } from "../fight/types.ts";
+import type { Arm, FoeKind, Part, Rule, State } from "../fight/types.ts";
 import { actText, tellAll, textOf } from "../fight/words.ts";
-import type { Json } from "../rules/types.ts";
-import { BOOK, allowed, board, end, press } from "./board.ts";
+import type { Begin, Json } from "../rules/types.ts";
+import { BOOK, allowed, ask, board, end, night, press } from "./board.ts";
 
 const FIGHTS = 700;
 const FACES = [null, "own", "metal", "both"] as const;
@@ -73,12 +74,13 @@ const deckOf = (seed: number): { uid: string; id: string; way: (typeof FACES)[nu
     return { uid: `c${i}`, id, way: p.own && p.metal ? (FACES[Math.floor(d() * 4)] ?? null) : null };
   });
 };
+const HOWS = Object.keys(BEGIN_WORDS) as Begin[];
 function begin(seed: number, deck = deckOf(seed)): State {
   const d = roller(seed * 31);
   const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
   return start(K, {
     seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: some(personIds, 3).map((id) => ({ id, counts: {} })),
-    places: [...Array.from({ length: 5 }, () => "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.2 ? ["unseen"] : [], carry: {},
+    places: [...Array.from({ length: 5 }, () => "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
   });
 }
 const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 1.5, strike: 3, throw: 4, put: 1, drop: 0.8, use: 3, sit: 0.5, end: 1.6 };
@@ -207,6 +209,37 @@ describe("every rule", () => {
   });
 });
 
+describe("how a fight begins", () => {
+  const first = (...begins: Begin[]): State => start(K, {
+    seed: 5, group: "", act: 1, rank: "boss", foes: ["bailiff"], deck: Array.from({ length: 9 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: Array.from({ length: 5 }, () => "plain"),
+    blood: 60, max: 70, containers: 3, lights: 40, city: 0, hits: 1, begins, carry: {},
+  });
+  // 2026-12-22: "wounded" and "weak" came with the fight and did nothing. A kind that is added without a rule fails here.
+  it.each(Object.keys(BEGIN_WORDS) as Begin[])("%s: her first sight of the board is another", (how) => {
+    const bare = (s: State): string => text({ ...s, begins: [] });
+    expect(bare(first(how))).not.toBe(bare(first()));
+  });
+  it("wounded: a wound in her middle rib, as large as the words say, and it bleeds this turn", () => {
+    const s = first("wounded", "unseen");
+    expect(s.wounds.map((w) => w.n)).toEqual([0, 0, RULES.wounded, 0, 0]);
+    expect(BEGIN_WORDS.wounded).toContain(` ${RULES.wounded} `);
+    expect(forecast(K, s).state.blood).toBe(60 - RULES.wounded);
+  });
+  it("weak: the first hand on the boss counts double, for as long as it holds on, and none after it", () => {
+    const s = first("weak");
+    const [a, b, c] = s.arms.map((x) => x.id) as [string, string, string];
+    const at = press(s, `grab:${a}:f1`, `grab:${b}:f1`);
+    expect([ask(at).power(at.arms[0] as Arm), ask(at).power(at.arms[1] as Arm), ask(at).gripOn("f1")]).toEqual([6, 3, 9]);
+    expect(night(at).foes[0]?.hull).toBe((s.foes[0]?.hull ?? 0) - 9);
+    expect(ask(press(at, `drop:${a}`, `grab:${c}:f1`)).gripOn("f1")).toBe(6);
+  });
+  it("unseen: they show nothing and do nothing on the first turn, and are themselves on the second", () => {
+    const s = first("unseen");
+    expect([s.foes.flatMap((f) => f.acts), night(s).blood]).toEqual([[], 60]);
+    expect(end(s).foes.flatMap((f) => f.acts).length).toBeGreaterThan(0);
+  });
+});
+
 describe("found in play", () => {
   // 2026-12-22: a hand whose throw was put off slipped, and stayed in play with no grip.
   it("a hand that loses what it was to throw next turn is spent like any other", () => {
@@ -219,6 +252,18 @@ describe("found in play", () => {
   it("a foe that is loose as the turn ends stands in front of nothing", () => {
     const s = press(board({ hand: ["hug", "palm"], foes: [{ hull: 50, pull: 5, acts: [{ t: "shot", rib: 2, n: 9 }] }] }), "grab:a0:f1", "grab:a1:f1", "put:f1:2", "drop:a1");
     expect(end(s).wounds[2]?.n).toBe(9);
+  });
+  // 2026-12-22: a Boa's own turns count for catching, but its turn was counted after the hold was asked: never caught.
+  it("a foe has been caught for as many turns as it was so when they ended", () => {
+    const turns: (number | undefined)[] = [];
+    let s = board({ hand: ["boa"], foes: [{ hull: 90, pull: 5 }], on: { a0: "f1" } });
+    for (let i = 0; i < 3; i++) turns.push((s = end(s)).foes[0]?.turns);
+    expect(turns).toEqual([0, 1, 2]);
+  });
+  // 2026-12-22: Hug took all 3 off a lob of 3, and a shell of 0 was in the air.
+  it("a lob that is weakened to nothing does not fly", () => {
+    const s = board({ hand: ["palm"], foes: [{ hull: 20, pull: 9, acts: [{ t: "lob", rib: 2, n: 0 }] }] });
+    expect(night(s).things).toEqual([]);
   });
   it("what cannot be done is not offered and not taken", () => {
     const s = board({ hand: ["palm", "palm"], foes: [{ hull: 20, pull: 3 }], on: { a0: "f1" } });

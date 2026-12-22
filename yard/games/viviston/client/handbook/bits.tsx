@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import type { Family, StopKind, Way } from "../../rules/types.ts";
 import type { Entry } from "../../wiki/pages.ts";
 import { FIGHT_RULES, crewOf, entryAt, pieces } from "../../wiki/pages.ts";
-import { book, nameOf, tongue } from "../../wiki/source.ts";
+import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
 import { FAR_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
@@ -144,7 +144,7 @@ export function Picture({ e, size }: { readonly e: Entry; readonly size: number 
 
 const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "port", part: "her", arm: "her", further: "own", graft: "her", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard", wound: "blood", bleed: "blood", open: "blood", plate: "metal", pays: "graveyard", siege: "lamp" };
 export function RuleMark({ id, size }: { readonly id: string; readonly size: number }) {
-  if (["hand", "limp", "grab", "let-go", "come", "act", "finger", "place"].includes(id)) return <Hands n={1} size={size} />;
+  if (["hand", "limp", "grab", "let-go", "come", "act", "finger", "place", "grip", "squeeze", "tire", "slip", "spent", "pass", "caught"].includes(id)) return <Hands n={1} size={size} />;
   if (id === "container" || id === "strip" || id === "rack") return <span className="hb-boxes" style={{ width: size * 1.1 }}>{[1, 4, 2].slice(0, id === "rack" ? 3 : 1).map((i) => <BoxShape key={i} i={i} open={id === "rack" && i === 2} />)}</span>;
   if (id === "rarity") return <Grain rarity="rare" />;
   const mark = RULE_MARKS[id];
@@ -206,7 +206,7 @@ export function Far({ days, label }: { readonly days: readonly number[]; readonl
 }
 
 /** Who stands in a group: its outlines, and their names. */
-export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one">{Array.from({ length: n }, (_, i) => <FoeArt key={i} id={foe} w={w} />)}<b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
+export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).filter(({ foe }) => !besideLast(foe)).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one">{Array.from({ length: n }, (_, i) => <FoeArt key={i} id={foe} w={w} />)}<b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
 
 // ---------------------------------------------------------------------------
 // Charts, drawn a few at a time so that the page stays quick, and kept.

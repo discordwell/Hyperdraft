@@ -2,7 +2,7 @@
 // plate cut off a ship; what she set out with is a paper from the locker. The picture is large, the grip is the one number.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import type { CardOffer, Family } from "../rules/types.ts";
 import { usePartPicture } from "./art.ts";
 import type { PartFace } from "./face.ts";
@@ -15,12 +15,29 @@ export const TALL = 1.42;
 
 const outline = (family: Family, id: string, w: number, h: number): string => (family === "taken" ? plated(id, w, h) : skinned(id, w, h, family === "start" ? 0.55 : 1));
 
-/** The outline behind a card's words, in its family's stuff. */
-export function Hide({ family, id, w, h }: { readonly family: Family; readonly id: string; readonly w: number; readonly h: number }) {
+/** A picture on a card: its address, null until it is there, and how much of the card it fills from the left and the top. */
+export type Pic = { readonly url: string | null; readonly w: number; readonly h: number };
+/**
+ * The outline a card's words stand on, in its family's stuff, and its picture, which runs to the card's own edge and fades
+ * where the words begin.
+ */
+export function Hide({ family, id, w, h, pic }: { readonly family: Family; readonly id: string; readonly w: number; readonly h: number; readonly pic?: Pic }) {
   const d = useMemo(() => outline(family, id, w, h), [family, id, w, h]);
+  const key = useId();
+  const aside = pic !== undefined && pic.h >= h;
   return (
     <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
       <path className="fill" d={d} />
+      {pic !== undefined && (
+        <>
+          <defs>
+            <clipPath id={`${key}c`}><path d={d} /></clipPath>
+            <linearGradient id={`${key}g`} x2={aside ? 1 : 0} y2={aside ? 0 : 1}><stop offset=".78" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
+            <mask id={`${key}m`}><rect width={pic.w} height={pic.h} fill={`url(#${key}g)`} /></mask>
+          </defs>
+          <g clipPath={`url(#${key}c)`} className="hf-pic" data-ready={pic.url !== null}>{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" mask={`url(#${key}m)`} />}</g>
+        </>
+      )}
       <path className="rim" d={d} />
     </svg>
   );
@@ -28,11 +45,6 @@ export function Hide({ family, id, w, h }: { readonly family: Family; readonly i
 
 /** What a part does, its changed words marked. */
 export const Does = ({ face }: { readonly face: PartFace }) => <>{face.spans.map((s, i) => (s.changed ? <em key={i}>{s.text}</em> : <span key={i}>{s.text}</span>))}</>;
-
-export function PartPicture({ card, w, h }: { readonly card: CardOffer; readonly w: number; readonly h: number }) {
-  const { url, painted } = usePartPicture(card);
-  return <span className="hf-pic" style={{ width: w, height: h, ...(url === null ? {} : { backgroundImage: `url("${url}")` }) }} data-ready={url !== null} data-painted={painted} />;
-}
 
 /** Its grip, how strong and for how many turns, and a second hand when it takes two places. */
 export function Grip({ face, size }: { readonly face: PartFace; readonly size: number }) {
@@ -47,14 +59,14 @@ const Name = ({ face }: { readonly face: PartFace }) => <b className="hf-card-na
 /** A whole card. */
 export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonly card: CardOffer; readonly w: number; readonly foot?: ReactNode; readonly tall?: number; /** It lies on its side: the picture left, the words beside it. */ readonly wide?: boolean }) {
   const face = faceOf(card);
+  const url = usePartPicture(card);
   const h = Math.round(w * tall);
   const long = face.text.length;
   if (wide) {
     const size = Math.max(w < 200 ? 10 : 14, Math.min(h * (long > 90 ? 0.098 : 0.112), w * 0.058, 16));
     return (
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
-        <Hide family={face.family} id={card.id} w={w} h={h} />
-        <PartPicture card={card} w={w * 0.34} h={h * 0.84} />
+        <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w: w * 0.4, h }} />
         <Grip face={face} size={Math.min(h * 0.27, w * 0.13)} />
         <span className="hf-words"><Name face={face} /><span><Does face={face} /></span>{foot}</span>
       </span>
@@ -67,8 +79,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
   const pic = Math.max(0.24, Math.min(0.62, 1 - words / h - 0.075));
   return (
     <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
-      <Hide family={face.family} id={card.id} w={w} h={h} />
-      <PartPicture card={card} w={w * 0.88} h={h * pic} />
+      <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * (pic + 0.05) }} />
       <Grip face={face} size={w * 0.23} />
       <span className="hf-words" style={{ top: h * (pic + 0.045) }}>
         <Name face={face} />
@@ -86,11 +97,11 @@ export const Grain = ({ rarity }: { readonly rarity: string }) => <i className="
 /** A part small: its picture, its name and its grip. */
 export function PartTile({ card, w }: { readonly card: CardOffer; readonly w: number }) {
   const face = faceOf(card);
+  const url = usePartPicture(card);
   const h = Math.round(w * 1.02);
   return (
     <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.max(11, w * 0.115) }}>
-      <Hide family={face.family} id={card.id} w={w} h={h} />
-      <PartPicture card={card} w={w * 0.86} h={h * 0.62} />
+      <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * 0.68 }} />
       <Grip face={face} size={Math.max(15, w * 0.25)} />
       {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.16} /></span>}
       <span className="hf-words" style={{ top: h * 0.66 }}><b>{face.name}</b></span>

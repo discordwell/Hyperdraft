@@ -1,16 +1,18 @@
 // Stops: what each kind gives, how many an act has, how far from the way in they stand; a chart to look at; and every
 // signal with its choices.
 
-import { useMemo, useState } from "react";
-import type { Chart, StopKind } from "../../rules/types.ts";
+import { Fragment, useMemo, useState } from "react";
+import type { Chart, Rank, StopKind } from "../../rules/types.ts";
 import { SHAPE } from "../../rules/chart.ts";
+import { SHOWN, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
 import { ACTS, STOPS, entryAt, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
-import { ACT_NAMES, STOP_NAMES, book, nameOf, taleOf, tongue } from "../../wiki/source.ts";
-import { sample, standing } from "../../wiki/waters.ts";
-import { STOPS_SAY } from "../../wiki/words.ts";
+import { ACT_NAMES, STOP_NAMES, besideLast, book, nameOf, taleOf, tongue } from "../../wiki/source.ts";
+import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
+import { PARTS_SAY, SHIPS_SAY, STOPS_SAY, oneIn, percent } from "../../wiki/words.ts";
+import { Grain } from "../card.tsx";
 import { FoeShape, Mark } from "../marks.tsx";
-import { CHARTS, Far, Picture, Say, To, stopMark, useWaters } from "./bits.tsx";
+import { CHARTS, Chance, Crew, Far, Picture, Say, To, stopMark, useWaters } from "./bits.tsx";
 
 const { numbers, signals, groups } = book;
 const COUNT = (k: Stop): string => {
@@ -38,7 +40,7 @@ function ChartOf({ chart }: { readonly chart: Chart }) {
         const place = { left: `${(100 * x) / W}%`, top: `${(100 * y) / H}%` };
         if (s.kind === "gate") return <span key={s.id} className="hb-at" style={place}>{drawn(s.kind, null, 26)}</span>;
         const foe = groups[s.group ?? ""]?.foes[0];
-        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{foe === undefined ? drawn(s.kind, null, 26) : <span data-kind={s.kind}>{(groups[s.group ?? ""]?.foes ?? []).map((f, i) => <FoeShape key={i} id={f} w={s.kind === "boss" ? 74 : s.kind === "hard" ? 58 : 34} />)}</span>}</To>;
+        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{foe === undefined ? drawn(s.kind, null, 26) : <span data-kind={s.kind}>{(groups[s.group ?? ""]?.foes ?? []).filter((f) => !besideLast(f)).map((f, i) => <FoeShape key={i} id={f} w={s.kind === "boss" ? 74 : s.kind === "hard" ? 58 : 34} />)}</span>}</To>;
       })}
     </div>
   );
@@ -60,9 +62,71 @@ function Sample() {
 }
 
 const ALL_ACTS = ACTS.map((_, i) => i + 1);
+/** Fewer charts than this say too little. */
+const ENOUGH = 24;
+const RANKS: readonly string[] = ["fight", "hard", "boss"] satisfies readonly Rank[];
+const fought = (k: Stop): k is Rank => RANKS.includes(k);
+
+/** The share of common, uncommon and rare ones among the parts a kind of stop shows in an act; null where it shows none. A fight's are those of whoever stands on the charts. */
+function sharesAt(kind: Stop, act: number, waters: readonly Water[]): readonly number[] | null {
+  const { port, graveyard, rules } = book.numbers;
+  const n = fought(kind)
+    ? kind === "boss" && act === book.numbers.acts ? [] : rarities(book, waters.flatMap((w) => w.chart.stops.flatMap((s) => (s.kind === kind ? (groups[s.group ?? ""]?.foes ?? []).map((f) => book.foes[f]?.parts ?? []) : []))), showsOf(book, kind))
+    : kind === "port" ? rarities(book, [poolOf(book, "port")], port.deals.part)
+    : kind === "quiet" ? rarities(book, [poolOf(book, "quiet")], rules.grown)
+    : kind === "graveyard" ? rarities(book, [poolOf(book, "graveyard", act)], graveyard.parts)
+    : [];
+  const all = n.reduce((x, y) => x + y, 0);
+  return all === 0 ? null : n.map((x) => x / all);
+}
+function Shares({ kind }: { readonly kind: Stop }) {
+  const waters = useWaters(ALL_ACTS);
+  if (fought(kind) && waters.some((w) => w.length < ENOUGH / 2)) return null;
+  const rows = ALL_ACTS.flatMap((a) => { const x = sharesAt(kind, a, waters[a - 1] ?? []); return x === null ? [] : [{ name: ACTS[a - 1] ?? "", says: x.map(percent) }]; });
+  const same = rows.length === ACTS.length && rows.every((r) => r.says.join() === rows[0]?.says.join());
+  if (rows.length === 0) return null;
+  return (
+    <table className="hb-shares">
+      <caption>{STOPS_SAY.shares}</caption>
+      <thead><tr><th />{SHOWN.map((r) => <th key={r} scope="col"><Grain rarity={r} />{PARTS_SAY.rarity[r]}</th>)}</tr></thead>
+      <tbody>{(same ? [{ name: STOPS_SAY.everyAct, says: rows[0]?.says ?? [] }] : rows).map((r) => <tr key={r.name}><th scope="row">{r.name}</th>{r.says.map((x, i) => <td key={SHOWN[i]}>{x}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}
+
+/** What else stands a single lane from a stop of this kind. */
+function Beside({ kind }: { readonly kind: Stop }) {
+  const waters = useWaters(ALL_ACTS).flat();
+  if (waters.length < ENOUGH) return null;
+  const by = beside(waters, kind);
+  return (
+    <section>
+      <h2>{STOPS_SAY.beside(STOPS_SAY.one[kind])}</h2>
+      <ul className="hb-beside">{STOPS.map((k) => [k, by.get(k) ?? 0] as const).sort((a, b) => b[1] - a[1]).map(([k, p]) => <li key={k}><To to={`t:${k}`} className="hb-from-stop"><Mark name={stopMark(k)} size={24} /><b>{STOP_NAMES[k]}</b></To><Chance p={p} /></li>)}</ul>
+      <small className="hb-made">{STOPS_SAY.besideSay(waters.length, STOPS_SAY.each[kind])}</small>
+    </section>
+  );
+}
+
+/** Who stands at the fights of this rank, act by act, and on how many charts. */
+function Who({ rank }: { readonly rank: Rank }) {
+  const waters = useWaters(ALL_ACTS);
+  return (
+    <section className="hb-who">
+      <h2>{STOPS_SAY.who}</h2>
+      {ACTS.map((act, i) => <Fragment key={act}>
+        <h3>{act}</h3>
+        <ul>{Object.keys(groups).filter((g) => groups[g]?.act === i + 1 && groups[g]?.rank === rank).map((g) => {
+          const on = waters[i] ?? [];
+          return <li key={g}><Crew group={g} w={rank === "fight" ? 74 : 116} /><small>{on.length < ENOUGH / 2 ? STOPS_SAY.drawing : SHIPS_SAY.often(oneIn(standing(on, rank, g).share), act)}{groups[g]?.soft === true && ` ${SHIPS_SAY.soft}`}</small></li>;
+        })}</ul>
+      </Fragment>)}
+    </section>
+  );
+}
 function FarOf({ kind }: { readonly kind: Stop }) {
   const waters = useWaters(ALL_ACTS).flat();
-  return waters.length < 24 ? <figure className="hb-far"><figcaption>{STOPS_SAY.drawing}</figcaption></figure> : <Far days={standing(waters, kind).days} label={STOPS_SAY.far} />;
+  return waters.length < ENOUGH ? <figure className="hb-far"><figcaption>{STOPS_SAY.drawing}</figcaption></figure> : <Far days={standing(waters, kind).days} label={STOPS_SAY.far} />;
 }
 
 export function StopsShelf() {
@@ -73,6 +137,7 @@ export function StopsShelf() {
         <section key={k}>
           <header><To to={`t:${k}`} quiet className="hb-stop-head"><Picture e={entryAt.get(`t:${k}`)!} size={62} /><span><b>{STOP_NAMES[k]}</b><small>{COUNT(k)}</small></span></To></header>
           <ul>{linesOf[k].map((l) => <li key={l}><Say text={l} own={`t:${k}`} /></li>)}</ul>
+          <Shares kind={k} />
           <FarOf kind={k} />
         </section>
       ))}</div>
@@ -110,13 +175,13 @@ function Choices({ id }: { readonly id: string }) {
   );
 }
 const where = (id: string): string => { const acts = signals[id]?.acts; return acts === undefined ? STOPS_SAY.anywhere : STOPS_SAY.acts(acts.map((a) => ACT_NAMES[a - 1] ?? "")); };
-const SignalLine = ({ id }: { readonly id: string }) => <article><To to={`u:${id}`} quiet className="hb-signal"><b>{nameOf(id)}</b><small>{where(id)}</small></To><Choices id={id} /></article>;
+const SignalLine = ({ id }: { readonly id: string }) => <article><To to={`u:${id}`} quiet className="hb-signal"><b>{entryAt.get(`u:${id}`)?.title}</b><small>{where(id)}</small></To><Choices id={id} /></article>;
 
 export function SignalPage({ id }: { readonly id: string }) {
   const tale = taleOf(id), after = signals[id]?.after;
   const page = (
     <article className="hb-page" data-kind="signal">
-      <header><h1>{nameOf(id)}</h1><p>{after === undefined ? where(id) : STOPS_SAY.afterwards}</p></header>
+      <header><h1>{entryAt.get(`u:${id}`)?.title}</h1><p>{after === undefined ? where(id) : STOPS_SAY.afterwards}</p></header>
       {tale.says !== "" && <blockquote>{tale.says}</blockquote>}
       <Choices id={id} />
     </article>
@@ -130,8 +195,10 @@ export function StopPage({ kind }: { readonly kind: Stop }) {
       <header className="hb-stop-page"><Picture e={entryAt.get(`t:${kind}`)!} size={120} /><div><h1>{STOP_NAMES[kind]}</h1><p>{COUNT(kind)}</p></div></header>
       <div className="hb-two">
         <ul className="hb-lines">{linesOf[kind].map((l) => <li key={l}><Say text={l} own={`t:${kind}`} /></li>)}</ul>
-        <section><FarOf kind={kind} /><small className="hb-made">{STOPS_SAY.made(CHARTS * ACTS.length)}</small></section>
+        <section><Shares kind={kind} /><FarOf kind={kind} /><small className="hb-made">{STOPS_SAY.made(CHARTS * ACTS.length)}</small></section>
       </div>
+      {fought(kind) && <Who rank={kind} />}
+      <Beside kind={kind} />
       {kind === "graveyard" && <section><h2>{STOPS_SAY.lies}</h2><ul className="hb-salvage">{Object.entries(book.salvage).map(([id, x]) => <li key={id}><b>{nameOf(id)}</b><span><Say text={tongue.words(x.does)} /></span><small>{STOPS_SAY.wants(x.hands)}</small></li>)}</ul></section>}
       {kind === "signal" && <Signals />}
     </article>

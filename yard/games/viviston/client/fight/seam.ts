@@ -41,6 +41,8 @@ export interface Rules {
   /** How large a foe is, 1 an ordinary one. */
   bulk(kind: string): number;
   tell(f: Fight, id: string): Told | null;
+  /** Why what is taken up cannot go to a thing: null when there is nothing to say. */
+  refuses(f: Fight, who: string, to: string): string | null;
   /** The act that does the most for her now, for whoever has to be shown one; null: none does. */
   best(f: Fight, keys: readonly string[]): string | null;
   /** The first turn whose end puts out a light. */

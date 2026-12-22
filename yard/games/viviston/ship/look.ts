@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform float time, tone, slot; uniform vec3 keyDir, rimDir, eye, up;
+uniform float time, tone, slot, spot; uniform vec3 keyDir, rimDir, eye, up;
 uniform sampler2D shadowMap; uniform mat4 shadowMat; uniform float shadowOn;
 #define C(r,g,b) pow(vec3(r,g,b), vec3(2.2))
 float sat(float v){ return clamp(v,0.,1.); }
@@ -65,7 +65,7 @@ float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25
 `;
 
 const MOVE = /* glsl */ `
-uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT;
+uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot;
 ${GASH}
 // the whole of her: a slow bend that runs from bow to stern, and what a blow does to it
 vec3 whole(vec3 p){
@@ -80,7 +80,7 @@ vec3 whole(vec3 p){
 const VERT = /* glsl */ `
 in vec4 mat; in vec4 bake; in vec4 anim; in vec3 q;
 ${MOVE}
-out vec3 vPos, vW, vN, vQ; out vec4 vMat, vBake, vState; out float vAnimZ, vGone;
+out vec3 vPos, vW, vN, vQ; out vec4 vMat, vBake, vState; out float vAnimZ, vGone, vMine;
 void main(){
   vAnimZ = anim.z;
   vec3 p = position, n = normalize(normal);
@@ -109,14 +109,14 @@ void main(){
   p += n*u*breathe*.16*sin(time*1.7 + p.x*3.1 + p.y*2.3);
   #endif
   p = whole(p);
-  vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(.85,.1,.5,0.), away0); vGone = away0; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
+  vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(.85,.1,.5,0.), away0); vGone = away0; vMine = spot < .5 ? 1. : float(part) == spot ? own : 0.; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
   gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
 
 const FLESH = /* glsl */ `
 ${COMMON}
 uniform sampler3D pores, cords, cloud; uniform mediump sampler2DArray painted;
-in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ, vGone; out vec4 outColor;
+in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ, vGone, vMine; out vec4 outColor;
 ${GASH}
 vec2 dh;
 float g(sampler3D t, vec3 c, float amp){ vec4 s=texture(t,c); vec3 e=(s.rgb*2.-1.)*8.*amp; dh += vec2(dot(e,dFdx(c)), dot(e,dFdy(c))); return s.a; }
@@ -162,7 +162,7 @@ void main(){
   cSkin = mix(cSkin, mix(C(.36,.46,.55), C(.48,.18,.30), smoothstep(.4,.6,mid)), vein*(.10+.45*thin));
   vec3 cWet = mix(C(.50,.20,.27), C(.27,.11,.19), smoothstep(.35,.65,mid)); cWet = mix(cWet, C(.10,.24,.27), smoothstep(.46,.70,big+.3*(1.-ao))*.8); cWet = mix(cWet, C(.72,.46,.48), vein*.35 + po*.15); cWet = mix(cWet, vec3(dot(cWet,vec3(.3,.5,.2))), .30*dark); cWet *= mix(1.,.50,dark);
   cWet = mix(cWet, C(.035,.035,.05), ink*(1.-smoothstep(.6,.9,glow)));
-  cSkin = mix(cSkin, mix(C(.13,.20,.09), C(.42,.52,.22), smoothstep(.40,.68,fine*.6+po2*.4))*(.7+.5*fi), ink);               // moss
+  cSkin = mix(cSkin, mix(C(.10,.17,.10), C(.25,.35,.18), smoothstep(.30,.75,fine*.5+mid*.5))*(.75+.4*fi), ink);               // moss
   vec3 cBone = mix(C(.89,.86,.78), C(.62,.54,.49), sat((1.-ao)*1.1+(.5-fi)*.9)); float gum = 1.-smoothstep(.55,.99,vMat.y); cBone = mix(cBone, mix(C(.60,.46,.44), C(.22,.14,.18), dark), gum*.85); cBone = mix(cBone, C(.60,.58,.56), dark*.5); cBone = mix(cBone, C(.33,.31,.32), dark*.6*smoothstep(.42,.6,mid)); cBone *= .82+.3*po2; cBone = mix(cBone, C(.93,.92,.88)*(.88+.14*mid)*mix(1.,.82,dark), ink);
   vec3 cTen = mix(C(.86,.78,.72), C(.66,.44,.44), smoothstep(.62,.36,fi)*.9); cTen = mix(cTen, C(.27,.235,.28), dark*.85); cTen = mix(cTen, C(.085,.075,.085)*(.7+.6*po2), ink);
   vec3 cMet = mix(C(.105,.11,.13), C(.27,.265,.28), sat(curve*1.6)*.8 + smoothstep(.62,.75,sc)*.35)*(1.-.7*seam);
@@ -242,7 +242,9 @@ void main(){
   col += ember*vState.y*.4 + vState.w*.5;
   float a = sat(mix(.72,.42,edge) + vv*.42 + face*.35 + (spec(Nw,V,rimDir,.3,vec3(.04))*RIM).g*.5) * smoothstep(.0,.30, vBake.x*1.2 - .5 + (fine-.5)*.25);
   outColor = vec4(film(col)*a, a);
+  outColor.rgb *= mix(.45,1.,vMine);
   #else
+  float mine = smoothstep(.15,.7,vMine); col = mix(vec3(dot(col,vec3(.3,.5,.2)))*C(.50,.62,.72)*.62, col*(spot > .5 ? 1.12 : 1.), mine);
   outColor = vec4(film(col), 1.);
   #endif
 }`;
@@ -285,7 +287,7 @@ void main(){
   float sh = mix(.35,1.,shade(vW,N)), ao = .72+.28*smoothstep(-1.1,.6,vL.y);
   vec3 col = base*(KEY*sat(dot(N,keyDir))*sh*.355 + RIM*sat(dot(N,rimDir))*.2*ao + amb(N)*ao*.85);
   col += spec(N,V,keyDir,rough,vec3(.045))*KEY*sh + spec(N,V,rimDir,rough,vec3(.045))*RIM*.6 + room(reflect(-V,N),rough)*fres(vec3(.04),nv,rough)*ao*.9;
-  col += vState.y*C(.70,1.,.92)*(.08+.5*pow(1.-nv,2.));
+  col += vState.y*C(.70,1.,.92)*(.08+.5*pow(1.-nv,2.)); if (spot > .5) col = vec3(dot(col,vec3(.3,.5,.2)))*C(.50,.62,.72)*.62;
   outColor = vec4(film(col),1.);
 }`;
 
@@ -298,7 +300,7 @@ float high(int i, vec2 uv){ vec2 g = clamp((uv+.8)/1.6*16., 0., 15.99); ivec2 a 
   #define S(I,J) texelFetch(sites, ivec2(a.x+I, row+a.y+J), 0).r
   return mix(mix(S(0,0),S(1,0),f.x), mix(S(0,1),S(1,1),f.x), f.y); }
 float deepAt(float r, float w){ return (.04+.25*w)*pow(max(0.,1.-r*r),.62); }
-vec3 spot(float t, float r, int i, float side){
+vec3 onLip(float t, float r, int i, float side){
   vec3 X,T,A; vec2 h; float sl; slot4(i,X,T,A,h,sl); float w = wounds[i].w, c = cos(t), v = h.y*sqrt(r)*sin(t), u = h.x*r*c*abs(c) - v*sl;
   float deep = deepAt(r, w);
   vec3 p = wounds[i].xyz + X*u + T*v + A*(high(i + (side<0.?5:0), vec2(u,v)) + lips(max(r,1.), w)*.75 - .022 - deep);
@@ -307,7 +309,7 @@ vec3 spot(float t, float r, int i, float side){
 void main(){
   int i = int(dish.z+.5); float side = 1.; if (i >= 5) { i -= 5; side = -1.; }
   if (wounds[i].w < .015) { gl_Position = vec4(2.,2.,2.,1.); return; }
-  float t = dish.x, r = dish.y, e = .04; vec3 p = spot(t,r,i,side), a = spot(t+e,max(r,.05),i,side)-spot(t-e,max(r,.05),i,side), b = spot(t,r+e,i,side)-spot(t,max(0.,r-e),i,side);
+  float t = dish.x, r = dish.y, e = .04; vec3 p = onLip(t,r,i,side), a = onLip(t+e,max(r,.05),i,side)-onLip(t-e,max(r,.05),i,side), b = onLip(t,r+e,i,side)-onLip(t,max(0.,r-e),i,side);
   vec3 A = woundOut[i]*vec3(1.,1.,side), n = normalize(cross(a,b)); if (dot(n,A) < 0.) n = -n; if (r < .05) n = A;
   p = whole(p); vW = p; vN = n; vD = vec3(t, r, float(i)); vSize = wounds[i].w; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
   // it is let into her where she may be thinner than it is deep, so it stands in the depth of the picture where the skin does

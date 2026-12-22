@@ -10,7 +10,7 @@ import { hull } from "./marks.tsx";
 import { dealt } from "./shapes.ts";
 
 /** The places that have a light of their own; any other is the open sky of the act. */
-const PLACES = ["title", "her", "wrecks", "port", "quiet", "graveyard", "signal", "lifeboat", "aboard", "seam", "end", "arrived"] as const;
+const PLACES = ["title", "her", "wrecks", "port", "quiet", "graveyard", "signal", "lifeboat", "aboard", "seam", "end", "arrived", "dark"] as const;
 type Place = (typeof PLACES)[number] | "open";
 
 const HALO = <defs><radialGradient id="hf-halo"><stop offset="0" stopColor="var(--game-lamp)" stopOpacity=".5" /><stop offset=".25" stopColor="var(--game-lamp)" stopOpacity=".2" /><stop offset="1" stopColor="var(--game-lamp)" stopOpacity="0" /></radialGradient></defs>;
@@ -53,7 +53,7 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
 export function Water({ place, act = 1 }: { readonly place: string; readonly act?: number }): ReactNode {
   const { water } = under();
   const at: Place = (PLACES as readonly string[]).includes(place) ? (place as Place) : "open";
-  const url = painted(at === "title" ? "sky/title" : at === "arrived" ? "sky/viviston" : `sky/act${act}`);
+  const url = painted(at === "title" ? "sky/title" : at === "arrived" || at === "dark" ? "sky/viviston" : `sky/act${act}`);
   useLayoutEffect(() => { Object.assign(water.dataset, { place: at, act: String(act) }); }, [at, act, water]);
   return createPortal(
     <>

@@ -10,7 +10,7 @@ import type { Act, CardOffer, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
-import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
+import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
@@ -48,12 +48,21 @@ export type Shape = {
 };
 
 export const nameOf = (id: string): string => tongue.name(id);
-const COUNT = ["", "", "Two", "Three", "Four", "Five", "Six"] as const;
-/** Several names, each said once: two of a kind are "Two Papers, Please". */
-export const names = (ids: readonly string[]): string =>
-  [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return `${n > 1 ? `${COUNT[n] ?? n} ` : ""}${nameOf(id)}`; }).join(" and ");
-/** A group of the Orders' ships has no name of its own: it is who is in it. */
-const groupName = (id: string): string => names((book.groups as Readonly<Record<string, { readonly foes: readonly string[] }>>)[id]?.foes ?? [id]);
+const COUNT = ["", "", "two", "three", "four", "five", "six"] as const;
+/** The ones there is only one of, wherever she meets them. */
+const THE = new Set(["bailiff", "bosun", "bouncer", "clerk", "duellist", "relief"]);
+/** The Orders' ships of a group as we speak of them: "The Bailiff, a Picket and two Tagalongs". A named one is only its name. */
+export function groupName(id: string): string {
+  const group = (book.groups as Readonly<Record<string, { readonly rank: string; readonly foes: readonly string[] }>>)[id];
+  if (group === undefined || group.rank !== "fight") return nameOf(id);
+  const kinds = [...new Set(group.foes)].map((foe) => {
+    const n = group.foes.filter((x) => x === foe).length;
+    const name = nameOf(foe);
+    return n > 1 ? `${COUNT[n] ?? n} ${name}s` : `${THE.has(foe) ? "the" : /^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
+  });
+  const all = [kinds.slice(0, -1).join(", "), kinds.at(-1)].filter((x) => x !== "").join(" and ");
+  return all.charAt(0).toUpperCase() + all.slice(1);
+}
 export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
 
 /** A short print of everything a saved run depends on: a run saved under other numbers is not loaded. */
@@ -93,6 +102,7 @@ function said(obs: Observation, a: Act): string {
     case "pick": return cardOf(a.uid);
     case "way": return FURTHER[a.way];
     case "goHome": return `${HOME.bye}: ${cardOf(a.uid)}`;
+    case "over": return `${ROOM.goes}: ${a.uid === null ? ROOM.container : cardOf(a.uid)}`;
     case "back": return "Back";
     case "deal": { const d = "at" in page && page.at === "port" ? page.deals[a.deal] : undefined; return d === undefined ? "" : nameOf(d.who); }
     case "home": return PORT.home.title;

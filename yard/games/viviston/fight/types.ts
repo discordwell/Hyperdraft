@@ -134,6 +134,8 @@ export type Foe = {
   most: number;
   /** What it will do the turn after this one, before the siege; null when nobody can see that. */
   next: readonly Act[] | null;
+  /** We know where it is thin: "" until the first hand is on it, then that hand's id, which counts double there. null: nobody knows, or that hand has let go. */
+  thin: string | null;
   /** `thrown`: the next throw at it hurts it so many times over. */
   memo: Memo;
 };
@@ -428,6 +430,8 @@ export type FoeHooks<N = Numbers> = {
   forbids?(c: C, f: SeenFoe, n: N, act: Did): boolean;
   /** Places she has, because of it. */
   room?(c: C, f: SeenFoe, n: N, r: number): number;
+  /** The foes that hurting or breaking it will bring, by kind. For the players: what comes out of it is no reason to leave it whole. */
+  owes?(c: C, f: SeenFoe, n: N): readonly string[];
   /** What it weighs when it is thrown; without this, its hull. */
   weight?(c: C, f: SeenFoe, n: N, w: number, to: string): number;
   /** The grip a hand on it loses at the end of the turn. */
@@ -513,6 +517,8 @@ export type FoeOf<N> = {
   readonly frees?: string;
   /** The fight is won though it is not broken. */
   readonly meek?: boolean;
+  /** While it is there, another foe is out of reach. For the players: it comes first. */
+  readonly bars?: true;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
@@ -543,6 +549,8 @@ export interface C {
   gripOn(id: string): number;
   pullOf(f: SeenFoe): number;
   caught(f: SeenFoe): boolean;
+  /** Caught, and at a turn's end caught since it began: a foe that this is said of does not act. */
+  stayed(f: SeenFoe): boolean;
   /** What stands in front of a rib. */
   front(rib: number): SeenThing | SeenFoe | undefined;
   /** Ribs with a wound that no hand is on. */

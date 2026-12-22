@@ -54,7 +54,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "hurt": if (foe !== undefined) { foe.hull = e.left ?? foe.hull - n; s.shake(id, 1); say(at(id), `−${n}`, "#fff6ea"); bits(at(id), "#8da0b3", 7); } break;
     case "mend": if (foe !== undefined) { foe.hull += n; say(at(id), `+${n}`, "#a9ecc6"); } break;
     case "break": {
-      const p = at(id); bits(p, "#aebccb", 30); s.jolt(0.7);
+      const p = at(id); bits(p, "#aebccb", 30); s.jolt(0.7); s.breaks(id, e.wreck ?? null);
       v.foes = v.foes.filter((f) => f.id !== id);
       if (e.wreck !== undefined && e.wreck !== null) {
         if (thingOf(v, e.wreck) === undefined) v.things.push(aThing(e.wreck, "wreck", n || (thingOf(next, e.wreck)?.n ?? 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
@@ -79,20 +79,21 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
     case "knit": if (rib !== null) { open(e.left ?? 0); say(rib, `−${n}`, "#f0ddd2", 40); } break;
     case "bleed": v.blood = Math.max(0, v.blood - n); if (rib !== null) { s.add({ k: "drops", x: rib.x, y: rib.y + 14 * z, n: Math.min(16, 3 + n), from: now, life: 1 }); say({ x: rib.x + 58 * z, y: rib.y + 60 * z }, `−${n}`, "#ff7a68", 0); } else say(s.middle, `−${n}`, "#ff7a68", 0); break;
-    case "gun": beam(at(id), at(e.to ?? ""), "#ffe6a3"); break;
+    case "gun": s.fires(id, at(e.to ?? ""), n); beam(at(id), at(e.to ?? ""), "#ffe6a3"); break;
     case "city": beam({ x: s.middle.x, y: -40 }, at(e.to ?? ""), "#ffe6a3"); break;
     case "blast": { const p = at(id); bits(p, "#ffb27a", 40); s.add({ k: "ring", x: p.x, y: p.y, r: 220 * z, color: "#ffb27a", from: now, life: 0.5 }); s.jolt(1); break; }
     case "block": case "blank": case "wound": {
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", to = through ? rib : s.front(ribAt), key = `${e.by}.${ribAt}`, early = through && blocked.get(v) === key;
       beam(early ? s.front(ribAt) : e.by !== null && e.by !== undefined && s.pos.has(e.by) ? at(e.by) : { x: rib.x, y: rib.y - 200 * z }, to, "#ffb3a5");
+      if (!early) s.fires(e.by ?? "", to, n);
       if (through) blocked.delete(v); else blocked.set(v, key);
       const by = s.pos.get(e.by ?? ""); if (by !== undefined) by.vy -= 260 * z;
       if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 16); say(rib, `+${n}`, "#ff7a68", 58); s.jolt(Math.min(1, 0.3 + n / 18)); s.her.hit(rib, Math.min(1.4, 0.3 + n / 12)); }
       else { if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); } s.shake(id, 1); bits(to, "#e8dccb", 9); }
       break;
     }
-    case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
+    case "lob": { const from = at(e.by ?? ""); s.fires(e.by ?? "", rib ?? s.middle, n); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
     case "loft": if (thing !== undefined && e.on !== undefined) { thing.land = e.on; thing.left = null; } break;
     case "land": { const to = rib ?? (e.to != null ? at(e.to) : null); if (to !== null) lunge(id, to, 6); break; }
     case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f)); stands({ x: s.middle.x, y: -160 * z }, id); } break; }
@@ -113,4 +114,4 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
 /** The shot that was just stopped in part: what goes on into her starts from there. */
 const blocked = new WeakMap<Fight, string>();
 /** How wide a wound stands open on her. */
-export const gape = (n: number): number => (n <= 0 ? 0 : Math.min(1, 0.28 + n / 22));
+export const gape = (n: number): number => (n <= 0 ? 0 : Math.min(1, 0.4 + n / 20));

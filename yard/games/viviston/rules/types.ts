@@ -228,6 +228,8 @@ export type Ask =
   | { readonly ask: "arm"; readonly kinds: readonly string[] }
   /** Parts to choose one of, or none: `take:<card>`, `none`. `grow`: from quiet water. */
   | { readonly ask: "parts"; readonly from: "grow" | "signal"; readonly cards: readonly CardOffer[] }
+  /** A part joins her and no rack is empty: what goes overboard for it? `over:container`, or `over:<uid>` of a part that joined her before. */
+  | { readonly ask: "room"; readonly card: CardOffer; readonly from: string }
   /** Which part goes further: `pick:<uid>`, then `way:own` or `way:metal`. `back` while `back` is true: nothing is paid before the way is chosen. */
   | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null }; /** What comes once it is answered: a signal's gain, when this is its price. */ readonly then: readonly Use[] }
   /** Who goes home: `home:<uid>`, `back` while `back` is true. */
@@ -264,6 +266,8 @@ export type Line = { readonly act: number; readonly day: number } & (
   | { readonly what: "joined"; readonly id: string; readonly from: string }
   | { readonly what: "furthered"; readonly id: string; readonly way: Way }
   | { readonly what: "home"; readonly id: string }
+  /** It made room for another part. */
+  | { readonly what: "overboard"; readonly id: string }
   | { readonly what: "aboard"; readonly id: string; readonly from: "hard" | "boss" | "lifeboat" | "signal" | "port" }
   /** In the lifeboat, and heard the next one instead. */
   | { readonly what: "refused"; readonly id: string }
@@ -284,6 +288,8 @@ export type Tally = {
   thrown: number;
   /** Containers that went overboard for a part. */
   overboard: number;
+  /** Parts that did. */
+  replaced: number;
   /** Containers paid in ports and at signals. */
   paid: number;
   /** Containers taken on. */
@@ -360,6 +366,8 @@ export type Act = { readonly key: string } & (
   | { readonly do: "pick"; readonly uid: string }
   | { readonly do: "way"; readonly way: Way }
   | { readonly do: "goHome"; readonly uid: string }
+  /** `uid` null: a container. */
+  | { readonly do: "over"; readonly uid: string | null }
   | { readonly do: "back" }
   | { readonly do: "deal"; readonly deal: number }
   | { readonly do: "home" }
@@ -390,7 +398,7 @@ export type RunEvent =
   /** `why`: `overboard` made room for a part; `fight`: thrown or lost there. */
   | { readonly e: "containers"; readonly n: number; readonly why: "strip" | "paid" | "overboard" | "gained" | "fight" }
   | { readonly e: "racks"; readonly n: number }
-  | { readonly e: "part"; readonly what: "joined" | "home" | "furthered"; readonly uid: string; readonly id: string; readonly level: 0 | 1; readonly way: Way | null }
+  | { readonly e: "part"; readonly what: "joined" | "home" | "overboard" | "furthered"; readonly uid: string; readonly id: string; readonly level: 0 | 1; readonly way: Way | null }
   | { readonly e: "person"; readonly what: "aboard" | "refused"; readonly id: string }
   | { readonly e: "arm"; readonly kind: string }
   /** Somebody aboard did something. */

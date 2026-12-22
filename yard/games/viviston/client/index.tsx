@@ -11,8 +11,9 @@ import { FightPage, board } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
-import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { answer } from "./say.ts";
+import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
@@ -74,11 +75,11 @@ export default defineGame<Shape>({
   },
   cues: {
     panels: () => [],
-    beats(cue) {
+    beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: 260 + cue.event.days * DAY_MS }];
-      if (cue.event.e !== "fought") return [];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: 260 + cue.event.days * DAY_MS }, ...heard(cue.event, at.before ?? null)];
+      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null)];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },
@@ -93,7 +94,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled(AboardPage), further: styled(FurtherPage), home: styled(HomePage), port: styled(PortPage), quiet: styled(QuietPage), lifeboat: styled(LifeboatPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
+    services: { aboard: styled(AboardPage), further: styled(FurtherPage), home: styled(HomePage), room: styled(RoomPage), port: styled(PortPage), quiet: styled(QuietPage), lifeboat: styled(LifeboatPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
     ending: styled(EndPage),
     drawers: {},
     route,

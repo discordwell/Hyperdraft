@@ -14,6 +14,8 @@ import { mix } from "./kit.ts";
 
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
+/** The pages where the people aboard have a say in what is chosen. */
+const CHOICES: ReadonlySet<string> = new Set(["signal", "lifeboat", "arm", "parts", "further", "home"]);
 
 /** Made as the page loads, so that the first press makes every sound ready and the first blow is not late. */
 if (typeof window !== "undefined") {
@@ -24,10 +26,14 @@ if (typeof window !== "undefined") {
   // Once the page has drawn itself.
   setTimeout(() => void begin(), 1500);
   windowPresses(() => player.unlock());
-  // Undo is the shell's own, and lands no event: its button is the only place that knows.
+  // A press on a button of the page: undo, or an act of the run. What comes of the act is heard after it (heard.ts).
+  // Asked before the page answers it: the page it was pressed on may be gone afterwards.
   window.addEventListener("click", (e) => {
-    if (e.target instanceof Element && e.target.closest('[data-control="undo"]') !== null) say("undo");
-  });
+    const on = e.target instanceof Element ? e.target.closest('[data-control="undo"], [data-action-key]') : null;
+    if (on === null) return;
+    if (on.matches('[data-control="undo"]')) return say("undo");
+    say(CHOICES.has(on.closest<HTMLElement>(".hf")?.dataset["page"] ?? "") ? "choice" : "lay");
+  }, true);
 }
 
 /** When it starts, in ms from now, and how much louder or softer than drawn, in dB. */

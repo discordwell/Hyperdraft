@@ -11,5 +11,8 @@
     "content/**/*.ts",
     "players/**/*.ts",
     "test/**/*.ts"
+  ],
+  "exclude": [
+    "test/ship.test.ts"
   ]
 }

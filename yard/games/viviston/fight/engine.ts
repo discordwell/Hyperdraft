@@ -27,6 +27,11 @@ export const RULES = {
   /** What was done at the last stop: shots on the first turn, and places. */
   seen: 1.5,
   begins: 1,
+  /** The wound that is already open, and its rib. */
+  wounded: 6,
+  middle: 2,
+  /** So many times over counts the first hand on a boss that we know to be thin. */
+  thin: 2,
 } as const;
 /** Ribs in the order in which containers are laid on them. */
 export const STACKING = [0, 1, 3, 4, 2] as const;
@@ -117,7 +122,7 @@ export const copy = (s: State): State => ({
 
 /** A foe as it comes. */
 export const newFoe = (id: string, kind: string, k: FoeKind, slot: number): Foe => ({
-  id, kind, hull: k.hull, max: k.hull, pull: k.pull, slot, rib: null, tame: false, acts: NONE, bleeds: 0, still: 0, kept: 0, turns: 0, lost: 0, whole: 0, has: NONE, weak: 0, most: 0, next: null, memo: NOTHING,
+  id, kind, hull: k.hull, max: k.hull, pull: k.pull, slot, rib: null, tame: false, acts: NONE, bleeds: 0, still: 0, kept: 0, turns: 0, lost: 0, whole: 0, has: NONE, weak: 0, most: 0, next: null, thin: null, memo: NOTHING,
 });
 
 /** People and places are looked up once for as long as their list stands. */
@@ -143,6 +148,8 @@ export class Fight implements C {
   private ending = false;
   /** The foes that were caught before hands tired. */
   private were: ReadonlySet<string> | null = null;
+  /** The foes that were caught as the turn's end began. */
+  private locked: ReadonlySet<string> | null = null;
   /** Foes whose `caught` is being asked, so that two hands that ask of each other end. */
   private asking: string[] = [];
   /** What is on its way out of a hand for good, so that it does not drift meanwhile. */
@@ -294,6 +301,9 @@ export class Fight implements C {
     for (const d of this.defs(a)) if (d.on.power !== undefined) g = d.on.power(this, a, d.n, g, on);
     for (const b of this.s.arms) if (b !== a) for (const d of this.defs(b)) if (d.on.lend !== undefined) g = d.on.lend(this, b, d.n, g, a, on);
     for (const m of this.crew) if (m.d.on.power !== undefined) for (let i = this.times(m); i > 0; i--) g = m.d.on.power(this, a, m.d.n, g, on);
+    // Asked of a hand that is not there yet: as if it were the first.
+    const thin = on === null || on[0] !== "f" ? null : (this.foe(on)?.thin ?? null);
+    if (thin === "" || thin === a.id) g *= RULES.thin;
     return Math.max(0, Math.floor(g));
   }
   gripOn(id: string): number {
@@ -328,6 +338,9 @@ export class Fight implements C {
     this.asking.pop();
     const k = this.kind(f);
     return k.hooks.caught === undefined ? yes : k.hooks.caught(this, f, k.n, yes);
+  }
+  stayed(f: SeenFoe): boolean {
+    return this.locked?.has(f.id) !== false && this.caught(f);
   }
   /** Whether a foe can stand in front of a rib now. */
   private standing(f: Foe): boolean {
@@ -457,6 +470,8 @@ export class Fight implements C {
       a.on = id;
       a.turns = 0;
     } else a.also = [...a.also, id];
+    const f = this.foe(id);
+    if (f?.thin === "") f.thin = a.id;
     const x = this.thing(id);
     if (!x) return;
     x.left = null;
@@ -481,6 +496,8 @@ export class Fight implements C {
       a.on = a.also[0] ?? null;
       a.also = a.also.length > 1 ? a.also.slice(1) : NONE;
     } else a.also = a.also.filter((x) => x !== id);
+    const f = this.foe(id);
+    if (f?.thin === a.id) f.thin = null;
   }
   /** What a hand held is something else now. */
   private trade(a: Arm, from: string, to: string): void {
@@ -673,7 +690,7 @@ export class Fight implements C {
     for (const a of this.holders(f.id)) this.letGo(a, "made", f.id);
   }
   setActs(f: SeenFoe, acts: readonly Act[]): void {
-    (f as Foe).acts = acts;
+    (f as Foe).acts = this.unseen() ? NONE : acts;
   }
   firesAt(f: SeenFoe | SeenThing, at?: SeenFoe): void {
     for (const act of "hull" in f ? f.acts : f.plan) {
@@ -1764,7 +1781,7 @@ export class Fight implements C {
   night(): void {
     const { s } = this;
     this.ending = true;
-    const locked = this.caughtNow();
+    this.locked = this.caughtNow();
     // Whoever is loose now stands nowhere, though the squeeze may make it easy to hold.
     for (const f of s.foes) if (!this.standing(f)) f.rib = null;
     // 1. Everything held is squeezed.
@@ -1795,22 +1812,24 @@ export class Fight implements C {
     // 4. Is it won?
     if (this.isWon()) return this.won();
     // 5. What was in the air lands; then the foes that are not caught act.
-    if (!(s.turn === 1 && s.begins.includes("unseen"))) this.foesAct(locked);
-    this.all("foesDone");
+    this.foesAct();
     if (s.over !== null) return;
     this.workAll("late");
+    this.all("foesDone");
+    if (s.over !== null) return;
     // 6. Hands tire.
     this.tireAll();
     // 7. What drifts goes, and the empty hands.
     this.drift();
+    // A hand's turn counts before its hold is asked: some hold harder by the turn.
+    for (const a of s.arms) if (a.on !== null) a.turns++;
     for (const f of s.foes) {
       const caught = this.caught(f);
-      f.tame = locked.has(f.id) && this.isHeld(f.id);
-      f.turns = caught ? f.turns + 1 : 0;
+      f.tame = this.locked.has(f.id) && this.isHeld(f.id);
+      f.turns = this.stayed(f) ? f.turns + 1 : 0;
       if (!this.isHeld(f.id) || !this.standing(f)) f.rib = null;
       if (caught && f.has.length > 0) this.spill(f, false);
     }
-    for (const a of s.arms) if (a.on !== null) a.turns++;
     for (const x of s.things) if (this.isHeld(x.id)) x.held++;
     this.all("night");
     this.foesAll("night");
@@ -1830,6 +1849,7 @@ export class Fight implements C {
     s.did = NONE;
     s.used = NONE;
     s.letBy = NONE;
+    this.locked = null;
     this.ending = false;
   }
   /** Her blood has run out: whoever can help does, one after another, until it has not. */
@@ -1859,7 +1879,7 @@ export class Fight implements C {
     for (const a of s.arms) for (const d of this.defs(a)) if (d.on.mayWin?.(this, a, d.n) === false) return false;
     return this.crew.every((m) => m.d.on.mayWin?.(this, null, m.d.n) !== false);
   }
-  private foesAct(locked: ReadonlySet<string>): void {
+  private foesAct(): void {
     const { s } = this;
     for (const x of s.things.filter((y) => y.land !== null)) {
       if (!s.things.includes(x) || x.land === null) continue;
@@ -1899,9 +1919,10 @@ export class Fight implements C {
       if (left > 0) this.adrifts(x);
       else this.broken(NONE, { id: x.id, kind: x.kind, of: x.of, n: 0, rib: null, by: g.id, wreck: null, pull: 0, most: 0 });
     }
+    if (this.unseen()) return;
     for (const f of s.foes.slice()) {
       if (!s.foes.includes(f)) continue;
-      const caught = locked.has(f.id) && this.caught(f);
+      const caught = this.stayed(f);
       const idle = f.still > 0 || caught;
       if (caught && f.still <= 0) this.all("idles", f);
       if (!idle) this.ticks(f);
@@ -1956,7 +1977,8 @@ export class Fight implements C {
       }
       case "lob": {
         const rib = this.fires(f, act);
-        if (rib === null) return;
+        // Weakened to nothing, nothing flies.
+        if (rib === null || n <= 0) return;
         const x = this.make("shell", n, null, { land: rib });
         x.by = f.id;
         return void this.ev.push({ t: "lob", by: f.id, id: x.id, rib, n });
@@ -2113,6 +2135,10 @@ export class Fight implements C {
     this.workAll("dawn");
     this.look();
   }
+  /** They have not seen her yet: they do nothing, and show nothing. */
+  private unseen(): boolean {
+    return this.s.turn === 1 && this.s.begins.includes("unseen");
+  }
   /** The foes show what they will do. */
   aim(): void {
     const { s } = this;
@@ -2125,7 +2151,8 @@ export class Fight implements C {
       }
       const k = this.kind(f);
       const roll = (n: number): number => this.roll(n);
-      f.acts = (f.next ?? k.plan(f, s.turn, roll, k.n, this)).map((x) => this.sized(f, x));
+      const acts = (f.next ?? k.plan(f, s.turn, roll, k.n, this)).map((x) => this.sized(f, x));
+      f.acts = this.unseen() ? NONE : acts;
       f.next = sees ? k.plan(f, s.turn + 1, roll, k.n, this) : null;
       for (const x of f.acts) if (x.rib !== undefined && x.n !== undefined) f.most = Math.max(f.most, x.n);
     }
@@ -2145,6 +2172,9 @@ export class Fight implements C {
   begin(foes: readonly string[]): void {
     this.s.deck = this.shuffle(this.s.deck);
     for (const kind of foes) this.enter(kind);
+    if (this.s.begins.includes("wounded")) Object.assign(this.s.wounds[RULES.middle] as Wound, { n: RULES.wounded, was: RULES.wounded });
+    const boss = this.s.begins.includes("weak") ? this.strongest() : undefined;
+    if (boss) boss.thin = "";
     for (const c of this.s.deck.slice()) {
       const d = this.def(c);
       if (d.on.fightStart !== undefined) this.call(d, "fightStart", c, null);

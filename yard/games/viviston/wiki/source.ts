@@ -20,8 +20,10 @@ type ShipTold = { readonly looks: string; readonly does: string; readonly half?:
 const shipTold = (id: string): ShipTold | undefined => ({ ...SHIPS, ...HARD, ...BOSSES } as Readonly<Record<string, ShipTold>>)[id];
 const personTold = (id: string): { readonly was: string; readonly habit: string; readonly onHer: string } | undefined => (TOLD as Readonly<Record<string, { readonly was: string; readonly habit: string; readonly onHer: string }>>)[id];
 type TaleTold = { readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string; readonly then?: string }[] };
-/** The last ship's own way is a surprise. */
-const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts && Object.values(book.groups).some((g) => g.rank === "boss" && g.foes.includes(id));
+/** The last ship's own way is a surprise, and so is whoever stands only beside it. */
+const lastGroup = Object.values(book.groups).find((g) => g.rank === "boss" && g.act === book.numbers.acts);
+const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroup?.foes[0] === id : besideLast(id);
+export const besideLast = (id: string): boolean => lastGroup !== undefined && lastGroup.foes[0] !== id && lastGroup.foes.includes(id) && Object.values(book.groups).every((g) => g === lastGroup || !g.foes.includes(id));
 
 const sheets = new Map<string, Sheet>();
 export function sheetOf(id: string): Sheet {

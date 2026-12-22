@@ -1,0 +1,32 @@
+// What is heard of a run between its fights: the sounds of each thing a step did, as beats of the client's cue table,
+// so that they come with the numbers they belong to and a skip stops them. The fight says its own (client/fight/voice.ts).
+
+import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { Observation } from "../../rules/observe.ts";
+import type { PageEvent } from "../engine.ts";
+import type { Sound } from "./index.ts";
+
+type Ask = SoundAsk & { readonly sound: Sound };
+/** Between two lights that go out together, and how many are heard one by one. */
+const LIGHT = 450, MOST = 6;
+
+function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
+  const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;
+  switch (e.e) {
+    case "sailed": return [{ sound: "breath" }];
+    case "days": return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
+    // What it costs her is told by the days or the choice it was paid for.
+    case "blood": return e.n <= 0 ? [] : at === "wrecks" ? [{ sound: "eat", dip: 4 }] : [{ sound: "seal", dip: 3 }];
+    case "containers": return e.why === "fight" ? [] : e.n < 0 ? [{ sound: "leaves", gain: -2 }] : [{ sound: "leaves", gain: -5 }];
+    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: 180 }];
+    case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5 }] : [];
+    case "arm": return [{ sound: "grow", dip: 3 }, { sound: "groan", after: 1400 }];
+    // The last of them is met by its one note.
+    case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "dreadnought", dip: 5 }] : [{ sound: "bell" }];
+    case "act": return [{ sound: "groan", dip: 3 }];
+    default: return [];
+  }
+}
+export const heard = (e: PageEvent, before: Observation | null): readonly Beat[] => asks(e, before).map((a): Beat => ({ beat: "sound", ...a }));
+/** What the shell has to have drawn for it. */
+export const HEARD = ["breath", "day", "eat", "seal", "leaves", "home", "grow", "aboard", "groan", "dreadnought", "bell"] as const satisfies readonly Sound[];

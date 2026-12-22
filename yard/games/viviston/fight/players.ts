@@ -6,7 +6,7 @@
 // would, on a new deal of what is hidden. PLAIN is a beginner with a dozen random ideas.
 
 import type { Known } from "./engine.ts";
-import { can, copy, Fight, guess, heldBy, step } from "./engine.ts";
+import { can, copy, Fight, guess, heldBy, RULES, step } from "./engine.ts";
 import type { Arm, State } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -14,27 +14,31 @@ import type { Arm, State } from "./types.ts";
 
 /** In points of blood. A wreck feeds her or is a part; a container buys a third of a part; a light is a day. */
 export const WORTH = {
-  won: 60, wreck: 9, crate: 4, light: 3, turn: 1,
+  won: 60, wreck: 9, crate: 4, light: 3, turn: 2,
   /** A wound still open: it bleeds that much again before a hand has closed it. */
-  wound: 1.6,
+  wound: 2.05,
   /** The same for grip that is on one: so much less of it will bleed. */
-  tend: 1,
+  tend: 1.05,
   /** A foe: that it is there, each point of its hull, and each point of its largest shot while nothing keeps it from firing. */
-  foe: 5, hull: 0.75, shot: 0.6,
+  foe: 4.6, hull: 0.92, shot: 0.5,
   /** Grip that is on a foe goes on squeezing. */
-  grip: 0.35,
+  grip: 0.2,
   /** What is in the air over her, for each point of it. */
-  shell: 0.6,
+  shell: 0.43,
   /** What is in her hands but may not be when it ends, as a share. */
-  held: 0.6, adrift: 0.25,
+  held: 0.56, adrift: 0.27,
   /** A hand that a foe has fast, or that is out. */
-  stuck: 5,
+  stuck: 6.7,
   /** A place that is free when the next turn begins: a new hand, with its act and all its grip. */
-  free: 3,
+  free: 5.1,
   /** What a foe is known to fire next turn, for each point. */
-  soon: 0.3,
+  soon: 0.38,
+  /** Each length, up to `lengths`, of what has to be hauled in or shifted before a foe can be reached. */
+  haul: 6, lengths: 10,
+  /** So much more do hull and lengths weigh for each turn since the city began to go dark, as a share. */
+  hurry: 0.05,
   /** A thing or a caught foe that stands before a rib. */
-  cover: 1,
+  cover: 0.87,
 } as const;
 
 /** How good this is for her, in points of blood, best asked of a turn that has ended (`forecast`). */
@@ -58,15 +62,21 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   for (const a of s.arms) if (a.stuck !== null || a.out > 0) v -= w.stuck;
   v += w.free * Math.max(0, s.places.length - f.taken());
   for (let r = 0; r < s.wounds.length; r++) if (f.front(r) !== undefined) v += w.cover;
+  const late = 1 + w.hurry * Math.max(0, s.turn + 1 - RULES.dark);
+  const [hull, haul] = [w.hull * late, w.haul * late];
+  /** A foe that is still to come. */
+  const owed = (id: string): number => { const kind = k.foes.get(id); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul : w.foe + kind.hull * hull; };
   for (const x of s.foes) {
     const kind = f.kind(x);
+    for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) v -= owed(id);
+    if (kind.bars) v -= Math.min(w.lengths, x.hull) * haul;
     if (kind.meek) continue;
     const g = f.gripOn(x.id);
     const pull = f.pullOf(x);
     const fast = f.caught(x) ? 1 : pull > 0 ? Math.min(0.8, (0.8 * g) / pull) ** 2 : 0;
-    v -= w.foe + x.hull * w.hull + x.most * w.shot * (1 - fast) + 3 * x.has.length;
+    v -= w.foe + x.hull * hull + x.most * w.shot * (1 - fast) + 3 * x.has.length;
     if (fast < 1) for (const act of x.acts) if (act.in === 1 && act.n !== undefined) v -= act.n * w.soon;
-    v += Math.min(g * w.grip * 3, x.hull * w.hull * 0.6);
+    v += Math.min(g * w.grip * late * 3, x.hull * hull * 0.6);
   }
   return v;
 }
@@ -154,9 +164,10 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
       gang.push(`grab:${a.id}:${x.id}`);
       need -= g;
     }
-    if (need > 0 || gang.length < 2) continue;
+    // What bars the way goes by hands, not by grip: all of them at once, then.
+    if (gang.length < 2 || (need > 0 && f.kind(x).bars !== true)) continue;
     out.push(gang);
-    if (bare[0] !== undefined) out.push([...gang, `put:${x.id}:${bare[0]}`]);
+    if (need <= 0 && bare[0] !== undefined) out.push([...gang, `put:${x.id}:${bare[0]}`]);
   }
   return out;
 }

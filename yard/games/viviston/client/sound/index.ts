@@ -9,6 +9,7 @@ import { RATE, TAIL, stops } from "./band.ts";
 import * as B from "./beds.ts";
 import type { Drawn } from "./flesh.ts";
 import { FLESH } from "./flesh.ts";
+import { HEARD } from "./heard.ts";
 import { Bench, away, seedOf } from "./kit.ts";
 import { ORDERS, PAGE } from "./orders.ts";
 import { press } from "./press.ts";
@@ -155,9 +156,9 @@ function placeOf(o: Observation): Place {
   return `chart.${n}`;
 }
 
-/** The shell plays the beds; every sound is the page's to say, as it draws what makes it (mouth.ts). */
+/** The shell plays the beds and what a step of the run did (heard.ts); what happens inside a page or a turn the page says (mouth.ts). */
 export const SOUND: GameAudio<Shape> = {
-  sounds: {},
+  sounds: Object.fromEntries(HEARD.map((id) => [id, SAID[id]])),
   beds: BEDS,
   mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, gain: { ui: 0 } },
   at: (o): Where => ({ act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step }),

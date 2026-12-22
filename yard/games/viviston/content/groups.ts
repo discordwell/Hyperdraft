@@ -69,4 +69,35 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   leastSaid: hard(2, "leastSaid"),
 
   properDistance: boss(2, "properDistance", "cable"),
+
+  // One isn't shooting at us, and the other will only have one hand a turn.
+  roadsWhoseTrouble: soft(3, "monitor", "duellist"),
+  // What one hand a turn can do to it, the other one mends.
+  roadsVisitingHours: soft(3, "hospital", "duellist"),
+  // Break the one that's putting the lights out, and the other one starts.
+  roadsStandingBy: soft(3, "relief", "monitor"),
+  // A hand left in the door is a hand that isn't after our containers.
+  roadsMindTheDoor: soft(3, "oyster", "lighter"),
+  // Three turns until it arrives, and no hand can stop it until three have shifted something else.
+  roadsRoadworks: fight(3, "blockship", "ram"),
+  // Something is coming for more than we can take, and what we'd put in the way is being taken.
+  roadsRemovals: fight(3, "ram", "lighter"),
+  // Whichever breaks first is done again: a great blow, or a thief.
+  roadsHandover: fight(3, "relief", "ram", "lighter"),
+  // It can only be hurt every second turn, and it's mended in between.
+  roadsPatience: fight(3, "hospital", "oyster", "monitor"),
+  // Two that want one good hand each, every turn.
+  roadsSeconds: fight(3, "duellist", "duellist"),
+  // Hands can't reach the one that wants one, and the city pays while they haul.
+  roadsQueue: fight(3, "blockship", "duellist", "monitor"),
+  // Wait for the one that opens, and the one that waits is waiting for us.
+  roadsNightShift: fight(3, "relief", "oyster", "duellist"),
+  // Hold the one that mends, or break it and have it done by somebody who can be hurt.
+  roadsSecondOpinion: fight(3, "hospital", "relief", "lighter"),
+
+  lightsOutAtNine: hard(3, "lightsOutAtNine"),
+  wipeYourFeet: hard(3, "wipeYourFeet"),
+  weDontDoThatHere: hard(3, "weDontDoThatHere"),
+
+  everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station"),
 };
