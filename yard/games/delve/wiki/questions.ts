@@ -275,7 +275,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "forge-metals",
       q: "Why can't the forge raise my card when I have ore?",
-      a: "Each raise is paid whole in one metal, and that metal must be harder than the card is now. Ore of two metals never adds up to one price, and the price goes by the metal you pay in.",
+      a: "Each raise is paid whole in one metal, and that metal must be harder than the card's own. Ore of two metals never adds up to one price, and the price goes by the metal you pay in.",
       also: [
         "Why can't I forge my card?",
         "Why can't I upgrade this card?",
