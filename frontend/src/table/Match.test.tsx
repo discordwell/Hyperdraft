@@ -319,6 +319,38 @@ describe('a match in the page', () => {
   });
 
   // It picked up what it was let go over, which then stood ready to attack (2026-12-22).
+  it('cards given back before the first turn are marked by a click, and one press gives back all that are marked', async () => {
+    const back = (id: string) => move(`back ${id}`, { kind: 'back', source: id });
+    const keeps = move('keep', { kind: 'done', label: 'Keep' });
+    const three = (hand: string[]) => board({ you: { hand }, cards: { ...board().cards, axe: { name: 'Axe' } } });
+    vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, gathers: { kind: 'back', word: (n: number) => `Give back ${n}` } } as unknown as Parameters<typeof defineGame>[0]));
+    first = page([step(0, three(['bolt', 'rock', 'axe']))], { moves: [back('bolt'), back('rock'), back('axe'), keeps] });
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/move')) {
+        const n = moves().length + 1, hand = [['rock', 'axe'], ['rock']][n - 1] ?? ['rock', 'imp', 'imp'];
+        moved = page([step(n, three(hand))], { moves: n > 2 ? [MOVES[2]] : [...hand.map(back), keeps] });
+      }
+      return answer(url, init);
+    });
+    await sit();
+    const click = (name: string) => {
+      const card = screen.getByLabelText(name);
+      under(card);
+      point('pointerdown', card, 10, 200);
+      point('pointerup', window, 10, 200);
+    };
+    click('Bolt');
+    click('Rock');
+    click('Axe');
+    expect(screen.getByRole('button', { name: 'Give back 3' })).toBeTruthy();
+    click('Rock');
+    expect(screen.getByLabelText('Rock').dataset.gathered).toBeUndefined();
+    expect(moves()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Give back 2' }));
+    await waitFor(() => expect(moves()).toEqual(['back bolt', 'back axe', 'keep']));
+  });
+
   it('a card that cannot be used, dragged onto one of yours, leaves that one alone', async () => {
     const cards = { ...board().cards, cub: { name: 'Cub' } };
     first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['cub'] }, cards }))], { moves: [...MOVES, move('cub-imp', { source: 'cub', targets: ['imp'] })] });

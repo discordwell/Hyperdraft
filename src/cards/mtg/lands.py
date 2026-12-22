@@ -359,7 +359,7 @@ def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interce
         return create_choice_and_resolve(
             st, choice_type="shockland", player_id=obj.controller,
             prompt="Pay 2 life to keep Multiversal Passage untapped?",
-            options=[True, False], source_id=obj.id, handler=pay_or_tap,
+            options=[True, False], says=("Pay 2 life", "Tapped"), source_id=obj.id, handler=pay_or_tap,
             heuristic_pick=[life > 5],
         )
 

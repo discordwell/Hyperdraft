@@ -16,7 +16,9 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text],
+             also: [{how: "warp|adventure|spree", cost, name}] (what else a card in your hand can be cast for),
+             warped: "{2}{R}" (what it was cast for: it leaves at end of turn, and may be cast from exile later), art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
@@ -40,6 +42,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import time
 from typing import Any, Optional
 
@@ -97,6 +100,7 @@ class _Watched:
             return super().apply(game, a)
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
+        moves, asks, chosen = dict(said), game.state.pending_choice, _chosen_names(game, a, mover)
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
@@ -105,10 +109,12 @@ class _Watched:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
-                elif said[seat].startswith(("Choose ", "Done: ")):
-                    what = came_of(Words(g, seat), g.state.event_log[since:])
-                    if what:    # what several cards were chosen for says which they are
-                        said[seat] = f"{'Done' if a.kind == 'done' else said[seat]}: {what}"
+                elif asks is not None and (move := moves[seat]).startswith(("Choose ", "Done: ")):
+                    words = Words(g, seat)
+                    what = came_of(words, g.state.event_log[since:])
+                    if what:    # which were chosen is said once: here, or by what came of it
+                        by_itself = words.sees(asks.source_id) and (_UNNAMED.match(move) or all(n in what for n in chosen))
+                        said[seat] = f"{words.name(asks.source_id) if by_itself else move}: {what}"
                 elif seat not in own:
                     own[seat] = view.board(g, seat)
 
@@ -142,6 +148,15 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
         a = Action("choose:" + json.dumps(person(game, mover)["picked"], separators=(",", ":")), "", "choose")
     raw = next((r for r in P.PORT.legal(game, P.PORT.decision(game)) if r.id == a.id), a)
     return plain(Words(game, reader).move(raw, mover))
+
+
+_UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")
+
+
+def _chosen_names(game: Any, a: Action, mover: str) -> list[str]:
+    """The cards a choice picks."""
+    ids = person(game, mover)["picked"] if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else ()
+    return [game.state.objects[i].name.removesuffix(" Token") for i in ids if isinstance(i, str) and i in game.state.objects]
 
 
 def _is_the_move(a: Action, first: Happening) -> bool:
