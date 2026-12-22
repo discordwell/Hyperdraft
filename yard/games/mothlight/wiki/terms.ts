@@ -320,7 +320,7 @@ export const terms: GameTerms = {
       page: [
         "It can happen many times in a turn: each time your energy comes to 1 again, by paying for a card, by gaining energy or by spending it.",
         "The energy a turn starts with doesn't count.",
-        `With ${card("smoulder")}, 0 energy counts too, and each time you come to it a ${card("shadow")} goes on your draw pile.`,
+        `With ${card("smoulder")}, 0 energy counts too, and until it is upgraded, each time you come to it a ${card("shadow")} goes on your draw pile.`,
         ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         `By itself it does nothing. These answer it or count it: ${readers(T.catches)}.`,
         "What answers it waits until the card you are playing has done all it says. Relics come first, then Powers.",

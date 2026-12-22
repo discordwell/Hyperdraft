@@ -34,6 +34,7 @@ export type Trait =
   | { readonly is: "asleep"; readonly action: ActionId }
   | { readonly is: "mends" }
   | { readonly is: "eats"; readonly n: number }
+  | { readonly is: "dims" }
   | { readonly is: "mourns"; readonly n: number }
   | { readonly is: "leads" }
   | { readonly is: "answers"; readonly attack: Readonly<Record<ActionId, ActionId>> }
@@ -90,6 +91,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Wakes when it is alone." },
   mends: { title: "Mends", says: () => "Mends what its hits take from you." },
   eats: { title: "Eats Flame", says: (t) => `Each hit that hurts you takes ${t.n} of your Flame and burns with it.` },
+  dims: { title: "Puts out Flame", says: () => "As each of your turns starts, half your Flame goes out." },
   mourns: { title: "Mourns", says: (t) => `Gains ${t.n} Flame each time another enemy falls.` },
   leads: { title: "Leads", says: () => "When it falls, the others leave." },
   answers: { title: "Answers", says: () => "Does one thing if your last card was an attack, another if it was not." },
@@ -224,6 +226,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mine.n === 0 ? mark(t, null) : [];
       case "spines": case "twin": case "eats": case "mourns":
         return mark(t, t.n);
+      case "dims":
+        return mark(t, Math.floor(es.enc.player.statuses.grit / 2));
       case "rights":
         return s.righted.includes(e.enemy) ? [] : mark(t, onOne(es) ? 0 : t.n);
       case "falls":
@@ -414,6 +418,8 @@ const mechanic: Mechanic<Fight & Json> = {
     turnStart(es, s) {
       const room = es.enc.turn === 1 ? (es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined) : undefined;
       if (room !== undefined && (es.enc.mech?.[WICK] as { readonly lit: number }).lit === 0) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", room.dark, { source: { src: "case" }, target: null, subject: null, paired: false });
+      const gone = es.enc.turn > 1 && es.enc.enemies.some((e) => traitOf(es, e, "dims") !== undefined) ? Math.floor(es.enc.player.statuses.grit / 2) : 0;
+      if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
       Object.assign(s, { plays: 0, last: null, aimed: false, over: null });
       for (const e of es.enc.enemies) {
         const mine = own(es, s, e);

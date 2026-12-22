@@ -442,6 +442,23 @@ describe("a boss in its shapes", () => {
     expect(names(play(s, "play:1:e1"))).toEqual(["The Diamond Ring"]);
     expect(names(play(s, "play:3", "play:4", "play:5", "play:1:e1"))).toEqual(["Totality"]);
   });
+  it("the Last Dark puts out half your Flame as each of your turns starts, and its plate says how much", () => {
+    /** One blow fells the shape that stands. */
+    const fell = (state: GameState): GameState => {
+      foesOf(state)[0]!.hp = 1;
+      const flash = page(state).hand.find((c) => c.name === "Flash")!.uid;
+      return play(state, observe(game, state).legal.map((l) => l.key).find((k) => k.startsWith(`play:${flash}:`))!);
+    };
+    const flashes = Array.from({ length: 10 }, () => "flash");
+    const ring = play(fell(fight("3_beacon", [...flashes, ...FILL, ...FILL], { hp: 900, lit: 7 })), "endTurn:");
+    const dark = fell(ring);
+    expect(names(dark)).toEqual(["The Last Dark"]);
+    const had = page(dark).statuses["grit"]!;
+    expect(had).toBeGreaterThan(4);
+    expect(marks(dark)).toMatchObject({ dims: Math.floor(had / 2) });
+    // The Jar keeps every energy, so the wick does not light on the way.
+    expect(page(play(dark, "endTurn:")).statuses["grit"]).toBe(had - Math.floor(had / 2));
+  });
 });
 
 it("no foe stands in more than a third of a coast's fights", () => {
