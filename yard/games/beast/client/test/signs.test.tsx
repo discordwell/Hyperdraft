@@ -31,6 +31,7 @@ import { filedPlaces, filesHand, shutOn } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { barsDrawn, lostBy, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
+import { unstanced } from "../skin/foe-acts.ts";
 import { CAST_AIR } from "../skin/reach.ts";
 import { sceneOf } from "../table.tsx";
 
@@ -552,7 +553,7 @@ describe("the Extra Dog on the stage", () => {
   const art = (f: FoeFight): string => {
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
-    return sceneOf(storeOf(f).getSnapshot().model, b.box)!.figures.find((x) => x.id === thingFigure(f.things[0]!))!.art;
+    return unstanced(sceneOf(storeOf(f).getSnapshot().model, b.box)!.figures.find((x) => x.id === thingFigure(f.things[0]!))!.art)[0];
   };
   it("sits as long as its sign says it will, and is on its feet once it would hit", () => {
     const company = foeFight(["extra_dog", "specimen"], ["duck"], { bars: 14 });
@@ -569,7 +570,7 @@ describe("Left Shoes in the air", () => {
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
     const figures = sceneOf(store.getSnapshot().model, b.box)!.figures;
-    return f.things.map((uid) => figures.find((x) => x.id === thingFigure(uid))!.art.endsWith("_up"));
+    return f.things.map((uid) => unstanced(figures.find((x) => x.id === thingFigure(uid))!.art)[0].endsWith("_up"));
   };
   const f = foeFight(["shoes", "shoes", "monitor"], ["encore", "encore", ["surprise", 1]], { bars: 3 });
 
