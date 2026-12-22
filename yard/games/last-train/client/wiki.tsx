@@ -120,6 +120,7 @@ const TITLED: Readonly<Record<string, string>> = {
   ...(game.content.map?.unknown === undefined ? {} : { [game.content.map.unknown]: "t:map" }),
   [wordsOf(game).hero ?? ""]: "t:health",
   "End turn": "t:end-of-turn",
+  "The lever": "t:end-of-turn",
   Paid: "t:money",
   Costs: "t:money",
   Sold: "t:shop",

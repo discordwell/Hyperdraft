@@ -88,8 +88,11 @@ describe("the fight on a phone", () => {
         const done = tagsWith(markup, { "data-control": CONTROL.done });
         expect(end.length + done.length, id).toBe(1);
         const r = boxOf((end[0] ?? done[0])!);
-        expect(r.x + r.w).toBeGreaterThan(size.w - 20);
-        expect(r.y + r.h).toBeGreaterThan(size.h - 20);
+        expect(Math.min(r.w, r.h), `${id} ${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
+        // The lever fills the corner: its arm lies along the foot to the right edge, under the notch.
+        const corner = end.length === 0 ? r : boxOf(tagsWith(markup, { "data-lever-grip": null })[0]!);
+        expect(corner.x + corner.w).toBeGreaterThan(size.w - 20);
+        expect(corner.y + corner.h).toBeGreaterThan(size.h - 20);
         // The desk's band, its fanned cards and their peek are not drawn on a phone.
         expect(tagsWith(markup, { "data-fan": "hand" })).toEqual([]);
         expect(tagsWith(markup, { "data-region": "band" }).length).toBe(1);

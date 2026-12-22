@@ -529,9 +529,10 @@ export function Lever(props: LeverProps) {
     return a < -90 ? a + 360 : a;
   };
   const reach = strapped === null ? REACH : ENDS[strapped === "highball" ? "end" : "highball"] - 7;
-  const take = (e: PointerEvent): void => {
+  const take = (e: PointerEvent<HTMLElement>): void => {
     if (!live || e.button !== 0 || hand.current !== null) return;
     cancelAnimationFrame(run.current);
+    tip.onPointerLeave(e); // the grip's words go as it is taken, and one about to open stays shut
     e.currentTarget.setPointerCapture(e.pointerId);
     hand.current = { id: e.pointerId, from: bearing(e) - angle.current, x: e.clientX, y: e.clientY, notch: null };
     setHeld(true);
@@ -564,7 +565,8 @@ export function Lever(props: LeverProps) {
     const a = angle.current;
     play(Math.hypot(e.clientX - by.x, e.clientY - by.y) > MOVED ? FALL.map(([t, share, ease]) => [t, a * share, ease]) : LIFTS, null);
   };
-  const tip = useTip({ title: "The lever", line: LEVER_GRIP[useInputKind()] }, { focusable: false });
+  // It acts (`acts`): the click a pull ends in opens no page.
+  const tip = useTip({ title: "The lever", line: LEVER_GRIP[useInputKind()] }, { focusable: false, acts: true });
 
   const h = HIT[phone ? "phone" : "desk"];
   const svg = (children: ReactNode, style?: CSSProperties) => (
