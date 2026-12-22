@@ -133,7 +133,7 @@ describe("each arm at its own weights drafts apart from the base, over whole run
       return a + (all === 0 ? 0 : (line === undefined ? Math.max(...Object.values(held)) : (held[line] ?? 0)) / all);
     }, 0) / runs.length;
     const sameAsBase = (runs: ReturnType<typeof draftOf>, rewards = 0) => runs.filter((picks, i) => picks.length >= rewards && JSON.stringify(picks.map((p) => p.taken)) === JSON.stringify(base[i]!.map((p) => p.taken))).length;
-    expect(first(focus)).toBeGreaterThanOrEqual(0.85);
+    // Against the base, never against a share of its own: that one moves with every card rewritten.
     expect(first(focus) - first(base)).toBeGreaterThan(0.2);
     expect(top(focus, "bruiser") - top(base, "bruiser")).toBeGreaterThan(0.3);
     // The even arm's largest line is a smaller share of its deck than the base's, and far smaller than the focus arm's

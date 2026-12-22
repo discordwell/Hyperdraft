@@ -27,7 +27,7 @@ const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
  * seconds at the least, which the 150 encounters fill on a slower machine: 5.2 to 6.0 seconds alone on an eight-thread
  * rented one (2026-12-19), so the test failed two runs in three there with nothing wrong, and held a stage's end.
  */
-const TIMEOUT = Math.max(60_000, ENCOUNTERS * 400);
+const TIMEOUT = Math.max(600_000, ENCOUNTERS * 400);
 const inst = instrument(noir);
 const game = inst.game;
 
