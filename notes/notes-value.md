@@ -31,3 +31,19 @@
 - players/decks.ts: a drafted deck of each build for Acts 2 and 3. measure.ts: `--deck first|drafted|late`, `+keepsake`, `:card>card`, `--keepsakes all`, `--shown` (her turns end on the orders the screen proposes).
 - Swap runs: value-tables/4-swap.txt. Keepsakes: value-tables/3-keepsakes*.txt.
 - Tools: /tmp/setf.py (rewrites a hunter's line), /tmp/p34.sh (one measured run on the worker, output in /tmp/<name>.txt, JSON in ~/results there).
+
+## 09:15 to 10:30, real decks (read this first if you take over)
+- **The measure is whole runs and the decks they hold.** `packages/sim/bin/sim-runs.ts --game pelagic --bot t2 --habits bold --hard --probes 1 --distinct 1 --max-steps 6000 --policy games/pelagic/players/run-policy.json`: WITHOUT --policy the bot takes no card at all. My old drafted decks were far too weak (5 keepsakes for 10, no kit).
+- players/run-decks.json: 36 decks out of 24 bold runs on 789fdb226, `--deck mid-1|end-1|mid-2|end-2|mid-3|end-3`. Make them anew after big changes (scripts in ~/coordinator/value-tools: snap.ts, mkdecks.py).
+- Before (value-tables/5-bold-runs-1.txt): 17 of 24 won, Act 3 cost 2 a fight. What carries (6-what-carries.txt): the keepsakes (Long Legs 4 with, 40 without), then the drafted cards, then Coelacanth; practised cards hardly at all; the kit was worth 40 against the new Carmine.
+- One keepsake on a starter deck in Act 1 (3-keepsakes-act1.txt): Barnacles saved 23 of 25, Loose Spine 18, ten more over 10.
+- Numbers in short words: ~/coordinator/value-tools/real.py and n2.txt ("L6 L3 / H12gt L2 / ... fr ..."). Targets of the lead (09:50): Act 2 plain 8 to 12, hard 18 to 25, Glim 30; Act 3 plain 12 to 18, hard 25 to 30, Carmine 40 to 45 with the usual kit; under 15% of fights for nothing; plain fights at most 8 turns, bosses 12; bold wins about half.
+- No keepsake may save more than a third of a boss fight; Hollow Stone's sentence is the owner's and stays as it is. List those that save under 2, do not mend them.
+- First step pushed: 070135222.
+
+## 10:50
+- 49b0c7db0 pushed: hunters whose heavy strike a body stops whole, by act: Act 1 most; Act 2 Fangtooth, Cold Squid (turn 3), Giant Isopod; Act 3 frozen pack (turns 3 and 5), Shells (turn 5), Carmine (turn 3).
+- Kit alone against Carmine (n=12 each, out2, cost 58 with none, half of the fights lost): unfed saves 32, pigs 18, first 11, freed 11, deserter 11, deserter-late 7, sparks 4. Smaller bodies are being tried (value-tools/kits.sh, kits.py ways A and B, /tmp/kits1.txt).
+- One card more on Act 1 decks (n=12, noisy to 8): with Broadbill Bone Worm saves 21, Grenadier 18, Coelacanth 13, the other sixteen between -19 (Ventworm) and 5. To measure again with n=36.
+- sim-runs refuses the policy table before pelagic/main a283ff782.
+- Queue: kits1, then bold2 (24 bold runs on 49b0c7db0, /tmp/bold2-read.txt), then keepsakes in Acts 2 and 3.
