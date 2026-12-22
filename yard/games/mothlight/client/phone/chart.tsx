@@ -149,7 +149,7 @@ function Stop(props: { readonly stop: MapStopView; readonly word: string; /** Th
   const place = boss === null ? { left: props.at.x - side / 2, top: props.at.y - side / 2, width: side, height: side } : { left: props.at.x - 34, top: props.at.y - TALL, width: 76, height: TALL + 18 };
   return (
     <button type="button" className="ph-stop" data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
-      aria-label={boss ?? (gone ? `${props.word}, passed` : props.word)} style={{ ...place, opacity: gone || boss !== null ? 1 : s.been === "passed" ? 0.16 : props.dim ? 0.32 : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" }} onClick={() => props.onPress(props.actionKey)}>
+      aria-label={boss ?? (gone ? `${props.word}, passed` : props.word)} style={{ ...place, opacity: gone || boss !== null ? 1 : s.been === "passed" ? 0.16 : props.dim ? (open ? 0.62 : 0.32) : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" }} onClick={() => props.onPress(props.actionKey)}>
       {(gone || met) && <span className="road-lamp" style={{ width: 54, height: 54, margin: -27, opacity: gone ? 1 : 0.6 }} />}
       {(open || props.picked) && <span className="road-ring" data-picked={props.picked ? "" : undefined} style={boss === null ? { inset: 1 } : { inset: "auto auto 0 12px", width: 44, height: 44 }} />}
       {boss === null && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} />}

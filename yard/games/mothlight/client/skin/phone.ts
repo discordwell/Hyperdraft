@@ -145,9 +145,9 @@ const CSS = `
 .ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); border-radius: 999px; font-size: 19px; line-height: 1; }
 .ph-foot > button.go, .ph-dark button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 20px rgba(${LAMP}, 0.32); }
 .ph-foot > button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); margin-left: auto; }
-.ph-key { flex: 1 1 340px; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: calc(13px * var(--k, 1)); }
+.ph-key { flex: 1.7 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: calc(13px * var(--k, 1)); }
 .ph-key > span { display: inline-flex; align-items: center; gap: 4px; }
-.ph-light { flex: 1 1 280px; min-width: 0; display: grid; gap: 2px; text-align: right; text-wrap: balance; font-size: calc(13px * var(--k, 1)); line-height: 1.25; color: var(--line); }
+.ph-light { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; text-align: right; text-wrap: balance; font-size: calc(13px * var(--k, 1)); line-height: 1.25; color: var(--line); }
 .ph-light [data-lit] { color: rgb(${LAMP}); }
 .ph-says-stop { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.25; font-size: 14px; }
 .ph-says-stop b { font-weight: 400; font-size: 18px; line-height: 1.15; }
@@ -158,6 +158,8 @@ const CSS = `
 [data-form="phone"] .market .thing-picture { width: 84px; }
 [data-form="phone"] .market .thing-words { min-height: 0; }
 [data-form="phone"] .tag[data-short] { color: var(--line); opacity: 0.7; }
+/* Clear of the moon. */
+[data-form="phone"] .shore[data-region="cove"] .shore-head { padding-right: 24%; }
 .ph-dear { font-size: 16px; color: rgb(${LAMP}); }
 [data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 8px 14px; text-align: left; border: 1.5px solid rgba(${MOON}, 0.26); border-radius: 14px; background: rgba(${NIGHT}, 0.74); color: var(--paper); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
 .ph-answer b { font-weight: 400; font-size: 18px; line-height: 1.12; }
@@ -172,7 +174,7 @@ const CSS = `
 .ph-answer:has(> i) > :not(i) { padding-right: 58px; }
 .ph-two { display: grid; grid-template-columns: repeat(2, minmax(0, 290px)); gap: 24px; justify-content: center; width: 100%; padding: 0 12px 6px; }
 [data-form="phone"] .ph-two button.ph-answer { text-align: center; padding: 12px; }
-.shore-page:has(.ph-dark) { grid-template-rows: 0 minmax(0, 1fr) 0; }
+.shore-page[data-wide]:has(.ph-dark) { grid-template-rows: 0 minmax(0, 1fr) 0; }
 .ph-dark { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 12px; }
 .ph-dark-gives { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 0 10px 10px; }
 .shore .ph-dark-gives button.go { min-height: 50px; min-width: 180px; max-width: 100%; font-size: 18px; }
@@ -200,6 +202,8 @@ const CSS = `
 /* The pages between fights */
 [data-form="phone"] .shore-page[data-full] .shore-head { position: absolute; z-index: calc(var(--z-live) + 1); pointer-events: none; left: 150px; right: 210px; top: calc(-1 * var(--bar)); height: var(--bar); padding: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
 [data-form="phone"] .shore-page[data-full] .shore-head p { margin: 0; }
+/* What it is asks for the strip's middle: what is carried is a page away. */
+[data-form="phone"] .shore:has(> [data-full] > .shore-head) :is(.ph-relics, .ph-middle) { visibility: hidden; }
 [data-form="phone"] .shore-page[data-full] .shore-main { padding-top: 6px; }
 [data-resting] .shore * { animation-play-state: paused !important; }
 [data-form="phone"] .shore-coast { overflow: hidden; }
