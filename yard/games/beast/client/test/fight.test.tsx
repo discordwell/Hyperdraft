@@ -44,7 +44,7 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine } from "../table.tsx";
+import { BAND_H, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -961,6 +961,12 @@ describe("a card's face on the cage", () => {
     expect(chipNumber({ glyph: "scare", n: 3, per: "hype", scaled: true })).toBe("3×");
     expect(cardNumbers(o, { card: "beast_buffering" as never, tier: 0 })).toEqual([{ glyph: "lost", n: null }]);
     expect([shareMark(25), shareMark(33), shareMark(100), shareMark(150), shareMark(30)]).toEqual(["¼", "⅓", "1", "1½", "30%"]);
+  });
+
+  it("shows the number a count makes now in place of its rule, the floor's in it, on a card of the hand alone", () => {
+    const at = { ...o, turn: null, screen: { ...o.screen, mech: { cage: { now: { 7: [{ op: 2, floor: 1, n: 18 }] } } } } } as unknown as BeastObs;
+    expect(handNumbers(at, { ...face("unboxing"), uid: 7 })).toEqual([{ glyph: "scare", n: 18, now: true }]);
+    expect(handNumbers(at, { ...face("unboxing"), uid: 8 })).toEqual(cardNumbers(o, face("unboxing")));
   });
 
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {

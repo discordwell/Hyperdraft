@@ -162,14 +162,14 @@ export function shareFloor(whole: number, pct: number): number {
 /** How many Spooked a thing carries (B7: a uid stands in `spooked` once for each). */
 export const spookedOn = (s: CageState, uid: number): number => s.spooked.reduce((n, u) => n + (u === uid ? 1 : 0), 0);
 
-/** Last One In's thing (13.5, G2): of the loose things at half their nerve or more, the one with the most nerve, the first on the board on a tie; null when none fits. */
-export function pickRunner(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
-  let best: ThingView | null = null;
-  for (const th of loose(s, port)) {
-    if (frightOf(s, th) * 2 < th.nerve || th.left > partLeft(s, th)) continue;
-    if (best === null || th.nerve > best.nerve) best = th;
-  }
-  return best === null ? null : best.uid;
+/**
+ * Last One In's things (13.5, G2): of the loose things at half their nerve or more, the `n` with the most nerve, the most
+ * first, and on a tie the first on the board. A thing whose nerve is in parts and has more left than this turn's is passed over.
+ */
+export function pickRunners(s: CageState, port: CagePort, n = 1): readonly number[] {
+  const fit = loose(s, port).filter((th) => frightOf(s, th) * 2 >= th.nerve && th.left <= partLeft(s, th));
+  // A sort keeps board order on a tie.
+  return fit.sort((a, b) => b.nerve - a.nerve).slice(0, Math.max(1, n)).map((th) => th.uid);
 }
 
 /** A Hundred Days' thing (section 5): the thing in the cage that pushes hardest, the first in on a tie; null with the cage empty. */
@@ -432,9 +432,9 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
 // ---- one card word (types.ts `CageCardEv`) -------------------------------------------------------------------------
 
 /**
- * The statuses and marks Never Seen This Before counts, each with whether a thing carries it (TT-0.4: its card's words
- * name them from this list, words.ts `scareByStatuses`). The probe's four; the pool's marks (Creeped Out, Special Guest,
- * Jittery, On Camera) join it once a family can say a mark is on a thing (an ask to the integrator, A3 r1).
+ * The cage's own marks, each with whether a thing carries it: every card and trophy that counts "each kind of mark" reads
+ * this list and the families' (`statusNames`: Jittery, On Camera, Creeped Out, Special Guest), and the word's tip names
+ * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
 export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
   { name: "Cornered", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
@@ -443,10 +443,10 @@ export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: Cag
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },
 ];
 
-/** Every status and mark a thing can hold, by name (TT-0.4): the cage's own `STATUS_LIST`, then the families' marks. */
+/** Every mark a thing can hold, by name (TT-0.4): the cage's own `STATUS_LIST`, then the families'. */
 export const statusNames = (): readonly string[] => [...STATUS_LIST.map((x) => x.name), ...poolMarkNames()];
 
-/** Different statuses and marks on a thing (Never Seen This Before, Prop Box): the cage's own and the families'. */
+/** The kinds of mark on a thing (Never Seen This Before, Shout-Out, Prop Box): the cage's own and the families'. */
 export const statusesOn = (s: CageState, th: ThingView): number => STATUS_LIST.filter((x) => x.on(s, th)).length + poolMarksOn(s, th).length;
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
@@ -548,12 +548,45 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     calm: () => calm(s, port, ctx),
     runIn: () => runIn(s, port, ctx),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
+    aimAgain: (uid) => {
+      const th = loose(s, port).find((x) => x.uid === uid);
+      if (th === undefined) return;
+      if (acts("again")) at.again({ ...pointCtx(s, port, ctx), th });
+      aimAt(s, port, ctx, th);
+    },
+    prize: (uid) => prize(s, port, ctx, uid),
+    marksOn: (th) => statusesOn(s, th),
     idle: (why) => idle(port, why),
   };
 }
 
 /** What a point is given: the state, the port, the context and the kit. */
 const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s, port, ctx, kit: kitOf(s, port, ctx) });
+
+/**
+ * A card is aimed at a loose thing: all that one card aimed at it does. A card that hits more than once does it again for
+ * each hit (ops/aims.ts `aimAgain`).
+ */
+function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
+  if (aim.hides && !s.found.includes(aim.uid)) {
+    s.found.push(aim.uid);
+    port.emit("found", 0, aim.uid);
+  }
+  // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
+  // looked at (SCP-096). Neither is a prize: no bait reads them.
+  if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
+  if ((aim.shy ?? 0) > 0) {
+    port.count(aim.uid, aim.shy ?? 0);
+    port.emit("faced", aim.shy ?? 0, aim.uid);
+  }
+  // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
+  // its copies this turn stack, each his Hype more.
+  const hype = hypeRead(s, ctx);
+  if (s.megaphone > 0 && hype > 0) port.emit("megaphoneHit", hype * s.megaphone, aim.uid);
+  if (s.megaphone > 0) frighten(s, port, ctx, aim.uid, hype * s.megaphone);
+  if (ctx.t.hypeRule === "aimed") frighten(s, port, ctx, aim.uid, hype);
+  if (acts("aim")) at.aim({ ...pointCtx(s, port, ctx), th: aim });
+}
 
 /**
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
@@ -567,34 +600,15 @@ const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s,
 export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: number, target: number | null, ctx: RuleCtx): void {
   const aim = target === null ? undefined : loose(s, port).find((th) => th.uid === target);
   switch (ev) {
-    case "aimed": {
-      if (aim === undefined) return;
-      if (aim.hides && !s.found.includes(aim.uid)) {
-        s.found.push(aim.uid);
-        port.emit("found", 0, aim.uid);
-      }
-      // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
-      // looked at (SCP-096). Neither is a prize: no bait reads them.
-      if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
-      if ((aim.shy ?? 0) > 0) {
-        port.count(aim.uid, aim.shy ?? 0);
-        port.emit("faced", aim.shy ?? 0, aim.uid);
-      }
-      // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
-      // its copies this turn stack, each his Hype more.
-      const hype = hypeRead(s, ctx);
-      if (s.megaphone > 0 && hype > 0) port.emit("megaphoneHit", hype * s.megaphone, aim.uid);
-      if (s.megaphone > 0) frighten(s, port, ctx, aim.uid, hype * s.megaphone);
-      if (ctx.t.hypeRule === "aimed") frighten(s, port, ctx, aim.uid, hype);
-      if (acts("aim")) at.aim({ ...pointCtx(s, port, ctx), th: aim });
+    case "aimed":
+      if (aim !== undefined) aimAt(s, port, ctx, aim);
       return;
-    }
     case "scare":
       if (aim !== undefined) frighten(s, port, ctx, aim.uid, n);
       return;
     case "spook":
       // B7: Spooked stacks, a uid once more in the list for each.
-      if (aim !== undefined) s.spooked.push(aim.uid);
+      if (aim !== undefined) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(aim.uid);
       return;
     case "star":
       if (aim !== undefined) port.star(aim.uid);
@@ -770,11 +784,10 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       draw(s, port, n + s.drawn);
       return;
     case "runNow": {
-      // Last One In (13.5, G2): the module picks the thing, frightens it to its nerve, and it runs in now.
-      const uid = pickRunner(s, port, ctx);
-      if (uid === null) return;
-      const th = viewOf(port, uid);
-      if (th !== undefined && th.left > 0) frighten(s, port, ctx, uid, th.left);
+      // Last One In (13.5, G2): the module picks the things, frightens each to its nerve and no further, and they run in now.
+      const picked = pickRunners(s, port, n);
+      if (picked.length === 0) return;
+      for (const uid of picked) frighten(s, port, ctx, uid, viewOf(port, uid)?.left ?? 0);
       runIn(s, port, ctx);
       return;
     }
