@@ -16,6 +16,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import type { NoiseFight, NoiseView } from "../../mechanics/noise/index.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
+import { noneSleeps } from "../helpers/course-fixture.ts";
 
 /** The deck of that run, its Clear the Rubble a fourth Brace. */
 const DECK: readonly (readonly [KindKey, number])[] = [
@@ -59,10 +60,10 @@ function board(id: string, foes: number, status: readonly [string, number], stoo
 /** Caught Out as it stood: the two wolves of its own whole and Blinded, the pebble down, the walls and lights up. */
 const stoodStill = (): GameState => board("delve_a1_tinker", 2, ["shaken", 6], STOOD);
 
-/** The same with who sleeps by its seam up and felled before now, so that no noise wakes another. */
+/** The same with nobody asleep by its seam. */
 function noneToWake(): GameState {
   const s = stoodStill();
-  (fightOf(s).mech![NOISE] as unknown as NoiseFight).came = [{ uid: 99, level: 1 }];
+  noneSleeps(fightOf(s));
   return s;
 }
 

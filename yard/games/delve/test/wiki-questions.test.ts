@@ -18,8 +18,9 @@ import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import type { NoiseFight, NoiseView } from "../mechanics/noise/index.ts";
+import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { noneSleeps } from "./helpers/course-fixture.ts";
 import { atDigs, digPage, digStep } from "./helpers/dig-site.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
@@ -42,7 +43,7 @@ function foeDef(f: Foe, i: number): EnemyDef {
 
 type Card = KindKey | readonly [KindKey, number];
 /** `foes` are the test's own, or the pack's as it writes them. */
-type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; readonly seed?: number; /** Who sleeps by the seam came up and fell before this fight's first Work: no noise brings another. */ readonly alone?: true };
+type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; readonly seed?: number; /** Nobody sleeps by the seam. */ readonly alone?: true };
 
 function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -69,7 +70,7 @@ class Fight {
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
     this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
     if (ore !== undefined) this.s.run.mech = { ...this.s.run.mech, [COURSE]: { ore: { ...ore } } satisfies CourseRun };
-    if (alone) (this.enc.mech![NOISE] as unknown as NoiseFight).came = [{ uid: 99, level: 1 }];
+    if (alone) noneSleeps(this.enc);
   }
 
   private uid(name: string): CardUid {

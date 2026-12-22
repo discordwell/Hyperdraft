@@ -27,9 +27,7 @@ describe("Woken Bear", () => {
     expect(headed(loud)).toEqual([17, 4]);
     const ringing = meadow([{ stands: "lode" }, null, null, { kind: "pick", tier: 4 }]);
     expect(headed(ringing)).toEqual([17, 4]);
-    // Two noise, which wakes nobody, so the bear still stands in front, lit.
-    const dug = meadow([null, null, null, "pick"]);
-    expect(headed(nextTurn(dug, asShown(dug).next, [null]))).toEqual([17, 1]);
+    expect(headed(nextTurn(loud, asShown(loud).next, [null]))).toEqual([17, 1]);
   });
 
   it("strikes nobody on the turn it roars, whatever the noise", () => {

@@ -124,7 +124,7 @@ describe("the Great Digger as it comes up", () => {
 describe("the one the noise wakes", () => {
   // 2026-12-22: it sleeps in the rock by the seam, so it comes up out of the ground at the front, and never walks in.
   it("comes up at the front as the Work that woke it ends, and its plate stands once it is out", () => {
-    const f = foeFight([{ key: "stone" }], ["brace", "brace", "mattock"], { meadow: true });
+    const f = foeFight([{ key: "stone" }], ["brace", "brace", "mattock"], { meadow: true, sleeps: true });
     const r = engine.step(lay(f), KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
     const [woken, stone] = r.state.inner.screen.enc.enemies.map((e) => foeFigure(e.uid as unknown as number));
