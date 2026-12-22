@@ -386,6 +386,45 @@ describe("Bright as Day", () => {
   });
 });
 
+describe("Edge on Edge", () => {
+  const thrown = (b: Board) => b.fires.filter((f) => f.at === FROM_HAND).map((f) => [f.uid, f.tier]);
+  const order = (row: Parameters<typeof press>[0]["row"], held: Card[], standing: Parameters<typeof press>[0]["standing"] = []) => {
+    const b = press({ len: 6, standing, row, held });
+    return thrown(b).map(([u]) => held[b.held.indexOf(u as CardUid)]);
+  };
+
+  it("after the Work the hand's edges fire, the widest first and then from the left, one for each edge side by side on its right", () => {
+    expect(order([["edgeonedge", 0], ["pick", 1], ["pick", 2]], ["brace", "chisel", "sledge", "adze", "rubble"])).toEqual(["sledge", "chisel"]);
+    expect(order([["pick", 0], ["edgeonedge", 1], ["pick", 2]], ["brace", "hammer", "adze"])).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["sledge", 1]], ["hammer", "adze", "pick"])).toEqual(["hammer", "adze"]);
+  });
+
+  it("a card that is no edge, a thing that stands and an empty block each break the row, and an edge past it counts for nothing", () => {
+    const held: Card[] = ["hammer", "adze", "hatchet"];
+    expect(order([["edgeonedge", 0], ["pick", 1], ["brace", 2], ["pick", 3]], held)).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["pick", 1], ["pick", 3]], held, [["temper", 2]])).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["pick", 1], ["pick", 3]], held)).toEqual(["hammer"]);
+    expect(order([["edgeonedge", 0], ["wall", 1], ["pick", 2]], held)).toEqual([]);
+  });
+
+  it("each fires at its own tier and is not laid: no Temper lifts it, nothing counts it, and no Edge on Edge fires from a hand", () => {
+    const row: Parameters<typeof press>[0]["row"] = [["edgeonedge", 1], ["pick", 2], ["pick", 3]];
+    const b = press({ len: 5, standing: [["temper", 0]], row, held: [["hammer", 3], "edgeonedge", "adze"] });
+    expect(thrown(b)).toEqual([[b.held[0]!, 3], [b.held[2]!, 1]]);
+    expect(b.tiers(b.row[1]!)).toEqual(press({ len: 5, standing: [["temper", 0]], row, held: [] }).tiers(b.row[1]!));
+  });
+
+  it("the front foe takes from them what the row's forecast said", () => {
+    const by = (held: Card[]) => press({ len: 5, row: [["edgeonedge", 0], ["pick", 1], ["pick", 2]], held }).hurt;
+    expect(by(["pick", "hammer"]) - by([])).toBe(3 * M(1));
+  });
+
+  it("a raise is for the next card, and the cards of the hand keep their own", () => {
+    const b = press({ len: 5, row: [[["edgeonedge", 3], 0], ["pick", 1]], held: ["pick"] });
+    expect([b.tiers(b.row[1]!), thrown(b)]).toEqual([[1 + L(3)], [[b.held[0]!, 1]]]);
+  });
+});
+
 describe("Salt Pouch", () => {
   const relics = ["delve_saltpouch"];
 

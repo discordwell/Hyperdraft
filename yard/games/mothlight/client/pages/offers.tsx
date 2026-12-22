@@ -221,7 +221,7 @@ function Things(props: PageProps & { readonly choice: Choice }) {
               {lanterns ? "Go without" : "Leave it"}
             </OnButton>
           ))}
-          {taken !== null && <OnButton k={taken} moveOn="take" warm>{lanterns ? "Carry it" : "Take it"}</OnButton>}
+          {taken !== null && <span data-at-once="" style={{ display: "contents" }}><OnButton k={taken} moveOn="take" warm>{lanterns ? "Carry it" : "Take it"}</OnButton></span>}
         </>
       }
     >

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { rngKeys, rollBelow } from "../../../packages/core/src/index.ts";
+import { rngKeys, rollBelow, seed } from "../../../packages/core/src/index.ts";
 import type { DigView } from "../client/event.ts";
 import type { DigKey } from "../content/digs.ts";
 import { game } from "../content/index.ts";
@@ -119,7 +119,7 @@ describe("the events that are dug", { timeout: 300_000 }, () => {
   it("the lampstone's rock has a short way that wakes a stone, and a longer one that wakes none", () => {
     for (const face of DIGS.seam.faces) {
       const site = siteOf(DIGS.seam, face);
-      const d: Dig = { key: "seam", def: DIGS.seam, site, stop: "test", dug: [] };
+      const d: Dig = { key: "seam", def: DIGS.seam, site, drawn: seed(1), stop: "test", dug: [] };
       const heart = site.kinds.indexOf("find");
       const shortest = (quiet: boolean): number => {
         let ways: number[][] = [[]];
@@ -178,7 +178,7 @@ describe("the events that are dug", { timeout: 300_000 }, () => {
   it("each star of the low sky brings stones down on her, and each can be cleared of them first", () => {
     for (const face of DIGS.sky.faces) {
       const site = siteOf(DIGS.sky, face);
-      const d: Dig = { key: "sky", def: DIGS.sky, site, stop: "test", dug: [] };
+      const d: Dig = { key: "sky", def: DIGS.sky, site, drawn: seed(1), stop: "test", dug: [] };
       const over = (at: number, dug: readonly number[]) => site.kinds.filter((k, x) => k === "loose" && x !== at && !openAt(d, x, dug) && openAt(d, x, [...dug, at])).length;
       for (const star of site.finds.keys()) {
         expect([face, reach(d).includes(star), over(star, []) > 0]).toEqual([face, true, true]);

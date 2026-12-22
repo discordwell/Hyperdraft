@@ -53,4 +53,18 @@ describe("a control that has just come up", () => {
     expect(s.takes(other, "take", 1000), "another button in its place").toBe(false);
     expect(s.takes(other, null, 1000), "nor one that sends an action").toBe(false);
   });
+
+  it("takes no click whose press came down on what stood there before", () => {
+    const s = new Settling(MS);
+    const back = inside(null);
+    const end = inside(null);
+    expect(s.takes(back, null, 1000)).toBe(true);
+    expect(s.takes(back, null, 1150), "the second press, before the first has closed the page").toBe(true);
+    expect(s.clicks(back, 1050), "the first press's click").toBe(true);
+    s.came(end, Infinity);
+    expect(s.clicks(end, 1200), "the second's, on what came up and is not drawn yet").toBe(false);
+    s.came(end, 1900);
+    expect(s.clicks(end, 2000)).toBe(false);
+    expect(s.clicks(end, 2400)).toBe(true);
+  });
 });

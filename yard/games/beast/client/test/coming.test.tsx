@@ -14,7 +14,7 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import type { ActionKey, GameEvent } from "../../../../packages/core/src/index.ts";
+import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import client from "../index.tsx";
 import { DRESS } from "../dress.tsx";
 import { Fight, cageNow } from "../fight.tsx";
@@ -70,9 +70,9 @@ function clearing(room: string): { readonly from: BeastState; readonly to: Beast
   const e = client.engine;
   let s = roomOf(room);
   for (let i = 0; i < 60; i++) {
-    const legal = e.legal(e.observe(s)).map((l) => l.key as string);
-    const key = legal.find((k) => k.startsWith("play:")) ?? legal.find((k) => k === "endTurn:hold") ?? legal.find((k) => k.startsWith("endTurn"))!;
-    const r = e.step(s, key as ActionKey);
+    const legal = e.legal(e.observe(s));
+    const one = (start: string) => legal.find((l) => (l.key as string).startsWith(start));
+    const r = e.step(s, (one("play:") ?? one("endTurn:hold") ?? one("endTurn"))!.key);
     if (!r.ok) throw new Error(r.reason);
     const events = flat(e.shown(r.log, e.observe(s), e.observe(r.state)));
     if (events.some((x) => x.e === "arrived")) return { from: s, to: r.state, events };
