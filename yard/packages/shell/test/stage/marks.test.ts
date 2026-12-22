@@ -3,7 +3,8 @@
 // the stage draws nothing at rest.
 
 import { describe, expect, it } from "vitest";
-import type { Spot, StageTokens } from "../../src/stage/effects.ts";
+import type { Spot } from "../../src/stage/effects.ts";
+import type { StageTokens } from "../../src/stage/light.ts";
 import { FLASH_K, FxLayer, towardMatrix } from "../../src/stage/effects.ts";
 
 const TOKENS: StageTokens = { keyline: "#1c2340", flash: "#f4f1e6", pool: "#f4f1e6", dark: "#1c1a22", rim: "#d8e4ee", shade: "#101014" };

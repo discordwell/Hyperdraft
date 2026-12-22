@@ -28,7 +28,7 @@ type ErrorMark = { readonly console: number; readonly store: number; readonly re
 /** A tag's value (`page:newRun` → "newRun"), or undefined. */
 export const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
-export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: Promise<void>, audio: { probe(): AudioProbe } | null = null): ShellHooks {
+export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: () => Promise<void>, audio: { probe(): AudioProbe } | null = null): ShellHooks {
   const origError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
     consoleErrors.push(args.map(String).join(" "));
@@ -103,7 +103,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
   const hooks: ShellHooks = {
     version: 2,
     gameId: game.id,
-    ready: () => ready.then(untilIdle),
+    ready: () => ready().then(untilIdle),
     frames: () => game.frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
       cues = [];

@@ -4,7 +4,7 @@ import { unavailable } from "../../../../packages/shell/src/cinema/available.ts"
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { Still, Stills } from "../../../../packages/shell/src/cinema/use-still.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import { actNamed, keyOf } from "./acts.ts";
+import { actNamed } from "./acts.ts";
 import { makeCast } from "./cast.ts";
 import { ROOM, type Room } from "./hero.ts";
 import { Piece, gloss, ink, navy, steel, white } from "./kit.ts";
@@ -206,15 +206,6 @@ async function draw(set: Studio, card: string, shot: Shot): Promise<string> {
   return URL.createObjectURL(blob);
 }
 
-/** What a card's picture is called in the game's art table (art.tsx `picture`). */
-const NAMED = "act/";
-export const pictureOf = (card: string): string => NAMED + keyOf(card);
-/** The address of a drawn picture by that name; null where the name is no card's or it is not drawn. */
-export function drawnPicture(name: string): string | null {
-  const still = name.startsWith(NAMED) ? shots.of(name.slice(NAMED.length)) : "none";
-  return typeof still === "string" ? null : still.url;
-}
-
 /** Draws each card's picture as it is asked for, by its key in the pool, as `shotOf` says it is taken. */
 export function makePictures(shotOf: (card: string) => Shot): Stills {
   const drawn = new Map<string, Still>();
@@ -255,5 +246,5 @@ export function makePictures(shotOf: (card: string) => Shot): Stills {
     },
   };
 }
-/** The cards' pictures on this page. */
+/** The cards' pictures on this page; the pages read them through site.tsx, since this comes behind the title. */
 export const shots = makePictures(shotOf);

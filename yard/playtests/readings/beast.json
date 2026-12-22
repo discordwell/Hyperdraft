@@ -1,0 +1,1373 @@
+{
+ "v": 2,
+ "same": null,
+ "game": "beast",
+ "title": "Everybody Back In",
+ "commit": "4c45a3e7ac6aa6abd9f370b0f7ac3086a7ee81d2",
+ "built": "2026-12-22",
+ "read": "2026-12-22",
+ "minutes": 21,
+ "runs": 99,
+ "kit": "7e6f151d",
+ "pilot": {
+  "quick": false,
+  "runs": 14,
+  "strongestAlone": 0,
+  "quickAlone": 0,
+  "times": 1.1
+ },
+ "players": [
+  {
+   "who": "strongest",
+   "won": 2,
+   "runs": 40,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 4
+    },
+    {
+     "act": 2,
+     "lost": 17
+    },
+    {
+     "act": 3,
+     "lost": 17
+    }
+   ],
+   "ends": [
+    {
+     "act": 3,
+     "case": "beast_a3_gate",
+     "name": "The Front Gate",
+     "tier": "boss",
+     "lost": 11,
+     "met": 13,
+     "hpIn": 47,
+     "hpWon": 61,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_boss",
+     "name": "O-5",
+     "tier": "boss",
+     "lost": 10,
+     "met": 29,
+     "hpIn": 32,
+     "hpWon": 63,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_late",
+     "name": "The Control Room",
+     "tier": "normal",
+     "lost": 3,
+     "met": 32,
+     "hpIn": 22,
+     "hpWon": 46,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_boss",
+     "name": "The Grey Man",
+     "tier": "boss",
+     "lost": 2,
+     "met": 38,
+     "hpIn": 23,
+     "hpWon": 59,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_cell_nine",
+     "name": "Cell Nine",
+     "tier": "normal",
+     "lost": 2,
+     "met": 40,
+     "hpIn": 1,
+     "hpWon": 51,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_typing",
+     "name": "The Typing Pool",
+     "tier": "normal",
+     "lost": 2,
+     "met": 11,
+     "hpIn": 4,
+     "hpWon": 60,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_kennels",
+     "name": "The Kennels",
+     "tier": "normal",
+     "lost": 2,
+     "met": 6,
+     "hpIn": 3,
+     "hpWon": 39,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_mid",
+     "name": "Held",
+     "tier": "normal",
+     "lost": 1,
+     "met": 35,
+     "hpIn": 10,
+     "hpWon": 39,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_surgery",
+     "name": "The Plague Doctor",
+     "tier": "elite",
+     "lost": 1,
+     "met": 7,
+     "hpIn": 29,
+     "hpWon": 62,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_fence",
+     "name": "Over the Fence",
+     "tier": "normal",
+     "lost": 1,
+     "met": 7,
+     "hpIn": 41,
+     "hpWon": 48,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_first_out",
+     "name": "First One Out",
+     "tier": "normal",
+     "lost": 1,
+     "met": 16,
+     "hpIn": 25,
+     "hpWon": 57,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_radio",
+     "name": "The Radio Room",
+     "tier": "normal",
+     "lost": 1,
+     "met": 16,
+     "hpIn": 3,
+     "hpWon": 60,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_reptile",
+     "name": "Hard to Destroy",
+     "tier": "elite",
+     "lost": 1,
+     "met": 2,
+     "hpIn": 8,
+     "hpWon": 70,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 40,
+     "mean": 10.8,
+     "spread": 6.4
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 40,
+     "mean": 1.4,
+     "spread": 3.4
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 40,
+     "mean": 7.6,
+     "spread": 9.8
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 40,
+     "mean": 8,
+     "spread": 7.9
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 40,
+     "mean": 9.5,
+     "spread": 8
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 40,
+     "mean": 10.8,
+     "spread": 12.9
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 40,
+     "mean": 13.7,
+     "spread": 9.9
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 35,
+     "mean": 18,
+     "spread": 11.3
+    },
+    {
+     "act": 1,
+     "nth": 9,
+     "runs": 16,
+     "mean": 25.2,
+     "spread": 10.4
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 36,
+     "mean": 13.6,
+     "spread": 11.7
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 36,
+     "mean": 9.1,
+     "spread": 8.3
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 35,
+     "mean": 8.4,
+     "spread": 9.5
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 35,
+     "mean": 13.2,
+     "spread": 11.6
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 35,
+     "mean": 10,
+     "spread": 9.7
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 33,
+     "mean": 10.5,
+     "spread": 10.6
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 33,
+     "mean": 17.9,
+     "spread": 17.3
+    },
+    {
+     "act": 2,
+     "nth": 8,
+     "runs": 25,
+     "mean": 21.4,
+     "spread": 16.7
+    },
+    {
+     "act": 2,
+     "nth": 9,
+     "runs": 9,
+     "mean": 21.7,
+     "spread": 20.1
+    },
+    {
+     "act": 2,
+     "nth": 10,
+     "runs": 1,
+     "mean": 15,
+     "spread": 0
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 19,
+     "mean": 14.5,
+     "spread": 17.8
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 19,
+     "mean": 5.2,
+     "spread": 10.4
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 17,
+     "mean": 4.5,
+     "spread": 7.4
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 17,
+     "mean": 18.7,
+     "spread": 15.6
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 16,
+     "mean": 16.3,
+     "spread": 16.6
+    },
+    {
+     "act": 3,
+     "nth": 6,
+     "runs": 15,
+     "mean": 12.7,
+     "spread": 15.8
+    },
+    {
+     "act": 3,
+     "nth": 7,
+     "runs": 13,
+     "mean": 10.2,
+     "spread": 12.4
+    },
+    {
+     "act": 3,
+     "nth": 8,
+     "runs": 10,
+     "mean": 25,
+     "spread": 23.2
+    },
+    {
+     "act": 3,
+     "nth": 9,
+     "runs": 6,
+     "mean": 31.7,
+     "spread": 24.8
+    },
+    {
+     "act": 3,
+     "nth": 10,
+     "runs": 2,
+     "mean": 63.5,
+     "spread": 6.4
+    }
+   ],
+   "unfinished": 0,
+   "mostlyWon": false
+  },
+  {
+   "who": "habits",
+   "won": 0,
+   "runs": 40,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 12
+    },
+    {
+     "act": 2,
+     "lost": 22
+    },
+    {
+     "act": 3,
+     "lost": 6
+    }
+   ],
+   "ends": [
+    {
+     "act": 1,
+     "case": "beast_cell_nine",
+     "name": "Cell Nine",
+     "tier": "normal",
+     "lost": 8,
+     "met": 38,
+     "hpIn": 6,
+     "hpWon": 40,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_boss",
+     "name": "O-5",
+     "tier": "boss",
+     "lost": 7,
+     "met": 13,
+     "hpIn": 25,
+     "hpWon": 36,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_rot",
+     "name": "Through the Walls",
+     "tier": "elite",
+     "lost": 6,
+     "met": 10,
+     "hpIn": 5,
+     "hpWon": 37,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_late",
+     "name": "The Control Room",
+     "tier": "normal",
+     "lost": 4,
+     "met": 17,
+     "hpIn": 5,
+     "hpWon": 27,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_first_out",
+     "name": "First One Out",
+     "tier": "normal",
+     "lost": 3,
+     "met": 5,
+     "hpIn": 11,
+     "hpWon": 22,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_boss",
+     "name": "The Grey Man",
+     "tier": "boss",
+     "lost": 2,
+     "met": 30,
+     "hpIn": 22,
+     "hpWon": 40,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_clockworks",
+     "name": "One to One",
+     "tier": "elite",
+     "lost": 2,
+     "met": 18,
+     "hpIn": 24,
+     "hpWon": 48,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_surgery",
+     "name": "The Plague Doctor",
+     "tier": "elite",
+     "lost": 2,
+     "met": 11,
+     "hpIn": 1,
+     "hpWon": 23,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_barricade",
+     "name": "The Barricade",
+     "tier": "normal",
+     "lost": 1,
+     "met": 8,
+     "hpIn": 34,
+     "hpWon": 55,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_wish",
+     "name": "One Wish",
+     "tier": "normal",
+     "lost": 1,
+     "met": 7,
+     "hpIn": 11,
+     "hpWon": 27,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_mid",
+     "name": "Held",
+     "tier": "normal",
+     "lost": 1,
+     "met": 26,
+     "hpIn": 10,
+     "hpWon": 33,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_gate",
+     "name": "The Front Gate",
+     "tier": "boss",
+     "lost": 1,
+     "met": 1,
+     "hpIn": 30,
+     "hpWon": null,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_reptile",
+     "name": "Hard to Destroy",
+     "tier": "elite",
+     "lost": 1,
+     "met": 1,
+     "hpIn": 22,
+     "hpWon": null,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_storm_drains",
+     "name": "The Storm Drains",
+     "tier": "normal",
+     "lost": 1,
+     "met": 1,
+     "hpIn": 19,
+     "hpWon": null,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 40,
+     "mean": 10.8,
+     "spread": 6.4
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 40,
+     "mean": 1.9,
+     "spread": 4.2
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 40,
+     "mean": 7.2,
+     "spread": 10
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 40,
+     "mean": 8.9,
+     "spread": 8.3
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 40,
+     "mean": 8.7,
+     "spread": 7.1
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 39,
+     "mean": 8.3,
+     "spread": 9.3
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 39,
+     "mean": 9.2,
+     "spread": 8.7
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 36,
+     "mean": 14.8,
+     "spread": 9.9
+    },
+    {
+     "act": 1,
+     "nth": 9,
+     "runs": 25,
+     "mean": 13.8,
+     "spread": 8.1
+    },
+    {
+     "act": 1,
+     "nth": 10,
+     "runs": 7,
+     "mean": 21,
+     "spread": 5.7
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 28,
+     "mean": 10,
+     "spread": 9.3
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 28,
+     "mean": 8.8,
+     "spread": 9.9
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 28,
+     "mean": 6.9,
+     "spread": 8.2
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 28,
+     "mean": 19.4,
+     "spread": 13.6
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 27,
+     "mean": 8.9,
+     "spread": 10.5
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 25,
+     "mean": 12.2,
+     "spread": 12.7
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 21,
+     "mean": 9.1,
+     "spread": 8.1
+    },
+    {
+     "act": 2,
+     "nth": 8,
+     "runs": 14,
+     "mean": 9.4,
+     "spread": 10.3
+    },
+    {
+     "act": 2,
+     "nth": 9,
+     "runs": 6,
+     "mean": 21.3,
+     "spread": 18.1
+    },
+    {
+     "act": 2,
+     "nth": 10,
+     "runs": 3,
+     "mean": 24,
+     "spread": 12.5
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 6,
+     "mean": 10.5,
+     "spread": 16.2
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 6,
+     "mean": 7.3,
+     "spread": 11.4
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 6,
+     "mean": 5.8,
+     "spread": 9.3
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 6,
+     "mean": 31.3,
+     "spread": 23.1
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 5,
+     "mean": 13.6,
+     "spread": 8.5
+    },
+    {
+     "act": 3,
+     "nth": 6,
+     "runs": 3,
+     "mean": 0.7,
+     "spread": 1.2
+    },
+    {
+     "act": 3,
+     "nth": 7,
+     "runs": 2,
+     "mean": 26,
+     "spread": 5.7
+    }
+   ],
+   "unfinished": 0,
+   "mostlyWon": false
+  }
+ ],
+ "without": [],
+ "before": {
+  "commit": "27bc6686efb5812315dc2f8962776fee31a7ee52",
+  "built": "2026-12-22",
+  "players": [
+   {
+    "who": "strongest",
+    "won": 0,
+    "runs": 11,
+    "acts": [
+     {
+      "act": 1,
+      "lost": 0
+     },
+     {
+      "act": 2,
+      "lost": 6
+     },
+     {
+      "act": 3,
+      "lost": 5
+     }
+    ],
+    "ends": [
+     {
+      "act": 2,
+      "case": "beast_a2_boss",
+      "name": "O-5",
+      "tier": "boss",
+      "lost": 5,
+      "met": 10,
+      "hpIn": 32,
+      "hpWon": 53,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "beast_a3_gate",
+      "name": "The Front Gate",
+      "tier": "boss",
+      "lost": 3,
+      "met": 3,
+      "hpIn": 64,
+      "hpWon": null,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "beast_a2_mid",
+      "name": "Held",
+      "tier": "normal",
+      "lost": 1,
+      "met": 11,
+      "hpIn": 10,
+      "hpWon": 37,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "beast_a3_first_out",
+      "name": "First One Out",
+      "tier": "normal",
+      "lost": 1,
+      "met": 5,
+      "hpIn": 25,
+      "hpWon": 24,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "beast_a3_reptile",
+      "name": "Hard to Destroy",
+      "tier": "elite",
+      "lost": 1,
+      "met": 1,
+      "hpIn": 8,
+      "hpWon": null,
+      "maxHp": 70
+     }
+    ],
+    "costs": [
+     {
+      "act": 1,
+      "nth": 1,
+      "runs": 11,
+      "mean": 8.9,
+      "spread": 6.9
+     },
+     {
+      "act": 1,
+      "nth": 2,
+      "runs": 11,
+      "mean": 2.2,
+      "spread": 5.2
+     },
+     {
+      "act": 1,
+      "nth": 3,
+      "runs": 11,
+      "mean": 4.7,
+      "spread": 4.7
+     },
+     {
+      "act": 1,
+      "nth": 4,
+      "runs": 11,
+      "mean": 8,
+      "spread": 6.2
+     },
+     {
+      "act": 1,
+      "nth": 5,
+      "runs": 11,
+      "mean": 8.5,
+      "spread": 6.7
+     },
+     {
+      "act": 1,
+      "nth": 6,
+      "runs": 11,
+      "mean": 13.8,
+      "spread": 14.6
+     },
+     {
+      "act": 1,
+      "nth": 7,
+      "runs": 11,
+      "mean": 16.4,
+      "spread": 8.8
+     },
+     {
+      "act": 1,
+      "nth": 8,
+      "runs": 8,
+      "mean": 19.5,
+      "spread": 5.4
+     },
+     {
+      "act": 1,
+      "nth": 9,
+      "runs": 2,
+      "mean": 23,
+      "spread": 21.2
+     },
+     {
+      "act": 2,
+      "nth": 1,
+      "runs": 11,
+      "mean": 11.6,
+      "spread": 8.3
+     },
+     {
+      "act": 2,
+      "nth": 2,
+      "runs": 11,
+      "mean": 8.9,
+      "spread": 8.9
+     },
+     {
+      "act": 2,
+      "nth": 3,
+      "runs": 11,
+      "mean": 6.3,
+      "spread": 6.6
+     },
+     {
+      "act": 2,
+      "nth": 4,
+      "runs": 11,
+      "mean": 13.9,
+      "spread": 11.1
+     },
+     {
+      "act": 2,
+      "nth": 5,
+      "runs": 11,
+      "mean": 11.1,
+      "spread": 8.6
+     },
+     {
+      "act": 2,
+      "nth": 6,
+      "runs": 10,
+      "mean": 3.2,
+      "spread": 4.7
+     },
+     {
+      "act": 2,
+      "nth": 7,
+      "runs": 10,
+      "mean": 18.9,
+      "spread": 21.2
+     },
+     {
+      "act": 2,
+      "nth": 8,
+      "runs": 9,
+      "mean": 29.7,
+      "spread": 18.4
+     },
+     {
+      "act": 2,
+      "nth": 9,
+      "runs": 4,
+      "mean": 15,
+      "spread": 12.5
+     },
+     {
+      "act": 2,
+      "nth": 10,
+      "runs": 1,
+      "mean": 15,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 1,
+      "runs": 5,
+      "mean": 9.2,
+      "spread": 8.4
+     },
+     {
+      "act": 3,
+      "nth": 2,
+      "runs": 5,
+      "mean": 0,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 3,
+      "runs": 5,
+      "mean": 0.2,
+      "spread": 0.4
+     },
+     {
+      "act": 3,
+      "nth": 4,
+      "runs": 5,
+      "mean": 19.8,
+      "spread": 21.2
+     },
+     {
+      "act": 3,
+      "nth": 5,
+      "runs": 5,
+      "mean": 16.4,
+      "spread": 11.8
+     },
+     {
+      "act": 3,
+      "nth": 6,
+      "runs": 4,
+      "mean": 21.3,
+      "spread": 29
+     },
+     {
+      "act": 3,
+      "nth": 7,
+      "runs": 2,
+      "mean": 3.5,
+      "spread": 4.9
+     },
+     {
+      "act": 3,
+      "nth": 8,
+      "runs": 2,
+      "mean": 34,
+      "spread": 46.7
+     },
+     {
+      "act": 3,
+      "nth": 9,
+      "runs": 1,
+      "mean": 42,
+      "spread": 0
+     }
+    ],
+    "unfinished": 0,
+    "mostlyWon": false
+   },
+   {
+    "who": "habits",
+    "won": 0,
+    "runs": 10,
+    "acts": [
+     {
+      "act": 1,
+      "lost": 2
+     },
+     {
+      "act": 2,
+      "lost": 5
+     },
+     {
+      "act": 3,
+      "lost": 3
+     }
+    ],
+    "ends": [
+     {
+      "act": 1,
+      "case": "beast_cell_nine",
+      "name": "Cell Nine",
+      "tier": "normal",
+      "lost": 2,
+      "met": 10,
+      "hpIn": 6,
+      "hpWon": 38,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "beast_a2_boss",
+      "name": "O-5",
+      "tier": "boss",
+      "lost": 2,
+      "met": 5,
+      "hpIn": 29,
+      "hpWon": 38,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "beast_a2_clockworks",
+      "name": "One to One",
+      "tier": "elite",
+      "lost": 1,
+      "met": 6,
+      "hpIn": 24,
+      "hpWon": 51,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "beast_a2_mid",
+      "name": "Held",
+      "tier": "normal",
+      "lost": 1,
+      "met": 7,
+      "hpIn": 10,
+      "hpWon": 45,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "beast_a2_rot",
+      "name": "Through the Walls",
+      "tier": "elite",
+      "lost": 1,
+      "met": 2,
+      "hpIn": 4,
+      "hpWon": 62,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "beast_a3_first_out",
+      "name": "First One Out",
+      "tier": "normal",
+      "lost": 1,
+      "met": 2,
+      "hpIn": 11,
+      "hpWon": 12,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "beast_a3_gate",
+      "name": "The Front Gate",
+      "tier": "boss",
+      "lost": 1,
+      "met": 1,
+      "hpIn": 33,
+      "hpWon": null,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "beast_a3_storm_drains",
+      "name": "The Storm Drains",
+      "tier": "normal",
+      "lost": 1,
+      "met": 1,
+      "hpIn": 19,
+      "hpWon": null,
+      "maxHp": 70
+     }
+    ],
+    "costs": [
+     {
+      "act": 1,
+      "nth": 1,
+      "runs": 10,
+      "mean": 9.4,
+      "spread": 7.1
+     },
+     {
+      "act": 1,
+      "nth": 2,
+      "runs": 10,
+      "mean": 2.4,
+      "spread": 5.4
+     },
+     {
+      "act": 1,
+      "nth": 3,
+      "runs": 10,
+      "mean": 3.8,
+      "spread": 4.9
+     },
+     {
+      "act": 1,
+      "nth": 4,
+      "runs": 10,
+      "mean": 7.2,
+      "spread": 7.5
+     },
+     {
+      "act": 1,
+      "nth": 5,
+      "runs": 10,
+      "mean": 5.7,
+      "spread": 6.4
+     },
+     {
+      "act": 1,
+      "nth": 6,
+      "runs": 10,
+      "mean": 6.6,
+      "spread": 4.8
+     },
+     {
+      "act": 1,
+      "nth": 7,
+      "runs": 10,
+      "mean": 11.6,
+      "spread": 10.4
+     },
+     {
+      "act": 1,
+      "nth": 8,
+      "runs": 9,
+      "mean": 13.7,
+      "spread": 10.4
+     },
+     {
+      "act": 1,
+      "nth": 9,
+      "runs": 7,
+      "mean": 12.9,
+      "spread": 6.1
+     },
+     {
+      "act": 1,
+      "nth": 10,
+      "runs": 1,
+      "mean": 20,
+      "spread": 0
+     },
+     {
+      "act": 2,
+      "nth": 1,
+      "runs": 8,
+      "mean": 9,
+      "spread": 7.3
+     },
+     {
+      "act": 2,
+      "nth": 2,
+      "runs": 8,
+      "mean": 6.5,
+      "spread": 12.4
+     },
+     {
+      "act": 2,
+      "nth": 3,
+      "runs": 8,
+      "mean": 3.4,
+      "spread": 5.2
+     },
+     {
+      "act": 2,
+      "nth": 4,
+      "runs": 8,
+      "mean": 12.1,
+      "spread": 11.2
+     },
+     {
+      "act": 2,
+      "nth": 5,
+      "runs": 7,
+      "mean": 9.4,
+      "spread": 8
+     },
+     {
+      "act": 2,
+      "nth": 6,
+      "runs": 6,
+      "mean": 12.3,
+      "spread": 11.9
+     },
+     {
+      "act": 2,
+      "nth": 7,
+      "runs": 6,
+      "mean": 11.8,
+      "spread": 12.4
+     },
+     {
+      "act": 2,
+      "nth": 8,
+      "runs": 4,
+      "mean": 10.8,
+      "spread": 14.2
+     },
+     {
+      "act": 2,
+      "nth": 9,
+      "runs": 3,
+      "mean": 14,
+      "spread": 14.5
+     },
+     {
+      "act": 2,
+      "nth": 10,
+      "runs": 2,
+      "mean": 21.5,
+      "spread": 23.3
+     },
+     {
+      "act": 3,
+      "nth": 1,
+      "runs": 3,
+      "mean": 0,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 2,
+      "runs": 3,
+      "mean": 1,
+      "spread": 1.7
+     },
+     {
+      "act": 3,
+      "nth": 3,
+      "runs": 3,
+      "mean": 1,
+      "spread": 1.7
+     },
+     {
+      "act": 3,
+      "nth": 4,
+      "runs": 3,
+      "mean": 46.7,
+      "spread": 21.7
+     },
+     {
+      "act": 3,
+      "nth": 5,
+      "runs": 3,
+      "mean": 18.3,
+      "spread": 7
+     },
+     {
+      "act": 3,
+      "nth": 6,
+      "runs": 1,
+      "mean": 0,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 7,
+      "runs": 1,
+      "mean": 0,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 8,
+      "runs": 1,
+      "mean": 0,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 9,
+      "runs": 1,
+      "mean": 0,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 10,
+      "runs": 1,
+      "mean": 33,
+      "spread": 0
+     }
+    ],
+    "unfinished": 0,
+    "mostlyWon": false
+   }
+  ],
+  "broke": 0
+ },
+ "broken": [],
+ "picks": null,
+ "blind": null,
+ "decks": null,
+ "held": null,
+ "cards": null
+}
