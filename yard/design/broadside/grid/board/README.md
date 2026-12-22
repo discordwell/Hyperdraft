@@ -87,7 +87,7 @@ Everything but the pages runs in node, so whole voyages can be counted: `sail`, 
 
 ## What the address of a toy can open
 - `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#fight` opens a fight without the refresher.
-- `#speed`, alone or with another (`#dawn#speed`), puts a corner on the page that says how long a picture takes on that machine. A press copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
+- `#speed`, alone or with another (`#dawn#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
   `worst` the longest; `script` what the page itself works; `card` what the graphics card works, which is the number to look at. `card?` means that the browser does not tell, and the page stops now and then to find out.
 
 A guest has the stage through `scene.lend(make)`: `make({ R, cam, space, ship, her })` gives `{ frame(dt, clock), leave() }`, and until the next fight only that is drawn. Whatever the table paints hangs in two groups
