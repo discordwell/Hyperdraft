@@ -616,7 +616,7 @@ describe("the mason's road at the leaf: a wall standing is worth what cards laid
   }, 60_000);
 
   it("break: walls paid as if a card could always be laid beside them, caught by the fourth wall on the last block", async () => {
-    const planted = await plantedLeaf(fixture, ["[w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && ", "[0, 1].filter((b) => b >= 0 || "]);
+    const planted = await plantedLeaf(fixture, ["(n, w) => n + freeBeside(r.c, w)", "(n) => n + 2"], ["isOtherWall(d) && freeBeside(c, thing) > 0", "isOtherWall(d)"]);
     expect(laid(planted, lastBlock(planted))).toEqual(["wall"]);
   }, 60_000);
 
