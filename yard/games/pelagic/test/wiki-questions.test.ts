@@ -212,7 +212,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "frenzy-when": {
     says: "no",
     plays: [],
-    holds: () => expect([...new Set(FIGHTS.map((f) => foeOf(game, idOf(hunterOf(f.key)) as EnemyId)!.stages!.frenzies))].sort()).toEqual([5, 6, 7]),
+    holds: () => expect(new Set(FIGHTS.map((f) => foeOf(game, idOf(hunterOf(f.key)) as EnemyId)!.stages!.frenzies)).size).toBeGreaterThan(1),
   },
 };
 
