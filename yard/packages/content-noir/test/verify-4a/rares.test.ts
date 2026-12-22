@@ -72,10 +72,10 @@ describe("rare cards", () => {
   });
 
   // "Each time you apply a status to an enemy, deal 5 damage to it." (2026-12-06: 4, cost 1; extra loose 5)
-  it("Con Artist: Get Under His Skin applies two statuses, so 10 damage (not an attack, so Exposed adds nothing)", () => {
+  it("Con Artist: Get Under His Skin applies three statuses, so 15 damage (not an attack, so Exposed adds nothing)", () => {
     let s = begin("v4_two", ["con_artist", "get_under_his_skin"]);
     s = play(play(s, 1), 2, 1);
-    expect(hp(s, 1)).toBe(190);
+    expect(hp(s, 1)).toBe(185);
     expect(hp(s, 2)).toBe(200);
   });
   it("Con Artist+: Buy Him a Drink+'s two statuses on all enemies deal 10 to each", () => {

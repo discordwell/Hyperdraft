@@ -98,8 +98,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("walk_it_off"), name: "Walk It Off", rarity: "common", archetype: "neutral", type: "skill", symbols: ["book"],
-    base: face(1, [block(8)]),
-    upgraded: face(1, [block(11)]),
+    base: face(1, [block(7), { op: "cleanse" }]),
+    upgraded: face(1, [block(7), { op: "cleanse" }, draw(1)]),
   },
   {
     id: cardId("brass_tacks"), name: "Brass Tacks", rarity: "common", archetype: "neutral", type: "attack", symbols: ["lips"],
@@ -114,8 +114,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("fire_escape"), name: "Fire Escape", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],
-    base: face(1, [block(5), delay(block(5))]),
-    upgraded: face(1, [block(7), delay(block(7))]),
+    base: spentFace(1, [block(7)], [delay(block(6))]),
+    upgraded: spentFace(1, [block(7)], [delay(block(6), draw(1))]),
   },
   {
     id: cardId("bathtub_gin"), name: "Bathtub Gin", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
@@ -267,8 +267,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     // The other common that adds to the count of cards Exhausted by being played.
     id: cardId("run_for_it"), name: "Run For It", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],
-    base: face(1, [block(12)], ["exhaust"]),
-    upgraded: face(1, [block(12), delay(block(6))], ["exhaust"]),
+    base: face(1, [block(15), delay(gainEnergy(-1))]),
+    upgraded: face(0, [block(15), delay(gainEnergy(-1))]),
   },
   {
     id: cardId("dig_in"), name: "Dig In", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],

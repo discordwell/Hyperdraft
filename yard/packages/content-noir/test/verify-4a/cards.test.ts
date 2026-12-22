@@ -270,21 +270,10 @@ describe("cards with part 4 vocabulary", () => {
     expect(placed(s)).toEqual([0, 0, 0]);
   });
 
-  // "Gain 5 Block. Next turn, gain 5 Block."
-  it("Fire Escape: 5 Block now and 5 next turn; the screen shows the stored effect", () => {
-    let s = play(begin("v4_biter", ["fire_escape"], { hp: 70 }), 1);
-    expect(block(s)).toBe(5);
-    expect(view(s).nextTurn).toEqual(["Next turn: gain 5 Block"]);
-    s = end(s);
-    expect(block(s)).toBe(5);
-    s = end(s);
-    expect(s.run.hp).toBe(70);
-  });
-  it("Fire Escape+: 7 and 7", () => {
-    let s = play(begin("v4_post", [up("fire_escape")]), 1);
-    expect(block(s)).toBe(7);
-    s = end(s);
-    expect(block(s)).toBe(7);
+  // "Gain 7 Block. Spent: next turn, gain 6 Block."
+  it("Fire Escape: 7 Block now; spent, the screen shows the 6 that are stored", () => {
+    expect(block(play(begin("v4_biter", ["fire_escape"], { hp: 70 }), 1))).toBe(7);
+    expect(block(end(begin("v4_post", ["fire_escape"]), [1]))).toBe(6);
   });
 
   // "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust."

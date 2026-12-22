@@ -64,7 +64,8 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
         case "draw": makes.add("draw"); amount(op.n); break;
         case "drawUntil": makes.add("draw"); reads.add("symbols-in-hand"); break;
         case "scry": case "topdeck": makes.add("window"); break;
-        case "gainEnergy": makes.add("energy"); amount(op.n); break;
+        case "gainEnergy": if (typeof op.n !== "number" || op.n > 0) makes.add("energy"); amount(op.n); break;
+        case "finish": makes.add("damage"); break;
         case "fill": makes.add("fill"); amount(op.n); break;
         case "hunch": makes.add("hunch").add("fill"); break;
         case "changeIntent": makes.add("hesitate"); break;

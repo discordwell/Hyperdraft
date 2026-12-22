@@ -68,8 +68,8 @@ function promises(sentence: string): Expect[] | "none" | null {
   // A counted number's rule stands beside it in brackets; the number is what the play is held to.
   const s = sentence.replace(/ (instead|again)\.$/, ".").replace(/ \([^()]*(?:equal to|for each)[^()]*\)/g, "");
   let m: RegExpExecArray | null;
-  if ((m = /^Deal (\d+) damage( to all enemies)?( twice| (\d+) times)?\.$/.exec(s))) {
-    const times = m[3] === " twice" ? 2 : m[4] !== undefined ? Number(m[4]) : 1;
+  if ((m = /^Deal (\d+) damage( to all enemies)?(?:,? (twice|(\d+) times)(?: more)?)?\.$/.exec(s))) {
+    const times = m[3] === "twice" ? 2 : m[4] !== undefined ? Number(m[4]) : 1;
     return [{ kind: "hit", ns: Array<number>(times).fill(Number(m[1])), all: m[2] !== undefined, listed: false }];
   }
   const list = String.raw`\d+(?:, \d+)*(?: and \d+)?`;
@@ -85,7 +85,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
   if ((m = /^Gain (\d+) energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
-  if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
+  if ((m = /^Gain (\d+)(?: more)? energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   // A status on you: Grit, and the doubled pool's Lead With Your Chin, "Gain 2 Exposed." (the engine's words for a status you put on yourself).
   if ((m = /^Gain (\d+) (Grit|Exposed|Shaken|Bleeding)\.$/.exec(s))) return [{ kind: "status", status: STATUS[m[2]!]!, n: Number(m[1]), on: "you" }];
   if ((m = /^Draw (\d+) cards?\.$/.exec(s))) return [{ kind: "draw", n: Number(m[1]) }];
@@ -103,11 +103,13 @@ function promises(sentence: string): Expect[] | "none" | null {
     if (parts.some((p) => p === null || STATUS[p[2]!] === undefined)) return null;
     return parts.map((p) => ({ kind: "status", status: STATUS[p![2]!]!, n: Number(p![1]), on }));
   }
+  // "Make it Hesitate and deal 24 damage": the number is the second half's.
+  if ((m = /^Make .+? Hesitate(?: and (.+))?\.$/.exec(s))) return m[1] === undefined ? "none" : promises(`${m[1].charAt(0).toUpperCase()}${m[1].slice(1)}.`);
   // What a card does if you still hold it, and that it will not keep: read as Incoming, below. What it puts on a page you owe on.
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
   if (/^Owe \d+\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw cards until |^Add a |^Its attack lands /.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Lose your |^Defeat it\.$|^You may |^The next card|^Next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw cards until |^Add a |^Its attack lands /.test(s)) return "none";
   return null;
 }
 
@@ -133,6 +135,8 @@ function promisesOf(card: HandCardView): { expects: Expect[]; unchecked: Set<str
     // all shown and its statuses go unchecked.
     // Rumor Mill puts the same statuses on others too, so what lands is more than what it applies to the target.
     if (/^Double |^Put the target's /.test(body)) unchecked.add("status");
+    // The hit that finishes him is his health and his Block, which the card does not number.
+    if (/^defeat it\.$/.test(body)) unchecked.add("hit");
     // How many it takes to show the symbols is not known, so the card's draws are not all shown.
     if (/^Draw cards until /.test(body)) unchecked.add("draw");
     if (p === null) {

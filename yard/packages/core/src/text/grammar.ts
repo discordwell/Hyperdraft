@@ -101,10 +101,11 @@ export function enemyName(tc: TextCtx, id: EnemyId): string {
   return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
-/** "Goon" -> "Goons", "Dead Man" -> "Dead Men". */
+/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Window Dummy" -> "Window Dummies". */
 export function enemyNames(tc: TextCtx, id: EnemyId): string {
   const name = enemyName(tc, id);
-  return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : `${name}s`;
+  if (/man$/i.test(name)) return `${name.slice(0, -2)}en`;
+  return /[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`;
 }
 
 /** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */

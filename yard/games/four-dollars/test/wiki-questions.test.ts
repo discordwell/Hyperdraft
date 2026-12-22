@@ -228,11 +228,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "pocket-draw": { says: "no", shows: "A Sleeve Card kept, and five more drawn beside it.", plays: [{ setup: ninth([card("Sleeve", "sleeve_card"), ...jabs(9)]), script: [endTurn(), check({ check: "turn", is: 2 }, { check: "hand", is: ["Sleeve", "J5", "J6", "J7", "J8", "J9"] })] }] },
   "exhaust-back": {
     says: "yes",
-    shows: "Run for It Exhausted in the wine cellar is one of the deck's cards when the case has closed.",
+    shows: "Everybody Freeze Exhausted in the wine cellar is one of the deck's cards when the case has closed.",
     plays: [
       {
-        setup: inCase("wine_cellar", { day: 5, deck: [card("Run", "run_for_it"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck")], shuffles: [["Run", "CrossRef", "IndexCards", "Jab", "Duck"]], enemies: { R1: 1, R2: 2, R3: 3 } }),
-        script: [play("Run"), check({ check: "pile", pile: "exhausted", is: ["Run"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory" }, { check: "deck", size: 5 }, { check: "card", card: "Run", inDeck: true })],
+        setup: inCase("wine_cellar", { day: 5, deck: [card("Freeze", "everybody_freeze"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck")], shuffles: [["Freeze", "CrossRef", "IndexCards", "Jab", "Duck"]], enemies: { R1: 1, R2: 2, R3: 3 } }),
+        script: [play("Freeze"), check({ check: "pile", pile: "exhausted", is: ["Freeze"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory" }, { check: "deck", size: 5 }, { check: "card", card: "Freeze", inDeck: true })],
       },
     ],
   },

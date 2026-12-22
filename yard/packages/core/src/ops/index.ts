@@ -5,7 +5,9 @@ import type { CoreOps } from "../rules.ts";
 import { damage } from "./damage.ts";
 import { block } from "./block.ts";
 import { draw } from "./draw.ts";
+import { cleanse } from "./cleanse.ts";
 import { drawUntil } from "./drawUntil.ts";
+import { finish } from "./finish.ts";
 import { scry } from "./scry.ts";
 import { gainEnergy } from "./gainEnergy.ts";
 import { applyStatus } from "./applyStatus.ts";
@@ -84,5 +86,7 @@ export const coreOps: CoreOps = {
   spread,
   turnAround,
   drawUntil,
+  cleanse,
+  finish,
   mech,
 };

@@ -250,6 +250,10 @@ export type TwiceOp = { readonly op: "twice" };
 export type SpreadOp = { readonly op: "spread" };
 /** The chosen enemy's attack, if he is about to make one, lands on every other enemy, and he Hesitates (rule 57). */
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
+/** Your Exposed, Shaken and Bleeding are gone (Walk It Off). */
+export type CleanseOp = { readonly op: "cleanse" };
+/** The chosen enemy is beaten if he has at most `atMost` health left (Kick Him When He's Down). */
+export type FinishOp = { readonly op: "finish"; readonly atMost: number };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
@@ -387,6 +391,8 @@ export type Op =
   | SpreadOp
   | TurnAroundOp
   | DrawUntilOp
+  | CleanseOp
+  | FinishOp
   | HunchOp
   | AttackOp
   | GainBlockOp
@@ -450,7 +456,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "cleanse", "finish", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],

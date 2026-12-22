@@ -15,7 +15,7 @@ const GOLD = { normal: goldText(economy.gold.normal), elite: goldText(economy.go
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
   1: "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
-  2: "A wild counts as any one of the five symbols on a step, for a pair, and where a text says \"a boot card\" or the like. It adds no kind for Hunch or Theory.",
+  2: "A wild counts as any one of the five symbols on a step, for a pair, and where a text says \"a boot card\" or the like. It adds no kind for Hunch, nor where a card counts different symbols.",
   3: "Every card shows 0 to 3 symbols; most show 1 or 2.",
   4: "Every card is an Attack, a Skill, a Habit or Junk.",
   5: "A Habit is in play from the moment you play it until the case ends, and its text applies the whole time: what it does as you play it can set off its own \"Whenever\".",
@@ -25,7 +25,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   9: "**Junk** cannot be played or spent, shows no symbols, and says when it leaves your deck.",
   10: "Spending a card never does its text, only its Spent: text, so a spent Drink adds no Drunk and gives no energy.",
   11: "Every card has one upgraded version, printed in full. A card can be upgraded once.",
-  151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere: any one symbol on a step or for a pair, and no kind for Hunch or Theory (rule 2).",
+  151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere: any one symbol on a step or for a pair, and no kind for Hunch, nor where a card counts different symbols (rule 2).",
 
   // The turn
   12: "Turn 1 is your first turn in a case. Each turn number covers your turn and the enemy turn after it.",

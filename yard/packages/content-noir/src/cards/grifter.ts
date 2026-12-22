@@ -51,8 +51,8 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("get_under_his_skin"), name: "Get Under His Skin", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],
-    base: face(1, [apply("exposed", 3), apply("shaken", 1)]),
-    upgraded: face(1, [apply("exposed", 4), apply("shaken", 2)]),
+    base: face(1, [apply("exposed", 3), apply("shaken", 2), apply("grit", 1)]),
+    upgraded: face(1, [apply("exposed", 3), apply("shaken", 2), apply("bleeding", 3), apply("grit", 1)]),
   },
   {
     id: cardId("cheap_shot"), name: "Cheap Shot", rarity: "common", archetype: "grifter", type: "attack", symbols: ["boot", "wild"],
@@ -118,8 +118,8 @@ export const grifterCards: readonly CardDef[] = [
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The Grifter's 13 of the doubled pool.
   {
     id: cardId("kick_him_when_down"), name: "Kick Him When He's Down", rarity: "common", archetype: "grifter", type: "attack", symbols: ["lips"],
-    base: face(1, [damage(5), { op: "if", cond: atLeast(shakenOnTarget, 1), then: [apply("bleeding", 6)], else: [] }]),
-    upgraded: face(1, [apply("shaken", 1), apply("bleeding", 6), damage(5)]),
+    base: face(1, [damage(6), { op: "finish", atMost: 10 }]),
+    upgraded: face(1, [damage(8), { op: "finish", atMost: 20 }]),
   },
   {
     id: cardId("bad_alibi"), name: "Bad Alibi", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],

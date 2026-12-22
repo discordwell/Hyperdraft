@@ -59,10 +59,10 @@ Case Board|a filled step feeds next turn
 Caught Red-Handed|stop the blow and hit double
 Same Time Tomorrow|keep the hand on top of the pile
 Bluff|stop one blow
-Get Under His Skin|opens one man wide
+Get Under His Skin|three things wrong with one man at once
 Cheap Shot|hit and bleed
 Talk Him Down|Block for how scared he is
-Kick Him When He's Down|bleeds a scared man
+Kick Him When He's Down|finishes a man who is nearly down
 Bad Alibi|open him and draw
 Spill It|a card for each thing wrong with him
 A Little Pressure|pitch it to scare the room
@@ -157,14 +157,14 @@ Three-Card Monte|makes the hand Paired
 Get It in Writing|two things wrong with him work the case
 Double Entry|Paired cards pitched work the case more
 Black Coffee|sobers you up into cards
-Walk It Off|plain Block, a bit more
+Walk It Off|Block, and shakes off what ails you
 Brass Tacks|plain hit that draws on a kill
 Off the Books|works the optional step
-Fire Escape|Block now and next turn
+Fire Escape|Block, or pitch it for Block next turn
 Roundhouse|hits the room, pitches as Block
 Burn the Letter|three cards, once
 Clipping|puts a card back for free Block
-Run For It|big Block, once
+Run For It|big Block now, an energy tomorrow
 Burned Bridges|big hit for a pitch less
 Clear Your Head|throw cards out for energy
 Lucky Break|two wilds at the foot

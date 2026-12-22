@@ -340,6 +340,14 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, "intent", mult);
         add(x, "dmg", 8 * Math.max(0, enemies - 1) * mult);
         break;
+      case "cleanse":
+        // About one status off you. A guess.
+        add(x, "selfDebuff", -mult);
+        break;
+      case "finish":
+        // Health a hit need not take, on the men who come that low: about half of them. A guess.
+        add(x, "dmg", (op.atMost / 2) * mult);
+        break;
       case "drawUntil":
         // Played last, a hand of one or two cards shows two symbols: two more cards or so for four.
         add(x, "draw", Math.max(1, op.symbols - 2) * mult);

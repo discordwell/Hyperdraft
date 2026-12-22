@@ -87,7 +87,7 @@ const table: Row[] = [
     upgraded: "Deal 18 damage. If this defeats the target, deal 14 damage to all enemies and Fill 1.",
   },
   { id: "bad_temper", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot", "key"], text: "At the start of your turn, gain 3 Grit.", upgraded: "At the start of your turn, gain 4 Grit." },
-  { id: "get_under_his_skin", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 3 Exposed and 1 Shaken.", upgraded: "Apply 4 Exposed and 2 Shaken." },
+  { id: "get_under_his_skin", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 3 Exposed, 2 Shaken and 1 Grit.", upgraded: "Apply 3 Exposed, 2 Shaken, 3 Bleeding and 1 Grit." },
   { id: "cheap_shot", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "wild"], text: "Deal 6 damage. Apply 3 Bleeding.", upgraded: "Deal 9 damage. Apply 4 Bleeding." },
   {
     id: "rub_salt_in", rarity: "uncommon", cost: 1, type: "skill", symbols: ["lips"],
@@ -114,7 +114,7 @@ const table: Row[] = [
   { id: "one_for_the_road", rarity: "uncommon", cost: 0, type: "attack", symbols: ["boot", "lips"], text: "Deal 7 damage. Gain 1 Grit. Drink.", upgraded: "Deal 7 damage twice. Gain 1 Grit. Drink." },
   { id: "last_man_standing", rarity: "rare", cost: 2, type: "habit", symbols: ["boot", "key"], text: "At the end of your turn, deal damage to all enemies equal to your Block.", upgraded: "Gain 10 Block. At the end of your turn, deal damage to all enemies equal to your Block." },
   { id: "hard_boiled", rarity: "rare", cost: 2, type: "habit", symbols: ["book", "wild"], text: "At the start of your turn, if you have 5 or more Grit, Fill 1.", upgraded: "Gain 3 Grit. At the start of your turn, if you have 5 or more Grit, Fill 1." },
-  { id: "kick_him_when_down", rarity: "common", cost: 1, type: "attack", symbols: ["lips"], text: "Deal 5 damage. If the target has 1 or more Shaken, apply 6 Bleeding.", upgraded: "Apply 1 Shaken and 6 Bleeding. Deal 5 damage." },
+  { id: "kick_him_when_down", rarity: "common", cost: 1, type: "attack", symbols: ["lips"], text: "Deal 6 damage. If the target has 10 health or less left, defeat it.", upgraded: "Deal 8 damage. If the target has 20 health or less left, defeat it." },
   { id: "bad_alibi", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 2 Exposed. Draw 1 card.", upgraded: "Apply 2 Exposed to all enemies. Draw 2 cards." },
   { id: "spill_it", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Draw 1 card, plus 1 for each different status on the target.", upgraded: "Apply 1 Shaken. Draw 1 card, plus 1 for each different status on the target." },
   { id: "a_little_pressure", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Apply 2 Bleeding. Spent: apply 1 Shaken to all enemies.", upgraded: "Apply 4 Bleeding. Spent: apply 1 Shaken and 1 Exposed to all enemies." },
@@ -259,9 +259,10 @@ describe("Bruiser", () => {
 // Grifter
 
 describe("Grifter", () => {
-  it.each([[false, 3, 1], [true, 4, 2]])("Get Under His Skin (upgraded %s) applies %i Exposed and %i Shaken to the chosen enemy only", (u, x, sh) => {
+  it.each([[false, 0], [true, 3]])("Get Under His Skin (upgraded %s) puts 3 Exposed, 2 Shaken, %i Bleeding and 1 Grit on the chosen enemy only", (u, b) => {
     const s = play(G, begin("bg_arena", [at("get_under_his_skin", u)]), 1, 2);
-    expect([status(s, 2, "exposed"), status(s, 2, "shaken"), status(s, 1, "exposed"), status(s, 1, "shaken"), me(s).energy]).toEqual([x, sh, 0, 0, 2]);
+    const all = (uid: number) => (["exposed", "shaken", "bleeding", "grit"] as const).map((k) => status(s, uid, k));
+    expect([all(2), all(1), me(s).energy]).toEqual([[3, 2, b, 1], [0, 0, 0, 0], 2]);
   });
 
   it.each([[false, 6, 3], [true, 9, 4]])("Cheap Shot (upgraded %s) deals %i, then applies %i Bleeding", (u, n, b) => {
@@ -305,7 +306,7 @@ describe("Grifter", () => {
   });
   it("Exposed you put on is kept at the first drop and Shaken is not (rule 76)", () => {
     const s = end(G, play(G, begin("bg_arena", ["get_under_his_skin"]), 1, 1));
-    expect([status(s, 1, "exposed"), status(s, 1, "shaken")]).toEqual([3, 0]);
+    expect([status(s, 1, "exposed"), status(s, 1, "shaken")]).toEqual([3, 1]);
     expect([status(end(G, s), 1, "exposed")]).toEqual([2]);
   });
 
@@ -452,13 +453,16 @@ describe("Bruiser, the doubled pool", () => {
 // The doubled pool's Grifter cards (2026-12-19): each one's effect, and what its upgrade changes.
 
 describe("Grifter, the doubled pool", () => {
-  it.each([[0, 0], [1, 6]])("Kick Him When He's Down on a target with %i Shaken deals 5 and applies %i Bleeding", (sh, b) => {
-    const s = play(G, withShaken(begin("bg_arena", ["kick_him_when_down"]), 1, sh), 1, 1);
-    expect([hp(s, 1), status(s, 1, "bleeding"), status(s, 1, "shaken"), status(s, 2, "bleeding")]).toEqual([195, b, sh, 0]);
+  it.each([[false, 17, 11], [false, 16, null], [true, 29, 21], [true, 28, null]])("Kick Him When He's Down (upgraded %s) on a man with %i health leaves %s: its hit first, then the last of him", (u, start, left) => {
+    const s = begin("bg_arena", [at("kick_him_when_down", u)]);
+    const after = play(G, edit(s, (c) => Object.assign(enc(c).enemies[0]!, { hp: start, block: 0 })), 1, 1);
+    expect(enc(after).enemies.find((e) => (e.uid as number) === 1)?.hp ?? null).toBe(left);
+    expect(hp(after, 2)).toBe(200);
   });
-  it("Kick Him When He's Down upgraded brings its own Shaken: a clean target takes 1 Shaken, 6 Bleeding and 5 damage", () => {
-    const s = play(G, begin("bg_arena", [at("kick_him_when_down", true)]), 1, 1);
-    expect([hp(s, 1), status(s, 1, "bleeding"), status(s, 1, "shaken")]).toEqual([195, 6, 1]);
+  it("Kick Him When He's Down finishes a man through his Block", () => {
+    const s = begin("bg_arena", ["kick_him_when_down"]);
+    const after = play(G, edit(s, (c) => Object.assign(enc(c).enemies[0]!, { hp: 10, block: 30 })), 1, 1);
+    expect(enc(after).enemies.map((e) => e.uid as number)).toEqual([2]);
   });
 
   it.each([false, true])("Bad Alibi (upgraded %s): 2 Exposed on the target (upgraded, every enemy), and a card drawn (upgraded, two)", (u) => {

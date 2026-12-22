@@ -219,6 +219,12 @@ export function effectWorth(effect: Effect): number {
       case "giveBoth":
         v += 3;
         break;
+      case "cleanse":
+        v += 2;
+        break;
+      case "finish":
+        v += op.atMost * 0.5;
+        break;
       case "drawUntil":
         v += 5;
         break;
