@@ -31,7 +31,7 @@ const people: readonly EnemyDef[] = [
     id: HOYT, name: "Perley Hoyt", acts: [2], role: "hostage", hp: 40, named: true, triggers: [], untouchable: true,
     traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He's seventy-one, and it's an honest job." }],
     pattern: cycle([], [
-      stoppedBy({ symbol: "lips" }, action("his_nightstick", "His Nightstick", [attack(30)], "club")),
+      stoppedBy({ symbol: "lips" }, action("his_nightstick", "His Nightstick", [attack(20)], "club")),
       action("goes_on_his_rounds", "Goes On His Rounds", [{ op: "flee", target: self }]),
     ]),
   },
