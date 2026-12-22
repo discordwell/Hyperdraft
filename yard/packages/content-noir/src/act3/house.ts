@@ -5,7 +5,7 @@
 
 import type { ActDef, BeatDef, BossDef, CaseDef, CaseId, CaseStepDef, Condition, EnemySlot, PieceKind, Place, Sym } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { MARK_COPIED, TUESDAY_TAUGHT } from "../flags.ts";
+import { MARK_COPIED, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { LAST_WAVE_TURN, action, apply, cycle, damage, defeat, fleeAll, player, step, summon, symbols, together, wave } from "../dsl.ts";
 import { ASHWORTH, ASHWORTHS_REFLECTION, GUEST_FROM_BELOW, USHER } from "./enemies.ts";
 

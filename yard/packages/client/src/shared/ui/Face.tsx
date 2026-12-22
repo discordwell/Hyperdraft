@@ -5,11 +5,11 @@
 // the disc holds the hat glyph, so nothing is guessed from a drawing.
 
 import type { CSSProperties } from "react";
-import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS } from "../assets/heads.ts";
-import { artManifest, castsFigures, catalogRow, resolveAsset } from "../assets/resolve.ts";
+import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS, faceFigure } from "../assets/heads.ts";
+import { artManifest, castsFigures, catalogRow, isReal, resolveAsset } from "../assets/resolve.ts";
 import { artIdOf } from "../assets/catalog.ts";
+import { Art } from "./Art.tsx";
 import { Sym } from "./Sym.tsx";
-
 
 const disc = (size: number, ring: string): CSSProperties => ({ width: size, height: size, flex: "none", borderRadius: "50%", border: `2px solid ${ring}`, background: "var(--paper)", overflow: "hidden", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--on-paper)" });
 
@@ -94,4 +94,32 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
       {r?.url != null ? <img src={r.url} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
     </span>
   );
+}
+
+/**
+ * A portrait of someone with no bust painted, cut from their own painting, head and shoulders, as a square's background:
+ * from the enemy's idle (the Ragman, Big Sal) or the person's figure; null when nothing of them is painted, or their
+ * bust is.
+ */
+function portraitCut(key: string, act: number): CSSProperties | null {
+  const who = key.startsWith("bust/") ? key.slice("bust/".length) : null;
+  const from = who === null || isReal(key) ? null : faceFigure(who);
+  if (from === null || !isReal(from.key)) return null;
+  const canvas = artManifest()?.[from.kind][from.id]?.canvas;
+  const url = resolveAsset(from.key, act)?.url ?? null;
+  if (canvas === undefined || url === null) return null;
+  const [x, y, r] = from.head;
+  const [cw, ch] = canvas;
+  // Twice the face's own disc across, the face a little above the middle.
+  const h = 1 / (4 * r);
+  const w = (h * cw) / ch;
+  const at = (share: number, size: number, to: number) => `${((to - share * size) / (1 - size)) * 100}%`;
+  return { backgroundImage: `url(${url})`, backgroundRepeat: "no-repeat", backgroundSize: `${w * 100}% ${h * 100}%`, backgroundPosition: `${at(x, w, 0.5)} ${at(y, h, 0.42)}` };
+}
+
+/** Who a picture shows, filling its box: the painting, a portrait cut from their figure where no bust is painted, or the drawing that stands in. */
+export function Portrait(props: { readonly art: string; readonly act: number; readonly fit?: "cover" | "contain" }) {
+  const cut = portraitCut(props.art, props.act);
+  if (cut === null) return <Art assetKey={props.art} act={props.act} fit={props.fit ?? "cover"} />;
+  return <span data-asset={props.art} data-face-from="figure" style={{ display: "block", width: "100%", height: "100%", ...cut }} />;
 }

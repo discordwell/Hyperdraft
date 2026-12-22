@@ -208,6 +208,8 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment): stri
       return c.is === null ? `You may lay ${row}.` : `You may not lay ${row}: ${c.is.replace(/\.$/, "")}.`;
     }
     case "can":
+    case "offered":
+    case "inDeck":
       return null;
   }
 };

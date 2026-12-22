@@ -3,19 +3,11 @@ import type { Pt } from './materials.ts';
 export const skaterPoses = ['roll', 'pop', 'spin', 'grab', 'grind', 'land', 'attack', 'hit', 'defeat'] as const;
 export const guardPoses = ['idle', 'attack', 'hit', 'recover', 'defeat'] as const;
 export type Move = typeof skaterPoses[number] | typeof guardPoses[number] | 'flip' | 'sit' | 'march' | 'hang';
-export const timings = {
-  ollie: [[0, 'roll'], [.15, 'land'], [.24, 'pop'], [.5, 'grab'], [.84, 'land'], [1, 'roll']],
-  flip: [[0, 'roll'], [.21, 'pop'], [.49, 'flip'], [.78, 'land'], [1, 'roll']],
-  grind: [[0, 'roll'], [.19, 'pop'], [.32, 'grind'], [.83, 'grind'], [.96, 'land']],
-  spin: [[0, 'pop'], [.4, 'spin'], [.9, 'land']],
-  strike: [[0, 'idle'], [.36, 'attack'], [.64, 'recover'], [1, 'idle']],
-  contact: .36,
-} as const;
 export const mix = (a: number, b: number, t: number) => a+(b-a)*t;
 export const blend = (a: Pt, b: Pt, t: number): Pt => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 // Hip, bank, twist, deck centre, pitch, roll, and targets for the hands.
-type Ride = [Pt, number, number, Pt, number, number, Pt, Pt];
-const rides: Record<typeof skaterPoses[number] | 'flip' | 'idle', Ride> = {
+export type Ride = [Pt, number, number, Pt, number, number, Pt, Pt];
+export const rides: Record<typeof skaterPoses[number] | 'flip' | 'idle', Ride> = {
   idle: [[-4, 46, 0], -.24, .31, [0, 8.05, 0], 0, 0, [-27, 49, 9], [29, 56, 4]],
   roll: [[-6, 42, 0], -.39, .36, [0, 8.05, 0], 0, 0, [-37, 61, 6], [32, 45, 9]],
   pop: [[-12, 58, 0], .13, .45, [-2, 28, 0], .51, 0, [-40, 91, 2], [30, 77, 8]],
@@ -28,7 +20,7 @@ const rides: Record<typeof skaterPoses[number] | 'flip' | 'idle', Ride> = {
   defeat: [[-14, 20, 0], -.92, .14, [0, 8, 0], 0, 0, [-2, 8.8, 13], [36, 9, 9]],
   flip: [[2, 70, 0], -.16, .33, [0, 21, 0], .18, 2.49, [-37, 91, 1], [33, 87, -2]]
 };
-function between(a: Ride, b: Ride, t: number): Ride {
+export function between(a: Ride, b: Ride, t: number): Ride {
   return [blend(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t), blend(a[3], b[3], t),
     mix(a[4], b[4], t), mix(a[5], b[5], t), blend(a[6], b[6], t), blend(a[7], b[7], t)];
 }

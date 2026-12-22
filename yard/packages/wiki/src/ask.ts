@@ -8,7 +8,7 @@
 // file: the terms its words say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { enemyMaxHp, initialRun, modulesOf, relicText, rulesOf, seed } from "@yard/core";
+import { enemyMaxHp, initialRun, mechFoeBody, modulesOf, relicText, rulesOf, seed } from "@yard/core";
 import { foeOrder, foeRules } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
@@ -43,7 +43,7 @@ export function spoilerFoe(game: Game, def: EnemyDef): boolean {
 function foeText(game: Game, d: EnemyDef, health: string, own: readonly string[]): string {
   const hardHp = enemyMaxHp(game, initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} }), d);
   const move = (m: ReturnType<typeof foeMoves>[number]): string => `${m.name}: ${moveDoes(m.name, m.text)}.${m.hard === null ? "" : ` On Hard: ${moveDoes(m.name, m.hard)}.`}`;
-  return [`${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}.`, foeOrder(game, d), ...foeMoves(game, d).map(move), ...foeRules(game, d), ...own].join("\n");
+  return [`${mechFoeBody(game, d.id) ?? `${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}`}.`, foeOrder(game, d), ...foeMoves(game, d).map(move), ...foeRules(game, d), ...own].join("\n");
 }
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;

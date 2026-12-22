@@ -1,5 +1,5 @@
 // Records the run protocol/test/hand-run.test.ts replays: a whole Regular run
-// on a seed up to Act 2's cold open, as the action names a player types
+// on a seed up to Act 2's first day, as the action names a player types
 // (protocol's actionNames), one a line. A T2 plays it, steered so the run meets every situation the test
 // reads: the Regular elite it can win when open (its relic chosen of two, rule
 // 100 as the maintainer's ruling 23 made it; the Peacoat's Two Swings), studies
@@ -71,8 +71,8 @@ function record(runSeed: number): { lines: string[]; narration: string[]; screen
   const lines: string[] = [];
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(game, state))];
-  // The test reads Act 1 and the step into Act 2's cold open (run-whole.md R8), so the run stops there.
-  const inActTwo = (x: GameState) => x.run.act === 2 && x.screen.screen === "encounter";
+  // The test reads Act 1 and the step into Act 2's first day (run-whole.md R8), so the run stops there.
+  const inActTwo = (x: GameState) => x.run.act === 2;
   for (let i = 0; i < 5000 && state.screen.screen !== "over" && !inActTwo(state); i++) {
     const obs = observe(game, state);
     const pick =

@@ -22,6 +22,7 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | The wick and the lantern | `mechanics/wick.ts` |
 | The 3D sea, Pip and the foes | `client/skin/`, tied to the shell's replay clock in `client/crossing.tsx` |
 | Pages between fights | `client/views.tsx` |
+| Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
 | What comes next | [next.md](next.md) |
 
 Drag a card out of the hand onto the stage or onto a foe. A click or a tap never spends one; letting go back in the hand cancels.

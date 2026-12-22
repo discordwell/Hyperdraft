@@ -3,8 +3,10 @@
 import type { CardView, RunView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
@@ -18,6 +20,7 @@ const list = (names: readonly string[]): string => (names.length < 2 ? (names[0]
 
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
+  const by = useStore().ended()?.by ?? null;
   const wide = wideOf(props.box, 0);
   const lit = road.way.filter(w => w.lit).length;
   const burned = road.best === 0 ? "Your lantern never stayed lit." : `Your lantern stayed lit for ${road.best} ${road.best === 1 ? "fight" : "fights in a row"}.`;
@@ -25,11 +28,18 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
     <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
       <div className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
-        <header style={{ textShadow: shadowText }}>
-          <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
-          <p style={{ margin: "8px 0 0", fontSize: 22, color: "var(--pale)" }}>
-            {won ? `Three beacons answer, and the ferry comes in. ${burned}` : `${road.lostTo === null ? "The sea" : list(road.lostTo.foes)} put it out in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][lit]} burning. ${burned}`}
-          </p>
+        <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
+          <div style={{ flex: 1 }}>
+            <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
+            <p style={{ margin: "8px 0 0", fontSize: 22, color: "var(--pale)" }}>
+              {won ? `Three beacons answer, and the ferry comes in. ${burned}` : `${by !== null ? "It ended" : `${road.lostTo === null ? "The sea" : list(road.lostTo.foes)} put it out`} in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][lit]} burning. ${burned}`}
+            </p>
+          </div>
+          <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
+            <BeatBy size={150} style={{ fontSize: 26, gap: 14, flexDirection: "row-reverse" }} />
+            <EndLine />
+            <LastRuns />
+          </div>
         </header>
         <Way way={road.way} won={won} wide={wide - 128} />
         <Deck deck={run.deck} wide={wide - 128} />

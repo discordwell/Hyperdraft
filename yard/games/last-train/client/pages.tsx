@@ -12,6 +12,7 @@ import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../pac
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -20,17 +21,21 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, Chart, TrainBar, berthLayout, bible } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, RunBody, TrainBar, berthLayout, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
 import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { art } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
+import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
 import { phoneDrawerFace, phoneRestNote, phoneSeamPanel } from "./phone/pages.tsx";
 import { TAP as PHONE_TAP } from "./phone/rect.tsx";
@@ -279,8 +284,7 @@ export function Paid(props: { readonly glyph: string; readonly n: string; readon
 }
 
 /**
- * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed, a Pick-up's flatcar), each a
- * glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
+ * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed), each a glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
  * the fight had paid.
  */
 function Haul(props: { readonly won: Won }) {
@@ -302,7 +306,6 @@ function Haul(props: { readonly won: Won }) {
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
         {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `Paid ${w.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
         {w.heal > 0 && <Paid glyph="health" n={`+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: "Daisy's health, back after the fight." }} />}
-        {w.pickUp !== null && (w.pickUp > 0 ? <Paid glyph="flatcar" n={`${w.pickUp}`} tip={{ title: `A flatcar picked up: ${w.pickUp} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." }} /> : <Paid glyph="flatcar" n="+0" tip={{ title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in money." }} />)}
       </div>
     </div>
   );
@@ -361,13 +364,13 @@ export function Reward(props: Props) {
 /** The rest's note over the chart: what the water tower healed, and Clinker's line. */
 const NOTE_H = 84;
 
-/** A water stop just taken: what it healed and Clinker's line, over the chart, whose ways go on from it. */
+/** A drink just taken at Water: what it healed and Clinker's line, over the chart, whose ways go on from it. */
 export function Rest(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
+  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <Chart model={props.model} box={props.box} top={BAR_H + NOTE_H} />
+      <RunBody model={props.model} box={props.box} top={BAR_H + NOTE_H} />
       <div style={{ position: "absolute", left: 16, right: 16, top: BAR_H + 6, height: NOTE_H - 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
         <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
           {/* The water tower's own sign and what it poured, in the brimstone blue of the chart's creek. */}
@@ -395,6 +398,16 @@ export const STOKER = { w: 56, h: NOTE_H - 12 } as const;
 const SHOP_GAP = 14;
 /** The Cash Cow's picture beside her line (T7 r2 first-timer 17: she spoke and was never pictured). */
 export const TRADER = { w: 56, h: 44 } as const;
+const TRADER_ART = "char/trader/idle";
+/** The Cash Cow beside her line, once she is painted: her stand-in, at this size, was a sliver that read as nothing. */
+export function TraderPicture() {
+  if (art.picture(TRADER_ART) === null) return null;
+  return (
+    <span data-region="shop-trader" style={{ display: "block", width: TRADER.w, height: TRADER.h, flex: "none" }}>
+      <Art artKey={TRADER_ART} w={TRADER.w} h={TRADER.h} fit="contain" alt="" />
+    </span>
+  );
+}
 /** The gap between two piles of her pick of the deck, and between two rows. */
 const DECK_GAP = 10;
 /** The most piles a row of her pick of the deck holds. */
@@ -444,9 +457,7 @@ export function Shop(props: Props) {
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
       <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
-        <span data-region="shop-trader" style={{ display: "block", width: TRADER.w, height: TRADER.h, flex: "none" }}>
-          <Art artKey="char/trader/idle" w={TRADER.w} h={TRADER.h} fit="contain" alt="" />
-        </span>
+        <TraderPicture />
         <Lines lines={said} />
       </div>
       <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: SHOP_GAP, flexWrap: "nowrap" }}>
@@ -651,7 +662,14 @@ export function wonLines(): readonly Said[] {
   return lines.map((l) => ({ by: castName(l.by), text: l.text }));
 }
 
-/** The run's end, won or lost, with the run bar still up; TITLE goes back to the title. */
+/** What an ending's page holds besides its picture, at its most: the heading or what beat her, the lines, the runs, the ways on. */
+const ENDING_REST = 440;
+
+/**
+ * The run's end, won or lost, with the run bar still up: what beat her, what the run did to his wins in a row, and one
+ * main control that starts the next run on the difficulty just played (2026-12-22); the other difficulty and the title
+ * quieter beside it.
+ */
 export function Ending(props: Props) {
   const o = pageObs(props.model)?.inner;
   const won = o?.screen.view === "over" && o.screen.result === "won";
@@ -665,9 +683,9 @@ export function Ending(props: Props) {
         { by: castName("player"), text: bible("loss/answer") },
       ];
   const title = won ? (story.scenes.find((s) => s.key === "a3-end")?.title ?? "") : "";
-  const w = Math.min(720, props.box.size.w - 96);
-  const h = Math.round(w / 2);
   const { w: W, h: H } = props.box.size;
+  const h = Math.round(Math.min(360, (W - 96) / 2, H - BAR_H - ENDING_REST));
+  const w = 2 * h;
   return (
     <>
     {/* The line where the run ended, dimmed under the page (early slice, verifier r1 finding 6: a lost run ended on one
@@ -692,9 +710,16 @@ export function Ending(props: Props) {
         </span>
       )}
       <Lines lines={lines} />
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-        TITLE
-      </TipButton>
+      <BeatBy />
+      <EndLine style={{ fontSize: "var(--fs-lg)" }} />
+      <LastRuns />
+      {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} />}
+      <div className="row" style={{ gap: 10 }}>
+        <ChooseButton send={props.send} />
+        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
+          TITLE
+        </TipButton>
+      </div>
     </Page>
     </>
   );
@@ -737,24 +762,44 @@ export function route(m: Model): Route {
 }
 
 /**
- * A scene's picture by its panel's key (content/seams.ts names each `scene/<the scene's key>`): the art run's
- * `panel/<id>` for it. Act 3's opening is painted as `panel.act3_open`; Act 2's opens in the cab, the home picture
- * (story 6.2: an act opens in the cab, the chart pinned up). The others have no picture yet, and the art table draws
- * their stand-ins.
+ * The painted picture a scene without one of its own is shown over, by the scene's key: the cab for a scene its crew
+ * play in it (story 6.2: an act opens in the cab, the chart pinned up), the Devil riding up beside the engine for each
+ * scene he rides up in, and Act 3's opening as it was painted. Any other scene is shown over its act's painted place.
  */
-const SEAM_PANELS: Readonly<Record<string, string>> = { "a3-open": "act3_open", "a2-open": "home_cab" };
+const SCENE_PICTURES: Readonly<Record<string, string>> = {
+  "a1-switch": "panel/home_cab",
+  "a1-mid": "panel/devil_rides_up",
+  "a1-late": "panel/home_cab",
+  "a1-close": "panel/devil_rides_up",
+  "a2-open": "panel/home_cab",
+  "a2-mid": "panel/devil_rides_up",
+  "a3-open": "panel/act3_open",
+};
 
+/**
+ * A scene's picture by its panel's key (content/seams.ts names each `scene/<the scene's key>`): its own, the art run's
+ * `panel/<id>`, once it is painted; until then the painted picture nearest it. Regression (2026-12-21): the chart's row
+ * scenes, the first right after the run's first fight, showed a flat drawing in code while the Devil Rides Up stood
+ * painted and unused.
+ */
 export function panelKey(panel: string): string {
   // An act card (engine.tsx `actCard`) stands over the act's own place.
-  const act = panel.startsWith(ACT_CARD) ? Number(panel.slice(ACT_CARD.length)) : null;
-  if (act !== null && Number.isInteger(act)) return backdropOf(act);
+  const card = panel.startsWith(ACT_CARD) ? Number(panel.slice(ACT_CARD.length)) : null;
+  if (card !== null && Number.isInteger(card)) return backdropOf(card);
   const id = panel.replace(/^(scene|panel)\//, "");
-  return `panel/${SEAM_PANELS[id] ?? id.replace(/-/g, "_")}`;
+  const own = `panel/${id.replace(/-/g, "_")}`;
+  if (art.picture(own) !== null) return own;
+  const act = /^a([1-9])-/.exec(id);
+  return SCENE_PICTURES[id] ?? (act === null ? own : backdropOf(Number(act[1])));
 }
 
-/** The act seam's pictures the last step played (the engine's `seam`): each with its lines by who says them. */
+/**
+ * The pictures the last step played, each with its lines by who says them: its act seam (the engine's `seam`), then the
+ * scenes of the row it came to on the act's map (core `MapView.scenes`, shown until the player's next action).
+ */
 export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
-  return (o?.seam ?? []).map((p) => ({ picture: panelKey(p.panel), lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) }));
+  const panels = [...(o?.seam ?? []), ...(o?.inner.run.map?.scenes ?? []).flatMap((x) => x.panels)];
+  return panels.map((p) => ({ picture: panelKey(p.panel), lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) }));
 }
 
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
@@ -778,23 +823,23 @@ export const REST_OVER = "rest";
 /** The note's box over the fight: under the bar, over the open ground between the train and the hand. */
 const REST_NOTE = { w: 560, h: 210 } as const;
 
-/** Why a water stop ran straight into its fight, as the note says it under Clinker's line. */
+/** Where a drink at Water ran straight on to, as the note says it under Clinker's line: the next row's one stop. */
 export function straightLine(s: Straight): string {
   // "Rustlers can't wait ... straight to it" read wrong for a plural name: the fight's name stands alone.
-  return s.why === "one" ? `Straight on to ${s.fight}: the one way on today.` : `Straight on to ${s.fight}: that fight can't wait past today.`;
+  return `Straight on to ${s.to}: the one way on.`;
 }
 
 /**
- * A water stop that ran straight into a fight (the next day's fight fixed): what the water tower healed and Clinker's
- * line, over the fight until the player goes on. Regression (early slice, verifier r3 finding 3): on Hard, the water
- * tower taken on day 3 went straight into the Brand Inspector on day 4, and the rest's note was never drawn; the heal
- * showed only on Daisy's plate. Under Clinker's line, the fight it ran into and why (verifier r4 finding 2: why was said
- * only in the screen reader's region).
+ * A drink at Water that ran straight on to the next row's one stop (a fight, the end of the line among them, the shop, a
+ * Find): what the water tower healed and Clinker's line, over that stop's page until the player goes on. Regression
+ * (early slice, verifier r3 finding 3): on Hard, the water tower taken on day 3 went straight into the Brand Inspector
+ * on day 4, and the rest's note was never drawn; the heal showed only on Daisy's plate. Under Clinker's line, where it
+ * ran on to and why (verifier r4 finding 2: why was said only in the screen reader's region).
  */
 export function RestOver(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
   const straight = props.model.rest?.straight ?? null;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
+  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   const { w } = props.box.size;
   // On a phone: under the bar, inside the sides, its words scrolling where the box is short (phone/pages.tsx).
   const note = props.box.form === "phone" ? phoneRestNote(props.box.size) : null;
@@ -809,10 +854,10 @@ export function RestOver(props: Props) {
       <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
       {straight !== null && (
         <span data-words="straight" style={{ textAlign: "center", fontSize: "var(--fs-md)" }}>
-          {straightLine(straight)}
+          <Words text={straightLine(straight)} />
         </span>
       )}
-      <TipButton words={{ title: "Continue", line: straight === null ? "On to the fight." : `On to ${straight.fight}.` }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
+      <TipButton words={{ title: "Continue", line: straight === null ? "Go on." : `On to ${straight.to}.` }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
         CONTINUE
       </TipButton>
     </div>
@@ -820,11 +865,12 @@ export function RestOver(props: Props) {
 }
 
 /**
- * Over the page: the act seam while it has pictures the player has not gone on from (`scene:<n>`, from 1); then a water
- * stop's note where the stop ran straight into a fight, until the player goes on.
+ * Over the page: the pictures the last step played while the player has not gone on from each (`scene:<n>`, from 1);
+ * then a drink's note where it ran straight on past the rest's own page (to a fight, the shop, a Find), until the player
+ * goes on.
  */
 export const over: Views<Shape>["over"] = (m) => {
   if (m.seamAt < seamPictures(pageObs(m)).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver };
-  if (m.rest !== null && route(m).view === "fight") return { name: REST_OVER, view: RestOver };
+  if (m.rest !== null && route(m).view !== "rest") return { name: REST_OVER, view: RestOver };
   return null;
 };

@@ -109,7 +109,7 @@ describe("what your cards do to its blow", () => {
     const s = fight("1_shoal", ["flash", "flash", "fold", "fold", "fold", ...FILL]);
     const blow = shown(foes(s)[0]!);
     const hit = play(s, "play:1:e1", "play:2:e1");
-    expect(shown(foes(hit)[0]!)).toBe(blow + 4);
+    expect(shown(foes(hit)[0]!)).toBe(blow + 6);
     expect(marks(end(hit))).toEqual({ swells: 0 });
   });
 
@@ -150,7 +150,8 @@ describe("what your cards do to its blow", () => {
     expect(four.run.hp).toBe(200);
     const blocked = play(four, "play:1");
     expect(marks(blocked)).toEqual({ counts: 5 });
-    expect(blocked.run.hp).toBe(200 - (7 - 6));
+    // The fifth card is a Fold: its 6 Block is there before the hit of 6 comes, and is spent on it.
+    expect([blocked.run.hp, page(blocked).block]).toEqual([200, 0]);
     expect(marks(end(four))).toEqual({ counts: 1 });
   });
 

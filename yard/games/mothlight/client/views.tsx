@@ -89,7 +89,8 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return m.rest !== null ? { view: "rest" } : { view: "run" };
+      // A cove is the rest page from the moment Pip comes in, so its tune plays while he is asked.
+      return m.rest !== null || m.legal.some((l) => l.action.t === "offDuty") ? { view: "rest" } : { view: "run" };
   }
 }
 

@@ -3,7 +3,7 @@
 
 import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { CUFFLINK, RAGMAN_WARNED } from "../flags.ts";
+import { CUFFLINK, RAGMAN_WARNED } from "./flags.ts";
 import { action, always, apply, attack, cycle, self } from "../dsl.ts";
 
 export const RAGMAN = enemyId("ragman");

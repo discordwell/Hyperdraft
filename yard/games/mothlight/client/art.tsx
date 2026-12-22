@@ -72,7 +72,7 @@ function panel(key: string): string | null {
 
 const drawnOnce = new Map<string, string>();
 function pictureOf(key: string): string {
-  const known = cards.get(key)?.url ?? drawnOnce.get(key);
+  const known = key === "title" ? titleSky : (cards.get(key)?.url ?? drawnOnce.get(key));
   if (known !== undefined) return known;
   const url = (key.startsWith("panel/") ? panel(key) : null) ?? svgUrl(drawing(key));
   drawnOnce.set(key, url);
