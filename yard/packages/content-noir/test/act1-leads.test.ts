@@ -329,7 +329,7 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     expect(caseShape(s)).toEqual(["done", "0/4", "open"]);
     expect(enemiesOf(s)).toContain("peacoat");
   });
-  it("a Peacoat defeated before Defeat the Peacoat is current fills it the moment it is (rule 35)", () => {
+  it("a Peacoat defeated before Defeat the Peacoat is current fills it the moment it is (rule 35), and his case is over (his-fall.test.ts)", () => {
     let s = start(game, { case: C.TWELVE_DOLLARS, deck: deckOf(plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key"), hit("boot"), plain("key"), plain("key"), plain("lens"), plain("lens")) });
     s = end(game, s, []);
     s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "peacoat")!; e.hp = 6; e.block = 0; enc(c).turnState.spendDelta = 1; });
@@ -337,7 +337,7 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     expect(enemiesOf(s)).not.toContain("peacoat");
     expect(caseShape(s)).toEqual(["0/3", "0/4", "open"]);
     s = end(game, s, [7, 8, 9]);
-    expect(caseShape(s)).toEqual(["done", "0/4", "done"]);
+    expect(caseShape(s)).toEqual(["ended"]);
   });
   it("its steps read as the story writes them", () => {
     // Rule 183: the Peacoat and who paid him are open together (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").

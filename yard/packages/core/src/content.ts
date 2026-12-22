@@ -763,6 +763,8 @@ export type CaseDef = {
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
   readonly shut?: true;
+  /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
+  readonly goesOn?: string;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -1630,6 +1632,13 @@ export type Content = {
    * is cleared (engine/encounter.ts `settle`). Absent: the room is cleared as in any fight.
    */
   readonly bossFallEnds?: true;
+  /**
+   * A case ends with its man: once the elite or the boss a step of its last beat asks you to beat is down for good, the
+   * others run, whatever that beat still asked is over, and the case closes (query.ts `endsWith`). Before he falls the
+   * other steps are help against him. One who gets up again gets up once, and not at all with the other steps done
+   * (engine/down.ts). `CaseDef.goesOn` leaves a case out. Absent: every step has to fill.
+   */
+  readonly fallEndsCase?: true;
   /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).

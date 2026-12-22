@@ -322,46 +322,70 @@ export const passedByFighting: RunExample = {
 };
 
 /**
- * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared,
- * so Big Sal's ledger still has to be read. Upgraded Blackjacks side by side are all Paired: 7 three times each,
- * each hit with Brass Knuckles' 2 Grit. Since tune-fights (2026-12-06) one boy keeps Sal's door. A hit that is left when
- * its target falls goes on to whoever comes in, so the last blow on a room is the one that clears it exactly.
+ * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared:
+ * the Peacoat is put down before anybody has got through the payday crowd, so his case is not over with him. Upgraded
+ * Blackjacks side by side are all Paired: 7 three times each, each hit with Brass Knuckles' 2 Grit. A hit that is left
+ * when its target falls goes on to whoever comes in.
  */
 export const eliteWaveAgain: RunExample = {
   kind: "run",
   id: "elite-last-wave-again",
   title: "An elite's last wave comes back",
   teaches: [176, 180, 182],
-  setup: inCase("big_sals_back_office", {
+  setup: inCase("twelve_dollars_and_a_watch", {
     day: 9,
-    flags: [flagId("ragman_paying")],
     relics: [relicId("brass_knuckles")],
     deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("Spit", "spit_on_your_hands")],
     shuffles: [
       ["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"],
       ["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"],
     ],
-    enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
+    enemies: { Pickpocket: 1, Peacoat: 2, Goon: 3, Again: 4 },
   }),
   script: [
     play("Bourbon"),
-    // His boy down at the second hit: the room is cleared, and the first wave still to come, Big Sal, comes in at once
-    // (rule 180) and takes the third.
-    play("BJ1", "Goon"),
-    expect({ check: "enemies", are: ["Sal"] }),
-    play("BJ2", "Sal"),
-    play("BJ3", "Sal"),
-    // Sal down (72 HP: seven hits of 9, and Spit on Your Hands' 9): "Talk terms, or put Sal down" fills as he falls, and its
-    // call brings the next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his
-    // beat opens (rule 35).
-    play("Spit", "Sal"),
-    expect({ check: "enemies", are: ["Collector", "Mugger"] }),
+    // The pickpocket down at the second hit: the room is cleared, and the first wave still to come, the Peacoat, comes in at
+    // once (rule 180) and takes the third.
+    play("BJ1", "Pickpocket"),
+    expect({ check: "enemies", are: ["Peacoat"] }),
+    play("BJ2", "Peacoat"),
+    play("BJ3", "Peacoat"),
+    // He falls with the crowd still to get through, so his Defeat step is not open yet and the case goes on: his man, the
+    // last wave, comes in at once.
+    play("Spit", "Peacoat"),
+    expect({ check: "enemies", are: ["Goon"] }, { check: "case", steps: [[0, 3], [0, 4], "open"] }),
     endTurn(),
     play("Bourbon"),
-    play("BJ1", "Collector"),
-    play("BJ2", "Mugger"),
+    play("BJ1", "Goon"),
     // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
-    expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
+    expect({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" }, { check: "case", steps: [[0, 3], [0, 4], "open"] }),
+  ],
+};
+
+/** A case ends with its man (rule 194): Big Sal beaten with his ledger unread, and it is over. */
+export const hisFall: RunExample = {
+  kind: "run",
+  id: "his-fall",
+  title: "A case ends with its man",
+  teaches: [37, 39, 194],
+  setup: inCase("big_sals_back_office", {
+    day: 9,
+    relics: [relicId("brass_knuckles")],
+    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("Spit", "spit_on_your_hands")],
+    shuffles: [["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"]],
+    enemies: { Goon: 1, Sal: 2 },
+  }),
+  script: [
+    play("Bourbon"),
+    // His boy down at the second hit: the room is cleared, and Big Sal comes in at once (rule 180) and takes the third.
+    play("BJ1", "Goon"),
+    play("BJ2", "Sal"),
+    play("BJ3", "Sal"),
+    expect({ check: "enemies", are: ["Sal"] }, { check: "case", steps: [[0, 2], [0, 4], "open"] }),
+    // He falls: "Talk terms, or put Sal down" fills (rule 37), and as the next beat opens, his Defeat step (rule 35). The ledger
+    // is over with him.
+    play("Spit", "Sal"),
+    expect({ check: "ended", result: "victory" }),
   ],
 };
 
@@ -389,9 +413,9 @@ export const beats: RunExample = {
     // Lips and key fill the talk, Sal stands, and the lens left over moves on to the ledger as its beat opens (rule 33).
     endTurn("TipOff", "Snoop"),
     after({ check: "case", steps: ["done", [1, 4], "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
-    // Both steps of the next beat are open: the ledger fills while Sal stands, and the key it cannot take is lost, since the beat is still open (rules 33, 183).
+    // Both steps of the next beat are open: the ledger fills while Sal stands and sends his boy home, and the key it cannot take is lost, since the beat is still open (rules 33, 183).
     endTurn("CaseFile", "Gumshoe"),
-    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
+    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["Sal"] }),
   ],
 };
 
@@ -457,14 +481,14 @@ export const startFromFlags: RunExample = {
   script: [expect({ check: "case", steps: [[4, 5], [0, 3], [0, 2]] })],
 };
 
-/** Hard in Acts 2 and 3: the steps ask more, so the same start is 4 of 6, and the step of 3 asks 4 (rule 136). */
+/** Hard in Acts 2 and 3: the steps ask more, so the same start is 4 of 7, and the steps of 3 and 2 ask 4 and 3 (rule 136). */
 export const hardSteps: RunExample = {
   kind: "run",
   id: "hard-steps",
   title: "A case of the last act on Hard",
   teaches: [136],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
-  script: [expect({ check: "case", steps: [[4, 6], [0, 4], [0, 2]] })],
+  script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 3]] })],
 };
 
-export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardSteps];
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, hisFall, beats, hardWaves, startFromFlags, hardSteps];
