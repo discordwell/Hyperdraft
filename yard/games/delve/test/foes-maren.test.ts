@@ -56,7 +56,7 @@ describe("The Mason", () => {
     expect(course(f, t.next)).toEqual(["step", 0, 1, null, null]);
     // The wall mends 15 as it fires, and his Break counts double on it: 38 twice.
     expect(courseIn(t.next, game).built[1]!.health).toBe(90 + 15 - 76);
-    const beside = foeFight([BREAK], ["temper"], HARD);
+    const beside = foeFight([BREAK], ["lamp"], HARD);
     expect(says(beside, asShown(beside))).toEqual([["stone", "block 1"]]);
   });
 
