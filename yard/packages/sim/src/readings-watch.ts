@@ -91,6 +91,24 @@ export function brought(repo: string, remote: string, commit: string): string | 
   return at() ?? (gitTry(repo, ["fetch", "--quiet", "--no-tags", remote, commit]).code === 0 ? at() : null);
 }
 
+/** Of these paths, the files that differ between two commits, from the top of the repository; null where a commit cannot be had. */
+function differing(repo: string, a: string, b: string, paths: readonly string[]): string[] | null {
+  const there = paths.filter((p) => [a, b].some((c) => gitTry(repo, ["cat-file", "-e", `${c}:${p}`]).code === 0));
+  if (there.length === 0) return null;
+  const r = gitTry(repo, ["diff", "--no-renames", "--name-only", a, b, "--", ...there.map((p) => `:/${p}`)]);
+  return r.code === 0 ? r.out.split("\n").filter((f) => f !== "") : null;
+}
+
+const SIM = "yard/packages/sim/src";
+/** The parts of a build's own test player that weigh a move, beside what the game says of its own board (`value.ts`). */
+const WEIGHS = ["policy", "eval", "bot", "bots", "turn-search", "encounter-search", "lookahead", "fight-pay", "card-price", "run-policy", "deck-policy"];
+
+/** Whether the test player of the one build may judge a move otherwise than that of the other: the player is part of each build. */
+export function judgedOtherwise(repo: string, game: string, a: string, b: string): boolean {
+  const its = differing(repo, a, b, [`yard/games/${game}`, SIM]) ?? [];
+  return its.some((f) => (f.startsWith(`${SIM}/`) ? WEIGHS.includes(f.slice(SIM.length + 1).replace(/\.ts$/, "")) : f.endsWith("/value.ts")));
+}
+
 /** Every hosted build, the one that moved last first. */
 export function hosted(w: Pick<Watch, "repo" | "remote" | "main">): Hosted[] {
   const at = `refs/remotes/${w.remote}/${w.main}`;

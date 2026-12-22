@@ -2,8 +2,9 @@
 // facts). Every line says how many runs it rests on and how sure it is, in names a player sees. What is not sure enough
 // says so or is left out, and no line says again what another has said.
 
-import type { Before, Blinds, Broken, Came, Cards, Cost, Count, DeckFacts, Decks, End, Facts, Held, Measure, Pairs, Picks, PlayerFacts, Since, Stands, Who } from "./reading.ts";
-import { ALIKE, costApart, fisher, holm, room, sureOf } from "./reading.ts";
+import type { Before, Beside, Blinds, Broken, Came, Cards, Cost, Count, DeckFacts, Decks, End, Facts, Fights, Foe, Held, Kept, Measure, Pairs, Picks, PlayerFacts, Signs, Since, Stands, Toll, Took, Who } from "./reading.ts";
+import { costApart, enoughCards, enoughDecks, fisher, holm, room, sureOf } from "./reading.ts";
+import { ALIKE } from "./reading-since.ts";
 
 /** The most lines a page has. */
 export const MOST_LINES = 10;
@@ -44,8 +45,10 @@ function endsOf(p: PlayerFacts, before: PlayerFacts | undefined): string {
   if (few && top!.lost < 3) return `${byAct}, and no fight ended more than ${top!.lost}.`;
   if (few) return `${byAct}, and no one fight ended many more than the rest: ${top!.lost} at ${fightAt(top!)} is the most.`;
   const same = before?.ends[0]?.case === top!.case && before.ends[0].act === top!.act;
-  const beat = top!.hpWon === null ? "" : `, those that won it with about ${top!.hpWon}`;
-  return `${byAct}. ${same ? `${top!.name} again` : fightAt(top!)} ended the most, ${top!.lost} of the ${top!.met} that met it: they came with about ${top!.hpIn} of ${top!.maxHp} health${beat}.`;
+  const [came, beat] = [`they came with about ${top!.hpIn} of ${top!.maxHp} health`, top!.hpWon === null ? "" : `, those that won it with about ${top!.hpWon}`];
+  // Where both came with as much, their health is not what told them apart.
+  const health = top!.hpWon !== null && Math.abs(top!.hpWon - top!.hpIn) < top!.maxHp / 10 ? "" : `: ${came}${beat}`;
+  return `${byAct}. ${same ? `${top!.name} again` : fightAt(top!)} ended the most, ${top!.lost} of the ${top!.met} that met it${health}.`;
 }
 
 /** Runs given up are the long ones, so where they are more than one in twenty the count beside them is not a fair one. */
@@ -53,6 +56,14 @@ const unfinished = (p: PlayerFacts): string => (20 * p.unfinished <= p.runs + p.
 
 /** The fewest runs of a player that are worth more than their number. */
 const FEW = 20;
+
+/** With the kind of deck that did best, on seeds it was not picked on: what one who sees that kind would win, where it is more than the player wins left to itself. */
+function bestLine(p: PlayerFacts, d: Decks): string | null {
+  const best = d.again ?? null;
+  if (best === null || Math.min(best.runs, p.runs) < FEW || best.won * p.runs <= p.won * best.runs) return null;
+  return `${capital(PLAYER[p.who])} won ${share(best)} runs with a deck of ${best.name}, the kind that did best, on seeds it was not picked on, ${between(best)}; left to itself it won ${share(p)}, ${between(p)}${unfinished(p)} (${apartIs(fisher(best, p))}). ${endsOf(p, undefined)}`;
+}
+const apartIs = (p: number): string => (sureOf(p) === "close" ? "too close to call them apart" : `the kind does better, ${sureOf(p)}`);
 
 function playerLine(p: PlayerFacts, before: PlayerFacts | undefined): string {
   if (p.runs < FEW) return `${capital(PLAYER[p.who])} played only ${runs(p.runs)}, too few to say anything of it.`;
@@ -76,13 +87,8 @@ function brokenLine(b: Broken): string {
 /** One side of a comparison: its wins, or how far it got where hardly any run is won. */
 const cameTo = (by: Measure, c: Came): string => (by === "far" ? `${c.fights} fights won a run in ${runs(c.runs)}` : `${share(c)}`);
 
-/** The fewest runs of each kind of deck, of each side of a card, and of won runs whose decks are looked at, that are worth a word. */
-const ENOUGH = { deck: 12, card: 4, winners: 5 } as const;
-const enoughDecks = (d: Decks | null): d is Decks => d !== null && d.tried.length > 1 && d.tried.every((t) => t.runs >= ENOUGH.deck);
-const enoughCards = (c: Cards | null): Cards | null => {
-  const tried = (c?.tried ?? []).filter((x) => Math.min(x.always.runs, x.never.runs) >= ENOUGH.card);
-  return c === null || tried.length === 0 ? null : { ...c, tried };
-};
+/** Won runs whose decks are looked at, before anything is said of them. */
+const WINNERS = 5;
 
 /** Kinds of deck that must win. Asked for on 2026-12-22: each kind forced in every reading, how often it wins, and three must. */
 const BAR = 3;
@@ -107,7 +113,9 @@ function deckLine(d: Decks): string {
   const than = better.length === 0 ? "" : `${which(better)} ${better.length === 1 ? "does" : "do"} better than ${its}.`;
   const falls = short.length === 0 ? "" : `${which(short)} ${short.length === 1 ? "falls" : "fall"} short${few ? ` of ${its}` : ""}.`;
   const may = unclear.length === 0 ? "" : ` ${capital(list(unclear.map((t) => t.name)))} may fall short, too few runs to tell.`;
-  return `${each} ${said}${than}${falls}${may}${few ? " So few runs are won that this is a first sign and no more." : ""}`;
+  const [again, top] = [d.again ?? null, d.tried[0]!];
+  const luck = again !== null && again.runs >= FEW ? ` On ${again.runs} seeds it was not picked on, ${again.name} won ${again.won}.` : top.won * d.own.runs > d.own.won * top.runs ? ` The best of ${number(d.tried.length)} is partly luck, and there was no time to play it on other seeds.` : "";
+  return `${each} ${said}${than}${falls}${may}${luck}${few ? " So few runs are won that this is a first sign and no more." : ""}`;
 }
 
 /** What the player's own picks are worth beside cards drawn at random. */
@@ -185,56 +193,73 @@ function otherFormLine(unlike: Since["unlike"], quick: boolean): string {
   return ` The page of that build was made ${how}, so its counts are not to be set beside these: on the same seeds ${list(its.map((u) => `${PLAYER[u.who!]} won ${share(u.then)} there and ${u.now.won} here`))}.`;
 }
 
-/**
- * What the last change did to how often runs are won and how far they get, told run by run: each run stands beside the one
- * the same player played on the same seed of the build before, which settles it with far fewer runs than two counts need.
- * Null: too few such runs.
- */
-function sinceLine(since: Since, was: Before, quick: boolean): string | null {
-  const unlike = otherFormLine(since.unlike, quick);
+type Verdict = { readonly all: Pairs; readonly won: number; readonly fights: number; readonly own: readonly { readonly p: Pairs; readonly sure: number }[]; /** The players that moved, where the two together did not. */ readonly alone: readonly { readonly p: Pairs; readonly sure: number }[]; /** A run has more acts now, or fewer. */ readonly longer: Since["acts"] };
+
+const called = (p: number): boolean => sureOf(p) !== "close";
+
+/** What the runs of the two builds, seed by seed, are enough to say. Null: too few of them. */
+function verdictOf(since: Since): Verdict | null {
   const all = since.like[0];
-  if (all === undefined || all.now.runs < FEW) return unlike === "" ? null : `Too few runs of ${theBuildBefore(was)} were played the way this one's were to say what changed.${unlike}`;
+  if (all === undefined || all.now.runs < FEW) return null;
   const longer = since.acts !== null && since.acts.now !== since.acts.then ? since.acts : null;
   /** Where a run has an act more, it wins more fights and gets no further. */
   const far = (p: Pairs): number => (longer === null ? p.pFights : 1);
-  const called = (p: number): boolean => sureOf(p) !== "close";
   const [won, fights] = holm([all.pWon, far(all)]) as [number, number];
   const each = since.like.filter((p) => p.who !== null && p.now.runs >= FEW);
-  const alone = holm(each.flatMap((p) => [p.pWon, far(p)]));
-  const own = each.map((p, i) => ({ p, sure: Math.min(alone[2 * i]!, alone[2 * i + 1]!) }));
-  const moved = called(won) || called(fights) ? [] : own.filter((o) => called(o.sure));
+  const ps = holm(each.flatMap((p) => [p.pWon, far(p)]));
+  const own = each.map((p, i) => ({ p, sure: Math.min(ps[2 * i]!, ps[2 * i + 1]!) }));
+  return { all, won, fights, own, alone: called(won) || called(fights) ? [] : own.filter((o) => called(o.sure)), longer };
+}
+
+/** Whether runs come off worse on this build than on the one before. */
+const fell = (v: Verdict): boolean => (called(v.won) && v.all.onlyNow < v.all.onlyThen) || (called(v.fights) && v.all.now.fights < v.all.then.fights) || v.alone.some(({ p }) => p.now.fights < p.then.fights);
+
+/**
+ * What the last change did to how often runs are won and how far they get, told run by run: each run stands beside the one
+ * the same player played on the same seed of the build before, which settles it with far fewer runs than two counts need.
+ * Null: too few such runs, and nothing else to say of them.
+ */
+function sinceLine(since: Since, was: Before, quick: boolean, fought: boolean): string | null {
+  const unlike = otherFormLine(since.unlike, quick);
+  const v = verdictOf(since);
+  if (v === null) return unlike === "" ? null : `Too few runs of ${theBuildBefore(was)} were played the way this one's were to say what changed.${unlike}`;
+  const { all, won, fights, own, alone, longer } = v;
+  if (all.alike === all.now.runs) return `Nothing changed for these players since ${theBuildBefore(was)}: ${runs(all.now.runs)} of both on the same seeds came out alike to the last card and point of health.${unlike}`;
   const verdict = called(won)
     ? `${all.onlyNow > all.onlyThen ? "Easier" : "Harder"} than ${theBuildBefore(was)}, ${sureOf(won)}`
     : called(fights)
       ? `Runs get ${all.now.fights > all.then.fights ? "further" : "less far"} than in ${theBuildBefore(was)}, ${sureOf(fights)}`
-      : moved.length > 0
-        ? `Since ${theBuildBefore(was)} it changed for ${list(moved.map((o) => PLAYER[o.p.who!]))} alone, ${sureOf(Math.max(...moved.map((o) => o.sure)))}`
-        : `Nothing moved enough to call since ${theBuildBefore(was)}`;
-  const counts = `of ${runs(all.now.runs)} played on both with the same seeds, ${all.onlyThen || "none"} were won only there and ${all.onlyNow || "none"} only here`;
+      : alone.length > 0
+        ? `Since ${theBuildBefore(was)} it changed for ${list(alone.map((o) => PLAYER[o.p.who!]))} alone, ${sureOf(Math.max(...alone.map((o) => o.sure)))}`
+        : fought
+          ? `What the fights take has changed since ${theBuildBefore(was)}, and how often runs are won has not moved enough to call`
+          : `Nothing moved enough to call since ${theBuildBefore(was)}`;
+  const twins = 2 * all.alike < all.now.runs ? "" : `, ${all.alike} came out alike to the last card`;
+  const counts = `of ${runs(all.now.runs)} played on both with the same seeds, ${all.onlyThen || "none"} were won only there and ${all.onlyNow || "none"} only here${twins}`;
   const further = longer === null ? `, and a run wins ${all.now.fights} fights where it won ${all.then.fights}` : `. A whole run is ${longer.now} acts now, and was ${longer.then}`;
-  const theirs = own.map(({ p }) => `${PLAYER[p.who!]} won ${share(p.now)} where it had won ${p.then.won}${moved.length > 0 && longer === null ? ` (${p.now.fights} fights a run, and ${p.then.fights} then)` : ""}`);
-  return `${verdict}${was.drawn === null ? "" : DRAWN}: ${counts}${further}.${theirs.length === 0 ? "" : ` ${capital(list(theirs))}.`}${unlike}`;
+  const theirs = own.map(({ p }) => `${PLAYER[p.who!]} won ${share(p.now)} where it had won ${p.then.won}${alone.length > 0 && longer === null ? ` (${p.now.fights} fights a run, and ${p.then.fights} then)` : ""}`);
+  const moved = called(won) || called(fights) || alone.length > 0;
+  const judged = moved && was.judged ? " The build's own rules for how a test player judges a move changed too, so part of this may be the player." : "";
+  return `${verdict}${was.drawn === null ? "" : DRAWN}: ${counts}${further}.${theirs.length === 0 ? "" : ` ${capital(list(theirs))}.`}${judged}${unlike}`;
 }
 
 const DRAWN = ", with cards drawn at random in both, because the game's own list of what its cards are worth to a test player changed too, and one that wins more may only be choosing better";
 
 /**
  * What the last change did, a line for each player it moved: its wins, the acts its runs end in, what a fight costs it,
- * and the fights that end them. The wins are told run by run where the page before kept its runs (`sinceLine`), and by the
- * two counts where it did not.
+ * and the fights that end them. This is the way where the page before kept no runs: by the two counts of each thing.
  */
-export function changes(now: Facts, was: Before): string[] {
-  const told = was.since ? sinceLine(was.since, was, now.pilot?.quick ?? false) : null;
+function changes(now: Facts, was: Before): string[] {
   const both = (was.drawn ?? now.players).flatMap((p) => was.players.filter((q) => q.who === p.who && Math.min(p.runs, q.runs) >= FEW).map((q) => ({ p, q })));
-  const mended = was.broke > 0 && now.broken.length === 0 ? " The runs that broke there no longer do." : "";
-  if (both.length === 0) return told === null ? [] : [`${told}${mended}`];
+  if (both.length === 0) return [];
+  const mended = noLongerBroken(now, was);
   const since = `${theBuildBefore(was)}${was.drawn === null ? "" : DRAWN}`;
   const [long, longThen] = [whole(was.drawn ?? now.players), whole(was.players)];
   const grown = long !== null && longThen !== null && long !== longThen ? `a whole run is ${long} acts now, and was ${longThen}` : "";
   /** In an act only one of the builds has, nobody could die in the other. */
   const acted = grown === "" ? Infinity : Math.min(long!, longThen!);
   type Moved = { readonly who: Who; readonly kind: "wins" | "act" | "cost" | "end"; readonly act: number; readonly text: string; readonly p: number };
-  const wins = (told === null ? both : []).map(({ p, q }): Moved => ({ who: p.who, kind: "wins", act: 0, text: `wins ${p.won * q.runs > q.won * p.runs ? "more" : "less"}, ${share(p)} runs against ${share(q)}`, p: fisher(p, q) }));
+  const wins = both.map(({ p, q }): Moved => ({ who: p.who, kind: "wins", act: 0, text: `wins ${p.won * q.runs > q.won * p.runs ? "more" : "less"}, ${share(p)} runs against ${share(q)}`, p: fisher(p, q) }));
   const rest = both.flatMap(({ p, q }): Moved[] => {
     const lostIn = (x: PlayerFacts, act: number): Count => ({ won: x.acts.find((a) => a.act === act)?.lost ?? 0, runs: x.runs });
     /** Of the runs that met it: a fight that fewer runs come to ends fewer, and is no easier. */
@@ -267,9 +292,99 @@ export function changes(now: Facts, was: Before): string[] {
     const named = [...its("wins", 1), ...acts, ...its("cost", 1), ...its("end", 1).filter((e) => !acts.some((a) => a.act === e.act))].slice(0, NAMED);
     return named.length === 0 ? [] : [`${capital(PLAYER[p.who])} ${named.map((m) => `${m.text} (${sureOf(m.p)})`).join("; ")}`];
   });
-  if (told !== null) return [`${told}${mended}`, ...out.map((l) => `${l}.`)];
   if (out.length > 0) return out.map((l, i) => `${i === 0 ? `Since ${since}: ${grown === "" ? "" : `${grown}; `}${l.slice(0, 1).toLowerCase()}${l.slice(1)}` : l}.${i === out.length - 1 ? mended : ""}`);
   return [`${grown === "" ? `Nothing moved enough to call since ${since}` : `Since ${since} ${grown}, and nothing else moved enough to call`}: ${both.map(({ p, q }) => `${PLAYER[p.who]} won ${share(p)} runs, and ${share(q)} then`).join("; ")}.${mended}`];
+}
+
+const noLongerBroken = (now: Facts, was: Before): string => (was.broke > 0 && now.broken.length === 0 ? " The runs that broke there no longer do." : "");
+
+// ---- what the fights take ------------------------------------------------------------------------------------------
+
+/** The fewest runs that met a fight, or a sort of fight, for its cost to be told. */
+const MET = 5;
+const whole100 = (x: number): number => Math.round(100 * x);
+const health = (t: Took): number => Math.max(0, Math.round(t.takes));
+const SORT: Readonly<Record<string, string>> = { normal: "ordinary fights", elite: "hard fights", boss: "boss" };
+
+/** The foes the build before did not have: the ones that bite, and those that take next to nothing. */
+function freshLine(f: Fights): string | null {
+  const fresh = f.foes.filter((x) => x.fresh && x.runs >= MET);
+  if (fresh.length === 0) return null;
+  const free = fresh.filter((x) => x.takes < FELT && x.ended === 0);
+  const bite = fresh.filter((x) => !free.includes(x)).sort((a, b) => b.ended - a.ended || b.takes - a.takes);
+  const [named, rest] = [bite.slice(0, 4), bite.length - 4];
+  const first = named.map((x, i) => `${fightAt(x)} ${i === 0 ? "takes " : ""}${health(x)}${i === 0 ? " health" : ""}${x.ended === 0 ? "" : ` and ended ${x.ended} of the ${x.runs}${i === 0 ? " runs" : ""} that met it`}`);
+  const others = rest > 0 ? `; ${number(rest)} more ${rest === 1 ? "takes" : "take"} ${fromTo(bite.slice(4).map(health))}` : "";
+  const nothing = free.length === 0 ? "" : `${bite.length === 0 ? "" : ". "}${capital(list(free.slice(0, 4).map((x) => `${x.name} (Act ${x.act})`)))}${free.length > 4 ? ` and ${number(free.length - 4)} more` : ""} ${free.length === 1 ? "takes" : "take"} next to nothing`;
+  return `New foes: ${list(first)}${others}${nothing}.`;
+}
+const fromTo = (xs: readonly number[]): string => (Math.min(...xs) === Math.max(...xs) ? `${xs[0]!}` : `${Math.min(...xs)} to ${Math.max(...xs)}`);
+
+const acts = (f: Fights): number[] => [...new Set(f.tolls.filter((t) => t.runs >= MET).map((t) => t.act))].sort((a, b) => a - b);
+const tollOf = (f: Fights, act: number, tier: string): Beside<Toll> | undefined => f.tolls.find((t) => t.act === act && t.tier === tier && t.runs >= MET);
+
+/** Numbers of this build, and of the build before where it has them all: "6 and 17 (was 3 and 5)". */
+const beside = (ts: readonly Beside<Took>[], of: (t: Took) => number): string => `${list(ts.map((t) => `${of(t)}`))}${ts.every((t) => t.then !== null && t.then.runs >= MET) ? ` (was ${list(ts.map((t) => `${of(t.then!)}`))})` : ""}`;
+
+/** The sorts of fight, by act, and the single fights the build before had too, that take more or less than they did: each more than luck does, for as many as were looked at. */
+function movedIn(f: Fights): { readonly sorts: readonly { readonly t: Beside<Toll>; readonly p: number }[]; readonly foes: readonly { readonly x: Beside<Foe>; readonly p: number }[] } {
+  const felt = (t: Beside<Took>): boolean => t.then !== null && Math.abs(t.takes - t.then.takes) >= FELT;
+  const sorts = f.tolls.filter((t) => t.tier !== "" && t.runs >= MET);
+  const ps = holm(sorts.map((t) => t.pTakes));
+  const known = f.foes.filter((x) => x.then !== null && Math.min(x.runs, x.then.runs) >= MET);
+  const own = holm(known.flatMap((x) => [x.pTakes, x.pEnds]));
+  return {
+    sorts: sorts.map((t, i) => ({ t, p: ps[i]! })).filter((m) => called(m.p) && felt(m.t)),
+    foes: known
+      .map((x, i) => ({ x, p: Math.min(own[2 * i]!, own[2 * i + 1]!) }))
+      .filter((m) => called(m.p) && felt(m.x))
+      .sort((a, b) => a.p - b.p),
+  };
+}
+
+/** What an ordinary and a hard fight take, act by act, beside the build before; first the sorts of fight that changed, and last the two fights that changed the most. */
+function tollLine(f: Fights): string | null {
+  const moved = movedIn(f);
+  const more = (up: boolean): string => {
+    const its = moved.sorts.filter((m) => m.t.takes > m.t.then!.takes === up);
+    return its.length === 0 ? "" : `${list(its.map(({ t, p }) => `Act ${t.act}'s ${SORT[t.tier] ?? t.tier} (${t.tier === "boss" ? `${health(t)} health where it was ${health(t.then!)}, ` : ""}${sureOf(p)})`))} take${its.length === 1 && its[0]!.t.tier === "boss" ? "s" : ""} ${up ? "more" : "less"} than before`;
+  };
+  const foes = moved.foes.slice(0, 2).map(({ x, p }) => `${fightAt(x)} takes ${health(x)} where it took ${health(x.then!)}${x.ended + x.then!.ended === 0 ? "" : ` and ended ${x.ended} of the ${x.runs} runs that met it, before ${x.then!.ended} of ${x.then!.runs}`} (${sureOf(p)})`);
+  const each = acts(f).flatMap((act): string[] => {
+    const its = ["normal", "elite"].flatMap((tier) => tollOf(f, act, tier) ?? []);
+    return its.length < 2 ? [] : [`Act ${act}: ${beside(its, health)}`];
+  });
+  const said = [more(true), more(false)].filter((x) => x !== "").map((x) => `${capital(x)}.`);
+  if (each.length > 0) said.push(`Health an ordinary fight takes, and a hard one: ${each.join("; ")}.`);
+  if (foes.length > 0) said.push(`${capital(foes.join("; "))}.`);
+  return said.length === 0 ? null : said.join(" ");
+}
+
+/** How many fights of each act cost nothing or are over at once, and the acts whose hard fights are no harder than the rest. */
+function softLine(f: Fights): string | null {
+  const its = acts(f).flatMap((act) => tollOf(f, act, "") ?? []).filter((t) => t.fights >= FEW);
+  if (its.length === 0) return null;
+  const each = its.map((t) => {
+    const [free, short] = [(x: Took): number => whole100(x.free), (x: Took): number => whole100(x.short)];
+    const was = t.then === null || t.then.fights < FEW ? "" : ` (was ${free(t.then)} and ${short(t.then)})`;
+    return `Act ${t.act}: ${free(t)} and ${short(t)}${was}`;
+  });
+  const flat = acts(f).flatMap((act): string[] => {
+    const [normal, elite] = [tollOf(f, act, "normal"), tollOf(f, act, "elite")];
+    if (normal === undefined || elite === undefined || elite.takes >= normal.takes + FELT) return [];
+    const names = f.foes.filter((x) => x.act === act && x.tier === "elite" && x.runs >= MET).sort((a, b) => a.takes - b.takes);
+    return [`Act ${act}'s hard fights are no harder than its ordinary ones: ${list(names.map((x) => `${x.name} takes ${health(x)}`))}, an ordinary fight ${health(normal)}.`];
+  });
+  return `${flat.length === 0 ? "" : `${flat.join(" ")} `}Of 100 fights, those that take no health, and those won within two turns: ${each.join("; ")}.`;
+}
+
+/** That the player may be what the counts show, and not the game. */
+function signLine(s: Signs, worse: boolean, names: Readonly<Record<string, string>>): string | null {
+  const name = (id: string): string => names[id] ?? id;
+  const lost = s.gone === 0 ? "" : `The player lost ${s.gone} of the ${s.chose} cards it chose in a run${s.most.length === 0 ? "" : `, ${list(s.most.map(name))} the most`}.`;
+  const parts = worse && s.parts.length > 0 ? `Nearly every run holds ${list(s.parts.slice(0, 2).map((x) => `${name(x.id)} (${share(x.now)}, and ${share(x.then)} on the build before)`))}.` : "";
+  if (lost + parts === "") return null;
+  return `Take these win rates lightly, for it may be the player that fails here and not the game. ${[lost, parts].filter((x) => x !== "").join(" ")}`;
 }
 
 /** What the players left out to be quick, and what that did on the runs played both ways. */
@@ -285,29 +400,76 @@ function howLine(f: Facts): string {
 const askLine = (guessed: boolean): string =>
   `For this game's lead: the build does not say which kinds of deck it is meant to be won with.${guessed ? " Those above are a guess, from how its cards are marked or filed." : ""} List them in \`Game.deckKinds\`, each with its name and its cards, and the next reading forces those.`;
 
+/** A line, and what it is worth: on a page with too many the least are left out, and stay in the facts beside it. */
+type Said = { readonly text: string; readonly worth: number };
+
+/** Where a line was read on an earlier build. */
+const readOn = (f: Facts, q: Kept): string => {
+  const on = f.kept?.[q];
+  return on === undefined ? "" : ` (This was read on ${short(on.commit)}, the build of ${dayOf(on.built)}; there was no time to ask it again.)`;
+};
+
+const sameLine = (same: NonNullable<Facts["same"]>): string =>
+  `The same game as ${short(same.commit)}, the build of ${dayOf(same.built)}: ${runs(same.runs ?? ALIKE.runs)} of both on the same seeds came out alike to the last card and point of health. So what follows was read of that one and stands.`;
+
 export function lines(f: Facts): string[] {
-  const broken = f.broken.slice(0, 2).map(brokenLine);
+  const broken = f.broken.length === 0 ? [] : [f.broken.slice(0, 2).map(brokenLine).join(" ")];
   if (f.runs === 0) return [...broken, "No run of this build came to an end, so there is nothing else to say about it."];
   const strongest = f.players.find((p) => p.who === "strongest");
   const [decks, cards] = [enoughDecks(f.decks) ? f.decks : null, enoughCards(f.cards)];
-  const held = f.held === null || f.held.wins < ENOUGH.winners || f.held.cards.length === 0 ? [] : [heldLine(f.held)];
-  const choice = [...(decks === null ? [] : [deckLine(decks)]), ...held, ...(cards === null ? [] : cardLines(cards))];
-  const said = [
-    ...(f.same === null ? [] : [`The same game as ${short(f.same.commit)}, the build of ${dayOf(f.same.built)}: ${ALIKE} runs of both on the same seeds came out alike to the last card and point of health. So what follows was read of that one and stands.`]),
-    ...broken,
-    ...(f.before === null ? [] : changes(f, f.before)),
-    ...f.players.map((p) => playerLine(p, p.who === "strongest" ? undefined : strongest)),
-    ...(f.without.length === 0 ? [] : [`${capital(list(f.without.map((w) => PLAYER[w])))} cannot play this game yet, which is no fault of the build.`]),
-    ...(f.picks === null ? [] : [picksLine(f.picks)]),
-    ...(f.blind === null ? [] : [blindLine(f.blind)]),
-    ...(choice.length > 0 ? choice : ["There was no time for enough runs to compare kinds of deck, or single cards."]),
-  ];
+  const since = f.before?.since ?? null;
+  const fought = f.fights !== undefined && (freshLine(f.fights) !== null || movedIn(f.fights).sorts.length > 0);
+  const told = since === null ? null : sinceLine(since, f.before!, f.pilot?.quick ?? false, fought);
+  const verdict = since === null ? null : verdictOf(since);
+  const out: Said[] = [];
+  const say = (worth: number, ...texts: readonly (string | null)[]): void => texts.forEach((text) => text !== null && out.push({ text, worth }));
+  if (f.same !== null) say(9, sameLine(f.same));
+  say(9, ...broken);
+  if (told !== null) say(9, `${told}${noLongerBroken(f, f.before!)}`);
+  else if (f.before !== null) say(9, ...changes(f, f.before));
+  if (f.signs) say(9, signLine(f.signs, verdict !== null && fell(verdict), f.names ?? {}));
+  const fights = (): void => {
+    if (f.fights === undefined) return;
+    const toll = tollLine(f.fights);
+    say(8, freshLine(f.fights), toll === null || !f.before?.drawn ? toll : `With cards drawn at random: ${toll.slice(0, 1).toLowerCase()}${toll.slice(1)}`);
+    say(6, softLine(f.fights));
+  };
+  // What changed comes first; where there is nothing to set the fights beside, how hard the build is.
+  if (f.fights?.beside) fights();
+  for (const p of f.players) {
+    const best = p.who === "strongest" && decks !== null && f.kept?.decks === undefined ? bestLine(p, decks) : null;
+    say(p.who === "strongest" ? 9 : 5, best ?? playerLine(p, p.who === "strongest" ? undefined : strongest));
+  }
+  if (!f.fights?.beside) fights();
+  if (f.without.length > 0) say(3, `${capital(list(f.without.map((w) => PLAYER[w])))} cannot play this game yet, which is no fault of the build.`);
+  const held = f.held === null || f.held.wins < WINNERS || f.held.cards.length === 0 ? null : heldLine(f.held);
+  if (decks !== null) say(7, `${deckLine(decks)}${readOn(f, "decks")}`);
+  say(4, held);
+  const choosing = [f.picks === null ? "" : `${picksLine(f.picks)}${readOn(f, "picks")}`, f.blind === null ? "" : `${blindLine(f.blind)}${readOn(f, "blind")}`].filter((x) => x !== "");
+  if (choosing.length > 0) say(5, choosing.join(" "));
+  if (cards !== null) say(4, ...cardLines(cards).map((l) => `${l}${readOn(f, "cards")}`));
+  if (decks === null && held === null && cards === null) say(2, "There was no time for enough runs to compare kinds of deck, or single cards.");
   const foot = [howLine(f), ...(f.stated ? [] : [askLine(decks !== null)])];
-  return [...said.slice(0, MOST_LINES - foot.length), ...foot];
+  while (out.length > MOST_LINES - foot.length) out.splice(out.map((l) => l.worth).lastIndexOf(Math.min(...out.map((l) => l.worth))), 1);
+  return [...out.map((l) => l.text), ...foot];
 }
 
-export function page(f: Facts): string {
-  return `# ${f.title}: the build of ${dayOf(f.built)} (${short(f.commit)}), read on ${dayOf(f.read)}\n\n${lines(f)
-    .map((l) => `- ${l}\n`)
-    .join("")}`;
+const title = (f: Facts): string => `# ${f.title}: the build of ${dayOf(f.built)} (${short(f.commit)}), read on ${dayOf(f.read)}`;
+
+/**
+ * The page. `old`: the page of the build before as it stands, where this build plays the same: its lines are kept word for
+ * word, those a person wrote there too, under one that says so.
+ */
+export function page(f: Facts, old: string | null = null): string {
+  const its = f.same === null || old === null ? [] : old.split("\n").filter((l) => /^- \S/.test(l));
+  if (its.length === 0) return bulleted(f, lines(f));
+  const anew = f.same?.decks === true && f.decks !== null ? [deckLine(f.decks)] : [];
+  const above = its.map((l) => l.slice(2)).filter((l) => !l.startsWith("The same game as ") && !(anew.length > 0 && (l.startsWith("Each kind of deck forced") || l.startsWith("There was no time for enough runs"))));
+  const foot = above.findIndex((l) => l.startsWith("How: "));
+  const at = foot === -1 ? above.length : foot;
+  const kept = [...above.slice(0, at), ...anew, ...above.slice(at)];
+  // A page that was full loses its last line above the foot to the new one on top.
+  while (kept.length > MOST_LINES - 1) kept.splice(Math.max(0, kept.findIndex((l) => l.startsWith("How: ")) - 1), 1);
+  return bulleted(f, [sameLine(f.same!), ...kept]);
 }
+const bulleted = (f: Facts, ls: readonly string[]): string => `${title(f)}\n\n${ls.map((l) => `- ${l}\n`).join("")}`;

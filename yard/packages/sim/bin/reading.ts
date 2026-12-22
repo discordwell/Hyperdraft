@@ -10,8 +10,9 @@
 //   --workers W     runs at once, at most (default: the machine's worker slots): fewer while other jobs want theirs
 //   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left
 //   --to DIR        writes DIR/ID.md, the page, and DIR/ID.json, its facts
-//   --last FILE     the facts of that build's own reading: where the same players made them, it is not played again
-//                   (default: DIR/ID.json as it was, if it is that build's)
+//   --last FILE     the facts of the game's page as it stands (default: DIR/ID.json as it was). Where it is that build's
+//                   page, by the same players, the runs it kept are not played again, and where the new build plays the
+//                   same, it stands. Its words are the .md beside it (FILE.md for FILE.json), if there is one
 
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -25,11 +26,12 @@ import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
 import type { Before, BySeed, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
-import { factsOf, gaveUp, kitOf, knownFrom, pilotOf, sameGame } from "../src/reading.ts";
-import type { Chunk, Design } from "../src/reading-plan.ts";
+import { alike, enoughDecks, factsOf, gaveUp, kitOf, knownFrom, pilotOf } from "../src/reading.ts";
+import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
+import { bySeed, joined } from "../src/reading-since.ts";
 import { page } from "../src/reading-words.ts";
-import { brought, hostedBefore } from "../src/readings-watch.ts";
+import { brought, hostedBefore, judgedOtherwise } from "../src/readings-watch.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -87,6 +89,7 @@ function cardList(c: string): string {
   return code === 0 ? JSON.stringify({ ...(JSON.parse(out) as object), about: null }) : "";
 }
 const otherList = before !== null && cardList(commit) !== cardList(before);
+const judged = before !== null && judgedOtherwise(REPO, game, before, commit);
 const kept = tree ? { yard: YARD } : keptBuild({ repo: REPO, commit, yard: YARD });
 if ("why" in kept) throw new Error(kept.why);
 const at = (...path: string[]): string => join(kept.yard, ...path);
@@ -95,7 +98,9 @@ const load = async (file: string): Promise<Record<string, unknown>> => (await im
 const manifest = JSON.parse(readFileSync(at("games", game, "game.json"), "utf8")) as { title: string; pack: { module: string; export: string } };
 const content = (await load(join(kept.yard, "..", manifest.pack.module)))[manifest.pack.export] as Game;
 const paid = (content.content.economy as { readonly passPays?: unknown }).passPays !== undefined;
-const cardName = (id: string): string => (content.content.cards as Readonly<Record<string, { readonly name: string }>>)[id]?.name ?? id;
+type Named = Readonly<Record<string, { readonly name: string }>>;
+const cardName = (id: string): string => (content.content.cards as Named)[id]?.name ?? id;
+const partName = (id: string): string => (content.content.relics as Named | undefined)?.[id]?.name ?? id;
 
 /** The kinds of deck the game's plan names (`archetypes` in games/ID/bible/plan.ts), or none. */
 async function deckNames(): Promise<string[]> {
@@ -150,14 +155,21 @@ let pilot: Pilot | null = readJson<Pilot>("pilot.json");
 let settled: Design | null = readJson<Design>("design.json");
 const builtOn = (c: string): string => git(REPO, ["log", "-1", "--format=%cs", c]).trim();
 const lastFile = args.get("last") ?? join(to, `${game}.json`);
-/** Kept with the rows: the file it came from may by now hold this build's own facts. */
+const words = (json: string): string => json.replace(/\.json$/, ".md");
+/** The game's page as it stood when this reading began, kept with the rows: the file it came from may by now hold this build's own. */
 const last = readJson<Facts>("last.json") ?? (existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null);
-if (last !== null && last.commit === before) writeWhole(file("last.json"), JSON.stringify(last));
-/** The build before's runs from its own page, where that kept them: none need be played again that the same player played in the same form. */
-const lastSeeds: readonly BySeed[] = last === null || last.commit !== before || otherList ? [] : (last.seeds ?? []);
+const lastWords = existsSync(file("last.md")) ? readFileSync(file("last.md"), "utf8") : last !== null && !existsSync(file("last.json")) && existsSync(words(lastFile)) ? readFileSync(words(lastFile), "utf8") : null;
+if (last !== null && last.commit !== commit) {
+  writeWhole(file("last.json"), JSON.stringify(last));
+  if (lastWords !== null) writeWhole(file("last.md"), lastWords);
+}
+/** That page, where it is the one of the build before and can be set beside this one's. */
+const pageBefore = last !== null && last.v === 2 && last.commit === before && !otherList ? last : null;
+/** The runs that page kept: none need be played again that the same player played in the same form. */
+const lastSeeds: readonly BySeed[] = pageBefore?.seeds ?? [];
 const knownRuns = (who: Who, quick: boolean): number => lastSeeds.find((s) => s.who === who && s.quick === quick && s.kit === kitOf(allPlayed()))?.runs.length ?? 0;
-/** What its page says, if the players of this one made it: all there is where it kept no runs. */
-const known = (): Before | null => (last === null || last.commit !== before || otherList || pilot === null || (last.seeds !== undefined && (["strongest", "habits"] as const).some((w) => !refused.has(w) && knownRuns(w, pilot!.quick) < SHAPE.plainLeast)) ? null : knownFrom(last, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
+/** What it says, if the players of this one made it. */
+const known = (): Before | null => (pageBefore === null || pilot === null ? null : knownFrom(pageBefore, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
 /** Why the build before cannot be played by these players; then nothing is said of what changed. */
 let beforeCannot: string | null = readJson<string>("before-cannot.json");
 const refused = new Map<Who, string>(readJson<[Who, string][]>("refused.json") ?? []);
@@ -200,15 +212,29 @@ function longOnes(): Chunk | null {
   writeWhole(file("again.json"), JSON.stringify([...again]));
   return c;
 }
-/** Null: not to be asked, or not known yet. A page that forced other kinds of deck than this build has cannot stand for it. */
-const alike = (): boolean | null => (last === null || last.v !== 2 || last.commit !== before || otherList || JSON.stringify(last.kinds) !== JSON.stringify(kinds) || beforeCannot !== null || pilot?.runs === 0 ? false : sameGame(allPlayed()));
+/** Whether this build plays as the one before did: then that one's page stands. */
+function sameAsBefore(): Ask["alike"] {
+  if (pageBefore === null) return { is: "no" };
+  // A page that kept its runs has them for one form of the player at least; for one that did not, the old build is played too, by the quick player.
+  const [most] = lastSeeds.filter((s) => s.who === "strongest").sort((x, y) => y.runs.length - x.runs.length);
+  const both = most === undefined;
+  if (both && (beforeCannot !== null || pilot?.runs === 0)) return { is: "no" };
+  const { same } = alike(bySeed(allPlayed().filter((p) => p.arm.arm === "plain")), joined([...lastSeeds, ...bySeed(allPlayed().filter((p) => p.arm.arm === "before"))]));
+  return same === null ? { is: "ask", quick: most?.quick ?? true, both } : { is: same ? "same" : "no" };
+}
+/** The kinds of deck left to play where that page stands: none, if it has them. */
+const kindsLeft = (): readonly DeckKind[] => (enoughDecks(pageBefore?.decks ?? null) && JSON.stringify(pageBefore?.kinds) === JSON.stringify(kinds) ? [] : kinds);
 function take(): Chunk | null {
   if (left.length > 0) return left.shift()!;
-  if (alike() === true) return null;
-  const long = longOnes();
+  const twin = sameAsBefore();
+  const long = twin.is === "same" ? null : longOnes();
   if (long !== null) return long;
+  if (twin.is === "same" && pilot === null) {
+    pilot = pageBefore?.pilot ?? { quick: false, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 };
+    writeWhole(file("pilot.json"), JSON.stringify(pilot));
+  }
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, alike: alike() === null, before: before !== null && beforeCannot === null && known() === null && !(plainOnly && otherList), known: knownRuns, byDrawn: otherList, design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : twin.is === "same" ? kindsLeft() : kinds, given, played: allPlayed(), pilot, alike: twin, own: twin.is === "same" ? lastSeeds : [], before: before !== null && beforeCannot === null && (known() === null || lastSeeds.length > 0) && !(plainOnly && otherList), known: knownRuns, byDrawn: otherList, design: settled, gone: spent() / limit });
   let c = ask();
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
@@ -342,7 +368,7 @@ if (allPlayed().length + allFailed().length + refused.size === 0) {
 
 /** The run each unfinished chunk was at as the time ran out: a long one, as those given up are. */
 const cutOff = given.filter((c) => !whole(c)).map((c): Failed => ({ arm: c.arm, seed: -1, why: "no end before the time was up" }));
-const read = factsOf({
+const facts = factsOf({
   game,
   title: manifest.title,
   commit,
@@ -353,16 +379,18 @@ const read = factsOf({
   failed: [...allFailed(), ...cutOff],
   refused: [...refused].map(([who, why]) => ({ who, why })),
   pilot,
-  before: before === null ? null : { commit: before, built: builtOn(before), known: known(), seeds: lastSeeds, otherList },
+  before: before === null ? null : { commit: before, built: builtOn(before), known: known(), otherList, judged },
+  last,
   paid,
   kinds,
   stated: stated.length > 0,
   cardName,
+  partName,
 });
-const facts: Facts = alike() === true ? { ...last!, commit, built: read.built, read: read.read, stated: read.stated, same: last!.same ?? { commit: last!.commit, built: last!.built } } : read;
-const text = page(facts);
-/** A list of plain values on one line: a run is a line, not eight. */
-const listed = (text: string): string => text.replace(/\[\s+((?:(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),?\s+)+)\]/g, (_all, its: string) => `[${its.trim().replace(/,\n\s*/g, ", ")}]`);
+const text = page(facts, lastWords);
+/** A list or a record of plain values on one line: a run is a line, not eight. */
+const listed = (text: string): string =>
+  text.replace(/([[{])\s+((?:(?:"(?:[^"\\]|\\.)*": )?(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),?\s+)+)([\]}])/g, (_all, open: string, its: string, shut: string) => `${open}${its.trim().replace(/,\n\s*/g, ", ")}${shut}`);
 writeWhole(join(to, `${game}.json`), `${listed(JSON.stringify(facts, null, 1))}\n`);
 writeWhole(join(to, `${game}.md`), text);
 console.log(text);
