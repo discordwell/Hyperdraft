@@ -15,10 +15,10 @@ import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, LinePayload, LineState } from "../types.ts";
-import { KINDS, LINE, LINE_EV, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
-import { fire, standing as standing_ } from "./effects.ts";
+import { fire, spinsCounted, standing as standing_, stood } from "./effects.ts";
 import { deal, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { payHeld, rideOn } from "./ride.ts";
@@ -218,6 +218,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   const t = lineTuning(es.game);
   const bar: BarRead = { ...s.bar };
   const before = velvetOf(es);
+  // The cards that changed this landing's multiplier are heard as it is counted.
+  if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
+  if (spinsCounted(es, s, bar) > t.seven20) stood(es, s, "past720");
+  if (s.grip > 0) stood(es, s, "gripTimes");
   emitLanded(es, s, foe, bar);
   const landing = deal(es, s, foe);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
@@ -238,6 +242,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   }
   const landed = s.cards;
   const kept = standing_(es, s, "keepSpins") > 0 ? bar.spin : 0;
+  if (kept > 0) stood(es, s, "keepSpins");
   freshLine(es, s);
   s.bar.spin = kept;
   // What a landed card does as it lands is done on the empty line her next turn starts from.

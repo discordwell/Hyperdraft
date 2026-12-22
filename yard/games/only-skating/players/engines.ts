@@ -1,0 +1,135 @@
+// The engines, measured (docs/yard/only-skating/engines.md): the starter and six cards of one kind, fought through Act 1's
+// fights on Hard by the ladder's reference player. For every card added: the fights it was in hand, the fights it was
+// played in, its plays, and how often what it does happened (`LINE_EV.fired`, the event the page flashes a Style on). A
+// card that never fires is not done. For every deck: fights won, health lost, turns, the share of turns she rode, the
+// biggest landing's multiplier. The bare starter stands beside them.
+//
+//   node games/only-skating/players/engines.ts [--deck spin,hands2] [--seeds 6] [--fights a1-pilgrims,...|act2] [--eager]
+//
+// One process plays the decks it is given; run one process a kind for a table in minutes.
+
+import { performance } from "node:perf_hooks";
+import type { Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { SCHEMA, cardId, caseId, contentHash, createLog, initialRun, legalAction, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
+import { game as pack } from "../content/index.ts";
+import type { CardKey } from "../content/keys.ts";
+import { FIGHTS, STARTER, fight } from "../content/keys.ts";
+import { LINE_EV } from "../mechanics/types.ts";
+import { playerFlags } from "./forks.ts";
+
+/** Six cards of a kind, twice over so each kind's ten are all played, each deck a plan a person would have by the end of Act 1. */
+export const ENGINES: Readonly<Record<string, readonly CardKey[]>> = {
+  starter: [],
+  spin: ["windmill", "blur", "overrotate", "big_spin", "vertigo", "centrifuge"],
+  spin2: ["backspin", "red_mist", "storm_eye", "kinetic", "revert", "blur"],
+  grind: ["handrail", "sparks", "not_a_scratch", "slow_grind", "dead_weight", "rot"],
+  grind2: ["body_armour", "wax", "wallride", "gravel_rash", "powerslide", "handrail"],
+  hands: ["white_knuckles", "take_the_hit", "death_grip", "let_go", "grudge", "ambidextrous"],
+  hands2: ["long_game", "yank", "crash_test", "hangtime", "death_grip", "take_the_hit"],
+  flip: ["sticky_feet", "switch_up", "quick_feet", "flip_out", "double_take", "deja_vu"],
+  flip2: ["clean_catch", "ghost_ride", "kitchen_sink", "everything_at_once", "sticky_feet", "quick_feet"],
+};
+
+/** Act 1's fights but its boss. */
+const ACT1 = Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === 1 && FIGHTS[k]!.tier !== "boss");
+
+type Count = { hand: number; fights: number; plays: number; fired: number; firedFights: number; sum: number };
+export type DeckRead = {
+  readonly deck: string;
+  readonly fights: number;
+  readonly won: number;
+  readonly lost: number;
+  readonly turns: number;
+  readonly rode: number;
+  readonly plays: number;
+  readonly cards: Readonly<Record<string, Count>>;
+};
+
+const flat = (es: readonly LogEntry[]): LogEntry[] => es.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+
+/** One deck through the fights on `seeds` shuffles. `eager`: she plays a Style the moment she can pay for it, which says whether the player is right to hold one. */
+export function measure(game: Game, name: string, fights: readonly string[], seeds: number, eager = false): DeckRead {
+  const added = ENGINES[name];
+  if (added === undefined) throw new Error(`no deck ${name}: ${Object.keys(ENGINES).join(", ")}`);
+  const bot = makeBot(game, parseFlags(["--game", "only-skating", ...playerFlags("reference")]).spec);
+  const cards: Record<string, Count> = Object.fromEntries(added.map((k) => [k, { hand: 0, fights: 0, plays: 0, fired: 0, firedFights: 0, sum: 0 }]));
+  const all = { fights: 0, won: 0, lost: 0, turns: 0, rides: 0, plays: 0 };
+  for (const f of fights) {
+    for (let k = 1; k <= seeds; k++) {
+      const run = initialRun(game, {
+        seed: seed(k * 7919 + f.length), difficulty: "hard", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [],
+        deck: [...STARTER, ...added].map((c) => ({ card: cardId(c), upgraded: false, tier: 0 })),
+      });
+      let state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+      startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight(f) as string), soured: false, street: null });
+      bot.reset();
+      const seen = new Set<string>();
+      const played = new Set<string>();
+      const did = new Set<string>();
+      const keyOf = (uid: number): string | null => {
+        const c = state.run.deck[uid]?.card as string | undefined;
+        return c !== undefined && cards[c] !== undefined ? c : null;
+      };
+      for (let i = 0; i < 2000 && state.screen.screen === "encounter"; i++) {
+        for (const h of state.screen.enc.piles.hand) {
+          const c = keyOf(h.uid as number);
+          if (c !== null) seen.add(c);
+        }
+        const o = observe(game, state);
+        const style = eager ? o.legal.find((l) => l.action.t === "play" && game.content.cards[state.run.deck[l.action.card as number]!.card as string]!.type === "habit") : undefined;
+        const legal = style ?? legalAction(game, state, bot.decide(o, publicModel(game, state)).key);
+        if (legal === null) throw new Error("the player chose what is not legal");
+        const a = legal.action;
+        if (a.t === "play") {
+          all.plays++;
+          const c = keyOf(a.card as number);
+          if (c !== null) {
+            cards[c]!.plays++;
+            played.add(c);
+          }
+        }
+        if (a.t === "endTurn") {
+          all.turns++;
+          if (!String(legal.key).includes("land")) all.rides++;
+        }
+        const r = step(game, state, a, { events: true });
+        if (!r.ok) throw new Error("a legal action was rejected");
+        for (const e of flat(r.events as unknown as LogEntry[])) {
+          if (!("e" in e) || e.e !== "mech" || e.ev !== LINE_EV.fired || e.about?.card === undefined) continue;
+          const c = keyOf(e.about.card as number);
+          if (c === null) continue;
+          cards[c]!.fired++;
+          cards[c]!.sum += e.n;
+          did.add(c);
+        }
+        state = r.state;
+      }
+      all.fights++;
+      if (state.screen.screen !== "over") all.won++;
+      all.lost += game.content.economy.maxHp - Math.max(0, state.run.hp);
+      for (const c of seen) cards[c]!.hand++;
+      for (const c of played) cards[c]!.fights++;
+      for (const c of did) cards[c]!.firedFights++;
+    }
+  }
+  return { deck: name, fights: all.fights, won: all.won, lost: all.lost / all.fights, turns: all.turns / all.fights, rode: all.rides / Math.max(1, all.turns), plays: all.plays / Math.max(1, all.turns), cards };
+}
+
+/** The table a person reads. */
+export function tableOf(r: DeckRead): string {
+  const head = `${r.deck}: ${r.fights} fights, ${r.won} won, ${r.lost.toFixed(1)} health lost, ${r.turns.toFixed(1)} turns, rode ${Math.round(100 * r.rode)}%, ${r.plays.toFixed(1)} plays a turn`;
+  const rows = Object.entries(r.cards).map(([k, c]) => `  ${k.padEnd(20)} in hand ${String(c.hand).padStart(3)}  played in ${String(c.fights).padStart(3)}  plays ${String(c.plays).padStart(4)}  fired ${String(c.fired).padStart(4)} in ${String(c.firedFights).padStart(3)}  by ${c.sum}`);
+  return [head, ...rows].join("\n");
+}
+
+if (process.argv[1]?.endsWith("players/engines.ts") === true) {
+  const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
+  const decks = arg("--deck")?.split(",") ?? Object.keys(ENGINES);
+  const at = arg("--fights");
+  const fights = at === undefined ? ACT1 : /^act\d$/.test(at) ? Object.keys(FIGHTS).filter((k) => `act${FIGHTS[k]!.act}` === at) : at.split(",");
+  for (const d of decks) {
+    const t0 = performance.now();
+    console.log(`${tableOf(measure(pack, d, fights, Number(arg("--seeds") ?? 6), process.argv.includes("--eager")))}\n  (${Math.round((performance.now() - t0) / 1000)} s)`);
+  }
+}

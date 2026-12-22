@@ -21,7 +21,7 @@ import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
-import { addPoints, fire, loseHealth, spendGrip, standing } from "./effects.ts";
+import { addPoints, fire, loseHealth, spendGrip, standing, stood } from "./effects.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { lineTuning } from "./tuning.ts";
@@ -81,6 +81,7 @@ export function rideOn(es: EncSim, s: LineState): void {
   // Hangtime: they close in on her line, not on her.
   if (hit > 0 && standing(es, s, "hang") > 0) {
     addPoints(s, null, hit);
+    stood(es, s, "hang");
     emitMech(es, LINE, LINE_EV.rode, 0);
     if (es.enc.outcome === null) foesAtRide(es, s);
     return;

@@ -45,6 +45,31 @@ describe("a Style", () => {
   });
 });
 
+/** How many clauses a turn's end sets off. */
+const firedAt = (s: GameState, end: string): number => mechEvents(endTurn(game, s, end).events).filter((e) => e.ev === LINE_EV.fired).length;
+const sturdy = (s: GameState): GameState => edit(game, s, (es) => void (es.enc.enemies[0]!.hp = 999));
+
+describe("what cards say is so, heard where it made a difference", () => {
+  it("by a landing: the multiplier's cards and Kinetic, each on the line it changes and not on one it does not", () => {
+    const lands = (keys: readonly CardKey[]): number => {
+      const s = sturdy(played(keys));
+      return firedAt(s, `land:${foeUid(s)}`);
+    };
+    expect([lands(["centrifuge", "nine_hundred", "ollie_180"]), lands(["centrifuge", "ollie_180"])]).toEqual([1, 0]);
+    expect([lands(["ambidextrous", "one_foot"]), lands(["ambidextrous", "kickflip"])]).toEqual([1, 0]);
+    expect([lands(["kinetic", "ollie_180"]), lands(["kinetic", "kickflip"])]).toEqual([1, 0]);
+    expect([lands(["storm_eye", "kickflip"]), lands(["storm_eye", "ollie_180"])]).toEqual([1, 0]);
+  });
+  it("by a ride under Hangtime, and by a card that cost less", () => {
+    expect(firedAt(played(["hangtime", "kickflip"]), "ride")).toBe(1);
+    const cost = (s: GameState, k: CardKey): number => mechEvents(play(game, s, inHand(game, s, k)[0]!).events).filter((e) => e.ev === LINE_EV.fired).length;
+    const waxed = playAll(at(["wax", "handrail", "handrail"]), ["wax"]);
+    expect([cost(waxed, "handrail"), cost(playAll(waxed, ["handrail"]), "handrail")]).toEqual([1, 0]);
+    const spun = at(["big_spin"]);
+    expect([cost(spun, "big_spin"), cost(edit(game, spun, (es) => void ((es.enc.mech!["line"] as unknown as LineState).landings = 1)), "big_spin")]).toEqual([0, 1]);
+  });
+});
+
 describe("spin", () => {
   it("Windmill: the line after a landing starts with a spin, two when fixed", () => {
     expect(line(land(played(["windmill"]))).bar.spin).toBe(1);

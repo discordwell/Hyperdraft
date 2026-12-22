@@ -115,7 +115,7 @@ export type Prices = { readonly point: number; readonly block: number; readonly 
 
 /**
  * An act: its doing (true when it did something), its words (`n` as the card says it, `by` its count's words after a
- * space, "" for none), what `n` of it is worth to the test player, and the wiki terms it makes.
+ * space, "" for none), what `n` of it is worth to the test player, the wiki terms it makes, and those it only pays for.
  */
 type ActRow = {
   readonly apply: (at: At, n: number, d: Do) => boolean;
@@ -124,6 +124,7 @@ type ActRow = {
   readonly of?: (what: string) => string;
   readonly worth: (n: number, p: Prices, d: Do) => number;
   readonly terms: readonly string[];
+  readonly reads?: readonly string[];
 };
 
 /** Adds points to a card's own place in the line; a Style's go to the last trick in it. */
@@ -353,12 +354,14 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   past720: isSo({
     say: (n) => `each spin past a 720 adds ${figure(n)} more to the multiplier`,
     worth: (n, p) => 0.6 * n * LANDS_FOR * p.point,
-    terms: ["spin"],
+    terms: [],
+    reads: ["spin"],
   }),
   gripTimes: isSo({
     say: (n) => `each Grip you hold adds ${figure(n)} to the multiplier`,
     worth: (n, p) => 3 * n * LANDS_FOR * p.point,
-    terms: ["grip"],
+    terms: [],
+    reads: ["grip"],
   }),
   allSpin: isSo({
     say: () => "everything on the bar counts as a spin",
@@ -368,7 +371,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   keepSpins: isSo({
     say: () => "landing does not clear your spins",
     worth: (_n, p) => 2 * LANDS_FOR * p.point,
-    terms: ["spin"],
+    terms: [],
+    reads: ["spin"],
   }),
   hang: isSo({
     say: () => "the closing-in hit goes into your line as points and not into you",
@@ -378,7 +382,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   freeGrind: isSo({
     say: () => "the first grind trick you play each turn costs 0",
     worth: (_n, p) => 2.5 * p.energy,
-    terms: ["grind"],
+    terms: [],
+    reads: ["grind"],
   }),
   cheaper: isSo({
     say: (n, by) => `costs ${figure(n)} less${by}`,
@@ -458,6 +463,11 @@ function without(s: LineState, mine: LineCard | null): At["was"] {
   return { bar, grip: Math.max(0, s.grip - mine.put.hands) };
 }
 
+/** A clause did something, by the card that says it. */
+function heard(es: EncSim, by: CardUid, c: Clause, style: boolean, n: number): void {
+  emitMech(es, LINE, LINE_EV.fired, n, () => `${defOf(es.game, es.run, by).name}: ${clauseWords(c, style, lineTuning(es.game).bargain)}`, { card: by });
+}
+
 /** Runs one card's clauses for a moment. */
 function run(es: EncSim, s: LineState, by: CardUid, mine: LineCard | null, on: Moment, brings: Brings): void {
   for (const c of clausesOf(es, by)) {
@@ -477,7 +487,7 @@ function run(es: EncSim, s: LineState, by: CardUid, mine: LineCard | null, on: M
       if (n > 0 && ACTS[d.act].apply(at, n, d)) did += n;
     }
     if (ops.length > 0) pushEffect(es, ops, { source: { src: "card", card: by, attack: false }, target: null, subject: null, paired: false }, null);
-    if (did > 0) emitMech(es, LINE, LINE_EV.fired, did, () => `${defOf(es.game, es.run, by).name}: ${clauseWords(c, mine === null, lineTuning(es.game).bargain)}`, { card: by });
+    if (did > 0) heard(es, by, c, mine === null, did);
   }
 }
 
@@ -497,6 +507,21 @@ export function fire(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brin
 export function standing(es: EncSim, s: LineState, act: StandKey): number {
   const says = (uid: CardUid): number => clausesOf(es, uid).reduce((n, c) => n + (c.on === "while" ? c.do.reduce((m, d) => m + (d.act === act ? d.n : 0), 0) : 0), 0);
   return s.cards.reduce((n, c) => n + says(c.uid as CardUid), 0) + es.enc.piles.habits.reduce((n, uid) => n + says(uid), 0);
+}
+
+/** What cards say is so has just changed what happened: each card that says it is heard. The rule that read `standing` calls this where it made a difference. */
+export function stood(es: EncSim, s: LineState, act: StandKey): void {
+  const says = (uid: CardUid, style: boolean): void => {
+    for (const c of clausesOf(es, uid)) for (const d of c.do) if (c.on === "while" && d.act === act) heard(es, uid, c, style, d.n);
+  };
+  for (const c of s.cards) says(c.uid as CardUid, false);
+  for (const uid of es.enc.piles.habits) says(uid, true);
+}
+
+/** A card just played cost less by its own words: it is heard. */
+export function costHeard(es: EncSim, s: LineState, by: CardUid): void {
+  const n = heldNow(es, s, by, "cheaper");
+  if (n > 0) for (const c of clausesOf(es, by)) if (c.on === "held") heard(es, by, c, false, n);
 }
 
 /** The same for a card of the hand and its own words (`held`): what it says of itself now. */
@@ -596,6 +621,7 @@ export function touches(fx: readonly Clause[]): { readonly makes: readonly strin
     if (c.spend !== undefined) reads.add("grip");
     for (const d of c.do) {
       for (const t of ACTS[d.act].terms) makes.add(t);
+      for (const t of ACTS[d.act].reads ?? []) reads.add(t);
       if (d.kind !== undefined) makes.add(d.kind);
       if (d.per !== undefined) for (const t of COUNTS[d.per].terms) reads.add(t);
     }

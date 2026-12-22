@@ -16,7 +16,7 @@ import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, countSaid, fire, firePlay, fxNow, heldNow, standing } from "./effects.ts";
+import { ACTS, COUNTS, costHeard, countSaid, fire, firePlay, fxNow, heldNow, standing, stood } from "./effects.ts";
 import { blessingSize, blockOf, holds, printOf, putOnBar } from "./bar.ts";
 import { cardLineOf, pointsAt, symbolsAt } from "./data.ts";
 import { lockPlayed } from "./state.ts";
@@ -70,6 +70,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   }
   s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick, put: { ...add } });
   if (add.spin > 0) s.windUps = 0;
+  costHeard(es, s, uid);
+  if (firstGrind(s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
@@ -110,11 +112,14 @@ export const lineCardOp: {
   text: (ev, n, said, at) => trickOpWords(ev, n, said, at),
 };
 
+/** Whether a card would be, or is as it joins, the turn's first grind trick. */
+const firstGrind = (s: LineState, d: CardLine, tier: number): boolean => s.printed.grind === 0 && symbolsAt(d, tier).grind > 0;
+
 /** How much less a card in hand costs now: what its own words say (`cheaper`), and all of it for the turn's first grind trick under Wax. */
 export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
   const own = heldNow(es, s, card, "cheaper");
   const at = dataOf(es, card);
-  const free = at !== null && s.printed.grind === 0 && symbolsAt(at.d, at.tier).grind > 0 && standing(es, s, "freeGrind") > 0;
+  const free = at !== null && firstGrind(s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
   return free ? Math.max(0, face.cost) : own;
 }
 
