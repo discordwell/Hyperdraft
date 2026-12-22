@@ -42,6 +42,10 @@ export type Count =
   | { readonly count: "beaten" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
+  /** Enemies the wave due next turn brings (rule 179: those its tell shows), 0 with none due. */
+  | { readonly count: "comingIn" }
+  /** The turn it is, the first being 1. */
+  | { readonly count: "turn" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
@@ -212,6 +216,10 @@ export type GiveBothOp = { readonly op: "giveBoth" };
 export type TwiceOp = { readonly op: "twice" };
 /** Every other enemy gets the statuses the chosen one has, those that help him left out. */
 export type SpreadOp = { readonly op: "spread" };
+/** The chosen enemy's attack, if he is about to make one, lands on every other enemy, and he Hesitates (rule 57). */
+export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
+/** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
+export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
 export type HunchOp = { readonly op: "hunch" };
 
@@ -326,6 +334,8 @@ export type Op =
   | GiveBothOp
   | TwiceOp
   | SpreadOp
+  | TurnAroundOp
+  | DrawUntilOp
   | HunchOp
   | AttackOp
   | GainBlockOp
@@ -382,7 +392,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "hunch", "setPaired", "mech", "if",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
@@ -444,6 +454,8 @@ export type Trigger =
   | { readonly on: "floor"; readonly when: Condition | null; readonly effect: Effect }
   /** V23: after a played card with a `drink` operation has finished (rules 16, 173). Subject: the card. */
   | { readonly on: "drinkPlayed"; readonly when: Condition | null; readonly effect: Effect }
+  /** You played a card that was Paired as it left your hand. */
+  | { readonly on: "pairedPlayed"; readonly when: Condition | null; readonly effect: Effect }
   /**
    * V35 (Bootlegger's Truck): after an Attack card that missed has finished
    * (rules 16, 167), once for each card that misses. Subject: the card; its

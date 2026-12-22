@@ -28,9 +28,7 @@ const CARDS: readonly [string, string, string][] = [
   ["pick_the_lock", "Draw 1 card. Paired: draw 2 cards instead.", "Draw 2 cards. Paired: draw 3 cards instead."],
   ["inside_man", "Gain 7 Block. Paired: gain 1 energy.", "Gain 10 Block. Paired: gain 1 energy."],
   // Part 4 section 0 changes the upgrade (cost 0 made a free spend that draws).
-  ["double_cross", "Deal 8 damage. Paired: deal 8 damage again.", "Deal 11 damage. Paired: deal 11 damage again."],
   ["master_plan", "Each card you draw is Paired.", "Costs 1. Each card you draw is Paired."],
-  ["cross_reference", "Draw 2 cards.", "Draw 3 cards."],
   ["theory", "Deal 4 damage once, plus once for each different symbol among the other cards in your hand.", "Deal 5 damage once, plus once for each different symbol among the other cards in your hand."],
   ["eureka", "Each Hunch gives you 1 more wild.", "Costs 0. Each Hunch gives you 1 more wild."],
   ["bourbon", "Gain 2 energy. Drink.", "Gain 2 energy. Draw 1 card. Drink."],

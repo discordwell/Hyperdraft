@@ -43,8 +43,8 @@ const closingArgument: Passives = { triggers: [{ on: "playerStepFilled", optiona
 export const scholarCards: readonly CardDef[] = [
   {
     id: cardId("cross_reference"), name: "Cross-Reference", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lens", "key", "book"],
-    base: face(1, [draw(2)]),
-    upgraded: face(1, [draw(3)]),
+    base: face(1, [{ op: "drawUntil", symbols: 4 }]),
+    upgraded: face(1, [draw(1), { op: "drawUntil", symbols: 4 }]),
   },
   {
     id: cardId("deduce"), name: "Deduce", rarity: "common", archetype: "scholar", type: "skill", symbols: ["book"],
