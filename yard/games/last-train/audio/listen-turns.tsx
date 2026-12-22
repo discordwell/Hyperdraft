@@ -157,7 +157,7 @@ export async function turns(client: GameClient<Shape>, Ctx: Offline, track: read
     if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
     return r.state;
   };
-  let s = rich({ inner: startState(game, "slag", seed(2)), lays: [], seam: [] }, false);
+  let s = rich({ inner: startState(game, "slag", seed(2)), seam: [] }, false);
   const out: Turn[] = [];
   const act = async (name: string, key: string, fire = false): Promise<void> => {
     out.push(await played(client, Ctx, track, s, key, name, set));
@@ -168,8 +168,7 @@ export async function turns(client: GameClient<Shape>, Ctx: Offline, track: read
     if (lay === undefined) throw new Error(`nothing to lay on carriage ${flatcar}`);
     await act(`turn-0-lay-${flatcar}`, lay);
   }
-  const lays = s.lays.map((l) => `${l.card}@${l.flatcar}`).join(",");
-  await act("turn-1-end-turn", `endTurn:${lays}`);
+  await act("turn-1-end-turn", "endTurn:");
   await act("turn-2-highball", "endTurn::hb");
   await act("turn-3-wide-open", "endTurn::wo", true);
   await act("turn-4-burns-up", "endTurn:");

@@ -40,7 +40,7 @@ export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
   const cows = cowsOf(ctx, d);
   let n = amount(ctx, d, act, cows);
   if (act.equal !== undefined) n += Math.floor((tally(ctx, d, act.equal.of) * act.equal.bps) / 10000);
-  if (act.doubles !== undefined) n *= 2 ** tally(ctx, d, act.doubles);
+  if (act.doubles !== undefined) n *= 2 ** roundsOf(ctx, d, act.doubles);
   n = capped(n);
   const rounds = (act.times ?? 1) + (act.timesPer === undefined ? 0 : roundsOf(ctx, d, act.timesPer));
   let felled = false;
