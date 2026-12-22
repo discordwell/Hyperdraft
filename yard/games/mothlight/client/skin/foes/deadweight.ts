@@ -56,7 +56,7 @@ export const deadweight: Build = (kit) => {
   head.ring(link, 0, 6, 3.6, 16.4, 1.4);
   head.oval(ink, 0, 6, 0, 13.6, 13.6, 4);
   times(7, (i) => { const a = 0.5 + i * 0.42; barnacle(head, 16.4 * cos(a), 6 + 16.4 * sin(a), 4, 1.1 + (i % 3) * 0.5); });
-  const eye = kit.orb(head, 0, 6, 3, 9.6, { light: ["#ffc24a", 0.2, 0.16, 1.1, EYES], slit: 0.3, shut: (now) => 0.96 * now.tell("stops") });
+  const eye = kit.orb(head, 0, 6, 3, 9.6, { light: ["#ffc24a", 0.2, 0.16, 0.86, EYES], slit: 0.3, shut: (now) => 0.96 * now.tell("stops") });
   const lid = joint(head, 0, 6, 5);
   lid.skin(iron, 24, 7, (u, v) => { const a = (u - 0.5) * PI, b = v * PI * 0.42; return [13.4 * sin(a), 12.6 * cos(b) * cos(a) ** 0.35, 6.4 * sin(b + 0.12) * cos(a) ** 0.5]; }, false, (_, v) => 0.9 - 0.4 * v);
   // The chain it goes up by, out of sight overhead.

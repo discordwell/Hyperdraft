@@ -2,7 +2,7 @@
 // apart; then the Keeper is out of doors, soft and afraid; then it goes back under and the lamp comes on.
 
 import type { Build, Finish, Kit, Now, P2, Part } from "./kit.ts";
-import { TAU, clamp, dice, fade, gold, ink, ivory, max, mix, moon, ramp, sides, silver, times, violet } from "./kit.ts";
+import { EYES, TAU, clamp, dice, fade, gold, ink, ivory, max, mix, ramp, sides, silver, times, violet } from "./kit.ts";
 
 const { sin, cos, abs, PI } = Math;
 const LAMP = 2;
@@ -55,7 +55,7 @@ function front(kit: Kit, x: number, y: number, z: number, fear: (now: Now) => nu
     const stalk = joint(face, s * 8.4, 7, 9), eye = joint(stalk, s * 1.6, 13 * size, 1);
     stalk.plume(shin.to, 1, [0, -4, 0, 3.6], [s * 0.6, 5, 0.6, 2.8], [s * 1.6, 11 * size, 1, 3]);
     stalk.oval(horn.from, s * 1.6, 13 * size, 0, 7.4 * size, 7.6 * size, 5.4 * size);
-    eye.oval(moon, -0.6, 0, 2.6, 5.7 * size, 5.9 * size, 3.6 * size);
+    eye.oval(["#e6eeff", 0.1, 0.2, 0.86, EYES], -0.6, 0, 2.6, 5.7 * size, 5.9 * size, 3.6 * size);
     const pupil = joint(eye, -1.6, 0, 2.6 + 3.2 * size);
     pupil.oval(ink, 0, 0, 0, 1.9 * size, 3.7 * size, 1);
     const lid = joint(stalk, s * 1.6, 13 * size, 2);

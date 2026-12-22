@@ -40,9 +40,9 @@ export const diamondRing: Build = (kit) => {
   const gem = new three.LatheGeometry(facets.map(([r, y]) => new three.Vector2(r, y)).reverse(), 8).toNonIndexed();
   gem.computeVertexNormals();
   cut.shape(gem, ["#9fc0ff", 0.7, 0.03, 0.62, STONE]);
-  times(8, (i) => { const a = (i / 8) * TAU; cut.plume(["#ffffff", 0, 0.2, 1.5, STONE], 1, [11.6 * sin(a), 4, 11.6 * cos(a), 0.34], [6.4 * sin(a), 9.4, 6.4 * cos(a), 0.34]); });
+  times(8, (i) => { const a = (i / 8) * TAU; cut.plume(["#ffffff", 0, 0.2, 0.85, STONE], 1, [11.6 * sin(a), 4, 11.6 * cos(a), 0.34], [6.4 * sin(a), 9.4, 6.4 * cos(a), 0.34]); });
   cut.rotation.x = 0.5;
-  for (const [a, long, w] of [[0, 36, 1], [PI / 2, 36, 1], [PI / 4, 21, 0.7], [-PI / 4, 21, 0.7]] as const) for (const s of sides) rays.plume(["#ffffff", 0, 0.2, 1.6, STONE], 0.5, [0, 0, 0, w * 1.6], [s * long * 0.3 * cos(a), s * long * 0.3 * sin(a), 0, w * 0.6], [s * long * cos(a), s * long * sin(a), 0, 0]);
+  for (const [a, long, w] of [[0, 36, 1], [PI / 2, 36, 1], [PI / 4, 21, 0.7], [-PI / 4, 21, 0.7]] as const) for (const s of sides) rays.plume(["#ffffff", 0, 0.2, 1, STONE], 0.5, [0, 0, 0, w * 1.6], [s * long * 0.3 * cos(a), s * long * 0.3 * sin(a), 0, w * 0.6], [s * long * cos(a), s * long * sin(a), 0, 0]);
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
     const flare = move === 1 ? max(wind * 0.6, strike) : 0, glitter = move === 0 ? strike : 0, fallen = tell("fallen"), jab = max(hit, 0.8 * glitter), beat = 0.5 + 0.5 * sin(time * 2.6);
     kit.lamps[EDGE] = (0.85 + 0.12 * sin(time * 5) + 0.7 * strike + 0.5 * hit) * (1 - fallen);
@@ -138,7 +138,7 @@ export const lastDark: Build = (kit) => {
   const eyes = joint(head, -1, 0, 13);
   for (const side of sides) {
     head.oval(ink, -1 + side * 8.4, 0, 11, 7.6, 4.8, 2.6, side * 0.26);
-    eyes.oval(moon, side * 8.4, 0, 1.2, 6.2, 3.1, 1.6, side * 0.26);
+    eyes.oval(["#e6eeff", 0.1, 0.2, 0.86, EYES], side * 8.4, 0, 1.2, 6.2, 3.1, 1.6, side * 0.26);
     eyes.oval(ink, side * 8.4 - 1.2, -0.3, 2.8, 1.1, 2.7, 0.5);
   }
   // Two hands, as wide as the stage.

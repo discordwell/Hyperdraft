@@ -21,7 +21,7 @@ export const bellows: Build = (kit) => {
   // The pump comes first: all else is set by how full it is.
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
     const breath = 0.5 + 0.5 * sin(time * 1.6), swell = clamp(tell("swells") / FULL, 0, 1.25), blow = move === 0 ? strike : 0, gulp = move === 1 ? strike : 0;
-    const full = 0.84 + 0.1 * breath + 0.66 * swell + 0.2 * wind + 0.25 * gulp + 0.16 * hit - 0.62 * blow;
+    const full = 0.95 + 0.1 * breath + 0.72 * swell + 0.2 * wind + 0.25 * gulp + 0.16 * hit - 0.62 * blow;
     bag.scale.set(1 + 0.12 * swell, Math.max(0.25, full), 1 + 0.3 * swell + 0.08 * breath + 0.1 * wind - 0.2 * blow);
     studs.scale.set(bag.scale.x * 1.01, bag.scale.y, bag.scale.z * mix(0.84, 1.12, clamp(swell * 1.4 + hit)));
   });
