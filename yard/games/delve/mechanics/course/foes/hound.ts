@@ -12,7 +12,7 @@ const bitten = (x: FoeCtx): boolean => x.me.own?.["bit"] === x.es.enc.turn;
 export const hound: Foe = {
   says: () => "It bites as your Work comes to its block, unless it falls first.",
   more: [
-    "The first to stand has block 3, the next block 4, the next block 5. One the noise brings takes the first block from 2 to 6 that no Hound has.",
+    "The first to stand has block 3, the next block 4, the next block 5. One the noise brings bites from your next Work, and takes the first block from 2 to 6 that no Hound has.",
     "It bites just before that block fires, with a card on it or none. Your Guard so far meets the bite, then the walls standing by then.",
     "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
   ],

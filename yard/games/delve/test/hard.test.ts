@@ -229,10 +229,7 @@ describe("the first turn of a fight on Hard", () => {
     return best;
   }
 
-  // The King as he was takes 100 on his first turn. He is asked once he has his own rule.
-  const FIGHTS = Object.values(game.content.cases).filter((c) => foesOf(c).every((e) => e.id !== "delve_stowe" || FOES["stowe"] !== undefined));
-
-  it.each(FIGHTS.map((c) => [c.name, c] as const))("%s leaves her standing, whatever she lays", (_name, c) => {
+  it.each(Object.values(game.content.cases).map((c) => [c.name, c] as const))("%s leaves her standing, whatever she lays", (_name, c) => {
     const len = courseTuning(game).lengths[placeIndex((c.mech![COURSE] as unknown as CourseCaseData).place)]!;
     const at = [1, 2].map((on) => worst(opened(c, on), len, dice(on))).sort((a, b) => b.lost - a.lost)[0]!;
     expect(at.lost, at.row.map((i) => (i === null ? "nothing" : `${CARDS[i]!.kind} at ${CARDS[i]!.tier}`)).join(", ")).toBeLessThan(FULL);

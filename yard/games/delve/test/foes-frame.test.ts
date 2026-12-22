@@ -68,7 +68,7 @@ describe("a foe's hooks", () => {
     expect(turn.hits).toEqual([[f.foes[0], 5]]);
     expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["stops", undefined], ["spear", 4], ["stops", undefined], ["stretch", 3]]);
     expect(turn.said[1]).toBe("Hod-carrier's spear answers Pick for 4.");
-    expect(turn.lost, "4 in the Work, then 11 and 3 twice").toBe(4 + 2 * 14);
+    expect(turn.lost, "4 in the Work, then 9 and 3 twice").toBe(4 + 2 * 12);
     const instead = asks({ acts: (x) => (x.strike(9), true) }, ["pick"]);
     expect(asShown(instead).lost).toBe(9);
   });
@@ -152,7 +152,7 @@ describe("a foe's hooks", () => {
     expect(turn.lost).toBe(27);
   });
 
-  it("sees another foe fall, one that stood as the Work began though it came in this turn has its move there, and one that comes in during it has none", () => {
+  it("sees another foe fall, and one that came in this turn, before the Work or in it, has no move there", () => {
     const seen: number[] = [];
     const foe: Partial<Foe> = { sees: (_x, fallen) => void seen.push(fallen.was.uid as number), before: (x, at) => (at.block === 4 ? x.strike(1) : undefined), acts: () => true };
     const f = asks(foe, ["pick"], [{ key: "hod" }]);
@@ -161,7 +161,7 @@ describe("a foe's hooks", () => {
       addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
       es.enc.enemies[0]!.hp = 1;
     }, game);
-    expect(asShown({ ...f, s: late }).lost, "the second and the one just in").toBe(2);
+    expect(asShown({ ...f, s: late }).lost, "the second alone, not the one just in").toBe(1);
     expect(seen).toContain(f.foes[0]);
   });
 

@@ -527,16 +527,17 @@ export function courseWonValue(es: EncSim, c: CourseState, oreShare = 1): number
 /** What a card in a foe's arms would do in the turn to come over the plain cards its blocks could hold, at the share of turns the deck draws it. */
 function fireOver(es: EncSim, uid: CardUid, r: Reading): number {
   const card = es.run.deck[uid]?.card;
-  // A light a foe holds comes back lit beside the course, not to the hand: its price is that it does not stand.
-  if (card === undefined || isLight(r.data(card))) return 0;
+  // A light a foe holds comes back lit beside the course, not to the hand: its price is that it does not stand. A wall
+  // whose light alone was eaten is still hers.
+  if (card === undefined || isLight(r.data(card)) || builtUids(r.c).has(uid)) return 0;
   const laid: Built = { uid, card, tier: metalOf(es, uid), at: 0, width: widthOf(es, uid, r.data(card), r.t), health: 0, flat: false, n: 0 };
   return Math.min(1, handSize(r.c, r.t) / Math.max(1, Object.keys(es.run.deck).length - r.c.built.length)) * Math.max(0, workYield(r, laid, 0));
 }
 
 /**
  * What the foes' own questions hold against her (`FOES_TERM`; 2026-12-22), in health, `turns` the fight's left:
- *   - a card a foe carries: one turn's fire of it. No more, since the King takes what hurt him most: priced over the
- *     fight, his best answer was the best card kept in the hand for good, and a card he takes has struck once first;
+ *   - a card a foe carries: one turn's fire of it. No more: the King takes what hurt him most, so a price over the fight
+ *     would have her best card wait in the hand for good, and what he takes has struck once first;
  *   - a block he carried off: what a block gained is worth, the other way (`WIDER_TURNS`);
  *   - a block a foe shuts (a pick on it): a card's hit, as a frozen one is;
  *   - a stone: the card spent on it, but for the stones the digging cards of a hand break as they fire;

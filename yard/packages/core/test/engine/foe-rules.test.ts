@@ -112,6 +112,17 @@ describe("a module's rules for its foes", () => {
     expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual([first, second, third]);
   });
 
+  it("a foe called to stand before its caller comes in right in front of it, and the view has it there", () => {
+    const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid) as [number, number, number];
+    const before = projectView(es.state);
+    const by = { source: { src: "enemy" as const, enemy: es.enc.enemies[1]!.uid }, target: null, subject: null, paired: false };
+    const block = capture(es, () => coreOps.summon.execute({ op: "summon", enemy: E.dummy, count: 1, upTo: null, before: true }, by, es));
+    const line = es.enc.enemies.map((e) => e.uid);
+    expect([line.length, line[0], line[2], line[3]]).toEqual([4, first, second, third]);
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual(line);
+  });
+
   it("a module changes the move a foe shows, and a turn lost stays lost", () => {
     const es = fight({});
     const foe = es.enc.enemies[0]!;

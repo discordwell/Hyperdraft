@@ -14,7 +14,6 @@ import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
-import { KIT } from "../content/kit.ts";
 import type { NoiseState } from "../mechanics/types.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
@@ -186,11 +185,11 @@ describe("the event fold, on a game with statuses of its own", () => {
     folds(board, state, events);
   });
 
-  // A4 (2026-12-18): the King opens on his call, one of his rank, the Hall Miners who stand in front of him.
-  it("folds a foe's statuses as it comes in: the King's call brings one of his rank", () => {
-    const start = fight(20, STONE, 7, [KIT.warmth]);
+  // 2026-12-22: the Horn-blower opens on his call. The King calls only once every Hall Miner has his arms full.
+  it("folds a foe's statuses as it comes in: the horn brings a King's Miner", () => {
+    const start = fight(302, STONE, 7);
     const { state, events } = act(start, "endTurn:");
-    expect(enc(state).enemies.filter((e) => e.enemy === foeId("hallminer"))).toHaveLength(3);
+    expect(enc(state).enemies.filter((e) => e.enemy === foeId("household"))).toHaveLength(2);
     folds(start, state, events);
   });
 });

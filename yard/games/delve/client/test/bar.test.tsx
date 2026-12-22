@@ -330,7 +330,7 @@ describe("the run bar", () => {
     const full = withRun(last, (r) => ({ relics: [keepsake(1), keepsake(2), keepsake(3)], flags: [...r.flags, KIT.dew] }));
     const markups = [...pages.flatMap((s) => SIZE_GRID.map(([w, h]) => page(s, w, h))), barOf(full)];
     for (const m of markups) {
-      const words = barEls(m).flatMap((e) => e.own.split(/\s+/).filter((w) => /\p{L}/u.test(w)));
+      const words = barEls(m).filter((e) => e.tag !== "style").flatMap((e) => e.own.split(/\s+/).filter((w) => /\p{L}/u.test(w)));
       expect(words).toEqual([]);
     }
   });

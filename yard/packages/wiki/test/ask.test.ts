@@ -161,6 +161,12 @@ describe("the ask file of a game the shell draws", () => {
     expect(() => shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:nothing": ["shield"] } })).toThrow("t:nothing");
   });
 
+  it("holds the game's own pages, each with the words a player brings for it", async () => {
+    const m = readManifest("stub");
+    const f = shellAskFile(await packGame(m), "stub", m.title, { ...terms, pages: [{ id: "run.rest", title: "Rest", text: "Sleep and heal.", asks: ["sleep"] }] });
+    expect(f.pages.find((p) => p.id === "u:run.rest")).toMatchObject({ kind: "rule", title: "Rest", text: `Sleep and heal.\n${OTHER_WORDS}sleep.` });
+  });
+
   // The questions a page answers (registry.ts `GameTerms.questions`), 2026-12-22: a line of its text each, for the site's ask,
   // and beside it as they are, for the page in the game.
   it("says each question a page answers as a line of its text, before what makes it, links what the answers name, and refuses a page it does not hold", async () => {

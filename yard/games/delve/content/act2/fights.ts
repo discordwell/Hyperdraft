@@ -26,7 +26,7 @@ import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
 import type { InActTwo } from "./foes.ts";
-import { foeIdTwo } from "./foes.ts";
+import { foeIdTwo, slotsTwo } from "./foes.ts";
 import { sceneTwo } from "./scenes.ts";
 
 /** Where a fight stands in the act (story 6.1): what the act's map makes of it. */
@@ -84,10 +84,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.
   { key: "a2.moss", id: own("moss"), slot: "pool", foes: ["crawler", "crawler"], then: ["crawler", "crawler"], sends: "crawler" },
-  // Story 7.4: the one piece of the King's kit an earlier act carries in. The King's horn-blower alone on the stair,
-  // calling his miners up one at a time (act three's Horn Hall puts one in front of him); fell him and the horn is Wren's,
-  // and fewer come when the King calls.
-  { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["hornblower"], sends: "crawler", gives: "song" },
+  // Story 7.4: the one piece of the King's kit an earlier act carries in. The King's horn-blower, with a Stair Watch in
+  // front of him (2026-12-22, the foes' round: to be loud she digs, and on turn 1 his friend's lamp is on the face). He
+  // calls a miner after a quiet Work; fell him and the horn is Wren's, and fewer come when the King calls.
+  { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], sends: "crawler", gives: "song" },
   // In order: two climb out, then two more.
   { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], then: ["climber", "climber"], sends: "crawler" },
   // The story's "Dig the whole bed": a seam of half as much ore again. In order: an eel, and over the face what heard the
@@ -133,16 +133,14 @@ export function closeOf(f: ActTwoFight): string {
 /** A fight's name: its piece's title. */
 export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 
-const slotOf = (key: InActTwo): EnemySlot => ({ enemy: foeIdTwo(key), cast: null, ownStep: null });
-
 function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: f.then.map(slotOf) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: null }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: f.foes.map(slotOf), waves,
+    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes), waves,
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

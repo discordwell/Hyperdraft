@@ -43,14 +43,16 @@ export type FoeCtx = {
   readonly show: (move: string) => void;
   /** Makes a move now, the one it shows or the one named. */
   readonly make: (move?: string) => void;
+  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so. */
+  readonly throwDown: (uid: number) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };
 
 /** A Work that has ended, as `counted` reads it. */
 export type WorkDone = {
-  /** The cards laid this Work with their blocks, left to right. */
-  readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number }[];
+  /** The cards laid this Work with their blocks, left to right, and whether each dug ore. */
+  readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number; readonly dug: boolean }[];
   /** This Work's noise as the rim shows it: ore dug and rings, less what was muffled or hushed; never below 0. */
   readonly noise: number;
   /** Everything the Work took from a foe, card by card, in order. */
@@ -59,15 +61,16 @@ export type WorkDone = {
 
 /**
  * A foe's hooks, in the turn's order. `before`, `fired`, `counted`, `acts` and `after` belong to its move: they are not
- * asked while it has none (`FoeCtx.move` null). In the Work a foe that stood as it began has its move there, one the
- * noise brought as the turn started too; one that comes in during it has none. The rest are what it is, and are asked
- * always.
+ * asked while it has none (`FoeCtx.move` null). One that came in this turn, by the noise as the turn started or in the
+ * Work, has none in that Work or in the foes' turn after it (core rule 54). The rest are what it is, and are asked always.
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
   readonly says: (hard: boolean) => string;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
+  /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
+  readonly turns?: true;
   /** Its moves show in the dark too, all of them or those named: each is a mark on her own things, or counts what was hers. A move that is none of its order's (content `asides`) shows without this. */
   readonly seen?: true | readonly string[];
   /** What it has of hers now, in a line on its hover after its question; null with nothing. */
@@ -86,6 +89,8 @@ export type Foe = {
   readonly stops?: (x: FoeCtx, hit: FoeHit) => boolean;
   /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */
   readonly lets?: (x: FoeCtx, hit: FoeHit) => number;
+  /** The most a hit on it may land for, its Guard's part and its statuses in it. What it cuts off is lost; a hit cut to 0 is stopped. Absent: no most. */
+  readonly most?: (x: FoeCtx, hit: FoeHit) => number;
   /** A hit has landed on it and it still stands; the Work's tally so far has it in. */
   readonly landed?: (x: FoeCtx, hit: FoeHit, dealt: Dealt, tally: readonly Tallied[]) => void;
   /** A laid card has fired for the last time this Work. */
