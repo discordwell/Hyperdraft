@@ -15,6 +15,7 @@
     "screens": "yard/games/last-train/art/screens.ts"
   },
   "client": "yard/games/last-train/client/index.tsx",
+  "wiki": "yard/games/last-train/wiki/index.ts",
   "lanes": {
     "gameplay": [
       "yard/games/last-train/test/**",
