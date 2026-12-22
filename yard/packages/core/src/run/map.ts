@@ -1138,10 +1138,10 @@ function pathsOf(map: MapState, next: readonly StopId[]): (readonly [StopId, Sto
 
 /** What a module says stands at a stop (`HubActs.stands`): at an event in place of the kind's own words, at a fight after `says`, what it pays. */
 function stoodAt(game: Game, run: RunState, does: StopDoes | undefined, s: MapStop, says: string): Partial<Pick<MapStopView, "name" | "says">> {
-  if (does?.does !== "event" && does?.does !== "fight") return {};
+  if (does?.does !== "event" && does?.does !== "fight" && s.kind !== LAST_STOP) return {};
   for (const m of modulesOf(game)) {
     const it = m.hub?.stands?.(game, run, run.mech?.[m.id] ?? null, s);
-    if (it !== undefined && it !== null) return does.does === "event" ? it : { says: [says, it.says].filter((x) => x !== "").join("; ") };
+    if (it !== undefined && it !== null) return does?.does === "event" ? it : { ...(it.name === undefined ? {} : { name: it.name }), says: [says, it.says].filter((x) => x !== "").join("; ") };
   }
   return {};
 }

@@ -369,7 +369,11 @@ const points: Points = {
   },
   barsPut: ({ s, card, n }) => barsPut({ s, card, n }),
   // May fall under 0 here: a family after this one may add to a push, and rules.ts `pushOf` stops the sum at 0.
-  push: ({ s, th, push }) => push - (s.fam?.build?.off[key(th.uid)] ?? 0),
+  push: ({ s, th, push, told }) => {
+    const off = s.fam?.build?.off[key(th.uid)] ?? 0;
+    if (off > 0) told?.("cage_match", -off);
+    return push - off;
+  },
 };
 
 // ---- the words --------------------------------------------------------------------------------------------------------
