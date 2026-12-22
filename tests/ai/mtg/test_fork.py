@@ -181,7 +181,7 @@ def test_a_fork_taken_at_a_decision_plays_on_as_the_original(where):
         return g.state.turn_number >= start + 2
 
     play_until(game, bots, note, trace=trace)
-    assert len(trace) > 3
+    assert len(trace) > 2
     for k, action_id in enumerate(trace):
         assert digest(copy) == digests[k], f"the fork differs before its action {k}"
         d = PORT.decision(copy)

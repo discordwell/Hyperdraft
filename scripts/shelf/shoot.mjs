@@ -1,5 +1,5 @@
 // The shelf's pictures: opens each game, gets into a good moment of a fight, and saves what is on the screen as
-// frontend/public/shelf/<id>.webp, with its size and a mark of its content in frontend/src/shelf/pictures.json.
+// frontend/src/shelf/pictures/<id>.webp, which is all the shelf needs (frontend/src/shelf/Picture.tsx).
 //
 //   node scripts/shelf/shoot.mjs --list                    which games have no picture
 //   node scripts/shelf/shoot.mjs [id ...]                  takes them (no id: every game that has none)
@@ -11,8 +11,7 @@
 //
 // A visit here is nobody's run: the roguelikes are opened under their own test hooks (`?hooks=1`), which record
 // nothing, and every request to a `runlog` address is refused besides.
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,8 +21,7 @@ import { roguelike } from './roguelikes.mjs';
 
 const { chromium } = createRequire(join(process.cwd(), 'x.js'))('playwright');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT = join(ROOT, 'frontend/public/shelf');
-const BOOK = join(ROOT, 'frontend/src/shelf/pictures.json');
+const pictureOf = (id) => join(ROOT, 'frontend/src/shelf/pictures', `${id}.webp`);
 export const SITE = process.env.SITE ?? 'https://hyperdraft.discordwell.com';
 export const SERVER = process.env.SERVER ?? 'http://127.0.0.1:8131';
 const MOST = 118_000; // bytes a picture may weigh
@@ -32,7 +30,6 @@ const args = process.argv.slice(2);
 const looks = args.includes('--look') ? args.splice(args.indexOf('--look'), 2)[1] : null;
 const listing = args.includes('--list') && args.splice(args.indexOf('--list'), 1).length > 0;
 
-const book = JSON.parse(readFileSync(BOOK, 'utf8'));
 const ask = async (url) => {
   try {
     return await (await fetch(url)).json();
@@ -45,7 +42,7 @@ const onTable = (await ask(`${SERVER}/api/table/games`))?.games ?? [];
 const games = [...shelf.map((g) => ({ id: g.id, kind: 'roguelike' })), ...onTable.map((g) => ({ id: g.id, kind: 'card' }))];
 if (!shelf.length) console.log(`no roguelikes at ${SITE}`);
 if (!onTable.length) console.log(`no card games at ${SERVER}`);
-const missing = games.filter((g) => !book[g.id]).map((g) => g.id);
+const missing = games.filter((g) => !existsSync(pictureOf(g.id))).map((g) => g.id);
 console.log(missing.length ? `no picture yet: ${missing.join(', ')}` : 'every game has a picture');
 if (listing) process.exit(0);
 
@@ -65,7 +62,7 @@ async function webp(png, width) {
       pen.drawImage(picture, 0, 0, width, height);
       for (let quality = 0.88; ; quality -= 0.04) {
         const blob = await canvas.convertToBlob({ type: 'image/webp', quality });
-        if (blob.size <= most || quality < 0.4) return { height, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
+        if (blob.size <= most || quality < 0.4) return [...new Uint8Array(await blob.arrayBuffer())];
       }
     }, { data: png.toString('base64'), width, most: MOST });
   } finally {
@@ -94,12 +91,8 @@ for (const id of wanted) {
       continue;
     }
     const best = taken.find((t) => t.name === recipe.pick) ?? taken.sort((a, b) => b.score - a.score)[0];
-    const { height, bytes } = await webp(best.png, wide);
-    const file = Buffer.from(bytes);
-    mkdirSync(OUT, { recursive: true });
-    writeFileSync(join(OUT, `${id}.webp`), file);
-    book[id] = { v: createHash('sha1').update(file).digest('hex').slice(0, 8), w: wide, h: height };
-    writeFileSync(BOOK, JSON.stringify(Object.fromEntries(Object.entries(book).sort()), null, 2) + '\n');
+    const file = Buffer.from(await webp(best.png, wide));
+    writeFileSync(pictureOf(id), file);
     console.log(`${id}: ${best.name}, ${Math.round(file.length / 1024)} KB`);
   } catch (e) {
     console.log(`${id}: ${String(e).split('\n')[0]}`);

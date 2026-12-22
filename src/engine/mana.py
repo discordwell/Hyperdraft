@@ -1457,7 +1457,8 @@ class ManaSystem:
 
     def _wanted_after(self, player_id: str, sources: list['LandManaSource'], for_card: Any) -> dict[int, float]:
         """How much the player's other cards in hand want each source left untapped: for each colour it makes, the
-        symbols of that colour they ask for, over the untapped sources that make it."""
+        symbols of that colour they ask for, over the untapped sources that make it. A land that can do something else
+        (attack, find a land, shield a spell) is wanted for that too."""
         asked: Counter = Counter()
         hand = self.state.zones.get(f"hand_{player_id}")
         for oid in hand.objects if hand else []:
@@ -1469,7 +1470,8 @@ class ManaSystem:
                           ManaType.RED: cost.red, ManaType.GREEN: cost.green})
         makes = {id(s): {unit for ability in s.abilities for unit in ability.colours} for s in sources}
         makers = Counter(colour for colours in makes.values() for colour in colours)
-        return {s: sum(asked[c] / makers[c] for c in colours) for s, colours in makes.items()}
+        does_more = {id(s): bool(self.state.objects[s.land_id].state.activated_abilities) for s in sources}
+        return {s: sum(asked[c] / makers[c] for c in colours) + 0.5 * does_more[s] for s, colours in makes.items()}
 
     @staticmethod
     def _units_made(source: LandManaSource, ability: AutoPayAbility,

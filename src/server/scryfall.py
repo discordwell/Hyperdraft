@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -27,6 +28,9 @@ _ID = re.compile(r"[0-9a-f-]{36}")
 _NAME = re.compile(r"[\w ,.'’!?&:+/-]{1,80}")
 _GAP_S = 0.12       # Scryfall asks for at most ten requests a second; its picture host has no such limit
 _AGAIN_S = 600.0    # after a miss, how long the same picture is not asked for again
+_MISSED_MOST = 2000
+KEPT_MOST = 6000    # a visitor may name any of Magic's 30,000 cards: beyond this the oldest make room
+_LARGEST = 8_000_000
 
 _turn = threading.Lock()
 _asked_at = 0.0
@@ -58,13 +62,32 @@ def _kept(kind: str, name: str, folder: Path, address: Callable[[], str]) -> Opt
         picture = _get(address())
     except (urllib.error.URLError, OSError, KeyError, IndexError, ValueError) as why:
         log.warning("no picture of %s %r: %s", kind, name, why)
-        _missed[kind, name] = time.monotonic()
+        _miss(kind, name)
         return None
     folder.mkdir(parents=True, exist_ok=True)
+    make_room(folder, KEPT_MOST)
     beside = kept.with_suffix(f".{threading.get_ident()}")
     beside.write_bytes(picture)
     beside.replace(kept)
     return kept
+
+
+def _miss(kind: str, name: str) -> None:
+    now = time.monotonic()
+    if len(_missed) >= _MISSED_MOST:
+        for old in [at for at, when in list(_missed.items()) if now - when >= _AGAIN_S] or list(_missed)[:_MISSED_MOST // 4]:
+            _missed.pop(old, None)
+    _missed.pop((kind, name), None)  # the newest stands last
+    _missed[kind, name] = now
+
+
+def make_room(folder: Path, most: int) -> None:
+    """Keeps a folder of pictures that can be made again under ``most`` files: the oldest tenth goes when it is full."""
+    files = [f for f in os.scandir(folder) if f.is_file()]
+    if len(files) < most:
+        return
+    for old in sorted(files, key=lambda f: f.stat().st_mtime)[:max(1, most // 10)]:
+        Path(old.path).unlink(missing_ok=True)
 
 
 @lru_cache(maxsize=2048)
@@ -89,4 +112,4 @@ def _ask(path: str, **query: str) -> dict:
 
 def _get(address: str) -> bytes:
     with urllib.request.urlopen(urllib.request.Request(address, headers=HEADERS), timeout=15) as answer:
-        return answer.read()
+        return answer.read(_LARGEST)

@@ -119,6 +119,15 @@ def test_the_tokens_every_set_makes_do_what_such_a_token_does():
     assert match.board()["you"]["life"] == 23 and not names(match, "you", "others")
 
 
+def test_mistrise_village_shields_a_spell_while_an_ability_waits():
+    """The spell its ability shields stopped the match when a triggered ability was waiting too."""
+    match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],
+                   "hand": ["Consult the Star Charts"] * 2}, {})
+    for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
+        do(match, start)
+    assert not match.faults and any(step.label == "Consult the Star Charts happens" for step in match.steps)
+
+
 def test_soulstone_sanctuary_stays_a_creature_of_every_type():
     match = table({"board": ["Mountain"] * 4 + ["Soulstone Sanctuary", "Hired Claw"]}, {})
     for start in ("Soulstone Sanctuary", "Attack them with Soulstone Sanctuary", "Declare the attack"):
@@ -177,3 +186,14 @@ def test_monument_to_endurance_waits_on_the_stack():
     assert story(match)[-2:] == [("you", "trigger"), ("you", "resolve")], "Monument, after Tersa's own"
     do(match, "Monument to Endurance: Each opponent loses 3 life")
     assert match.board()["foe"]["life"] == 17
+
+
+def test_cards_exiled_face_down_are_a_number_and_a_preview_keeps_them_so():
+    """A copy dealt anew put other cards there, face up: the preview told what lay in exile."""
+    match = table({"board": ["Swamp"] * 6, "hand": ["Doomsday Excruciator", "Duress"], "library": ["Swamp"] * 9},
+                  {"hand": ["Shock"], "library": ["Shock", "Mountain"] * 6})
+    do(match, "Cast Doomsday Excruciator")
+    for side, n in (("you", 3), ("foe", 6)):
+        assert match.board()[side]["exile_face_down"] == n and not match.board()[side]["exile"]
+    shown = match.preview("go:end")["board"]
+    assert not shown["foe"]["exile"]
