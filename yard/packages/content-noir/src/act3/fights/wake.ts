@@ -21,12 +21,12 @@ const weeps: readonly ActionDef[] = [
   stoppedBy({ symbol: "boot" }, action("such_nice_shoes", "Such Nice Shoes", [])),
   stoppedBy({ symbol: "key" }, action("so_near_the_door", "So Near the Door", [])),
 ];
-const stands = action("pays_his_respects", "Pays His Respects", [attack(14)], "fist");
+const stands = action("pays_his_respects", "Pays His Respects", [attack(13)], "fist");
 
 const people: readonly EnemyDef[] = [
   {
     // In his chair or on his feet is the room's to say (mechanics case/rooms/act3/wake.ts).
-    id: MOURNER, name: "Hired Mourner", acts: [3], role: "bruiser", hp: 66, getsUp: GETS_UP, triggers: [],
+    id: MOURNER, name: "Hired Mourner", acts: [3], role: "bruiser", hp: 76, getsUp: GETS_UP, triggers: [],
     pattern: { actions: [stands, ...weeps], opener: [], then: { kind: "cycle", order: [stands.id] }, swaps: [], ruled: true },
   },
 ];
