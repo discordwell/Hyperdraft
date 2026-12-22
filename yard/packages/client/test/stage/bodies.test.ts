@@ -1,7 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
 import { madeBodies } from "../../scripts/made-bodies.ts";
+import { buildCatalog } from "../../src/shared/assets/catalog.ts";
+import { paintingFile } from "../../src/stage/actors.ts";
 import { JOINTS, unpack } from "../../src/stage/body.ts";
 
 const FOLDER = join(import.meta.dirname, "../../public/bodies");
@@ -15,6 +18,13 @@ const cuts = readdirSync(CAST)
 describe("the bodies made from the paintings", () => {
   it("are the ones the cast has cuts for", () => {
     expect(files).toEqual(cuts.sort());
+  });
+
+  // Regression: Ashworth's first blow is painted under another name (`attack`), and the stage asked for `attack1`.
+  it("are there in every pose of whoever has one at rest", () => {
+    const poses = buildCatalog(noir.content).flatMap((r) => (r.kind === "char" && r.pose !== null ? [[r.contentId, r.pose] as const] : []));
+    const missing = poses.filter(([id, pose]) => files.includes(paintingFile(id, "", "idle")) && !files.includes(paintingFile(id, "", pose)));
+    expect(missing.map((p) => p.join("."))).toEqual([]);
   });
 
   it.each(files)("%s is whole: every corner on a joint and a part, every triangle on a corner", async (file) => {

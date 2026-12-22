@@ -10,7 +10,7 @@
 // What it leaves out, always: which things go well together, ranks, advice. A surprise (what an event does, the last
 // boss) goes under `hidden`, which the page opens only on a press.
 
-import { standsAt } from "./odds.ts";
+import { laidAt, standsAt } from "./odds.ts";
 
 /** A kind of stop: "fight", "hard", "shop", or any other id of the game's own. */
 export type StopId = string;
@@ -131,11 +131,17 @@ export type Stop = {
   readonly offers?: readonly Offer[];
   /** No one of `Act.who` stands at this kind of stop twice in an act. */
   readonly once?: true;
-  readonly hidden?: readonly Hidden[];
+  /** What the page keeps shut of it. `offers`: those it makes that the page tells only there; the odds count them all the same. */
+  readonly hidden?: readonly (Hidden & { readonly offers?: readonly Offer[] })[];
 };
 
 /** Something the page keeps shut until he presses it: the title says what is behind, and gives none of it away. */
-export type Hidden = { readonly title: string; readonly lines: readonly string[] };
+export type Hidden = {
+  readonly title: string;
+  readonly lines: readonly string[];
+  /** What has a name of its own behind it, after the lines: a choice with its answers, a boss's next form with its moves. */
+  readonly named?: readonly { readonly name: string; readonly lines: readonly string[] }[];
+};
 
 /** Who may stand at a stop: a fight by name, and how often it is the one, out of 1. */
 export type Who = {
@@ -255,7 +261,7 @@ export function planFaults(plan: RunPlan): string[] {
     }
   };
   for (const o of plan.opens ?? []) offer("the run's start", o);
-  for (const s of plan.stops) for (const o of s.offers ?? []) offer(s.name, o);
+  for (const s of plan.stops) for (const o of laidAt(s)) offer(s.name, o);
   for (const k of plan.kinds) {
     const most = Math.max(0, ...plan.things.filter((t) => t.kind === k.id).map((t) => t.forms.length));
     if (k.steps !== undefined && most > k.steps.length) out.push(`a ${k.one} has ${most} forms and the plan names ${k.steps.length} steps`);

@@ -14,8 +14,7 @@
 // - The glossary's terms and the questions are the game's registry (./terms.ts), read by the wiki's loader beside this
 //   module.
 //
-// 2026-12-13, LN216 and LN217: the owner's words, "carriage" and "activate", as in terms.ts. The rules, the cards and the
-// fittings are shown in the game's own lines.
+// 2026-12-13, LN216 and LN217: the owner's words, "carriage" and "activate", as in terms.ts.
 
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
@@ -47,26 +46,12 @@ function taught(id: string): number[] {
 
 /** The titles of the examples whose own title names a foe the site leaves out: what each shows, its foe unnamed. */
 const TITLES: Readonly<Record<string, string>> = {
-  "smoke-lifts": "A foe in the smoke shows its intent once a Headbutt hits it, next turn once your carriage does, and on a turn nothing hits it the intent stays hidden",
+  "smoke-lifts": "A foe in the smoke shows its next move once a Headbutt hits it, next turn once your carriage does, and on a turn nothing hits it the move stays hidden",
   "aboard-boards": "Two foes leap aboard at the back: the first stands on your back carriage, the second on the carriage nearest it",
 };
 
-/**
- * An example's own title in the game's words of 2026-12-21: the titles (examples/*.ts) still say "flatcar", "car", "rear"
- * and "fires" for a carriage, its place and what it does. It changes nothing in a title that says neither.
- */
-const inWords = (title: string): string =>
-  title
-    .replace(/\bThe Back Car\b/g, "The Back Carriage")
-    .replace(/\bhook car\b/g, "Hook Car")
-    .replace(/\b(?:flat)?car(s?)\b/g, "carriage$1")
-    .replace(/\brear carriage\b/g, "back carriage")
-    .replace(/\bthe two rearmost\b/g, "the back two")
-    .replace(/\bfrom the rear\b/g, "from the back")
-    .replace(/\bfire(s?)\b/g, "activate$1");
-
 /** The rules' examples, each naming the rules it shows by their numbers in the wiki's book. */
-const EXAMPLES: readonly ModuleExample[] = examples.map((e) => ({ ...e, title: TITLES[e.id] ?? inWords(e.title), teaches: e.teaches.length > 0 ? e.teaches : taught(e.id) }));
+const EXAMPLES: readonly ModuleExample[] = examples.map((e) => ({ ...e, title: TITLES[e.id] ?? e.title, teaches: e.teaches.length > 0 ? e.teaches : taught(e.id) }));
 
 /** The rule numbers a front-page item cites, by rule id. */
 const rules = (...ids: string[]): number[] =>
@@ -97,6 +82,7 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   drag: { title: "Lays Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs onto one of your carriages, which then sits out." },
   hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train." },
+  light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
   build: { title: "Builds", line: "It builds a model, or hits you and your back carriage for the number beside it if it has enough models standing." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
@@ -106,6 +92,7 @@ const mechChips: MechChips = (op) => {
   if (op.id !== TRAIN) return [];
   const n = typeof op.n === "number" && op.n > 0 ? String(op.n) : "";
   if (op.ev.startsWith("board:")) return [{ glyph: "board", n, family: "harm" }];
+  if (op.ev.startsWith("light:")) return [{ glyph: "light", n: "", family: "harm" }];
   if (op.ev === "drag" || op.ev === "hook") return [{ glyph: op.ev, n, family: "harm" }];
   return op.ev === "town" ? [{ glyph: "build", n, family: "board" }] : [];
 };
@@ -116,7 +103,7 @@ const hitGlyph: HitGlyph = (flags) => (flags.some((f) => f.startsWith("car:")) ?
 export const wikiData: PackWikiData = {
   lastAct: "left out",
   differ: {
-    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you lay on a carriage works for you every turn.",
+    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you lay on your train becomes a carriage, and it works for you every turn.",
     standard: [
       `You start with ${numberWord(STARTER.length)} cards: ${DECK}.${JUNK === undefined ? "" : ` On Hard the deck also holds the ${JUNK}, which never leaves it.`}`,
       `Each turn you have ${numberWord(eco.energy)} energy and draw ${numberWord(game.content.tuning.draw)} cards. When you end your turn, the cards left in your hand go to your discard pile.`,
@@ -128,7 +115,7 @@ export const wikiData: PackWikiData = {
     different: [
       {
         title: "Your cards become a train",
-        text: `You can lay a card on an empty carriage instead of playing it. It couples when you end your turn, and does its Couple line then and every turn after. It stays on your train, out of your draw, until the fight ends or something takes it off.`,
+        text: "You can lay a card on an empty carriage instead of playing it. It couples when you end your turn, and from then on it works for you. It stays on your train, out of your draw, until the fight ends or its carriage is destroyed.",
         rules: rules("train.cars", "train.lay", "train.coupled"),
       },
       {
@@ -148,18 +135,33 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Drag",
-        text: "Foes lay Drag on your train. Your back carriages sit out the pass, as many as you have Drag. It never wears off: a highball clears it, and so does beating every foe ahead and alongside.",
+        text: "Foes lay Drag on your train. Your last carriages sit out the pass, as many as you have Drag. It never wears off: a Highball clears it, and so does beating every foe ahead and alongside.",
         rules: rules("train.sit-out"),
       },
       {
         title: "Highball",
-        text: `For ${t.highball} energy as you end your turn, the whole train runs again, past the Drag. Each carriage that ran throws a Cinder onto your next draw. A Cinder can't be played, and one still in your hand when your turn ends burns you for ${ash.burn}.`,
+        text: `For ${t.highball} energy as you end your turn, the train makes one more pass, past the Drag. It throws a Cinder onto your next draw for every ${numberWord(ash.per)} carriages that activated. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
         rules: rules("train.highball", "ash.throw", "ash.burn"),
       },
       {
+        title: "Wide open",
+        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed, and deals ${t.burnUp} damage to every foe.`,
+        rules: rules("train.wide", "train.alight"),
+      },
+      {
         title: "Foes ahead, alongside and aboard",
-        text: "Most foes ahead lay Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe. Your carriages choose who they hit: a foe on a carriage first, then one ahead, then one alongside.",
-        rules: rules("train.foes", "train.sit-out", "train.aim"),
+        text: "Most foes ahead lay Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe.",
+        rules: rules("train.foes", "train.sit-out"),
+      },
+      {
+        title: "Your sight",
+        text: "Your carriages hit the foe your sight is on. You can move the sight to another foe at any time in your turn, for nothing. Until you do, they hit the foe with the least health. A card you play hits the foe you aim it at.",
+        rules: rules("train.aim", "train.in-the-way"),
+      },
+      {
+        title: "Cows aboard",
+        text: "Some cards put cows aboard a carriage. Each cow adds 1 to every damage and Block number on that carriage. When the carriage is destroyed, its cows climb onto the next one.",
+        rules: rules("train.cows"),
       },
       {
         title: "Carriages get destroyed",
@@ -168,7 +170,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} empty carriages. Each Pick-up on the map adds one, up to ${numberWord(t.cap)}. A Berth is a fitting that starts every fight with a card you chose on its carriage.`,
+        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. Each Pick-up on the map adds one, up to ${numberWord(t.cap)}. A Berth is a fitting that starts every fight with a card you chose on its carriage.`,
         rules: rules("train.cars", "train.pick-up-cap", "train.berth"),
       },
     ],

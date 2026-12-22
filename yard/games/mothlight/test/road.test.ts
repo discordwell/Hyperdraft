@@ -1,0 +1,151 @@
+import { expect, it } from "vitest";
+import type { ActNo, GameState, MapStop } from "../../../packages/core/src/index.ts";
+import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardKey } from "../content/cards.ts";
+import { game } from "../content/index.ts";
+import type { Change } from "../content/road.ts";
+import { AMBUSH_FLAME, choices } from "../content/road.ts";
+import { answersAt, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
+import type { Lantern } from "../mechanics/wick.ts";
+import { flameOf, lanternOf } from "../mechanics/wick.ts";
+
+const ACTS = [1, 2, 3] as const;
+
+function act(state: GameState, key: string): GameState {
+  const entry = legalAction(game, state, key);
+  if (!entry) throw new Error(`No ${key} among ${observe(game, state).legal.map(l => l.key).join(", ")}`);
+  const result = step(game, state, entry.action);
+  if (!result.ok) throw new Error(result.rejected.reason);
+  return result.state;
+}
+
+/** A run standing on a stop of an act's chart, hurt, with gold, a deck worth burning from, and its lantern lit so many fights in a row. */
+function standing(n: number, on: ActNo, find: (stop: MapStop, state: GameState) => boolean, lit = 3): { state: GameState; stop: MapStop } | null {
+  const good = Object.values(game.content.cards).filter(card => card.rarity === "rare").slice(0, 2).map(card => card.id);
+  const deck = [...["beam", "beam", "beam", "fold", "fold", "fold", "soot"].map(key => cardKey(key)), ...good].map(card => ({ card, upgraded: false }));
+  const state = act(newRun(game, { seed: seed(n), difficulty: "hard", deck }), "takeRelic:moth_jar");
+  const { run } = state;
+  run.act = on;
+  run.map = makeMap(game, run, on);
+  run.hp = 30;
+  run.gold = 200;
+  run.mech = { ...run.mech, wick: { ...lanternOf(run), lit, last: "lit" } as unknown as Lantern };
+  const stop = run.map.stops.find(s => find(s, state));
+  if (stop === undefined) return null;
+  run.map = { ...run.map, at: stop.id, taken: wayTo(run.map.stops, stop) };
+  return { state, stop };
+}
+function wayTo(stops: readonly MapStop[], stop: MapStop): string[] {
+  const before = stops.find(s => s.to.includes(stop.id));
+  return before === undefined ? [stop.id] : [...wayTo(stops, before), stop.id];
+}
+function first(on: ActNo, find: (stop: MapStop, state: GameState) => boolean, lit?: number) {
+  for (let n = 1; n <= 200; n++) { const found = standing(n, on, find, lit); if (found !== null) return found; }
+  throw new Error("no chart has it");
+}
+
+it("draws a chart for every act that keeps its own rules", () => {
+  for (let n = 1; n <= 20; n++) for (const on of ACTS) {
+    const map = makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, on);
+    expect(mapFaults(game, map), `run ${n}, act ${on}`).toEqual([]);
+    expect(map.stops.filter(s => s.kind === "hard").length).toBeGreaterThanOrEqual(2);
+  }
+});
+
+it("shows what waits in the dark water as far as the lantern reaches", () => {
+  const { state, stop } = first(2, s => s.row === 1, 0);
+  const secrets = (at: GameState) => observe(game, at).run.map!.stops.filter(s => s.kind === "unknown").map(s => s.row);
+  const hidden = state.run.map!.stops.filter(s => ["dark", "ambush"].includes(s.kind) && s.row > stop.row).map(s => s.row);
+  expect(secrets(state).sort()).toEqual(hidden.sort());
+  const lit = structuredClone(state);
+  lit.run.mech!["wick"] = { ...lanternOf(state.run), lit: 2, last: "lit" } as unknown as Lantern;
+  expect(reachOf(2)).toBe(3);
+  expect(Math.min(...secrets(lit), 99)).toBeGreaterThan(stop.row + 3);
+});
+
+it("starts an ambush's foes with the Flame its stop says", () => {
+  for (const on of ACTS) {
+    const { state, stop } = first(on, s => s.kind === "ambush", 0);
+    const before = state.run.map!.stops.find(s => s.to.includes(stop.id))!;
+    state.run.map = { ...state.run.map!, at: before.id, taken: state.run.map!.taken.slice(0, -1) };
+    const fight = act(state, `travel:${stop.id}`);
+    const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
+    if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
+    const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
+    expect(says).toContain(`each foe starts with ${flames[0]} Flame`);
+    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on]]));
+  }
+});
+
+/** What an answer's change does, told apart from the page's words: the run before and after. */
+function check(change: Change, was: GameState, is: GameState, burned: number | null): void {
+  const [a, b] = [was.run, is.run];
+  const cards = (run: typeof a, key?: string) => Object.values(run.deck).filter(c => key === undefined || c.card === cardKey(key)).length;
+  const tiers = (run: typeof a) => Object.values(run.deck).reduce((n, c) => n + c.tier, 0);
+  switch (change.do) {
+    case "gold": return expect(b.gold - a.gold).toBe(change.n);
+    case "allGold": return expect(b.gold).toBe(0);
+    case "health": return expect(b.hp).toBe(change.n === "all" ? b.maxHp : Math.min(b.maxHp, a.hp + change.n));
+    case "mostHealth": return expect(b.maxHp - a.maxHp).toBe(change.n);
+    case "lantern": {
+      expect(lanternOf(b).lit).toBe(Math.max(1, lanternOf(a).lit));
+      const more = roadOf(b).omens.slice(roadOf(a).omens.length).reduce((n, omen) => n + (omen.you?.flame ?? 0), 0);
+      return expect(flameOf(lanternOf(b).lit) + more).toBe(flameOf(lanternOf(a).lit + change.n));
+    }
+    case "lanternOut": expect(lanternOf(b).lit).toBe(0); return change.goldEach === undefined ? undefined : expect(b.gold - a.gold).toBe(change.goldEach * lanternOf(a).lit);
+    case "card": { const got = Object.values(b.deck).find(c => a.deck[c.uid] === undefined && c.card !== cardKey("soot"))!; expect(game.content.cards[got.card]!.rarity).toBe(change.rarity); return expect(got.tier).toBe(change.better ? 1 : 0); }
+    case "relic": return expect(b.relics.length - a.relics.length).toBe(1);
+    case "soot": return expect(cards(b, "soot") - cards(a, "soot")).toBe(change.n);
+    case "burn": expect(b.deck[burned as never]).toBeUndefined(); return expect(a.deck[burned as never]!.card).not.toBe(cardKey("soot"));
+    case "better": return expect(tiers(b) - tiers(a)).toBeGreaterThanOrEqual(change.n);
+    case "everyBetter": return expect(Object.values(b.deck).filter(c => c.card === cardKey(change.card)).every(c => c.tier === 1)).toBe(true);
+    case "sail": return expect(observe(game, is).legal.filter(l => l.key.startsWith("travel:"))).toHaveLength(b.map!.stops.filter(s => s.row === b.map!.stops.find(x => x.id === b.map!.at)!.row + 1).length);
+    case "omen": return expect(roadOf(b).omens.at(-1)).toMatchObject(change.omen);
+  }
+}
+
+it.each(choices.map(c => [c.name, c] as const))("%s: every answer does what its lines say", (_, choice) => {
+  for (const answer of choice.answers) {
+    // Going on to any stop needs a stop that is out of reach.
+    const { state, stop } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id && (!answer.does.some(d => d.do === "sail") || s.to.length < st.run.map!.stops.filter(x => x.row === s.row + 1).length));
+    const view = answersAt(game, state.run, state.run.mech!["wick"]!, stop, choice).find(a => a.id === answer.id)!;
+    expect(view.not, answer.says).toBeNull();
+    expect(view.lines.length).toBeGreaterThanOrEqual(answer.does.length);
+    const key = observe(game, state).legal.map(l => l.key).find(k => k === `mech:wick:${answer.id}` || k.startsWith(`mech:wick:${answer.id}:`))!;
+    const after = act(structuredClone(state), key);
+    for (const change of answer.does) check(change, state, after, view.burns === null ? null : Number(key.split(":").at(-1)));
+    expect(choiceHere(after.run, after.run.mech!["wick"]!)).toBeNull();
+    expect(observe(game, after).legal.every(l => l.key.startsWith("travel:"))).toBe(true);
+  }
+});
+
+it("an answer that waits in the next fights is there in each of them, and then no more", () => {
+  const { state } = first(1, (s, st) => choiceAt(st.run, s)?.id === "net", 0);
+  let run = act(state, "mech:wick:drag");
+  const fight = () => {
+    const kase = Object.values(game.content.cases).find(c => c.act === 1 && c.tier === "normal")!;
+    startEncounter({ game, state: run, log: createLog(false) }, { caseId: kase.id, soured: false, street: null });
+    const screen = observe(game, run).screen;
+    if (screen.view !== "encounter") throw new Error(screen.view);
+    const seen = { bleeding: screen.enemies.map(e => e.statuses["bleeding"] ?? 0), hand: screen.hand.length };
+    if (run.screen.screen !== "encounter") throw new Error();
+    for (const foe of run.screen.enc.enemies) foe.hp = 1;
+    run = act(run, observe(game, run).legal.find(l => l.action.t === "play" && l.action.target !== null)!.key);
+    return seen;
+  };
+  const [one, two, three] = [fight(), fight(), fight()];
+  expect(one.bleeding.every(n => n === 5) && two.bleeding.every(n => n === 5)).toBe(true);
+  expect(three.bleeding.every(n => n === 0)).toBe(true);
+  expect([one.hand, two.hand]).toEqual([three.hand - 1, three.hand - 1]);
+});
+
+it("the lantern's line names the Flame the next fight really starts with", () => {
+  const { state, stop } = first(1, (s, st) => choiceAt(st.run, s)?.id === "falselight", 0);
+  const line = answersAt(game, state.run, state.run.mech!["wick"]!, stop, choices.find(c => c.id === "falselight")!)[0]!.lines[1]!.text;
+  const lit = act(state, "mech:wick:take");
+  startEncounter({ game, state: lit, log: createLog(false) }, { caseId: caseAt(lit.run.map!, lit.run.map!.stops.find(s => s.kind === "fight")!)!, soured: false, street: null });
+  const screen = observe(game, lit).screen;
+  if (screen.view !== "encounter") throw new Error(screen.view);
+  expect(line).toContain(` ${screen.statuses["grit"]} Flame`);
+  expect(flameOf(2, game)).toBe(screen.statuses["grit"]);
+});
