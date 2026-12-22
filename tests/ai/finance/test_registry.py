@@ -11,7 +11,7 @@ FINANCE = bench.load("finance")
 
 
 def _without_timing(result: dict) -> dict:
-    return {k: v for k, v in result.items() if k != "timing"}
+    return {k: v for k, v in result.items() if k != "ms"}
 
 
 def _meter() -> Meter:

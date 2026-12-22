@@ -1,0 +1,110 @@
+/** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
+import type { ComponentType, ReactNode } from 'react';
+import type { Board, Deck, Move, Page, Step } from './types';
+import type { Table } from './useTable';
+
+export type CardOf<B extends Board> = B['cards'][string];
+
+/** How large a card is being drawn. `unit` is a card in play; `large` is the one held up to be read. */
+export type FaceSize = 'tiny' | 'hand' | 'unit' | 'large';
+
+export interface FaceProps<C = Board['cards'][string]> {
+  id: string;
+  /** Undefined when the card cannot be known: draw its back, or a "?". */
+  card: C | undefined;
+  size: FaceSize;
+}
+
+export interface BoardProps<B extends Board = Board> {
+  /** The board on the screen: now, or the step being looked back at. */
+  board: B;
+  table: Table<B>;
+}
+
+export interface Screen {
+  title: string;
+  /** One or two short sentences. */
+  text: string;
+  picture: ReactNode;
+}
+
+/** What `Inspect` shows about a card beside its face. */
+export interface About {
+  text?: string;
+  /** Words under the name: the kind of card, its class. */
+  line?: string;
+  flavour?: string;
+  /** Terms this card has that its text does not say; each is explained from `terms`. */
+  terms?: string[];
+  /** Its page in the wiki, when it has one: an anchor there. */
+  wiki?: string;
+}
+
+/** CSS variables of the frame (`table.css` lists them with their defaults), and whatever else the game's own CSS reads. */
+export type Theme = Partial<Record<
+  | '--t-ground' | '--t-ink' | '--t-ink-2' | '--t-panel' | '--t-panel-ink' | '--t-line' | '--t-accent' | '--t-accent-ink'
+  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
+  string
+>> & Record<`--${string}`, string>;
+
+export interface GameModule<B extends Board = Board> {
+  id: string;
+  name: string;
+  /** One line for its door: what you do in it. */
+  line: string;
+  theme: Theme;
+  /** The address of a font stylesheet to load, if the game has its own. */
+  fonts?: string;
+  Board: ComponentType<BoardProps<B>>;
+  Face: ComponentType<FaceProps<CardOf<B>>>;
+  intro: readonly [Screen, Screen];
+
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
+  Picture?: ComponentType;
+  /** A deck's face card on the door. Default: its `art`. */
+  DeckFace?: ComponentType<{ deck: Deck }>;
+  /** Something that stands first on the door, above the decks (Magic: the draft). */
+  DoorTop?: ComponentType;
+  /** What each word on the cards means, for hover. The key is the word as it is printed. */
+  terms?: Readonly<Record<string, string>>;
+  about?: (card: CardOf<B>, id: string, board: B) => About;
+  /** The game has a wiki page (`/draft/<id>/wiki`). */
+  wiki?: boolean;
+
+  /** How a step reads, without the name of who did it: "plays Fireball on Leper Gnome". Default: its label. */
+  tell?: (step: Step<B>, before: B, name: (who: string) => string) => ReactNode;
+  /** Why the match ended, in words: "Your hero fell". Default: the server's words. */
+  cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>) => string;
+  /** What the strip and the banner call this turn. Default: "Turn 4". */
+  turnName?: (board: B) => string;
+
+  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
+  banner?: (board: B) => string | null;
+
+  /** The move that ends your turn, drawn by `Controls`. Default: the one move of kind end_turn, end, pass or done. */
+  endMove?: (moves: Move[]) => Move | undefined;
+  /** Its word: "End turn" by default. */
+  endWord?: (move: Move, board: B) => string;
+  /** What a mode or a number choice of a move is called. Default: the move's label. */
+  modeName?: (move: Move, board: B) => ReactNode;
+
+  /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
+   * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
+  dies?: (from: string, to: string | null) => boolean;
+}
+
+/** Keeps the board's type inside the module and forgets it outside, where every game is the same. */
+export function defineGame<B extends Board>(game: GameModule<B>): GameModule {
+  return game as unknown as GameModule;
+}
+
+const found = import.meta.glob<{ default: GameModule }>('./games/*/index.tsx');
+
+export function hasModule(id: string): boolean {
+  return `./games/${id}/index.tsx` in found;
+}
+
+export async function loadGame(id: string): Promise<GameModule | null> {
+  const load = found[`./games/${id}/index.tsx`];
+  return load ? (await load()).default : null;
+}

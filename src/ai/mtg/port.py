@@ -21,7 +21,7 @@ The cursor (``state._mtg_port``), JSON values only:
     mull      the mulligan: {"order": seats, "i": whose, "taken": mulligans, "dealt": bool,
               "bottom": how many of the kept hand's cards are being chosen for the bottom, or 0}
     seen      per seat, the cards a choice showed it: [[object id, zone key]]; redeal pins them
-    person    None, or the seat a person plays and when they are asked (``stops.py``); their port is ``hand.py``
+    people    the seats people play, each with when it is asked (``stops.py``); their port is ``hand.py``
     script    None, or (``play_out``, on a copy) this combat's declarations: nobody is asked, and play stops after it
 
 Decisions (``Decision.kind``):
@@ -148,7 +148,7 @@ def _cursor(game: Any) -> dict[str, Any]:
 
 def _new_cursor(game: Any, seg: str) -> dict[str, Any]:
     cur = {"seg": seg, "window": None, "decision": None, "extra": False, "first": [], "regular": [],
-           "mull": None, "seen": {pid: [] for pid in game.state.players}, "person": None, "script": None}
+           "mull": None, "seen": {pid: [] for pid in game.state.players}, "people": {}, "script": None}
     setattr(game.state, CURSOR, cur)
     return cur
 
@@ -222,7 +222,7 @@ def play_out(world: Any, attacks: list, blocks: list) -> None:
     """Take a copy to the end of its next or present combat with these declarations ([attacker, target] and [blocker,
     attacker] pairs) and nobody doing anything else. Declarations already made stand."""
     cur = _cursor(world)
-    cur.update(person=None, decision=None, script={"attacks": attacks, "blocks": blocks})
+    cur.update(people={}, decision=None, script={"attacks": attacks, "blocks": blocks})
     _advance(world)
 
 
@@ -388,8 +388,8 @@ def _segment_step(game: Any) -> bool:
             if obj:
                 obj.state.attacking = False
                 obj.state.blocking = False
-        if cur["person"] is not None:
-            stops.forget(cur["person"])
+        for person in cur["people"].values():
+            stops.forget(person)
         if tm.turn_state.extra_combats > 0:
             tm.turn_state.extra_combats -= 1
             cur["extra"] = True
@@ -458,7 +458,7 @@ def _declare(game: Any, step: str, attacks: list = (), blocks: list = ()) -> boo
 
 
 def _attacks_declared(game: Any, declarations: list) -> None:
-    if (person := _cursor(game)["person"]) is not None:
+    for person in _cursor(game)["people"].values():
         person.update(placed=[], going=None, scene=None)
     if _declare(game, "_declare_attackers_step", attacks=declarations):
         _happened("attack", sent=[[a.attacker_id, a.defending_player_id] for a in game.combat_manager.combat_state.attackers])
@@ -468,7 +468,7 @@ def _attacks_declared(game: Any, declarations: list) -> None:
 
 
 def _blocks_declared(game: Any, declarations: list) -> None:
-    if (person := _cursor(game)["person"]) is not None:
+    for person in _cursor(game)["people"].values():
         person.update(placed=[], going=None)
     _declare(game, "_declare_blockers_step", blocks=declarations)
     if declarations:

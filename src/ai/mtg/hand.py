@@ -3,7 +3,7 @@
 A move here is the smallest thing a person can want and take back. Attackers and blockers are placed one by one and
 then confirmed; attackers may be put forward straight from the first main phase, and blockers in the same window in
 which an instant may still be cast before blocks. A choice of several cards is picked card by card. ``stops.py`` says
-when the person is asked at all; what is placed, picked and set lives in the cursor's ``person``, so it forks, previews
+when the person is asked at all; what is placed, picked and set lives in the cursor's ``people``, so it forks, previews
 and undoes with the game. Every rule still runs in ``MTGPort.apply``.
 
 Kinds of move, beside the port's own (land, cast, act, ...):
@@ -39,11 +39,12 @@ _STEP_WORDS = {"upkeep": "upkeep", "draw": "draw step", "main1": "main phase", "
 
 def sit(game: Any, seat: str) -> None:
     """A person plays ``seat``: from here on the driver asks it as a person."""
-    P._cursor(game)["person"] = stops.new_person(seat)
+    P._cursor(game)["people"][seat] = stops.new_person(seat)
 
 
-def person(game: Any) -> dict[str, Any]:
-    return P._cursor(game)["person"]
+def person(game: Any, seat: str) -> Optional[dict[str, Any]]:
+    """What the driver goes by for ``seat``; None when a bot plays it."""
+    return stops.person_of(P._cursor(game), seat)
 
 
 def guarding(game: Any, seat: str) -> bool:
@@ -64,7 +65,7 @@ class HandPort(P.MTGPort):
     # -- listing -------------------------------------------------------------
 
     def legal(self, game: Any, d: Decision) -> list[Action]:
-        me, seat, words = person(game), d.seat, Words(game, d.seat)
+        me, seat, words = person(game, d.seat), d.seat, Words(game, d.seat)
         base = P.MTGPort.decision(self, game)
         moves: list[Action] = []
         if base.kind == "mulligan":
@@ -98,7 +99,7 @@ class HandPort(P.MTGPort):
         base = P.MTGPort.decision(self, game)
         if base is None:
             return Result(False, "The game is over")
-        me = person(game)
+        me = person(game, base.seat)
         kind, _, rest = a.id.partition(":")
         if kind in PLACING:
             return self._place(game, base, me, kind, rest)

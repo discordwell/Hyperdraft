@@ -64,7 +64,7 @@ def _board(game: Any, seat: str) -> dict[str, Any]:
         "stack": [_item(game, item, who, show) for item in reversed(game.stack.items)],
         "combat": _combat(game, seat, who, show),
         "ask": _ask(game, seat, show),
-        "stops": _stops(game),
+        "stops": _stops(game, seat),
     }
     out["cards"] = cards
     return out
@@ -186,8 +186,8 @@ def _item(game: Any, item: Any, who: dict, show: Any) -> dict[str, Any]:
             "targets": P._target_ids(item), "x": getattr(item, "x_value", 0) or None}
 
 
-def _stops(game: Any) -> Optional[dict[str, Any]]:
-    me = person(game)
+def _stops(game: Any, seat: str) -> Optional[dict[str, Any]]:
+    me = person(game, seat)
     return None if me is None else {"hold": me["hold"], "you": list(me["stops"]["you"]), "foe": list(me["stops"]["foe"])}
 
 
@@ -198,11 +198,11 @@ def _stops(game: Any) -> Optional[dict[str, Any]]:
 def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     from src.ai.mtg.hand import HAND
 
-    d = HAND.decision(game) if person(game) is not None else P.PORT.decision(game)
+    me = person(game, seat)
+    d = HAND.decision(game) if me is not None else P.PORT.decision(game)
     if d is None or d.seat != seat:
         return None
     ask: dict[str, Any] = {"kind": d.kind, "prompt": "", "source": None, "options": [], "picked": [], "least": 1, "most": 1}
-    me = person(game)
     if d.kind not in ("choice", "target"):
         return ask
     words = Words(game, seat)
@@ -234,7 +234,7 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
 
 def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, Any]]:
     """The combat on the table or being placed, with how it will end."""
-    me, d = person(game), P.PORT.decision(game)
+    me, d = person(game, seat), P.PORT.decision(game)
     declared = game.combat_manager.combat_state
     step, active = step_name(game), game.turn_manager.active_player
     mine = me is not None and d is not None and d.seat == seat

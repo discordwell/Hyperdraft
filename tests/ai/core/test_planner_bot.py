@@ -16,17 +16,13 @@ import pytest
 
 from src.ai.core import bench
 from src.ai.core.bench import Caps, Meter, RandomLegal
-from src.ai.core.budget import HARD, REGULAR, Budget
+from src.ai.core.budget import HARD, Budget
 from src.ai.core.planner import PlannerBot
 from src.ai.core.seeds import bot_rng
 from tests.ai.core.duel import EVAL, PORT, DuelRegistry, build, seats, threat
-from tests.ai.core.test_planner import GRUNTY, NARROW, Spies, lethal_on_board, wide_turn
+from tests.ai.core.test_planner import FAIR, GRUNTY, NARROW, lethal_on_board, wide_turn
 
 REPO = Path(__file__).resolve().parents[3]
-
-
-def copies(budget) -> int:
-    return budget.search_nodes + budget.replay_lines * (budget.worlds - 1)
 
 
 def play_this_turn(g, bot) -> bench.Played:
@@ -55,7 +51,7 @@ def test_the_bot_takes_lethal_on_board_and_wins_that_turn():
 def test_after_a_scout_the_bot_plans_again_in_the_same_turn():
     g = build(hands=[["Spark", "Scout", "Bolt"], ["Ember"]], libraries=[["Grunt", "Grunt", "Ember"], ["Bolt", "Spark"]],
               life=(10, 20), energy=(2, 0), turn=3)
-    bot = PlannerBot(seats(g)[0], EVAL, REGULAR, bot_rng(0), threat=threat)
+    bot = PlannerBot(seats(g)[0], EVAL, FAIR, bot_rng(0), threat=threat)
 
     play_this_turn(g, bot)
 
@@ -68,7 +64,7 @@ def test_after_a_scout_the_bot_plans_again_in_the_same_turn():
 def test_a_turn_with_no_chance_action_is_one_plan_played_whole():
     g = build(hands=[["Bolt", "Spark", "Grunt"], ["Ember"]], libraries=[["Scout", "Grunt"], ["Bolt", "Spark"]],
               life=(10, 20), energy=(3, 0), turn=5)
-    bot = PlannerBot(seats(g)[0], EVAL, REGULAR, bot_rng(0), threat=threat)
+    bot = PlannerBot(seats(g)[0], EVAL, FAIR, bot_rng(0), threat=threat)
 
     play_this_turn(g, bot)
 
@@ -77,84 +73,33 @@ def test_a_turn_with_no_chance_action_is_one_plan_played_whole():
     assert plan.execute == plan.line and played(g) == [a.label for a in plan.line] and played(g)[-1] == "End"
 
 
-# ---------------------------------------------------------------- 4j: the cap on re-plans
-def test_re_plans_share_twice_the_plans_copies():
+# ---------------------------------------------------------------- 4j: a turn of many draws
+@pytest.mark.parametrize("budget", [HARD, Budget(48, 4, 2, 2, 1.0), Budget(24, 3, 3, 3, 3.0)], ids=["256", "48", "24"])
+def test_a_turn_of_many_draws_is_never_played_blind_and_costs_little_more_than_two_plans(budget):
     g = build(hands=[["Scout", "Scout", "Scout", "Spark", "Ember"], ["Ember"]],
               libraries=[["Spark", "Ember", "Bolt", "Spark", "Ember", "Grunt", "Bolt", "Spark"], ["Bolt", "Spark"]],
               life=(20, 30), energy=(3, 0), turn=5)
-    bot = PlannerBot(seats(g)[0], EVAL, HARD, bot_rng(1), threat=threat)
-
-    play_this_turn(g, bot)
-
-    record = [(budget, plan) for turn, budget, plan in bot.record if turn == 5]
-    assert len(record) >= 3 and played(g).count("Scout") == 3
-    first_budget, first = record[0]
-    assert first_budget == HARD and first.search_nodes + first.replay_copies == copies(HARD) == 298
-    replays = HARD.replay_lines * (HARD.worlds - 1)
-    spent = 0
-    given = []
-    for budget, plan in record:
-        if spent:
-            assert budget.search_nodes == min(HARD.search_nodes, max(2 * copies(HARD) - spent - replays, REGULAR.search_nodes))
-        given.append(budget.search_nodes)
-        spent += plan.search_nodes + plan.replay_copies
-    assert given[:3] == [256, 256, 96]
-
-
-def three_scouts():
-    """``test_re_plans_share_twice_the_plans_copies``' position: three Scouts, so a turn of several plans."""
-    return build(hands=[["Scout", "Scout", "Scout", "Spark", "Ember"], ["Ember"]],
-                 libraries=[["Spark", "Ember", "Bolt", "Spark", "Ember", "Grunt", "Bolt", "Spark"], ["Bolt", "Spark"]],
-                 life=(20, 30), energy=(3, 0), turn=5)
-
-
-UNDER_REGULAR = {
-    "48 nodes": Budget(search_nodes=48, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=1.0),
-    "24 nodes, as SCP's Hard Foundation": Budget(search_nodes=24, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=3.0),
-}
-
-
-@pytest.mark.parametrize("budget", UNDER_REGULAR.values(), ids=UNDER_REGULAR.keys())
-def test_under_regulars_search_nodes_a_turns_plans_stay_inside_twice_a_plans_copies(monkeypatch, budget):
-    spies = Spies(monkeypatch)
-    g = three_scouts()
     bot = PlannerBot(seats(g)[0], EVAL, budget, bot_rng(1), threat=threat)
 
     play_this_turn(g, bot)
 
-    plans = [plan for turn, _, plan in bot.record if turn == 5]
-    assert len(plans) >= 2 and played(g).count("Scout") == 3
-    spent = sum(plan.search_nodes + plan.replay_copies for plan in plans)
-    assert spies.search + spies.replays == spent <= 2 * copies(budget)  # at the base: 154 of 100, 130 of 60
+    plans = [(given.search_nodes, plan) for turn, given, plan in bot.record if turn == 5 and plan.worlds]
+    assert len(plans) >= 3 and played(g).count("Scout") == 3 and played(g)[-1] == "End"
+    assert all(plan.search_nodes <= given and given >= budget.search_nodes // 4 for given, plan in plans)
+    assert sum(plan.search_nodes for _, plan in plans) <= budget.search_nodes * (2 + (len(plans) - 2) / 4)
 
 
-def test_once_the_turns_cap_is_spent_the_bot_deals_nothing_and_still_ends_its_turn(monkeypatch):
-    spies = Spies(monkeypatch)
-    g = three_scouts()
-    budget = UNDER_REGULAR["48 nodes"]
-    bot = PlannerBot(seats(g)[0], EVAL, budget, bot_rng(1), threat=threat)
-    answered = []
-    decide = bot.decide
+def test_asked_for_its_plan_the_bot_says_it_with_the_next_best_and_plays_on_as_if_unasked():
+    g = wide_turn()
+    asked, unasked = (PlannerBot(seats(g)[0], EVAL, FAIR, bot_rng(3), threat=threat) for _ in range(2))
+    plan = asked.plan(g, PORT, HARD)
+    again = asked.plan(g, PORT)
 
-    def watched(game, decision, port):
-        before = (len(bot.record), len(spies.worlds), spies.search + spies.replays)
-        action = decide(game, decision, port)
-        enabled = [a.id for a in port.legal(game, decision) if a.disabled_reason is None]
-        after = (len(bot.record), len(spies.worlds), spies.search + spies.replays)
-        answered.append((decision.kind, before, after, action.id in enabled))
-        return action
-
-    bot.decide = watched
-    play_this_turn(g, bot)
-
-    plans = [plan for turn, _, plan in bot.record if turn == 5]
-    assert sum(plan.search_nodes + plan.replay_copies for plan in plans) == 2 * copies(budget)  # spent
-    assert played(g)[-1] == "End" and all(ok for *_, ok in answered)
-    mains = [(before, after) for kind, before, after, _ in answered if kind == "main"]
-    assert len(mains) > sum(len(plan.execute) for plan in plans)  # some answered with the cap spent
-    assert all(before[1:] == after[1:] for before, after in mains if before[0] == after[0])  # with no deal, no copy
-    assert len(spies.worlds) == sum(plan.worlds for plan in plans)
-    assert all(plan.search_nodes >= 1 for plan in plans if plan.worlds)  # no plan dealt a world it could not search
+    d = PORT.decision(g)
+    assert asked.record == [] and asked.decide(g, d, PORT) == unasked.decide(g, d, PORT) == again.execute[0]
+    assert plan.search_nodes == HARD.search_nodes > again.search_nodes
+    assert plan.others and all(score <= plan.score for _, score in plan.others)
+    assert [score for _, score in plan.others] == sorted((score for _, score in plan.others), reverse=True)
 
 
 # ---------------------------------------------------------------- 4k: the deadline
@@ -168,13 +113,13 @@ def test_a_clock_past_the_ceiling_stops_the_plan_early(step):
     g = wide_turn()
     d = PORT.decision(g)
     enabled = {a.id for a in PORT.legal(g, d) if a.disabled_reason is None}
-    bot = PlannerBot(seats(g)[0], EVAL, REGULAR, bot_rng(4), threat=threat, clock=jumping_clock(step))
+    bot = PlannerBot(seats(g)[0], EVAL, FAIR, bot_rng(4), threat=threat, clock=jumping_clock(step))
 
     action = bot.decide(g, d, PORT)
 
     plan = bot.record[0][2]
     assert action.id in enabled
-    assert plan.worlds + plan.search_nodes + plan.replay_copies < REGULAR.worlds + copies(REGULAR)
+    assert plan.search_nodes < FAIR.search_nodes
     if step == 1.0:
         assert plan.worlds == plan.search_nodes == 0  # the first check, before the first deal, is past the ceiling
     else:
@@ -184,7 +129,7 @@ def test_a_clock_past_the_ceiling_stops_the_plan_early(step):
 def test_with_no_clock_the_bot_reads_no_time(monkeypatch):
     def plan_once():
         g = wide_turn()
-        bot = PlannerBot(seats(g)[0], EVAL, REGULAR, bot_rng(4), threat=threat)
+        bot = PlannerBot(seats(g)[0], EVAL, FAIR, bot_rng(4), threat=threat)
         return bot.decide(g, PORT.decision(g), PORT).label, bot.record[0][2].line
 
     plain = plan_once()

@@ -1,7 +1,7 @@
 """When the person at the table is asked: the stops of Magic's driver (``port.py``) for a seat a person plays.
 
 A bot is asked at every priority it could use. A person who is asked that often clicks and does not play, so for
-their seat the driver passes where a player would wave it on, and the cursor's ``person`` holds what it goes by:
+their seat the driver passes where a player would wave it on, and the cursor's ``people`` holds, by seat, what it goes by:
 
     seat     the person's player id
     hold     keep priority: they are asked at every priority they could use, their own spells on the stack included
@@ -46,9 +46,8 @@ def new_person(seat: str) -> dict[str, Any]:
 
 
 def person_of(cur: dict, seat: Optional[str]) -> Optional[dict[str, Any]]:
-    """The person's part of the cursor when ``seat`` is theirs."""
-    person = cur.get("person")
-    return person if person is not None and person["seat"] == seat else None
+    """The person's part of the cursor when ``seat`` is a person's."""
+    return cur["people"].get(seat)
 
 
 def step_name(game: Any) -> str:

@@ -34,13 +34,14 @@ Steps the table adds inside a move: trigger (an ability has gone on the stack), 
 """
 from __future__ import annotations
 
+import json
 import random
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Result
 from src.ai.mtg import port as P
 from src.ai.mtg import registry
-from src.ai.mtg.hand import HandPort, person, sit
+from src.ai.mtg.hand import PLACING, HandPort, person, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
@@ -49,6 +50,7 @@ from src.table.games._ladder import deal_from
 
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
 _TOLD = "_table_told"
+_OWN_AFFAIR = (*PLACING, "first", "mana")  # what a person does with their own things before it is a move
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
 
 # Each deck's name, its one sentence, and the card whose painting stands for it.
@@ -73,29 +75,32 @@ DECKS = {
 
 
 class _Watched:
-    """A port that, on the match's own game, keeps what happens inside a move for ``during``. A copy is not watched."""
+    """A port that, on the match's own game, keeps what happens inside a move for ``during``, as each reader sees it. A
+    copy is not watched."""
 
     def apply(self, game: Any, a: Action) -> Result:
         if getattr(game, _WORLD, None) is not None:
             return super().apply(game, a)
-        seat = _reader(game)
-        told: list[Happening] = []
-        own = view.board(game, seat) if a.id in _LETS_GO else None
+        mover = P.PORT.decision(game).seat
+        said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
+        told: dict[str, list[Happening]] = {seat: [] for seat in said}
+        own = {seat: view.board(game, seat) for seat in said} if a.id in _LETS_GO else {}
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
-            nonlocal own
-            if kind != "did":
-                told.append(view.happening(g, seat, kind, source, facts))
-            elif own is None:
-                own = view.board(g, seat)
+            for seat in said:
+                if kind != "did":
+                    told[seat].append(view.happening(g, seat, kind, source, facts))
+                elif seat not in own:
+                    own[seat] = view.board(g, seat)
 
         with P.watching(tell):
             result = super().apply(game, a)
-        first = told[0] if told else None
-        if first is not None and _is_the_move(a, first):
-            told[0] = Happening("move", first.label if first.kind in ("attack", "block") else plain(a.label), first.board)
-        else:
-            told.insert(0, Happening("move", plain(a.label), own if told else None))
+        for seat, things in told.items():
+            first = things[0] if things else None
+            if first is not None and _is_the_move(a, first):
+                things[0] = Happening("move", first.label if first.kind in ("attack", "block") else said[seat], first.board)
+            else:
+                things.insert(0, Happening("move", said[seat], own.get(seat) if things else None))
         object.__setattr__(game, _TOLD, told)
         return result
 
@@ -103,7 +108,21 @@ class _Watched:
         actions = super().legal(game, d)
         if getattr(game, _WORLD, None) is not None or isinstance(self, HandPort):
             return actions
-        return Words(game, _reader(game)).moves(actions, d.seat)
+        return Words(game, _readers(game)[0]).moves(actions, d.seat)
+
+
+def _said(game: Any, reader: str, a: Action, mover: str) -> str:
+    """The move in the reader's words; nothing for what only its mover needs to know."""
+    if reader == mover or person(game, mover) is None:
+        return plain(a.label)
+    if a.kind in _OWN_AFFAIR:
+        return ""
+    if a.id in _LETS_GO:
+        return {"go:end": "End turn", "go:combat": "Go to combat"}.get(a.id) or plain(Words(game, reader).passing())
+    if a.kind == "done":
+        a = Action("choose:" + json.dumps(person(game, mover)["picked"], separators=(",", ":")), "", "choose")
+    raw = next((r for r in P.PORT.legal(game, P.PORT.decision(game)) if r.id == a.id), a)
+    return plain(Words(game, reader).move(raw, mover))
 
 
 def _is_the_move(a: Action, first: Happening) -> bool:
@@ -122,10 +141,10 @@ class _PersonPort(_Watched, HandPort):
     pass
 
 
-def _reader(game: Any) -> str:
-    """Whose eyes the match is told through: the person's, or the first seat's in a match only watched."""
-    who = person(game)
-    return who["seat"] if who is not None else next(iter(game.state.players))
+def _readers(game: Any) -> list[str]:
+    """Whose eyes the match is told through: the people's, or the first seat's in a match only watched."""
+    seats = list(game.state.players)
+    return [seat for seat in seats if person(game, seat) is not None] or seats[:1]
 
 
 class MagicTable(TableGame):
@@ -141,18 +160,16 @@ class MagicTable(TableGame):
         def start(game: Any) -> None:
             game.state.options.auto_resolve_triggers = False  # an ability waits on the stack, where it can be answered
             P.PORT.start(game)
-            if setup.you is not None:
-                sit(game, list(game.state.players)[setup.you])
+            for seat in {setup.you, setup.guest} - {None}:
+                sit(game, list(game.state.players)[seat])
 
         return deal_from(registry, setup, start)
 
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         return view.board(game, seat)
 
-    def during(self, game: Any) -> list[Happening]:
-        told = getattr(game, _TOLD, None) or []
-        object.__setattr__(game, _TOLD, None)
-        return told
+    def during(self, game: Any, seat: str) -> list[Happening]:
+        return (getattr(game, _TOLD, None) or {}).pop(seat, [])
 
     def quiet(self, action: Action) -> bool:
         return action.kind == "pass"
