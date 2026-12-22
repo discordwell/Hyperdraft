@@ -310,7 +310,10 @@ export type DesignBox = {
   readonly size: Size;
   readonly scale: number;
   readonly offset: Point;
-  /** 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places. */
+  /**
+   * 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places.
+   * It says nothing of the width past 1440 (`GameClient.fillsWindow`): `size.w` does.
+   */
   readonly fx: number;
   /** 0 at 768 high, 1 at 900 (clamped). */
   readonly fy: number;
@@ -1180,6 +1183,12 @@ export type GameClient<G extends GameShape> = {
    * in every view, its stage, its frame's window and its layout functions.
    */
   readonly forms?: readonly Form[];
+  /**
+   * Whether its pages fill a window wider than the desk box's shape (layout/screens.ts `boxFor`): the box is then as wide
+   * as the window, up to `WIDEST` design px, and every view, its stage and its frame's window lay out to `box.size.w`
+   * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
+   */
+  readonly fillsWindow?: boolean;
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be

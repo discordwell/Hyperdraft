@@ -25,6 +25,7 @@ import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
+import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
@@ -1081,9 +1082,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
  * status, a word to the cage (a guard's Cut the Bars), a call. The frames' facts read the intent from the observation,
- * so a part of any other kind (none of beast's things has one) is not drawn.
+ * so a part of any other kind (none of beast's things has one) is not drawn. `waiting`: the line behind the Doorman's
+ * doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning, 2026-12-22): that part drew
+ * nothing, so no page said on the turn before that anyone was coming in.
  */
-export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}): IntentChip[] {
+export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = []): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -1101,6 +1104,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
     case "mech":
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
     case "arrives":
     case "call":
@@ -1127,14 +1132,14 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
  * next move (a prize: core's Hesitate) a move lost; else each part. Null for a thing with none.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = []): Intent | null {
   if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(e.enemy === undefined ? 0 : (thingDataOf(g, e.enemy)?.counts ?? 0)) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now)), unread: false };
+  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };
 }
 
 /**

@@ -181,6 +181,12 @@ export type HubActs<R extends Json = Json> = {
    * map says nothing of such a stop but its kind's word.
    */
   readonly says?: (game: Game, run: RunState, r: R | null, act: string) => string;
+  /**
+   * Whether an act is a gift with a catch: it gives the run something good and takes health, or may take it, or leaves
+   * the run something that hurts it. Said from what the act does in the module's own data, never by its id (the sim's
+   * bold player takes every one: sim habits.ts). Absent: the module lists none.
+   */
+  readonly trap?: (game: Game, payload: string) => boolean;
 };
 
 /**
