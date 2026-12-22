@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { playOf } from '../../../../routes';
-import { Painting } from '../../../kit';
-import { COLOURS, MagicFace, NAMES, Pip, drawn, type Colour } from '../../../magic';
+import { COLOURS, MagicFace, NAMES, Pip, type Colour } from '../../../magic';
 import { draft, type Lists, type PackCard, type Settled } from './api';
-import { Colours, Stacks, bySight } from './piles';
+import { Cloth, Disc, Num, Pane, PeopleDefs, Person } from '../car';
+import { Stacks, bySight } from './piles';
 import type { PartProps } from './RunPage';
 import { Four } from './Four';
 import { Cards, useCarried, useGlide, usePhone, useRoom } from './touch';
@@ -84,10 +84,13 @@ export function Build({ run, does, show }: PartProps<Settled>) {
     <Cards className="dr-build" cards={run.cards} onTap={move} onDrop={(name, place) => {
       if (!playing && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>
-      <div ref={root} className="dr-build-in" data-locked={playing ? '' : undefined}>
+      <div ref={root} className="dr-car dr-build-in">
+        <PeopleDefs />
+        <Cloth at={COLOURS.map((c) => deck.lands[c] ?? 0).join()} />
+        <Lands lands={deck.lands} phone={phone} change={playing ? undefined : land} />
         <Four run={run} next={foe} />
         <Deck deck={deck} cards={run.cards} phone={phone} count={
-          <h2><b>{size}</b><span>cards: {deck.spells.length} spells, {lands} lands</span>
+          <h2><b><Num of={size} /></b><span>cards: {deck.spells.length} spells, {lands} lands</span>
             {!playing && !same(deck, run.suggested) && <button type="button" className="t-button" onClick={() => { setByHand(false); setDeck(run.suggested); }}>Lay it out for me</button>}
             {!playing && deck.spells.length > SPELLS && <em>{SPELLS} spells is the usual number</em>}</h2>
         } />
@@ -99,21 +102,35 @@ export function Build({ run, does, show }: PartProps<Settled>) {
             <button type="button" className="t-button t-main" onClick={() => spells([...deck.spells.filter((n) => n !== swap.out), swap.in])}>Swap</button>
           </div>
         )}
-        <div className="dr-lands">
-          {COLOURS.map((c) => (
-            <div key={c} className="dr-land" data-none={deck.lands[c] ? undefined : ''}>
-              <Painting art={drawn(run.cards[NAMES[c]].art)} width={320} />
-              <Pip of={c} /><b>{deck.lands[c] ?? 0}</b>
-              {!playing && <button type="button" aria-label={`One ${NAMES[c]} fewer`} disabled={!deck.lands[c]} onClick={() => land(c, -1)}>−</button>}
-              {!playing && <button type="button" aria-label={`One more ${NAMES[c]}`} onClick={() => land(c, 1)}>+</button>}
-            </div>
-          ))}
-        </div>
-        <div className="dr-go">
-          <button type="button" className="t-button t-main dr-pass" disabled={busy || (!playing && short > 0)} onClick={() => void play()}>{word}</button>
+        <div className="dr-foe">
+          <button type="button" className="dr-go" disabled={busy || (!playing && short > 0)} onClick={() => void play()}><Disc green={!busy && (playing || short <= 0)} /><span>{word}</span></button>
+          <span className="dr-bust"><Person name={foe} /></span>
         </div>
       </div>
     </Cards>
+  );
+}
+
+/** The window is the lands of the deck: a pane for each, its number on the glass, one more or one fewer beneath it. */
+function Lands({ lands, phone, change }: { lands: Lists['lands']; phone: boolean; change?: (c: Colour, by: number) => void }) {
+  return (
+    <div className="dr-window" data-window="">
+      <div className="dr-lands" data-panes="">
+        {COLOURS.map((c) => {
+          const n = lands[c] ?? 0;
+          return (
+            <div key={c} className="dr-land" style={phone ? undefined : { flexGrow: Math.max(1, n) }}>
+              {Array.from({ length: phone ? 1 : Math.max(1, n) }, (_, i) => <Pane key={i} of={n ? c : null} />)}
+              <div className="dr-land-is">
+                <Pip of={c} /><b>{n > 0 && <Num of={n} rim="#14243c" />}</b>
+                {change && <button type="button" aria-label={`One ${NAMES[c]} fewer`} disabled={!n} onClick={() => change(c, -1)}>−</button>}
+                {change && <button type="button" aria-label={`One more ${NAMES[c]}`} onClick={() => change(c, 1)}>+</button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -124,7 +141,7 @@ function Deck({ deck, cards, phone, count }: { deck: Lists; cards: Record<string
   const over = carried?.over === 'deck' && !deck.spells.includes(carried.name) ? carried.name : null;
   return (
     <section className="dr-deck" data-drop="deck" data-over={over ? '' : undefined}>
-      <header>{count}<Colours names={deck.spells} cards={cards} more={over} /></header>
+      <header>{count}</header>
       <div ref={own} className="dr-deck-cards"><Stacks names={deck.spells} cards={cards} ghost={over} width={phone ? (room.w - 20) / 6 : Math.min(206, (room.w - 60) / 6)} height={room.h - (phone ? 34 : 170)} /></div>
     </section>
   );

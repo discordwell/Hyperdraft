@@ -67,6 +67,7 @@ class Power:
     """What one cat does. Every hook is optional; ``None`` on the class means the trick skips it."""
 
     text: str = ""
+    short: str = ""  # the same in a few words
     adds: Adds = Adds()
     picks = False  # when it wins, its side names the place after all
     leaves_with_winner = False  # when it loses, the cat that beat it runs off
@@ -136,6 +137,8 @@ class Head:
     """The cat at the head of a house: one rule, always on for its side."""
 
     text: str = ""
+    theirs: str = ""  # the same, told to the other side
+    short: str = ""
     room = 0  # the bowl holds this many more
     couch_gives = 1  # how much better each cat on the couch makes the others
     their_sun = 0  # the other side's sunbeam pays this much more a cat
@@ -153,18 +156,19 @@ class Head:
 
 
 class Trick:
-    """The cats on the floor. ``winner`` and the rest are set once it is answered."""
+    """The cats on the floor. ``winner`` and the rest are set once it is answered; ``parts``, what each number is made of,
+    only while events are kept."""
 
-    __slots__ = ("lead", "place", "answer", "winner", "best", "other", "numbers", "why")
+    __slots__ = ("lead", "place", "answer", "winner", "best", "other", "numbers", "why", "parts")
 
     def __init__(self) -> None:
         self.lead = self.answer = self.best = self.other = self.winner = self.place = None
-        self.numbers = self.why = None
+        self.numbers = self.why = self.parts = None
 
     def copy(self) -> "Trick":
         t = Trick.__new__(Trick)
         t.lead, t.place, t.answer, t.winner = self.lead, self.place, self.answer, self.winner
-        t.best, t.other, t.numbers, t.why = self.best, self.other, self.numbers, self.why
+        t.best, t.other, t.numbers, t.why, t.parts = self.best, self.other, self.numbers, self.why, self.parts
         return t
 
 
@@ -196,8 +200,9 @@ class House:
         return h
 
     def tell(self, kind: str, **what: Any) -> None:
+        """Note what happened, with the match as it stands after it (``then``)."""
         if self.events is not None:
-            self.events.append({"kind": kind, **what})
+            self.events.append({"kind": kind, **what, "then": self.copy()})
 
     # ---------------------------------------------------------------- lying down and leaving
     def lay(self, cat: int, side: int, place: int) -> None:
@@ -357,6 +362,9 @@ def _answered(h: House) -> None:
     t.winner = h.leader if leads else 1 - h.leader
     t.best, t.other = (t.lead, t.answer) if leads else (t.answer, t.lead)
     if h.events is not None:
+        t.parts = ([], [])
+        number(h, t.lead, h.leader, t.place, True, t.answer, why=t.parts[0])
+        number(h, t.answer, 1 - h.leader, t.place, False, t.lead, why=t.parts[1])
         h.tell("fight", lead=t.lead, answer=t.answer, place=t.place, numbers=t.numbers, why=t.why, winner=t.winner,
                low=low_wins(h, t.lead), unseen=unseen(h, t.lead))
     if h.cats[t.best].power.picks and not h.cats[t.other].power.quiets:
