@@ -26,6 +26,7 @@ import { sizeAt, stepsAt } from "../tiers.ts";
 import { courseTuning } from "../tuning.ts";
 import { FOE_HP, HITS } from "../value.ts";
 import type { Reading } from "../value.ts";
+import { WHO_WORDS } from "../who.ts";
 import type { Say } from "../words.ts";
 import { allOps, countWords, leftInHand, onCourse } from "./counts.ts";
 import { packOre } from "./dig.ts";
@@ -126,8 +127,6 @@ const COUNTED = new WeakMap<WorkScratch, Set<number>>();
 
 // ---- words ----------------------------------------------------------------------------------------------------------
 
-/** The foes a card names, as the object of a sentence, as words.ts says them. */
-const WHO: Readonly<Record<Who, string>> = { front: "the front foe", farthest: "the farthest foe", every: "every foe", lit: "every lit foe", night: "every night thing", arrived: "every foe that came in this fight" };
 const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 const cards = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
 const nth = (k: number): string => ["", "one", "second", "third", "fourth", "fifth", "sixth"][k] ?? `${k}th`;
@@ -197,11 +196,11 @@ function fireThen(o: CourseOp, x: FireCtx): void {
 function thenWords(o: CourseOp, s: Say): string {
   switch (o.op) {
     case "hit":
-      return `hit ${WHO[o.who]} for ${s.n(o.size)}`;
+      return `hit ${WHO_WORDS[o.who]} for ${s.n(o.size)}`;
     case "guard":
       return `gain Guard ${s.n(o.size)}`;
     case "hitPer":
-      return `hit ${WHO[o.who]} for ${typeof o.per === "number" ? o.per : s.n(o.per)} for each ${countWords(o.count)}`;
+      return `hit ${WHO_WORDS[o.who]} for ${typeof o.per === "number" ? o.per : s.n(o.per)} for each ${countWords(o.count)}`;
     default:
       if (o.op in ROW_OPS) return (ROW_OPS[o.op as RowOp] as unknown as OpHandler<RowOp>).words(o as never, s);
       throw new Error(`course: Pay Dirt's ops after the ore holds ${o.op}, which family row does not say`);
@@ -364,8 +363,8 @@ export const ROW_OPS: Family<RowOp> = {
     },
     (o, s) => {
       const k = timesAt(o, s);
-      if (k === 1) return `hit ${WHO[o.who]} for ${s.n(o.size)}`;
-      return `hit ${WHO[o.who]} for ${s.n(o.size)}, ${timesWord(k)}${o.who === "front" ? ", each time whichever foe is in front" : ""}`;
+      if (k === 1) return `hit ${WHO_WORDS[o.who]} for ${s.n(o.size)}`;
+      return `hit ${WHO_WORDS[o.who]} for ${s.n(o.size)}, ${timesWord(k)}${o.who === "front" ? ", each time whichever foe is in front" : ""}`;
     },
     (o, _n, thing, r) => FOE_HP * sizeAt(r.t, o.size, thing.tier) * (typeof o.times === "number" ? o.times : sizeAt(r.t, o.times, thing.tier)) * targets(o.who, r),
   ),
