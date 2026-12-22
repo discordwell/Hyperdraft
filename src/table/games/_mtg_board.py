@@ -27,6 +27,8 @@ from src.table.ids import Counter, counted
 
 _TYPES = ("Kindred", "Enchantment", "Artifact", "Land", "Planeswalker", "Creature", "Instant", "Sorcery")  # as printed
 _KEYWORDS = P._KEYWORDS + ("prowess", "menace", "cant_block", "cant_be_blocked", "cant_attack")
+# What the page and the log call the last of them (the page draws signs for these words).
+SAID = {"cant_be_blocked": "can't be blocked", "cant_block": "can't block", "cant_attack": "can't attack"}
 _COMBAT = ("attackers", "blockers", "damage", "end_combat")
 _KIND = {StackItemType.SPELL: "spell", StackItemType.ACTIVATED_ABILITY: "ability", StackItemType.TRIGGERED_ABILITY: "trigger"}
 
@@ -165,20 +167,25 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     elif obj.zone == ZoneType.GRAVEYARD and (again := game.priority_system._get_harmonize_cost(obj)) is not None:
         out.update(cost=again.to_string(), printed=printed.mana_cost)
     if is_creature(obj, state) or CardType.CREATURE in printed.types:
-        out.update(power=get_power(obj, state), toughness=get_toughness(obj, state), base=None if printed.power is None else [printed.power, printed.toughness])
+        # Off the battlefield the engine keeps the counters a creature died with, for what still asks how large it was; the card has none.
+        size = [get_power(obj, state), get_toughness(obj, state)]
+        base = None if printed.power is None else [printed.power, printed.toughness]
+        if base is not None and obj.zone not in (ZoneType.BATTLEFIELD, ZoneType.STACK):
+            size = base
+        out.update(power=size[0], toughness=size[1], base=base)
     if obj.zone in (ZoneType.STACK, ZoneType.BATTLEFIELD) and is_warp_pending(obj):
         out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
         out.update(
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
-            keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
+            keywords=[SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
             level=_level(obj), ward=_ward(game, obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
-        out["keywords"] = [k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
 
 

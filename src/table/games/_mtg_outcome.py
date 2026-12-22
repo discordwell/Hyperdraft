@@ -58,6 +58,8 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
                 say(f"{n if n > 1 else 'a'} {p['counter_type']} counter{'s' * (n > 1)} on {{}}", thing)
             case EventType.PT_MODIFICATION:
                 say(f"{p.get('power_mod', 0):+d}/{p.get('toughness_mod', 0):+d} for {{}}", thing)
+            case EventType.GRANT_KEYWORD if p.get("keyword") == "cant_be_blocked":
+                say("{} can't be blocked", thing)
             case EventType.GRANT_KEYWORD if isinstance(p.get("keyword"), str):
                 say(f"{p['keyword'].replace('_', ' ')} for {{}}", thing)
             case EventType.EXPLORE:

@@ -16,7 +16,7 @@ from src.engine.bending import earthbend, make_earthbend_etb_trigger
 from src.engine.mana import ManaType
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
-from src.engine.queries import has_ability, is_creature
+from src.engine.queries import get_subtypes, has_ability, is_creature
 from src.engine.steady import kept
 from src.engine.targeting import target_creature, TargetFilter, TargetingSystem, TargetRequirement
 from src.engine.turn_state import _get_rng
@@ -32,14 +32,11 @@ def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     caster_id, spell_id = caster_and_spell(state, "Analyze the Pollen")
     spell = state.objects.get(spell_id)
     if spell is not None and getattr(spell.state, 'evidence_collected', False):
-        search = {'filter': 'creature_or_land'}
+        found, wanted = (lambda o, st: bool({CardType.CREATURE, CardType.LAND} & o.characteristics.types)), "creature or land"
     else:
-        search = {'card_type': CardType.LAND, 'basic_only': True}
-    return [Event(
-        type=EventType.SEARCH_LIBRARY,
-        payload={'player': caster_id, 'destination': 'hand', 'reveal': True, **search},
-        source=spell_id,
-    )]
+        found, wanted = basic_land_filter(), "basic land"
+    return open_library_search(state, caster_id, spell_id, filter_fn=found, destination='hand', reveal=True,
+                               prompt=f"Analyze the Pollen: search for a {wanted} card")
 
 
 ANALYZE_THE_POLLEN = make_sorcery(
@@ -230,13 +227,19 @@ EARTHBENDER_ASCENSION = make_enchantment(
 )
 
 
+def _lands_of(st: GameState, player_id: str) -> int:
+    table = (st.objects[i] for i in st.zones['battlefield'].objects)
+    return sum(1 for o in table if o.controller == player_id and CardType.LAND in o.characteristics.types)
+
+
 def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """With ten or more lands, your creatures get +2/+2. When it or another
     creature of yours with toughness greater than its power enters: the top
     card of your library goes onto the battlefield tapped if it is a land you
     choose to put there, else into your hand."""
     def etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
+        # A token enters by OBJECT_CREATED, a card by ZONE_CHANGE.
+        if event.type not in (EventType.ZONE_CHANGE, EventType.OBJECT_CREATED):
             return False
         if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
             return False
@@ -283,11 +286,7 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
             return False
         if not is_creature(target, st):
             return False
-        return kept(st, ("lands of", obj.controller), lands_of, st) >= 10
-
-    def lands_of(st: GameState) -> int:
-        table = (st.objects[i] for i in st.zones['battlefield'].objects)
-        return sum(1 for o in table if o.controller == obj.controller and CardType.LAND in o.characteristics.types)
+        return kept(st, ("lands of", obj.controller), _lands_of, st, obj.controller) >= 10
 
     return [make_etb_trigger(obj, look, etb_filter)] + make_static_pt_boost(obj, 2, 2, ten_lands)
 
@@ -615,7 +614,7 @@ def _treefolk_token_event(source: GameObject) -> Event:
     return Event(
         type=EventType.OBJECT_CREATED,
         payload={
-            'name': 'Treefolk Token', 'controller': source.controller,
+            'name': 'Treefolk', 'controller': source.controller,
             'power': 3, 'toughness': 4,
             'types': [CardType.CREATURE], 'subtypes': ['Treefolk'],
             'colors': [Color.GREEN], 'keywords': ['reach'],
@@ -647,7 +646,7 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
                       source=o.id)
                 for p in st.objects.values()
                 if p.zone == ZoneType.BATTLEFIELD and p.controller == o.controller
-                and ({'Treefolk', 'Forest'} & set(p.characteristics.subtypes))]
+                and ({'Treefolk', 'Forest'} & get_subtypes(p, st))]
 
     register_activated_ability(
         obj, cost="{1}{G}, Exile this enchantment", effect_fn=harden,

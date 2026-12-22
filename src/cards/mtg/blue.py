@@ -14,10 +14,10 @@ from src.engine.activated import register_activated_ability
 from src.engine.library_search import _shuffle_library
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.queries import is_creature
-from src.engine.turn_state import cards_drawn_this_turn
+from src.engine.replacements import make_draw_replacer
 from src.engine.spell_resolve import _flatten_targets
 from src.engine.targeting import spell_filter, target_spell, TargetFilter, TargetRequirement
-from src.engine.turn_state import _get_rng
+from src.engine.turn_state import _get_rng, cards_drawn_this_turn
 from .shared import caster_and_spell, class_level, lessons_in_graveyard, register_class_levels, return_to_owners_hand
 
 
@@ -347,14 +347,18 @@ NEGATE = make_instant(
 
 
 def quantum_riddler_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters, draw a card."""
+    """Enters: draw a card. With one card or none in your hand, each draw of yours is one card larger."""
     def etb_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
             type=EventType.DRAW,
             payload={'player': obj.controller, 'amount': 1},
             source=obj.id
         )]
-    return [make_etb_trigger(obj, etb_effect)]
+
+    def short_hand(st: GameState) -> bool:
+        return len(st.zones[f'hand_{obj.controller}'].objects) <= 1
+
+    return [make_etb_trigger(obj, etb_effect), make_draw_replacer(obj, addend=1, when=short_hand)]
 
 
 QUANTUM_RIDDLER = make_creature(
