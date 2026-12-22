@@ -1,5 +1,5 @@
 /** What stands and lies in the hall: the robots with their numbers, the yard, the machines at the back, the two AIs. */
-import { memo, useId, useMemo, type CSSProperties } from 'react';
+import { memo, useMemo, type CSSProperties } from 'react';
 import { Thing, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Who } from '../../types';
@@ -7,7 +7,7 @@ import { cutOf, hangOf } from './art';
 import { ARRIVES, HITS, styleOf, type Blow } from './beat';
 import type { Foreseen } from './foresee';
 import { across, inPack, sizeOf, type Hall, type Lying, type Spot } from './layout';
-import { Chains, Cutout, Duo, Machine, Pips, Tags, partsOf, usePart } from './Machine';
+import { Chains, Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
 import { Digits, Live, Sign } from './signs';
 import SAID from './said.json';
 import { isPart, shopOf, type Card, type Clankers, type Robot } from './types';
@@ -97,40 +97,6 @@ export function YardAt({ id, board, at, hall, taken }: { id: string; board: Clan
 
 /** How far down a workshop is, seen on its AI: a hole for each third, then smoke and a lean; at nothing it hangs over, dark. */
 const wornOf = (left: number): number => (left <= 0 ? 4 : [0.6, 0.35, 0.15].filter((part) => left <= part * SAID.numbers.workshop).length);
-/** Where they have gone in, and how large, in hundredths of its width and height. */
-const HOLES = [[31, 30, 8], [70, 47, 10], [40, 70, 12]] as const;
-
-/** A hole torn into it: soot around it, thin tears out of it, embers inside. */
-function hole([x, y, r]: readonly [number, number, number], tall: number): { cx: number; cy: number; r: number; torn: string } {
-  const cy = (y / 100) * tall, n = 26;
-  const chance = (i: number) => (Math.abs(Math.sin(i * 12.9898 + x * 78.233)) * 43758.5453) % 1;
-  const torn = Array.from({ length: n }, (_, i) => {
-    const a = ((i + chance(i + 40) * 0.8) / n) * Math.PI * 2, tear = i % 7 === 3 || i === 12;
-    const d = r * (tear ? 1.35 + chance(i) * 0.75 : 0.72 + chance(i) * 0.42);
-    return `${(x + Math.cos(a) * d).toFixed(1)} ${(cy + Math.sin(a) * d * 0.86).toFixed(1)}`;
-  });
-  return { cx: x, cy, r, torn: `M${torn.join('L')}Z` };
-}
-
-/** What the blows have left on it. */
-const Worn = memo(function Worn({ src, level, tall }: { src: string; level: number; tall: number }) {
-  const cut = `url(${src}) center / 100% 100% no-repeat`, id = useId();
-  return (
-    <span className="clk-worn">
-      <span style={{ mask: cut, WebkitMask: cut }}>
-        <svg viewBox={`0 0 100 ${tall}`}>
-          <radialGradient id={`${id}soot`}><stop offset=".25" stopColor="#140d10" stopOpacity=".85" /><stop offset="1" stopColor="#140d10" stopOpacity="0" /></radialGradient>
-          <radialGradient id={`${id}fire`} cy=".72"><stop stopColor="#ffb04a" /><stop offset=".28" stopColor="#a8360f" /><stop offset=".68" stopColor="#1b1012" /></radialGradient>
-          {HOLES.slice(0, level).map((h) => hole(h, tall)).map(({ cx, cy, r, torn }) => (
-            <g key={cx}><circle cx={cx} cy={cy} r={r * 2.7} fill={`url(#${id}soot)`} /><path d={torn} transform="translate(.7 .9)" fill="#ffe9c4" opacity=".6" /><path d={torn} fill={`url(#${id}fire)`} stroke="#120c0e" strokeWidth=".7" strokeLinejoin="round" /></g>
-          ))}
-        </svg>
-      </span>
-      {level > 1 && Array.from({ length: level }, (_, i) => <i key={i} style={{ '--n': i } as CSSProperties} />)}
-    </span>
-  );
-});
-
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
 export function Core({ who, board, hall, next, open, at }: { who: Who; board: Clankers; hall: Hall; next: unknown; open?: string; at: { x: number; y: number } }) {
   const { table } = usePlay();
@@ -148,7 +114,8 @@ export function Core({ who, board, hall, next, open, at }: { who: Who; board: Cl
       <span className="clk-box" style={{ height: (deep + (phone ? 4 : 10)) * s }} />
       <span className="clk-ai" style={{ width: w * s, height: high * s, left: ((box - w) / 2) * s, top: 0 }}>
         <Cutout card={card} />
-        {cut && worn > 0 && <Worn src={cut.src} level={Math.min(3, worn)} tall={Math.round((100 * cut.h) / cut.w)} />}
+        <Worn card={card} level={Math.min(3, worn)} />
+        {worn > 1 && <span className="clk-smoke">{Array.from({ length: Math.min(3, worn) }, (_, i) => <i key={i} style={{ '--n': i } as CSSProperties} />)}</span>}
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
