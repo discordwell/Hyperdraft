@@ -10,6 +10,7 @@ import { boxOf } from "../src/layout/screens.ts";
 import { WAY_BACK } from "../src/page.ts";
 import type { TakeOutCard } from "../src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../src/ui/TakeOut.tsx";
+import { TAP_WHOLE } from "../src/ui/Tip.tsx";
 import { faceOf } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -30,7 +31,7 @@ describe("the deck a card is taken out of", () => {
   for (const [form, box] of [["desk", at(1440, 900)], ["phone", at(750, 340)]] as const)
     it(`opens with nothing one press from gone, and a way back (${form})`, () => {
       const m = drawn(box);
-      expect(tagsWith(m, { "data-control": TAKE_OUT.pick(1) })).toHaveLength(1);
+      expect(tagsWith(m, { "data-control": TAKE_OUT.pick(1), [TAP_WHOLE]: "" }), "a tap anywhere on a card picks it").toHaveLength(1);
       expect(m, "no key of a removal is on the page before a card is picked").not.toContain("data-action-key");
       expect(tagsWith(m, { "data-control": TAKE_OUT.take })).toHaveLength(0);
       expect(tagsWith(m, { "data-control": WAY_BACK })).toHaveLength(1);

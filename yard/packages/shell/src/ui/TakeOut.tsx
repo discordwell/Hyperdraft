@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
 import { lastPress, swallowAgain } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
-import { useTip } from "./Tip.tsx";
+import { TAP_WHOLE, useTip } from "./Tip.tsx";
 
 /** The names of the controls (`data-control`): the page's own that opens the deck, a card of it picked, the one that takes it. */
 export const TAKE_OUT = { open: "take-out-open", pick: (uid: number): string => `pick-out:${uid}`, take: "take-out" } as const;
@@ -138,7 +138,7 @@ export function TakeOut(props: {
                   {inDeck(c)}
                 </Stays>
               ) : (
-                <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} style={BARE}>
+                <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "" }} style={BARE}>
                   {inDeck(c)}
                 </UiButton>
               ),
