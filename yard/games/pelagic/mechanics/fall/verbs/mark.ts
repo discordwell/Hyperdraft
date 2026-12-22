@@ -50,8 +50,7 @@ export function cash(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause, stay
     foeMark(s, uid).stung = 0;
     showMarks(es, s, uid);
   }
-  const lost = foeTakes(es, s, uid, (n * (n + 1)) / 2, FALL_SOURCE, { stopped: false });
-  tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause });
+  foeTakes(es, s, uid, (n * (n + 1)) / 2, FALL_SOURCE, { stopped: false, told: (lost) => tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause }) });
 }
 
 export function dazzle(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause): void {

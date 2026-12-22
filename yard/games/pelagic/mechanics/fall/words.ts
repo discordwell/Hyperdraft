@@ -96,7 +96,11 @@ export function fallAmountNow(es: EncSim, s: FallState, card: CardUid): AmountNo
   if (inst === undefined || fc === null) return null;
   const { text } = faceAt(fc, inst.tier);
   const at = countSaid(text);
-  return at === null ? null : { n: at.now({ es, s, card }), after: text.slice(0, at.end) };
+  if (at === null) return null;
+  const after = text.slice(0, at.end);
+  // What a follower does as it joins counts its own joining, which her hand has not seen yet.
+  const own = /When it joins,[^.]*\bjoined\b[^.]*$/.test(after) ? 1 : 0;
+  return { n: at.now({ es, s, card }) + own, after };
 }
 
 /** A keepsake's sentence; null for a relic that is none. */

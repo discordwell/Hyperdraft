@@ -651,6 +651,18 @@ describe("a count beside its words", () => {
     expect(cardText?.(game, def, 0)).toBe("When it joins, the hunter takes 1 for each follower that sank this fight.");
   });
 
+  it("what a follower does as it joins counts its own joining", () => {
+    const w = new Water({ hand: ["comb-jelly", "nautilus"], turn: { joined: 2 } });
+    const said = w.es.enc.piles.hand.map(({ uid }) => {
+      const def = game.content.cards[w.es.run.deck[uid]!.card]!;
+      return mechTextNow(w.es, uid, game.rules.mechanics.defining.cardText!(game, def, 0)!);
+    });
+    expect(said).toEqual([
+      "When it joins, gain 1 mana of any colour for each follower that joined this turn (3 now).",
+      "Rise. When it joins, draw a card for each time it has joined this fight (1 now).",
+    ]);
+  });
+
   it("every sentence that counts what the fight counts is found", () => {
     const counts = /for (?:each|every|everything)[^.,]*(?:this turn|last turn|this fight|your sources|Bristlemouth[^.,]*)/;
     const missed = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (counts.test(f.text) && countSaid(f.text) === null ? [`${k}: ${f.text}`] : [])));
