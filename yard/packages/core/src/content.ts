@@ -30,6 +30,11 @@ export type CardFace = {
   readonly effect: Effect;
   /** V18: what the card does when spent (rule 10's exception), at rule 21 step 6. Passive operations and `delay`, never a pause. */
   readonly spent?: Effect;
+  /**
+   * What it does if it is still in your hand as your turn ends (engine/held.ts); it is used up then, and so it is once
+   * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
+   */
+  readonly held?: Effect;
 };
 
 /** A Habit also has what it does while in play (rule 5). */
@@ -248,6 +253,8 @@ export type EnemyDef = {
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
   readonly untouchable?: true;
+  /** As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from` on (engine/deals.ts). A trait of his says so. */
+  readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number } };
   /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
   readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
 };
@@ -505,6 +512,11 @@ export type RivalDef = {
   readonly advancedBy: NonEmpty<EnemyId>;
   /** Happens once when the meter fills (rule 61). */
   readonly result: Effect;
+  /**
+   * It is a page you owe on and no race: your own cards fill it (the case module's `owe`), an enemy's `meter` operation
+   * takes it back down, and it can fill again. `says`: what a full one brings. Once `tornBy` is filled there is no page.
+   */
+  readonly page?: { readonly says: string; readonly tornBy?: StepKey };
 };
 
 /** Rule 146: a name and portrait over an enemy, never a change to what it does. */
@@ -556,7 +568,13 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId };
+
+/**
+ * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
+ * their health, from the second on the second, and as much more each day between.
+ */
+export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps] };
 
 export type CaseDef = {
   readonly id: CaseId;
@@ -586,10 +604,12 @@ export type CaseDef = {
   readonly opening: Line | null;
   /** Rule 184: the bystanders as the encounter opens; a beat may move them. */
   readonly people: readonly Person[];
-  /** A fight the act's calendar makes harder in health and never in people: from day `from` of its act, everybody in it has `healthBps` of their health. Absent: none. */
-  readonly grows?: { readonly from: number; readonly healthBps: Bps };
+  /** The day it is walked into sets the health of everybody in it, of its elite or boss alone where it has one (`Growth`). Absent: every day alike. */
+  readonly grows?: Growth;
   /** Rule 176: the first wave, on the board as your first turn starts. */
   readonly enemies: readonly EnemySlot[];
+  /** The case's own cards, shuffled in with yours before the first draw and gone when it ends (engine/deals.ts). */
+  readonly shuffledIn?: readonly CardId[];
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
   readonly waves: readonly WaveDef[];
   readonly scene: SceneDef;

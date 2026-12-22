@@ -440,6 +440,8 @@ export type TurnState = {
   played: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
+  /** The next card played this turn happens twice (the `twice` operation). Absent while none is to. */
+  nextPlayTwice?: true;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
   pooledWilds: number | null;
   /** V2's drink filter: cards with a `drink` operation whose play has finished this turn, Hip Flask's free one included. */
@@ -605,6 +607,8 @@ export type EncounterState = {
   goldPaid?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
   paidOff?: Readonly<Record<EnemyUid, number>>;
+  /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
+  spent?: number;
   /** Shuffles so far, for the shuffle roll key. */
   shuffles: number;
   /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */

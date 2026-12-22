@@ -48,6 +48,7 @@ function allEffects(): Located[] {
     if (card.type === "junk") continue;
     for (const [level, f] of [["base", card.base], ["upgraded", card.upgraded]] as const) {
       out.push({ where: `card ${card.id} ${level}`, slot: card.favor === true ? "favor" : "card", effect: f.effect });
+      if (f.held !== undefined) out.push({ where: `card ${card.id} ${level} held`, slot: "held", effect: f.held });
       if (f.spent !== undefined) out.push({ where: `card ${card.id} ${level} spent`, slot: "spent", effect: f.spent });
       if ("passives" in f) for (const t of f.passives.triggers) out.push({ where: `card ${card.id} ${level} ${t.on}`, slot: triggerSlot(t), effect: t.effect });
     }
@@ -699,7 +700,7 @@ describe("section 6.1 to 6.3 tables", () => {
     ["smoking_gun", "attack", 1, ["boot", "lens"], "rare", "neutral"],
     ["bluff", "skill", 1, ["lips", "lips"], "common", "grifter"],
     ["mark", "skill", 1, ["lips", "key"], "uncommon", "grifter"],
-    ["rumor_mill", "skill", 2, ["lips", "book"], "uncommon", "bridge"],
+    ["rumor_mill", "skill", 1, ["lips", "book"], "uncommon", "bridge"],
     ["con_artist", "habit", 1, ["lips"], "rare", "grifter"],
     ["every_angle", "attack", 1, ["lens", "lips"], "uncommon", "grifter"],
     ["pick_the_lock", "skill", 0, ["key"], "common", "fixer"],

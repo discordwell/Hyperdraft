@@ -127,17 +127,14 @@ export const morning: RunExample = {
   ],
 };
 
-/**
- * Day 2 brings three leads, an elite among them when its rolled day is 2. The third draw is the wine cellar's other
- * text, whose case is already on the board, so a street lead comes in its place (rule 149; act1-rulings item 18).
- */
+/** Day 2 brings three leads, an elite among them when its rolled day is 2. */
 export const dayTwo: RunExample = {
   kind: "run",
   id: "day-two",
   title: "The first board",
-  teaches: [114, 121, 149],
+  teaches: [114, 121],
   setup: { difficulty: "regular", seed: 6, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, L.cook] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_the_ice_house")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */
@@ -295,23 +292,24 @@ export const boss: RunExample = {
     play("KnuckleUp"),
     play("DC1", "Ragman"),
     play("DC2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 152 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 156 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
     after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
     // The first hit of Double Cross 3 puts the Debtor down, and its Paired second hit moves on to the Ragman (rule 70).
     play("DC3", "Debtor2"),
-    expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 135 }),
+    expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 140 }),
     play("DC4", "Ragman"),
     play("DC5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 67 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 76 }),
     endTurn("CrossRef2"),
     after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
     play("DC1", "Ragman"),
-    // He falls to the last hit of Double Cross 2 (220 HP on extra loose, the one tuning): his step fills, the chute's beat
+    // He falls to Double Cross 3 (220 HP on extra loose, the one tuning): his step fills, the chute's beat
     // opens, and his room is cleared, so his pickers come up at once (rule 180). The key Cross-Reference left on turn 2
     // was lost: Dot's page still took symbols as that spend began (rule 28).
     play("DC2", "Ragman"),
+    play("DC3", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
     // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
     // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and

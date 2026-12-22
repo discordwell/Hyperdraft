@@ -8,11 +8,12 @@
 import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, View } from "@yard/core";
 import { windowsLit } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
-import { catalogRow, drawnPose, isReal, manifestOpenings, occludersOf, plateKeyOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
+import { drawnPose, isReal, manifestOpenings, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
+import { figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
 import { PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
 import type { StageLook } from "./look.ts";
@@ -152,20 +153,6 @@ export function standingOf(enc: EncounterView): Standing {
 
 /** Where a told wave with no way stands while its tell shows: at the picture's right edge, which it comes in by (core's `waveMark` null). */
 const EDGE: Mark = 0.95;
-
-/**
- * A bystander painted again for one case as the words build's pictures carry what its words no longer say (BUILD-WORDS
- * section 4, W13; the art's people.ts `cases`), where content stands the same person in the same place: Dot's room's
- * landlady in her doorway caught mid-word (first-run.new.md 3). Presentation only: the content and its hash are the same.
- */
-const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" } };
-
-/** The figure a bystander is drawn as in a case: the one content names, else the case's own painting of them, else theirs. */
-export const figureIn = (caseId: string, p: { readonly who: string; readonly figure?: string }): string => {
-  const own = CASE_FIGURES[caseId]?.[p.who];
-  // The case's own painting of them only where it is on disk: a drawing never stands in for a painting they have.
-  return p.figure?.replace(/^person\./, "") ?? (own !== undefined && (isReal(`person/${own}`) || !isReal(`person/${p.who}`)) ? own : p.who);
-};
 
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
@@ -352,7 +339,7 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
 export function sceneOf(i: SceneInput): StageScene {
   const { layout, presented, enc, act, content } = i;
   const place = i.stage?.place ?? enc.stage.place;
-  const plateKey = catalogRow(place.plate) !== null ? place.plate : plateKeyOf(enc.case.id, act);
+  const plateKey = plateOf(place.plate, enc.case.id, act);
   const standers = standersOf(layout, i.stage === null ? standingOf(enc) : { ...i.stage, room: { at: enc.scene.at, arrivals: arrivalsOf(i.roomIntent) } }, content, enc.case.id);
   const look = lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height, windows: windowsLit(content.cases[enc.case.id]!, presented) });
   return {

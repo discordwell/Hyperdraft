@@ -15,7 +15,7 @@ import { runEffect } from "./interpreter.ts";
 import { spendLimit } from "./turn.ts";
 import { deadSpendable } from "./drunk.ts";
 import { effectiveSymbols } from "./triggers.ts";
-import { toDiscard } from "./zones.ts";
+import { putAway } from "./held.ts";
 
 /** What stops the action this enemy shows, at its price now; null when nothing does, or he is not about to act. */
 export function answerOf(es: EncSim, e: EnemyState): Answer | null {
@@ -62,7 +62,8 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null): voi
   const paired = held.paired;
   enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
   log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0 });
-  toDiscard(es, held.uid);
+  enc.spent = (enc.spent ?? 0) + 1;
+  putAway(es, held.uid);
   hesitate(es, uid);
   const spent = faceOf(es.game, es.run, held.uid)?.spent ?? [];
   if (spent.length > 0) runEffect(es, spent, { source: { src: "card", card: held.uid, attack: false }, target: null, subject: { subj: "card", uid: held.uid }, paired }, null);

@@ -97,6 +97,8 @@ export type Acts<S extends Json = Json> = {
   readonly read?: (typed: string, at: TypedAt) => string | { readonly refused: string } | null;
   /** Does it. It may push effects (`runEffect`), and one that asks for a choice pauses the turn as a card's does. */
   readonly apply: (es: EncSim, s: S, payload: string) => void;
+  /** They are weighed with the plays by whoever thinks a turn through (engine/step.ts playActionsOf), and undone like one. Absent: listed alone. */
+  readonly play?: true;
 };
 
 /** Where a played card goes as its play finishes: the pile's name, "top" for the top of the draw pile. */
@@ -409,6 +411,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number) => void;
+    /**
+     * As a card is played, once it has left the hand and is paid for, before what it says happens: `next` is the card that
+     * stood on its right in the hand, or null (a room rule: the card beside the one you play is pitched with it).
+     * Defining then risk, the risk module's under the L62 comparison.
+     */
+    readonly cardPlayed?: (es: EncSim, s: S, card: CardUid, next: CardUid | null) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
   };
   /** Why this card cannot be played now, or null. */
@@ -539,6 +547,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
   readonly keepsBlock?: (es: EncSim, s: S) => number;
+  /** Whether an enemy's Block stays as it acts, where rule 52 takes it away. Absent: it goes. */
+  readonly foesKeepBlock?: (es: EncSim, s: S) => boolean;
+  /** How many cards this turn's end may take, from the chassis's own limit (engine/turn.ts `spendLimit`). Absent: as many. */
+  readonly spendLimit?: (es: EncSim, s: S, chassis: number) => number;
   /**
    * The cards of the hand that stay there as the turn ends, read at rule 21 step 7 beside Pocket and the `endOfTurnKeep`
    * statics (delve's Set Aside, 2026-12-22: a card stays for tomorrow). A card not in the hand is passed over.
@@ -901,6 +913,17 @@ export function runCardDrawn(es: EncSim, card: CardUid): void {
   }
 }
 
+/** As a card is played (`hooks.cardPlayed`): each module's, defining then risk, the risk module's under the L62 comparison. */
+export function runCardPlayed(es: EncSim, card: CardUid, next: CardUid | null): void {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return;
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.cardPlayed;
+    if (hook !== undefined) guarded(es, m, "cardPlayed", () => hook(es, mechState(es, m), card, next));
+  }
+}
+
 /** As the hero gains Block (`hooks.blockGained`): each module's, defining then risk, the risk module's under the L62 comparison. */
 export function runBlockGained(es: EncSim, n: number): void {
   // The engine's own rule tests play on a game built by hand with no modules, and a fight may give Block before its modules' state is made.
@@ -1039,6 +1062,25 @@ export function mechDraw(es: EncSim, chassis: number): number {
     if (draw !== undefined) n = Math.max(0, guarded(es, m, "draw", () => draw(es, mechState(es, m), n)));
   }
   return n;
+}
+
+/** The turn's spend limit after the modules (`spendLimit`), never below 0. */
+export function mechSpendLimit(es: EncSim, chassis: number): number {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return chassis;
+  let n = chassis;
+  for (const m of modulesOf(es.game)) {
+    const limit = m.spendLimit;
+    if (limit !== undefined) n = Math.max(0, guarded(es, m, "spendLimit", () => limit(es, mechState(es, m), n)));
+  }
+  return n;
+}
+
+/** Whether a module keeps the enemies' Block where they would lose it (`foesKeepBlock`). */
+export function mechFoesKeepBlock(es: EncSim): boolean {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
+  return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m))));
 }
 
 /** The hero's Block the modules keep through the turn's start (`keepsBlock`), summed; 0 when none states it. */
@@ -1180,11 +1222,17 @@ export function mechPlayName(es: EncSim, card: CardUid, way: PlayWay): string {
   return m.plays === undefined ? "" : m.plays.name(es, mechState(es, m), card, way);
 }
 
-/** Every act the modules list in the player's turn now, defining first; empty for a game whose modules state none. */
-export function mechActs(es: EncSim): readonly Extract<Action, { t: "mech" }>[] {
+/** Whether an action is a module's act that counts as a play (Acts `play`): undone like one. */
+export function isPlayAct(game: Game, a: Action): boolean {
+  return a.t === "mech" && modulesOf(game).some((m) => m.id === a.id && m.acts?.play === true);
+}
+
+/** Every act the modules list in the player's turn now, defining first; empty for a game whose modules state none. `plays`: only those a turn's search weighs (Acts `play`), or only the rest. */
+export function mechActs(es: EncSim, plays?: "plays" | "rest"): readonly Extract<Action, { t: "mech" }>[] {
   const out: Extract<Action, { t: "mech" }>[] = [];
   for (const m of modulesOf(es.game)) {
     const acts = m.acts;
+    if (plays !== undefined && (acts?.play === true) !== (plays === "plays")) continue;
     if (acts !== undefined) for (const payload of guarded(es, m, "acts.menu", () => acts.menu(es, mechState(es, m)))) out.push({ t: "mech", id: m.id, payload });
   }
   return out;

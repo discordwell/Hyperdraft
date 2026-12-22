@@ -275,6 +275,12 @@ export function movesLine(m: MovesView): string {
   return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
 }
 
+/** " (18 from the Lit Stick in your hand)": what of the coming hits your own hand does as the turn ends; "" with none. */
+function fromHand(v: EncounterView): string {
+  const from = v.incoming.fromHand ?? [];
+  return from.length === 0 ? "" : ` (${from.map((x) => `${x.total} from the ${v.hand.find((c) => c.uid === x.card)?.name ?? "card"} in your hand`).join(", ")})`;
+}
+
 function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined, names: Vocabulary, ends = 1): string[] {
   const w = names.words;
   // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
@@ -307,7 +313,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
   if (v.held.symbols.length + v.held.wilds > 0) lines.push(`  Held for a later step: ${heldText(v.held.symbols, v.held.wilds)} (placed when the next beat opens${w.ruleNumbers ? ", rule 28" : ""})`);
   if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ", !v.optional.filled)}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
-  if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
+  if (v.meter?.page === true) lines.push(`  ${v.meter.name}: you owe ${v.meter.filled}. ${v.meter.result}`);
+  else if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   const everyone = [...v.enemies, ...(v.caged ?? []), ...(v.down ?? [])];
@@ -351,7 +358,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
-  lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
+  lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
@@ -567,6 +574,8 @@ function board(v: BoardView, w: Words): string[] {
     // Rule 190: the piece its case would put in the kit if it closed today.
     const find = l.find === undefined ? "" : ` Find: ${l.find.name} (${l.find.kind}).`;
     lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
+    // A hard case gets ready while it is left: who waits there today, and the one it is about tomorrow.
+    if (l.ready !== undefined) lines.push(`    In there today: ${l.ready.people}, ${l.ready.who.name} with ${l.ready.who.health} ${heroHealthWord(w)}${l.ready.who.tomorrow === l.ready.who.health ? "" : ` (${l.ready.who.tomorrow} tomorrow)`}. Their first blows: ${l.ready.blow}.`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);

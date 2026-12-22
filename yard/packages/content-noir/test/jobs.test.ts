@@ -1,8 +1,9 @@
 // What the cards' own words do in a fight: who is about to swing, and what each job built on it pays.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { edit, enc, end, noir, play, setHand, start } from "./verify/helpers.ts";
+import type { CardUid, GameState } from "@yard/core";
+import { observe } from "@yard/core";
+import { act, edit, enc, end, noir, play, setHand, start } from "./verify/helpers.ts";
 
 /** Two men at a bar who both swing this turn: the Bouncer for 12 (enemy 1) and a squad dick (enemy 2). */
 const bar = (...deck: string[]): GameState => start(noir, { case: "last_call_at_the_gilded_bell", deck: [...deck, ...Array<string>(12 - deck.length).fill("jab")] });
@@ -37,5 +38,103 @@ describe("about to attack", () => {
   it("pays a pitch before the blows land: Peephole's 3 Block for each of the two", () => {
     const s = setHand(bar("peephole", "jab"), [1, 2]);
     expect(end(noir, s, [1]).run.hp - end(noir, s, []).run.hp).toBe(6);
+  });
+});
+
+describe("what a card's words and its pitch do for each other", () => {
+  const steps = (s: GameState): number[] => { const o = observe(noir, s).screen; return o.view === "encounter" ? o.beats.flatMap((b) => b.steps).map((x) => x.placed) : []; };
+  const placed = (s: GameState): number => steps(s).reduce((a, b) => a + b, 0);
+
+  it("Stool Pigeon moves the case by 2 and every man in the room hits 2 harder", () => {
+    const s = bar("stool_pigeon");
+    const t = play(noir, s, 1);
+    expect(placed(t) - placed(s)).toBe(2);
+    expect(enc(t).enemies.map((e) => e.statuses.grit)).toEqual([2, 2]);
+  });
+
+  it("Snap Judgment fills 1 for each card played before it", () => {
+    const s = energy(bar("snap_judgment", "duck", "duck"), 9);
+    expect(placed(play(noir, play(noir, play(noir, s, 2), 3), 1)) - placed(s)).toBe(2);
+  });
+
+  it("Stack the Deck puts 2 cards and 2 energy into next turn", () => {
+    let s = play(noir, bar("stack_the_deck", "duck", "duck"), 1);
+    for (const card of [2, 3]) s = act(noir, s, { t: "chooseCard", card: card as CardUid }).state;
+    const next = end(noir, s);
+    expect(enc(next).player.energy).toBe(5);
+    expect(enc(next).piles.hand.map((h) => h.uid)).toEqual(expect.arrayContaining([2, 3]));
+  });
+
+  it("Throw Out the Duds burns 3 cards, and pitched later hits everyone 3 for each", () => {
+    const s = energy(setHand(bar("throw_out_the_duds", "throw_out_the_duds", "duck", "duck", "duck"), [1, 2, 3, 4, 5]), 9);
+    let t = play(noir, s, 1);
+    for (const card of [3, 4, 5]) t = act(noir, t, { t: "chooseCard", card: card as CardUid }).state;
+    const after = end(noir, t, [2]);
+    expect([hp(t, 1) - hp(after, 1), hp(t, 2) - hp(after, 2)]).toEqual([9, 9]);
+  });
+
+  it("Grease Palm pitched gives next turn a third pitch", () => {
+    const limit = (x: GameState): number => { const o = observe(noir, x).screen; return o.view === "encounter" ? o.spendLimit : -1; };
+    expect(limit(end(noir, bar("grease_palm"), [1])) - limit(end(noir, bar("grease_palm"), []))).toBe(1);
+  });
+});
+
+describe("rules bent", () => {
+  const steps = (s: GameState): number => { const o = observe(noir, s).screen; return o.view === "encounter" ? o.beats.flatMap((b) => b.steps).reduce((n, x) => n + x.placed, 0) : 0; };
+  const habit = (id: string): GameState => play(noir, bar(id), 1);
+
+  it("Back Alley Rules hits back once for each man who attacked, and not a man who Hesitated", () => {
+    const t = end(noir, habit("back_alley_rules"));
+    const s = habit("back_alley_rules");
+    expect([hp(s, 1) - hp(t, 1), hp(s, 2) - hp(t, 2)]).toEqual([8, 8]);
+    const calmed = end(noir, play(noir, energy(play(noir, bar("back_alley_rules", "bluff"), 1), 3), 2, 1));
+    expect([hp(s, 1) - hp(calmed, 1), hp(s, 2) - hp(calmed, 2)]).toEqual([0, 8]);
+  });
+
+  it("Back Alley Rules can win the fight in their turn", () => {
+    const s = edit(habit("back_alley_rules"), (x) => { for (const e of enc(x).enemies) e.hp = 8; });
+    const over = end(noir, s);
+    expect(over.screen.screen === "encounter" ? enc(over).enemies.filter((e) => e.uid <= 2) : []).toEqual([]);
+  });
+
+  it("Every Move He Makes leaves whoever swung open to you next turn", () => {
+    expect(enc(end(noir, habit("every_move_he_makes"))).enemies.slice(0, 2).map((e) => e.statuses.exposed)).toEqual([2, 2]);
+  });
+
+  it("Night Shift keeps what Block is left, for one pitch less a turn", () => {
+    const s = edit(habit("night_shift"), (x) => void (enc(x).player.block = 60));
+    expect(enc(end(noir, s)).player.block).toBe(60 - (s.run.hp - end(noir, habit("night_shift")).run.hp));
+    const o = observe(noir, s).screen;
+    expect(o.view === "encounter" && o.spendLimit).toBe(1);
+  });
+
+  it("Double Shift does the next card twice for one price, and only that one", () => {
+    const s = energy(bar("double_shift", "duck", "duck"), 5);
+    const once = play(noir, play(noir, s, 1), 2);
+    expect([enc(once).player.block, enc(once).player.energy]).toEqual([10, 3]);
+    expect(enc(play(noir, once, 3)).player.block).toBe(15);
+  });
+
+  it("Rumor Mill puts on the other man what the first one has, and leaves his Grit to him", () => {
+    const s = edit(bar("rumor_mill"), (x) => { enc(x).enemies[0]!.statuses.bleeding = 5; enc(x).enemies[0]!.statuses.grit = 3; });
+    const t = play(noir, s, 1, 1);
+    expect(enc(t).enemies.map((e) => [e.statuses.exposed, e.statuses.shaken, e.statuses.bleeding, e.statuses.grit])).toEqual([[1, 1, 5, 3], [1, 1, 5, 0]]);
+  });
+
+  it("Deduce is a Hunch: a wild on the case, and what waits on a Hunch happens", () => {
+    const s = play(noir, energy(bar("method", "deduce"), 5), 1);
+    const t = play(noir, s, 2);
+    expect(steps(t) - steps(s)).toBe(1);
+    expect(enc(t).player.statuses.grit).toBe(3);
+  });
+
+  it("Settle the Score counts every card pitched so far", () => {
+    const s = setHand(bar("settle_the_score", "duck", "duck"), [2, 3]);
+    const next = setHand(end(noir, s, [2, 3]), [1]);
+    expect(enc(play(noir, next, 1, 1)).enemies[0]!.statuses.bleeding).toBe(2);
+  });
+
+  it("Three-Card Monte makes the whole hand Paired", () => {
+    expect(enc(play(noir, bar("three_card_monte"), 1)).piles.hand.every((h) => h.paired)).toBe(true);
   });
 });

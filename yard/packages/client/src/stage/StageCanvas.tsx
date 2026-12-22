@@ -12,8 +12,8 @@ import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
 import { STAGE } from "../shared/app/parts.ts";
 import { useLater } from "../shared/app/later.tsx";
-import { resolveAsset } from "../shared/assets/resolve.ts";
 import { tinyOf } from "../shared/assets/tiny.ts";
+import { SoftPlace } from "./SoftPlace.tsx";
 import type { Form, Rect } from "../shared/layout/screens.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { playPose } from "../shared/theme/poses.ts";
@@ -83,9 +83,9 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
  */
 const hooks = globalThis as { __yardStage?: { readonly session: number; readonly probe: () => unknown; readonly ready: () => Promise<void>; readonly draw: () => void; readonly covers: (points: readonly { readonly x: number; readonly y: number }[]) => Record<string, readonly boolean[]> } };
 
-/** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
+/** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`), or with the stage's alone (`?hooks=stage`, gfx/line.ts). */
 function hooked(): boolean {
-  return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
+  return typeof location !== "undefined" && ["1", "stage"].includes(new URLSearchParams(location.search).get("hooks") ?? "");
 }
 
 /** Whether the system asks for reduced motion (the setting's "system" follows it). */
@@ -96,22 +96,6 @@ function systemReduced(): boolean {
 /** A frozen page (`?hooks=1&frozen=1`, main.tsx): the stage holds its idles and the rain at rest. */
 function frozenPage(): boolean {
   return hooked() && new URLSearchParams(location.search).has("frozen");
-}
-
-/**
- * The place under the stage, where the stage draws it: its small copy (shared/assets/tiny.ts), then, while the stage's own
- * code is still on its way, the painting itself. What the room shows before anyone can be drawn in it.
- */
-function SoftPlace(props: { readonly scene: StageScene; readonly painted: boolean; readonly onHere: () => void }) {
-  const s = props.scene;
-  const tiny = tinyOf(s.plateKey, s.act);
-  if (tiny === null) return null;
-  const url = resolveAsset(s.plateKey, s.act)?.url ?? null;
-  return (
-    <div data-soft-place={s.plateKey} style={{ position: "absolute", left: s.picture.x, top: s.picture.y, width: s.picture.w, height: s.picture.h, background: `center / 100% 100% no-repeat url(${tiny})`, transform: s.mirror ? "scaleX(-1)" : undefined }}>
-      {props.painted && url !== null && <img src={url} alt="" draggable={false} fetchPriority="high" onLoad={props.onHere} onError={props.onHere} style={{ display: "block", width: "100%", height: "100%" }} />}
-    </div>
-  );
 }
 
 /** `form`: the design box's form; the phone's caps the buffer lower (resolution.ts). */
@@ -183,7 +167,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   return (
     <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
       {failed ? <StageFallback scene={props.scene} /> : <>
-        <SoftPlace scene={props.scene} painted={painted} onHere={() => setHere(true)} />
+        <SoftPlace place={props.scene} painted={painted} onHere={() => setHere(true)} />
         {/* Never seen itself: the stage takes its picture up each frame (app.ts `castFrom`). */}
         <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: "hidden" }} />
         <canvas ref={canvas} style={{ position: "relative", width: props.rect.w, height: props.rect.h, display: "block" }} />

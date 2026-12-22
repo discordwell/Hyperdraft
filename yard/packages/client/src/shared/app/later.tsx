@@ -33,7 +33,7 @@ export function later<M>(fetch: () => Promise<M>): Later<M> {
     got: () => here,
     heard: (fn) => {
       ears.add(fn);
-      return () => ears.delete(fn);
+      return () => void ears.delete(fn);
     },
   };
 }

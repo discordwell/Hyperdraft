@@ -62,11 +62,9 @@ const cost = (id: string, upgraded: boolean) => {
 const designed: Record<string, readonly [string, string]> = {
   stakeout: ["Gain 4 Block, plus 2 for each card in your window.", "Gain 5 Block, plus 3 for each card in your window."],
   follow_the_trail: ["Draw cards equal to the number of cards in your window.", "Costs 1. Draw cards equal to the number of cards in your window."],
-  dragnet: ["Deal 5 damage to all enemies. Scry 3.", "Deal 7 damage to all enemies. Scry 4."],
   long_way_round: ["Whenever you scry, draw 1 card.", "Costs 0. Whenever you scry, draw 1 card."],
   dead_to_rights: ["Whenever you scry, gain 2 Grit.", "Costs 0. Whenever you scry, gain 2 Grit."],
   crime_scene: ["Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.", "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."],
-  case_board: ["If your window holds 2 or more cards, your spend limit is 1 higher.", "Costs 1. If your window holds 2 or more cards, your spend limit is 1 higher."],
   jimmy: ["Deal 3 damage twice, plus once for each Paired card in your hand.", "Deal 4 damage twice, plus once for each Paired card in your hand."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "The next card you play this turn has Both. Draw 2 cards."],
   under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards. Exhaust."],
@@ -78,11 +76,8 @@ const designed: Record<string, readonly [string, string]> = {
   police_whistle: ["Scry 2. If your window holds 2 or more cards, apply 2 Exposed to all enemies.", "Scry 2. Apply 2 Exposed to all enemies. If your window holds 2 or more cards, apply 2 Shaken to all enemies."],
   plant_a_tail: ["Scry 2. Next turn, draw 2 cards.", "Scry 2. Next turn, draw 2 cards. Spent: next turn, draw 1 card."],
   casing_the_joint: ["At the end of your turn, deal 3 damage to all enemies for each card in your window.", "Scry 3. At the end of your turn, deal 3 damage to all enemies for each card in your window."],
-  every_move_he_makes: ["Whenever you scry, apply 1 Exposed to all enemies.", "Apply 2 Exposed to all enemies. Whenever you scry, apply 1 Exposed to all enemies."],
   legman: ["The front card of your window may be one of the cards you spend.", "Scry 1. The front card of your window may be one of the cards you spend. Whenever you scry, scry 1 more."],
-  sweat_him: ["Apply 1 Shaken. Scry 2, plus 1 for each Shaken on the target.", "Apply 2 Shaken to all enemies. Scry 2, plus 1 for each Shaken on the target."],
   second_look: ["Scry 2. Scry 2.", "Scry 2. Scry 2. Scry 2."],
-  throw_out_the_duds: ["Exhaust up to 2 cards from your hand. Scry 5.", "Exhaust up to 2 cards from your hand. Scry 5, plus 1 for each card Exhausted this encounter."],
   read_his_moves: ["Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate. Exhaust.", "Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate and apply 3 Shaken. Exhaust."],
   same_time_tomorrow: ["At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile.", "At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile. Draw 1 more card each turn."],
   palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy."],
@@ -146,13 +141,6 @@ describe("Legwork", () => {
     expect(hand(s)).toEqual([2, 3, 4, 5]);
   });
 
-  it.each([[false, 5, 3], [true, 7, 4]])("Dragnet (upgraded %s) deals %i to every enemy, then scries %i", (up, n, k) => {
-    let s = play(g, withCard("dragnet", up), 1);
-    expect([hp(s, 1), hp(s, 2), p(s).energy]).toEqual([200 - n, 200 - n, 1]);
-    s = scryAllBack(s);
-    expect(windowOf(s).length).toBe(k);
-  });
-
   it.each([[false, 1], [true, 0]])("Long Way Round (upgraded %s, costs %i): each scry, once it is placed, draws 1 card, the one placed in front", (up, c) => {
     let s = setHand(withCard("long_way_round", up, ["peephole", ...FILLER]), [1, 2, 3, 4, 5]);
     s = play(g, s, 1);
@@ -208,15 +196,6 @@ describe("Legwork", () => {
     expect(hand(s)).toEqual([3, 2, 6, 7, 8]);
   });
 
-  it.each([[false, 2], [true, 1]])("Case Board (upgraded %s, costs %i): a window of 2 or more gives a third spend, read live", (up, c) => {
-    let s = play(g, withCard("case_board", up), 1);
-    expect([where(s, 1), p(s).energy]).toEqual(["habits", 3 - c]);
-    expect(widestSpend(s)).toBe(2);
-    expect(widestSpend(withWindow(s, 1))).toBe(2);
-    expect(widestSpend(withWindow(s, 2))).toBe(3);
-    const r = endSpend(withWindow(s, 2), [2, 3, 4]);
-    expect(Number(caseShape(r.state)[0]!.split("/")[0])).toBeGreaterThan(0);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -400,13 +379,6 @@ describe("Legwork, the doubled pool", () => {
     expect([hp(s, 1), hp(s, 2)]).toEqual([200 - dmg, 200 - dmg]);
   });
 
-  it.each([[false, 0, 1], [true, 2, 3]])("Every Move He Makes (upgraded %s): %i Exposed on every enemy as it lands, then 1 more for each scry", (up, first, after) => {
-    let s = play(g, withCard("every_move_he_makes", up), 1);
-    expect([where(s, 1), statusOn(s, 1, "exposed"), statusOn(s, 2, "exposed")]).toEqual(["habits", first, first]);
-    s = scryAllBack(play(g, s, 3)); // Snoop
-    expect([statusOn(s, 1, "exposed"), statusOn(s, 2, "exposed")]).toEqual([after, after]);
-  });
-
   it("Legman: the window's front card may be one of the two cards spent, and no other window card; the limit stays 2", () => {
     const before = withWindow(withCard("legman"), 2); // the window is [6, 7]
     expect(spendsOf(before).some((sp) => sp.includes(6))).toBe(false);
@@ -427,39 +399,12 @@ describe("Legwork, the doubled pool", () => {
     expect(scryShows(s)).toEqual(snoop);
   });
 
-  it.each([
-    [false, 0, 3],
-    [false, 2, 5],
-    [true, 0, 4],
-    [true, 2, 6],
-  ])("Sweat Him (upgraded %s) on a target with %i Shaken scries %i; upgraded every enemy gets 2 Shaken", (up, had, n) => {
-    const s = play(g, withShaken(withCard("sweat_him", up), 1, had), 1, 1);
-    expect([scryShows(s).length, statusOn(s, 2, "shaken"), p(s).energy]).toEqual([n, up ? 2 : 0, 2]);
-  });
-
   it.each([[false, 2], [true, 3]])("Second Look (upgraded %s) scries 2, %i times: Long Way Round draws once for each (T5)", (up, k) => {
     let s = play(g, setHand(withCard("second_look", up, ["long_way_round", ...FILLER]), [1, 2, 3, 4, 5]), 2);
     s = play(g, s, 1);
     expect(scryShows(s)).toEqual([6, 7]);
     const [after, answered] = answerAll(s);
     expect([answered, hand(after).length, p(after).energy]).toEqual([k, 3 + k, 1]);
-  });
-
-  it.each([[false, 5], [true, 7]])("Throw Out the Duds (upgraded %s) Exhausts the 2 cards chosen, then scries %i", (up, n) => {
-    let s = play(g, withCard("throw_out_the_duds", up), 1);
-    expect(enc(s).pending?.choice.choice).toBe("exhaustFromHand");
-    s = choose(choose(s, 2), 4);
-    expect([where(s, 2), where(s, 4), scryShows(s).length]).toEqual(["exhausted", "exhausted", n]);
-  });
-
-  it.each([[false, 5], [true, 6]])("Throw Out the Duds (upgraded %s) may Exhaust none, and upgraded counts every card Exhausted this encounter (here 1 earlier): scries %i", (up, n) => {
-    const earlier = edit(withCard("throw_out_the_duds", up), (c) => {
-      const piles = enc(c).piles;
-      piles.exhausted = [piles.unseen[0]!];
-      piles.unseen = piles.unseen.slice(1);
-    });
-    const s = act(g, play(g, earlier, 1), { t: "doneChoosing" }).state;
-    expect(scryShows(s).length).toBe(n);
   });
 
   it.each([

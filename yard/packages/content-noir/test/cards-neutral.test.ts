@@ -130,13 +130,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "Take 3 boxes off the rival's meter. Draw 2 cards."],
     ["Closing In", "Deal 5 damage, plus 5 for each filled step.", "Deal 6 damage, plus 6 for each filled step."],
     ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
-    ["Double Shift", "Your spend limit is 2 higher this turn. Exhaust.", "Costs 0. Your spend limit is 2 higher this turn. Exhaust."],
-    ["Snap Judgment", "Gain energy equal to the number of cards you played this turn. Exhaust.", "Costs 0. Gain energy equal to the number of cards you played this turn. Exhaust."],
     ["Old Partner", "At the end of your turn, if you have 1 or more energy, Fill 1.", "Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1."],
-    ["Night Shift", "Draw 1 more card each turn. Your spend limit is 1 lower.", "Costs 0. Draw 1 more card each turn. Your spend limit is 1 lower."],
     // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
-    ["Red Eye", "Scry 2, plus 1 for each Drunk you have. Drink.", "Scry 2, plus 1 for each Drunk you have. If your window holds 4 or more cards, gain 1 energy. Drink."],
-    ["Gin Rickey", "Apply 3 Bleeding. Drink.", "Apply 3 Bleeding to all enemies. Drink."],
     ["Hot Toddy", "Gain 1 energy. Next turn, gain 8 Block. Drink.", "Gain 1 energy. Next turn, gain 8 Block, plus 4 for each Drunk you have. Drink."],
     ["Chaser", "Your spend limit is 1 higher this turn. Drink.", "Your spend limit is 1 higher this turn. If your Drunk is 3 or more, Fill 1. Drink."],
     ["Bender", "Deal 4 damage once, plus once for each Drink card you played this turn. Drink.", "Deal 6 damage once, plus once for each Drink card you played this turn. Drink."],
@@ -148,11 +143,6 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
     ["Run For It", "Gain 12 Block. Exhaust.", "Gain 12 Block. Next turn, gain 6 Block. Exhaust."],
     ["Dig In", "Gain Block equal to your Block.", "Gain 5 Block. Gain Block equal to your Block."],
-    [
-      "Settle the Score",
-      "Exhaust up to 2 cards from your hand. Apply Bleeding equal to the number of cards Exhausted this encounter.",
-      "Exhaust up to 2 cards from your hand. Apply Bleeding equal to the number of cards Exhausted this encounter to all enemies.",
-    ],
     ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
     ["Morning Edition", "Draw 1 card. Spent: Fill 1.", "Draw 1 card. Spent: Fill 1 and next turn, draw 1 card."],
     ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
@@ -456,21 +446,6 @@ describe("uncommons", () => {
 // Rares
 
 describe("rares", () => {
-  it("Double Shift raises this turn's spend limit by 2 and Exhausts; next turn it is back to 2", () => {
-    let s = play(game, begin("n_post", ["double_shift", "n_lips", "n_key", "n_book", "n_book"]), 1);
-    expect([spendLimit(s), widestSpend(s), e(s).piles.exhausted, e(s).player.energy]).toEqual([4, 4, [1], 2]);
-    s = end(game, s);
-    expect(spendLimit(s)).toBe(2);
-    expect(e(play(game, begin("n_post", [up("double_shift")]), 1)).player.energy).toBe(3);
-  });
-
-  it("Snap Judgment gains energy equal to the cards played before it this turn, never itself", () => {
-    expect(e(play(game, begin("n_post", ["snap_judgment"]), 1)).player.energy).toBe(3 - 1);
-    const s = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", "snap_judgment"]), 1), 2), 3);
-    expect([e(s).player.energy, e(s).piles.exhausted]).toEqual([3 - 1 + 2, [3]]);
-    const u = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", up("snap_judgment")]), 1), 2), 3);
-    expect(e(u).player.energy).toBe(3 + 2);
-  });
 
   it("Old Partner Fills 1 at the end of each turn you end with energy, and stays in play", () => {
     let s = play(game, begin("n_post", ["old_partner"]), 1);
@@ -495,13 +470,6 @@ describe("rares", () => {
     expect(e(play(game, begin("n_post", [up("old_partner")]), 1)).player.energy).toBe(2);
   });
 
-  it("Night Shift draws 1 more card each turn and lowers the spend limit by 1 while in play", () => {
-    let s = play(game, begin("n_post", ["night_shift", "n_lips", "n_key", "n_book", "n_book"]), 1);
-    expect([spendLimit(s), widestSpend(s), e(s).player.energy]).toEqual([1, 1, 2]);
-    s = end(game, s);
-    expect([handSize(s), spendLimit(s)]).toEqual([6, 1]);
-    expect(e(play(game, begin("n_post", [up("night_shift")]), 1)).player.energy).toBe(3);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -557,31 +525,6 @@ const hitsOf = (s: GameState, card: number, target: number | null) =>
     .map((x) => [(x["target"] as { uid: number }).uid, x["amount"] as number]);
 
 describe("the doubled pool's drinks", () => {
-  it("Red Eye scries 2, plus 1 for each Drunk you have, read before its own Drink", () => {
-    for (const [d, n] of [[0, 2], [2, 4], [4, 6]] as const) {
-      const s = play(game, setDrunk(begin("n_post", ["red_eye"]), d), 1);
-      const after = scryAll(s);
-      expect([after.n, me(after.s).drunk, me(after.s).energy], `Drunk ${d}`).toEqual([n, d + 1, 3]);
-    }
-  });
-
-  it("Red Eye upgraded gains 1 energy once the scry leaves 4 or more cards in your window", () => {
-    const keepAll = (d: number, u: boolean) => {
-      const s = play(game, setDrunk(begin("n_post", [u ? up("red_eye") : "red_eye"]), d), 1);
-      return scryKeep(game, s, scryShows(s));
-    };
-    expect([e(keepAll(2, true)).piles.window.length, me(keepAll(2, true)).energy]).toEqual([4, 4]);
-    expect([e(keepAll(1, true)).piles.window.length, me(keepAll(1, true)).energy]).toEqual([3, 3]);
-    expect([e(keepAll(0, true)).piles.window.length, me(keepAll(0, true)).energy]).toEqual([2, 3]);
-    expect(me(keepAll(2, false)).energy).toBe(3);
-  });
-
-  it("Gin Rickey applies 3 Bleeding to the target and adds 1 Drunk; upgraded, to every enemy", () => {
-    const s = play(game, begin("n_posts", ["gin_rickey"]), 1, 2);
-    expect([status(s, 1, "bleeding"), status(s, 2, "bleeding"), me(s).drunk, me(s).energy]).toEqual([0, 3, 1, 3]);
-    const u = play(game, begin("n_posts", [up("gin_rickey")]), 1);
-    expect([status(u, 1, "bleeding"), status(u, 2, "bleeding")]).toEqual([3, 3]);
-  });
 
   it("Hot Toddy gains 1 energy now and 8 Block as the next turn starts; upgraded, 4 more for each Drunk read then", () => {
     let s = play(game, begin("n_post", ["hot_toddy"]), 1);
@@ -711,15 +654,6 @@ describe("the doubled pool's other neutral cards", () => {
   it("Dig In doubles your Block; upgraded, it gains 5 first and then doubles", () => {
     expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", ["dig_in"]), b), 1)).block)).toEqual([0, 14]);
     expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", [up("dig_in")]), b), 1)).block)).toEqual([10, 24]);
-  });
-
-  it("Settle the Score Exhausts up to 2, then applies Bleeding equal to the cards Exhausted this encounter to the target; upgraded, to every enemy", () => {
-    const s = choose(play(game, begin("n_posts", ["settle_the_score", "n_lips", "bruise"]), 1, 2), 2, 3);
-    expect([status(s, 1, "bleeding"), status(s, 2, "bleeding"), e(s).piles.exhausted]).toEqual([0, 2, [2, 3]]);
-    const earlier = done(play(game, play(game, begin("n_posts", ["run_for_it", "settle_the_score"]), 1), 2, 1));
-    expect(status(earlier, 1, "bleeding")).toBe(1);
-    const u = done(choose(play(game, begin("n_posts", [up("settle_the_score"), "n_lips"]), 1), 2));
-    expect([status(u, 1, "bleeding"), status(u, 2, "bleeding")]).toEqual([1, 1]);
   });
 
   it("Clean Slate Exhausts up to 2 and raises this turn's spend limit by 1, for no energy; upgraded, it draws 1 between", () => {

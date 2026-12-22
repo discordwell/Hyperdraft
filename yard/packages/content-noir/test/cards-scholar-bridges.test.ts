@@ -107,15 +107,9 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
     ],
     ["Mind Palace", "rare", 2, "habit", ["book", "wild"], "Hunch needs 3 different symbols, not 4.", "Costs 1. Hunch needs 3 different symbols, not 4."],
     [
-      "Dig Up Dirt", "uncommon", 1, "skill", ["lens", "lips"],
-      "Scry 2. Apply Shaken equal to the number of cards in your window.", "Scry 3. Apply Shaken equal to the number of cards in your window.",
-    ],
-    ["Stack the Deck", "uncommon", 1, "skill", ["lens", "key"], "Scry 3. Put a card from your hand on top of your draw pile.", "Scry 4. Put a card from your hand on top of your draw pile."],
-    [
       "Cross-Check", "uncommon", 1, "skill", ["lens", "book"],
       "Scry 3. If your window shows 3 or more different symbols, draw 2 cards.", "Scry 4. If your window shows 3 or more different symbols, draw 2 cards.",
     ],
-    ["Squeeze", "uncommon", 1, "skill", ["lips", "key"], "Apply 2 Exposed. Paired: apply 2 Shaken.", "Apply 3 Exposed. Paired: apply 3 Shaken."],
     ["Filing System", "uncommon", 1, "habit", ["key", "book"], "Whenever you spend a card, gain 2 Block.", "Costs 0. Whenever you spend a card, gain 2 Block."],
   ])("%s: %s, cost %i, %s, symbols, text and upgraded text", (name, rarity, cost, type, symbols, text, upText) => {
     const d = byName(name);
@@ -297,30 +291,6 @@ describe("Scholar (book)", () => {
 
 describe("bridges", () => {
 
-  it.each([[false, 2], [true, 3]])("Dig Up Dirt (upgraded %s) scries %i, then applies Shaken equal to the window to the chosen enemy", (up, n) => {
-    let s = play(G, begin(["dig_up_dirt"], { up }), 1, 2);
-    s = scryAll(s);
-    expect(enc(s).piles.window.length).toBe(n);
-    expect([enc(s).enemies[0]!.statuses.shaken, enc(s).enemies[1]!.statuses.shaken, energy(s)]).toEqual([0, n, 2]);
-  });
-
-  it("Dig Up Dirt counts the window after the scry: discards lower it, an earlier window raises it", () => {
-    const discarded = scryAll(play(G, begin(["dig_up_dirt"]), 1, 1), [0]);
-    expect(enc(discarded).enemies[0]!.statuses.shaken).toBe(1);
-    const built = scryAll(play(G, withWindow(begin(["dig_up_dirt"]), [6, 7]), 1, 1));
-    expect(enc(built).enemies[0]!.statuses.shaken).toBe(4);
-  });
-
-  it.each([[false, 3], [true, 4]])("Stack the Deck (upgraded %s) scries %i, then the card put back is drawn first next turn", (up, n) => {
-    let s = scryAll(play(G, begin(["stack_the_deck", "s_boot", "s_lens", "s_lips", "s_key"], { up }), 1));
-    expect(enc(s).piles.window.length).toBe(n);
-    expect(enc(s).pending?.choice).toEqual({ choice: "topdeck", remaining: 1 });
-    s = act(G, s, { t: "chooseCard", card: cardUid(3) }).state;
-    expect([enc(s).pending, enc(s).piles.window[0], hand(s)]).toEqual([null, 3, [2, 4, 5]]);
-    s = end(G, s);
-    expect(hand(s)[0]).toBe(3);
-  });
-
   it.each([[false, 3], [true, 4]])("Cross-Check (upgraded %s) scries %i, then draws 2 only if the window shows 3 or more different symbols", (up, n) => {
     // The window already holds a key; the scry reveals boot, lens, lips (and a book upgraded).
     const deck = ["cross_check", "s_book", "s_book", "s_book", "s_book", "s_key", "s_boot", "s_lens", "s_lips"];
@@ -332,13 +302,6 @@ describe("bridges", () => {
     // Discarding during the scry takes symbols out of the window: key and lips (and book) are too few base.
     const lost = scryAll(play(G, withWindow(begin(deck, { up }), [6]), 1), [0, 1]);
     expect(hand(lost).length).toBe(up ? 6 : 4);
-  });
-
-  it.each([[false, 2], [true, 3]])("Squeeze (upgraded %s) applies %i Exposed; Paired, the same in Shaken too", (up, n) => {
-    const plain = play(G, begin(["squeeze"], { up }), 1, 2);
-    expect([enc(plain).enemies[1]!.statuses.exposed, enc(plain).enemies[1]!.statuses.shaken, enc(plain).enemies[0]!.statuses.exposed]).toEqual([n, 0, 0]);
-    const paired = play(G, setHand(begin(["squeeze", "s_key"], { up }), [1, 2, 3, 4, 5], [1]), 1, 2);
-    expect([enc(paired).enemies[1]!.statuses.exposed, enc(paired).enemies[1]!.statuses.shaken]).toEqual([n, n]);
   });
 
   it.each([[false, 2], [true, 3]])("Filing System (upgraded %s): in play, 2 Block once per card spent", (up, after) => {
@@ -371,7 +334,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     [
       "See Through Him", "common", 1, "skill", ["lips", "key", "book"],
       "Apply Exposed equal to the number of different symbols among the other cards in your hand.",
-      "Apply Exposed equal to the number of different symbols among the other cards in your hand to all enemies.",
+      "Apply Exposed to all enemies equal to the number of different symbols among the other cards in your hand.",
     ],
     ["The Big Picture", "uncommon", 1, "habit", ["book"], "Whenever you get a Hunch, deal 10 damage to all enemies.", "Draw 1 card. Whenever you get a Hunch, deal 10 damage to all enemies twice."],
     [
@@ -390,11 +353,6 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
       "Gain energy equal to the number of different symbols among the other cards in your hand. Exhaust.",
       "Gain energy equal to the number of different symbols among the other cards in your hand. Spent: next turn, gain 1 energy. Exhaust.",
     ],
-    [
-      "Private Collection", "uncommon", 1, "habit", ["book", "wild"],
-      "Draw 1 card. Whenever you get a Hunch, next turn, draw cards equal to the number of filled steps.",
-      "Fill 1. Draw 1 card. Whenever you get a Hunch, next turn, draw cards equal to the number of filled steps.",
-    ],
     ["Closing Argument", "rare", 1, "habit", ["boot", "book"], "Whenever a step fills, deal 14 damage to all enemies.", "Fill 1. Whenever a step fills, deal 14 damage to all enemies."],
     [
       "The Whole Story", "rare", 2, "skill", ["boot", "key", "book"],
@@ -405,10 +363,6 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Whenever you gain Grit, apply 2 Bleeding to all enemies.", "Gain 2 Grit. Whenever you gain Grit, apply 2 Bleeding to all enemies."],
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice."],
     ["Shake Him Down", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
-    ["Stool Pigeon", "uncommon", 1, "skill", ["lens", "lips"], "Scry 2. If your window holds 3 or more cards, apply 4 Bleeding.", "Scry 2. If your window holds 3 or more cards, apply 4 Bleeding to all enemies."],
-    ["Spotter", "uncommon", 0, "skill", ["lens", "key"], "Scry 1. Paired: scry 4 instead.", "Scry 2. Paired: scry 5 instead."],
-    ["Cast a Wide Net", "uncommon", 1, "skill", ["lens", "book"], "Scry 1, plus 1 for each different symbol among the other cards in your hand.", "Scry 1, plus 2 for each different symbol among the other cards in your hand."],
-    ["Three-Card Monte", "uncommon", 1, "skill", ["lips", "key"], "Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies.", "Apply 3 Bleeding. Paired: apply 3 Bleeding and 1 Exposed to all enemies."],
     [
       "Get It in Writing", "uncommon", 1, "skill", ["lips", "book"],
       "Draw 1 card. If the target has 2 or more different statuses, Fill 1.", "Apply 1 Shaken. Draw 1 card. If the target has 2 or more different statuses, Fill 1.",
@@ -554,25 +508,6 @@ describe("Scholar, the doubled pool", () => {
     expect([enc(t2).turn, energy(t2)]).toEqual([2, after]);
   });
 
-  it("Private Collection draws 1 as it lands; in play, a Hunch draws cards next turn equal to the filled steps then", () => {
-    let s = play(G, begin(["private_collection", "s_bootlens", "s_lipskey", "s_book", "s_book"], { case: "sb_steps" }), 1);
-    expect([enc(s).piles.habits, energy(s), hand(s)]).toEqual([[1], 2, [2, 3, 4, 5, 6]]);
-    // Spending boot, lens, lips and key: a Hunch, and the lips and the key fill steps a and b.
-    const r = endTurn(s, [2, 3]);
-    expect([hunchWilds(r.events), caseShape(r.state).slice(0, 2), hand(r.state).length]).toEqual([1, ["done", "done"], 5 + 2]);
-    // A Hunch on an untouched case draws nothing; no Hunch, nothing stored.
-    s = play(G, begin(["private_collection", "s_bootlens", "s_lipskey", "s_book", "s_book"]), 1);
-    expect(hand(endTurn(s, [2, 3]).state).length).toBe(5);
-    expect(enc(endTurn(s, [4]).state).delayed).toEqual([]);
-  });
-
-  it("Private Collection upgraded fills 1 as it lands, then draws 1", () => {
-    const base = play(G, begin(["private_collection"], { case: "sb_steps" }), 1);
-    const up = play(G, begin(["private_collection"], { case: "sb_steps", up: true }), 1);
-    expect([caseShape(base), caseShape(up)]).toEqual([["0/1", "0/1", "0/40"], ["done", "0/1", "0/40"]]);
-    expect([hand(base).length, hand(up).length]).toEqual([5, 5]);
-  });
-
   it("Closing Argument: in play, every step that fills deals 14 to every enemy, not an attack; out of play, nothing", () => {
     const s = grit(play(G, begin(["closing_argument", "s_lips", "s_key", "s_book", "s_book"], { case: "sb_steps2" }), 1), 5);
     expect([enc(s).piles.habits, energy(s)]).toEqual([[1], 2]);
@@ -653,55 +588,6 @@ describe("bridges, the doubled pool", () => {
   ])("Shake Him Down (upgraded %s) at %i Grit hits %j, and fills 1 with 4 or more Grit: %s", (up, g0, h, filled) => {
     const r = act(G, grit(begin(["shake_him_down"], { up }), g0), { t: "play", card: cardUid(1), target: 2 as never });
     expect([hits(r.events), caseShape(r.state), enc(r.state).player.statuses.grit, energy(r.state)]).toEqual([h, [filled], g0 + (up ? 1 : 0), 2]);
-  });
-
-  it.each([[false], [true]])("Stool Pigeon (upgraded %s) scries 2, then with 3 or more in the window applies 4 Bleeding, upgraded to every enemy", (up) => {
-    const s = begin(["stool_pigeon"], { up });
-    // Upgraded it aims at no one (rule 71).
-    const at = up ? null : 2;
-    const short = scryAll(play(G, s, 1, at));
-    expect([enc(short).piles.window.length, statusOn(short, 2, "bleeding"), energy(short)]).toEqual([2, 0, 2]);
-    const long = scryAll(play(G, withWindow(s, [6]), 1, at));
-    expect([enc(long).piles.window.length, statusOn(long, 2, "bleeding"), statusOn(long, 1, "bleeding")]).toEqual([3, 4, up ? 4 : 0]);
-    // A card scried to the discard pile leaves the window short.
-    expect(statusOn(scryAll(play(G, withWindow(s, [6]), 1, at), [0]), 2, "bleeding")).toBe(0);
-  });
-
-  it.each([[false, 1], [true, 4]])("Spotter costs 0 and scries 1; Paired (%s), 4 instead: it reveals %i", (isPaired, n) => {
-    const s = play(G, setHand(begin(["spotter", "s_key"]), [1, 2, 3, 4, 5], isPaired ? [1, 2] : []), 1);
-    expect([energy(s), scryShows(s).length]).toEqual([3, n]);
-    const r = scryAll(s);
-    expect([enc(r).pending, enc(r).piles.window.length]).toEqual([null, n]);
-  });
-
-  // The doubled pool's review (2026-12-20): the upgrade put a card back, a step the base did not have and could not be
-  // declined. Now it scries one more, and stops for nothing after.
-  it.each([[false, 2], [true, 5]])("Spotter upgraded scries 2; Paired (%s), 5 instead: it reveals %i, and nothing waits after", (isPaired, n) => {
-    const s = play(G, setHand(begin(["spotter", "s_key"], { up: true }), [1, 2, 3, 4, 5], isPaired ? [1, 2] : []), 1);
-    expect([energy(s), scryShows(s).length]).toEqual([3, n]);
-    const r = scryAll(s);
-    expect([enc(r).pending, enc(r).piles.window.length, hand(r).length]).toEqual([null, n, 4]);
-  });
-
-  // The doubled pool's review (2026-12-20): upgraded it was 2 for each other symbol and nothing more, the base's number
-  // at one symbol and less at none.
-  it.each([[false, 5, 2, 1], [true, 9, 3, 1]])("Cast a Wide Net (upgraded %s): four different symbols among the other cards scry %i, books alone %i, wilds alone %i", (up, wide, narrow, none) => {
-    const w = play(G, begin(["cast_a_wide_net", "s_boot", "s_lens", "s_lips", "s_key"], { up }), 1);
-    expect([scryShows(w).length, energy(w)]).toEqual([wide, 2]);
-    expect(scryShows(play(G, begin(["cast_a_wide_net", "s_book", "s_book", "s_wild", "s_book"], { up }), 1)).length).toBe(narrow);
-    expect(scryShows(play(G, begin(["cast_a_wide_net", "s_wild", "s_wild", "s_wild", "s_wild"], { up }), 1)).length).toBe(none);
-  });
-
-  it.each([
-    [false, false, [3, 0], [0, 0]],
-    [false, true, [6, 3], [0, 0]],
-    [true, false, [3, 0], [0, 0]],
-    [true, true, [6, 3], [1, 1]],
-  ])("Three-Card Monte (upgraded %s, Paired %s): Bleeding on the target and the other %j, Exposed %j", (up, isPaired, bleeding, exposed) => {
-    const s = play(G, setHand(begin(["three_card_monte", "s_key"], { up }), [1, 2, 3, 4, 5], isPaired ? [1, 2] : []), 1, 2);
-    expect([statusOn(s, 2, "bleeding"), statusOn(s, 1, "bleeding")]).toEqual(bleeding);
-    expect([statusOn(s, 2, "exposed"), statusOn(s, 1, "exposed")]).toEqual(exposed);
-    expect(energy(s)).toBe(2);
   });
 
   it("Get It in Writing draws 1, and fills 1 only on a target with 2 or more different statuses", () => {

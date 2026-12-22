@@ -194,6 +194,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `card you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `card you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "point of your spend limit";
     case "block":
@@ -240,6 +242,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `the number of cards you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `the number of cards you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "your spend limit";
     case "block":
@@ -292,12 +296,14 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
       return `if you have scried ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `if you have spent ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
     case "meterFilled":
-      return `if ${n} ${more} of the meter's boxes are filled`;
+      return c.page === true ? `if you owe ${n} ${more}` : `if ${n} ${more} of the meter's boxes are filled`;
     case "differentStatusesOn":
       return `if ${c.target.sel === "player" ? "you have" : `${unitPhrase(tc, c.target)} has`} ${n} ${more} different statuses`;
     case "differentSymbols": {

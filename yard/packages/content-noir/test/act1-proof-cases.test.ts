@@ -177,7 +177,7 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
 });
 
 describe("Big Sal's Back Office (encounter v2 6.4)", () => {
-  const office = (deck: string[]) => start(noir, { case: "big_sals_back_office", deck, hp: 999 });
+  const office = (deck: string[]) => start(noir, { case: "big_sals_back_office", flags: ["ragman_paying"], deck, hp: 999 });
 
   // tune-fights (2026-12-06): one boy at the door, and Sal up from his desk on turn 2 at the latest, told on turn 1.
   it("opens on Sal behind his desk, a waiting figure who says the opening line and gets up on turn 2, and his boy at the right", () => {
@@ -234,7 +234,7 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   });
 
   it("his collectors, a Goon and a Mugger, are the last wave, on turn 5 or 6", () => {
-    let s = start(noir, { case: "big_sals_back_office", deck: ducks(20), hp: 999, coins: [{ wave: 1, later: false }] });
+    let s = start(noir, { case: "big_sals_back_office", flags: ["ragman_paying"], deck: ducks(20), hp: 999, coins: [{ wave: 1, later: false }] });
     for (let t = 1; t < 4; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Goon and 1 Mugger come in" });
     s = end(noir, s, []);
