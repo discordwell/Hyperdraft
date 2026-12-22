@@ -23,12 +23,19 @@ GUEST_LOOKS = 60_000  # at most, for one look at a turn: some three seconds
 
 class Cats(TableGame):
     id, name, port = "cats", "Cats", PORT
+    passing = {"House.events": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "Couch Empire", "Greg's Diary"
+
+    def printed(self) -> dict[str, Any]:
+        return {**E._CATS, **{f"head of the house: {key}": head for key, head in E._HEADS.items()}}
+
+    def stood(self, game: E.House) -> None:
+        E.add_up(game)
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

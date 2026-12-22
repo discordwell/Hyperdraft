@@ -42,9 +42,9 @@ def text_worth(card: Card) -> float:
     return got
 
 
-def piece_worth(f: Floor, p: Piece, w: Weights = WEIGHTS) -> float:
-    attack = f.attack(p) - p.debt
-    v = w.attack * max(attack, 0) + w.health * max(f.health(p), 0) + w.text * text_worth(p.card)
+def piece_worth(f: Floor, p: Piece, auras: list[Piece], w: Weights = WEIGHTS) -> float:
+    attack = f.attack(p, auras) - p.debt
+    v = w.attack * max(attack, 0) + w.health * max(f.health(p, auras), 0) + w.text * text_worth(p.card)
     real = max(attack, 0) + p.debt
     v += w.borrowed * p.debt
     if p.words:

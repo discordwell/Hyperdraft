@@ -1,6 +1,6 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
 import type { Beat, Step, Who } from '../../types';
-import { other, type Mats, type McBoard } from './board';
+import { known, other, type Mats, type McBoard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -99,11 +99,13 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
   }
 }
 
-/** A step from its verb on, as the log and the strip say it. */
-export function tell(step: Step<McBoard>): string {
+/** A step from its verb on, as the log and the strip say it; a mob's own blow begins with the mob, for a phone has room for few words. */
+export function tell(step: Step<McBoard>, before: McBoard): string {
   const said = step.label;
   if (step.kind === 'end_turn') return 'ends the turn';
   const mob = /^(.+?) (strikes|mines|steps) (.*)$/.exec(said);
+  const who = mob && step.source ? before.cards[step.source] : undefined;
+  if (mob && step.kind === 'strike') return `· ${known(who) ? who.name : mob[1]} strikes ${mob[3]}`;
   if (mob && ['strike', 'work', 'step'].includes(step.kind)) return `has ${mob[1]} ${mob[2].slice(0, -1)} ${mob[3]}`;
   const plain = said.replace(/^(You|They) strike/, 'strikes').replace(/^(Mine|Play|Craft)\b/, (verb) => `${verb.toLowerCase()}s`).replace(' yourself', '');
   return plain === said && step.kind === 'choose' ? `chooses: ${said}` : plain;

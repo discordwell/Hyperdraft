@@ -118,7 +118,7 @@ def test_a_restart_gives_every_step_again_the_taken_back_ones_too(game, tmp_path
         if match.undo_refusal is None and rng.random() < 0.5:
             undone += match.undo(me) is None
     store.save(match, tmp_path, {"code": "BCDF-2345", "name": "A", "notes": "n"})
-    again, guest = store.load(store.match_of("BCDF-2345", tmp_path), tmp_path)
+    again, guest = store.load(store.sits_at("BCDF-2345", tmp_path)["match"], tmp_path)
     assert guest["notes"] == "n" and (undone or game == "cats")
     assert again.seen == match.seen
 
@@ -292,7 +292,7 @@ def test_a_match_saved_by_two_at_once_is_saved(tmp_path):
     with ThreadPoolExecutor(8) as pool:
         for done in [pool.submit(store.save, match, tmp_path, {"code": "BCDF-2345"}) for _ in range(400)]:
             done.result()
-    assert store.load(store.match_of("BCDF-2345", tmp_path), tmp_path) is not None
+    assert store.load(store.sits_at("BCDF-2345", tmp_path)["match"], tmp_path) is not None
 
 
 @pytest.mark.parametrize("game", GAMES)
