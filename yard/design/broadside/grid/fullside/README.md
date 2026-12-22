@@ -51,7 +51,7 @@ Whole voyages, a card of one plan after each fight:
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|
-| THREE | 48 of 100 (192 voyages) | 83 won, 9.5 lights left | 89, 7.5 left | 64, 5.7 left | 98 (48) |
+| THREE | 49 of 100 (192 voyages) | 83 won, 9.5 lights left | 89, 7.5 left | 66, 5.4 left | 98 (48) |
 | THREE, and takes any card and part | 40 (96) | 84, 9.5 left | 85, 8.1 left | 55, 5.0 left | |
 | THREE, and takes no card and no part | 15 (96) | 84, 9.5 left | 88, 7.5 left | 20, 4.6 left | |
 | TWO | 2 (96) | 55 | 30 | 13 | |
@@ -103,7 +103,7 @@ The parts are counted in the last fight. "Won" is that fight won of 100, less th
 
 - **What is still under one use.** A Shutter stops a hit in every second fight for each copy, but there are three of them then. Roll Call can be used once a fight, and in half of the fights it calls nobody. A Held Breath waits in two of three fights for each copy, and there are two then. Grit counts 2 or more in every second fight; it pays in the last one.
 - The use of a part or a card says that it happens, not that it helps. That is why both are counted.
-- The Boats, the built deck, is won by PLAIN in 40 of 100 fights without a Flight Deck, and in 83 with one that sent out Fighters every third turn. It is no deck one can have on a voyage.
+- The Boats, the built deck, is won by PLAIN in 40 of 100 fights without a Flight Deck and in 90 with it. Its free Tugs then come home every time, whatever the deck sends out itself. It is no deck one can have on a voyage.
 
 ## The last one alone
 
