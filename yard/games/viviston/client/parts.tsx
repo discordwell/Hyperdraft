@@ -60,7 +60,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
     <div className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={props.place ?? at} act={obs.act} />
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={stand ?? overhead(box, rest, bare)} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
-      <Tendon />
+      <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <main className="hf-main">{props.children}</main>
       {model.local.says !== null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}

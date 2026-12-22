@@ -180,7 +180,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
       need -= g;
     }
     // What bars the way goes by hands, not by grip: all of them at once, then.
-    if (gang.length < 2 || (need > 0 && f.kind(x).bars !== true)) continue;
+    if (gang.length < 2 || (need > 0 && !f.kind(x).bars)) continue;
     out.push(gang);
     if (need <= 0 && bare[0] !== undefined) out.push([...gang, `put:${x.id}:${bare[0]}`]);
   }

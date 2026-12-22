@@ -79,6 +79,17 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 - Pictures: `node ship-painted/prep.mjs <folder with hand/ foe/ concept/> [name ...]` makes `art/` out of the painted originals. Run it again when more have come; a painting takes the place of its stand-in, and nothing else changes.
 - The bench: `node ship-painted/build.mjs --serve 5199`, then `bench.html`.
 
+# The wiki (`wiki/`, `client/handbook/`)
+
+- One book in two places: `<Handbook>` in the game (`over.tsx`), and one file of its own from `node games/viviston/wiki/build.ts [--out DIR]`. Every page is made from `content/` and `rules/`; `wiki/source.ts` is the one file that reads them.
+- It says what is, never what is good: no advice, no "goes well with", no ranks. A surprise stands behind a press (`Shut`) that says what kind of thing it will show: how the last ship fights and who stands beside it, who is locked up where, what comes of a signal later, the endings.
+- **A new or changed part, person or arm needs its lines looked at**: `wiki/exact.ts` (the rule in full, for each way) and `wiki/rulings.ts` (the smaller questions). A new word of the fight goes into `WORDS` in `wiki/fight.ts`, with the forms sentences use; a new rule of the run into `RULES` in `wiki/words.ts`.
+- `QUESTIONS` in `wiki/words.ts`: each answer is played by the rules in `test/wiki.test.ts`. A question without a proof fails there.
+- A foe's sheet is read off its record: `wiki/sheet.ts` asks its plan for 24 turns with nobody's hand on it. An act that is `always` is listed as one that being caught does not stop.
+- The odds (`wiki/odds.ts`) are worked out, not rolled. The test deals the test players' way with the rules' own functions and holds the sums against it. The long check is `WIKI_RUNS=40000` before the same command (5 minutes, one core); it prints the widest gap. The page quotes it from `CHECKED` in `wiki/usual.ts`: write there what the last long check said.
+- Measured, so to be measured again: `USUAL` in `wiki/usual.ts` (the test players' way) when they go another way, and `BESIDE` in `wiki/odds.ts` (how many fights lie beside the way in) when the lanes change. The test says when `BESIDE` is far off.
+- `.hb-body` has a layer of its own (`will-change`) because Chrome leaves a band unpainted when a tall page gives way to a short one.
+
 # Measure first (parts whose value is in doubt, the most doubtful at the head)
 
 - **Good Riddance** (`goodRiddance`, both ways): +3 for each hand that let go, and any hand can grab and let go for nothing.

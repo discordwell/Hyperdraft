@@ -26,7 +26,7 @@ const corked = (c: C, rib: number): boolean => c.holders(`w${rib}`).some((a) => 
 const palms = (c: C, on: string): readonly Hand[] => c.holders(on).filter((b) => b.card === "palm");
 const bothHands = (a: Hand): boolean => [a, ...a.learned].some((l) => l.card === "palm" && (l.way === "own" || l.way === "both"));
 export const palm = part({
-  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2 },
+  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2, hit: 2 },
   text: "",
   job: "the plain hand everything is measured by",
   own: {
@@ -38,8 +38,8 @@ export const palm = part({
     },
   },
   metal: {
-    name: "Slap", text: "Can hit a foe with its grip instead of holding it.",
-    on: { strike: (c, a, _, id) => { const f = c.foe(id); if (f) c.hurt(f, c.power(a), a); } },
+    name: "Slap", text: "Can hit a foe with {hit:times} its grip instead of holding it.",
+    on: { strike: (c, a, n, id) => { const f = c.foe(id); if (f) c.hurt(f, c.power(a) * n.hit, a); } },
   },
 });
 
@@ -49,7 +49,7 @@ export const seam = part({
   job: "shuts wounds, badly at anything else",
   on: { power: (_c, _a, n, g, on) => (isWound(on) ? g * n.x : g) },
   own: {
-    name: "Long Stitch", text: "Closes every other wound by its grip as well.",
+    name: "Long Stitch", grip: 3, text: "Closes every other wound by its grip as well.",
     on: { work: (c, a, _, id) => { if (isWound(id)) for (const rib of wounded(c)) if (`w${rib}` !== id) c.close(rib, a.grip); } },
   },
   metal: {
@@ -71,7 +71,7 @@ export const sling = part({
   job: "the only quick throw",
   on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
   own: {
-    name: "Windmill", text: "Can grab and throw a second time each turn.",
+    name: "Windmill", grip: 3, text: "Can grab and throw a second time each turn.",
     on: {
       threw: (c, a) => {
         if (a.memo["threw"] === c.s.turn) return;
@@ -160,12 +160,12 @@ export const raw = part({
   now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * c.openWounds().length }) },
   on: { power: (c, _, n, g) => g + n.each * c.openWounds().length },
   own: {
-    name: "Tender", text: "Wounds that a hand is on count too.",
+    name: "Tender", grip: 3, text: "Wounds that a hand is on count too.",
     now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * wounded(c).length }) },
     on: { power: (c, _, n, g) => g + n.each * wounded(c).length },
   },
   metal: {
-    name: "Salt", text: "Whenever a wound opens, it squeezes at once.",
+    name: "Salt", grip: 3, text: "Whenever a wound opens, it squeezes at once.",
     // The whole wound is this hit: there was none before.
     on: { wounded: (c, a, _, rib, x) => { if (a.on !== null && woundAt(c, rib) === x) c.squeeze(a); } },
   },
@@ -219,7 +219,7 @@ export const goodRiddance = part({
   now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: riddance(c, a, n) }) },
   on: { power: (c, a, n, g) => g + riddance(c, a, n) },
   own: {
-    name: "Clean Break", text: "Grabs: that grip is its own.",
+    name: "Clean Break", grip: 2, text: "Grabs: that grip is its own.",
     on: {
       grab: (c, a, n) => {
         c.grip(a, riddance(c, a, n));
@@ -228,7 +228,7 @@ export const goodRiddance = part({
       },
     },
   },
-  metal: { name: "Slam", text: "What it throws is larger by that grip.", on: { weight: (c, _, n, w) => w + n.each * letGos(c) } },
+  metal: { name: "Slam", grip: 2, text: "What it throws is larger by that grip.", on: { weight: (c, _, n, w) => w + n.each * letGos(c) } },
 });
 
 /** Whether a wound grew by a hit from outside: not by her own hands. */
@@ -245,7 +245,7 @@ export const cork = part({
     wounded: (c, a, n, rib, _x, by) => { if (c.held(a).includes(`w${rib}`) && fromOutside(by)) c.grip(a, -n.loss); },
   },
   own: {
-    name: "Vintage", text: "The wound under it grows by half each turn.",
+    name: "Vintage", grip: 3, text: "The wound under it grows by half each turn.",
     on: { work: (c, a, _, id) => { if (!isWound(id)) return; c.wound(ribOf(id), Math.ceil(woundAt(c, ribOf(id)) / 2), a.id); return 0; } },
   },
   metal: {
@@ -281,7 +281,7 @@ export const hug = part({
       return 0;
     },
   },
-  own: { name: "Smother", n: { least: 0 }, text: "At no pull left, the foe is caught without a hand." },
+  own: { name: "Smother", grip: 5, n: { least: 0 }, text: "At no pull left, the foe is caught without a hand." },
   metal: { name: "Headlock", n: { shots: 1 }, text: "Its shots are smaller by as much." },
 });
 
@@ -302,7 +302,7 @@ export const holdStill = part({
     },
   },
   own: {
-    name: "Do As You're Told", text: "It stays caught as many more turns as this hand held it.",
+    name: "Do As You're Told", grip: 4, text: "It stays caught as many more turns as this hand held it.",
     on: {
       grab: (c, a) => c.memo(a, "held", 0),
       after: (c, a) => { if (a.on !== null) c.memo(a, "held", a.turns + 1); },
@@ -317,7 +317,7 @@ export const pinkie = part({
   job: "a hand beyond the count",
   on: { places: (_c, a, n, p) => (a.on !== null ? n.holding : p) },
   own: {
-    name: "Litter", text: "Each turn it holds, another Pinkie comes into the deck.",
+    name: "Litter", grip: 3, text: "Each turn it holds, another Pinkie comes into the deck.",
     // Of this way only, whatever else its mother has grown: one that also takes no place would double them every turn.
     on: { after: (c, a) => { if (a.on !== null) c.born("pinkie", { way: "own", lies: "deck" }); } },
   },
@@ -332,7 +332,7 @@ export const pinkie = part({
 });
 
 export const pouch = part({
-  id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 1, places: 1, n: { wrecks: 0, grown: 0 },
+  id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 2, places: 1, n: { wrecks: 0, grown: 0 },
   text: "Lets go of a container: it is on her back again, whole.",
   job: "the only letting go that mends",
   on: {
@@ -344,8 +344,8 @@ export const pouch = part({
       c.stow(x);
     },
   },
-  own: { name: "Deep Pocket", n: { wrecks: 1 }, text: "A wreck too. It pays when the fight ends." },
-  metal: { name: "Packed Tight", n: { grown: 1 }, text: "What has grown goes back as large as it is." },
+  own: { name: "Deep Pocket", grip: 3, n: { wrecks: 1 }, text: "A wreck too. It pays when the fight ends." },
+  metal: { name: "Packed Tight", grip: 3, n: { grown: 1 }, text: "What has grown goes back as large as it is." },
 });
 
 /** Whether `b` hangs from `a`: in it, or in a hand that hangs from it. */
@@ -355,7 +355,7 @@ export const mother = part({
   text: "A hand it holds has {x:times} the grip.",
   job: "multiplies one hand",
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g * n.x : g) },
-  own: { name: "Grandmother", text: "So has every hand which that hand holds.", on: { lend: (c, a, n, g, b) => (hangs(c, a, b) ? g * n.x : g) } },
+  own: { name: "Grandmother", grip: 3, text: "So has every hand which that hand holds.", on: { lend: (c, a, n, g, b) => (hangs(c, a, b) ? g * n.x : g) } },
   metal: {
     name: "Weaned", text: "Lets go: that hand keeps it, once a fight.",
     on: {
@@ -370,7 +370,7 @@ export const mother = part({
 });
 
 export const handMeDown = part({
-  id: "handMeDown", name: "Hand-Me-Down", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { hands: 1, grows: 0, takes: 0 },
+  id: "handMeDown", name: "Hand-Me-Down", family: "grown", rarity: "common", looks: "tongue", grip: 3, places: 1, n: { hands: 1, grows: 0, takes: 0 },
   text: "Takes from another hand: a new hand comes.",
   job: "changes a tired hand for a fresh one",
   on: {
@@ -386,7 +386,7 @@ export const handMeDown = part({
       c.draw(n.hands);
     },
   },
-  own: { name: "Grows Into It", n: { grows: 1 }, text: "What it takes grows by the giver's grip." },
+  own: { name: "Grows Into It", grip: 4, n: { grows: 1 }, text: "What it takes grows by the giver's grip." },
   metal: { name: "Hand and All", n: { takes: 1 }, text: "It takes the giver's grip as well." },
 });
 
@@ -398,7 +398,7 @@ export const greenThumb = part({
   job: "the plain way to a big thing",
   on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x, a.id); } },
   own: {
-    name: "Bring On", text: "A hand it holds gains {gain} grip a turn.",
+    name: "Bring On", grip: 4, text: "A hand it holds gains {gain} grip a turn.",
     on: { after: (c, a, n) => { for (const id of c.held(a)) { const b = c.hand(id); if (b) c.grip(b, n.gain); } } },
   },
   metal: {

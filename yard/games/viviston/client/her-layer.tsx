@@ -164,7 +164,7 @@ export function useTouch(on: boolean): void {
 }
 
 /** The tendon from what is pointed at to its place on her. */
-export function Tendon(): ReactNode {
+export function Tendon({ box }: { readonly box: DesignBox }): ReactNode {
   const { el, maybe, lit } = usePoint();
   const path = useRef<SVGPathElement>(null);
   const shade = useRef<SVGPathElement>(null);
@@ -189,5 +189,6 @@ export function Tendon(): ReactNode {
     return () => cancelAnimationFrame(frame);
   }, [el, part]);
   if (el === null || part === null) return null;
-  return <svg className="hf-tendon" aria-hidden="true"><path ref={shade} className="shade" /><path ref={path} className="cord" /></svg>;
+  // The page is drawn larger or smaller than the window: the tendon is reckoned in the window's pixels.
+  return <svg className="hf-tendon" aria-hidden="true"><g transform={`scale(${1 / box.scale}) translate(${-box.offset.x} ${-box.offset.y})`}><path ref={shade} className="shade" /><path ref={path} className="cord" /></g></svg>;
 }

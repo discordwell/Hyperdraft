@@ -38,7 +38,7 @@ export function HerPage(props: Props) {
     <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
       <Water place="her" act={obs.act} />
       <Her {...bodyOf(obs)} size={box} view={phone ? within(box, 48, top - 4) : within(box, 78, top - 12)} />
-      <Tendon />
+      <Tendon box={box} />
       <div className="hf-her-top">
         <h1>{HER.title}</h1><small>{HER.deck(obs.deck.length)}. {!phone && HER.hint}</small>
         <span className="hf-her-crew">{obs.people.map((p) => <Aboard key={p.id} id={p.id} size={phone ? 26 : 48} />)}{obs.arms.map((a, i) => (a === "plain" ? null : <Arm key={i} kind={a} i={i} size={phone ? 24 : 40} />))}</span>

@@ -125,7 +125,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-take.hf-bay { width: 100%; height: 100%; display: grid; place-items: center; border-bottom: 3px solid ${T("flesh", 60)}; border-left: 1px solid ${T("flesh", 26)}; border-right: 1px solid ${T("flesh", 26)}; background: linear-gradient(${T("abyss", 0)}, ${T("abyss", 45)}); }
 .hf[data-form="phone"] .hf-room { gap: 14px; }
 .hf-fork { align-items: center; } .hf-now { opacity: .8; }
-.hf-tendon { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; overflow: visible; }
+.hf-tendon { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
 .hf-tendon .shade { fill: ${T("abyss", 55)}; transform: translate(3px, 5px); filter: blur(3px); }
 .hf-tendon .cord { fill: #dfb1a7; stroke: #7c3b52; stroke-width: 1.2; }
 

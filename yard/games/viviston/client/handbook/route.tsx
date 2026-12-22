@@ -177,6 +177,7 @@ export function RouteShelf() {
               <div><dt>{ODDS_SAY.days}</dt><dd>{ODDS_SAY.range(at(days, OUT), at(days, 1 - OUT))}</dd></div><div><dt>{ODDS_SAY.left}</dt><dd>{ODDS_SAY.range(l.slow, l.quick)}</dd></div><div><dt>{ODDS_SAY.harder}</dt><dd>{ODDS_SAY.plus(harderAt(l.quick), harderAt(l.slow))}</dd></div>
             </> : <div><dt>{ODDS_SAY.drawing}</dt></div>}</dl>
             {steps[0]?.kind === "hard" && <p>{ODDS_SAY.hardFirst}</p>}
+            {i === ACTS.length - 1 && <p>{ODDS_SAY.relit(numbers.relights)}</p>}
           </section>
         );
       })}</div>

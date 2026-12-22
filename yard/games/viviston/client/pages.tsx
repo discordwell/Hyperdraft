@@ -35,10 +35,11 @@ export function fit(n: number, w: number, h: number, tall: number, most: number,
   return Math.floor(Math.min(most, best));
 }
 
+/** Too little room for words that can be read: they are left to the whole card, which comes up beside it. */
+const small = (w: number, h: number): boolean => w < (h > 200 ? 160 : 112);
 /** A card on a page: whole where there is room, lying on its side or small on a phone. */
 export function Shown({ card, w, h, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly foot?: ReactNode }) {
-  // Words smaller than can be read are left to the whole card, which comes up beside it.
-  if (w < (h > 200 ? 160 : 112)) return <PartTile card={card} w={Math.min(w, h / 1.02)} />;
+  if (small(w, h)) return <PartTile card={card} w={Math.min(w, h / 1.02)} />;
   if (h < w * 1.05) return <PartCard card={card} w={w} tall={h / w} wide foot={foot} />;
   return <PartCard card={card} w={Math.min(w, h / 1.42)} foot={foot} />;
 }
@@ -58,7 +59,7 @@ export function WrecksPage(props: Props) {
   const left = page.wrecks.filter((x) => x.fate === null);
   // Wrecks that are dealt with fold up, and leave their room to the others.
   const cards = Math.max(1, left.reduce((sum, x) => sum + x.parts.length, 0));
-  const gap = phone ? 8 : 16;
+  const gap = phone || cards > 6 ? 8 : 16;
   const room = w - (phone ? 24 : 96) - (cols - left.length) * (phone ? 74 : 150) - left.length * (phone ? 14 : 44) - gap * cards;
   const cardW = Math.min(phone ? 196 : 206, room / cards);
   const cardH = h - top - (phone ? 98 : 276);
@@ -75,7 +76,7 @@ export function WrecksPage(props: Props) {
               <>
                 <div className="hf-row" style={{ gap }}>
                   {x.parts.map((c) => (
-                    <Choice key={c.id} k={`graft:${i}:${c.id}`} className="hf-take" control={`graft-${i}`} can={page.graft} quiet maybe={{ is: "card", card: c }} will={joins(page.graft.overboard)} card={c} send={send}>
+                    <Choice key={c.id} k={`graft:${i}:${c.id}`} className="hf-take" control={`graft-${i}`} can={page.graft} quiet maybe={{ is: "card", card: c }} will={joins(page.graft.overboard)} card={c} send={send} peek={small(cardW, cardH)}>
                       <Shown card={c} w={cardW} h={cardH} />
                     </Choice>
                   ))}
@@ -364,7 +365,7 @@ export function GraveyardPage(props: Props) {
       <div className="hf-row hf-graves">
         {page.things.map((t, i) => (
           <span key={i} className="hf-thing" data-lifted={t.lifted}>
-            <Choice k={t.key} className="hf-take" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined } : { maybe: { is: "card" as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send })}>
+            <Choice k={t.key} className="hf-take" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined } : { maybe: { is: "card" as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send, peek: small(cardW, cardH) })}>
               <span className="hf-want"><Hands n={t.hands} size={phone ? 15 : 24} /></span>
               {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} /> : (
                 <span className="hf-card hf-salvage" data-family="start" style={{ width: cardW, height: phone ? cardW * 1.02 : cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>

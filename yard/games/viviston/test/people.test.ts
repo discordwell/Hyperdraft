@@ -446,10 +446,14 @@ describe("esperanza", () => {
     expect(after.deck.length).toBe(s.deck.length + 1);
     expect(after.deck.at(-1)).toMatchObject({ id: c?.id, level: 0, way: null });
     expect(run.press({ ...s, people: [] }, "further", `pick:${c?.uid}`, "way:own").deck.length).toBe(s.deck.length);
-    // It takes a rack: with none free a container goes.
+    // It takes a rack: with none empty she says what goes overboard for it.
     const joined = s.deck.filter((x) => x.from !== "start").length;
     const full = run.press({ ...s, racks: joined + 5, containers: 5 }, "further", `pick:${c?.uid}`, "way:own");
-    expect(full.containers).toBe(4);
+    expect(full.asks).toMatchObject([{ ask: "room", card: { id: c?.id, level: 0 } }]);
+    expect(full.deck.length).toBe(s.deck.length);
+    const made = run.press(full, "over:container");
+    expect(made.containers).toBe(4);
+    expect(made.deck.at(-1)).toMatchObject({ id: c?.id, level: 0, way: null });
   });
 });
 

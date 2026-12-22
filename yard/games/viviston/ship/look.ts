@@ -16,18 +16,14 @@ float shade(vec3 w, vec3 n){
   for (int i=0;i<10;i++){ float r = sqrt((float(i)+.5)/10.)*.0032, t = a + float(i)*2.4; o += step(p.z-.0016, texture(shadowMap, p.xy+vec2(cos(t),sin(t))*r).r); }
   return o*.1;
 }
-// a studio: a long soft strip overhead, a cold wall behind, a faint sea-green floor
+// a dark room with four long tubes of light in it: one over her, one behind, one low before her, and a sea-green one under
 vec3 room(vec3 r, float rough){
-  float k = 1./(rough*rough*.9+.018);
-  vec3 side = normalize(cross(up, eye));
-  float x = dot(r, side);
-  vec3 a1 = normalize(up*.86 + eye*.5), a2 = normalize(up*.15 - eye*.9), a3 = normalize(-up*.8 + eye*.45);
-  float s1 = exp(-k*.55*pow(max(0.,1.-dot(normalize(r-side*x*.8), a1)),1.)*2.) * smoothstep(1.,.75,abs(x));
-  float s2 = exp(-k*.30*(1.-dot(normalize(r-side*x*.7), a2)));
-  float s3 = exp(-k*.16*(1.-dot(r, a3)));
-  float n = 1./(1.+rough*2.2);
+  vec3 side = normalize(cross(up, eye)), q = r - side*dot(r, side); float x = dot(r, side), w = .0035 + rough*rough*.55, l = length(q)+1e-4;
+  // each lies along her: how far r is from its plane, softer the rougher; its ends, and the gap between its two tubes
+  vec4 s = vec4(dot(q, up*.88+eye*.47), dot(q, up*.57-eye*.82), dot(q, up*.26+eye*.966), dot(q, -up*.62+eye*.78))/l;
+  s = exp((s-1.)/w)*sqrt(.0035/w)*smoothstep(1.,.80-rough*.4,abs(x))*mix(1., smoothstep(.0,.035+rough*.25,abs(x-.12)), .8-min(.8,rough*1.6));
   vec3 base = mix(C(.10,.11,.15), C(.30,.36,.42), .5+.5*dot(r,up));
-  return base*.55 + n*(vec3(1.,.97,.92)*s1*1.9 + vec3(.50,.78,1.)*s2*1.5 + vec3(.16,.42,.40)*s3*.5);
+  return base*.55 + vec3(1.,.97,.92)*s.x*10. + vec3(.50,.80,1.)*s.y*9. + vec3(.86,.94,1.)*s.z*4.5 + vec3(.22,.62,.56)*s.w*5.;
 }
 vec3 amb(vec3 n){ float h = .5+.5*dot(n,up); return mix(C(.25,.24,.34), C(.50,.57,.66), h)*.80 + C(.35,.55,.62)*.35*pow(sat(-dot(n,eye)*.5+.5),2.); }
 float D(float nh, float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(3.1416*d*d); }
@@ -188,7 +184,7 @@ void main(){
   }
   vec3 base = cSkin*skin + cWet*wet + cBone*bone + cTen*ten + cMet*metal;
   base *= mix(vec3(1.), vec3(.55,.40,.46), vState.z);                       // a wound greys and darkens
-  float young = vRaw*(1.-metal)*sat(1.15-bone*.5+(fine-.5)*.8); base = mix(base, mix(C(.80,.38,.40), C(.62,.20,.26), smoothstep(.40,.65,mid*.6+fine*.4))*(.8+.4*fi), young*.82); wet = max(wet, young*.9); skin *= 1.-young*.7; thin = max(thin, young*.7);   // new flesh
+  float young = vRaw*(1.-metal)*sat(1.15-bone*.5+(fine-.5)*.8); base = mix(base, mix(mix(C(.80,.52,.50), C(.56,.24,.28), smoothstep(.38,.64,mid*.5+fine*.5)), C(.38,.12,.20), vein*.55)*(.62+.6*fi)*(.85+.3*po2), young*.8); wet = max(wet, young*.9); skin *= 1.-young*.7; thin = max(thin, young*.45);   // new flesh
   float gore = 0., rim = 0.;
   #ifndef SHEET
   for (int i=0;i<5;i++){
@@ -207,7 +203,7 @@ void main(){
   float rough = skin*(.50 - .10*dark + .16*(po-.4)) + wet*.26 + bone*(.46+.2*(fi-.5)) + ten*.36 + metal*(.30+.35*(sc-.35)+.2*sat(1.-ao));
   rough = mix(rough, .10+.12*mid, mirror*metal); rough = mix(rough, .24+.25*(mid-.3), brass*metal);
   rough = clamp(rough, .08, .9);
-  float gloss = (skin*(.34+.30*dark) + wet*1. + ten*.6 + bone*.22 + metal*.10)*(.35+.9*smoothstep(.34,.60,fine*.5+mid*.5));
+  float gloss = (skin*(.80+.15*dark) + wet*1.25 + ten*.8 + bone*.25 + metal*.10)*(.45+.8*smoothstep(.36,.58,fine*.4+mid*.6));
   float nv = sat(dot(N,V));
   vec3 oil = .5+.5*cos(6.283*(vec3(.02,.30,.56) + nv*.9 + big*1.6));
   vec3 f0 = mix(vec3(.035), mix(vec3(.27,.28,.31), oil*.34+.10, .22), metal); f0 = mix(f0, vec3(.80,.82,.84), mirror*metal); f0 = mix(f0, vec3(.78,.55,.26)*(.75+.3*mid), brass*metal);
@@ -228,12 +224,12 @@ void main(){
   col += through*base*t*(RIM.b*.9*(k1+.18) + KEY*(k2*.8+.10*sh))*(.45+.55*ao)*.62;
 
   // highlights: the stuff's own, then the wet over it
-  vec3 R = reflect(-V,N), Nw = normalize(mix(N,N0,.55)), Rw = reflect(-V,Nw);
+  vec3 R = reflect(-V,N), Nw = normalize(mix(N,N0,.78)), Rw = reflect(-V,Nw);
   float so = sat(ao*1.15); so *= so;
   col += (spec(N,V,keyDir,rough,f0)*KEY*sh + spec(N,V,rimDir,rough,f0)*RIM*so) * .9;
-  col += room(R,rough)*fres(f0,nv,rough)*so*mix(.75,1.15,metal);
-  float gr = .17;
-  col += gloss*((spec(Nw,V,keyDir,gr,vec3(.04))*KEY*sh*.8 + spec(Nw,V,rimDir,gr,vec3(.04))*RIM*so*.7) + room(Rw,gr)*fres(vec3(.035),dot(Nw,V),gr)*so*.95);
+  col += room(R,rough)*fres(f0,nv,rough)*so*mix(.75,.8,metal);
+  float gr = .125;
+  col += gloss*((spec(Nw,V,keyDir,gr,vec3(.04))*KEY*sh*.8 + spec(Nw,V,rimDir,gr,vec3(.04))*RIM*so*.7) + room(Rw,gr)*fres(vec3(.05),dot(Nw,V),gr)*so*1.15);
 
   // ---- light of her own
   float run = pow(.5+.5*sin(vPos.x*.75 + time*1.15), 14.);
@@ -243,7 +239,7 @@ void main(){
   col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
   col += C(1.,.62,.62)*(rim*rim*.045+gore*.11)*(.8+.2*sin(time*2.4+vPos.x*3.));
-  col += C(1.,.45,.42)*young*(.05+.25*pow(1.-nv,2.));
+  col += C(1.,.45,.42)*young*(.012+.12*pow(1.-nv,2.5));
   float li = vState.y; col += li*(C(.70,1.,.92)*(.10+.65*pow(1.-nv,2.2)) + base*.35);
   col += vState.w*C(1.,.97,.90)*(.35+.9*pow(1.-nv,2.));
   #ifdef SHEET

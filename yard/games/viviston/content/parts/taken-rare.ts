@@ -40,9 +40,9 @@ export const halfABridge = part({
   text: "The foe it holds takes every hurt that another held foe takes.",
   job: "makes two of them one",
   on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on && c.holders(f.id).length > 0) bridges(c, a, x); } },
-  own: { name: "Whole Bridge", text: "From a foe that nobody holds, too.", on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on) bridges(c, a, x); } } },
+  own: { name: "Whole Bridge", grip: 3, text: "From a foe that nobody holds, too.", on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on) bridges(c, a, x); } } },
   metal: {
-    name: "Drawbridge", text: "When another held foe is caught, so is this one.",
+    name: "Drawbridge", grip: 3, text: "When another held foe is caught, so is this one.",
     on: {
       catches: (c, _a, _n, f) => {
         if (asked.has(f.id)) return false;
@@ -107,8 +107,8 @@ export const somebodysAnchor = part({
       if (has(a, "somebodysAnchor", "metal") && c.foe(to)) for (const h of [a, ...hands]) c.swap(h, h.on as string, to);
     },
   },
-  own: { name: "Again", text: "Once more for each hand after the first." },
-  metal: { name: "Dropped Anchor", text: "Every hand in the chain now holds that foe." },
+  own: { name: "Again", grip: 5, text: "Once more for each hand after the first." },
+  metal: { name: "Dropped Anchor", grip: 5, text: "Every hand in the chain now holds that foe." },
 });
 
 /** Turns a thing has been held, this one counted. */
@@ -123,7 +123,7 @@ export const stillTicking = part({
     weight: (c, a, _n, w, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? w * ticks(x) : w; },
   },
   own: {
-    name: "Tick Tock", text: "While it holds, so does every hand.",
+    name: "Tick Tock", grip: 4, text: "While it holds, so does every hand.",
     on: {
       weightOther: (c, a, _n, w, id) => {
         const x = c.thing(id);
@@ -142,13 +142,13 @@ const fires = (c: C, f: SeenFoe): void => {
   c.firesAt(f);
 };
 export const captainsChair = part({
-  id: "captainsChair", name: "Captain's Chair", family: "taken", rarity: "rare", looks: "heart", grip: 4, places: 2, n: {},
+  id: "captainsChair", name: "Captain's Chair", family: "taken", rarity: "rare", looks: "heart", grip: 5, places: 2, n: {},
   text: "A caught foe in it still fires, at the weakest foe.",
   job: "the worse they are the better to hold",
   on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
-  own: { name: "Full Ahead", text: "So does every other caught foe.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
+  own: { name: "Full Ahead", grip: 6, text: "So does every other caught foe.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
   metal: {
-    name: "Last Orders", text: "A wreck in it fires what it last meant to, each turn.",
+    name: "Last Orders", grip: 6, text: "A wreck in it fires what it last meant to, each turn.",
     on: {
       foesDone: (c, a) => {
         for (const id of c.held(a)) {
@@ -181,8 +181,8 @@ export const bilgePump = part({
       return true;
     },
   },
-  own: { name: "Bucket Brigade", text: "She has its number as blood." },
-  metal: { name: "Overboard", text: "It is thrown at the weakest foe as it goes." },
+  own: { name: "Bucket Brigade", grip: 4, text: "She has its number as blood." },
+  metal: { name: "Overboard", grip: 4, text: "It is thrown at the weakest foe as it goes." },
 });
 
 // ---------------------------------------------------------------------------
@@ -226,7 +226,7 @@ export const politeCough = part({
     },
   },
   own: { name: "Excuse Me", text: "Once more for each other hand on that foe." },
-  metal: { name: "Pardon Me", text: "Each time a different foe, held or not." },
+  metal: { name: "Pardon Me", grip: 3, text: "Each time a different foe, held or not." },
 });
 
 /** The first shot of the turn at this goes back where it came from, and costs the hand grip there and then: with none left it sends back no more. */
@@ -244,14 +244,14 @@ export const sundayBest = part({
   text: "The first hit each turn on what it holds goes back to whoever fired. That tires it by {more} more.",
   job: "the only mirror",
   on: { stop: (c, a, n, h) => mirrors(c, a, n, h) },
-  own: { name: "Spit and Polish", text: "Sending one back does not tire it." },
-  metal: { name: "Hall of Mirrors", text: "The first on everything she holds.", on: { stopOther: (c, a, n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, n, h); } } },
+  own: { name: "Spit and Polish", grip: 3, text: "Sending one back does not tire it." },
+  metal: { name: "Hall of Mirrors", grip: 3, text: "The first on everything she holds.", on: { stopOther: (c, a, n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, n, h); } } },
 });
 
 /** Hurts this turn of the foe it holds, counted since it held it. */
 const cuts = (c: C, a: Hand): number => (a.memo["cut"] === c.s.turn ? Number(a.memo["cuts"]) : 0);
 export const goodSilver = part({
-  id: "goodSilver", name: "The Good Silver", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 3, more: 1, pull: 1 },
+  id: "goodSilver", name: "The Good Silver", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 3, more: 2, pull: 1 },
   text: "Whatever hurts the foe it holds hurts it {x} more.",
   job: "pays for how often, not how hard",
   on: { hurts: (_c, _a, n, x) => (x > 0 ? x + n.x : x) },
@@ -282,12 +282,12 @@ const slices = (c: C, ids: readonly string[], times: number, days: number): void
   c.earn({ v: "days", n: days });
 };
 export const fishSlice = part({
-  id: "fishSlice", name: "Fish Slice", family: "taken", rarity: "uncommon", looks: "claw", grip: 4, places: 2, n: { x: 2, days: 1 },
+  id: "fishSlice", name: "Fish Slice", family: "taken", rarity: "uncommon", looks: "claw", grip: 6, places: 2, n: { x: 2, days: 1 },
   text: "The fight ends: the wreck in it pays {x:times}. That takes a day.",
   job: "sells days for parts",
   on: { fightEnd: (c, a, n) => slices(c, c.held(a), n.x, n.days) },
-  own: { name: "Second Helping", text: "Every wreck she holds does.", on: { fightEnd: (c, a, n) => { if (c.held(a).some((id) => c.thing(id)?.kind === "wreck")) slices(c, [...new Set(c.s.arms.flatMap((h) => c.held(h)))], n.x, n.days); } } },
-  metal: { name: "Off the Bone", text: "What it squeezes off a foe drifts, as a shell as large.", on: { work: (c, _a, _n, id, g) => { const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); } } },
+  own: { name: "Second Helping", grip: 7, text: "Every wreck she holds does.", on: { fightEnd: (c, a, n) => { if (c.held(a).some((id) => c.thing(id)?.kind === "wreck")) slices(c, [...new Set(c.s.arms.flatMap((h) => c.held(h)))], n.x, n.days); } } },
+  metal: { name: "Off the Bone", grip: 7, text: "What it squeezes off a foe drifts, as a shell as large.", on: { work: (c, _a, _n, id, g) => { const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); } } },
 });
 
 export const afterYou = part({
@@ -307,8 +307,8 @@ export const afterYou = part({
       c.seize(f, x);
     },
   },
-  own: { name: "I Insist", text: "One turn for each {each} in the gift, at least one." },
-  metal: { name: "Small Print", text: "When it next acts, it is hurt by the gift's number." },
+  own: { name: "I Insist", grip: 3, text: "One turn for each {each} in the gift, at least one." },
+  metal: { name: "Small Print", grip: 3, text: "When it next acts, it is hurt by the gift's number." },
 });
 
 /** A rare part comes in where it was. */
@@ -322,7 +322,7 @@ export const wisdomTooth = part({
   text: "If it holds when a named ship's fight ends, a rare part grows in its place.",
   job: "a poor hand now for a rare one later",
   on: { fightEnd: (c, a) => { if (c.s.rank !== "fight") comesOut(c, a); } },
-  own: { name: "Early", text: "Any fight of {turns:word} turns will do.", on: { fightEnd: (c, a, n) => { if (c.s.rank !== "fight" || c.s.turn >= n.turns) comesOut(c, a); } } },
+  own: { name: "Early", grip: 2, text: "Any fight of {turns:word} turns will do.", on: { fightEnd: (c, a, n) => { if (c.s.rank !== "fight" || c.s.turn >= n.turns) comesOut(c, a); } } },
   metal: {
     name: "Impacted", text: "+{rare} grip for each rare part she has.",
     on: { power: (c, _a, n, g) => g + n.rare * [...c.s.arms, ...c.s.deck, ...c.s.gone].filter((b) => b.uid !== null && c.part(b.card).rarity === "rare").length },
@@ -350,7 +350,7 @@ export const churchOrgan = part({
     },
   },
   own: { name: "Full Stops", text: "They fly only while there is a foe." },
-  metal: { name: "Encore", text: "What her other hands hold flies as well." },
+  metal: { name: "Encore", grip: 5, text: "What her other hands hold flies as well." },
 });
 
 /**
@@ -431,6 +431,6 @@ export const lap = part({
   job: "makes the people aboard things to hold",
   // The engine calls every hook of a person once more for each hand that holds them.
   on: { canGrab: (_c, _a, _n, id) => (isPerson(id) ? true : undefined) },
-  own: { name: "Room for Two", text: "It can hold {two:word} of them.", on: { canAlso: (c, a, n, id) => isPerson(id) && c.held(a).every(isPerson) && c.held(a).length < n.two } },
-  metal: { name: "On the Knee", text: "Nor does the person ask for anything.", on: { excuses: () => true } },
+  own: { name: "Room for Two", grip: 4, text: "It can hold {two:word} of them.", on: { canAlso: (c, a, n, id) => isPerson(id) && c.held(a).every(isPerson) && c.held(a).length < n.two } },
+  metal: { name: "On the Knee", grip: 4, text: "Nor does the person ask for anything.", on: { excuses: () => true } },
 });

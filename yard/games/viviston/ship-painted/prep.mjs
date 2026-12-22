@@ -1,11 +1,12 @@
 // Turns the painted cut-outs into what her arms and the Orders' ships are drawn from: for each picture a colour (WebP with alpha, the colour carried out past the edge so that no
 // dark halo shows) and a relief (four grey tiles: normal x, normal y, height, thinness). Needs ImageMagick with WebP.
-//   node prep.mjs <folder with hand/ foe/ (and concept/ for the stand-ins)> [name ...]
+//   node prep.mjs <folder with webp/hand webp/foe (and concept/ for the stand-ins)> [name ...]
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ENDS, SHIPS, forge } from './stand.mjs';
+import { hands, painter } from './hands.mjs';
+import { SHIPS, ball, forge } from './stand.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), art = join(here, '../art'), from = process.argv[2], only = process.argv.slice(3);
 if (from === undefined) throw new Error('say where the pictures are');
 const im = (args, input) => execFileSync('convert', ['-limit', 'thread', '2', ...args], { input, maxBuffer: 1 << 29 });
@@ -119,6 +120,8 @@ function finish(kind, name, p, opts = {}) {
 }
 const wanted = (key) => only.length === 0 || only.some((o) => key.includes(o));
 const has = (f) => existsSync(join(from, f));
+/** A painting, as it was delivered; null while there is none. */
+const found = (kind, name) => [`webp/${kind}/${name}.webp`, `${kind}/${name}.png`].map((f) => join(from, f)).find((f) => existsSync(f)) ?? null;
 
 /** A picture's light put into other colours: her flesh, bone, or black steel. */
 const RAMP = { flesh: [[20, 12, 16], [80, 58, 65], [152, 125, 129], [208, 187, 184], [250, 242, 236]], bone: [[20, 14, 12], [84, 68, 56], [154, 134, 112], [212, 198, 174], [250, 244, 230]], steel: [[2, 3, 4], [14, 17, 21], [38, 46, 54], [104, 122, 136], [214, 232, 242]] };
@@ -139,24 +142,15 @@ const even = (p, W, H) => {
   for (let x = 0; x < W; x++) { const u = Math.min(w - 1, Math.round((x * w) / W)), m = (T[u] + L[u]) / 2, r = ((L[u] - T[u]) / 2) * 1.04; for (let y = 0; y < H; y++) { const v = clamp(Math.round(m + ((y + 0.5) / H * 2 - 1) * r), 0, h - 1); for (let k = 0; k < 4; k++) out[(y * W + x) * 4 + k] = d[(v * w + u) * 4 + k]; } }
   return { w: W, h: H, d: out };
 };
-for (const n of ['arm-pale', 'arm-metal']) {
-  if (!wanted(n)) continue; const file = join(from, 'hand', `${n}.png`);
-  if (existsSync(file)) { finish('hand', n, even(load(file, 2048, 512), 1024, 256), { runs: true, say: { painted: true } }); continue; }
-  if (!has('concept/ship-3-horror.png')) continue;
-  // The great arm of the third painting, unrolled along its own middle.
-  const src = load(join(from, 'concept/ship-3-horror.png'), 1536, 1024), mid = [[566, 575], [592, 625], [640, 672], [700, 703], [765, 728], [826, 752]], half = [22, 27, 27, 25, 22, 19], W = 1024, H = 256, d = new Uint8ClampedArray(W * H * 4), pale = 1.45;
-  const at = (q, t) => { const i = Math.min(q.length - 2, Math.floor(t)), f = t - i, g = (k) => q[clamp(k, 0, q.length - 1)], c = (a, b, e, z) => 0.5 * (2 * b + (e - a) * f + (2 * a - 5 * b + 4 * e - z) * f * f + (3 * b - a - 3 * e + z) * f ** 3); return Array.isArray(q[0]) ? [0, 1].map((k) => c(g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k])) : c(g(i - 1), g(i), g(i + 1), g(i + 2)); };
-  for (let x = 0; x < W; x++) { const t = (x / W) * 4.99, c = at(mid, t), e = at(mid, Math.min(5, t + 0.05)), b = at(mid, Math.max(0, t - 0.05)), l = Math.hypot(e[0] - b[0], e[1] - b[1]), nx = -(e[1] - b[1]) / l, ny = (e[0] - b[0]) / l, r = at(half, t);
-    for (let y = 0; y < H; y++) { const v = ((y + 0.5) / H) * 2 - 1, X = clamp(c[0] + nx * v * r, 0, 1534), Y = clamp(c[1] + ny * v * r, 0, 1022), i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; for (let k = 0; k < 3; k++) { const s = (a, b2) => src.d[(b2 * 1536 + a) * 4 + k]; d[(y * W + x) * 4 + k] = 255 * Math.pow(((s(i, j) * (1 - f) + s(i + 1, j) * f) * (1 - g) + (s(i, j + 1) * (1 - f) + s(i + 1, j + 1) * f) * g) / 255, 1 / pale); } d[(y * W + x) * 4 + 3] = 255; } }
-  const arm = grade({ w: W, h: H, d }, 'flesh', 0.86, 0.85, 1.12);
-  if (n === 'arm-metal') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4, v = (y / H) * 2 - 1, at = ((x + 14 * Math.sin(v * 1.5)) % 341) / 341, over = (noise(x / 26, y / 20) - 0.5) * 0.26 + (noise(x / 9, y / 9) - 0.5) * 0.09, ring = Math.min(at - 0.2, 0.58 - at) + over * 0.8, cable = Math.max(...[-0.45, 0.1, 0.55].map((c) => 0.055 - Math.abs(v - c - 0.05 * Math.sin(x * 0.02 + c * 9))));
-    const on = Math.max(smooth(-0.004, 0.016, ring), smooth(0, 0.012, cable) * smooth(-0.35, -0.05, over + 0.02)); if (on <= 0) continue;
-    const round = Math.sqrt(Math.max(0, 1 - v * v)), groove = Math.abs((at * 14) % 1 - 0.5) < 0.09 ? 0.45 : 1, light = 0.10 + 0.32 * round * smooth(0.6, -0.9, v) + 0.42 * Math.exp(-(((v + 0.42) / 0.17) ** 2)) + 0.35 * Math.exp(-((ring / 0.018) ** 2)), l = clamp(light * groove * (0.8 + 0.4 * noise(x / 40, y / 4))) * 3.99, j = Math.floor(l), f = l - j;
-    for (let k = 0; k < 3; k++) arm.d[i + k] = arm.d[i + k] * (1 - on) + (RAMP.steel[j][k] * (1 - f) + RAMP.steel[j + 1][k] * f) * on;
-  }
-  finish('hand', n, arm, { runs: true, say: { stand: true } });
+/** The forearm of the painted hand, laid along, and laid on again the other way round, so that arm and hand are one skin. */
+function forearm() {
+  const src = load(found('hand', 'plain-open'), 1024, 1024), L = 372, H = 1024, p = { w: L, h: H, d: new Uint8ClampedArray(L * H * 4) }; for (let x = 0; x < L; x++) for (let y = 0; y < H; y++) for (let k = 0; k < 4; k++) p.d[(y * L + x) * 4 + k] = src.d[((H - 6 - x) * 1024 + y) * 4 + k];
+  const one = even(p, 580, 256), out = { w: 1024, h: 256, d: new Uint8ClampedArray(1024 * 256 * 4) };
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 1024; x++) { const t = smooth(-0.12, 0.12, (x - 512) / 136 + (noise(x / 30, y / 22) - 0.5) * 0.9), a = (y * 580 + Math.min(579, x)) * 4, b = ((255 - y) * 580 + Math.min(579, 1023 - x)) * 4; for (let k = 0; k < 4; k++) out.d[(y * 1024 + x) * 4 + k] = one.d[a + k] * (1 - t) + one.d[b + k] * t; }
+  return out;
 }
+const armOf = (n) => { const file = found('hand', n); return file !== null ? even(load(file, 2048, 512), 1024, 256) : n === 'arm-pale' ? forearm() : null; };
+for (const n of ['arm-pale', 'arm-metal']) { if (!wanted(n)) continue; const p = armOf(n); if (p !== null) finish('hand', n, p, { runs: true, say: found('hand', n) === null ? { stand: true } : { painted: true } }); }
 /** A piece of a painting laid on another: its root (rx, ry in its own shares) at (x, y), so many pictures large, turned, and perhaps mirrored. */
 function lay(on, piece, x, y, size, turn, { rx = 0.5, ry = 0.95, flip = 1, under = false } = {}) {
   const { w, h, d } = on, c = Math.cos(turn), n = Math.sin(turn);
@@ -170,44 +164,31 @@ const cut = (file, crop, dark, ring) => { const [w, h] = crop.split(/[x+]/).map(
   if (ring) for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { let inside = false; for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = x / 512, Y = y / 512; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; } if (!inside) p.d[(y * 512 + x) * 4 + 3] = 0; }
   return p; };
 const copy = (p) => ({ w: p.w, h: p.h, d: p.d.slice() });
-let stands = null;
-/** Until a hand is painted: the third painting's own hands, and pieces of the paintings set on their palm. */
-function standHand(kind, how) {
-  if (!has('concept/ship-3-horror.png') || !has('concept/ship-2-changed.png')) return null;
-  stands ??= (() => {
-    const move = (p, by) => { const d = new Uint8ClampedArray(p.d.length); for (let y = 0; y < 512; y++) for (let x = Math.max(0, by); x < 512; x++) for (let k = 0; k < 4; k++) d[(y * 512 + x) * 4 + k] = p.d[(y * 512 + x - by) * 4 + k]; return { ...p, d }; };
-    const hand = (crop, by) => grade(move(cutOut(load(join(from, 'concept/ship-3-horror.png'), 512, 512, crop, -118), 12), by), 'flesh', 0.86, 0.66, 1.12);
-    const open = hand('200x200+805+695', 128), shut = hand('170x170+1046+702', 168), palm = copy(open); for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) palm.d[(y * 512 + x) * 4 + 3] *= smooth(0.385, 0.45, y / 512 + 0.02 * noise(x / 22, 4));
-    const two = 'concept/ship-2-changed.png', three = 'concept/ship-3-horror.png', horn = cut(two, '120x110+1008+212', 22, [[0, 0.02], [0.42, 0.02], [0.72, 0.12], [0.93, 0.36], [1, 0.56], [0.95, 0.70], [0.78, 0.66], [0.68, 0.48], [0.50, 0.29], [0.25, 0.20], [0, 0.18]]), beak = cut(three, '330x240+1196+262', 16, [[0.3, 0.13], [1, 0.13], [1, 0.9], [0.3, 0.9], [0.02, 0.62], [0.02, 0.36]]), tail = cut('concept/ship-1-freighter.png', '285x440+0+178', 16, [[0, 0], [0.6, 0], [0.78, 0.36], [0.82, 0.5], [0.7, 0.62], [0.5, 1], [0, 1]]), gun = cut('concept/ship-3-horror.png', '230x80+868+182', -300, [[0.02, 0.62], [0.1, 0.5], [0.3, 0.46], [0.93, 0.38], [0.94, 0.46], [0.42, 0.62], [0.2, 0.72], [0.02, 0.72]]);
-    return { open, shut, palm, horn, beak, tail, gun };
-  })();
-  const { open, shut, palm, horn, beak, tail, gun } = stands, s = how === 'shut' ? 1 : 0, p = copy(palm), bone = () => grade(copy(horn), 'bone', 0.7, 0.75, 1.15), black = (x) => grade(copy(x), 'steel', 0.95, 1.0, 1.15), K = [0.505, 0.44];
-  switch (kind) {
-    case 'plain': return copy(s ? shut : open);
-    case 'claw': for (const [x, t, z] of [[-0.06, -0.35, 0.50], [0.065, 0.45, 0.46], [0.0, 0.1, 0.56]]) lay(p, bone(), K[0] + x, K[1] + 0.06, z, (s ? 0.1 : 1) * t + (x > 0.03 ? -0.1 : 0.35), { rx: 0.88, ry: 0.68, flip: x > 0.03 ? -1 : 1, under: true }); return p;
-    case 'clamp': for (const side of [-1, 1]) lay(p, black(horn), K[0] + side * 0.07, K[1] + 0.08, 0.60, side * (s ? 0.05 : 0.62), { rx: 0.88, ry: 0.68, flip: side, under: true }); return p;
-    case 'hook': lay(p, black(horn), K[0] + 0.02, K[1] + 0.08, 0.70, s ? 0.62 : 0.34, { rx: 0.88, ry: 0.68, under: true }); return p;
-    case 'jaw': lay(p, grade(copy(beak), 'bone', 0.35, 0.8, 1.2), K[0], K[1] + 0.12, s ? 0.50 : 0.56, -Math.PI / 2, { rx: 0.06, ry: 0.5, under: true }); return p;
-    case 'net': lay(p, copy(tail), K[0], K[1] + 0.10, s ? 0.52 : 0.72, Math.PI / 2, { rx: 0.70, ry: 0.44, under: true }); return p;
-    case 'gun': for (const x of [-0.035, 0.035]) lay(p, grade(copy(gun), 'steel', 0.85, 0.8, 1.7), K[0] + x, K[1] + 0.10, 0.62, -Math.PI / 2 + x * 1.2, { rx: 0.1, ry: 0.55, under: true }); return p;
-    case 'small': { const q = { w: 512, h: 512, d: new Uint8ClampedArray(512 * 512 * 4) }; lay(q, palm, 0.5, 0.95, 1, 0); for (const [x, t] of s ? [[-0.06, -0.24], [0.06, 0.24], [0, 0]] : [[-0.10, -0.62], [0.10, 0.62], [0, 0]]) lay(q, open, K[0] + x, K[1] + 0.10, 0.52, t, { rx: 0.52, ry: 0.80 }); return q; }
-    default: { if (ENDS[kind] === undefined) return null; const { under, over } = ENDS[kind](s === 1), q = lit({ w: 512, h: 512, d: new Uint8ClampedArray(512 * 512 * 4) }, under); lay(q, palm, 0.5, 0.95, 1, 0); return lit(q, over); }
-  }
-}
+// ---- hands: as painted; closed from the open painting where there is no closed one; and the few looks nobody has painted, on the plain hand's palm.
+const S = 768, P = painter({ smooth, clamp, S }), kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return copy(kept.get(k)); };
+const painting = (name) => once(name, () => load(found('hand', name), S, S)), arm = (n) => once(n, () => armOf(n));
+/** The wrist and the palm (x, y, half its width each), where the picture alone doesn't tell. */
+const SEAT = { coil: [0.47, 0.95, 0.12, 0.47, 0.40, 0.115] };
+const seatOf = (n) => { const p = painting(`${n}-open`); return (SEAT[n] ?? (() => { const { palm } = relief(copy(p)); return [...wristOf(p, palm), ...palm]; })()).map((x) => +x.toFixed(4)); };
+const make = found('hand', 'plain-open') !== null && found('hand', 'claw-open') !== null && found('hand', 'arm-dark') !== null ? () => hands({ P, plain: painting('plain-open'), claw: painting('claw-open'), dark: arm('arm-dark'), pale: arm('arm-pale'), metal: arm('arm-metal'), lit, grade, S, ball }) : null;
 for (const n of HANDS) for (const how of ['open', 'shut']) {
-  const name = `${n}-${how}`, file = join(from, 'hand', `${name}.png`); if (!wanted(name)) continue;
-  if (existsSync(file)) { finish('hand', name, load(file, 512, 512), { say: { painted: true } }); continue; }
-  const p = standHand(n, how); if (p !== null) finish('hand', name, p, { say: { stand: true, ...(n === 'plain' ? {} : { hand: [0.536, 0.8, 0.07, 0.5, 0.535, 0.112] }) } });
+  const name = `${n}-${how}`; if (!wanted(name)) continue;
+  if (found('hand', name) !== null) finish('hand', name, painting(name), { say: { painted: true, ...(how === 'open' ? { hand: seatOf(n) } : {}) } });
+  else if (found('hand', `${n}-open`) !== null) { const hand = seatOf(n); finish('hand', name, P.shut(n, painting(`${n}-open`), hand.slice(3)), { say: { folded: true, hand } }); }
+  else { const f = make?.()[n]; if (f !== undefined) finish('hand', name, f(how === 'shut' ? 1 : 0), { say: { made: true, hand: seatOf('plain') } }); }
 }
 // ---- the Orders' ships: cut to their outline, hard things with flat faces and an edge
 const bordered = (p) => { const m = Math.round(Math.max(p.w, p.h) * 0.03) * 2, w = p.w + m * 2, h = p.h + m * 2, d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < p.h; y++) d.set(p.d.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((y + m) * w + m) * 4); return { w, h, d }; };
-const foes = existsSync(join(from, 'foe')) ? readdirSync(join(from, 'foe')).filter((f) => f.endsWith('.png')) : [];
-for (const f of foes) {
-  const name = basename(f, '.png'), file = join(from, 'foe', f); if (!wanted(name)) continue;
+/** Where a painted ship fires from, in shares of the painting, when it isn't the point of its bow: that is always down on the left. */
+const GUNS = {};
+const bow = ({ w, h, d }) => { let best = -1e9, at = [0, h - 1]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 200 && y * 0.6 - x > best) { best = y * 0.6 - x; at = [x, y]; } return [(at[0] + w * 0.012) / w, (at[1] - h * 0.012) / h]; };
+const foes = [...new Set(['webp/foe', 'foe'].flatMap((f) => (has(f) ? readdirSync(join(from, f)).map((x) => basename(x, x.endsWith('.png') ? '.png' : '.webp')) : [])))];
+for (const name of foes) {
+  const file = found('foe', name); if (!wanted(name) || file === null) continue;
   const [w, h] = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%w %h', 'info:']).toString().trim().split(' ').map(Number), at = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%wx%h%O', 'info:']).toString().trim(), k = Math.min(1, (w > 1700 ? 900 : 700) / Math.max(w, h));
-  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; finish('foe', name, bordered(load(file, W, Hh, at)), { slab: 0.05, fine: 1.2, say: { painted: true } });
+  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; const p = bordered(load(file, W, Hh, at)); finish('foe', name, p, { slab: 0.05, fine: 1.2, say: { painted: true, gun: (GUNS[name] ?? bow(p)).map((x) => +x.toFixed(4)) } });
 }
-for (const [name, [w, h, layers, gun]] of Object.entries(SHIPS)) if (wanted(name) && !foes.includes(`${name}.png`)) finish('foe', name, bordered(lit({ w, h, d: new Uint8ClampedArray(w * h * 4) }, layers)), { slab: 0.05, fine: 1.2, say: { stand: true, gun: gun.map((x, i) => { const m = Math.round(Math.max(w, h) * 0.03) * 2; return +((x + m) / ([w, h][i] + m * 2)).toFixed(4); }) } });
+for (const [name, [w, h, layers, gun]] of Object.entries(SHIPS)) if (wanted(name) && !foes.includes(name)) finish('foe', name, bordered(lit({ w, h, d: new Uint8ClampedArray(w * h * 4) }, layers)), { slab: 0.05, fine: 1.2, say: { stand: true, gun: gun.map((x, i) => { const m = Math.round(Math.max(w, h) * 0.03) * 2; return +((x + m) / ([w, h][i] + m * 2)).toFixed(4); }) } });
 if (has('concept/ship-2-changed.png') && has('concept/ship-3-horror.png') && (only.length === 0 || only.some((o) => 'stand-hull'.includes(o)))) {
   // Until they are painted: her two paintings' black guns, mirrored into ships of nobody's.
   const piece = (file, crop, ring) => grade(cut(file, crop, -300, ring), 'steel', 0.8, 0.8, 1.75), two = 'concept/ship-2-changed.png', three = 'concept/ship-3-horror.png';

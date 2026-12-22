@@ -91,7 +91,7 @@ export const nip = part({
       c.draw(n.hands);
     },
   },
-  own: { name: "Bigger Bite", text: "Can grab a wound: it doubles, and they come as well." },
+  own: { name: "Bigger Bite", grip: 2, text: "Can grab a wound: it doubles, and they come as well." },
   metal: { name: "Bite Back", text: "Can grab a caught foe: it bleeds {bleeds}, and they come as well." },
 });
 
@@ -103,7 +103,7 @@ export const takeThis = part({
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
   },
-  own: { name: "And This", text: "The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
+  own: { name: "And This", grip: 3, text: "The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
     name: "Yours Now", text: "It opens on the foe instead, and bleeds there.",
     on: {
@@ -146,7 +146,7 @@ export const secondBreakfast = part({
       if (bite > 0) eats(c, a, bite, f.hull <= 0 ? f.id : undefined);
     },
   },
-  own: { name: "Family Style", text: "Every other hand on the same thing feeds her too." },
+  own: { name: "Family Style", grip: 4, text: "Every other hand on the same thing feeds her too." },
   metal: { name: "Fit to Burst", text: "What is too much for her hurts the weakest foe." },
 });
 
@@ -175,7 +175,7 @@ export const giveAHand = part({
       },
     },
   },
-  metal: { name: "Open House", text: "While this holds, every hand can throw another so." },
+  metal: { name: "Open House", grip: 4, text: "While this holds, every hand can throw another so." },
 });
 
 /** It is empty and has not let go: it is still waiting, or has only just hit. */
@@ -215,7 +215,7 @@ export const idleHands = part({
 /** How often it has doubled: the ends of turns on this foe, and what it brought from the one before. */
 const coils = (a: Hand): number => num(a.memo["coils"]) + a.turns;
 export const boa = part({
-  id: "boa", name: "Boa", family: "grown", rarity: "uncommon", looks: "spine", grip: 4, places: 2, n: { x: 2, most: 8, all: 2 },
+  id: "boa", name: "Boa", family: "grown", rarity: "uncommon", looks: "spine", grip: 5, places: 2, n: { x: 2, most: 8, all: 2 },
   text: "Each turn on the same foe doubles its squeeze, up to {most:times} its grip. That counts for catching, too.",
   job: "pays for not moving",
   on: {
@@ -230,7 +230,7 @@ export const boa = part({
     },
   },
   own: {
-    name: "Still Hungry", text: "When that foe breaks, the doubling goes on with the next.",
+    name: "Still Hungry", grip: 6, text: "When that foe breaks, the doubling goes on with the next.",
     on: {
       broke: (c, a, _n, what) => { if (what.kind === "foe") c.memo(a, "coils", num(a.memo["next"])); },
       canAlso: (c, a, _n, id) => a.memo["coils"] !== undefined && c.foe(id) !== undefined && c.thing(a.on)?.kind === "wreck",
@@ -282,7 +282,7 @@ export const milkTeeth = part({
   on: { letGo: (c, a, n, l) => { if (l.why === "slip") for (let i = 0; i < n.fingers; i++) c.born("finger", { way: a.way }); } },
   own: { name: "Mouthful", text: "Fingers on the same thing have each other's grip too." },
   metal: {
-    name: "Second Row", text: "They come holding what it held.",
+    name: "Second Row", grip: 3, text: "They come holding what it held.",
     on: {
       letGo: () => {},
       slip: (c, a, n, id) => { for (let i = 0; i < n.fingers; i++) c.born("finger", { way: a.way, on: id }); },
@@ -305,9 +305,9 @@ export const heaveHo = part({
   on: {
     weight: (c, a, n, w, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? w + n.more * crowd(c, id, has(a, "heaveHo", "own")) : w),
   },
-  own: { name: "Down the Line", text: "Hands that hold those hands count, too." },
+  own: { name: "Down the Line", grip: 3, text: "Hands that hold those hands count, too." },
   metal: {
-    name: "Follow Through", text: "Those hands now hold what it hit.",
+    name: "Follow Through", grip: 3, text: "Those hands now hold what it hit.",
     on: {
       letGo: (c, a, _n, l) => {
         if (l.why !== "throw") return;
@@ -344,7 +344,7 @@ export const fatLip = part({
     },
   },
   own: {
-    name: "Swollen", text: "Other hands on the same thing make it larger by their grip each turn.",
+    name: "Swollen", grip: 4, text: "Other hands on the same thing make it larger by their grip each turn.",
     on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x) c.grow(x, c.gripOn(id) - c.power(a), a.id); } },
   },
   // Two, not one (the lead, 2026-12-22).
@@ -368,7 +368,7 @@ export const midwife = part({
   job: "the only reason to want to be hit hard",
   on: { closed: (c, a, _n, rib, was) => delivers(c, a, rib, was) },
   own: { name: "It Has Your Eyes", text: "It is born holding whoever made the wound." },
-  metal: { name: "Next Room", text: "A wound that closes in any hand, too.", on: { anyClosed: (c, a, _n, rib, was, held) => { if (held && a.on !== null) delivers(c, a, rib, was); } } },
+  metal: { name: "Next Room", grip: 4, text: "A wound that closes in any hand, too.", on: { anyClosed: (c, a, _n, rib, was, held) => { if (held && a.on !== null) delivers(c, a, rib, was); } } },
 });
 
 export const badBlood = part({
@@ -376,7 +376,7 @@ export const badBlood = part({
   text: "While it holds, what she bleeds every foe loses too.",
   job: "an open wound as the best gun she has",
   on: { bled: (c, a, _n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x, a); } },
-  own: { name: "Blood Brothers", text: "What a foe bleeds, she has as blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
+  own: { name: "Blood Brothers", grip: 3, text: "What a foe bleeds, she has as blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
   metal: {
     name: "Ladies First", text: "They lose it first. If no foe is left, she bleeds nothing.",
     on: {
@@ -409,9 +409,9 @@ export const phantomLimb = part({
     tire: (_c, a, _n, t) => (ghost(a) ? Math.min(0, t) : t),
     letGo: (c, a) => { if (a.on === null) c.memo(a, "free", 0); },
   },
-  own: { name: "As If It Were There", text: "It goes on at the grip it had when it grabbed." },
+  own: { name: "As If It Were There", grip: 3, text: "It goes on at the grip it had when it grabbed." },
   metal: {
-    name: "Cold Spot", text: "A foe it holds so loses {pull} pull a turn.",
+    name: "Cold Spot", grip: 3, text: "A foe it holds so loses {pull} pull a turn.",
     on: {
       night: (c, a, n) => {
         for (const id of ghost(a) ? c.held(a) : []) {
@@ -439,7 +439,7 @@ export const tantrum = part({
   },
   own: { name: "Teeth and All", text: "What slipped hits {twice:times}." },
   metal: {
-    name: "Kick the Furniture", text: "Grabs: so is everything that drifts.",
+    name: "Kick the Furniture", grip: 3, text: "Grabs: so is everything that drifts.",
     on: {
       grab: (c) => {
         for (const x of c.adrift().slice()) {
@@ -452,8 +452,8 @@ export const tantrum = part({
 });
 
 export const ticklishBit = part({
-  id: "ticklishBit", name: "The Ticklish Bit", family: "grown", rarity: "rare", looks: "fan", grip: 2, places: 1, n: { ends: 2 },
-  text: "Lets go: so does every other hand, and as many new hands come.",
+  id: "ticklishBit", name: "The Ticklish Bit", family: "grown", rarity: "rare", looks: "fan", grip: 2, places: 1, n: { ends: 2, more: 1 },
+  text: "Lets go: so does every other hand. As many new hands come, and {more:word} more.",
   job: "all her leavings at once",
   on: {
     letGo: (c, a, n, l: Let) => {
@@ -470,10 +470,10 @@ export const ticklishBit = part({
         const grip = gone.reduce((sum, o) => sum + (o.held.includes(f.id) ? o.grip : 0), l.id === f.id ? a.grip : 0);
         if (grip > 0) c.hurt(f, grip, a);
       }
-      c.draw(gone.length + 1);
+      c.draw(gone.length + 1 + n.more);
     },
   },
-  own: { name: "Not There!", text: "What they let go of stays where it stood until the next turn ends." },
+  own: { name: "Not There!", grip: 3, text: "What they let go of stays where it stood until the next turn ends." },
   metal: { name: "Donkey Kick", text: "Every foe let go of so is hurt by the grip that was on it." },
 });
 
@@ -498,8 +498,8 @@ export const hush = part({
     },
   },
   // Three, not two: nothing that arrives can stop it (the lead, 2026-12-22).
-  own: { name: "One by One", n: { turns: 3 }, text: "Instead: a foe that has stayed caught {turns:word} turns is out of the fight." },
-  metal: { name: "Lights Out", text: "{few:word} turn is enough if none of them was hurt." },
+  own: { name: "One by One", grip: 3, n: { turns: 3 }, text: "Instead: a foe that has stayed caught {turns:word} turns is out of the fight." },
+  metal: { name: "Lights Out", grip: 3, text: "{few:word} turn is enough if none of them was hurt." },
 });
 
 /** A ship becomes one of her hands. `most`: its largest shot. One ship is one hand, though two were at the door. */

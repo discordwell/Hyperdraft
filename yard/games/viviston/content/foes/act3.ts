@@ -26,7 +26,7 @@ export const oyster = foe({
 
 /** What would you hold and not hurt? */
 export const hospital = foe({
-  act: 3, hull: 48, pull: 11, wreck: 8, parts: CARRIES.hospital, n: { mend: 11 }, meek: true,
+  act: 3, hull: 48, pull: 11, wreck: 8, parts: CARRIES.hospital, n: { mend: 8 }, meek: true,
   text: "Mends each of the others by {mend} a turn, unless it's caught. Holding it does it no harm.",
   plan: (): readonly Act[] => [{ t: "nurse" }],
   does: { nurse: { text: "Mends the others.", run: (c, f, n) => { for (const g of c.s.foes.slice()) if (g.id !== f.id && g.kind !== f.kind && g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } } },
@@ -47,7 +47,7 @@ export const blockship = foe({
 
 /** What are you saving, if not for this? */
 export const ram = foe({
-  act: 3, hull: 88, pull: 18, wreck: 10, parts: CARRIES.ram, n: { hit: 46, turns: 3 },
+  act: 3, hull: 80, pull: 17, wreck: 10, parts: CARRIES.ram, n: { hit: 40, turns: 3 },
   text: "Takes {turns:word} turns to arrive, and then it's {hit} all at once. Put things in its way.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
 });
@@ -55,7 +55,7 @@ export const ram = foe({
 /** How much can one hand do? */
 const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
 export const duellist = foe({
-  act: 3, hull: 50, pull: 8, wreck: 8, parts: CARRIES.duellist, n: { hit: 13, graze: 2 },
+  act: 3, hull: 50, pull: 8, wreck: 8, parts: CARRIES.duellist, n: { hit: 11, graze: 2 },
   text: "Lets one hand a turn take hold of it or throw something at it, and no more. Scrapes {graze} blood off us a turn, held or not.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
@@ -76,7 +76,7 @@ export const lighter = foe({
 const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram, duellist, lighter };
 /** What order do you do them in? */
 export const relief = foe({
-  act: 3, hull: 60, pull: 13, wreck: 9, parts: CARRIES.relief, n: { hit: 12 },
+  act: 3, hull: 54, pull: 12, wreck: 9, parts: CARRIES.relief, n: { hit: 12 },
   text: "Waits. When another ship breaks, it does that one's job from then on.",
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];

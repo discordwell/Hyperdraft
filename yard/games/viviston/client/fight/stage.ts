@@ -204,7 +204,7 @@ export class Stage {
       const slot = at.get(`slot${a.id}`) as Spot;
       if (this.grab?.id === a.id) {
         // Over a place it can go to, it stands at the edge as it will hold, and the numbers stay in sight.
-        const m = this.over(), p = m === null || m.to === null || (m.verb !== "grab" && m.verb !== "strike") ? undefined : at.get(m.to);
+        const m = this.over(), p = m === null || m.to === null || !(foeOf(v, m.to) !== undefined || m.verb === "grab") ? undefined : at.get(m.to);
         if (p === undefined || m === null) return void at.set(a.id, this.mouse);
         const r = isWound(m.to as string) ? 62 * this.z : this.radius(m.to as string) + 14 * this.z, dx = this.mouse.x - p.x, dy = Math.max(r * 0.5, this.mouse.y - p.y + r * 0.7), far = Math.hypot(dx, dy) || 1;
         return void at.set(a.id, { x: p.x + (dx / far) * r, y: p.y + (dy / far) * r });
@@ -378,7 +378,8 @@ export class Stage {
     const v = this.view, at = (this.home = this.layout(v));
     for (const [id, to] of at) {
       const q = this.pos.get(id);
-      if (q === undefined) { this.pos.set(id, { ...(id[0] === "a" ? { x: to.x, y: this.h + 90 * this.k } : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
+      // A new hand grows out of her.
+      if (q === undefined) { this.pos.set(id, { ...(id[0] === "a" && !this.o.calm ? { x: to.x, y: this.rib(2).y + 80 * this.k } : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.grab?.id === id && handOf(v, id) === undefined) { q.x = to.x; q.y = to.y; }
       else if (this.o.calm) { q.x = to.x; q.y = to.y; }
       else { // a spring with a little weight in it
@@ -600,7 +601,8 @@ export class Stage {
     }
     if (adds > 0) {
       t.strokeStyle = C.hurt; t.lineWidth = 3.4 * z; t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]);
-      if (w.n > 0) write(t, `+${adds}`, p.x - 62 * z, p.y + 40 * z, 28 * z, "#ffb3a5"); else write(t, `+${adds}`, p.x, p.y, 36 * z, "#ffb3a5");
+      // Beside the number; above that where the next wound along writes what it bleeds.
+      if (w.n > 0) write(t, `+${adds}`, p.x - 62 * z, p.y + ((v.wounds[r + 1]?.n ?? 0) > 0 ? -38 : 40) * z, 28 * z, "#ffb3a5"); else write(t, `+${adds}`, p.x, p.y, 36 * z, "#ffb3a5");
     }
     t.restore();
   }
@@ -621,7 +623,7 @@ export class Stage {
       else if (thingOf(this.view as Fight, to)?.home != null) t.roundRect(s.x - 36 * this.k, s.y - 25 * this.k, 72 * this.k, 50 * this.k, 4 * this.k);
       else t.arc(s.x, s.y, isWound(to) ? 58 * z : s.r - 5 * z, 0, 7);
       t.stroke(); t.setLineDash([]);
-      if (this.legalFor(id).some((q) => q !== m && q.to === to && q.verb !== verb)) write(t, verb === "strike" ? "hit" : verb === "use" ? "use" : "hold", s.x, s.y + s.r + 12 * z, 20 * z, hot ? "#ffffff" : C.chalk);
+      if (this.legalFor(id).some((q) => q !== m && q.to === to && q.verb !== verb)) write(t, ({ strike: "hit", use: "use", throw: "throw" } as Partial<Record<string, string>>)[verb] ?? "hold", s.x, s.y - s.r - 12 * z, 20 * z, hot ? "#ffffff" : C.chalk);
       t.restore();
     }
   }

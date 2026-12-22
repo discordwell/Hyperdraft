@@ -267,6 +267,12 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     const there = go(s, `go:${id}`);
     expect(60 - there.blood).toBe((there.day - s.day) * book.numbers.dark);
   },
+  "lit-again": () => {
+    const s = start({ lights: 20, containers: 5 }), id = s.chart.stops.find((x) => x.kind === "boss")?.id as string;
+    const near: RunState = { ...s, act: book.numbers.acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) };
+    const there = go(near, `go:${id}`), days = run.observe(near).chart.stops.find((x) => x.id === id)?.days ?? 0;
+    expect([there.lights, there.containers]).toEqual([20 - days + 5 * book.numbers.relights, 5]);
+  },
   "breaks-first": () => {
     const s = end(board({ hand: ["palm"], foes: [{ hull: 1, acts: [shoots(5)] }, {}], on: { a0: "f1" } }));
     expect(s.foes.map((f) => f.id)).toEqual(["f2"]);

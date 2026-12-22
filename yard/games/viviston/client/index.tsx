@@ -19,17 +19,28 @@ import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
 import { TITLE, TITLE_WORDS } from "./words.ts";
 
-/** A page with the game's own style sheet, which is put in once. */
-const styled = (Of: View<Shape>): View<Shape> => (props) => {
-  if (document.getElementById("hf-css") === null) {
-    const at = document.createElement("style");
-    at.id = "hf-css";
-    at.textContent = CSS;
-    document.head.append(at);
-  }
-  // Her own page takes her canvas: the page under it is not drawn meanwhile.
-  return <>{!(props.model.local?.look === "her" && props.model.obs !== null) && <Of {...props} />}<Handbook /></>;
+/** The narrowest desk page: a window narrower than this gets the whole page smaller. */
+const NARROWEST = 1440;
+const fitted = (Of: View<Shape>): View<Shape> => (props) => {
+  const { size, scale, form } = props.box;
+  const k = size.w / NARROWEST;
+  if (form === "phone" || k >= 1) return <Of {...props} />;
+  const box = { ...props.box, size: { w: NARROWEST, h: size.h / k }, scale: scale * k };
+  return <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${k})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
 };
+/** The game's own style sheet, put in once. */
+function dress(): void {
+  if (document.getElementById("hf-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS }));
+}
+const styled = (page: View<Shape>): View<Shape> => {
+  const Of = fitted(page);
+  return (props) => {
+    dress();
+    // Her own page takes her canvas: the page under it is not drawn meanwhile.
+    return <>{!(props.model.local?.look === "her" && props.model.obs !== null) && <Of {...props} />}<Handbook /></>;
+  };
+};
+const OverPage = fitted(Over);
 
 const REWARDS = ["wrecks", "parts", "arm"];
 function route({ obs }: Model): Route {
@@ -99,7 +110,7 @@ export default defineGame<Shape>({
     drawers: {},
     route,
     layer: () => ({ passed: [], open: [] }),
-    over: (model) => (model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: Over }),
+    over: (model) => (model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
     stage: () => null,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
