@@ -249,7 +249,7 @@ function tick(t: Table<Ink>, s: Scene, dt: number): void {
 }
 const doing = (a: ArmNow, clock: number) => ({ up: a.up, grip: a.grip, low: a.low, lean: a.lean, clock, nod: now.no * 0.13 * Math.sin((clock - now.noAt) * 19) * Math.exp(-(clock - now.noAt) * 2.2) });
 
-/** A new ghost leans toward the heaviest strike that nothing stands in, until it has been taken hold of: what it is for. */
+/** A new ghost strains toward the heaviest strike that nothing stands in, until it has been taken hold of: what it is for. */
 function stir(t: Table<Ink>, s: Scene, a: Actor, id: number): void {
   if (s.board.playing || a.gone) return;
   const f = t.fight.fish.find((x) => x.id === id);
@@ -260,9 +260,12 @@ function stir(t: Table<Ink>, s: Scene, a: Actor, id: number): void {
     return;
   }
   const u = (t.clock - (t.did?.at ?? 0) - 2.1) % 3.4;
-  const k = u < 0 ? 0 : Math.sin(Math.PI * smooth(0, 2, u)) ** 1.3 * (s.m.phone ? 0.2 : 0.34);
+  const k = u < 0 ? 0 : Math.sin(Math.PI * smooth(0, 2, u)) ** 1.3;
   s.touched = s.clock;
-  a.play = { x: lerp(a.goal.x, l.way.gx, k), y: lerp(a.goal.y, l.way.way.pts[l.way.way.pts.length - 1]!.y, k), s: lerp(0.88, 1, k * 2) };
+  // Only a little way: any further, and its numbers lie on Maren's life or on another's.
+  const d = { x: l.way.gx - a.goal.x, y: l.way.way.pts[l.way.way.pts.length - 1]!.y - a.goal.y };
+  const far = (15 * k) / Math.max(1, Math.hypot(d.x, d.y));
+  a.play = { x: a.goal.x + d.x * far, y: a.goal.y + d.y * far, s: lerp(0.88, 0.97, k) };
 }
 
 /** How far the card that an arm has taken still follows the hand; a card of no colour goes to the mark it is held to. */
