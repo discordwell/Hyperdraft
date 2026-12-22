@@ -32,6 +32,8 @@ const SEATS: readonly Seat[] = [
   { u: 0.04, on: "deck" },
   { u: 0.95, on: "deck" },
 ];
+/** How tall the engine is painted. */
+const ENGINE_TALL = 496;
 /** The coats in the order they come aboard, so no two alike stand together. */
 const COATS = [0, 1, 4, 2, 3] as const;
 /** Where one stands in the cab: in px of the engine's drawing (char.engine.idle) from its corner, and whether the engine is before her. */
@@ -362,7 +364,7 @@ export class Cows {
     const size = 0.31 * e.h;
     h.cows.forEach((cow, i) => {
       const seat = CAB[i]!;
-      const { x, y } = onStage(o, e, seat.x, seat.y);
+      const { x, y } = onStage(o, e, ENGINE_TALL, seat.x, seat.y);
       if (this.flies(cow, h, g, x, y, size)) return;
       cow.x = x;
       cow.y = y;

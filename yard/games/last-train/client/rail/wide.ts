@@ -133,8 +133,8 @@ export class Wide {
     const drawing = this.outlines.of(e.art);
     if (drawing === null) return 0;
     const k = e.h / E.h;
-    const X = (x: number): number => onStage(drawing, e, x, 0).x;
-    const Y = (y: number): number => onStage(drawing, e, 0, y).y;
+    const X = (x: number): number => onStage(drawing, e, E.h, x, 0).x;
+    const Y = (y: number): number => onStage(drawing, e, E.h, 0, y).y;
     this.lights(X, Y, open, flicker);
     this.burns(g, X, Y, k, t, open, burst);
     if (age > CREST_MS) this.runs(g, X, Y, e, t, light);
