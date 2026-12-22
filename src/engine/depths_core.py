@@ -213,8 +213,9 @@ class Sea:
         price = max(1, boat.depth - self.light) + 2 * sum(1 for cold in self.cold if cold == (boat.depth, boat.side))
         return price + sum(1 for b in self.boats.values() if "jammer" in b.card.keys and b.side == boat.side and b is not boat)
 
-    def dive_price(self, boat: Boat) -> int:
-        return 1
+    def dive_price(self, side: int) -> int:
+        """The Sonar it costs this side to dive a boat."""
+        return 0 if self.standing(side, "free dives") else 1
 
     def power(self, boat: Boat) -> int:
         card, side = boat.card, self.sides[boat.side]
@@ -227,6 +228,8 @@ class Sea:
                 power += boat.depth
             if "ambush" in keys and not self.seen(boat):
                 power += AMBUSH
+            if "aircraft" in keys:
+                power -= sum(1 for b in self.boats.values() if "jammer" in b.card.keys and b.side != boat.side)
         if side.shots and boat.side == self.active:
             power += side.shots * (("pack" in keys) + self.standing(boat.side, "all pack"))
         for owner, source, aura in self.auras:
@@ -552,6 +555,7 @@ def moves(sea: Sea) -> list[Move]:
     side = sea.sides[me]
     listed: list[Move] = []
     aims = [b for b in sea.boats.values() if b.side != me and sea.seen(b)]
+    dive = sea.dive_price(me)
     for boat in sea.boats.values():
         if boat.side != me or boat.card.kind != BOAT:
             continue
@@ -564,7 +568,7 @@ def moves(sea: Sea) -> list[Move]:
                     if dark:
                         listed.append(Move("fire", boat.id, (target.id,), dark=True))
         if not boat.fresh and not boat.moved:
-            if boat.depth < boat.card.floor and side.sonar >= sea.dive_price(boat) and sea.has_room(me, boat.depth + 1):
+            if boat.depth < boat.card.floor and side.sonar >= dive and sea.has_room(me, boat.depth + 1):
                 listed.append(Move("dive", boat.id, depth=boat.depth + 1))
             if boat.depth > boat.card.top and sea.has_room(me, boat.depth - 1):
                 listed.append(Move("rise", boat.id, depth=boat.depth - 1))
@@ -611,7 +615,7 @@ def do(sea: Sea, move: Move) -> None:
         boat = sea.boats[move.source]
         boat.moved = True
         if kind == "dive":
-            side.sonar -= sea.dive_price(boat)
+            side.sonar -= sea.dive_price(boat.side)
         sea.shift_to(boat, move.depth)
     elif kind == "look":
         boat = sea.boats[move.targets[0]]

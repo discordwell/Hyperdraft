@@ -69,8 +69,8 @@ async def _page(drafting: Drafting) -> dict[str, Any]:
             run.matches.pop()
             await asyncio.to_thread(_save, run)
         else:
-            over = seated.match.ended
-            if seated.match.broke:      # nobody lost it: it is dealt again
+            over = seated.now.ended
+            if over is not None and seated.match.broke:      # nobody lost it: it is dealt again
                 run.matches.pop()
                 await asyncio.to_thread(_save, run)
             elif over is not None:

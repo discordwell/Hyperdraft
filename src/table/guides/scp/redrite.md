@@ -25,6 +25,6 @@ Good: the Red-String Office, the Anomalous Embassy, the Debt Chapel. The Volunte
 
 ## Against the sites
 
-The Black Files and the Night Shift are good for you, six wins in ten: what they burn pays you. The Long Corridor is even: go for the cell with one door.
+The Black Files are your best match, two wins in three, and the Night Shift is good too: what they burn pays you. The Long Corridor is even: go for the cell with one door.
 
 The Second Chance is your hardest match, one win in three. They take two monsters back. What a Report brings back lies face up behind the doors they can still pay for: take it again before the next lock-up, and keep the Borrowed Lock for that turn.

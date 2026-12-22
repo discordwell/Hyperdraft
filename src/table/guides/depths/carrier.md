@@ -31,3 +31,5 @@ Aurora should hide at Mid or Deep. The Surface is no place for a Flagship.
 ## Against Silent Hunter
 
 Look every turn, at the dearest shape first. A Phantom that is found early is a small boat.
+
+Sink a Jammer Boat before anything else: each one takes 1 power from every aircraft, all that a plain Drone has. With a Listening Post at the Surface, launch Drones a turn before you need them.

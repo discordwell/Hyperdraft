@@ -32,9 +32,10 @@ STEPS_S = 24 * 3600
 SWEEP_S = 3600
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
-_writing = threading.Lock()
 #: How many steps of each reader are in a match's file, for the matches this process has written.
 _told: "weakref.WeakKeyDictionary[Match, tuple[Path, dict[str, int]]]" = weakref.WeakKeyDictionary()
+#: One for each match: a guest's move and the end of the bot's turn save the same match at once, and the later one stays.
+_writing: "weakref.WeakKeyDictionary[Match, threading.Lock]" = weakref.WeakKeyDictionary()
 _swept = -SWEEP_S
 
 
@@ -54,7 +55,7 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
     if path is None:
         return match.now
     path.parent.mkdir(parents=True, exist_ok=True)
-    with _writing:  # a guest's move and the end of the bot's turn save the same match at once: the later one stays
+    with _writing.setdefault(match, threading.Lock()):
         now, written = match.written()
         _save_steps(match, path.with_suffix(".steps"), now)  # first, so that every step the match counts is there
         _replace(path, json.dumps({"id": match.id, "setup": dataclasses.asdict(match.setup), "guest": guest, **written},
@@ -62,7 +63,7 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
         if guest and _CODE.fullmatch(guest["code"]):
             seat = path.with_name(f"{guest['code']}.json")
             if not seat.is_file():
-                seat.write_text(json.dumps({"match": match.id}))
+                _replace(seat, json.dumps({"match": match.id}))
     return now
 
 
@@ -112,8 +113,8 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
 
 # ── the steps ────────────────────────────────────────────────────────────────
 def _save_steps(match: Match, path: Path, now: Standing) -> None:
-    at, there = _told.get(match, (None, {}))
-    anew = at != path  # not written by this process yet: whatever lies there is of an earlier one
+    at, there = _told.pop(match, (None, {}))
+    anew = at != path  # not written by this process yet, or not to its end: whatever lies there is of no use
     lines = []
     for who, steps in now.seen.items():
         have = 0 if anew else there[who]
