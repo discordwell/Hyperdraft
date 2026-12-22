@@ -191,3 +191,14 @@ All in ~/coordinator/value-tools; whole measures go to w2 (mine) or w1, never to
 ## 19:56 Coelacanth in Act 3 too; Vent handed on
 - coel2 (end-2 decks, a3-first-shells, a3-unfed, a3-first-frozen, a3-spider, 60 paired, seeds from 3200): none 22.2 (2 lost); one 14.6 before, 14.3 now; two 8.1, 11.5; three 6.0, 10.3. The same picture as Act 2.
 - Vent has a lane of its own since 19:46 (notes-vent.md): my measures of it go there. deckwhy.ts (new in value-tools): the same fights for several decks, floor and burns by turn. /tmp/a1/pjob.sh: dw3, dw2, then the tries of grab, punch, cannonball on w2.
+
+## 20:21 Punch, Grab, Cannonball landed (71e2e2d2d)
+- Before: Punch "A follower takes 1 damage, then strikes now." / practised "..., and nothing blocks it."; Grab "Hold a kin still: your biggest follower strikes it and is not struck back." / practised "Hold a kin still: your biggest follower and each that has grown strike it, and none is struck back." (verb fight_grown, deleted); Cannonball the same sentences without the two fry.
+- Ways tried (seeds from 2100, 50 pairs, two copies): Grab at any foe -6.2 +-2.5 (cost 2: -5.6 +-2.9; cost 2 and a card -10.5 +-3.2); Punch grows -4.3 +-2.9 (grows and is hurt -2.0 +-2.8); Cannonball two fry -4.4 +-2.0, twice the damage -1.6 +-1.2, food 0.0, home +1.2, draw +1.7. Again on fresh seeds (from 4000, 60 pairs): Grab -6.0 +-2.3, Punch -3.4 +-2.1, Cannonball -6.6 +-1.5.
+- The tests' rows sink a follower with `let-go` (helpers/fight.ts), not with Cannonball.
+- hard30: 240 to 254 on w2 whole, 255 on on w4, 263 to 269 on w2 (hard30c).
+
+## 20:26 A table thrown away: swap.ts --steps
+- swap.ts named its filter of cards `--steps`, and players/search.ts reads the same flag as the most engine steps a decision may take. `--steps 4` left the bot four steps: 1332 of 1344 fights lost, 1 to 4 cards cast in ten turns. The first s4-a1 and s4-a2 (20:22) are worthless; nothing was reported from them. The filter is `--of-steps` now; the same three seeds with it: 3 of 3 won. What gave it away: 1344 fights in a minute.
+- unc-a2 (16:25, `--steps 2,3`) ran with no bound at all (NaN) and played as it should: 9.6 cards a fight, 10 of 205 lost.
+- Rule for a new tool: no flag called beam, nodes or steps; and read lost, turns and cards cast before the table.

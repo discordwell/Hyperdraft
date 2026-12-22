@@ -50,3 +50,10 @@
 ## 20:04 LANDED: pelagic/screen 11537bdb7 (here and on origin), pelagic/rise the same
 - Rules 1371 of 1371 on w4 at 4cdb1e36f. Client 384 of 385 there; the red one was UNDO's test, which did not know a rise by name; mended and green alone (f9f72e4ff). The merge on top (d8394fd98: lines, hunts' numbers) typechecks.
 - Still to read: r3 (which cards rise, the three new Rise words), forced1, and players' thirty.
+## 20:32 LANDED 668cd3165: the hand makes room while a riser is held
+- The lead's picture (six cards, 1728 by 934): the coming card lay under the last one. Now fight.tsx lays one place more while one that may rise is held (water.tsx useRiser), the cards glide (left .16s), a row too long scrolls to its end and stays there for the card. water.browser.ts scene `room`: 1, 6, 8, 12 cards, desk and phone, all clear.
+- Also landed: a risen card shows its new price from the first moment (handViewOf), a two-coloured cost, the phone's card.
+## 20:37 LANDED b78f8c178: the bot's value no longer throws
+- r3 ended by "Cannot read properties of null (reading 'again')": a Mimic Octopus that joined as a FRY has its card but the key "fry", and The Night Rise lets it rise. value.ts Body.deeds is never null now. Test in value.test.ts, red on the old code. Players told: rows in .bad on 11537bdb7 are to be played again.
+- Free choice on cd46c2d15: 25 of 30 (addendum 81), so the aim for Rise forced is 17 of 30.
+- r4 (w2, since now): bosses 1, 2, 3 for rise, bones, shoal, 16 seeds each from 301, Hard. Both suites on w4.

@@ -1,0 +1,5 @@
+# The hunts of Act 3, built (branch pelagic/hunts-3, tree ~/wt/hunts-3)
+Goal: the seven hunts of docs/yard/pelagic/anew/hunts-more.md in the rules, land in twos and threes, then numbers and hand play. Bot decks: --deck late,mid-3.
+- 20:2x read everything; tree made from pelagic/screen 11537bdb7. Story, roster and bodies of all seven are there already (bible/story.ts, skin/roster.ts): only rules, content, wiki, value, tests are mine.
+- 20:27 five of seven in the rules at 4fc9e321a (not landed): lizardfish (own word `buried`), wavers (kin-waver, no rule), carrier (kin-sponge, `told`), goosebeak (`breath`: opener 5 turns, frenzy = turns 6 and 7, the 7th ends with foe word `air`), phantom (`ribbons`). Rattails and Brisinga wait for hunts-2's `heeds`/`strikesOn` (board 20:13).
+- By hand Phantom (mid-3.1, seed 7001, Hard): won turn 6, 8 lost, 2 to 4 ghosts and fry a turn on the arms: the choice is there (cheap bodies on arms, big ones strike). That deck (Bone Worm, 6 Coelacanths) is the best answer there is.
