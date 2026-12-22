@@ -46,7 +46,7 @@ const CHAIRS = [
 ] as const;
 
 /** What the razor takes, and how much more of it with each turn. */
-const RAZOR = 8;
+const RAZOR = 10;
 const CLOSER = 5;
 
 const people: readonly EnemyDef[] = [
