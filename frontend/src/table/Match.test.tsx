@@ -729,6 +729,18 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
+    // Iono shows a hand of other cards, the row closes up, and a second quick touch beside the card that had slid away played it (2026-12-22).
+    it('a second tap where the lifted card was a moment ago puts it back, though it has slid aside', async () => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 250, 390, 100);
+      press(card, 'touch', 240, 300);
+      card.getBoundingClientRect = () => new DOMRect(100, 60, 110, 150);
+      press(table(), 'touch', 240, 90);
+      expect(card.dataset.held).toBeUndefined();
+      expect(moves()).toEqual([]);
+    });
+
     // A blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again (2026-12-22).
     it('a second touch in the same place gives it to what the first aimed at, though that has slid away', async () => {
       first = page([step(0, board({ foe: { life: 9, units: ['imp', 'cub'] }, cards }))], { moves: [MOVES[0], move('bolt-cub', { source: 'bolt', targets: ['cub'] })] });

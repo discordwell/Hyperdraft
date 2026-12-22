@@ -220,8 +220,8 @@ class Search:
         """Whether these moves win from here too."""
         t = C.clone(s)
         for m in line:
-            if m[0] in ("send", "fight"):
-                return self.blow(t) is not None
+            if m[0] in ("send", "back", "fight"):  # from here a move before it may have ended the match, or asked something
+                return self.blow(t) is not None if C.to_move(t) == (self.me, "main") else self.won(t)
             if t.phase == "over" or m not in C.moves(t):
                 break
             self.nodes -= 1
@@ -303,8 +303,9 @@ def after(s: C.State, me: int) -> int:
         n += sum([len(r.parts) for _, r in C.robots(s)]) + 1
     if "Joyful Walker" in have:
         n += len(q.floor)
-    if "Reactor Shell" in [p.card.name for r in s.seats[1 - me].floor for p in r.parts]:  # knocked off it lies in the yard
-        have.append("Reactor Shell")
+    theirs = [p.card.name for r in s.seats[1 - me].floor for p in r.parts]  # knocked off it lies in the yard
+    n += 2 * theirs.count("Riot Mortar")
+    have += [x for x in theirs if x == "Reactor Shell"]
     surge, swing = "Swarm Surge" in have and q.compute >= 3, "Big Swing" in have and q.compute >= 4
     again = "Reactor Shell" in have and q.compute >= (3 if "Reactor Shell" in there else 4)
     if surge or swing or again:  # a second attack, or a blow beside the first
