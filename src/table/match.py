@@ -437,8 +437,11 @@ class Match:
     @classmethod
     def replay(cls, match_id: str, setup: Setup, log: list[str], game: Optional[TableGame] = None) -> "Match":
         """The same match with the same steps, from its setup and its ``log`` (or ``moves``). No bot thinks. Raises
-        ``Stale`` if a move no longer exists."""
-        match = cls(match_id, setup, game)
+        ``Stale`` if a move no longer exists, or a card or deck it was dealt from."""
+        try:
+            match = cls(match_id, setup, game)
+        except KeyError as gone:
+            raise Stale(f"{gone} is not there any more") from gone
         for entry in log:
             what, _, rest = entry.partition(":")
             if what == "undo":
