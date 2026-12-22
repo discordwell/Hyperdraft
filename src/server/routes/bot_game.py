@@ -9,7 +9,7 @@ from typing import Callable, Optional
 import os
 import random
 
-from .. import agents
+from .. import agents, bot_room
 from ..session import session_manager, GameSession
 from ..models import (
     StartBotGameRequest, BotGameResponse, BotGameStatus, BotGameListResponse,
@@ -207,8 +207,11 @@ async def start_bot_game(
 
     The game runs in the background and can be spectated in real-time.
     """
-    if "claude_code" in (request.bot1_brain.value, request.bot2_brain.value):
+    # An Ultra seat is played from outside too, except in Cats; with no agent the game would wait for it for ever.
+    ultra = "ultra" in (request.bot1_difficulty.value, request.bot2_difficulty.value) and request.mode != "cats"
+    if ultra or "claude_code" in (request.bot1_brain.value, request.bot2_brain.value):
         agents.refuse_unless_allowed()
+    bot_room.refuse_when_full()
 
     # Create session
     session = await session_manager.create_session(
@@ -530,10 +533,7 @@ async def start_bot_game(
         )
 
     # Start game in background with delay
-    background_tasks.add_task(
-        run_bot_game,
-        session
-    )
+    background_tasks.add_task(bot_room.play, session, run_bot_game)
 
     return BotGameResponse(
         game_id=session.id,
@@ -590,6 +590,8 @@ async def run_bot_game(session: GameSession):
                 session.is_finished = True
                 break
 
+            await bot_room.give_way(session)
+
         # Store completed replay
         completed_replays[session.id] = ReplayResponse(
             game_id=session.id,
@@ -618,7 +620,7 @@ async def get_bot_game_state(game_id: str) -> GameStateResponse:
 
         raise HTTPException(status_code=404, detail="Game not found")
 
-    return session.get_client_state()
+    return await bot_room.at(session.home, session.get_client_state)
 
 
 @router.get("/{game_id}/replay", response_model=ReplayResponse)

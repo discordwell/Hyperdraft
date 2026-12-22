@@ -179,7 +179,7 @@ export function Clock({ board, hall }: { board: Clankers; hall: Hall }) {
     <div className="clk-clock" data-on={left === 0 ? '' : undefined} style={{ left: x * s, top: y * s, fontSize: (phone ? 13 : 27) * s }}
       title={left > 0 ? `Overtime in ${left} turns: whoever starts a turn then loses workshop` : `Overtime: whoever starts the next turn loses ${loss} workshop`}>
       <Sign kind="dial" n={left > 0 ? left : `-${loss}`} />
-      <small>overtime</small>
+      <small>{left > 0 ? 'turns to overtime' : 'overtime'}</small>
     </div>
   );
 }
