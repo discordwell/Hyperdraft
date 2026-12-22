@@ -62,14 +62,26 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
 /** The room between two chips of a joined row, at a scale of 1. */
 export const JOINED_GAP = 4;
 
-/** One chip of a joined row: its glyph and its number on the row's plate, with no frame, name nor press of its own. */
+/**
+ * One chip of a joined row: its glyph and its number on the row's plate, with no frame nor press of its own. With Names
+ * on its name is under it, as every chip's is. Regression (mothlight on a phone, 2026-12-22): Names on named no intent
+ * of a joined row.
+ */
 function JoinedChip(props: { readonly chip: IntentChip; readonly u: number }) {
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
+  const labels = useSnap().shell.settings.labels;
   return (
-    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
-      <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
-      <ChipNumber chip={c} />
+    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
+        <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
+        <ChipNumber chip={c} />
+      </span>
+      {labels && (
+        <span className="small" data-label-of={c.glyph} style={{ fontSize: Math.max(11, 11 * props.u) }}>
+          {title}
+        </span>
+      )}
     </span>
   );
 }
