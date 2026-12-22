@@ -191,7 +191,7 @@ export const HAND_WIDEST = 112;
 /** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
 export const HAND_WORDS = 14;
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
-const HAND_GROWS = { w: 40, h: 27, perPx: 0.2 } as const;
+const HAND_GROWS = { w: 56, h: 27, perPx: 0.25 } as const;
 /**
  * A hand card's size in a box `W` by `H`: up to 1440 wide as it always was, and larger in the room a wider box has (game.ts
  * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
