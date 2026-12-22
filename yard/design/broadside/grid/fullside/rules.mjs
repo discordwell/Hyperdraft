@@ -18,7 +18,7 @@ const PLAIN = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge'
 /** Three fights in a row: ../board/voyage.js. */
 export const VOYAGE = {
   fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: { regular: 4, hard: 2 },
-  cards: ['double', 'breath', 'lamp', 'grudge', 'trap', 'fighters', 'bombers', 'tow', 'torpedo', 'barge', 'shutter'], // never a Charge
+  cards: ['double', 'breath', 'lamp', 'grudge', 'trap', 'fighters', 'bombers', 'torpedo', 'barge', 'shutter'], // never a Charge, and no second Winch: it was used 0.4 times a fight and cost 6 voyages of 100
   parts: [{ id: 'battery' }, { id: 'passage' }, { id: 'deck' }, { id: 'magazine' }, { id: 'anchor', moves: true }, { id: 'fires', moves: true }],
 }
 export const DECKS = {
@@ -45,11 +45,11 @@ export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul
 
 /** Where each card goes: [what stands in the key, where the table shows it]. */
 const clear = (s, f, l) => !s.pieces.some((p) => cellsOf(p).some(([a, b]) => a === f && b === l))
-const lid = (s, S, g) => { const c = s.guns[S][g]; return s.parts[g] === 'deck' || c?.card === 'shutter' ? 'shut' : !c ? 'open' : c.ready && CARDS[c.card].shoots && fires(s, S) ? 'ready' : 'loaded' }
+const lid = (s, S, g) => { const c = s.guns[S][g]; return c?.card === 'shutter' ? 'shut' : !c ? 'open' : c.ready && CARDS[c.card].shoots && fires(s, S) ? 'ready' : 'loaded' }
 const guns = (f) => ['L', 'R'].flatMap((S) => GUNS.map((g) => f(S, g))).filter(Boolean)
 const there = (s, f) => s.pieces.filter((p) => p.side === 'foe').map(f).filter(Boolean)
 const PLACES = {
-  gun: (s) => guns((S, g) => !s.guns[S][g] && !s.open[S + g] && s.parts[g] !== 'deck' && [S + g, { own: gunCell(s, S, g) }]),
+  gun: (s) => guns((S, g) => !s.guns[S][g] && !s.open[S + g] && [S + g, { own: gunCell(s, S, g) }]),
   barge: (s) => guns((S, g) => clear(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
   torpedo: (s) => guns((S, g) => s.guns[S].some((c) => c?.ready) && clear(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
   fighters: (s) => there(s, (p) => !p.fighters && [`#${p.id}`, { id: bodyOf(s, p).id }]),
@@ -97,7 +97,7 @@ export const before = (s) => Object.fromEntries(s.pieces.filter((p) => p.side ==
 /** Where a lifted card cannot go, and why. */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []
-  return guns((S, g) => { const why = s.orders < 1 && !free(s, c) ? 'No orders left' : s.parts[g] === 'deck' ? `The ${WORDS.parts.deck.name} is here` : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
+  return guns((S, g) => { const why = s.orders < 1 && !free(s, c) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
 }
 /** What a foe takes off her when it fires, as everything stands: open guns before it, whoever stands between. */
 function threat(s, p) {

@@ -14,7 +14,7 @@ const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].
 const SITS = {
   battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her, not sideways.`,
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready.`,
-  deck: `Every second turn, Fighters fly from it and cost no order. Small ships come home to your hand. ${guns('deck').replace('p', 'P')} hold no cards.`,
+  deck: 'Every third turn, Fighters fly from it and cost no order. Small ships come home to your hand.',
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
   anchor: 'The wheel answers at once: she swings at the end of this turn, not of the next.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
@@ -41,7 +41,7 @@ export const WORDS = {
     breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1, and 2 more for each turn it waits, up to 7. It stops nothing of a hit.' }),
     lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Counts 0. When its side fires, all small ships, lost ones too, come back, free this turn. Once a fight.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
     grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts nothing. When it is knocked out, its attacker is hit for 5. Does not fire.' }),
-    fighters: card('fighters', BLUE), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: "Next turn, hit a foe in no gun's row for 1 plus your small ships out. Then out for this fight." }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
+    fighters: card('fighters', BLUE), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: "Next turn, hit a foe in no gun's row for 4, and 1 more for each other small ship out. Then out for this fight." }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
     torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn, and hits what it meets for 1 more than the number of the side it left.', goes: 'Out past a gun of a side that is ready' }),
   },
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: SITS[id] ?? given.parts[was].text }])),

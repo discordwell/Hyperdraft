@@ -31,7 +31,7 @@ export const CARDS = {
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */
 export const START = [...Array(6).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters', 'tow']
 /** Where each part sits on a voyage: its row, 0 at the bow. guns: it is for the two guns of that row; over: those fire over that end of her. */
-export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, magazine: { row: 1, guns: 1 }, passage: { row: 2, guns: 1 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4, guns: 1 } }
+export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, magazine: { row: 1, guns: 1 }, passage: { row: 2, guns: 1 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 } }
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
 // ---------------------------------------------------------------- what is told
@@ -81,9 +81,9 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
   plans(s); draw(s, RULES.hand); fly(s)
   return s
 }
-/** Flight Deck: every second turn Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
- *  (Counted 2026-12-22 on Hard, the last fight won of 100, 43 without a part: every turn 89, every second turn 60. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck.) */
-const fly = (s) => { if (s.parts.includes('deck') && s.turn % 2) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
+/** Flight Deck: every third turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
+ *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
+const fly = (s) => { if (s.parts.includes('deck') && s.turn % 3 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
   const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
@@ -167,7 +167,7 @@ export function lay(s, i, S, g, x) {
     if (taken(s, p, p.f, p.l)) return false
     s.next++; s.pieces.push(p); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, p) })
   } else {
-    if (s.guns[S][g] || s.open[S + g] || s.parts[g] === 'deck') return false
+    if (s.guns[S][g] || s.open[S + g]) return false
     s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0 }; say({ t: 'use', id: card })
   }
   if (many > 1) s.hand[i] = { ...s.hand[i], free: many - 1 }; else s.hand.splice(i, 1)
@@ -365,7 +365,7 @@ export function end(s) {
   if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
-  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 1; p.bombers = 0; home(s, 'bombers', !s.parts.includes('deck')); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 3; p.bombers = 0; home(s, 'bombers', !s.parts.includes('deck')); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)
