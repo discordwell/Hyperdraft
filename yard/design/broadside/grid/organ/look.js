@@ -18,11 +18,12 @@ export const U = {
   uHouse: { value: new T.Vector2(1, 1) }, // the house lights of each side: x starboard, y port
   uLit: { value: new Float32Array(12).fill(1) }, // her twelve districts: six to starboard from the stern, then six to port
   uShots: { value: 0 }, uShot: { value: new Float32Array(SHOTS).fill(-1) }, uGun: { value: Array.from({ length: SHOTS }, () => new T.Vector2()) }, uLine: { value: Array.from({ length: SHOTS }, () => new T.Vector4()) }, // how many places are in use; of each shot the seconds since it, below 0 for none; where on her; the line of cells it took, in the world
+  uCast: { value: 1 }, // does the ice take her shadow of the sun
   uEye: { value: new T.Vector4(0, 0, 0, 434) }, // the middle of the picture, which way is right in it, and how much of the board it shows
   uBeam: { value: new T.Vector2(0, 1) }, uRun: { value: 0 }, uHush: { value: 0 }, // where her lamp looks, in her own frame, and how bright; how fast she goes; how far the evening itself holds its breath
 }
 const COMMON = /* glsl */`
-  uniform float uT, uPx, uOn, uRun, uHush, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uLine[${SHOTS}]; ${WIDE}
+  uniform float uT, uPx, uCast, uOn, uRun, uHush, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uLine[${SHOTS}]; ${WIDE}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
   float softs(vec2 p){ return soft(p)*0.5 + soft(p*2.1 + 17.0)*0.28 + soft(p*4.3 + 41.0)*0.15 + soft(p*8.9 + 73.0)*0.07; }
@@ -126,7 +127,7 @@ export function ice() {
       void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = beside(q.xz);
         // long bands, as in the ring it is a part of, and a few old cracks. All of it stays within a tenth of its own light
         vec2 a = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94))); float band = softs(vec2(a.x/900.0, a.y/70.0)) - 0.5, big = softs(p/260.0 + 5.0) - 0.5, c0 = abs(softs(p/150.0 + 31.0) - 0.5), crack = smoothstep(0.012, 0.0, c0)*0.5; float light = 1.0 + band*0.55 + big*0.5;
-        float sun = getShadowMask();
+        float sun = mix(1.0, getShadowMask(), uCast);
         vec3 al = vec3(0.30, 0.44, 0.72)*light, col = al*(vec3(1.0, 0.82, 0.74)*0.082*sun*(1.0 - 0.75*uHush) + vec3(0.030, 0.052, 0.098)*(1.0 - 0.30*uHush)); col *= 1.0 + crack*0.10;
         // her lamps on the ice beside her, the one at her bow and the light that goes round from it
         vec3 warm = vec3(1.0, 0.58, 0.24); col += warm*light*uOn*(0.36*exp(-max(off, 0.0)/13.0) + 0.05*exp(-max(off, 0.0)/46.0))*windows(q.xz);
