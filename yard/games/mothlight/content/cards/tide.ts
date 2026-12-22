@@ -25,7 +25,7 @@ export const tideCards: CardDef[] = [
     "Draw $0 and gain $1. Put #2 from your hand on top of your draw pile."]),
   card("swell", "Long Swell", "common", 1, (up) => [hit(up ? just(own("doubled"), 10) : scale(own("stayed"), 10, 8))],
     "Deal $0.", { stays: true }),
-  card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 10, 9)), ...(up ? [next(hit(scale(lines, 10, 9)))] : [])],
+  card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 10, 10)), ...(up ? [next(hit(scale(lines, 10, 10)))] : [])],
     ["Deal $0.",
     "Deal $0. @1, deal it again."]),
   card("low", "Low Water", "common", 1, (up) => [hit(scale(own("pile"), 9), up ? scale(own("pileEmpty"), 1) : 1)],

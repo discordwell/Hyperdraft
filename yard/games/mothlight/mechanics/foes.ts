@@ -179,6 +179,7 @@ function rise(es: EncSim, s: Fight): void {
   }
 }
 
+const RISING = "Nothing hurts it until your next turn.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
   const mark = (t: Trait, n: number | null, says?: string): Mark[] => {
@@ -237,7 +238,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       }
     }
   });
-  if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: "Nothing hurts it until your next turn." }, ...marks];
+  if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: RISING }, ...marks];
   return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn. The one it shows is for the next." }, ...marks] : marks;
 }
 
@@ -259,6 +260,8 @@ const mechanic: Mechanic<Fight & Json> = {
   },
 
   foes: {
+    /** The text page tells a foe's own traits by its kind; this one comes and goes. */
+    traits: (_es, s, uid) => (s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: RISING }] : []),
     /**
      * What a hit comes to on this foe, asked as it lands and as a card says its number. Regression (three first players,
      * 2026-12-22): the Great Bell was rising, nothing hurt it, and the cards in the hand went on promising 43 and 67.

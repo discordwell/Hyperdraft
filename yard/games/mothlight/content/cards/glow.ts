@@ -9,7 +9,7 @@ const dark = exactly(own("lights"), 0);
 export const spending = { needs: () => ({ is: atLeast(energy, 2), why: "It needs 2 energy or more to spend." }) };
 
 export const glowCards: CardDef[] = [
-  card("pilot", "Lantern Spark", "common", 1, (up) => [hit(12), up ? grit(just(own("caught"), 3)) : when(sparked, grit(3))],
+  card("pilot", "Lantern Spark", "common", 1, (up) => [hit(12), up ? grit(just(own("caught"), 4)) : when(sparked, grit(4))],
     ["Deal $0. With 1 energy left, gain $1.0.",
     "Deal $0. Gain $1."]),
   card("trim", "Trim the Wick", "common", 1, (up) => [block(8), when(up ? exactly(own("near"), 1) : sparked, draw(2))],
