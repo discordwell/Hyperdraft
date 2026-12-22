@@ -101,6 +101,13 @@ describe("the page about one run", () => {
     expect(page({}, other)).not.toContain("not from the same start");
   });
 
+  it("sets a fight met a second time beside the other player's second", () => {
+    const twice = (a: number, b: number): Fight[] => [fight("Rats", 1, 70, 70 - a), fight("Rats", 3, 60, 60 - b)];
+    const row: KitRow = { ...facts.row, v: 1, game: "toy", commit: "abcdef12", player: "strongest", seed: 5, difficulty: "hard", salt: 0, seconds: 1, fights: twice(11, 22), plays: "x", kit: "k" };
+    const lines = page({ row: { ...facts.row, fights: [...twice(1, 2), fight("Rats", 4, 50, 47)] }, fightMs: [1000, 1000, 1000] }, [{ name: "the strongest player", row }]).split("\n").filter((l) => l.includes("| Rats |"));
+    expect(lines.map((l) => l.split(" | ").at(-1))).toEqual(["11 |", "22 |", "not met |"]);
+  });
+
   it("says when the log is not whole, and gives no times for a log without them", () => {
     const text = page({ problems: ["action 5 is missing"], playedMs: null, pauses: [] });
     expect(text).toContain("The log is not whole: action 5 is missing.");

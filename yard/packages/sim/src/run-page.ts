@@ -98,17 +98,21 @@ function fights(f: RunFacts, beside: readonly Beside[]): string[] {
   const played = beside.flatMap((b) => ("row" in b ? [b] : []));
   const lost = (x: { readonly hpIn: number; readonly hpOut: number }): string => String(Math.max(0, x.hpIn - x.hpOut));
   const tier: Readonly<Record<string, string>> = { elite: " (hard)", boss: " (boss)" };
-  const rows = mine.map((x, i) => [
-    `${x.act}, ${x.day}`,
-    `${x.name}${tier[x.tier] ?? ""}`,
-    `${x.hpIn} to ${x.hpOut} of ${x.maxHp}${x.won ? "" : x.hpOut === 0 ? ", lost" : ", left"}`,
-    String(x.turns),
-    f.playedMs === null ? "" : timeText(f.fightMs[i] ?? 0),
-    ...played.map((b) => {
-      const same = b.row.fights.find((y) => y.case === x.case && y.act === x.act);
-      return same === undefined ? "not met" : `${lost(same)}${same.won ? "" : ", lost"}`;
-    }),
-  ]);
+  const rows = mine.map((x, i) => {
+    // A fight met twice in an act is set beside the other's second.
+    const again = mine.slice(0, i).filter((y) => y.case === x.case && y.act === x.act).length;
+    return [
+      `${x.act}, ${x.day}`,
+      `${x.name}${tier[x.tier] ?? ""}`,
+      `${x.hpIn} to ${x.hpOut} of ${x.maxHp}${x.won ? "" : x.hpOut === 0 ? ", lost" : ", left"}`,
+      String(x.turns),
+      f.playedMs === null ? "" : timeText(f.fightMs[i] ?? 0),
+      ...played.map((b) => {
+        const same = b.row.fights.filter((y) => y.case === x.case && y.act === x.act)[again];
+        return same === undefined ? "not met" : `${lost(same)}${same.won ? "" : ", lost"}`;
+      }),
+    ];
+  });
   return table(["Act, day", "Fight", "Health", "Turns", "Time", ...played.map((b) => `Lost by ${b.name}`)], rows);
 }
 
