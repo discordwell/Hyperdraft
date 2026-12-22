@@ -19,7 +19,7 @@ import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
-import { buttonAt, den, homes, isUnder, postOf, width } from "./stand.ts";
+import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -110,8 +110,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   const zone = s.places.get("s");
   const attackers = b.fish.filter((f) => f.order.kind === "s").length;
   const feeds = b.fish.filter((f) => f.order.kind === "e").length;
-  const lair = den(b, m);
-  if (b.hunter !== null) threads(g, m.zone, { x: lair.x - 190, y: lair.y + (isUnder(b.hunter) ? -40 : 14) }, clock, zone?.lit ?? 0);
+  if (b.hunter !== null) threads(g, m.zone, struckAt(b, m, 190), clock, zone?.lit ?? 0);
   for (const p of s.places.values()) {
     if (p.order === "g") continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5);
