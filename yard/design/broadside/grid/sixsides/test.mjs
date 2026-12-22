@@ -57,6 +57,34 @@ test('Return Fire: in two turns, and in that turn only, a hit on a side with thr
   }
   assert.ok(sent > 10 && kept > 10, `${sent} sent back, ${kept} not`)
 })
+test('Return Fire answers a torpedo too: it goes back to the boat that sent it', () => {
+  // A torpedo struck a full side under Return Fire, nothing went back, and the page did not say why (a player who was told nothing, 2026-12-22).
+  const s = rules.start(1, 'rush'), charges = () => Array.from({ length: 3 }, () => ({ id: 'charge', fresh: false })); let struck = 0
+  for (let q = -9; q <= 9; q++) for (let r = -9; r <= 9; r++) for (let h = 0; h < 6; h++) {
+    const { state, events } = rules.step({ ...s, reply: 4, fighter: 0, due: [], side: s.side.map(charges), foes: [{ id: 'f1', kind: 'torpedoBoat', q: 12, r: -20, h: 0, wait: 2, aim: false }], torps: [{ id: 't1', by: 'f1', q, r, h }] }, 'end')
+    if (events.some((e) => e.t === 'hit' && e.to === 'me' && e.by === 't1')) { struck++; assert.ok(!state.foes.some((f) => f.id === 'f1'), `a torpedo from ${q} ${r}`) }
+  }
+  assert.ok(struck > 20)
+})
+test('the last two small ones shoot once more and run, and nobody else does', () => {
+  // Turns 5 to 9 of a fight were a chase of one Torpedo Boat and one Toll Boat (a player who was told nothing, 2026-12-22).
+  const s = rules.start(1, 'close'), at = (kinds, due = []) => ({ ...s, due, foes: kinds.map((kind, i) => ({ id: `f${i}`, kind, q: -4 - i, r: 6, h: 1, wait: 1, aim: false })) }), end = (q) => rules.step(q, 'end').state
+  for (const kinds of [['chaser'], ['chaser', 'torpedoBoat']]) {
+    const next = end(at(kinds)); assert.equal(rules.over(next), null); assert.ok(rules.see(next).last)
+    const shot = rules.step(next, 'end'); assert.equal(rules.over(shot.state), 'won'); assert.ok(shot.events.some((e) => e.t === 'shot') === next.foes.some((f) => f.aim))
+  }
+  for (const [kinds, due] of [[['chaser', 'chaser', 'minelayer']], [['chaser', 'icebreaker']], [['chaser'], [{ kind: 'chaser', turn: 5, way: 0, off: 0, far: 7 }]]]) { const next = end(at(kinds, due)); assert.ok(!rules.see(next).last); assert.equal(rules.over(end(next)), null) }
+})
+test('on Hard every fight brings a heavy ship from dead ahead and one from dead astern, so the wheel is needed; Regular is left alone', () => {
+  // A player who was told nothing won the first hard fight with every light and never touched the wheel (2026-12-22).
+  for (const l of rules.LINEUPS) for (let seed = 1; seed <= 6; seed++) {
+    const came = new Set(); let s = rules.start(seed, l.id, 'hard'), n = 0; s.hull = 99
+    const look = (was, q) => { for (const f of q.foes) if (!was.includes(f.id) && ['icebreaker', 'freighter'].includes(f.kind)) for (const from of [0, 3]) if ((f.h + 3 - q.h + 12) % 6 === from) { const [a, b] = [f.q - q.q, f.r - q.r]; if (!a || !b || a === -b) came.add(from) } }
+    look([], s); while (!rules.over(s) && n++ < 5) { const was = s.foes.map((f) => f.id), { state } = rules.step(s, 'end'); look(was, state); s = state; s.hull = 99 }
+    assert.deepEqual([...came].sort(), [0, 3], `${l.id} ${seed}`)
+    assert.deepEqual(rules.start(seed, l.id, 'regular').due.length + rules.see(rules.start(seed, l.id, 'regular')).foes.length, l.foes.length)
+  }
+})
 test('what is new waits: a Shutter takes one hit in the turn it is laid and three from the next, and the Fighters wreck nobody by themselves', () => {
   let fresh = 0, set = 0, sent = 0
   for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 10; seed++) {
@@ -119,7 +147,7 @@ test('a row says what it costs in lights, the Tug at once, and which side cannot
     const a = row(s); if (rules.over(rules.deals(s)[0].state)) return
     if (a.hits.length && !a.lost && !/Runs over/.test(a.text) && a.cost === a.hits.reduce((n, h) => n + h.dmg, 0)) { if (a.cost) { assert.ok(a.text.includes(`<em>−${a.cost}</em>`), `cost ${a.cost}: ${a.text}`); lights++ } else assert.ok(!a.text.includes('<em>'), `cost 0: ${a.text} ${JSON.stringify(a.hits)}`) }
     if (a.shut.length) { if (/cannot be hurt there/.test(a.text)) shut++ }
-    const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { assert.ok(row(press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)).text.includes('The Tug takes it')); tug++ }
+    const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { assert.ok(row(press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)).text.match(/[Tt]he Tug takes (it|\d)/)); tug++ }
   })
   assert.ok(lights > 10 && tug > 5 && shut > 5, `${lights} ${tug} ${shut}`)
 })

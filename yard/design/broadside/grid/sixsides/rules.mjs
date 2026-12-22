@@ -40,18 +40,26 @@ export const KINDS = {
   hulk: { size: 3, hit: 0, still: true },
   mine: { size: 1, hit: 0, still: true, low: true, crash: 2 },
 }
+// foes: [kind, the turn it comes, and from which of her sides if that is fixed: 0 dead ahead, 3 dead astern]. hard: who comes on Hard instead.
+// On Hard a second heavy ship comes from the other end of her, for the wheel answers only what is aimed ahead of time, and small ones choose their side after she has swung. Counted 2026-12-22, voyages with cards of one plan:
+// three turns ahead 42 of 100 come home, with 9, 7 and 7 lights after the fights they won; one turn ahead 5 of 60, this turn only none of 100, and nobody won a fight without the wheel. Before: a first fight was won 26 times of 30 without it.
 export const LINEUPS = [
-  { id: 'first', name: 'Four small ones', about: 'Two Toll Boats, a Chaser, and a Freighter after them. The first fight.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]] },
-  { id: 'rush', name: 'Morning Tolls', about: 'Five Toll Boats, two Torpedo Boats, an Icebreaker.', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]] },
-  { id: 'wide', name: 'The Freighter', about: 'A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat.', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]] },
-  { id: 'close', name: 'Close Behind', about: 'Three Chasers, a Minelayer, an Icebreaker, a Torpedo Boat.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1], ['chaser', 2], ['torpedoBoat', 3], ['chaser', 3]] },
+  { id: 'first', name: 'The first fight', about: 'Two Toll Boats, a Chaser, and a Freighter after them.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]],
+    // The two do not come together: whoever orders nothing to the wheel for two turns can still win it, and nobody can without it.
+    hard: { about: 'Three Toll Boats, a Chaser, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['tollBoat', 0], ['chaser', 0], ['icebreaker', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 3], ['tollBoat', 3]] } },
+  { id: 'rush', name: 'Morning Tolls', about: 'Five Toll Boats, two Torpedo Boats, an Icebreaker.', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]],
+    hard: { about: 'Four Toll Boats, a Torpedo Boat, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['tollBoat', 0], ['tollBoat', 0], ['icebreaker', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 3], ['tollBoat', 3], ['torpedoBoat', 3]] } },
+  { id: 'wide', name: 'The Freighter', about: 'A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat.', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]],
+    hard: { about: 'A Freighter from dead astern, an Icebreaker from dead ahead, two Toll Boats, and then another Freighter.', foes: [['tollBoat', 0], ['freighter', 0, 3], ['icebreaker', 1, 0], ['tollBoat', 1], ['freighter', 3]] } },
+  { id: 'close', name: 'Close Behind', about: 'Three Chasers, a Minelayer, an Icebreaker, a Torpedo Boat.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1], ['chaser', 2], ['torpedoBoat', 3], ['chaser', 3]],
+    hard: { about: 'Three Chasers, a Minelayer, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1, 0], ['chaser', 1], ['icebreaker', 2, 3], ['chaser', 3]] } },
 ]
 // holds: hits it takes before it is out, from the turn after it is laid; new, it takes one as any card does (who looks at this turn only won 45 of 100 hard fights with the first deck, and with this 34; who plans, 81 and 75). mute: it does not fire, and stays when its side does. now: it works when it is played and lies on no side; boat: and is gone for the fight. wheel: it goes to the wheel only; ahead: and may also hold her course.
 export const CARDS = {
   charge: {}, shutter: { holds: 3, mute: true }, alarmBell: {}, volunteers: {}, duet: {}, drill: {}, scattershot: {},
   winch: { now: true }, torpedo: { now: true }, safeSwing: { wheel: true }, returnFire: { wheel: true, ahead: true }, spotter: { now: true, boat: true }, beacon: { now: true, boat: true },
 }
-const of = (n, id) => Array(n).fill(id), DUET = 3, SPOTS = 2, FLIES = 5, LURES = 3
+const of = (n, id) => Array(n).fill(id), DUET = 3, LAST = 2, SPOTS = 2, FLIES = 5, LURES = 3
 export const DECKS = {
   // The first deck has three plain cards beside its Charges, so that no two hands are the same (a player who was told nothing, 2026-12-22: "every draw was the same").
   first: [...of(7, 'charge'), ...of(2, 'shutter'), ...of(2, 'scattershot'), 'safeSwing'],
@@ -93,9 +101,9 @@ const firing = (s) => { let m = 0; for (let i = 0; i < 6; i++) if (s.fires >> i 
 export function start(seed, lineup = 'first', difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck
   const L = LINEUPS.find((l) => l.id === lineup), charges = (n) => Array.from({ length: n }, () => ({ id: 'charge', fresh: false }))
-  const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], still: false, stood: false, over: 0, left: ORDERS, hull: HULL[difficulty] ?? 12, whole: HULL[difficulty] ?? 12, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], struck: 0, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
+  const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], still: false, stood: false, over: 0, left: ORDERS, hull: HULL[difficulty] ?? 12, whole: HULL[difficulty] ?? 12, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], struck: 0, last: false, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
   for (let i = 0; i < HULKS; i++) { let q, r; do { q = Math.floor(dice(s) * 31) - 15; r = Math.floor(dice(s) * 31) - 15 } while (far(q, r) < 6 || s.foes.some((f) => f.q === q && f.r === r)); s.foes.push({ id: `i${s.next++}`, kind: 'hulk', q, r, h: 0, wait: 99, aim: false }) }
-  s.due = L.foes.map(([kind, turn]) => ({ kind, turn, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
+  s.due = (difficulty === 'hard' && L.hard || L).foes.map(([kind, turn, from]) => ({ kind, turn, from, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
   s.hull = has.lights ?? s.hull; arrive(s, 0, []); plan(s); fill(s)
   return s
 }
@@ -103,10 +111,10 @@ export function start(seed, lineup = 'first', difficulty = 'hard', deck = 'first
 function arrive(s, turn, out) {
   s.due = s.due.filter((d) => {
     if (d.turn > turn) return true
-    const [a, b] = D[d.way], [c, e] = D[mod(d.way + (d.off < 0 ? -2 : 2))], n = Math.abs(d.off)
+    const set = d.from !== undefined, way = set ? mod(s.h + d.from) : d.way, off = set ? 0 : d.off, [a, b] = D[way], [c, e] = D[mod(way + (off < 0 ? -2 : 2))], n = Math.abs(off)
     let q = s.q + a * d.far + c * n, r = s.r + b * d.far + e * n
     while (s.foes.some((f) => f.q === q && f.r === r) || body(s, q, r)) { q += a; r += b }
-    const f = { id: `f${s.next++}`, kind: d.kind, q, r, h: mod(d.way + 3), wait: 1, aim: false }
+    const f = { id: `f${s.next++}`, kind: d.kind, q, r, h: mod(way + 3), wait: 1, aim: false }
     s.foes.push(f); out.push({ t: 'new', piece: piece(f) })
     return false
   })
@@ -127,7 +135,8 @@ function hurt(s, i, n, by, cell, out, who, T = null) {
   const e = { t: 'hit', by, to: 'me', side: SIDES[i], full: n, dmg: 0, stopped: 0, out: 0, cell, who }; out.push(e)
   // Return Fire: what lands on a side with three cards lands on the foe that fired it too. It may be wrecked by that before she fires.
   // Three cards, and three of it in the deck: from any side, and with four, a player who looks at this turn only won 21 of 30 hard fights; so it is 11.
-  const f = s.reply & 4 && T && s.side[i].length >= DEEP && s.foes.find((q) => q.id === by)
+  // A torpedo is a hit as any other: it goes back to the boat that sent it (a player could not see why it did not, 2026-12-22).
+  const f = s.reply & 4 && T && (!who || who === 'torpedo') && s.side[i].length >= DEEP && s.foes.find((q) => q.id === (s.torps.find((x) => x.id === by)?.by ?? by))
   if (f) {
     const size = KINDS[f.kind].size, had = T.got[f.id] ?? 0, got = T.got[f.id] = had + n
     out.push({ t: 'hit', by: 'returnFire', to: f.id, side: SIDES[i], dmg: had < size && got >= size ? size : 0, stopped: got >= size ? 0 : got, of: size, cell: [f.q, f.r] })
@@ -188,13 +197,13 @@ function hers(s, T, out, only = 63) {
 /** What running over it does to the side it meets: its size less one, so of the smallest she notices nothing. */
 const bump = (f) => KINDS[f.kind].crash ?? KINDS[f.kind].size - 1
 /** Her hull comes to a new place. What lies there is a wreck, and hits her for its size less one. She does not slow down. */
-function goes(s, q, r, h, out, eased = false) {
+function goes(s, q, r, h, T, out, eased = false) {
   const side = (x) => { const m = lanes(s, x.q, x.r); for (const k of [0, 1, 5, 2, 4, 3]) if (m >> k & 1) return k; return 0 }
   const run = s.foes.filter((f) => !body(s, f.q, f.r) && covers(q, r, h, f.q, f.r)).map((f) => [f, side(f)]), met = s.torps.filter((x) => !x.mine && covers(q, r, h, x.q, x.r)).map((x) => [x, side(x)])
   const by = mod(h - s.h); s.q = q; s.r = r; s.h = h
   out.push(by ? { t: 'turn', id: 'me', at: [q, r], face: mod(6 - h), by: by === 1 ? -1 : 1, pivot: 0 } : { t: 'go', id: 'me', at: [q, r] })
-  for (const [f, i] of run) { if (eased || s.parts.includes('ironBow')) out.push({ t: 'use', id: eased ? 'safeSwing' : 'ironBow' }); else if (bump(f)) hurt(s, i, bump(f), f.id, [f.q, f.r], out, f.kind); out.push({ t: 'hit', by: 'hull', to: f.id, dmg: KINDS[f.kind].size, stopped: 0, cell: [f.q, f.r] }); wreck(s, f, 'crushed', out) }
-  for (const [x, i] of met) { hurt(s, i, TORPEDO, x.id, [x.q, x.r], out, 'torpedo'); s.torps.splice(s.torps.indexOf(x), 1); out.push({ t: 'gone', id: x.id, at: [x.q, x.r], why: 'spent' }) }
+  for (const [f, i] of run) { if (eased || s.parts.includes('ironBow')) out.push({ t: 'use', id: eased ? 'safeSwing' : 'ironBow' }); else if (bump(f)) hurt(s, i, bump(f), f.id, [f.q, f.r], out, f.kind, T); if (!s.foes.includes(f)) continue; out.push({ t: 'hit', by: 'hull', to: f.id, dmg: KINDS[f.kind].size, stopped: 0, cell: [f.q, f.r] }); wreck(s, f, 'crushed', out) }
+  for (const [x, i] of met) { hurt(s, i, TORPEDO, x.id, [x.q, x.r], out, 'torpedo', T); s.torps.splice(s.torps.indexOf(x), 1); out.push({ t: 'gone', id: x.id, at: [x.q, x.r], why: 'spent' }) }
 }
 function torpedoes(s, T, out) {
   for (const x of s.torps.slice()) {
@@ -202,7 +211,7 @@ function torpedoes(s, T, out) {
     for (let i = 0; i < RUNS && !gone; i++) {
       x.q += a; x.r += b; out.push({ t: 'go', id: x.id, at: [x.q, x.r] })
       if (x.mine) gone = strikes(s, x, T, out)
-      else if (body(s, x.q, x.r)) { gone = 'spent'; if (s.fighter) { s.fighter = 0; gone = 'destroyed'; out.push({ t: 'use', id: 'fighter' }, { t: 'hit', by: 'fighter', to: x.id, dmg: 1, stopped: 0, cell: [x.q, x.r] }) } else hurt(s, mod(x.h + 3 - s.h), TORPEDO, x.id, [x.q, x.r], out) }
+      else if (body(s, x.q, x.r)) { gone = 'spent'; if (s.fighter) { s.fighter = 0; gone = 'destroyed'; out.push({ t: 'use', id: 'fighter' }, { t: 'hit', by: 'fighter', to: x.id, dmg: 1, stopped: 0, cell: [x.q, x.r] }) } else hurt(s, mod(x.h + 3 - s.h), TORPEDO, x.id, [x.q, x.r], out, undefined, T) }
       else { const o = s.foes.find((f) => f.q === x.q && f.r === x.r && !KINDS[f.kind].low); if (o) { gone = 'spent'; const big = KINDS[o.kind].size, w = TORPEDO >= big; out.push({ t: 'hit', by: x.id, to: o.id, dmg: w ? big : 0, stopped: w ? 0 : TORPEDO, cell: [x.q, x.r] }); if (w) wreck(s, o, 'destroyed', out) } }
     }
     if (gone || far(x.q - s.q, x.r - s.r) > 12) { s.torps.splice(s.torps.indexOf(x), 1); out.push({ t: 'gone', id: x.id, at: [x.q, x.r], why: gone ?? 'left' }) }
@@ -224,7 +233,7 @@ function others(s, out) {
     if (K.heavy) heavy(s, f, full, path, out); else sends = quick(s, f, full, path, out)
     full.add(key(f.q, f.r))
     if (f.h !== h) out.push({ t: 'turn', id: f.id, at: [f.q, f.r], face: mod(6 - f.h), by: ((mod(h - f.h) + 2) % 6) - 2 })
-    if (sends !== undefined) { const x = { id: `t${s.next++}`, q: f.q + D[f.h][0], r: f.r + D[f.h][1], h: f.h }; s.torps.push(x); full.add(key(x.q, x.r)); f.wait = K.beat; out.push({ t: 'new', by: f.id, piece: torp(x) }) }
+    if (sends !== undefined) { const x = { id: `t${s.next++}`, by: f.id, q: f.q + D[f.h][0], r: f.r + D[f.h][1], h: f.h }; s.torps.push(x); full.add(key(x.q, x.r)); f.wait = K.beat; out.push({ t: 'new', by: f.id, piece: torp(x) }) }
     if (K.mines && key(...from) !== key(f.q, f.r) && !s.foes.some((o) => o.q === from[0] && o.r === from[1]) && !body(s, ...from)) { const m = { id: `m${s.next++}`, kind: 'mine', q: from[0], r: from[1], h: 0, wait: 99, aim: false }; s.foes.push(m); full.add(key(...from)); out.push({ t: 'new', by: f.id, piece: piece(m) }) }
   }
 }
@@ -287,11 +296,16 @@ function end(s, out) {
   const early = drilled(s); if (early) { out.push({ t: 'use', id: 'drill' }); hers(s, T, out, early) }
   theirs(s, T, out); hers(s, T, out); s.fires = 0
   // two ahead; or she stands; or sideways, which on hexes is one space ahead and one astern of straight across
-  for (const d of s.still ? [] : s.over ? [mod(s.h + s.over), mod(s.h + 2 * s.over)] : [s.h, s.h]) goes(s, s.q + D[d][0], s.r + D[d][1], s.h, out, !!(s.delay > 1 ? s.helm && s.eased : s.wheel && s.soft))
+  for (const d of s.still ? [] : s.over ? [mod(s.h + s.over), mod(s.h + 2 * s.over)] : [s.h, s.h]) goes(s, s.q + D[d][0], s.r + D[d][1], s.h, T, out, !!(s.delay > 1 ? s.helm && s.eased : s.wheel && s.soft))
   const w = s.delay > 1 ? s.helm : s.wheel, easy = s.delay > 1 ? s.eased : s.soft
-  if (w) { out.push({ t: 'order', is: 'done', what: 'wheel', by: -w }); goes(s, s.q, s.r, mod(s.h + w), out, easy) }
-  s.helm = s.delay > 1 ? s.wheel : 0; s.eased = s.delay > 1 && s.soft; s.reply = s.reply << 1 & 7; s.still = false; s.over = 0; s.wheel = 0; s.soft = false
-  torpedoes(s, T, out); others(s, out); boats(s, out); arrive(s, s.turn, out); plan(s)
+  if (w) { out.push({ t: 'order', is: 'done', what: 'wheel', by: -w }); goes(s, s.q, s.r, mod(s.h + w), T, out, easy) }
+  s.helm = s.delay > 1 ? s.wheel : 0; s.eased = s.delay > 1 && s.soft; s.still = false; s.over = 0; s.wheel = 0; s.soft = false
+  torpedoes(s, T, out); s.reply = s.reply << 1 & 7
+  if (s.last) for (const f of live(s)) { s.foes.splice(s.foes.indexOf(f), 1); out.push({ t: 'gone', id: f.id, at: [f.q, f.r], why: 'left' }) }
+  else { others(s, out); boats(s, out); arrive(s, s.turn, out) }
+  plan(s)
+  // The last two, if they are small and nobody is still to come, shoot once more and run: chasing them took five turns "with nothing much to decide" (a player who was told nothing, 2026-12-22).
+  s.last = !s.due.length && live(s).length <= LAST && !live(s).some((f) => KINDS[f.kind].heavy)
   for (const side of s.side) for (const c of side) c.fresh = false
   s.struck = new Set(out.filter((e) => e.t === 'hit' && e.to === 'me' && !e.who).map((e) => e.by)).size; s.left = ORDERS; fill(s); s.turn++
 }
@@ -388,7 +402,7 @@ export function see(s) {
   const own = (c) => [c[0] + s.q, c[1] + s.r], m = firing(s), H = HER[s.h], wheel = (w) => `she swings to ${w > 0 ? 'port' : 'starboard'}`
   const sides = SIDES.map((side, i) => ({ side, cells: H.slots[i].map(own), on: s.side[i].map((c) => ({ ...c, n: counts(s, i, c, m), mute: !!CARDS[c.id].mute })), fires: !!(s.fires >> i & 1), brings: brings(s, i, m), guard: s.guard === i }))
   return {
-    turn: s.turn, clock: { left: TURNS + 1 - s.turn, of: TURNS }, crew: [s.left, ORDERS], hand: uids(s.hand), piles: { draw: s.draw.length, spent: s.spent.length },
+    turn: s.turn, last: s.last && live(s).length > 0, clock: { left: TURNS + 1 - s.turn, of: TURNS }, crew: [s.left, ORDERS], hand: uids(s.hand), piles: { draw: s.draw.length, spent: s.spent.length },
     fleet: [...(s.guard >= 0 ? [{ uid: 'guard', id: 'tug', at: SIDES[s.guard] }] : []), ...(s.fighter ? [{ uid: 'fighter', id: 'fighters' }] : [])],
     me: { at: [s.q, s.r], face: mod(6 - s.h), facing: D[s.h], cells: H.cells.map(own), hull: Math.max(0, s.hull), hullMax: s.whole, sides, parts: s.parts.map((id) => ({ id, on: PARTS[id][0], piece: PARTS[id][1] })), ...(s.parts.includes('crossfire') ? { single: true } : {}),
       // ordered: the card at the wheel that does more than turn her. now, next: what holds this turn, and from next turn
