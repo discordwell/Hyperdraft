@@ -42,7 +42,8 @@ import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
 import { FALL } from "../../mechanics/types.ts";
 import { actKeyOn, riseKey } from "./act.ts";
-import type { Board, Fish, Ghost, Kin, Lane, Rider } from "./board.ts";
+import type { Board, Fish, Ghost, Hunter, Kin, Lane, Rider } from "./board.ts";
+import type { Own } from "./own.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
@@ -165,7 +166,7 @@ function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "s
  * "90 → 88 −?" with what is known before it, never an arrow to the same number (Pelagic's screen, 2026-12-22: "90 → 90"
  * stood there, and the strike took 14).
  */
-function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measure; readonly now: number; readonly after: number; readonly most: number; readonly hers: boolean; readonly doubt: boolean; /** How many statuses stand on it. */ readonly marks: number; readonly tip: Record<string, unknown>; readonly children?: ReactNode }) {
+function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measure; readonly now: number; readonly after: number; readonly most: number; readonly hers: boolean; readonly doubt: boolean; /** How many statuses stand on it. */ readonly marks: number; /** Health to a notch, where its hunt counts it by so much. */ readonly each?: number | undefined; readonly tip: Record<string, unknown>; readonly children?: ReactNode }) {
   const { u, now, after, most } = props;
   const size = letter(u, 27, 15);
   const box = lifeBox(u, { moves: after !== now, doubt: props.doubt, marks: props.marks });
@@ -190,6 +191,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
       <span aria-hidden="true" style={{ position: "relative", flex: "1 1 20px", minWidth: 20, height: Math.round(h * 0.42), borderRadius: 99, background: PLATE.bar, overflow: "hidden", border: `1.4px solid ${col}` }}>
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(now), background: PLATE.going(col), opacity: 0.9, transition: "width .25s" }} />
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(keep), background: col, transition: "width .25s", boxShadow: PLATE.shine }} />
+        {props.each !== undefined && Array.from({ length: Math.ceil(most / props.each) - 1 }, (_, i) => <span key={i} style={{ position: "absolute", left: pct((i + 1) * props.each!), top: 0, bottom: 0, width: 3, marginLeft: -1.5, background: "var(--ink)" }} />)}
         {/* How much of it the dark will take cannot be seen. */}
         {props.doubt && <span data-dark="" style={{ position: "absolute", left: `calc(${pct(keep)} * 0.45)`, top: 0, bottom: 0, width: `calc(${pct(keep)} * 0.55)`, background: PLATE.dark }} />}
       </span>
@@ -499,6 +501,9 @@ export function Water(props: Props) {
       {ways.map((w) => (
         <LaneNumbers key={String(w.lane.ref)} way={w} u={u} k={k} size={size} small={small} math={math || ((held !== null || overAct || b.hunter?.view?.stage === 3) && w.lane.reaches > 0)} board={b} name={(id) => names.get(id) ?? "A follower"} />
       ))}
+
+      {/* How hard its tail hits each that struck, over the end of it. */}
+      {b.hunter !== null && b.hunter.tail !== null && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailNumber h={b.hunter} n={b.hunter.tail.n} size={size} /></Pinned>}
 
       {/* The food: what lies there, and what this turn leaves. */}
       <Heap board={b} m={u} size={size} />
@@ -1026,16 +1031,32 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
       {chips.map((c, i) => <IntentChipView key={i} chip={c} u={u.phone ? 0.72 : 0.86} />)}
     </div>
   );
+  // A rule of its own stands under its stages on a desk. On a phone those are over its life, so the rule is under that, with
+  // what else it says of the turn, and wider than that while the numbers of its strikes leave it room.
+  const under = u.phone && h.own !== null;
+  const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
+  const word = letter(u, 14.5, 11);
+  const rule = h.own === null ? null : <OwnRule own={h.own} size={word} width={u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
+  const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
   return (
     <>
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u).t, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
-        {v !== null && <Stages v={v} eats={h.eats} size={letter(u, 16, 11.5)} />}
-        {v?.own != null && <OwnRule own={v.own} size={letter(u, 14.5, 11)} width={u.phone ? 200 : 300} />}
+        <span style={{ display: "inline-flex", gap: 6 }}>
+          {v !== null && <Stages v={v} size={letter(u, 16, 11.5)} />}
+          {!under && meal}
+        </span>
+        {!under && rule}
         {!u.phone && intents}
       </div>
+      {under && (
+        <div style={{ position: "absolute", right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3, pointerEvents: "none", zIndex: 3 }}>
+          {rule}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{meal}</span>
+        </div>
+      )}
       {v?.second != null && <SecondBody second={v.second} size={letter(u, 14.5, 11)} top={u.phone ? 4 : u.hunterBar.y * u.k + size * 0.95 + letter(u, 16, 11.5) * 1.6 + 4} />}
-      {u.phone && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
+      {u.phone && !under && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
     </>
   );
 }
@@ -1045,47 +1066,80 @@ const ROW: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 
 
 /**
  * The hunter's three stages under its life: each its mark and the turn it starts, the present one lit, and by the last how
- * much stronger each of its turns is than the one before. Beside them, for a hunter that will eat, what its meal puts on
- * every later strike of its (CLIENT.md 3.9).
+ * much stronger each of its turns is than the one before.
  */
-function Stages(props: { readonly v: HunterView; readonly eats: EatView | null; readonly size: number }) {
-  const { v, eats, size } = props;
+function Stages(props: { readonly v: HunterView; readonly size: number }) {
+  const { v, size } = props;
   const mark = Math.round(size * 1.15);
   const said = v.stages.map((x) => `${STAGE_WORD[x.stage]} from turn ${x.from}`).join(", ");
   const tip = useTip({ title: "Its three stages", line: `It ${said}${v.frenzyGrows > 0 ? `, ${v.frenzyGrows} stronger each turn from there` : ""}.` }, { page: THING.term(TERM.stages) });
-  const meal = useTip({ title: "It will eat", line: eatLine(eats, eats?.foe ?? null).trim() }, { page: THING.term(TERM.eatIntent) });
   return (
-    <span className="display" style={{ display: "inline-flex", gap: 6, fontSize: size }}>
-      <span {...tip} data-region="stages" data-stage={v.stage} style={{ ...ROW, gap: 3, padding: "0 .2em", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {v.stages.map((x) => {
-          const on = x.stage === v.stage;
-          return (
-            <span key={x.stage} data-stage-from={x.from} data-now={on ? "" : undefined} style={{ ...ROW, height: "1.28em", ...(on ? { background: "var(--game-hunt)", color: "var(--ink)" } : { opacity: x.stage < v.stage ? 0.5 : 0.92 }) }}>
-              <Glyph name={STAGE[x.stage]} size={mark} />
-              <span>{x.from}</span>
-              {x.stage === 3 && v.frenzyGrows > 0 && <span style={{ fontWeight: 650 }}>+{v.frenzyGrows}</span>}
-            </span>
-          );
-        })}
-      </span>
-      {eats !== null && (
-        <span {...meal} data-hunter-eats={eats.n} style={{ ...ROW, background: "var(--ink)", color: eats.n > 0 ? "var(--game-glow)" : "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-          <Glyph name="eat" size={mark} />
-          <span data-value-of={VALUE.foeEats(eats.foe)}>{eats.n}</span>
-          {eats.n > 0 && <><span aria-hidden="true" style={{ color: "var(--paper)", fontWeight: 600 }}>→</span><Glyph name="strike" size={mark} /><span>+{eats.n}</span></>}
-        </span>
-      )}
+    <span {...tip} data-region="stages" data-stage={v.stage} className="display" style={{ ...ROW, fontSize: size, gap: 3, padding: "0 .2em", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+      {v.stages.map((x) => {
+        const on = x.stage === v.stage;
+        return (
+          <span key={x.stage} data-stage-from={x.from} data-now={on ? "" : undefined} style={{ ...ROW, height: "1.28em", ...(on ? { background: "var(--game-hunt)", color: "var(--ink)" } : { opacity: x.stage < v.stage ? 0.5 : 0.92 }) }}>
+            <Glyph name={STAGE[x.stage]} size={mark} />
+            <span>{x.from}</span>
+            {x.stage === 3 && v.frenzyGrows > 0 && <span style={{ fontWeight: 650 }}>+{v.frenzyGrows}</span>}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** For a hunter that will eat, what its meal puts on every later strike of its (CLIENT.md 3.9). */
+function Meal(props: { readonly eats: EatView; readonly size: number }) {
+  const { eats, size } = props;
+  const mark = Math.round(size * 1.15);
+  const meal = useTip({ title: "It will eat", line: eatLine(eats, eats.foe).trim() }, { page: THING.term(TERM.eatIntent) });
+  return (
+    <span {...meal} data-hunter-eats={eats.n} className="display" style={{ ...ROW, fontSize: size, background: "var(--ink)", color: eats.n > 0 ? "var(--game-glow)" : "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+      <Glyph name="eat" size={mark} />
+      <span data-value-of={VALUE.foeEats(eats.foe)}>{eats.n}</span>
+      {eats.n > 0 && <><span aria-hidden="true" style={{ color: "var(--paper)", fontWeight: 600 }}>→</span><Glyph name="strike" size={mark} /><span>+{eats.n}</span></>}
     </span>
   );
 }
 
 /** The rule that is true in this hunt alone, whole, and what it counts by its side. */
-function OwnRule(props: { readonly own: NonNullable<HunterView["own"]>; readonly size: number; readonly width: number }) {
-  const { says, count } = props.own;
+function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number }) {
+  const { says, now, count, then } = props.own;
   return (
-    <span data-region="own-rule" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: props.width, padding: ".3em .6em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+    <span data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       <span>{says}</span>
-      {count !== null && <span style={{ fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>{count.of === null ? `${count.n} ${count.what}` : `${count.n} of ${count.of}`}</span>}
+      {now !== null && <span style={{ fontWeight: 800, color: "var(--game-hunt)" }}>{now}</span>}
+      {count !== null && (
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: "0 .5em", fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>
+          {count.of !== null && <Pips n={count.n} of={count.of} then={then ?? count.n} />}
+          <span>
+            <span data-own-count="">{count.n}</span>
+            {then !== null && <span style={{ color: "var(--paper)" }}> → <span data-own-then="">{then}</span></span>}
+            {count.of === null ? ` ${count.what}` : ` of ${count.of}`}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+function TailNumber(props: { readonly h: Hunter; readonly n: number; readonly size: number }) {
+  const tip = useTip({ title: "Its tail", line: `${props.h.foe.intent?.parts.flatMap((p) => (p.part === "mech" && p.ev === "tail" ? [p.text] : [])).join(" ") ?? ""}. Nobody can guard it.`.replace(/^./, (x) => x.toUpperCase()) }, { page: THING.foe(props.h.foe.enemy as string) });
+  return (
+    <span {...tip} data-region="tail" style={{ pointerEvents: "auto" }}>
+      <Tag size={props.size} tone="strike"><Glyph name="tail" size={Math.round(props.size * 1.05)} /><span>{props.n}</span></Tag>
+    </span>
+  );
+}
+/** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. */
+function Pips(props: { readonly n: number; readonly of: number; readonly then: number }) {
+  const { n, of, then } = props;
+  return (
+    <span aria-hidden="true" style={{ display: "inline-flex", gap: ".22em" }}>
+      {Array.from({ length: of }, (_, i) => {
+        const [has, will] = [i < n, i < then];
+        return <span key={i} style={{ width: ".62em", height: ".62em", borderRadius: 99, boxSizing: "border-box", border: `1.6px solid ${has === will ? "var(--game-hunt)" : has ? LOSS : "var(--game-glow)"}`, background: has && will ? "var(--game-hunt)" : will ? "var(--game-glow)" : "transparent", transition: "background .25s" }} />;
+      })}
     </span>
   );
 }
