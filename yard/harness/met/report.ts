@@ -304,6 +304,8 @@ const isSaid = (l: Line): boolean => {
   const field = partsOf(l.key).at(-1)!.replace(/\[.*$/, "");
   if (!/[.?!…]["'”’)]*$/.test(l.text) || /\{\w*\}/.test(l.text)) return false;
   if (/^(?:client|wiki|mechanics|fight)\/(?!intro)|(?:^|\/)words\.tsx?$/.test(l.file) || /^(?:name|title|rule|rules|label|tip|short|does|asks|note)$/i.test(field) || /(?:^|\.)words\./.test(l.key)) return false;
+  // Some games hand a card's maker its rules without a name for them.
+  if (/^\d+$/.test(field) && /(?:^|\/)(?:cards|relics|statuses)(?:\/|\.ts)/.test(l.file)) return false;
   // What a story `says` is somebody's words, and what a card or a foe `says` is its rules.
   return /^(?:story|bible)\//.test(l.file) || !/^(?:text|says)$/.test(field);
 };
@@ -348,6 +350,7 @@ export function metSaid(w: Written, p: Played, told: readonly Told[], pictures: 
   const says = met.filter((t) => t.played && isSaid(t.line));
   const [counted, few] = [says.filter((t) => t.of >= ENOUGH), says.filter((t) => t.of < ENOUGH)];
   const worn = counted.filter((t) => t.runs / t.of >= WORN || t.most > 2).sort((a, b) => b.mean - a.mean);
+  if (far < ENOUGH) return [...out, "", `WORN: ${count(far, "run")} that went far are too few to tell`];
   out.push("", `WORN, said in nearly every run or more than twice in one: ${count(worn.length, "line")} of the ${counted.length} somebody says`);
   if (few.length > 0) out.push(`  not judged: ${count(few.length, "line")} said only in the middle of a fight, of which too few were played whole to count by (${Math.max(...few.map((t) => t.of))} runs; ${ENOUGH} would do)`);
   if (worn.length > 0) out.push(...table(worn.slice(0, 15).map((t) => [`${t.runs} of ${t.of}, up to ${t.most} in one`, `${t.line.file} ${t.line.key}`, `"${words(t.line.text)}"`])));
