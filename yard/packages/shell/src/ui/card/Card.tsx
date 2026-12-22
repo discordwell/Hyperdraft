@@ -76,6 +76,12 @@ export type CardProps = {
    * not dragged.
    */
   readonly pick?: boolean | undefined;
+  /**
+   * The size its words are kept at or over, in px of the page's design, while the picture window has height to give them
+   * (`fitText`): for a card read at arm's length, in a hand drawn large. Absent: the words step down to the smallest size
+   * first, and the window gives its height after.
+   */
+  readonly textLeast?: number | undefined;
 };
 
 /**
@@ -323,10 +329,15 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
  * The largest text size that fits the face's text box, with the picture window whole; past the smallest, the smallest
  * with the window cut to each step in turn (`fits` false when none fits). Measured on the drawn elements by trying each size on them and put back, so
  * a face takes one more render however many sizes it tries. The answer is the same from whichever step the face is drawn at now.
+ *
+ * `least` (CardProps.textLeast) keeps the words at that size or over while the window has height to give: the window is
+ * cut before the words go under it, and past the last of the window they step down as they always did.
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const last = sizes.length - 1;
+  const kept = Math.max(0, sizes.filter((n) => n >= least).length - 1);
+  const lastArt = ART_STEPS.length - 1;
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
       // Each step is measured as the face draws it: the window's height and the gap under it (`windowGap`). Regression
@@ -337,12 +348,12 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
       pic.style.height = `${height}px`;
       pic.style.marginBottom = `${windowGap(height)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
-      for (let i = art === 0 ? 0 : last; i <= last; i++) {
+      for (let i = art === 0 ? 0 : kept; i <= (art === lastArt ? last : kept); i++) {
         text.style.fontSize = `${sizes[i]}px`;
         if (wordsFit(text)) return { text: i, art, fits: true };
       }
     }
-    return { text: last, art: ART_STEPS.length - 1, fits: false };
+    return { text: last, art: lastArt, fits: false };
   } finally {
     text.style.fontSize = was.size;
     text.style.lineHeight = was.line;
@@ -477,9 +488,9 @@ export function Card(props: CardProps) {
   // is measured (markup with no page), a face is drawn at 13 px, 12 narrow, 11 for a long text.
   // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
   const phone = useForm() === "phone";
-  const sizes = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
-  const startPx = f.text.length > 90 ? 11 : narrow ? 12 : 13;
-  const start: Fit = { name: 0, text: phone ? Math.max(0, sizes.indexOf(Math.max(startPx, PHONE.rules))) : TEXT_SIZES.indexOf(startPx), art: 0, names: "under" };
+  const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
+  const startPx = Math.max(props.textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
+  const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, names: "under" };
   const words = f.title.trim().includes(" ");
   const names = phone ? phoneNameSteps(narrow, words, PHONE.text) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
@@ -487,7 +498,7 @@ export function Card(props: CardProps) {
   const labels = useSnap().shell.settings.labels;
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}`;
+  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${props.textLeast ?? 0}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -506,7 +517,7 @@ export function Card(props: CardProps) {
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
     const pad = narrow ? 5 : 7;
-    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step), sizes);
+    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step), sizes, props.textLeast);
     // Names under the glyphs that fit at no size: written after them instead, and fitted again.
     if (!t.fits && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0 };
     else if (t.text !== now.text || t.art !== now.art) next = { ...next, text: t.text, art: t.art };
