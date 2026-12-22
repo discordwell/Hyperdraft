@@ -230,7 +230,7 @@ function loosejaw({ body, moves }: Rig) {
   const strut = head.joint(-7, -4), wide = 13
   for (const s of [1, -1]) strut.tube(bone, plump([[-3, 3, s * (wide - 7), 4], [11, 0, s * wide, 4], [20, 0, s * (wide + .6), 3.8], [28, 0, s * (wide + 1), 4.4]], 7), 0, coat, 1)
   const hoop = strut.joint(28, 0)
-  for (const s of [1, -1]) hoop.oval(bone, 0, 0, s * (wide + 1), 5.4, 5.4, 4.6, 0, 0, coat)
+  for (const s of [1, -1]) strut.oval(bone, 28, 0, s * (wide + 1), 5.6, 5.6, 4.8, 0, 0, coat)
   hoop.tube(bone, plump([[-3, 0, wide + 1, 4], [12, -4, wide + 6, 3.4], [34, -5, wide + 4, 3.2], [54, -1, 9, 3.6], [62, 3, 0, 4.4], [54, -1, -9, 3.6], [34, -5, -wide - 4, 3.2], [12, -4, -wide - 6, 3.4], [-3, 0, -wide - 1, 4]], 34), 0, coat, 1)
   for (const s of [1, -1]) {
     tooth(hoop, [59, 4, s * 5], [48, 27, s * 4], 2.6, p.foam, 3)
@@ -251,7 +251,7 @@ function loosejaw({ body, moves }: Rig) {
     strut.rotation.z = -1.52 + .1 * sin(t * 1.2) * live + .58 * strike - .34 * coil - .3 * recoil - .2 * sink
     hoop.rotation.z = 1.02 + .13 * sin(t * 1.2 - .9) * live - .62 * strike - .5 * coil - .6 * recoil - .5 * sink
     hoop.scale.x = 1 + .26 * strike
-    hoop.rotation.x = .5 * recoil
+    hoop.rotation.x = .16 * recoil
     const a = head.rotation.z, b = a + strut.rotation.z, c = b + hoop.rotation.z
     const [hx, hy] = turned(a, -7, -4), [sx, sy] = turned(b, 28, 0), [cx, cy] = turned(c, 57 * hoop.scale.x, 1)
     const ex = head.position.x + hx + sx + cx, ey = head.position.y + hy + sy + cy, sag = 7 * (1 - strike) + 4 * recoil
@@ -319,7 +319,7 @@ function hagfishKnot({ body, moves }: Rig) {
     eel.tube(coat, [...snout, ...Array.from({ length: n }, (_, k): Knot => {
       const u = (k + 1) / n, r = (8.6 + 1.4 * sin(PI * u)) * (1 - .6 * ease(u, .82, 1))
       return [-u * long, 0, 0, r * (1 + .5 * ease(u, .88, .97)), r * (1 - .3 * ease(u, .84, 1))]
-    })], 0, p.pearl, 1)
+    })], 0, blend(coat, p.pearl, .5), 1)
     for (let k = 0; k < 6; k++) eel.oval(p.wine, -20 - k * 5.4, -1.6, 8.6, 1.3, 1.3, .8)
     eel.oval(p.wine, 5.8, -.6, 0, 2, 4.2, 4.2, 0, 1)
     eel.oval(p.pupil, 6.8, -.6, 0, 1.4, 2.6, 2.6, 0, 1)
@@ -524,7 +524,7 @@ function littleLight({ body, moves }: Rig) {
   const bulb = body.joint()
   bulb.oval(lamp, 0, 0, 0, 13, 13.6, 11, 0, 1)
   bulb.oval(p.foam, .4, .8, 7.6, 7.6, 8.4, 4.4, 0, 1)
-  for (let i = 0; i < 7; i++) { const a = 1.2 - i * .72; bulb.tube(lamp, [[11 * cos(a), 11 * sin(a), 0, 3], [15 * cos(a + .08), 15 * sin(a + .08), 0, 2.2], [19 * cos(a + .2), 19 * sin(a + .2), 0, .5]], 1, undefined, 2) }
+  for (let i = 0; i < 7; i++) { const a = 1.2 - i * .72; bulb.tube(lamp, [[11 * cos(a), 11 * sin(a), 0, 3], [15 * cos(a), 15 * sin(a), 0, 2.4], [19 * cos(a), 19 * sin(a), 0, .8]], 1, undefined, 2) }
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
     lie.turn(0, 0, u => -.1 * u + .5 * recoil * u, { yaw: u => .55 * sin(t * 4.2 - u * 1.4) * live * u + .4 * strike * u })
@@ -554,8 +554,8 @@ function lightfish({ body, moves }: Rig) {
   trunk.fin(web, soft([[-50, -4], [-60, -15], [-67, -14], [-66, -3], [-58, -1]]), 0, 1.4)
   // The tail's lower ray is longer than the fish.
   trunk.fin(web, soft([[-long + 5, 2.6], [-long - 9, 10], [-long - 20, 16], [-long - 15, 4], [-long - 12, -2], [-long - 9, -5], [-long + 5, -2.6]]), 0, 1.5)
-  const ray = body.joint(), trail = limber(ray, 60, 22)
-  ray.tube(web, Array.from({ length: 21 }, (_, i): Knot => [-i * 3, 0, 0, 2.6 * (1 - i / 21) ** .7]), 0, undefined, 1)
+  const ray = body.joint(), trail = limber(ray, 44, 18)
+  ray.tube(web, Array.from({ length: 17 }, (_, i): Knot => [-i * 2.75, 0, 0, 2.6 * (1 - i / 17) ** .7]), 0, undefined, 1)
   const head = body.joint(), jaw = head.joint(4, -4)
   // Two tubes of eyes, held to the front, that take up the whole of the head.
   flesh(head, coat, [[-10, 0, 0, 7, 6.6], [-1, 1, 0, 10, 9], [8, .6, 0, 9.4, 9], [15, -2, 0, 6.4, 7], [20, -4, 0, 2.6, 3.4], [21, -4.4, 0, .1]], belly, 12)
@@ -618,8 +618,8 @@ function longLegs({ body, moves }: Rig) {
       const z = s * 24
       let fx = foot + 5 * step * (foot > 0 ? 1 : -1) + recoil * foot * .34, fy = -HEIGHT + 15 * step
       // The front pair are its spears, thrown one after the other.
-      fx = lerp(lerp(fx, 66, lift), i ? 120 : 142, first)
-      fy = lerp(lerp(fy, 8, lift), i ? 0 : -22, first)
+      fx = lerp(lerp(fx, 66, lift), i ? 118 : 146, first)
+      fy = lerp(lerp(fy, 8, lift), i ? 22 : -4, first)
       const hx = bx + hip * cos(trunk.rotation.z), hy = by + hip * sin(trunk.rotation.z)
       const side = foot > 0 ? 1 : -1, kx = lerp(hx, fx, .42) + side * (5 + 10 * recoil), ky = max(hy, fy) + (34 + abs(foot) * .1) * (1 - .8 * first) - 8 * recoil + 10 * lift
       const ax = lerp(kx, fx, .52) + side * (8 + 5 * recoil) * (1 - first), ay = lerp(ky, fy, .54) + 5 * first
