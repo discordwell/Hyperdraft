@@ -89,5 +89,5 @@ export function furnishStop2(f: FixtureRun): void {
   mkdirSync(join(stop, "spoilers"), { recursive: true });
   writeFileSync(join(stop, "spoilers", "1-card-table.json"), JSON.stringify({ title: "The card table", columns: ["Card", "Worth"], rows: [["Lantern", "+3.1"], ["Oar", "-0.4"]] }));
   writeFileSync(join(stop, "spoilers", "2-best-builds.md"), "Lantern, two Oars, the Tide relic.\n");
-  writeFileSync(join(stop, "play.json"), JSON.stringify([{ label: "base", href: "builds/abc123/?variant=base", note: "The whole run on Hard." }, { label: "bold-1", href: "javascript:alert(1)", command: "pnpm yard play --game probe --variant bold-1" }]));
+  writeFileSync(join(stop, "play.json"), JSON.stringify([{ label: "base", href: "builds/abc123/?variant=base", note: "The whole run on Hard." }, { label: "bold-1", href: "javascript:alert(1)", command: "pnpm yard stage-play --game probe --variant bold-1" }]));
 }

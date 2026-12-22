@@ -393,7 +393,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more kin. They come as your turn starts.", [`A Call brings none while ${places} kin stand.`], "call arrive floor"),
     row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tapped must stand in this strike's way.", ["A Beckon strike pulls your smallest untapped follower, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
     row(TERM.gape, "Gape", "symbol", ["Gape"], "What this strike sinks leaves no food.", [], "gape"),
-    row(TERM.rake, "Rakes N", "symbol", ["Rakes?(?: [0-9]+)?"], "Every follower of yours takes N.", ["When a foe Rakes, every follower takes it, whether it guards or not."], "rake"),
+    row(TERM.rake, "Rakes N", "symbol", ["Rakes?(?: [0-9]+)?"], "It hits every follower of yours for N.", ["When a foe Rakes, it hits every follower, whether it guards or not. It is no strike, so no guard stops it."], "rake"),
     row(TERM.threads, "Threads", "symbol", ["Threads"], "What it hits, or what hits it, is Stung 2: it takes 2 as its next turn starts, then 1.", ["A kin with Threads marks your striker it blocks, and your guard it strikes."], "threads stung"),
     row(TERM.dark, "Dark", "symbol", ["Dark", "dark"], "Its numbers show only while the floor glows.", ["A dark hunter shows that it will strike, and not how hard."], "dark"),
     row(TERM.glowing, "Glows", "term", ["glows", "glowing"], "The floor glows while a follower with Glow among its colours stands on it.", ["While the floor glows, a dark hunter's numbers show."], "dark"),

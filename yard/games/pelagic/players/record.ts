@@ -1,11 +1,14 @@
 // One fight played by a bot from a deck: how it starts, and what is kept of it.
 
-import type { CaseId, Difficulty, EventBlock, Game, GameState, LegalAction, Observation } from "../../../packages/core/src/index.ts";
+import type { CaseId, Difficulty, EventBlock, Game, GameState, Json, LegalAction, Observation } from "../../../packages/core/src/index.ts";
 import { SCHEMA, caseDef, cardId, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { flat, hpAfterFight, publicModel } from "../../../packages/sim/src/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { fallRunOf } from "../mechanics/state.ts";
+import type { FallRun } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
 import type { Deck } from "./decks.ts";
 import { deckOf } from "./decks.ts";
 
@@ -44,6 +47,7 @@ export function fightStart(game: Game, f: FightSetup): GameState {
     deck: deckOf(game, f.deck).map((c) => ({ card: cardId(c.card), upgraded: c.tier > 0, tier: c.tier })), relics: f.deck.keepsakes.map((k) => relicId(idOf(k))),
   });
   run.act = caseDef(game.content, caseId).act;
+  if (f.deck.kit !== undefined) run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), kit: [...f.deck.kit] } satisfies FallRun as unknown as Json };
   const state: GameState = { schema: SCHEMA, contentHash: hash, run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
   startEncounter(sim, { caseId, soured: false, street: null });
@@ -73,7 +77,7 @@ export function playFight(game: Game, bot: Bot, f: FightSetup, watch?: (w: Watch
     if (!r.ok) throw new Error(`${key} was refused`);
     watch?.({ state, obs, legal, events: r.events, next: r.state });
     const ended = flat(r.events).find((e) => e.e === "encounterEnded");
-    if (legal.action.t === "endTurn" || ended !== undefined) hunter.push(r.state.screen.screen === "encounter" ? (r.state.screen.enc.enemies[0]?.hp ?? 0) : 0);
+    if (legal.action.t === "endTurn" || ended !== undefined) hunter.push(r.state.screen.screen === "encounter" ? (r.state.screen.enc.enemies[0]?.hp ?? 0) : ended?.result === "victory" ? 0 : (state.screen.enc.enemies[0]?.hp ?? 0));
     if (legal.action.t === "endTurn" && turn > 1 && ended?.result !== "victory") lost.push(state.run.hp - (ended === undefined ? r.state.run.hp : 0));
     if (ended?.e === "encounterEnded") return ended.result === "victory" ? record(true, hpAfterFight(flat(r.events), state.run.hp)) : record(false, 0);
     state = r.state;

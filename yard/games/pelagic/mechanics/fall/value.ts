@@ -15,6 +15,7 @@ import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
 import { allMine, foeRead, hunterOf, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
+import { offNow } from "./mana.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -122,10 +123,9 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   if (card === null || card.data.kind === "source") return null;
   const face = faceAt(card.data, card.tier);
   const deeds = deedsOf(es.game, card.key, card.tier, kin);
-  const memo = s.memo[String(uid)];
-  const grown = memo?.growth ?? 0;
+  const grown = s.memo[String(uid)]?.growth ?? 0;
   const pips = Object.values(face.cost.pips).reduce((n, k) => n + k, 0);
-  const cost = Math.max(pips, face.cost.generic + pips - (memo?.off?.n ?? 0));
+  const cost = Math.max(pips, face.cost.generic + pips - offNow(es, s, uid));
   const body: Body | null = face.body === undefined ? null
     : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false };
   return { cost, pips: face.cost.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) };

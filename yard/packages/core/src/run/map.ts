@@ -331,8 +331,8 @@ function withDetours(game: Game, act: ActNo, rules: MapRules, page: readonly Map
       const to = [...(last || d.ways?.includes(i) === true ? [up] : []), ...(last ? [] : [id(row + 1)])].filter((x) => x !== undefined);
       return { id: id(row), row, col: rowOf({ stops }, row).length, kind, case: kase, to, detour: true };
     });
-    const door = rowOf({ stops }, d.from - 1).at(-1);
-    if (door !== undefined) stops[stops.indexOf(door)] = { ...door, to: [...door.to, way[0]!.id] };
+    const before = rowOf({ stops }, d.from - 1);
+    for (const door of d.mouths === "row" ? before : before.slice(-1)) stops[stops.indexOf(door)] = { ...door, to: [...door.to, way[0]!.id] };
     stops.push(...way);
   }
   return stops.sort((a, b) => a.row - b.row || a.col - b.col);

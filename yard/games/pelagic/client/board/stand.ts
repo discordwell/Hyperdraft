@@ -100,11 +100,23 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
   return out;
 }
 
-/** Where the `i`th of `n` defenders stands: a wall before the hunter; in a crowd two deep, each in its catch's own row. */
-export function station(i: number, n: number, m: Measure, row: number | null): Pt {
+/**
+ * Where the defenders stand, in the order their catches lie from the top (`rows`, each catch's height): a wall before the
+ * hunter, each about level with what it holds, so a line runs nearly straight and crosses no other; in a crowd two deep,
+ * each in its catch's own row.
+ */
+export function stations(rows: readonly number[], m: Measure, crowd: boolean): readonly Pt[] {
+  const n = rows.length;
   const mid = (n - 1) / 2;
-  if (n > 3 || row !== null) return { x: m.meet + (i % 2 === 1 ? 108 : -100), y: row ?? m.y(146 + (i - mid) * 46) };
-  return { x: m.meet + 20 * (i - mid) ** 2, y: m.y(138 + (i - mid) * 86) };
+  if (crowd) return rows.map((y, i) => ({ x: m.meet + (i % 2 === 1 ? 108 : -100), y }));
+  const gap = m.y(82);
+  const ys = rows.map((y, i) => lerp(m.y(138 + (i - mid) * 86), y, 0.8));
+  // Room for each one's numbers: pushed apart about their middle, and never out of the attackers' water.
+  for (let i = 1; i < n; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + gap);
+  const over = Math.max(0, (ys[n - 1] ?? 0) - (m.zone.b - 18));
+  const drift = n < 2 ? 0 : (ys.reduce((a, y) => a + y, 0) - rows.reduce((a, y) => a + y, 0)) / n / 2;
+  const up = Math.max(over, Math.min(drift, (ys[0] ?? 0) - m.zone.t - 40));
+  return ys.map((y, i) => ({ x: m.meet + 20 * (i - mid) ** 2, y: Math.max(m.zone.t + 26 + i * gap * 0.9, y - Math.max(0, up)) }));
 }
 
 /** Whether the defenders stand in their catches' own rows: a crowd on either side (`attackers`). */
@@ -198,9 +210,10 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
     figures.set(f.fig, { x: p.x, y: p.y, ...size });
   }
   const line = b.kin.filter((k) => k.holds !== null).sort((a, z) => (figures.get(`f${a.holds!.fish}`)?.y ?? 0) - (figures.get(`f${z.holds!.fish}`)?.y ?? 0));
+  const at = stations(line.map((k) => figures.get(`f${k.holds!.fish}`)?.y ?? m.zone.cy), m, crowded(pack.length, line.length));
   for (const k of b.kin) {
     const i = line.indexOf(k);
-    const p = i < 0 ? hs.get(k.uid)! : station(i, line.length, m, crowded(pack.length, line.length) ? (packed.get(k.holds!.fish)?.y ?? null) : null);
+    const p = i < 0 ? hs.get(k.uid)! : at[i]!;
     figures.set(k.fig, { x: p.x, y: p.y, ...kinSize(k) });
   }
   return { figures, homes: hs, ways, packed, table };

@@ -25,8 +25,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     w.take(four[0]!.action);
     expect(w.hand).toHaveLength(had + 1);
   } }]],
-  // On your fourth turn of each fight, draw three more cards.
-  "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 3) }]],
+  // On your fourth turn of each fight, draw two more cards.
+  "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 2) }]],
   // The first follower you cast each fight costs 1 less and is Quick.
   "ships-bell": [[{ hand: ["rockfish", "moray"] }, (w) => w.cast("rockfish"), { paid: 1 }], [{ hand: ["rockfish", "rockfish"] }, (w) => w.cast("rockfish").cast("rockfish"), { paid: 1 + 2 }], [{ hand: ["rockfish"] }, (w) => w.cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }]],
   // On your first turn you can lay two sources.
@@ -56,8 +56,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "egg-case": [[{ floor: ["rockfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["rockfish"] }), { food: 1 }]],
   // When a fourth follower joins in one turn, gain 2 mana of any colour and draw a card. (The second Spawning Run costs 0.)
   cork: [[{ hand: ["spawning-run", "spawning-run"], deck: ["nip", "scraps"] }, (w) => w.cast("spawning-run").cast("spawning-run"), { hand: ["nip"], paid: 2 + 0 - 2 }]],
-  // The first follower to join each turn has grown 2.
-  barnacles: [[{ hand: ["rockfish", "grenadier"] }, (w) => w.cast("rockfish").cast("grenadier"), { floor: ["rockfish 4/4", "grenadier 2/1"] }]],
+  // The first follower to join each turn has grown 1.
+  barnacles: [[{ hand: ["rockfish", "grenadier"] }, (w) => w.cast("rockfish").cast("grenadier"), { floor: ["rockfish 3/3", "grenadier 2/1"] }]],
   // What the first follower you cast each fight does as it joins happens three times.
   "divers-weight": [[{ hand: ["wreckfish", "wreckfish"] }, (w) => w.cast("wreckfish"), { food: 6 }], [{ hand: ["wreckfish", "wreckfish"] }, (w) => w.cast("wreckfish").cast("wreckfish"), { food: 6 + 2 }]],
 
@@ -97,8 +97,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "glass-bottle": [[{ floor: ["goatfish", "goatfish"], hand: ["cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }).cast("cannonball", { name: ["goatfish"] }), { food: 2 + 3 + 2 }]],
   // Your followers leave 1 more food when they sink.
   "picked-bones": [[{ floor: ["goatfish"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }), { food: 2 + 1 }]],
-  // The first time a follower sinks each turn, the hunter takes 3.
-  "rusty-bell": [[{ floor: ["goatfish", "goatfish"], hand: ["cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }).cast("cannonball", { name: ["goatfish"] }), { dealt: 1 + 3 + 1 }]],
+  // The first time a follower sinks each turn, the hunter takes 2.
+  "rusty-bell": [[{ floor: ["goatfish", "goatfish"], hand: ["cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }).cast("cannonball", { name: ["goatfish"] }), { dealt: 1 + 2 + 1 }]],
   // Followers that join from your spent pile are Quick and have grown 2.
   "rib-cage": [[{ hand: ["boil-up"], spent: ["vent-shrimp"] }, (w) => w.cast("boil-up").end([["vent-shrimp", "s"]]), { dealt: 6 + 3 }]],
   // Once a fight, as your turn starts, the biggest follower to sink last round joins again.
@@ -110,11 +110,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
 
   // ---- spines
-  // The first follower hit each round deals its power to the hunter.
-  "spiny-shell": [[{ floor: ["wreckfish^2"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 6 }]],
+  // The first time a follower is hit each round, the hunter takes 2.
+  "spiny-shell": [[{ floor: ["wreckfish^2"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 2 }]],
   // After a round in which none of your guards sank, each of them grows 1.
   "iron-filings": [[{ floor: ["wreckfish^2", "goatfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { floor: ["wreckfish 7/7", "goatfish 1/2"] }]],
-  // What strikes one of your guards is Stung 1.
+  // The first foe to strike one of your guards each round is Stung 1.
   "loose-spine": [[{ floor: ["wreckfish^2"] }, (w) => w.end([["wreckfish", "g>h"]]), { also: (w) => expect(w.mark("hunter", "stung")).toBe(1) }]],
 
   // ---- ink and tricks

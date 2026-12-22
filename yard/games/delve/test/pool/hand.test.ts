@@ -242,13 +242,13 @@ describe("Sand the Blocks", () => {
   /** The tier the pick of the next hand fires at on block `at` of `s`. */
   const nextAt = (s: GameState, uid: CardUid, at: number): number => forecast(game, s, `${uid}@${at}`)!.find((f) => f.uid === uid)!.tier;
 
-  it("every block left empty gives the card laid there next turn its tiers; a block laid on or stood on gives none", () => {
+  it("its own block and every block left empty give the card laid there next turn its tiers; any other block laid on or stood on gives none", () => {
     for (const t of TIERS) {
       const b = press({ len: 5, standing: [["wall", 3]], row: [[["salt", t], 0], ["brace", 1], ["aside", 4]], held: ["pick", "mattock"], pile: BRACES });
       const [pick, mattock] = b.held as [CardUid, CardUid];
-      expect([t, b.course.sand]).toEqual([t, { "2": S(t) }]);
+      expect([t, b.course.sand]).toEqual([t, { "0": S(t), "2": S(t) }]);
       // Set Aside kept both, a tier up.
-      expect([nextAt(b.next, pick, 2), nextAt(b.next, pick, 1), nextAt(b.next, mattock, 1)]).toEqual([2 + S(t), 2, 2 + S(t)]);
+      expect([nextAt(b.next, pick, 0), nextAt(b.next, pick, 2), nextAt(b.next, pick, 1), nextAt(b.next, mattock, 1)]).toEqual([2 + S(t), 2 + S(t), 2, 2 + S(t)]);
     }
   });
 
@@ -259,11 +259,11 @@ describe("Sand the Blocks", () => {
 
   it("fired twice it sands twice as deep, a thawed block is sanded, and none freezes; Long Shift's round leaves the sand", () => {
     const b = press({ len: 5, standing: [["cairn", 0]], row: [["swing", 1], ["salt", 2], ["longshift", 3]], fight: (c, s) => void (c.rime = { n: 1, until: s.screen.screen === "encounter" ? s.screen.enc.turn : 0 }) });
-    expect([b.course.sand, b.course.rime.n, b.said.filter((e) => /^(thawed|sanded|again)/.test(e))]).toEqual([{ "4": 4 }, 0, ["thawed:1", "again:1", "sanded:1"]]);
+    expect([b.course.sand, b.course.rime.n, b.said.filter((e) => /^(thawed|sanded|again)/.test(e))]).toEqual([{ "2": 4, "4": 4 }, 0, ["thawed:1", "again:1", "sanded:2"]]);
   });
 
   it("says it", () => {
-    expect(text("salt")).toBe("Frozen blocks thaw, and none freezes before your next Work. Every block you leave empty this Work is sanded: next turn the card laid there gains 2 tiers.");
+    expect(text("salt")).toBe("Frozen blocks thaw, and none freezes before your next Work. This block and every block you leave empty this Work are sanded: next turn the card laid there gains 2 tiers.");
   });
 });
 
@@ -281,10 +281,36 @@ describe("Crust of Bread", () => {
     }
   });
 
-  it("with nothing lost it mends nothing, and a second fire mends only what the first left", () => {
-    expect(mended(crust(1, undefined))).toBe(0);
+  it("hits the front foe for all the turn took, however much of it is mended, at every fire; the mend is never more than it took", () => {
+    for (const t of TIERS) expect([t, crust(t, 60).hurt, crust(t, 4).hurt]).toEqual([t, 60, 4]);
     const twice = press({ row: [["swing", 0], ["crust", 1]], fight: (c, s) => { s.run.hp = 20; c.lost = 13; } });
-    expect([twice.said.filter((e) => e.startsWith("healed")), twice.course.lost]).toEqual([["healed:10", "healed:3"], 0]);
+    expect([twice.said.filter((e) => e.startsWith("healed")), twice.hurt]).toEqual([["healed:10", "healed:3"], 26]);
+  });
+
+  it("counts what the walls lost in that turn as well, a wall that broke among them, for the hit and not for the mend", () => {
+    const health = (c: CourseState): number => c.built.reduce((n, b) => n + b.health, 0);
+    const first = press({ standing: [["wall", 1], ["wall", 2]], row: [["brace", 0]], pile: BRACES, fight: (c, now) => { now.run.hp = 900; now.run.maxHp = 900; c.built[0]!.health = 30; c.built[1]!.health = 3; } });
+    let [s, walls, took] = [first.next, health(first.course), 0];
+    for (let turn = 0; turn < 6; turn++) {
+      const c = courseIn(s, game);
+      expect([turn, c.wallsLost ?? 0]).toEqual([turn, walls - health(c)]);
+      took += c.wallsLost ?? 0;
+      walls = health(courseIn(forecastWork(game, s, "")!.after, game));
+      s = work(s, "", game).state;
+    }
+    expect(took).toBeGreaterThan(0);
+    const b = press({ row: [["crust", 0]], fight: (c, now) => { now.run.hp = 20; c.lost = 4; c.wallsLost = 22; } });
+    expect([mended(b), b.hurt]).toEqual([4, 26]);
+  });
+
+  it("with nothing lost it mends nothing and hits for nothing", () => {
+    const b = crust(1, undefined);
+    expect([mended(b), b.hurt]).toEqual([0, 0]);
+  });
+
+  it("is an attack: Bright as Day fires it from the hand, and it is gone for the fight", () => {
+    const b = press({ standing: [["lamp", -1]], row: [["noon", 0]], held: ["crust"], fight: (c, s) => { s.run.hp = 20; c.lost = 13; } });
+    expect([mended(b), b.hurt, read(b.next, game).enc.piles.exhausted.includes(b.held[0]!)]).toEqual([10, 13, true]);
   });
 
   it("the course counts what the foes' turn took, that turn alone, and never what a Work's own snap took", () => {
@@ -302,7 +328,7 @@ describe("Crust of Bread", () => {
   });
 
   it("says it", () => {
-    expect(text("crust")).toBe(`Once it fires, it is gone for the rest of the fight. Mend the health you lost in the foes' last turn, at most ${2 * M(1)}.`);
+    expect(text("crust")).toBe(`Once it fires, it is gone for the rest of the fight. Mend what the foes' last turn took from you, at most ${2 * M(1)}, and hit the front foe for what it took from you and your walls.`);
   });
 });
 
@@ -341,6 +367,12 @@ describe("Bright as Day", () => {
     expect([thrown(both), both.hand[0]]).toEqual([[[both.held[0]!, 2]], both.held[0]!]);
     const gone = press({ standing: [["lamp", -1]], row: [["noon", 0]], held: ["pick", "cavein"] });
     expect([thrown(gone).map(([u]) => u), read(gone.next, game).enc.piles.exhausted.includes(gone.held[1]!)]).toEqual([[gone.held[1]!], true]);
+  });
+
+  // Regression (2026-12-22): Hone's "each time it fires" was read after a fire of the row alone.
+  it("a honed card climbs when it is thrown, as when it is laid", () => {
+    const b = press({ standing: [["lamp", -1]], row: [["swing", 0], ["noon", 1]], held: ["pick"], fight: (c, s) => void (c.honed = Object.fromEntries(Object.keys(s.run.deck).map((u) => [u, 1]))) });
+    expect(thrown(b).map(([, t]) => t)).toEqual([1, 2]);
   });
 
   it("the front foe takes from a thrown card what the forecast said, and its line names the hand", () => {

@@ -3,9 +3,11 @@
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { Cause, Colour, FallState, Source } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
-import { cardByUid } from "../data.ts";
+import { cardByUid, wordsOf } from "../data.ts";
 import { countFight } from "../ledger.ts";
-import { happen, tell } from "../queue.ts";
+import { runLine } from "../play.ts";
+import type { Named } from "../queue.ts";
+import { NOTHING_NAMED, atOnce, happen, tell } from "../queue.ts";
 import { moveCard } from "./card.ts";
 
 export function gain(es: EncSim, s: FallState, n: number, cause: Cause, colour?: Colour): void {
@@ -20,8 +22,11 @@ export function gives(s: FallState, x: Source): void {
   else if (x.colours.length > 2) s.mana.any += 1;
 }
 
-/** A source goes down, from wherever it lies. It counts, and gives its mana unless its card says not this turn. */
-export function lay(es: EncSim, s: FallState, card: number, cause: Cause): boolean {
+/**
+ * A source goes down, from wherever it lies and however it is laid. It counts, and gives its mana unless its card says not
+ * this turn; those who hear it answer, and then it does what it does when it is laid.
+ */
+export function lay(es: EncSim, s: FallState, card: number, cause: Cause, named: Named = NOTHING_NAMED): boolean {
   const c = cardByUid(es, card);
   if (c === null || c.data.kind !== "source" || s.sources.some((x) => x.card === card)) return false;
   moveCard(es, s, card, "floor", cause);
@@ -30,7 +35,8 @@ export function lay(es: EncSim, s: FallState, card: number, cause: Cause): boole
   if (!x.rested) gives(s, x);
   const who = { c: card };
   tell(es, s, FALL_EV.lay, card, { who, cause });
-  happen(es, s, { what: "lays", who, n: 1, cause });
+  atOnce(es, s, { what: "lays", who, n: 1, cause });
+  for (const line of wordsOf(es.game, c.key, 0).on.laid ?? []) runLine(es, s, line, { uid: card }, named, { by: "card", key: c.key, id: card });
   return true;
 }
 

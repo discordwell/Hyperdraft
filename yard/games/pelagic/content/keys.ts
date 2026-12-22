@@ -65,7 +65,7 @@ export type KitPiece = (typeof KIT)[number];
 
 /** How many bodies each piece stands as. */
 export const KIT_BODIES: Readonly<Record<KitPiece, number>> = {
-  "kit-first": 3,
+  "kit-first": 2,
   "kit-freed": 1,
   "kit-sparks": 1,
   "kit-deserter": 1,

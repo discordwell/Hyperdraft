@@ -19,18 +19,19 @@
 // before it fires. The stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, GameEvent, GameState, Observation, PayloadFire, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
+import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
 import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
 
-export type { AshView, Lay, Paint, TrainView, Trouble };
+export type { AshView, Lay, Paint, TrainView, Trouble, TurnAhead };
 
 // ---- keys ----------------------------------------------------------------------------------------------------------
 
@@ -67,12 +68,19 @@ export type LtState = {
 export type LtAction =
   /** Every action of the pack's, its key the pack's own. */
   | { readonly t: "inner"; readonly action: Action }
-  | { readonly t: "lay"; readonly card: number; readonly flatcar: number }
+  /** `swing`: over a loaded carriage (Swing Coupling), which is done at once, the old card back in the hand. */
+  | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly swing?: true }
   | { readonly t: "lift"; readonly card: number };
 
 /** The client's own events: a card marked to lay, and one taken back. Each stands in a block `BLOCK.lay`. */
 export type LayEvent = { readonly e: "laid"; readonly card: number; readonly flatcar: number } | { readonly e: "lifted"; readonly card: number; readonly flatcar: number };
-export type LtEvent = GameEvent | LayEvent;
+/** What a foe says as it falls, told just before its fall (said.ts `lastWordsOf`): the page says it, and the fall waits. */
+export type WordsEvent = { readonly e: "words"; readonly enemy: number; readonly by: string; readonly text: string };
+/** What a carriage takes of a foe's hit, past Block: told after Block is spent and before the carriage goes (engine.tsx `soaks`). */
+export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly n: number };
+/** What is left of that hit for Daisy, told last. */
+export type ThroughEvent = { readonly e: "through"; readonly n: number };
+export type LtEvent = GameEvent | LayEvent | WordsEvent | SoakEvent | ThroughEvent;
 
 /**
  * The blocks the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -98,10 +106,17 @@ export type FightObs = {
   readonly reserved: number;
   /** What a highball costs now (payload.ts `highballCost`). */
   readonly highballCost: number;
-  /** What END TURN will fire, in order (promise 16: core `payloadForecast` of the marked whistle); null when none is offered. */
-  readonly forecast: readonly PayloadFire[] | null;
-  /** What HIGHBALL will fire, in order; null when the highball is not offered. */
-  readonly forecastHighball: readonly PayloadFire[] | null;
+  /** What END TURN will do with the marked lays, to the player's next choice (forecast.ts `turnAhead`); null when it is not offered. */
+  readonly end: TurnAhead | null;
+  /** What HIGHBALL will do with them; null when it is not offered. */
+  readonly highball: TurnAhead | null;
+  /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
+  readonly aim: number | null;
+  /**
+   * The carriages the foes will go for as the turn is laid out, the marked cards coupled on: bracketed on the stage, so
+   * the marks move to the carriage a card is laid on the moment it is laid.
+   */
+  readonly aimed: readonly number[];
 };
 
 export type LtObs = {
@@ -117,6 +132,10 @@ export type LtObs = {
    * `berthCards`), so the run bar can say which card rides it. Absent: none.
    */
   readonly berths?: readonly Berthed[];
+  /** The flatcars the next fight starts with (runstate.ts `fightFlatcars`): the train the map's strip draws. */
+  readonly flatcars?: number;
+  /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
+  readonly carriages?: number;
 };
 
 /** A Berth's card: the flatcar it rides and the card's uid in the deck. */
@@ -142,12 +161,13 @@ export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
   /**
-   * A drink at Water just taken: what it healed, shown on its own page until the next step, or over the page of the stop
-   * it ran straight on to (the next row's one stop) until the player goes on (`restSeen`).
+   * A drink at Water just taken: what it healed, shown on its own page until the next step.
    */
   readonly rest: Rest | null;
   /** The pictures the last step played (its act seam, then its row's scenes) that the player has gone on from (views `over`). */
   readonly seamAt: number;
+  /** What the page showed as the last step was taken: its pictures are behind the player while the step plays out over it. */
+  readonly before?: LtObs;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
@@ -161,26 +181,33 @@ export type Local = {
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
+  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  readonly brief?: readonly EnemyView[];
   /**
    * The shop's deck open to take a card off Daisy's hands (LN539, the owner, 2026-12-19: the removal is one control with
    * its price, the deck opens only on a press of it, and BACK leaves it without removing a card or paying); absent shut.
    */
   readonly removing?: true;
+  /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
+  readonly ending?: Ending;
+  /** What a foe says as it falls, while its fall plays (absent: nothing). */
+  readonly saying?: { readonly by: string; readonly text: string };
+  /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
+  readonly details?: true;
 };
+
+/** Which end of the turn is played out. */
+export type Ending = "end" | "highball";
 
 /**
  * A foe felled this fight, by its uid and kind: its place is kept empty until the fight ends. Only a foe that never
- * stands aboard (its trouble ahead or alongside) is kept, as one aboard may have stood on a car when it fell.
+ * stands aboard (its trouble ahead or alongside) is kept, as one aboard may have stood on a car when it fell. `by`: the
+ * foe that came on after it and stands where it stood.
  */
-export type Fallen = { readonly uid: number; readonly kind: string };
+export type Fallen = { readonly uid: number; readonly kind: string; readonly by?: number };
 
-/**
- * A drink at Water just taken: what it healed, and where the run went straight on to from it, or null: the next row's
- * one stop (core days.ts `startDay`: a row with one stop open and nothing else to do is travelled at once), its fight
- * by name, any other stop by its kind's word ("Shop").
- */
-export type Rest = { readonly heal: number; readonly straight: Straight | null };
-export type Straight = { readonly to: string };
+/** A drink at Water just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
+export type Rest = { readonly heal: number };
 
 /** A Berth's card just set: the flatcar it rides and the card's name, as the deck names it. */
 export type BerthSet = { readonly flatcar: number; readonly name: string };
@@ -224,12 +251,12 @@ export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
   | { readonly t: "rested"; readonly rest: Rest }
-  | { readonly t: "restSeen" }
   | { readonly t: "seam" }
   | { readonly t: "won"; readonly won: Won }
   | { readonly t: "berthed"; readonly berthed: BerthSet }
   | { readonly t: "picked"; readonly flatcars: number }
-  | { readonly t: "removing"; readonly open: boolean };
+  | { readonly t: "removing"; readonly open: boolean }
+  | { readonly t: "details"; readonly on: boolean };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -239,12 +266,18 @@ export type Model = {
   readonly aim: number | null;
   readonly rest: Rest | null;
   readonly seamAt: number;
+  readonly before?: LtObs;
   readonly won?: Won;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
+  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  readonly brief?: readonly EnemyView[];
   readonly removing?: true;
+  readonly ending?: Ending;
+  readonly saying?: { readonly by: string; readonly text: string };
+  readonly details?: true;
   readonly shell: ShellState;
 };
 
@@ -288,6 +321,8 @@ export const ART = {
   engine: "engine",
   caboose: "car_caboose",
   empty: "car_empty",
+  /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
+  flat: "car_flat",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${kind}`,
 } as const;
@@ -303,6 +338,8 @@ export const ZONE = {
   shop: "shop",
   remove: "remove",
   shed: "study",
+  /** The shed's copies as they are, beside what the work makes of one of them. */
+  shedNow: "study-now",
   /** A card coupled on flatcar n: drawn on the train, on its car. */
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
@@ -320,7 +357,7 @@ export const DROP = {
  * Named controls (`data-control`). The shop's way back from its open deck is the harness's way back (kit/harness-mend's
  * page.ts `WAY_BACK`, "back"), which it presses to prove a removal behind a click leaves the shop as it was (LN539).
  */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back", details: "details" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -357,6 +394,8 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
+  // the turn as it is laid out (ahead.tsx)
+  "falls", "aim",
   // the chart
   "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
 ] as const;

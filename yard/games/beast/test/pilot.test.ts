@@ -362,7 +362,7 @@ both(
 both(
   "Hype made before its reader",
   {
-    what: "Hype Man (Hype 5) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
+    what: "Hype Man (Hype 2, and 2 for each loose thing) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
     at: { fight: "eyes", hand: ["hype_man", "unboxing"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => expect(placeOf(t, "hype_man")).toBeLessThan(placeOf(t, "unboxing")),
   },

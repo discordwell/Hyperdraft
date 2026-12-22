@@ -4,7 +4,7 @@ Started by `pnpm yard new` on 2026-12-19, from the owner's sentence:
 
 > It's a game about fighting through teh deep sea but it plays like MTG.
 
-Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/pelagic/`: its `STATUS.md` says where it stands, and `pnpm yard advance --game pelagic` moves it.
+Stops: the three default stops: the theme, Act 1, the finished game. Its first run's records (`yard/runs/pelagic/`) are in the history, up to 3073e2d40.
 
 ## This folder
 

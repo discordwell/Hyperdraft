@@ -131,7 +131,7 @@ export function WaterStage(props: StageProps) {
     onSheet(draw);
     const reach = (who: FigureId): number => (who === "hero" ? 60 : 0);
     replay.setReach(reach);
-    replay.setGoing((_who, how) => (how === "flee" ? 900 : 560));
+    replay.setGoing((who, how) => (who === "hero" ? 1900 : how === "flee" ? 900 : 560));
     replay.setPlaced(() => live.scene === null || live.scene.placed());
     const off = replay.subscribe((d) => {
       const s = live.scene;

@@ -1,20 +1,46 @@
-// A made-up floor in a fight of the pack, to play one card on: her second turn against a hunter alone, with as much health
-// and mana as nothing runs out of. What stands there is said by key ("grenadier", "grenadier+" practised, "grenadier^2"
+// A made-up floor to play one card on: her second turn against a made-up hunter alone, whose strikes no tuning of the pack's
+// hunts moves, with as much health and mana as nothing runs out of. What stands there is said by key ("grenadier", "grenadier+" practised, "grenadier^2"
 // grown 2), and what is there after is read back in the same words.
 
-import type { Action, EncSim, EnemyUid, Game, GameState, RunState } from "../../../../packages/core/src/index.ts";
+import type { Action, EncSim, EnemyUid, Game, GameState, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, contentHash, createLog, encSim, enemyId, initialRun, legalActions, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import { flat } from "./fight.ts";
 import { faceAt, cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { foeMark, kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import type { FallState, Follower, Ledger, OrderKind } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
+import type { TestHunt } from "./hunt.ts";
+import { HUNT, HUNTER, eat, grow, strike, withHunt } from "./hunt.ts";
 
 /** Health enough that no card fells the hunter. */
 const HEALTH = 200;
 const MANA = 20;
 const DECK = ["nip", "scraps", "grouper", "rockfish", "krill", "moray", "settle", "goatfish"];
+
+const light = (n: number) => strike(n, "light", "through");
+const heavy = (n: number) => strike(n, "heavy");
+const last = (n: number) => strike(n, "heavy", "through");
+/** The hunts of the water's own. Each hunter grows 1 on turn 1, so what lands is 1 more than what stands here. */
+const HUNTS = {
+  /** It strikes lightly on turn 2 and hard on turn 3, and so on. */
+  lone: { turns: [[grow(1)], [light(3)], [heavy(7)], [light(3)], [heavy(8)]], frenzy: [[light(4), last(8)]] },
+  /** Two strikes from turn 3. */
+  twice: { turns: [[grow(1)], [light(3)], [light(3), light(3)], [heavy(10)]], frenzy: [[light(4), light(4)], [last(13)]] },
+  /** On turn 4 it eats up to 3 and strikes. */
+  eater: { turns: [[grow(1)], [light(4)], [heavy(9)], [eat(3), light(2)], [last(10)], [light(5)]], frenzy: [[light(5), last(11)]] },
+} as const satisfies Readonly<Record<string, TestHunt>>;
+const isOwn = (key: string): key is keyof typeof HUNTS => Object.hasOwn(HUNTS, key);
+
+const packs = new WeakMap<Game, Map<string, Game>>();
+/** The pack with this hunt of the water's own in it, made once. */
+function packOf(g: Game, key: keyof typeof HUNTS): Game {
+  const made = packs.get(g) ?? new Map<string, Game>();
+  packs.set(g, made);
+  if (!made.has(key)) made.set(key, withHunt(g, HUNTS[key]));
+  return made.get(key)!;
+}
 
 export type Given = {
   readonly floor?: readonly string[];
@@ -30,7 +56,7 @@ export type Given = {
   readonly turn?: Partial<Ledger["turn"]>;
   readonly last?: Partial<Ledger["last"]>;
   readonly fight?: Partial<Ledger["fight"]>;
-  /** Another hunt than the lone Lancetfish's: it strikes lightly on turn 2 and hard on turn 3. */
+  /** Another hunt than the `lone` one: one more of the water's own (`HUNTS`), or a fight of the pack's by its key. */
   readonly hunt?: string;
   /** The hunter's health, and its Sting. */
   readonly health?: number;
@@ -52,12 +78,16 @@ const TOKEN: Readonly<Record<string, readonly [number, number]>> = { fry: [1, 1]
 /** What is named as a card is let go: followers, sources, and cards of the hand and the spent pile, by key; a foe as `at`. */
 export type Let = { readonly at?: string; readonly name?: readonly string[]; readonly young?: true };
 
+const isHunter = (e: { readonly enemy: string }): boolean => e.enemy.startsWith("hunter") || e.enemy === HUNTER;
+
 export class Water {
   state: GameState;
-  private readonly game: Game;
+  readonly game: Game;
   private readonly health: number;
 
-  constructor(given: Given, g: Game = game) {
+  constructor(given: Given, pack: Game = game) {
+    const hunt = given.hunt ?? "lone";
+    const g = isOwn(hunt) ? packOf(pack, hunt) : pack;
     this.game = g;
     this.health = given.health ?? HEALTH;
     const cards = [...(given.hand ?? []), ...(given.floor ?? []).filter((k) => TOKEN[read(k).key] === undefined), ...(given.deck ?? DECK), ...(given.spent ?? []), ...(given.sources ?? [])];
@@ -72,7 +102,7 @@ export class Water {
       flags: [],
     });
     this.state = { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
-    startEncounter({ game: g, state: this.state, log: createLog(false) }, { caseId: caseId(idOf(given.hunt ?? "a1-first-fangs")), soured: false, street: null });
+    startEncounter({ game: g, state: this.state, log: createLog(false) }, { caseId: caseId(isOwn(hunt) ? HUNT : idOf(hunt)), soured: false, street: null });
     for (const k of given.kin ?? []) {
       const es = this.es;
       const enemy = enemyId(idOf(k));
@@ -118,7 +148,7 @@ export class Water {
     Object.assign(s.ledger.turn, given.turn);
     Object.assign(s.ledger.last, given.last);
     Object.assign(s.ledger.fight, given.fight);
-    const hunter = es.enc.enemies.find((e) => e.enemy.startsWith("hunter"))!;
+    const hunter = es.enc.enemies.find((e) => isHunter(e))!;
     Object.assign(hunter, { hp: this.health, maxHp: this.health });
     if (given.stung !== undefined) foeMark(s, hunter.uid).stung = given.stung;
     this.refill();
@@ -128,10 +158,13 @@ export class Water {
     this.s.mana = { glow: 0, drift: 0, heat: 0, any: MANA };
   }
 
+  /** What each step told, where `saidAs` listens. */
+  heard: LogEntry[] | null = null;
   take(a: Action): void {
-    const r = step(this.game, this.state, a, { events: false });
+    const r = step(this.game, this.state, a, { events: this.heard !== null });
     if (!r.ok) throw new Error(`${JSON.stringify(a)} was refused: ${r.rejected.reason}`);
     this.state = r.state;
+    this.heard?.push(...(r.events as unknown as LogEntry[]));
   }
 
   // ---- finding things by their words
@@ -148,7 +181,7 @@ export class Water {
     return f;
   }
   foe(k: string): EnemyUid {
-    const e = this.es.enc.enemies.find((x) => (k === "hunter" ? x.enemy.startsWith("hunter") : x.enemy === idOf(k)));
+    const e = this.es.enc.enemies.find((x) => (k === "hunter" ? isHunter(x) : x.enemy === idOf(k)));
     if (e === undefined) throw new Error(`no ${k} in the water`);
     return e.uid;
   }
@@ -242,7 +275,7 @@ export class Water {
   }
   get kin(): string[] {
     const { es, s } = this;
-    return es.enc.enemies.filter((e) => !e.enemy.startsWith("hunter")).map((e) => `${said(e.enemy)} ${kinPower(es, s, e)}/${e.hp}`);
+    return es.enc.enemies.filter((e) => !isHunter(e)).map((e) => `${said(e.enemy)} ${kinPower(es, s, e)}/${e.hp}`);
   }
   get hand(): string[] {
     return this.es.enc.piles.hand.map((h) => this.keyOf(h.uid)).sort();
@@ -265,7 +298,7 @@ export class Water {
   }
   /** Health the hunter has lost. */
   get dealt(): number {
-    return this.health - (this.es.enc.enemies.find((e) => e.enemy.startsWith("hunter"))?.hp ?? 0);
+    return this.health - (this.es.enc.enemies.find((e) => isHunter(e))?.hp ?? 0);
   }
   /** Health Maren has lost. */
   get hurt(): number {
@@ -277,6 +310,15 @@ export class Water {
   mark(k: string, what: "stung" | "dazzled"): number {
     return this.s.foes[String(this.foe(k))]?.[what] ?? 0;
   }
+}
+
+/** The sentences the log says while this is done. */
+export function saidAs(w: Water, does: () => unknown): readonly string[] {
+  w.heard = [];
+  does();
+  const all = flat(w.heard).flatMap((e) => (e.e === "mech" && e.told !== undefined ? [e.told] : []));
+  w.heard = null;
+  return all;
 }
 
 /** What stands on the table after: only what is written is looked at. */

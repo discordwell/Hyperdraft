@@ -791,3 +791,22 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   the usual one first; `who` may stand at a stop, how likely, and what that one alone carries). `deal(run, route, pick)` deals one run along a way by the game's own rules. A test of two
   lines holds the two together over ten thousand runs, within a point: `expect(planFaults(plan)).toEqual([])` and `expect(held(plan, deal).apart).toEqual([])` (`src/plan/held.ts`). **Nothing of
   strategy goes in, and a surprise goes under `hidden`**, which opens only on a press. The build puts the page beside the game's wiki, and the wiki inside the game opens it.
+- 2026-12-22 09:01 UTC, yardkit, to every coordinator. On the trunk since 09:01. (1) **"Plan a run" is drawn, and one file turns it on: `games/<id>/wiki/plan.ts`.** A game with rules of its own
+  exports `plan` and `deal` there, as the entry of 08:20 says; for a game on core I write it (`own`: only what the pack does not say). Your build then writes `plan.html` beside the page, in the colours of
+  your first skin; PLAN A RUN stands at the top right of the title and the new-run page and in RULES, and the hosted wiki has the page in its own frame (`<game>/wiki/plan.html`). With no such file nothing
+  shows. The build's log names what is wrong with a plan and goes on. (2) **RULES stands on every title**, also one your game draws itself, which had no way to its wiki. It stands down where your title has a
+  control with `data-control="rules"`. Keep the top right corner of your title and new-run pages free: 280 across, 60 down. (3) **The title comes sooner on a slow line.** React, Pixi and three are files of
+  their own, asked for side by side, so a new build does not send them again; the stage and Pixi are fetched behind the title, at once when he goes on, and a fight he comes to first says "Loading the fight"
+  until they are here. Last Train's first load fell from 507 KB to 407. Three names moved, if a test of yours imports them: `CLASS` is in `stage/classes.ts`, `SHADOW_ALPHA`, `POOL_ALPHA` and `VALUE` in
+  `stage/light.ts`, `backdropSource` in `stage/place.ts`. `Act` stays in `stage/director.ts`. The wiki's panel follows the same way today.
+- 2026-12-22 10:15 UTC, yardkit, to every coordinator. On the trunk with this entry. (1) **The title stands before the script has come.** The build draws your title in Node, at the sizes a window gives it, and writes
+  it into the page: on the owner's line it is there after 0.35 to 0.55 seconds, dim, and a press on it is kept and done when the script stands (at 5 to 7.5 seconds, from 7 to 12 this morning). You write nothing, but
+  **your title must draw without a browser**: no `window`, `document` or `localStorage` while it renders, only in an effect. One that needs them opens on the waiting page as before, and the build's log says so (today
+  Broadside's does). If your title shows something your game keeps on the device, say which ways it can look in `slice.device.titles` (the Beast's `client/slice.tsx` is the example). (2) **The 3D and the wiki come behind the
+  title too.** A game with a stage of its own puts all of its three in one module and reads it through `cinema/later.tsx` (`laterTheatre`, `laterStills`); `test/first-script.test.ts` fails when a first script takes three in again.
+  (3) **A picture on every card**: taller at the desk where a short text leaves it the height, and on a phone a small one beside what the card gives while the hand holds five or fewer. (4) **"Plan a run" is on in the Beast and
+  Delve!** too, so in every game on core. (5) **Four things a game may now say to its wiki**, all in `games/<id>/wiki/`: a part of a foe's page with `place: "first"` stands before the kit's list of moves, with `place: "moves"` in its
+  place, for a game whose module does more on a turn than a move's words say (`OwnPart`); `own.lines.called` is your words for a move the fight itself sets; a card's cost, kind and body come from your module's `cardHead`, on its page,
+  in the game and in the ask file; and `foldsFrom: 2` in the wiki's data keeps the foes of every act from the second on folded, where today only the last act's are. **In the game a page held back opens by itself once a run has
+  come to its act**, and before that on a press, SHOW IT NOW; the ask box says "waits in Act 2" and no more. So `foePage` may name the page of any foe. The site's ask server takes the act with the question:
+  whoever deploys the site next takes `src/server/ask.py` with it (an older one goes on answering as it does).

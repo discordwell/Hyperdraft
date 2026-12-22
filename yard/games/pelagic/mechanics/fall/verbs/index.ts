@@ -8,16 +8,17 @@
 import type { EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { cardId, createCard, gainPlace, healPlayer } from "../../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../../state.ts";
-import type { Colour, FallState, Follower } from "../../types.ts";
+import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, wordsOf } from "../data.ts";
 import {
   allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, kinBySize, kinOf, kinPower, lastOf, powerOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow,
 } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
+import { setsForth } from "../block.ts";
 import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
 import { castTrick } from "../play.ts";
-import { DID, DID_LAST } from "../ledger.ts";
+import { DID, LAST, SANK } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
@@ -54,13 +55,13 @@ const cost = (c: Ctx, x: Any): number => {
   const face = wordsOf(c.es.game, x.key, x.tier).face;
   return face === null ? 0 : face.cost.generic + Object.values(face.cost.pips).reduce((n, k) => n + k, 0);
 };
-/** Her followers with a card, dearest first. */
+/** Her other followers that cost less than this. What has no card costs nothing. */
 const cheaperThan = (c: Ctx, most: number): readonly Follower[] => {
   const top = me(c) === null ? null : topOf(c.s, me(c)!);
-  return c.s.followers.filter((f) => f !== top && f.card !== null && cost(c, f) < most);
+  return c.s.followers.filter((f) => f !== top && cost(c, f) < most);
 };
 const dearestSpent = (c: Ctx): CardRef | null => {
-  const uid = dearest(c.es, spentOf(c.es), "follower");
+  const uid = dearest(c.es, spentOf(c.es, c.s), "follower");
   return uid === null ? null : { uid };
 };
 
@@ -114,7 +115,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   // Of the event, and of what she named.
   me: now((c) => c.me), it: now((c) => c.it), sub: now((c) => c.sub ?? c.it), foe: now((c) => c.foe),
   host: now((c) => (me(c) === null ? null : hostOf(c.s, me(c)!))),
-  aim: now((c) => c.aim), picked: now((c) => c.picked), n: now((c) => c.n), blocked: now((c) => c.blocked),
+  aim: now((c) => c.aim), picked: now((c) => c.picked), n: now((c) => c.n), blocked: now((c) => c.blocked), raked: now((c) => c.raked),
 };
 /** The follower whose blow felled the hunter (a flag of the fight, set as it falls). */
 export const LAST_BLOW = "lastblow";
@@ -136,31 +137,42 @@ const fries = (c: Ctx, n: unknown, o: { readonly quick?: boolean; readonly strik
     });
 };
 const vents = (c: Ctx, n: unknown): number => (c.burnt = vent(c.es, c.s, whole(n), c.cause));
-/** Sinks the laid sources she named, as many as `k`. Returns how many went. */
+/** Sinks the laid sources she named, as many as `k`. Returns how many went; the line knows which, for `relay`. */
 const sinkSources = (c: Ctx, k: unknown): number => {
-  let n = 0;
-  for (const uid of cards(c)) if (n < whole(k) && unlay(c.es, c.s, uid, "spent", c.cause)) n += c.sank.push(uid) > 0 ? 1 : 0;
-  return n;
+  const all = cards(c).filter((uid) => c.s.sources.some((x) => x.card === uid)).slice(0, whole(k));
+  for (const uid of all) unlay(c.es, c.s, uid, "spent", c.cause);
+  c.sank.push(...all);
+  return all.length;
 };
-const layAgain = (c: Ctx, k: number): void => {
-  const from = c.sank.length > 0 ? c.sank.splice(0) : [...spentOf(c.es)].reverse().filter((u) => kindOf(c.es, u) === "source");
-  for (const uid of from.slice(0, k)) lay(c.es, c.s, uid, c.cause);
+/** Lays these again, one after another, as far as each still lies in the spent pile. */
+const layAgain = (c: Ctx, uids: readonly number[]): void => {
+  for (const uid of uids) if (lies(c.es, uid, c.s) === "spent") inTurn(c, () => void lay(c.es, c.s, uid, c.cause));
 };
 /** The spent follower she named, or the dearest there. */
 const spentAim = (c: Ctx, x: Any): number | null => {
   const uid = cardIn(x);
-  return uid !== null && lies(c.es, uid) === "spent" && kindOf(c.es, uid) === "follower" ? uid : (dearestSpent(c)?.uid ?? null);
+  return uid !== null && lies(c.es, uid, c.s) === "spent" && kindOf(c.es, uid) === "follower" ? uid : (dearestSpent(c)?.uid ?? null);
 };
 const raise = (c: Ctx, uid: number, quick: unknown): Follower => join(c.es, c.s, { card: uid }, { cause: c.cause, quick: Boolean(quick) });
-const sunkCards = (c: Ctx): readonly number[] => spentOf(c.es).filter((u) => kindOf(c.es, u) === "follower");
+const sunkCards = (c: Ctx): readonly number[] => spentOf(c.es, c.s).filter((u) => kindOf(c.es, u) === "follower");
 const takeBack = (c: Ctx, uid: number | null): void => {
   if (uid !== null && lies(c.es, uid, c.s) === "spent") moveCard(c.es, c.s, uid, "hand", c.cause);
 };
 /** Raises these one after another, as far as each still lies in the spent pile when it comes to it. */
 const raiseEach = (c: Ctx, uids: readonly number[], quick: unknown, then: (f: Follower) => void = () => {}): void => {
-  for (const uid of uids) inTurn(c, () => (lies(c.es, uid) === "spent" ? then(raise(c, uid, quick)) : undefined));
+  for (const uid of uids) inTurn(c, () => (lies(c.es, uid, c.s) === "spent" ? then(raise(c, uid, quick)) : undefined));
 };
 const RAISED = "turn.raised ";
+/** What a line lets her, a follower or a foe do from now on, told where it changes nothing on the floor. */
+const given = (c: Ctx, gives: Gives, n: number, who?: Body): void => {
+  if (n > 0) tell(c.es, c.s, FALL_EV.given, n, { cause: c.cause, gives, ...(who === undefined ? {} : { who: isFoe(who) ? { e: who.uid } : { f: topOf(c.s, who).id } }) });
+};
+/** One that stands is another from now on. */
+const becomes = (c: Ctx, f: Follower, other: Partial<Follower>): void => {
+  const was = lastOf(c.es, c.s, f);
+  Object.assign(f, other);
+  tell(c.es, c.s, FALL_EV.becomes, 0, { who: { f: f.id }, cause: c.cause, was });
+};
 
 export const VERBS: Readonly<Record<string, Verb>> = {
   max: v("a b", 2, (_, a, b) => Math.max(Number(a), Number(b))),
@@ -173,7 +185,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   guests: v("b", 1, (c, b) => (isFollower(b) ? topOf(c.s, b).guests.length : 0)),
   timesjoined: v("b", 1, (c, b) => Math.max(1, c.s.ledger.timesjoined[String(cardIn(b) ?? "")] ?? 0)),
   floor: v("key", 1, (c, key) => allMine(c.s).filter((f) => f.key === String(key).replaceAll("-", "_")).length),
-  spent: v("key", 1, (c, key) => spentOf(c.es).filter((u) => cardByUid(c.es, u)?.key === String(key).replaceAll("-", "_")).length),
+  spent: v("key", 1, (c, key) => spentOf(c.es, c.s).filter((u) => cardByUid(c.es, u)?.key === String(key).replaceAll("-", "_")).length),
   cost: v("x", 1, (c, x) => cost(c, x)),
   follower: v("x", 1, (c, x) => isFollower(x) || kindOf(c.es, cardIn(x) ?? 0) === "follower"),
   // ---- joining
@@ -190,14 +202,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
       return;
     }
     const uid = cardIn(x);
-    if (uid !== null && lies(c.es, uid) !== "floor") raise(c, uid, false);
+    if (uid !== null && lies(c.es, uid, c.s) !== "floor") raise(c, uid, false);
   }),
   copyjoin: v("me full", 1, (c, x, full) => void (isFollower(x) && copy(c.es, c.s, x, c.cause, { growth: Boolean(full) }))),
   ghostcopy: v("temp", 0, (c, temp) => {
     const b = biggest(c.es, c.s);
     if (b !== null) copy(c.es, c.s, b, c.cause, { growth: true, ...(temp ? { until: c.es.enc.turn + 1 } : {}) });
   }),
-  rejoin: v("b dp dt", 1, (c, b, dp = 0, dt = 0) => void (isFollower(b) && comeBack(c.es, c.s, b, c.cause, Number(dp), Number(dt)))),
+  rejoin: v("b dp dt", 1, (c, b, dp = 0, dt = 0) => void (isFollower(b) && comeBack(c.es, c.s, b, c.cause, [Number(dp), Number(dt)]))),
   rejoin_other: v("b", 1, (c, b) => void (isFollower(b) && rejoin(c.es, c.s, b, { cause: c.cause }))),
   rejoin_cheap: v("", 0, (c) => {
     for (const f of cheaperThan(c, cost(c, me(c)))) inTurn(c, () => void rejoin(c.es, c.s, f, { cause: c.cause }));
@@ -219,13 +231,16 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   sink_raised: v("", 0, (c) => {
     for (const f of [...c.s.followers]) if (c.s.flags[`${RAISED}${f.id}`] === 1) sink(c.es, c.s, f, c.cause);
   }),
-  savenext: v("", 0, (c) => void (c.s.flags[SAVES] = 1)),
+  savenext: v("", 0, (c) => {
+    c.s.flags[SAVES] = 1;
+    given(c, "saves", 1);
+  }),
   freejoin: v("most", 1, (c, most) => {
     const uid = dearest(c.es, handOf(c.es), "follower", Number(most));
     if (uid !== null) raise(c, uid, false);
   }),
   amber: v("", 0, (c) => {
-    const uid = c.s.ledger.last.sunk === 0 ? null : dearestBody(c);
+    const uid = biggestSunkLast(c);
     if (uid === null) c.did = false;
     else raise(c, uid, false);
   }),
@@ -235,12 +250,12 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   hatch: v("full", 0, (c, full) => {
     const b = biggest(c.es, c.s);
     if (b === null) return;
-    for (const f of c.s.followers) if (f.key === "fry") Object.assign(f, { key: b.key, tier: b.tier, power: b.power, toughness: b.toughness, young: b.young, growth: full ? Math.max(f.growth, b.growth) : f.growth });
+    for (const f of c.s.followers) if (f.key === "fry") becomes(c, f, { key: b.key, tier: b.tier, power: b.power, toughness: b.toughness, young: b.young, growth: full ? Math.max(f.growth, b.growth) : f.growth });
   }),
   split: v("full", 0, (c, full) => {
     const f = me(c);
     if (f === null || !stands(c.s, f)) return;
-    if (!full) Object.assign(f, { power: Math.ceil((f.power + f.growth) / 2), toughness: Math.ceil((f.toughness + f.growth) / 2), growth: 0 });
+    if (!full) becomes(c, f, { power: Math.ceil((f.power + f.growth) / 2), toughness: Math.ceil((f.toughness + f.growth) / 2), growth: 0 });
     copy(c.es, c.s, f, c.cause, { growth: true });
   }),
   mimic: v("x quick", 0, (c, x, quick) => {
@@ -251,10 +266,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (quick) f.quick = true;
     if (isFoe(of)) {
       const { growth } = foeRead(c.s, of.uid);
-      Object.assign(f, { key: of.enemy, tier: 0, power: kinPower(c.es, c.s, of) - growth, toughness: of.maxHp - growth, growth });
+      becomes(c, f, { key: of.enemy, tier: 0, power: kinPower(c.es, c.s, of) - growth, toughness: of.maxHp - growth, growth });
       return;
     }
-    Object.assign(f, { key: of.key, tier: of.tier, power: of.power, toughness: of.toughness, growth: of.growth, young: of.young });
+    becomes(c, f, { key: of.key, tier: of.tier, power: of.power, toughness: of.toughness, growth: of.growth, young: of.young });
     if (wordsNow(c.es, f).on.joins?.some((l) => l.calls.has("mimic")) !== true) doOwn(c.es, c.s, f, "joins");
   }),
   swallow: v("kin", 1, (c, x) => {
@@ -305,21 +320,28 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   lift: v("b off", 1, (c, b, off = 0) => void (isFollower(b) && lift(c.es, c.s, b, c.cause, { n: whole(off), until: c.es.enc.turn }))),
   lift_many: v("off", 0, (c, off = 0) => named(c).reduce((n, f) => n + (lift(c.es, c.s, f, c.cause, { n: whole(off), until: c.es.enc.turn }) ? 1 : 0), 0)),
-  escape: v("free", 0, (c, free) => void (me(c) !== null && lift(c.es, c.s, me(c)!, c.cause, { n: free ? FREE : 0, until: null }))),
-  riseturn: v("b", 1, (c, b) => void (isFollower(b) && (topOf(c.s, b).rise = true))),
+  escape: v("free", 0, (c, free) => void (me(c) !== null && lift(c.es, c.s, me(c)!, c.cause, { n: free ? FREE : 0, from: c.es.enc.turn + 1, until: c.es.enc.turn + 1 }))),
+  riseturn: v("b", 1, (c, b) => {
+    if (!isFollower(b)) return;
+    topOf(c.s, b).rise = true;
+    given(c, "rise", 1, b);
+  }),
   // ---- doing again
   again_joins: v("turns", 1, (c, turns) => {
     for (const f of [...allMine(c.s)])
       for (const line of wordsNow(c.es, f).on.joins ?? []) {
         if (line.whom !== "me") continue;
-        for (const mark of Number(turns) >= 2 ? [DID, DID_LAST] : [DID]) if (c.s.ledger.used[`${mark}${line.id}@${f.id}`] !== undefined && stands(c.s, f)) doLine(c.es, c.s, line, f);
+        for (const mark of Number(turns) >= 2 ? [DID, LAST + DID] : [DID]) if (c.s.ledger.used[`${mark}${line.id}@${f.id}`] !== undefined && stands(c.s, f)) doLine(c.es, c.s, line, f);
       }
   }),
   again_newest: v("", 0, (c) => {
     const f = [...c.s.followers].sort((a, b) => b.joined - a.joined).find((x) => wordsNow(c.es, x).on.joins?.some((l) => l.whom === "me"));
     if (f !== undefined) doOwn(c.es, c.s, f, "joins");
   }),
-  again: v("n", 1, (c, n) => void (c.s.flags["turn.again"] = (c.s.flags["turn.again"] ?? 0) + Math.max(1, whole(n)))),
+  again: v("n", 1, (c, n) => {
+    c.s.flags["turn.again"] = (c.s.flags["turn.again"] ?? 0) + Math.max(1, whole(n));
+    given(c, "again", Math.max(1, whole(n)));
+  }),
   allnow: v("times", 0, (c, times = 1) => {
     for (let i = 0; i < whole(times); i++)
       for (const when of ["starts", "ends"] as const) {
@@ -330,10 +352,12 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   strike: v("b clear", 1, (c, b, clear) => void (isFollower(b) && strikeNow(c.es, c.s, b, c.cause, { clear: Boolean(clear) }))),
   strike_all: v("grow clear", 0, (c, grows, clear) => {
     const all = [...c.s.followers];
+    // All of them strike this turn, so the first already has the last beside it.
+    for (const f of all) setsForth(c.s, f);
     for (const f of all) {
       if (!stands(c.s, f) || c.es.enc.outcome !== null) continue;
       const before = hunterOf(c.es)?.hp ?? 0;
-      strikeNow(c.es, c.s, f, c.cause, { clear: Boolean(clear), ...{ together: all.length } });
+      strikeNow(c.es, c.s, f, c.cause, { clear: Boolean(clear), together: all.length });
       if (grows && (hunterOf(c.es)?.hp ?? 0) < before) grow(c.es, c.s, f, 1, c.cause);
     }
   }),
@@ -349,19 +373,31 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (!isFoe(x) || !isKin(c.es, x)) return;
     for (const f of [...c.s.followers]) if (growthOf(c.s, f) > 0 && x.hp > 0) strikeNow(c.es, c.s, f, c.cause, { at: x.uid, unhurt: true });
   }),
-  morestrike: v("b n", 2, (c, b, n) => void (isFollower(b) && (topOf(c.s, b).more += whole(n)))),
+  morestrike: v("b n", 2, (c, b, n) => {
+    if (!isFollower(b)) return;
+    topOf(c.s, b).more += whole(n);
+    given(c, "strikes", whole(n), b);
+  }),
   double: v("b", 1, (c, b) => void (isFollower(b) && double(c.es, c.s, b, c.cause))),
   pump: v("b power toughness", 3, (c, b, p, t) => void (isFollower(b) && pump(c.es, c.s, b, Number(p), Number(t), c.cause))),
   pumpall: v("power toughness", 2, (c, p, t) => {
     c.s.floorPump = { power: c.s.floorPump.power + Number(p), toughness: c.s.floorPump.toughness + Number(t) };
     tell(c.es, c.s, FALL_EV.pump, Number(p), { cause: c.cause });
   }),
-  wake: v("b", 1, (c, b) => void (isFollower(b) && (topOf(c.s, b).wake = true))),
+  wake: v("b", 1, (c, b) => {
+    if (!isFollower(b) || topOf(c.s, b).wake) return;
+    topOf(c.s, b).wake = true;
+    given(c, "guards", 1, b);
+  }),
   wake_all: v("draws", 0, (c, draws) => {
     c.s.flags["turn.wake"] = 1;
     if (draws) c.s.flags["turn.wakedraws"] = (c.s.flags["turn.wakedraws"] ?? 0) + 1;
+    given(c, "guards", 1);
   }),
-  miss: v("n", 1, (c, n) => void (c.s.flags["turn.miss"] = (c.s.flags["turn.miss"] ?? 0) + whole(n))),
+  miss: v("n", 1, (c, n) => {
+    c.s.flags["turn.miss"] = (c.s.flags["turn.miss"] ?? 0) + whole(n);
+    given(c, "misses", whole(n));
+  }),
   // ---- damage and marks
   hit: v("at n rich", 2, (c, at, n, rich = 0) => {
     const x = target(at);
@@ -390,7 +426,11 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   dazzle: v("x", 1, (c, x) => {
     for (const e of x === "foes" || x === "kins" ? [...c.es.enc.enemies] : isFoe(x) ? [x] : []) if (x !== "kins" || isKin(c.es, e)) dazzle(c.es, c.s, e.uid, c.cause);
   }),
-  numb: v("x fight", 1, (c, x, all) => void (isFoe(x) && numb(c.s, x.uid, Boolean(all)))),
+  numb: v("x fight", 1, (c, x, all) => {
+    if (!isFoe(x)) return;
+    numb(c.s, x.uid, Boolean(all));
+    given(c, "weaker", 1, x);
+  }),
   // ---- food and growth
   drop: v("n", 1, (c, n) => drop(c.es, c.s, whole(n), c.cause)),
   vent: v("n", 1, (c, n) => vents(c, n)),
@@ -426,12 +466,13 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (uid !== null) {
       const memo = (c.s.memo[String(uid)] ??= {});
       memo.growth = (memo.growth ?? 0) + whole(n);
+      if (lies(c.es, uid, c.s) === "hand") tell(c.es, c.s, FALL_EV.grow, whole(n), { who: { c: uid }, cause: c.cause });
     }
     if (isFollower(x) && x !== c.it) grow(c.es, c.s, x, whole(n), c.cause);
   }),
   eatspent: v("", 0, (c) => {
     const f = me(c);
-    const uid = dearest(c.es, spentOf(c.es));
+    const uid = dearest(c.es, spentOf(c.es, c.s));
     if (f === null || uid === null || costOf(c.es, uid) === 0 || !stands(c.s, f)) return;
     moveCard(c.es, c.s, uid, "floor", c.cause);
     f.held.push(uid);
@@ -455,15 +496,15 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   regain_more: v("n", 1, (c, n) => {
     for (let i = 0; i < whole(n); i++) takeBack(c, dearestSpent(c)?.uid ?? null);
   }),
-  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es), "trick"))),
+  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s), "trick"))),
   alltricks: v("free", 0, (c, free) => {
-    for (const uid of [...spentOf(c.es)]) if (kindOf(c.es, uid) === "trick") takeBack(c, uid);
+    for (const uid of [...spentOf(c.es, c.s)]) if (kindOf(c.es, uid) === "trick") takeBack(c, uid);
     if (free) c.s.flags[NEXT_FREE] = 1;
   }),
   spend: v("n", 1, (c, n) => {
     let k = 0;
     for (const uid of cards(c)) {
-      if (k >= whole(n) || lies(c.es, uid) !== "hand") continue;
+      if (k >= whole(n) || lies(c.es, uid, c.s) !== "hand") continue;
       moveCard(c.es, c.s, uid, "spent", c.cause);
       k += 1;
     }
@@ -476,7 +517,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (yes) moveCard(c.es, c.s, uid, "hand", c.cause);
   }),
   wait: v("n half", 1, (c, _n, half) => {
-    const uid = cards(c).find((u) => lies(c.es, u) === "hand") ?? dearest(c.es, handOf(c.es));
+    const uid = cards(c).find((u) => lies(c.es, u, c.s) === "hand") ?? dearest(c.es, handOf(c.es));
     if (uid === null) return;
     moveCard(c.es, c.s, uid, "floor", c.cause);
     c.s.aside.push({ card: uid, turn: c.es.enc.turn + (half ? Math.max(1, Math.ceil(costOf(c.es, uid) / 2)) : 1) });
@@ -494,7 +535,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   cheaper: v("x n", 2, (c, x, n) => {
     const uid = cardIn(x);
-    if (uid !== null) cheaper(c.s, uid, whole(n), null);
+    if (uid !== null) cheaper(c.es, c.s, uid, { n: whole(n), until: null });
   }),
   sail: v("x", 1, (c, x) => {
     const uid = cardIn(x);
@@ -502,16 +543,19 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   // ---- sources and mana
   mana: v("n colour", 1, (c, n, colour) => gain(c.es, c.s, Math.min(whole(n), 999), c.cause, colour as Colour | undefined)),
-  morelay: v("n", 1, (c, n) => void (c.s.lays += whole(n))),
+  morelay: v("n", 1, (c, n) => {
+    c.s.lays += whole(n);
+    given(c, "lays", whole(n));
+  }),
   eatsources: v("n each", 2, (c, n, each) => {
     const f = me(c);
     const k = sinkSources(c, n);
     if (f === null) return;
-    f.num = k;
+    f.sank = [...(f.sank ?? []), ...c.sank.splice(0)];
     grow(c.es, c.s, f, k * whole(each), c.cause);
   }),
   sinksources: v("n", 1, (c, n) => sinkSources(c, n)),
-  relay: v("n", 0, (c, n) => layAgain(c, n === undefined ? (me(c)?.num ?? 0) : whole(n))),
+  relay: v("n", 0, (c, n) => layAgain(c, n === undefined ? (me(c)?.sank ?? []) : c.sank.splice(0, whole(n)))),
   // Two of a word: she takes `n` of her sources back, or (Whale Tooth) this follower keeps a share of its growth.
   carry: v("n share", 1, (c, n, share) => {
     if (isFollower(n)) {
@@ -532,7 +576,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const by = Math.min(whole(n), whole(most) - (c.s.flags["healed"] ?? 0));
     if (by <= 0) return;
     c.s.flags["healed"] = (c.s.flags["healed"] ?? 0) + by;
-    healPlayer(c.es.run, by);
+    const healed = healPlayer(c.es.run, by);
+    if (healed <= 0) return;
+    c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
+    tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
   }),
   homebones: v("n", 1, (c, n) => {
     const home = fallRunOf(c.es.run).home.filter((u) => kindOf(c.es, u) === "follower");
@@ -575,14 +622,13 @@ function biggestOfAll(c: Ctx, but: Follower): Body | null {
   if (kin === undefined) return hers;
   return hers === null || kinPower(c.es, c.s, kin) + kin.hp > powerOf(c.es, c.s, hers) + toughnessOf(c.es, c.s, hers) ? kin : hers;
 }
-/** The biggest body among the spent followers. */
-function dearestBody(c: Ctx): number | null {
+/** The card of the biggest follower to sink last round, as big as it was then, where it still lies in the spent pile. */
+function biggestSunkLast(c: Ctx): number | null {
   let best: number | null = null;
   let size = -1;
   for (const uid of sunkCards(c)) {
-    const card = cardByUid(c.es, uid)!;
-    const body = card.data.faces[card.tier > 0 ? 1 : 0].body!;
-    if (body.power + body.toughness > size) [best, size] = [uid, body.power + body.toughness];
+    const n = c.s.ledger.used[`${LAST}${SANK}${uid}`] ?? -1;
+    if (n > size) [best, size] = [uid, n];
   }
   return best;
 }

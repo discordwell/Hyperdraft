@@ -1,22 +1,27 @@
 // Fights by the hundred: how often the searching bot wins each fight with a deck, and the health it ends on.
 //
 //   node games/pelagic/players/measure.ts --deck starter --fight a1-shark,a1-squid --n 40
-//     --deck    names of players/decks.ts, by commas; `first` `drafted` `late` are a deck of each build for Act 1, 2 and 3
+//     --deck    names of players/decks.ts, by commas; `first` `drafted` `late` are a deck of each build for Act 1, 2 and 3;
+//               `bones-6+hollow_stone` holds one keepsake more, `starter:rockfish>krill` has one card for another
+//     --keepsakes  each deck again with each of these besides, by commas, or `all`: what each is worth, on the same seeds
 //     --fight   fights by key, or `act` (every fight of the deck's own act), or `act1` `act2` `act3`
 //     --n       fights of each pair (40); --procs how many processes (4)
 //     --from    the first of the seeds, which follow each other; without it one is drawn and printed. The same seeds give
 //               two versions of the bot or of a card the same fights, so their difference can be read pair by pair.
 //     --regular on Regular; Hard without it. --hp the health she comes with; --out a file for every record, as JSON
+//     --shown   she ends every turn on the orders the screen proposes, to be held against the same seeds without it
 //     --beam --nodes --steps: the search's own (players/search.ts)
 
 import { fork } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { game } from "../content/index.ts";
-import { DECKS, DECK_GROUPS } from "./decks.ts";
+import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
+import { idOf } from "../mechanics/fall/data.ts";
+import { DECKS, DECK_GROUPS, deckNamed, stepOf } from "./decks.ts";
 import type { FightRecord, FightSetup } from "./record.ts";
 import { fightsOf, playFight } from "./record.ts";
-import { flagsOf, searcher } from "./search.ts";
+import { flagsOf, onShownOrders, searcher } from "./search.ts";
 
 type Job = Omit<FightSetup, "deck"> & { readonly deck: string };
 export type Row = FightRecord & { readonly deck: string };
@@ -24,14 +29,16 @@ export type Row = FightRecord & { readonly deck: string };
 const flags = flagsOf(process.argv.slice(2));
 
 async function main(): Promise<void> {
-  const decks = flags.text("deck", "starter").split(",").flatMap((d) => DECK_GROUPS[d] ?? [d]);
+  const named = flags.text("deck", "starter").split(",").flatMap((d) => DECK_GROUPS[d] ?? [d]);
+  const more = flags.text("keepsakes", "").split(",").flatMap((k) => (k === "" ? [] : k === "all" ? Object.keys(SLICE_KEEPSAKES).map(idOf) : [k]));
+  const decks = named.flatMap((d) => [d, ...more.filter((k) => !deckNamed(d)!.keepsakes.includes(k)).map((k) => `${d}+${k}`)]);
   const n = flags.number("n", 40);
   const from = flags.number("from", 1 + Math.floor(Math.random() * 1_000_000_000));
   const difficulty = flags.has("regular") ? "regular" : "hard";
   const jobs: Job[] = [];
   for (const deck of decks) {
-    const d = DECKS[deck];
-    if (d === undefined) throw new Error(`no deck ${deck}: ${Object.keys(DECKS).join(" ")}`);
+    const d = deckNamed(deck);
+    if (d === null) throw new Error(`no deck ${deck}: ${Object.keys(DECKS).join(" ")}`);
     const fights = flags.text("fight", "act").split(",").flatMap((f) => (f === "act" ? fightsOf(d.act) : /^act[123]$/.test(f) ? fightsOf(Number(f[3])) : [f]));
     for (const fight of fights)
       for (let i = 0; i < n; i++) jobs.push({ fight, deck, seed: from + i, difficulty, ...(flags.has("hp") ? { hp: flags.number("hp", 80) } : {}) });
@@ -53,7 +60,9 @@ async function main(): Promise<void> {
   );
   if (flags.has("out")) writeFileSync(flags.text("out", ""), JSON.stringify(rows));
   console.log(`${rows.length} fights on ${difficulty === "hard" ? "Hard" : "Regular"}, seeds from ${from}, ${Math.round((Date.now() - started) / 1000)} s`);
-  for (const line of [...table(rows), "", ...byFight(rows)]) console.log(line);
+  const plain = rows.filter((r) => stepOf(r.deck) === null);
+  const steps = stepsWorth(rows);
+  for (const line of [...(steps.length === 0 ? table(rows) : []), "", ...byFight(plain), "", ...steps]) console.log(line);
 }
 
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
@@ -77,6 +86,25 @@ export function byFight(rows: readonly Row[]): readonly string[] {
   });
 }
 
+/** What each step from a deck is worth: the health it saves over all the decks and fights that were played with it and without, seed by seed, the best first; then by deck. */
+export function stepsWorth(rows: readonly Row[]): readonly string[] {
+  const at = new Map(rows.map((r) => [`${r.deck}\t${r.fight}\t${r.seed}`, r]));
+  const pairs = rows.flatMap((r) => {
+    const s = stepOf(r.deck);
+    const was = s === null ? undefined : at.get(`${s.from}\t${r.fight}\t${r.seed}`);
+    return s === null || was === undefined ? [] : [{ step: s.step, from: s.from, saves: cost(was) - cost(r), turns: r.turns - was.turns, wins: Number(r.won) - Number(was.won) }];
+  });
+  return [...new Set(pairs.map((p) => p.step))]
+    .map((step) => ({ step, of: pairs.filter((p) => p.step === step) }))
+    .sort((a, b) => mean(b.of.map((p) => p.saves)) - mean(a.of.map((p) => p.saves)))
+    .map(({ step, of }) => {
+      const saves = of.map((p) => p.saves);
+      const decks = [...new Set(of.map((p) => p.from))].map((d) => `${d} ${mean(of.filter((p) => p.from === d).map((p) => p.saves)).toFixed(0)}`);
+      const wins = of.reduce((n, p) => n + p.wins, 0);
+      return `${step.padEnd(24)} saves ${mean(saves).toFixed(1).padStart(5)} +-${error(saves).toFixed(1)}  turns ${mean(of.map((p) => p.turns)).toFixed(1).padStart(4)}  fights won ${wins >= 0 ? "+" : ""}${wins} of ${of.length} | ${decks.join(", ")}`;
+    });
+}
+
 /** One line for each deck in each fight: wins, the health a won fight ends on, turns, and the hunter's health left where she lost. */
 export function table(rows: readonly Row[]): readonly string[] {
   const pairs = new Map<string, Row[]>();
@@ -92,9 +120,9 @@ export function table(rows: readonly Row[]): readonly string[] {
 }
 
 if (process.send !== undefined && flags.has("child")) {
-  const bot = searcher(game, flags);
+  const bot = flags.has("shown") ? onShownOrders(searcher(game, flags)) : searcher(game, flags);
   process.on("message", (job: Job | "done") => {
     if (job === "done") process.exit(0);
-    process.send!({ deck: job.deck, ...playFight(game, bot, { ...job, deck: DECKS[job.deck]! }) } satisfies Row);
+    process.send!({ deck: job.deck, ...playFight(game, bot, { ...job, deck: deckNamed(job.deck)! }) } satisfies Row);
   });
 } else await main();
