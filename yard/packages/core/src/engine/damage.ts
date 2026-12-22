@@ -8,9 +8,10 @@ import type { StatusStacks, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusKit, statusTableOf } from "../statuses.ts";
 import type { Tuning } from "../content.ts";
 import type { UnitRef } from "../events.ts";
+import type { Sel } from "../ops.ts";
 import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
-import { enemyByUid } from "./lookup.ts";
+import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 import { runAfterHit, runBeforeBlock, runBlockGained } from "../mechanic.ts";
 
@@ -57,10 +58,14 @@ export function computeHit(base: number, attacker: StatusStacks | null, target: 
   return Math.max(0, mulBps(withGrit, factor));
 }
 
-/** Whether damage from this source with this operation kind is an attack (rule 64). */
-export function isAttack(source: EffectSource, op: "damage" | "attack"): boolean {
+/**
+ * Whether damage from this source with this operation kind is an attack (rule 64): an enemy's `attack` on you, an Attack
+ * card's damage, and an enemy's damage to another it names (two men swinging at each other), so Grit, Shaken and Exposed
+ * count there as they do on you.
+ */
+export function isAttack(source: EffectSource, op: "damage" | "attack", target?: Sel): boolean {
   if (op === "attack") return source.src === "enemy";
-  return source.src === "card" && source.attack;
+  return source.src === "enemy" ? target?.sel === "named" : source.src === "card" && source.attack;
 }
 
 /** The live enemy a unit ref names, or null for the player. Throws for a removed enemy. */
@@ -80,6 +85,14 @@ function statusesOfUnit(es: EncSim, unit: UnitRef): StatusStacks {
   return e === null ? es.enc.player.statuses : e.statuses;
 }
 
+/** The others who are the same man as this one (EnemyDef.shares), left to right. */
+export function twinsOf(es: EncSim, unit: UnitRef): UnitRef[] {
+  if (unit.unit === "player") return [];
+  const e = enemyByUid(es, unit.uid);
+  if (e === null || enemyDef(es.game.content, e.enemy).shares !== true) return [];
+  return es.enc.enemies.filter((x) => x.enemy === e.enemy && x.uid !== e.uid).map((x) => ({ unit: "enemy", uid: x.uid }));
+}
+
 /** Takes up to `n` HP from a unit, never below 0, and emits `hp` (with `by` where the loss names its source). Returns the HP lost. */
 function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding", by?: EffectSource): number {
   if (n <= 0) return 0;
@@ -93,6 +106,15 @@ function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleedin
   return lost;
 }
 
+/** Who your hit on this one lands on: whoever he keeps in front of him (content EnemyDef `behind`), or himself. */
+export function inFrontOf(es: EncSim, unit: UnitRef): UnitRef {
+  const e = unit.unit === "player" ? null : enemyByUid(es, unit.uid);
+  const behind = e === null ? undefined : enemyDef(es.game.content, e.enemy).behind;
+  if (e === null || behind === undefined || ((e.statuses as StatusStacks)[behind.unless] ?? 0) > 0) return unit;
+  const front = es.enc.enemies.find((x) => x.enemy === behind.enemy);
+  return front === undefined ? unit : { unit: "enemy", uid: front.uid };
+}
+
 /**
  * One hit: computeHit; on the player, each module's step before Block
  * (mechanic.ts runBeforeBlock, ask T3-contract 1), which may take part of it,
@@ -100,8 +122,9 @@ function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleedin
  * (rule 72); HP lost, events
  * `hit`/`block`/`hp`, then encounter.settle (rule 69). Returns the HP lost.
  */
-export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, target: UnitRef, base: number, attack: boolean, flags: readonly string[] = []): number {
+export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, aim: UnitRef, base: number, attack: boolean, flags: readonly string[] = []): number {
   if (es.enc.outcome !== null) return 0;
+  const target = attacker?.unit === "player" ? inFrontOf(es, aim) : aim;
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
@@ -118,6 +141,12 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
+  // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
+  if (lost > 0)
+    for (const twin of twinsOf(es, target)) {
+      es.log.emit({ e: "hit", target: twin, amount: lost, attack, absorbed: 0 });
+      takeHp(es, twin, lost, "damage");
+    }
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
   settle(es);
   return lost;
@@ -130,7 +159,8 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
  */
 export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource): void {
   if (es.enc.outcome !== null || isGone(es, unit)) return;
-  takeHp(es, unit, n, "bleeding", by);
+  const lost = takeHp(es, unit, n, "bleeding", by);
+  for (const twin of twinsOf(es, unit)) takeHp(es, twin, lost, "bleeding", by);
   settle(es);
 }
 

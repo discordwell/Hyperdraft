@@ -59,9 +59,9 @@ function turnOne(blow: Blow): void {
   expect(f.coupled).toEqual([shovel, hammer]);
 }
 
-describe("promise 3: at the whistle the laid cards couple and each fires once, in flatcar order", () => {
+describe("promise 3: at the whistle the laid cards couple and each activates once, in carriage order", () => {
   it("promise 3: section 9's turn 1, Heat 2 then 12", () => turnOne(whistle));
-  it("break: coupling fires out of flatcar order, caught by promise 3", () => {
+  it("break: coupling activates out of carriage order, caught by promise 3", () => {
     const inPayloadOrder: Blow = (ctx, w) => {
       w.lays.forEach((lay, nth) => {
         ctx.port.spendEnergy(layCost(ctx, lay.card, nth));
@@ -90,7 +90,7 @@ function highballs(blow: Blow): void {
 }
 
 describe("promise 9: a highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it", () => {
-  it("promise 9: a highball through Drag 2 runs every car and leaves Drag 0", () => highballs(whistle));
+  it("promise 9: a highball through Drag 2 runs every carriage and leaves Drag 0", () => highballs(whistle));
   it("break: a highball that leaves Drag, caught by promise 9", () => {
     const leavesDrag: Blow = (ctx, w) => {
       const drag = ctx.s.drag;
@@ -122,14 +122,14 @@ describe("promise 9: a highball costs 2 energy, runs the whole train again at th
 // ---- the whistle's other steps -------------------------------------------------------------------------------------
 
 describe("the whistle", () => {
-  it("couples without a first fire under firesAtCoupling false", () => {
+  it("couples without a first activate under firesAtCoupling false", () => {
     const { f, ctx } = fight(GANG, { firesAtCoupling: false });
     held(f, 1, "coal_shovel");
     whistle(ctx, plain([1, 3]));
     expect([ctx.s.cars, ctx.s.heat, f.energy, told(f, "couple")]).toEqual([{ 3: 1 }, 0, 2, [0]]);
   });
 
-  it("lets a coupling's first fire, and what it fires, past the Drag", () => {
+  it("lets a coupling's first activate, and what it activates, past the Drag", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "headbutt");
@@ -139,7 +139,7 @@ describe("the whistle", () => {
     expect([fired(f), hp(f)]).toEqual([[2, 3], 73]);
   });
 
-  it("sends a coupled car to the hand when a card is laid on it (Swing Coupling)", () => {
+  it("sends a coupled carriage to the hand when a card is laid on it (Swing Coupling)", () => {
     const { f, ctx } = fight();
     f.fittings.add("swing_coupling");
     car(ctx, f, 1, 1, "brace");
@@ -148,7 +148,7 @@ describe("the whistle", () => {
     expect([ctx.s.cars, f.hand, ctx.s.heat]).toEqual([{ 1: 2 }, [1], 2]);
   });
 
-  it("under carHit: hold, a car couples with its Hold, which rides a swap and leaves with its car", () => {
+  it("under carHit: hold, a carriage couples with its Hold, which rides a swap and leaves with its carriage", () => {
     const { f, ctx } = fight(GANG, { carHit: "hold", hold: 10 });
     car(ctx, f, 1, 1, "headbutt");
     held(f, 2, "brace");
@@ -163,7 +163,7 @@ describe("the whistle", () => {
     expect([ctx.s.cars, ctx.s.holds]).toEqual([{ 1: 1, 2: 3 }, { 2: 10 }]);
   });
 
-  it("stops at the coupling fire that wins the fight: no highball is paid or run", () => {
+  it("stops at the coupling activate that wins the fight: no highball is paid or run", () => {
     const { f, ctx } = fight([{ key: "rail_gang", hp: 12, at: "ahead" }]);
     ctx.s.heat = 2;
     held(f, 1, "steam_hammer");
