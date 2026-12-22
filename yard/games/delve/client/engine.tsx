@@ -600,6 +600,14 @@ function wallStruckBy(e: GameEvent): { readonly uid: number; readonly how: "crac
   return uid === undefined ? null : { uid, how: e.ev === "walled" ? "cracks" : "falls" };
 }
 
+/** What an event does to the health of a wall of hers: so much more or less, or, for one that lay flat and `stood`, so much in all. */
+function wallMendedBy(e: GameEvent): { readonly uid: number; readonly n: number; readonly stood: boolean } | null {
+  const uid = e.e === "mech" && e.by === COURSE ? (e.about?.card as unknown as number | undefined) : undefined;
+  if (e.e !== "mech" || uid === undefined) return null;
+  if (e.ev === "mended" || e.ev === "stood") return { uid, n: e.n, stood: e.ev === "stood" };
+  return e.ev === "robbed" || e.ev === "walled" ? { uid, n: -e.n, stood: false } : null;
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
@@ -643,19 +651,28 @@ export const engine: Engine<Shape> = {
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, ...rest } = v;
       v = rest;
     }
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const wall = wallStruckBy(e as GameEvent);
     if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...(v.walls?.turn === turnIn(v) ? v.walls.hit : {}), [wall.uid]: wall.how } } };
+    if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits" && e.about?.card !== undefined) {
+      const n = v.wallHits?.turn === turnIn(v) ? v.wallHits.n : {}, uid = e.about.card as unknown as number;
+      return { ...v, wallHits: { turn: turnIn(v), n: { ...n, [uid]: (n[uid] ?? 0) + 1 }, at: e.about.block ?? null } };
+    }
+    const mends = wallMendedBy(e as GameEvent);
+    if (mends !== null) {
+      const by = v.health?.turn === turnIn(v) ? v.health.by : {}, was = by[mends.uid];
+      v = { ...v, health: { turn: turnIn(v), by: { ...by, [mends.uid]: mends.stood ? { n: mends.n, stood: true } : { n: (was?.n ?? 0) + mends.n, stood: was?.stood ?? false } } } };
+    }
     const sign = signIn(e as GameEvent);
     const out = seamTakenBy(e as GameEvent, sign);
     if (out !== 0) v = { ...v, seam: { turn: turnIn(v), n: (v.seam?.turn === turnIn(v) ? v.seam.n : 0) + out } };
     if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }] };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) {
       const { worked: _worked, ...on } = v;
-      return { ...on, fired: v.fired + 1 };
+      return { ...on, fired: v.fired + 1, ...(v.wallHits === undefined ? {} : { wallHits: { ...v.wallHits, at: null } }) };
     }
     // The Work is over as the hand is let go: the row's own event is the step's last, after the foes have acted and the
     // next turn has started.

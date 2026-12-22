@@ -74,11 +74,21 @@ export function wallsHit(m: Pick<Model, "obs" | "shown" | "view">): WallsHit {
   const hit = m.view?.walls;
   return hit !== undefined && hit.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? hit.hit : {};
 }
-/** The course as the page's own turn has it, its seam as far down as the replay has come. */
+/** How often each of her walls has hit a foe in the page's own turn, as far as its replay has come. */
+export function wallsThrew(m: Pick<Model, "obs" | "shown" | "view">): Readonly<Record<number, number>> {
+  const threw = m.view?.wallHits;
+  return threw !== undefined && threw.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? threw.n : {};
+}
+/** The course as the page's own turn has it, its seam as far down, and each wall's health as far up or down, as the replay has come. */
 export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {
-  const o = pageObs(m), course = courseOf(o), out = m.view?.seam;
-  if (course === null || out === undefined || (m.shown ?? null) === null || out.turn !== encounterOf(o?.inner ?? null)?.turn) return course;
-  return { ...course, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out.n) } };
+  const o = pageObs(m), course = courseOf(o), turn = encounterOf(o?.inner ?? null)?.turn;
+  if (course === null || (m.shown ?? null) === null) return course;
+  const out = m.view?.seam?.turn === turn ? m.view!.seam!.n : 0, by = m.view?.health?.turn === turn ? m.view!.health!.by : {};
+  const blocks = course.blocks.map((b) => {
+    const now = b.stands === null || !b.stands.wall ? undefined : by[b.stands.uid];
+    return now === undefined ? b : { ...b, stands: { ...b.stands!, health: Math.max(0, (now.stood ? 0 : b.stands!.health) + now.n), flat: b.stands!.flat && !now.stood } };
+  });
+  return { ...course, blocks, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out) } };
 }
 /** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
 const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
@@ -1567,6 +1577,21 @@ export function wallHits(o: DelveObs, uid: number): string {
 }
 
 /**
+ * What a wall hits for in the Work as laid, for a mark over its block (2026-12-22: the foe's bar and the wall's health went down
+ * before Work, and nothing at the wall said that it would hit): the most any one foe takes from it, and its words. Null
+ * for a wall that hits nobody, and for one whose own face says it, a Drystone Wall laid this Work under a Fold.
+ */
+export function wallHit(o: DelveObs, uid: number): { readonly n: number; readonly line: string } | null {
+  const line = wallHits(o, uid).trim();
+  const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card;
+  const own = card !== undefined && cardData(playedGame(o.inner), card)?.ops.some((op) => op.op === "strikeOff") === true;
+  if (line === "" || (!own && o.row.some((x) => x.uid === uid))) return null;
+  const by = new Map<number, number>();
+  for (const d of o.turn?.dealt[uid] ?? []) by.set(d.foe, (by.get(d.foe) ?? 0) + d.amount);
+  return { n: Math.max(...by.values()), line };
+}
+
+/**
  * A wall's numbers on its face (2.5; A3 r1 S16): its health, or `per` for each of a count (Tailings Heap), and its gain
  * a fire; the status a foe that hits it gains (Gate Hurdle); Guard at each gain (Rampart).
  */
@@ -2244,7 +2269,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 }
 
 /**
- * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), Temper, Struck Lode,
+ * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), a wall that hits when a card beside it does (one that is never lost is the Turf Wall, else the Gate Hurdle), Temper, Struck Lode,
  * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
  * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
@@ -2252,7 +2277,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
   const has = (op: CourseOp["op"]) => data.ops.some((x) => x.op === op);
   if (data.body !== undefined) return `body:${data.body}`;
-  if (data.wall !== undefined) return "wall";
+  if (data.wall !== undefined) return !has("strikeOff") ? "wall" : data.wall.fall === "flat" ? "turf" : "hurdle";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
   if (has("carryStatus")) return "fault";
@@ -2272,8 +2297,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
 /** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
   const own = standsLook(card, o);
-  if (s.wall && !own.startsWith("body:")) return s.flat ? "wall-flat" : "wall";
-  return own;
+  if (!s.wall || own.startsWith("body:")) return own;
+  if (own === "turf") return s.flat ? "turf-flat" : "turf";
+  return s.flat ? "wall-flat" : own === "hurdle" ? "hurdle" : "wall";
 }
 
 /**
@@ -2323,7 +2349,7 @@ export function rowShown(m: Pick<Model, "obs" | "shown" | "view">): { readonly l
 }
 
 /**
- * The block lit now: the one the Work being replayed fired last; null at rest, and null once the turn has ended (a card
+ * The block lit now: the one the Work being replayed fired last, or the wall's that hits a foe since (2026-12-22); null at rest, and null once the turn has ended (a card
  * the Work does not take off the course, one neither standing nor used up, has left the presented hand for the discard).
  */
 export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | null {
@@ -2337,7 +2363,8 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
     const d = cardData(played, h.card);
     return !inHand.has(h.uid as unknown as number) && d?.kind !== "stands" && d?.kind !== "spike" && d?.usedUp !== true;
   });
-  return discarded ? null : (o.turn?.fires[fired - 1]?.at ?? null);
+  const wall = m.view?.wallHits;
+  return discarded ? null : ((wall?.turn === enc.turn ? wall.at : null) ?? o.turn?.fires[fired - 1]?.at ?? null);
 }
 
 /** What a Work's noise wakes; `ahead`, the boss it goes on to wait with, where that Work ends the fight first. */

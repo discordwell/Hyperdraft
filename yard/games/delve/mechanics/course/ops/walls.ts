@@ -8,7 +8,7 @@
 // (`gain`): while a Fold stands the wall strikes the Fold's foe for it, and a Rampart gives Wren that much Guard (S16
 // `guards`). What a wall gains by its own fire strikes nothing.
 
-import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, Where, Who, WorkPort } from "../../types.ts";
+import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, FoeRef, Where, Who, WorkPort } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
@@ -47,7 +47,22 @@ export function gain(x: WorkCtx, w: Built, amount: number): void {
   x.port.emit("mended", amount, { card: w.uid, block: w.at });
   if (x.r.data(w.card).wall?.guards === true) x.port.guard(amount);
   const who = foldWho(x.c, x.r.data);
-  if (who !== null) x.strike(w.uid, x.foes(x.w.spread[w.at] === true ? "every" : who, w), () => amount, { block: w.at });
+  if (who !== null) wallHits(x, w, x.foes(x.w.spread[w.at] === true ? "every" : who, w), amount);
+}
+
+/**
+ * A wall hits each of `foes` from its block. Each hit is said before it lands, since a hit does not say what dealt it:
+ * the replay had Wren swing once for every hit of a wall's (2026-12-22, seen on the page). What the hit costs the wall
+ * (`lost`) is said once it is said to hit, so the page takes it off the wall then and not under the blow before.
+ */
+function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number, lost = 0): void {
+  for (const [i, foe] of foes.entries()) {
+    if (!x.foes("every").includes(foe)) continue;
+    x.port.emit("wallHits", amount, { card: w.uid, block: w.at, foe });
+    if (i === 0 && lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
+    x.strike(w.uid, [foe], () => amount, { block: w.at, ...(foes.length > 1 ? { sweeps: true } : {}) });
+    if (x.port.over()) return;
+  }
 }
 
 /** HP a mend of `amount` on each of `walls` yields at the leaf: health against the coming hit, and the Fold's strike. */
@@ -68,9 +83,11 @@ export function strikesOff(x: WorkCtx, b: number, end: number): void {
     if (x.port.over()) return;
     const hits = w.health;
     const lost = Math.floor(hits / 2);
+    const foes = x.foes("front", w);
+    // With nobody to hit it keeps what it has.
+    if (foes.length === 0) continue;
     w.health -= lost;
-    if (lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
-    x.strike(w.uid, x.foes("front", w), () => hits, { block: w.at });
+    wallHits(x, w, foes, hits, lost);
   }
 }
 

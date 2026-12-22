@@ -583,6 +583,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A wall mends ${n}.`;
     case "robbed":
       return `A wall loses ${n}.`;
+    case "wallHits":
+      return "A wall hits a foe.";
     case "toppled":
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
     case "cleared":
@@ -707,6 +709,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
     if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
+    if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
