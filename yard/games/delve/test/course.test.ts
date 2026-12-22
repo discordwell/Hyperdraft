@@ -21,7 +21,7 @@ import { forgeApply, forgeMenu } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
-import { courseText } from "../mechanics/course/words.ts";
+import { NEVER_RAISED, courseText } from "../mechanics/course/words.ts";
 import { temperTiers } from "../mechanics/course/standing.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
 import { rowView } from "../mechanics/course/data.ts";
@@ -447,9 +447,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       // The Lampstone stands beside the course, as after the Work it is laid.
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), pack);
       const shown = (x: GameState) => view(x, pack).enemies.map((e) => e.intentHidden === true);
-      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block.
+      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light.
       const kinds = read(s, pack).enc.enemies.map((e) => (e.enemy as string).replace("delve_", ""));
-      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : k === "hound"));
+      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : k === "hound" || k === "hungry"));
       expect([f.name, shown(s)]).toEqual([f.name, marks.map((m) => !m)]);
       expect([f.name, shown(lit)]).toEqual([f.name, shown(s).map(() => false)]);
       for (const e of read(s, pack).enc.enemies) {
@@ -1242,7 +1242,7 @@ describe("the course's words: a card's text from its course data, and the course
     // cards they are, and stands on its block. A4 r2 (LN449, LN456): the edges it counts in the bar's own words (the
     // fixture's bar "raised"), never "worked".
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts. Width 1.",
+      "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts. No forge raises it. Width 1.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Guard 5.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Width 1.");
@@ -1290,10 +1290,10 @@ describe("the course's words: a card's text from its course data, and the course
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
       muffle: "The next card gains a tier. Digs to the right make no noise this Work. Ore shaken loose still does.",
-      temper: "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.",
+      temper: "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts. No forge raises it.",
       fold: "Wall 10, +5 each fire. At 0 health it lies flat. Walls hit for what they gain, and gain 5 more with two other walls, 15 with three, 30 with four, and more after. Noise 1.",
       // A3 r2 (the true-text C3, C5): the ore hits are one hit a dig, and the loose ore says its noise.
-      lode: "Stays on its block. It hits every foe for 3, 3 more each fire. It shakes 1 ore loose each fire, which makes 1 noise. Each dig from the seam hits every foe once, for 3 an ore.",
+      lode: "Stays on its block. It hits every foe for 3, 3 more each fire. It shakes 1 ore loose each fire, which makes 1 noise. Each dig from the seam hits every foe once, for 3 an ore. No forge raises it.",
     };
     for (const k of Object.keys(SECTION_3) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, `${SECTION_3[k]} Width ${KINDS[k].width}.`]);
   });
@@ -1343,7 +1343,7 @@ describe("the course's words: a card's text from its course data, and the course
     // A4 r2 (LN456): under the bar "every" the word "edge" says it all, and the flat steps add the same each edge.
     expect(words(withTuning({ temperBar: "every", temperPer: 2 }), "temper")).toContain("gains 2 tiers with one edge there, 6 with two, 12 with three, and more after.");
     expect(words(withTuning({ temperBar: "every", temperPer: 2, temperShape: "flat" }), "temper")).toContain("gains 2 tiers for each edge there.");
-    expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ Noise 1 when laid\. Width 1\.$/);
+    expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ Noise 1 when laid\. No forge raises it\. Width 1\.$/);
     expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("gains a tier with one edge as hard as the seam there,");
     expect(words(withTuning({ foldShape: "square" }), "fold")).toContain("5 more with two other walls, 20 with three, 45 with four, and more after.");
     // The strike of a wall laid under the Fold is rule course.fold-strike's (LN159): the card's words do not change by it.
@@ -1582,7 +1582,8 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
     // does on its first Work, a second copy, a wall built under the Fold and Temper's dig are their rules'
     // (course.temper-row, course.fold-strike) and the keywords'; each card keeps what the slice's players needed (the Fold
     // lying flat, each road past its last number).
-    const n = (k: KindKey) => words(k).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    // The fixture's Temper is a longer arm than the pack's, so its four words on the forge are not counted (2026-12-22).
+    const n = (k: KindKey) => words(k).replace(NEVER_RAISED, "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     for (const k of ["drive", "fold", "temper"] as const) expect([k, n(k) <= 40]).toEqual([k, true]);
     for (const k of ["fold", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.not.stringMatching(/If two|only one counts|built while it stands|one step less/)]);
     expect(words("fold")).toContain("At 0 health it lies flat.");

@@ -220,6 +220,26 @@ describe("the golden hand", () => {
   });
 });
 
+describe("the undercity's people", () => {
+  const robe = (level: MotionLevel) => take(edit(game, plays(fightOf(game, fight("a1-under-robe"), STARTER, { seed: SEED }), ["ollie", "ollie", "ollie"], ["ollie", "ollie", "ollie"], level).state, (es) => {
+    es.enc.enemies[0]!.hp = 1;
+  }), "endTurn:land:1", level).laid;
+
+  it("Brother Many comes apart before he goes, a click cutting it short, and the Handfuls get up out of him", () => {
+    const laid = robe("light");
+    const end = only(laid.filter((c) => c.beats.some((b) => b.beat === "defeat")), "ends");
+    expect(end.beats).toMatchObject([{ beat: "pose", who: FIG.foe(1 as never), pose: "die" }, { beat: "hold", press: "ends" }, { beat: "defeat", how: "fall" }]);
+    expect(beatsOf(laid, "pose").filter((b) => b.pose === "rise")).toHaveLength(2);
+    expect(beatsOf(laid, "arrive")).toEqual([]);
+  });
+
+  it("with motion off he falls and they come in as anyone does", () => {
+    const laid = robe("off");
+    expect(beatsOf(laid, "pose").filter((b) => ["die", "rise"].includes(b.pose))).toEqual([]);
+    expect(beatsOf(laid, "arrive")).toHaveLength(2);
+  });
+});
+
 describe("a ride and their turn", () => {
   it("holds on the line's count", () => {
     const one = plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);

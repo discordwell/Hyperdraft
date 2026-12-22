@@ -48,6 +48,9 @@ const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="eveno
 /** A skate spot's shape, drawn as the symbol of the kind it helps (the pack's `SHAPE_KIND`; LN617, LN638). */
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });
 
+/** A kind of trick with the forbidding ring struck across it: Old No's sign. */
+const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: `<g transform="translate(12 12) scale(.62) translate(-12 -12)">${kind(k)}</g>` + `<g color="${PALETTE.rose}">${ring(12, 12, 10, 2.8) + pen("M5 5l14 14", 2.8)}</g>`, title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
+
 /** A strike's three short marks at a glyph's top right corner: what a hit wears beside its party's picture. */
 const STRIKE = pen("M17 6.5l3-3M19 9.5l4-1M15 4.5l.5-3.5", 1.8);
 
@@ -122,6 +125,12 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },
   framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
+  // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.
+  up_late: { svg: ring(12, 12, 9, 2.4) + pen("M12 12V6M12 12l-4 2.5", 2.2) + dot(12, 12, 1.4), title: "Up Late" },
+  worms: { svg: pen("M3 8c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M3 14c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M5 20c2.5-4 4.5 4 7 0s4.5 3 6 0", 2.2), title: "Worms" },
+  hush: { svg: pen("M3.5 13.5c2.5-3 6-4 8.5-2.5 2.5-1.5 6-.5 8.5 2.5-2.500 3.500-6 5-8.500 5s-6-1.500-8.500-5Z", 2) + pen("M12 22V6.500a1.800 1.800 0 0 1 3.600 0V22", 2.2), title: "Shh" },
+  ...NO,
+  eaten: { svg: pen("M20 10.5V20H5V4h7.500a3 3 0 0 0 1.500 4 3 3 0 0 0 4 1.500 2.500 2.500 0 0 0 2 1Z", 2.2) + dot(17.5, 4.5, 1.3) + dot(20.5, 6.800, 1), title: "Eaten next" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----
   sack: { svg: look("sack"), title: "Takes coin" },
@@ -209,6 +218,8 @@ const FACE: { readonly [P in PartyId]: string } = {
   turncoats: pen("M5.5 3.5h13V18l-3 3h-7l-3-3z", 2) + pen("M8 10h3.5", 2.2) + crack("M12 3.5l-1 5 1.5 4-1 8.5", 1.2),
   // a long mask whose eyeholes sit too high
   seers: pen("M8.5 21.5C7.5 14 8 6 12 2.5c4 3.5 4.5 11.5 3.5 19z", 2.2) + fill("M10.2 5.5h1.4v2.6h-1.4zM12.6 5.5H14v2.6h-1.4z"),
+  // a hood with worms where the face would be
+  undercity: pen("M4 21C3.5 13 7 5 12 2.5 17 5 20.5 13 20 21z", 2.2) + pen("M8.5 12c1.5-2 2.5 1.5 4 0s2.5 1 3 0M8 15.5c1.5 1.5 2.5-1.5 4 0s2.5 1 4-.5M9 19c1.2-1.5 2 1 3.2 0s2 .8 2.8 0", 1.5),
   // curled horns over a long face
   collectors: pen("M8 7C5 3 2 5 3.5 8.5M16 7c3-4 6-2 4.5 1.5", 2) + pen("M7 8.5h10l-1 9-4 3-4-3z", 2) + dot(10, 12, 1.3) + dot(14, 12, 1.3),
 };

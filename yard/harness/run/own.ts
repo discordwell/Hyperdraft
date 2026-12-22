@@ -1,0 +1,29 @@
+// What a new game still has of the starter's economy (harness/starter/own.md, copied by `yard new` as games/<id>/own.md):
+// its one tension and a row for each count, answered by the game or not yet. The owner, 2026-12-22 (BRIEF 5.103): "I like
+// not providing a single structure", since one shape for all ends in clones. A line of advice; it holds nothing.
+
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { YARD } from "../../loops/steps.ts";
+
+export type Own = { readonly tension: string | null; readonly open: readonly string[]; readonly rows: number };
+
+/** A page's answers: the sentence after "Its one tension", and the rows whose last cell is empty. */
+export function ownOf(page: string): Own {
+  const tension = /^\*\*Its one tension[^\n]*?:\*\*[ \t]*\n*([^\n]*)/m.exec(page)?.[1]?.trim() ?? "";
+  const rows = page
+    .split("\n")
+    .filter((l) => l.startsWith("|"))
+    .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()))
+    .filter(([what]) => what !== undefined && what !== "" && !/^-+$/.test(what));
+  return { tension: tension === "" || tension.startsWith("(") || tension.startsWith("|") ? null : tension, open: rows.filter((r) => (r[2] ?? "") === "").map((r) => r[0]!), rows: rows.length };
+}
+
+/** What `yard playable` says of it, or null: a game with no page began before there was one, or has answered. */
+export function ownAdvice(id: string, yard: string = YARD): string | null {
+  const file = join(yard, "games", id, "own.md");
+  if (!existsSync(file)) return null;
+  const { tension, open, rows } = ownOf(readFileSync(file, "utf8"));
+  const lacks = [...(tension === null ? ["its one tension is not said"] : []), ...(open.length > rows / 3 ? [`${open.length} of ${rows} rows are still the starter's (${open.slice(0, 3).join("; ")}${open.length > 3 ? "; ..." : ""})`] : [])];
+  return lacks.length === 0 ? null : `games/${id}/own.md: ${lacks.join(", and ")}`;
+}

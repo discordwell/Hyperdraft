@@ -369,6 +369,12 @@ describe("Bright as Day", () => {
     expect([thrown(gone).map(([u]) => u), read(gone.next, game).enc.piles.exhausted.includes(gone.held[1]!)]).toEqual([[gone.held[1]!], true]);
   });
 
+  // Regression (2026-12-22): Hone's "each time it fires" was read after a fire of the row alone.
+  it("a honed card climbs when it is thrown, as when it is laid", () => {
+    const b = press({ standing: [["lamp", -1]], row: [["swing", 0], ["noon", 1]], held: ["pick"], fight: (c, s) => void (c.honed = Object.fromEntries(Object.keys(s.run.deck).map((u) => [u, 1]))) });
+    expect(thrown(b).map(([, t]) => t)).toEqual([1, 2]);
+  });
+
   it("the front foe takes from a thrown card what the forecast said, and its line names the hand", () => {
     const b = press({ standing: [["lamp", -1]], row: [["noon", 0]], held: ["mattock"] });
     expect(b.hurt).toBe(2 * M(1) + 2);
