@@ -23,7 +23,7 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
   const { table, hold, aim, preview } = play;
   const standing = ghost ? null : play.standing(id);
   const fate = ghost ? null : preview?.fate(id) ?? null;
-  const coming = table.coming;
+  const doing = table.beat ?? table.coming;
   const live = standing !== null;
   return (
     <div
@@ -36,8 +36,8 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
       data-aimed={aim === thing(id) ? '' : undefined}
       data-held={hold?.source === id ? play.by ?? '' : undefined}
       data-fate={fate?.kind}
-      data-acting={coming?.source === id ? '' : undefined}
-      data-struck={coming?.targets.includes(id) ? '' : undefined}
+      data-acting={doing?.source === id ? '' : undefined}
+      data-struck={doing?.targets?.includes(id) ? '' : undefined}
       role={live ? 'button' : 'group'}
       tabIndex={live ? 0 : undefined}
       aria-label={label ?? play.card(id)?.name}

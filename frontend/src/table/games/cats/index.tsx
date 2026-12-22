@@ -128,5 +128,6 @@ export default defineGame<CatsBoard>({
   tell,
   turnName: (board) => `Round ${board.turn} of 9`,
   banner: () => null,
+  dies: () => false, // nobody dies here: a card leaves the table
   cause: (over, last) => (over.cause === 'higher total' ? `${last.board.you.score} to ${last.board.foe.score}` : over.cause),
 });

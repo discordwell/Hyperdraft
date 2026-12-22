@@ -56,7 +56,7 @@ export function Held() {
     <>
       <div ref={card} className="t-held" data-aimed={aim ? '' : undefined} hidden={!carried} />
       {lines && !ways && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
-        to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent} sure={!!aim && aim !== TABLE} />}
+        to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );
 }
@@ -66,6 +66,7 @@ function Line({ from, to, follow = false, sure = false }: {
   from: () => DOMRect | null; to: () => DOMRect | null; follow?: boolean; sure?: boolean;
 }) {
   const { pointer } = usePlay();
+  const own = useRef<SVGSVGElement>(null);
   const path = useRef<SVGPathElement>(null);
   const head = useRef<SVGCircleElement>(null);
   const ends = useRef({ from, to });
@@ -76,7 +77,8 @@ function Line({ from, to, follow = false, sure = false }: {
       const a0 = ends.current.from();
       const b0 = ends.current.to();
       const p = pointer.current;
-      if (a0 && (b0 || (follow && p && !p.touch) || (follow && p?.touch))) {
+      if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
+      if (a0 && (b0 || (follow && p))) {
         const a = middle(a0);
         const b = b0 ? middle(b0) : { x: p!.x, y: p!.y };
         const far = Math.hypot(b.x - a.x, b.y - a.y);
@@ -101,7 +103,7 @@ function Line({ from, to, follow = false, sure = false }: {
     return () => cancelAnimationFrame(frame);
   }, [follow, pointer]);
   return (
-    <svg className="t-line" data-sure={sure ? '' : undefined} aria-hidden>
+    <svg ref={own} className="t-line" data-sure={sure ? '' : undefined} aria-hidden>
       <path ref={path} />
       <circle ref={head} r={sure ? 9 : 5} />
     </svg>
@@ -110,17 +112,20 @@ function Line({ from, to, follow = false, sure = false }: {
 
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
-  const { table, board, game, el, zone } = usePlay();
-  const { coming } = table;
+  const { table, board, game, el } = usePlay();
+  const { coming, beat } = table;
   const card = useRef<HTMLDivElement>(null);
   if (!coming) return null;
   const id = coming.source;
   const stands = id !== null && el(thing(id)) !== null;
   const face = id === null ? undefined : coming.board.cards[id] ?? board.cards[id];
   const { Face } = game;
-  const played = id !== null && !stands;
-  const spots = [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [`place:${coming.placement}`] : [])];
-  void zone;
+  const played = id !== null && !stands && !(coming.by === 'you' && !table.page?.watch);
+  const spots = beat ? (beat.targets ?? []).map(thing)
+    : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [`place:${coming.placement}`] : [])];
+  const from = beat ? (beat.source ?? null) : id;
+  const origin = () => (from !== null && el(thing(from))) || card.current || el('foe');
+  const nth = beat ? coming.beats.indexOf(beat) : -1;
   return (
     <>
       {played && (
@@ -129,11 +134,23 @@ export function Announce() {
         </div>
       )}
       {spots.map((spot) => (
-        <Line key={`${coming.n}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null}
-          from={() => (played ? card.current : id !== null ? el(thing(id)) : el('foe'))?.getBoundingClientRect() ?? null} />
+        <Line key={`${coming.n}.${nth}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null} />
       ))}
+      {beat?.words && <Said key={`${coming.n}.${nth}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
     </>
   );
+}
+
+/** A beat's words at what it is about. */
+function Said({ words, good, at }: { words: string; good?: boolean; at: string[] }) {
+  const { el } = usePlay();
+  const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
+  useLayoutEffect(() => {
+    const rects = at.map((key) => el(key)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r?.width);
+    setSpots(rects.length ? rects.map(middle) : [{ x: window.innerWidth / 2, y: window.innerHeight * 0.42 }]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <>{spots.map((p, i) => <span key={i} className="t-float" data-way={good ? 'good' : 'bad'} style={{ left: p.x, top: p.y }}>{words}</span>)}</>;
 }
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */

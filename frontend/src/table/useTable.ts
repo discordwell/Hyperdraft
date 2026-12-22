@@ -7,10 +7,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TableError, table } from './api';
-import type { Board, Move, Page, Preview, Step } from './types';
+import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
 /** From one of the opponent's moves to the next. */
 export const PACE_MS = 1300;
+/** One beat of a step; many of them go quicker. */
+const beatMs = (pace: number, beats: number) => pace * (beats > 6 ? 0.22 : 0.42);
 const WAIT_S = 20;
 const RETRY_MS = 1500;
 
@@ -23,6 +25,8 @@ export interface Table<B extends Board = Board> {
   /** A step of the other side (or, when watching, of either) about to be shown: it is announced over the board as it stands,
    * and then it happens. */
   coming: Step<B> | null;
+  /** The one of `coming.beats` that is happening now. */
+  beat: Beat | null;
   /** Steps are still being shown, or somebody else is thinking. */
   watching: boolean;
   thinking: boolean;
@@ -55,11 +59,15 @@ export interface Table<B extends Board = Board> {
   offline: boolean;
 }
 
+/** More is to come without a move of ours. */
+const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || (!!page.watch && page.turn === 'you'));
+
 export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
   const [announced, setAnnounced] = useState(-1);
+  const [beaten, setBeaten] = useState({ step: -1, beat: -1 }); // how far the beats of the announced step have been shown
   const [back, setBack] = useState<number | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
@@ -90,10 +98,10 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   }, []);
 
   // One request at a time for whatever comes next, for as long as it is not our move; and until the server answers again.
-  const turn = page?.turn;
   const watch = !!page?.watch;
+  const asking = !gone && (page === null || offline || comes(page));
   useEffect(() => {
-    if (gone || (page && !offline && (page.over || (turn === 'you' && !watch)))) return;
+    if (!asking) return;
     const stop = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const next = () => {
@@ -101,12 +109,11 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
         .then((answer) => {
           if (stop.signal.aborted) return;
           take(answer);
-          if (answer.turn === 'foe' || (answer.turn && answer.watch)) next();
+          if (comes(answer)) next();
         })
         .catch((e) => {
           if (stop.signal.aborted) return;
           failed(e);
-          clearTimeout(timer);
           timer = setTimeout(next, RETRY_MS);
         });
     };
@@ -115,9 +122,9 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
       stop.abort();
       clearTimeout(timer);
     };
-    // `page` is read only to know whether there is one: a new page of the same turn must not restart the request.
+    // `offline` only says how soon to begin.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, gone, offline, watch, watch || turn, page === null, page?.over === null, take, failed]);
+  }, [id, asking, take, failed]);
 
   // Show the steps one after another: the person's own at once, everybody else's `pace` apart, each announced before it happens.
   const last = steps.length - 1;
@@ -126,16 +133,23 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
     if (shown >= last) return;
     const next = steps[shown + 1];
     const others = (s: Step<B> | undefined) => s?.by === 'foe' || (watch && s?.by === 'you');
-    if (!others(next)) {
-      show(next.n);
+    const beats = next.undoes === null ? next.beats.length : 0;
+    const beat = beaten.step === next.n ? beaten.beat : -1;
+    const [wait, then]: [number, () => void] =
+      announced < next.n && others(next) ? (
+        next.source === null && next.placement === null && next.targets.length === 0 && !beats ? [pace * 0.5, () => show(next.n)]
+          : [others(steps[shown]) ? pace * 0.45 : pace * 0.2, () => setAnnounced(next.n)])
+        : announced < next.n && beats ? [0, () => setAnnounced(next.n)]
+          : announced < next.n ? [0, () => show(next.n)]
+            : beat + 1 < beats ? [beat < 0 ? (others(next) ? pace * 0.5 : 0) : beatMs(pace, beats), () => setBeaten({ step: next.n, beat: beat + 1 })]
+              : [beats ? beatMs(pace, beats) : pace * 0.55, () => show(next.n)];
+    if (wait === 0) {
+      then();
       return;
     }
-    const plain = next.source === null && next.placement === null && next.targets.length === 0;
-    const timer = plain ? setTimeout(() => show(next.n), pace * 0.5)
-      : announced < next.n ? setTimeout(() => setAnnounced(next.n), others(steps[shown]) ? pace * 0.45 : pace * 0.2)
-        : setTimeout(() => show(next.n), pace * 0.55);
+    const timer = setTimeout(then, wait);
     return () => clearTimeout(timer);
-  }, [shown, announced, last, steps, pace, watch, show]);
+  }, [shown, announced, beaten, last, steps, pace, watch, show]);
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && !watch && caughtUp && back === null && !busy;
@@ -159,12 +173,13 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   const idOf = (move: Move | string) => (typeof move === 'string' ? move : move.id);
   const at = back ?? Math.min(shown, last);
   const step = steps[at] ?? null;
+  const coming = back === null && announced === shown + 1 ? steps[announced] ?? null : null;
+  const beat = coming && beaten.step === coming.n ? coming.beats[beaten.beat] ?? null : null;
 
   return useMemo<Table<B>>(() => ({
-    page, steps, step, board: step?.board ?? null,
-    coming: back === null && announced === shown + 1 ? steps[announced] ?? null : null,
-    watching: page !== null && (page.turn === 'foe' || (watch && page.turn !== null) || !caughtUp),
-    thinking: (page?.turn === 'foe' || (watch && page?.turn === 'you')) && caughtUp,
+    page, steps, step, board: step?.board ?? null, coming, beat,
+    watching: page !== null && (comes(page) || !caughtUp),
+    thinking: page !== null && comes(page) && caughtUp,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
     refused, over: caughtUp ? page?.over ?? null : null,
     act: (move) => send((n) => table.move<B>(id, idOf(move), n)),
@@ -187,5 +202,5 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [page, steps, step, back, shown, announced, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send]);
+  }), [page, steps, step, coming, beat, back, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send]);
 }

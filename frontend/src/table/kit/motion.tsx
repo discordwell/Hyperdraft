@@ -61,14 +61,16 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
     const board = play.el('zone:board')?.getBoundingClientRect();
     const announced = document.querySelector('.t-announce-card')?.getBoundingClientRect();
 
+    // Where everything stands now, before any of it is set moving.
+    const stands = new Map<string, DOMRect>();
+    for (const key of play.keys()) if (/^(thing|stat):/.test(key)) stands.set(key, play.el(key)!.getBoundingClientRect());
+
     // Things slide from where they stood to where they stand, and new ones come from the hand that played them.
-    for (const key of play.keys()) {
-      const el = play.el(key);
-      if (!el || !key.startsWith('thing:') || typeof el.animate !== 'function') continue;
+    for (const [key, to] of stands) {
+      const el = play.el(key)!;
+      if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width) continue;
       const id = key.slice(6);
       const from = landed?.id === id ? landed.rect : stood.get(key)?.rect ?? (next && step.source === id ? announced : undefined);
-      const to = el.getBoundingClientRect();
-      if (!to.width) continue;
       if (from?.width) {
         const a = centre(from);
         const b = centre(to);
@@ -88,9 +90,9 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
     // The one that strikes goes at what it strikes.
     const target = step.targets[0];
     const source = step.source ? play.el(thing(step.source)) : null;
-    const hit = target ? play.el(thing(target))?.getBoundingClientRect() ?? stood.get(thing(target))?.rect : undefined;
+    const hit = target ? stands.get(thing(target)) ?? stood.get(thing(target))?.rect : undefined;
     if (source && hit && /attack|strike|fire|fight/i.test(step.kind) && typeof source.animate === 'function') {
-      const a = centre(source.getBoundingClientRect());
+      const a = centre(stands.get(thing(step.source!))!);
       const b = centre(hit);
       source.animate(
         [{ translate: '0 0' }, { translate: `${(b.x - a.x) * 0.55}px ${(b.y - a.y) * 0.55}px`, offset: 0.4 }, { translate: '0 0' }],
@@ -127,13 +129,11 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
 
     // Numbers that changed say by how much.
     let nth = 0;
-    for (const key of play.keys()) {
+    for (const [key, r] of stands) {
       if (!key.startsWith('stat:')) continue;
       const change = changeAt(prev.step.board, step.board, key.slice(5));
-      const el = play.el(key);
-      if (!change?.by || !el) continue;
-      const r = el.getBoundingClientRect();
-      if (!r.width || (board && r.top > board.bottom)) continue;
+      const el = play.el(key)!;
+      if (!change?.by || !r.width || (board && r.top > board.bottom)) continue;
       const float = document.createElement('span');
       float.className = 't-float';
       float.dataset.way = (change.by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
