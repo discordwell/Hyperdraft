@@ -8,6 +8,7 @@ import { fallRunOf } from "../mechanics/state.ts";
 import { leastIn } from "../mechanics/fall/home.ts";
 import type { FallRun } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import { flat } from "./helpers/fight.ts";
 import { collecting, down, fresh, id, offered, plain, runOf, take, taking, uidOf } from "./helpers/run.ts";
 
 const g = collecting(true);
@@ -31,6 +32,13 @@ describe("a card taken", () => {
     expect(runOf(s).home).toEqual([uidOf(s, "scraps")]);
     expect(down(g, s)).toHaveLength(leastIn(g, 1));
     expect(deckCards(s.run).some((c) => c.card === id("scraps"))).toBe(true);
+  });
+
+  it("says which card stays at home for it", () => {
+    const at = offered(cast(start, { scraps: 1 }), ["lanternfish"], ["lanternfish"]);
+    const r = step(g, at, legalAction(g, at, `takeCard:${id("lanternfish")}`)!.action, { events: true });
+    if (!r.ok) throw new Error(r.rejected.reason);
+    expect(flat(r.events).flatMap((e) => (e.e === "mech" ? [e.told] : []))).toEqual(["Scraps stays at home from here on."]);
   });
 
   it("does not send home the card she took just before it, which has had no fight to be cast in", () => {
