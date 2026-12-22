@@ -171,7 +171,7 @@ describe("Bull Bar, played and coupled", () => {
     }
   });
 
-  // Holy Cow with a Spare Parts behind it, two carriages and nothing played, held seven of the game's twelve hard fights for ever.
+  // Regression: an upgraded Holy Cow with a Spare Parts behind it, and nothing played, let nothing through for twelve turns in eight of the twelve hard fights.
   it("Holy Cow: whatever couples it again, it saves her once a fight", () => {
     for (const k of ["holy_cow", "holy_cow+"] as const) {
       const once = scene({ cars: [k, "spare_parts+"], foes: [hits(20)] }).end();
