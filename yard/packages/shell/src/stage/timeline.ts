@@ -8,7 +8,7 @@
 // the hit before it) starts with the cue before it and takes no time, so a hit's number shows on the blow's frame. An
 // attack's cue lasts until its first hit lands, so the stage lands the blow on that frame whatever came between.
 
-import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
+import type { Beat, Block, BlowAhead, Clock, Cue, CueTable, Delivered, Engine, EventOf, FallHow, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
 import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
@@ -126,7 +126,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home.
   for (const b of struck) {
-    s.landing.get(b.who)?.push({ who: b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
+    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
     const attack = s.awaiting.get(b.who);
     if (attack !== undefined) {
       attack.dur = at - attack.at;
@@ -203,7 +203,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   let id = 0;
   let speed: Speed = "normal";
   let reach: ((who: string, at: string) => number) | null = null;
-  let going: ((who: string, how: "fall" | "flee", kill: number | null) => number) | null = null;
+  let going: ((who: string, how: FallHow, kill: number | null) => number) | null = null;
   let placed: (() => boolean) | null = null;
 
   const motion = (): MotionSetting => deps.motion();
@@ -266,10 +266,16 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     const now = clock.now();
     t += (now - lastNow) * rate;
     lastNow = now;
+    const had = next;
     deliverUntil(t, false);
     // Every cue has run: the page rests once every figure stands in its place (ask T7-rest-walk), never later than
-    // REST_HOLD_MS of stage time after the last cue.
-    if (t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
+    // REST_HOLD_MS of stage time after the last cue. Where the page waits, cues are left though their hour has come.
+    // Whom the cue that landed in this very frame brought in, the page has yet to draw, and the stage to place: it is
+    // asked on the next one (at off nobody walks in, and nothing waits). Regression (gfx/input/rest.spec.ts,
+    // 2026-12-22): on a slow machine one frame outlasted a newcomer's whole walk in, and the page rested with that foe's
+    // plate and intent unseen.
+    const drawn = next === had || levelOf(motion()) === "off";
+    if (next >= cues.length && t >= total && (placed === null || (drawn && (placed() || t >= total + REST_HOLD_MS * factor)))) {
       settle();
       return false;
     }

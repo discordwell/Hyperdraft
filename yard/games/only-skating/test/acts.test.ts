@@ -445,13 +445,13 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(lineIn(game, roped).roped).toBe(true);
   });
 
-  it("the Greedyguts: grabbed, she cannot ride and lands only on the grabber; a bite mends him (a2-larder)", () => {
+  it("the Greedyguts: grabbed, she lands only on the grabber, and can ride on out of it; a bite mends him (a2-larder)", () => {
     const s0 = start("a2-larder");
     const [grabber, other] = foesOn(s0);
     const s = next(next(s0, grabber!, says(LINE, "grab")), other!, (o) => o.op === "gainBlock");
     const grabbed = tricks(endTurn(game, setPlayer(s, 99), "ride").state, 1);
     expect(lineIn(game, grabbed).grabbedBy).toBe(grabber);
-    expect(canEnd(grabbed, "ride")).toBe(false);
+    expect(canEnd(grabbed, "ride")).toBe(true);
     expect(canEnd(grabbed, `land:${other}`)).toBe(false);
     expect(canEnd(grabbed, `land:${grabber}`)).toBe(true);
     const hurt = edit(game, only(s0, [grabber!]), (es) => {

@@ -49,7 +49,7 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
 }
 
 /** The time into a replay's moment, ms at Normal, read every frame while `at` is given; null once that replay is over. */
-function useSince(at: Landed | null): number | null {
+export function useSince(at: Pick<Landed, "replay" | "at"> | null): number | null {
   const store = useStore();
   const [, frame] = useState(0);
   const on = at !== null;
@@ -71,10 +71,10 @@ function useSince(at: Landed | null): number | null {
 /** What comes into the sum after the multiplier and the plain points, as the landing says it: "× 1.33 for Blood In". */
 const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "mark", "sand"]);
 
-const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+export const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
+export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 /** Slams on from `big` times its size. */
-const slam = (ms: number, big: number): number => 1 + (big - 1) * (1 - clamp01(ms / 120)) ** 2;
+export const slam = (ms: number, big: number): number => 1 + (big - 1) * (1 - clamp01(ms / 120)) ** 2;
 
 /**
  * The count beside her at `at` (its left, and the middle of its number), `unit` its size against a desk's. Nothing of it

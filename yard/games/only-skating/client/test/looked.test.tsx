@@ -98,7 +98,7 @@ const lay = (s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[])
 const handUid = (_g: unknown, s: GameState, k: CardKey): number => uidInHand(s, k);
 const fightOf = (key: string, deck: readonly CardKey[], opts: Parameters<typeof fightIn>[3] = {}): GameState => fightIn(game, key, deck, { seed: SEED, ...opts });
 const troopers = (opts: Parameters<typeof fightIn>[3] = {}): GameState => fightOf(fight("a1-first-boots"), STARTER, opts);
-/** The troopers while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+/** The troopers while she owes the Carver: his Bailiff walks in on the first turn. */
 const owing = (): GameState => troopers({ debt: (r: DebtRun): DebtRun => owingRun(r, [blessingOfGod("spin")]) });
 
 const frame = (id: string): GameState => script().frames.find((f) => f.id === id)!.save as GameState;

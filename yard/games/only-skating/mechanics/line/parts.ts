@@ -229,8 +229,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     least: 25,
     says: (p) => `Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
     did: plus,
-    // What she holds past an act's boss, where she saves it.
-    worth: (w, p) => w.landings * p.strongbox * Math.floor(60 / p.strongboxPer) * w.foe,
+    // Forty past what does nothing, on the mean of a run that shops.
+    worth: (w, p) => w.landings * p.strongbox * Math.floor(40 / p.strongboxPer) * w.foe,
     reads: ["land", "coin"],
   },
   wood_chipper: {

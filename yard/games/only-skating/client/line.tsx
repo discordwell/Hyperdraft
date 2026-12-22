@@ -698,12 +698,11 @@ export function rideBadges(end: End | null): readonly GlyphName[] {
 }
 
 /**
- * Why she cannot ride, in two or three words drawn over the sticker while it is off (Grabbed, Whistled, or the pack's own
+ * Why she cannot ride, in two or three words drawn over the sticker while it is off (Whistled, or the pack's own
  * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100).
  */
 export function offWords(line: Pick<LineView, "marks"> | null, choosing = false): string {
   if (choosing) return "Finish choosing first";
-  if (line?.marks.grabbedBy != null) return "Grabbed: land on him";
   if (line?.marks.whistled === true) return "Whistled: land the line";
   return "Can't ride: land the line";
 }

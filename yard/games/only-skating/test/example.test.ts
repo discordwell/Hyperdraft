@@ -18,6 +18,7 @@ import { game as pack } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe } from "../content/keys.ts";
 import { OWNER_LINE, debtTell } from "../mechanics/debt/observe.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { CaseLine, DebtRun, FoeLine, Kind, LineView, PartyId, SpotShape } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import { debtIn, edit, endTurn, fightOf, flat, lineIn, mechEvents, play, read, yoursDealt } from "./helpers/fight.ts";
@@ -162,7 +163,7 @@ describe("7.1, two debts at The Stair", () => {
     expect(onA.letsGo).toBe(1);
   });
 
-  it("promise 21: landed on Sister A, the Hat Trick lets the Kick's debt go with the owner's line; the gods have seen it, 25 fells her and carries 1 into Sister B, and the Kick's Bailiff hits her for 2", () => {
+  it("promise 21: landed on Sister A, the Hat Trick lets the Kick's debt go with the owner's line; the gods have seen it, 25 fells her and carries 1 into Sister B, and the Kick's Bailiff hits her too", () => {
     const { landed1 } = turn1();
     const s = landed1.state;
     expect(mechEvents(landed1.events).filter((e) => e.by === DEBT && e.ev === "letGo").map((e) => e.n)).toEqual([1]);
@@ -174,8 +175,8 @@ describe("7.1, two debts at The Stair", () => {
     expect(d.letGo).toEqual([1]);
     expect(d.seen).toEqual(["hatTrick"]);
     expect(foesOf(STAIR, s, "page_sister_a")).toEqual([]);
-    expect(foesOf(STAIR, s, "page_sister_b")[0]!.hp).toBe(21);
-    expect(yoursDealt(flat(landed1.events as unknown as LogEntry[]))).toEqual([2]);
+    expect(foesOf(STAIR, s, "page_sister_b")[0]!.hp).toBe(23 - debtTuning(STAIR).yours.per[0]);
+    expect(yoursDealt(flat(landed1.events as unknown as LogEntry[]))).toEqual([debtTuning(STAIR).yours.per[0]]);
     expect(lineIn(STAIR, s).cards).toEqual([]);
   });
 

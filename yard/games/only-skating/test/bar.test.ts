@@ -152,14 +152,14 @@ describe("decay", () => {
     return decayOf(es, s);
   };
 
-  it("session: one spin, grind and Hands go after a ride; a flip is spent in place of the first, spin saved first, then grind, then Hands", () => {
+  it("one spin, grind and Hands go after a ride; a flip is spent in place of the first, spin saved first, then grind, then Hands", () => {
     expect(decayed({ spin: 2, grind: 1, hands: 1 })).toEqual({ takes: bar({ spin: 1, grind: 1, hands: 1 }), flipsSpent: 0 });
     expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 })).toEqual({ takes: bar({ grind: 1, hands: 1 }), flipsSpent: 1 });
     expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 2 })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 2 });
     expect(decayed({ grind: 1, flip: 3 }), "flips go no other way").toEqual({ takes: emptyBar(), flipsSpent: 1 });
   });
 
-  it("each flip saves one more at a flip spot and with Afterglow awake, and with the Folded Deck nothing goes and no flip is spent", () => {
+  it("each flip saves one more at a flip spot and with Afterglow, and with the Folded Deck nothing goes and no flip is spent", () => {
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp)).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 0 });
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.rail, { debt: holding(["afterglow"]) })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });

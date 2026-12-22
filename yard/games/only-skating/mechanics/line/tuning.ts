@@ -25,6 +25,8 @@ export const LINE_TUNING: LineTuning = {
   closing: { first: 2, times: 2 },
   // 2.4: a wipe-out costs 4 more health and one energy next turn.
   wipeOut: { hp: 4, energy: 1 },
+  // Out of a grab and on with the ride: a price each kind of deck can pay in its own coin, Grip or a fall.
+  tearLoose: { grip: 2 },
   // 2026-12-19, LN618: the spots' bonuses as given (2.9).
   spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
   // The golden hand: five tricks in a line, a finger each. About twice in a usual run, more often in one drafted for

@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -45,6 +45,8 @@ export type Behaviour = {
   readonly swapsBack: readonly (readonly [ActionId, ActionId])[];
   /** A case's own swaps of this enemy's actions (swapAction on a step's fill), [to, from]; a subset of swapsBack. */
   readonly caseSwaps?: readonly (readonly [ActionId, ActionId])[];
+  /** Moves the pattern never gives, which the fight itself sets in a turn's place: a turn that shows one says nothing of the pattern. */
+  readonly setByFight: readonly ActionId[];
 };
 
 function tcOf(game: Game): TextCtx {
@@ -199,7 +201,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
   const hard = movesOf(pattern).flatMap((a) => hardMove(game, a, actor) ?? []);
   if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
-  return { sentences, claims, swapsBack: changed.swapsBack };
+  return { sentences, claims, swapsBack: changed.swapsBack, setByFight: changed.setByFight };
 }
 
 /** When a foe's own rule puts a move in, in its own words, Hard's apart where they are others. */
@@ -274,7 +276,7 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   const swapped = new Set(pattern.swaps.map((w) => w.to));
   const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id) && !openings.flat().includes(a.id));
   if (actor === "enemy" && setByFight.length > 0) sentences.push([called, ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
-  return { sentences, claims, swapsBack };
+  return { sentences, claims, swapsBack, setByFight: setByFight.map((a) => a.id) };
 }
 
 /** The moves the game's fights have a kind open with, each list of them once. */
@@ -306,8 +308,11 @@ export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): 
   return [Math.min(...all), Math.max(...all)];
 }
 
-/** Said after a health that is a range. */
-export const BY_DAY = "How much depends on the case and the day you go in.";
+/** Said after a health that is a range: by the fight a foe stands in, and by the day where any fight of its own gets ready (content `Growth`). */
+export function healthBy(game: Game, enemy: EnemyDef): string {
+  const waits = Object.values(game.content.cases).some((c) => c.grows !== undefined && c.grows.days[0] < c.grows.days[1] && enemiesOfCase(game.content, c).has(enemy.id));
+  return `How much depends on the ${wordsOf(game).encounter ?? "case"}${waits ? " and the day you go in" : ""}.`;
+}
 
 /**
  * A foe's health as its page gives it, Hard's where it is another: one number, or from the least to the most a fight

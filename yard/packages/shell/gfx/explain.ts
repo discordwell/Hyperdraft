@@ -11,6 +11,7 @@
 // `explainFaults` runs the four.
 
 import type { Page } from "@playwright/test";
+import { ATTR } from "../src/page.ts";
 
 /** A rule a thing on the page broke: its number, the thing (`at`: its kind and name), and what happened. */
 export type ExplainFault = { readonly rule: 1 | 2 | 3 | 4 | 5 | 6 | 7; readonly at: string; readonly what: string };
@@ -245,7 +246,7 @@ export async function wikiPages(page: Page): Promise<ReadonlySet<string>> {
 
 /** Closes what the walk opened: the wiki and the chain, and rests the mouse where nothing is. */
 export async function rest(page: Page, empty: Point | null): Promise<void> {
-  for (let n = 0; n < 3 && ((await wikiOpen(page)) !== null || (await chain(page)).length > 0); n++) {
+  for (let n = 0; n < 3 && ((await wikiOpen(page)) !== null || (await chain(page)).length > 0 || (await page.locator(`[${ATTR.raisedOf}]`).count()) > 0); n++) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(80);
   }
@@ -334,13 +335,16 @@ export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promi
     const w = window as unknown as Win;
     if (w.__lastMenu !== undefined) return;
     w.__lastMenu = null;
-    window.addEventListener("contextmenu", (e) => void (w.__lastMenu = e.defaultPrevented));
+    // Read once the page is through with it, on its way in: a page may keep the menu shut and let the event go no further
+    // (the Beast's card, whose right click stands the better one beside it).
+    window.addEventListener("contextmenu", (e) => void setTimeout(() => (w.__lastMenu = e.defaultPrevented)), { capture: true });
   });
   const menuShut = () => page.evaluate(() => (window as unknown as Win).__lastMenu ?? null);
   await eachSpot([...(await spotsOf(page, "word", limit, opts.seen)), ...(await spotsOf(page, "thing", limit, opts.seen)), ...(await spotsOf(page, "pick", limit, opts.seen))], faults, opts, async (s) => {
     await rest(page, empty);
     const p = await pointOf(page, s);
     if (p === null) return;
+    await page.evaluate(() => ((window as unknown as Win).__lastMenu = null));
     await page.mouse.click(p.x, p.y, { button: "right" });
     await page.waitForTimeout(150);
     const c = await chain(page);
@@ -531,6 +535,7 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
 /**
  * Rule 7: a right click on each card offered or chosen holds its explanation, one for the card, with its upgrades as
  * faces (rules text at the phone's 12 px floor at least), or "No further upgrade."; where the game gives none, nothing.
+ * A game may stand the better card beside the one pressed instead, as a card of its own (`ATTR.raisedOf`).
  * The same where the right click lands on a word in the card's text (the owner, LN528: no part of an offered card takes
  * its right click for anything else).
  */
@@ -556,15 +561,18 @@ async function upgradesShown(page: Page, p: Point, at: string, view: { readonly 
   const faults: ExplainFault[] = [];
   await page.mouse.click(p.x, p.y, { button: "right" });
   await page.waitForTimeout(200);
-  const got = await page.evaluate(() => {
+  const got = await page.evaluate(({ beside, p }) => {
+    // The game's own better card beside the one pressed, else the held explanation.
+    const own = document.querySelector(`[${beside}="${document.elementFromPoint(p.x, p.y)?.closest("[data-card-uid]")?.getAttribute("data-card-uid") ?? ""}"]`);
     const all = document.querySelectorAll('[data-explain="1"]');
-    const e = all[0];
+    const e = own ?? all[0];
     if (e === undefined) return null;
     const r = e.getBoundingClientRect();
-    const faces = [...e.querySelectorAll("[data-upgrade]")];
+    const faces = own === null ? [...e.querySelectorAll("[data-upgrade]")] : [own];
     const small = faces.flatMap((f) => [...f.querySelectorAll<HTMLElement>("[data-words=rules]")].map((t) => parseFloat(getComputedStyle(t).fontSize))).filter((px) => px < 12);
-    return { n: all.length, held: e.getAttribute("data-pinned") === "true", card: e.querySelector("[data-explain-card]") !== null, ups: e.querySelector("[data-upgrades]") !== null, faces: faces.length, none: e.querySelector("[data-upgrades-none]") !== null, small: small.length, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
-  });
+    const has = (s: string) => own !== null || e.querySelector(s) !== null;
+    return { held: own !== null || e.getAttribute("data-pinned") === "true", card: has("[data-explain-card]"), ups: has("[data-upgrades]"), faces: faces.length, none: e.querySelector("[data-upgrades-none]") !== null, small: small.length, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+  }, { beside: ATTR.raisedOf, p });
   if (got === null || !got.held) return [{ rule: 7, at, what: "a right click held no explanation" }];
   if (!got.card) faults.push({ rule: 7, at, what: "its held explanation is not the card's" });
   if (opts.upgrades === false) {

@@ -1,5 +1,5 @@
 // The landing (T4 unit line-bar; synthesis 2.3, 2.10, 3, 7.2): what it deals item by item and dealing it, carried on
-// through each foe's Block and stopped at Velvet. Promises 1, 5, 11, 12, 17, 30 and 52, each a function of the game it
+// through each foe's Block and stopped at Velvet. Promises 1, 5, 11, 12, 17 and 30, each a function of the game it
 // reads so a break runs the same example on a planted copy. The examples play cards into planted fights
 // (test/helpers/fixture.ts `plantFight`) and land with `landing.ts` `deal`, so they run whatever state the turn's hooks
 // are in; the last block plays the same through the engine's steps, which reach `deal` through the turn's end.
@@ -152,7 +152,7 @@ describe("the landing", () => {
     }
   });
 
-  it("7.2 on the fixture (the session arm): a 540 and a Kick Turn at a bowl land 60; after a ride, a Wind Up and a 360 make seven spins and 21, which land 140", () => {
+  it("7.2 on the fixture: a 540 and a Kick Turn at a bowl land 60; after a ride, a Wind Up and a 360 make seven spins and 21, which land 140", () => {
     const st = handed(FX.boss, ["five_forty", "kick_turn", "wind_up", "three_sixty"]);
     const boss = foesOn(fixture, st)[0]!;
     playAll(fixture, st, ["five_forty", "kick_turn"]);

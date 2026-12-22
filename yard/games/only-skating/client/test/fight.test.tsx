@@ -90,6 +90,9 @@ function grabbed(): GameState {
   return lay(s, ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie", "ollie"], 3);
 }
 
+/** The Kick's troopers with a line open on a turn she is Whistled: she cannot ride on. */
+const whistled = (): GameState => edit(game, troopersWithALine(), (es) => void ((es.enc.mech!["line"] as unknown as { whistled: boolean }).whistled = true));
+
 /** The page a state draws, at a window's size, settled, as markup; `then` acts on the page's store before it is drawn. */
 function page(state: GameState, size: readonly [number, number] = [1024, 768], then?: (store: Store<Shape>) => void): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -587,7 +590,7 @@ describe("a landing mark", () => {
 // LN621, LN622 (2026-12-19): Skate with her, a second control beside the landing, only while it is listed: Velvet stands
 // at 1, Scuff holds eight blessings free and clear, and the 8x4 is landed or in the line.
 describe("Skate with her", () => {
-  /** The Last Park with eight blessings awake and the 8x4 on the bar, Velvet at 1 (planted). */
+  /** The Last Park with eight blessings and the 8x4 on the bar, Velvet at 1 (planted). */
   const theSecret = (): GameState => {
     const ids = blessingsOf(debtTuning(game)).slice(0, 8);
     const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, debt: (r) => ({ ...r, blessings: ids.map((b, i) => ({ id: b.id, god: b.god, act: 1 + Math.floor(i / 2), debt: i + 1 })), nextId: 9 }) });
@@ -645,22 +648,22 @@ describe("the sticker", () => {
   });
 
   it("is drawn off, with why, while she cannot ride with a line open", () => {
-    const s = grabbed();
+    const s = whistled();
     const t = sticker(page(s));
     expect(t.words).toBe("Ride on");
     expect(t.tag).toContain("disabled");
     expect(t.tag).not.toContain("data-action-key");
-    expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!}"`);
+    expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!.replaceAll("'", "&#x27;")}`);
   });
 
-  // The integrator, 2026-12-14: while Grabbed or Whistled the sticker was off with its reason only in its tooltip, which
+  // The integrator, 2026-12-14: while Whistled the sticker was off with its reason only in its tooltip, which
   // screen.pending-choice fails (a disabled control that moves the turn on says why on the screen).
   it("draws why it is off beside it, the words its aria-describedby names", () => {
-    const m = page(grabbed());
+    const m = page(whistled());
     const id = /aria-describedby="([^"]+)"/.exec(sticker(m).tag)?.[1];
     expect(id).toBeDefined();
     const said = new RegExp(`<span[^>]*\\sid="${id!.replace(/[:]/g, "\\:")}"[^>]*>([^<]*)<`).exec(m)?.[1];
-    expect(said).toBe("Grabbed: land on him");
+    expect(said).toBe("Whistled: land the line");
     expect(sticker(page(troopersWithALine())).tag).not.toContain("aria-describedby");
   });
 });

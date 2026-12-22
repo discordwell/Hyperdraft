@@ -20,6 +20,7 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { debtRunOf } from "../mechanics/state.ts";
 import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
@@ -72,6 +73,7 @@ function readEvent(r: Read, e: GameEvent): void {
       if (e.by !== LINE) return;
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
       else if (e.ev === LINE_EV.grip) r.grip += 1;
+      else if (e.ev === FOE_EV.torn) r.grip += e.n;
       else if (e.ev === LINE_EV.wipedOut) r.wipeOut = true;
       else if (e.ev === LINE_EV.held) r.held = e.n;
       else if (e.ev === LINE_EV.heldLanded) r.held = 0;
@@ -147,7 +149,6 @@ function foeName(obs: Observation, uid: number): string {
 function noRideOf(g: Game, state: GameState, obs: Observation): string | null {
   const line = mechOf(obs)?.line;
   if (line === undefined) return null;
-  if (line.marks.grabbedBy !== null) return `${foeName(obs, line.marks.grabbedBy)} has you Grabbed until he falls: land on him.`;
   if (line.marks.whistled) return "You are Whistled: you can't ride on this turn.";
   return payloadsOf(g).problem(encSim({ game: g, state, log: createLog(false) }), "ride");
 }

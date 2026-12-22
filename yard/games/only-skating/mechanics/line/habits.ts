@@ -4,7 +4,7 @@
 // two Handfuls that crawl out of him are a wave of his case.
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
-import { dealHit, defOf, emitMech, enemyByUid, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
+import { capitalize, dealHit, defOf, emitMech, enemyByUid, enemyDef, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLanded } from "./bar.ts";
@@ -49,20 +49,24 @@ export const getsUpSays = (health: string): string => `When he falls he gets bac
 /** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
 export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
 
+/** The same said over him as it happens, in as few words: he gets up, or he is kept down and she learns by what. */
+export const UP_SAYS = { up: getsUpTrait.name, down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
+
 /** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. */
 export const secondPart = (game: Game, enemy: EnemyId, maxHp: number): number => (foeLineOf(game, enemy)?.getsUp === true ? Math.ceil(maxHp / 2) : 0);
 
-/** The same of a foe on the board, in this fight: 0 once it has got up. */
-export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.downForGood.includes(e.uid) ? 0 : secondPart(es.game, e.enemy, e.maxHp));
+/** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, e.enemy, e.maxHp));
 
 /** Whether what the line fells as it stands stays down. */
 export const keepsDown = (es: EncSim, s: LineState): boolean => kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
 
-/** A foe has left the board: one that fell and gets back up does, and makes the move it was about to. */
+/** A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said to be. */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });
   const hp = fallen.was.hp > 0 ? 0 : getsUpWith(es, s, fallen.was);
   if (hp === 0) return;
-  s.downForGood.push(uid);
+  s.gotUp.push(uid);
   raiseFallen(es, fallen, { hp, acts: true });
   // What it lost before it fell counts against its aim.
   s.aimers = s.aimers.map((a) => (a.uid === (uid as number) ? { ...a, hp: a.hp + hp } : a));

@@ -34,10 +34,11 @@ import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
 import { OWNER_LINE } from "./observe.ts";
 import { debtTuning } from "./tuning.ts";
+import { numberWord } from "../line/say.ts";
 
 export { DUES, DUES_STATUS };
 
-// ---- Sign Here (2.12; the session attempt's 5.5) -------------------------------------------------------------------------
+// ---- Sign Here (2.12) ------------------------------------------------------------------------------------------------
 
 /** The debt's card operation: `call`, a Bailiff who walks in for this fight and collects nothing (types.ts `DebtCardAct`). */
 export const CALL = "call";
@@ -230,7 +231,7 @@ export const debtCardOp: {
   },
   text(ev, n) {
     if (ev !== CALL) return `speak to the gods (${ev})`;
-    return n === 1 ? `${gods[SIGNED_GOD].name}'s Bailiff walks in for this fight` : `${gods[SIGNED_GOD].name}'s Bailiffs walk in for this fight`;
+    return typeof n !== "number" || n === 1 ? `${gods[SIGNED_GOD].name}'s Bailiff walks in for this fight` : `${numberWord(n)} of ${gods[SIGNED_GOD].name.replace(/^The /, "the ")}'s Bailiffs walk in for this fight`;
   },
 };
 

@@ -245,6 +245,14 @@ describe("the gods' offer", () => {
     aDebtThatCostsLater(game3);
   });
 
+  it("promise 47: a blessing taken is kept: no act at this offer or a later one hands it back", () => {
+    const after = take(game3, boardAt(game3, STASH), takes(game3, boardAt(game3, STASH))[0]!.payload);
+    const held = debtRunOf(after).blessings.map((b) => b.id);
+    for (const s of [after, boardAt(game3, REST, { debt: carried(after) }), boardAt(game3, REST, { act: 2, debt: carried(after) })])
+      for (const o of takes(game3, s)) expect(debtRunOf(take(game3, s, o.payload)).blessings.map((b) => b.id)).toEqual([...held, idOf(o.payload)]);
+    expect(payloads(game3, after).every((p) => p === WALK_ON || p.startsWith("take:"))).toBe(true);
+  });
+
   // The first build where a gift works at once (22 Dec 2026) raised it as the debt was paid, where nothing ever ran again.
   it("Regrowth raises her most health the moment she takes it, once", () => {
     const { maxHp } = DEBT_TUNING.blessings.regrowth!;
@@ -328,9 +336,11 @@ describe("the gods' offer", () => {
     }
   });
 
-  it("LN323, LN324: the run policy weighs each offer: the starter leaves every blessing, a deep spin deck takes the Carver's, and Walk on is never what it takes", () => {
+  it("LN323, LN324: the run policy weighs each offer: at the stash the starter takes one it will soon have paid for, in Act 3 it leaves what it could never pay for, a deep spin deck takes the Carver's, and Walk on is never what it takes", () => {
     const choose = (game: Game, s: GameState) => runChoice(game, observe(game, s))[0]!.legal.key;
-    expect(choose(game3, boardAt(game3, STASH)).startsWith(`mech:${DEBT}:`)).toBe(false);
+    expect(choose(game3, boardAt(game3, STASH)).startsWith(`mech:${DEBT}:take:`)).toBe(true);
+    const four = (["spin", "grind", "hands", "flip"] as const).map((god, i) => ({ id: blessingsOf(DEBT_TUNING).filter((b) => b.god === god)[0]!.id, god, act: 1, debt: i + 1 }));
+    expect(choose(game3, boardAt(game3, REST, { act: 3, debt: { ...debtRunInit(game3, boardAt(game3, REST).run), blessings: four, letGo: [1, 2, 3, 4], nextId: 5 } })).startsWith(`mech:${DEBT}:take:`)).toBe(false);
     const spin = boardAt(game3, STASH, { deck: SPIN });
     const carver = takes(game3, spin).filter((o) => blessingDef(idOf(o.payload)).god === "spin");
     const pick = choose(game3, spin);
@@ -542,6 +552,7 @@ describe("what the harness's players answer, over whole runs", () => {
     const map = s.run.map!;
     const rests = map.stops.filter((x) => map.taken.slice(0, -1).includes(x.id) && x.kind === "rest").map((x) => x.id);
     expect(offers[0]).toMatchObject({ act: 1, at: "stash", stop: map.taken[0], shown: DEBT_TUNING.shown });
-    expect(offers.slice(1).map((o) => o.stop)).toEqual(rests);
+    // With an act's two taken there is nothing more to show her in it.
+    expect(offers.slice(1).map((o) => o.stop)).toEqual(debtRunIn(s.run).blessings.length < DEBT_TUNING.perAct ? rests : []);
   });
 });

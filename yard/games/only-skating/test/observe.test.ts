@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { counterWords, settle } from "../mechanics/feats.ts";
 import { featsInput } from "../mechanics/state.ts";
 import { line } from "../mechanics/line/index.ts";
@@ -157,7 +158,7 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     const s = stair71();
     expect(landsAsShown(fixture, s)).toBe(3);
     const [first] = viewOf(fixture, s).lands;
-    expect(first!.words).toBe("17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go. The Kick's Bailiff hits for 2 more.");
+    expect(first!.words).toBe(`17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go. The Kick's Bailiff hits for ${debtTuning(fixture).yours.per[0]} more.`);
     expect(first!.landing.items.map((i) => i.what)).toEqual(["tricks", "spin"]);
   });
 

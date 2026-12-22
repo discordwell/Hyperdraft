@@ -255,7 +255,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
     if (max <= 0) return;
     // One that gets back up has that health to lose too, and has lost all of its first once it is up.
     const back = secondPart(es.game, slot.enemy, max);
-    const up = on !== undefined && s.downForGood.includes(i + 1);
+    const up = on !== undefined && s.gotUp.includes(i + 1);
     start += max + back;
     taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
   });
@@ -267,7 +267,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
 /**
  * A fight of the probe pack, as the parts and cards read it: her turns; landings and rides (she rides on 37% of turn
  * ends, 2.4); tricks a turn; the trick points and spins a landing holds; spins and grinds played; Ultimates and
- * three-kind landings; rides paid for before a landing; blessings awake; the share of a spin's landings it helps to a
+ * three-kind landings; rides paid for before a landing; blessings held; the share of a spin's landings it helps to a
  * 720; Block she holds. The draft's reading; A3 and T5 measure it.
  */
 export const A_FIGHT = {

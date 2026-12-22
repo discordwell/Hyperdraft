@@ -15,7 +15,7 @@
 
 import type { CardId, EncSim, Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import type { BarRead, DebtState } from "../types.ts";
-import { DEBT } from "../types.ts";
+import { bailiffsCalled } from "../state.ts";
 import { debtTuning } from "./tuning.ts";
 import type { FightsAhead } from "./weigh.ts";
 import { bailiffHit, costsHer, debtLife, fightCostOf, linePerTurn, roadAhead, shareOf } from "./weigh.ts";
@@ -47,7 +47,8 @@ export function debtValue(es: EncSim, s: DebtState, runWorth = 1): number {
     const heldBefore = s.blessings.filter((b) => b.debt < d.id).length;
     const ahead = s.owed.filter((x) => x.god === d.god && x.id < d.id).length;
     const life = debtLife(es.game, es.run, s, { god: d.god, heldBefore, ahead }, road, mu);
-    v += t.weigh.yours * life.after - life.cost;
+    // A debt a card opened has no gift, and no Bailiff who comes over.
+    v += (s.blessings.some((b) => b.debt === d.id) ? t.weigh.yours * life.after : 0) - life.cost;
   }
   return runWorth * v;
 }
@@ -62,7 +63,7 @@ export function debtCardWorth(game: Game, card: CardId, upgraded: boolean): numb
   const def = game.content.cards[card];
   if (def === undefined || def.type === "junk") return 0;
   const face = upgraded ? def.upgraded : def.base;
-  const calls = face.effect.filter((o) => o.op === "mech" && o.id === DEBT && o.ev === "call").length;
+  const calls = bailiffsCalled(face);
   if (calls === 0) return 0;
   const t = debtTuning(game);
   return -calls * costsHer(t, 1, bailiffHit(t, 1, 0, "grind"));

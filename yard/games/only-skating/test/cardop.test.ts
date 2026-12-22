@@ -175,7 +175,7 @@ describe("a card played into the line", () => {
     const s = lineState(fixture, st);
     s.roped = true;
     const es = read(fixture, st);
-    const can = (k: string) => lineCanPlay(es, s, handUid(fixture, st, k) as CardUid, null as never);
+    const can = (k: string) => lineCanPlay(es, s, handUid(fixture, st, k) as CardUid, { effect: [] } as never);
     expect([can("fifty_fifty"), can("smith"), can("kickflip")]).toEqual(["Roped: no grinds this turn.", "Roped: no grinds this turn.", null]);
   });
 

@@ -5,8 +5,12 @@ import type { Form } from "../layout/screens.ts";
 import type { Act } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { drawFaint } from "./faint.ts";
 
-/** A figure of the stage. */
+/**
+ * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
+ * materials: their `color`, or, on a shader of the game's, a uniform by the name of `light`, 1 as it is drawn.
+ */
 export interface Cast {
   root:THREE.Object3D;
   /**
@@ -135,6 +139,22 @@ export function mover(model: Cast) {
   return { bob, body, animate, plays: (name:string) => model.plays?.(name) ?? false };
 }
 
+/** Sets how much light a figure stands in, 1 as it was built (`Cast`). */
+export function dimmer(root: THREE.Object3D): (light:number) => void {
+  const colours = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
+  const uniforms = new Set<THREE.IUniform<number>>();
+  root.traverse(node => {
+    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
+      if (material.color instanceof THREE.Color) colours.set(material,material.color.clone());
+      if (material instanceof THREE.ShaderMaterial && material.uniforms["light"]) uniforms.add(material.uniforms["light"]);
+    }
+  });
+  return light => {
+    for (const [surface,colour] of colours) surface.color.copy(colour).multiplyScalar(light);
+    for (const uniform of uniforms) uniform.value = light;
+  };
+}
+
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
   const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
@@ -145,7 +165,7 @@ function actor(key: string, style: Cinema) {
   const shade = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0x050712, transparent:true, depthWrite:false}));
   shade.scale.set(1.85,.22,1);
   shade.position.set(0,-.48,-.51);
-  shade.material.opacity = style.float === 0 ? .96 : .3;
+  const dark = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, ...lit, depthWrite:false }));
@@ -166,17 +186,12 @@ function actor(key: string, style: Cinema) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
-  const surfaces = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
-  model.root.traverse(node => {
-    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
-      if (material.color instanceof THREE.Color) surfaces.set(material,material.color.clone());
-    }
-  });
+  const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number) {
     if (light !== lastLight) {
-      for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
+      darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
@@ -186,6 +201,7 @@ function actor(key: string, style: Cinema) {
     const aloft = 1 / (1 + Math.max(0,up));
     shade.position.x = across;
     shade.scale.set(1.85 * aloft,.22 * aloft,1);
+    shade.material.opacity = dark * alpha;
     flash.position.set(across,up,.6);
     arc.position.set(across,up,.58);
     moves.bob.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
@@ -213,7 +229,7 @@ function actor(key: string, style: Cinema) {
     }
     return [across,up] as const;
   }
-  return { group, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number] };
+  return { group, root: model.root, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -281,8 +297,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     const group = figure.group;
     group.position.set(left,up,attack * .75);
+    figure.alpha = Math.min(1,alpha);
     group.visible = alpha > .01;
-    group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
+    group.scale.setScalar(scale);
     const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force);
     // One that went to whom it strikes is drawn in front of it.
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
@@ -314,7 +331,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
-    renderer.render(actors,camera);
+    drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
