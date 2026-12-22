@@ -84,7 +84,7 @@ class Search:
             taken.add(i)
             if self.clock is not None and self.clock():
                 self.nodes = 0
-            for step in ways(here[0]):
+            for step in ways(here[0], True):
                 if self.nodes <= 0:
                     break
                 after = self.after(here, step, True)
@@ -310,8 +310,9 @@ def _piece(p: Piece) -> tuple:
             p.owner, p.link or "", tuple(sorted(p.words)), tuple(sorted(p.now_words)), tuple([g[1].name for g in p.gear]))
 
 
-def ways(f: Floor) -> list[Step]:
-    """What can be done next, one of several that come to the same, and to borrow all of it before a part."""
+def ways(f: Floor, hunting: bool = False) -> list[Step]:
+    """What can be done next, one of several that come to the same, and to borrow all of it before a part. ``hunting``: for
+    a win in this turn."""
     same: dict[str, tuple] = {}
     for s in f.seats:
         for cid, card in s.discard:
@@ -336,14 +337,24 @@ def ways(f: Floor) -> list[Step]:
             seen.add(alike)
             out.append((move,))
     if f.ask is None and not f.fought:
-        out += _attacks(f, same)
+        out += _attacks(f, same, hunting and not _picky(f))
     return out
 
 
-def _attacks(f: Floor, same: dict[str, tuple]) -> list[Step]:
+def _picky(f: Floor) -> bool:
+    """Whether an attack to win by can be better without some who could go: one goes best alone, or goes twice; an order may
+    wait for the strongest; each pays to attack, or falls with its Debt when there is little Capital."""
+    s, foe = f.seats[f.active], f.seats[1 - f.active]
+    return (s.capital <= 10 or bool(foe.hidden) or any([p.card.any_attacks is not None for p in foe.fixtures])
+            or any([p.card.name == "Lone Wolf" for p in s.floor]) or any([card.name == "After Hours" for _, card in s.hand]))
+
+
+def _attacks(f: Floor, same: dict[str, tuple], all_or_none: bool) -> list[Step]:
     ready = [p for p in f.seats[f.active].floor if f.can_attack(p)]
     parties: list[list[Piece]] = []
-    if len(ready) <= 4:
+    if all_or_none:
+        parties = [ready] if ready else []
+    elif len(ready) <= 4:
         parties = [list(c) for n in range(len(ready), 0, -1) for c in combinations(ready, n)]
     else:
         parties = [ready] + [[q for q in ready if q is not p] for p in ready] + [[p] for p in ready]
