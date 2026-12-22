@@ -1,6 +1,7 @@
 // The fall's worth (T4 unit fall-value; the architect's headers, 2026-12-19; 6.1 `value`, `progress`). In health, sized
 // from the game's own rules and never fitted to a win rate: the hunter's health left; kin power; each follower's power
-// and toughness over the turns the hunt has left; the fall by who eats next. A won leaf (`wonValue`) carries only
+// and toughness over the turns the hunt has left, less what the kin left untapped would stop of its next strike (a kin
+// that struck or ate is tapped and lets her through: the race Magic's tapping makes); the fall by who eats next. A won leaf (`wonValue`) carries only
 // what the run keeps: the fall's state is gone when the fight ends (promise 18), so it is 0 but the catch's deeds.
 // `runWorth` prices the run's resource, a card's worth to a deck by its colours against the deck's sources, at the
 // game's `tuning.runWorth`, as a multiple of the module's own price. Reads and writes nothing else.
@@ -26,7 +27,7 @@ import { FALL } from "../types.ts";
 import { cardOf, caseOf, faceAt, foeOf, keepsakeOf } from "./data.ts";
 import { FRY_FACE, faceOfFollower, foePowerOf, gulpOf, pumpOf, staticsOfFollower, theHunter, toughnessOf } from "./floor.ts";
 import { ventEach } from "./observe.ts";
-import { isKin, keywordN, strikePower } from "./round.ts";
+import { blocksNow, isKin, keywordN, strikePower, strikerThrough } from "./round.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -121,6 +122,14 @@ export function fallParts(es: EncSim, s: FallState): FallParts {
     if (keepers.includes(f)) followers += Math.min(KEEPER_FEED, tendAll) * ventEach(es) * perPower * DISC;
     // The Pelican Eel: its next bites are bigger than +1/+1 (the simulation's 2 toughness and a power ahead).
     if (staticsOfFollower(game, f).some((st) => st.st === "gulpBites")) followers += 2 * TOUGH + perPower;
+  }
+
+  // Her next strike meets the kin that are untapped then: those that neither struck nor ate in the hunt's turn just past.
+  const strikers = all.filter((f) => lasting(f) > 0);
+  for (const b of blocksNow(es, s, strikers)) {
+    const f = strikers.find((x) => x.id === b.striker)!;
+    const kin = es.enc.enemies.find((e) => (e.uid as number) === b.kin)!;
+    followers -= Math.min(lasting(f), strikerThrough(es, s, f, strikers) ? kin.hp : Infinity) * HUNTER_PRICE * DISC;
   }
 
   let fallPart = 0;

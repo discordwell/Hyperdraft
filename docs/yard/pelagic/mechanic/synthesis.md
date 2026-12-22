@@ -82,21 +82,29 @@ All five drafts wrote an upgrade as one number raised. None is kept (LN2062d; se
 
 ## 3. The rules
 
+**Creature combat is Magic's (2026-12-21).** The owner, told that an Isopod is a 1/5 whose plate had read "5/5": "let's
+just do everything with power & toughness, full MTG!", and then "just do it the Magic way!". What changed that day:
+every creature on both sides is a power and a toughness, the same on the attack and on the block, and nothing else on a
+screen is written 2/3 (Maren and the hunter are players, a heart and a life total); a kin that struck or ate is tapped
+and cannot block in her next turn, and one that waits can; the Guard intent is gone; a kin blocks by 3.3's order
+whatever it shows; what a strike sets off comes before the blocks; a sting kills with any damage and adds none; and a
+Beckon strike pulls no tapped follower. The rows below are as they stand now; 3.5 lists what still differs from Magic.
+
 ### 3.1 The table
 
 | Pelagic's word | What a Magic player calls it | On the screen (T6's kept look) |
 |---|---|---|
 | Maren | the player; her health is the run's health | she stands at the near side of the floor |
-| follower | a creature | a figure on the floor, power and toughness on its card; grown power and toughness in another colour |
+| follower | a creature | a figure on the floor, its power and toughness on its plate as they are now (the damage on it taken off its toughness), a number that is more or less than the printed one in another colour |
 | trick | a sorcery: played in your main phase | a card from the hand, then in the spent pile |
 | source | a land | a mark at the left of the floor, one mark a colour with its sources and its unspent mana ("Glow 3/4"); this is the mana count (14.4), so ten sources take three marks |
 | the deck, the hand, the spent pile | library, hand, graveyard | two stacks; the hand below, its limit beside it |
 | the floor | the battlefield | the lit ground, six places a side in two rows of three, the fall between |
-| rested | tapped | the figure dimmed and turned aside |
+| tapped | tapped | the figure leaning over and dimmed, and the low-light mark on its plate, for a follower or a kin alike ("rested" until 2026-12-21) |
 | new | summoning sick | a faint figure until its next turn |
 | the hunt | the opponent | the hunter and its kin across the floor |
-| the hunter | the opponent's life, as a creature that acts | the big figure |
-| kin | the opponent's creatures | small figures, each with its intent |
+| the hunter | the opponent: a life total and no body, so it neither blocks nor is blocked | the big figure, with a heart and its health |
+| kin | the opponent's creatures | small figures, each with its power and toughness as a follower has them, and its intent |
 | the fall | none: Pelagic's own | a heap of drifting specks in the middle of the floor, with its number |
 | ink | none: Pelagic's own | a cloud around Maren; the bill it owes shows on the Inks count and on the ink's button, nowhere else |
 | Glowing | none: Pelagic's own | Glow motes rising over the floor this round; the kept look's light is always on and is not the state |
@@ -124,14 +132,14 @@ hold when the hunt strikes (F3).
 **Before the first turn.** The deck is shuffled and six cards are drawn. If the six hold no source, or nothing but
 sources, they go back and six more are drawn, once, free, and the screen says "dealt again" (LN319).
 
-1. **Ready.** Your followers stand ready. A follower that joined last turn is no longer new. Damage on followers and kin
+1. **Ready.** Your followers untap. A follower that joined last turn is no longer new. Damage on followers and kin
    has worn off; the hunter's wounds stay. Away and Glowing from the last round end.
 2. **Ink's bill, if one is owed** (section 5). Then **draw** one card, on the first turn too, unless the bill took the
    draw. An empty deck takes the spent pile, shuffled; a source on the floor is not in it (section 6). An empty deck
    never loses the fight. A draw, this one or a card's, draws nothing while ten cards are in the hand.
 3. **The hunt shows its intents.** The hunter and each kin show one act: **Strike N**, **Eat N**, **Call**, **Grow N**
-   or **Guard**. A strike may carry a mark: **Through** (what its guards do not stop reaches Maren), **Beckon** (it
-   pulls your smallest free follower in front of it if nobody guards), **Gape** (a guard it can kill is swallowed whole
+   or, for a kin, **Wait**: it stays back, so it stands untapped in her next turn and can block. A strike may carry a mark: **Through** (what its guards do not stop reaches Maren), **Beckon** (it
+   pulls your smallest free follower, untapped and guarding nothing, in front of it if nobody guards), **Gape** (a guard it can kill is swallowed whole
    and leaves nothing in the fall), **Twice**, **At glow** (it strikes only if the floor is Glowing this round). A
    dark hunter's strike shows no number until the floor glows (B5.23). An Eat shown over an empty fall shows the hunt's
    next act instead.
@@ -149,16 +157,17 @@ sources, they go back and six more are drawn, once, free, and the screen says "d
    ones picked and then the newest. The hand's limit is shown beside the hand, and a line says so when it falls to
    seven. Then the round resolves in this order, shown as a strip under the floor while it resolves; at rest the strip
    is gone:
-   - **a. Eating.** Eaters eat in the order they joined; each takes up to 2 from the fall and rests. Food this round
+   - **a. Eating.** Eaters eat in the order they joined; each takes up to 2 from the fall and is tapped. Food this round
      makes later (deaths at c, Tend at d) is not there yet. A follower with **Gulp N** eats up to N as it strikes and
-     does not rest for it. Each bite is +1/+1 until the fight ends (**grown**).
+     does not tap for it. Each bite is +1/+1 until the fight ends (**grown**).
    - **b. Ink**, if chosen; on the first turn of a fight it is given.
-   - **c. Strikes.** Each ready kin blocks by the shown rule (3.3). A blocked striker and its kin deal damage to each
+   - **c. Strikes.** What the strikes set off comes first (a Gulp, "when it strikes"). Then each untapped kin blocks by
+     the shown rule (3.3), reading the numbers the strikes land with. Every striker is tapped. A blocked striker and its kin deal damage to each
      other. A striker nobody blocks wounds the hunter. A striker with Through that kills its blocker carries the rest
      to the hunter. What dies sinks.
-   - **d. The floor's own.** Tenders put their Tend into the fall and rest. Cards that say "at the end of your turn"
+   - **d. The floor's own.** Tenders put their Tend into the fall and are tapped. Cards that say "at the end of your turn"
      act (the Vent Keeper; a Lantern Shark's fry joins).
-   - **f. The hunt's turn.** Its kin stand ready. The hunter, then each kin from the left, does what it showed. A strike
+   - **f. The hunt's turn.** Its kin untap; one that strikes or goes to eat is tapped until its next turn. The hunter, then each kin from the left, does what it showed. A strike
      meets the followers set to guard it: it deals its damage to them, smallest first (by size, 13), killing what it
      can, and each guard deals its power back to a kin that struck it. A guard never wounds the hunter. A strike nobody
      guards hits Maren; on an inked turn, what reaches her is halved, rounded down. An Eat takes from the fall: a kin
@@ -170,10 +179,31 @@ sources, they go back and six more are drawn, once, free, and the screen says "d
 
 ### 3.3 The kin's block rule (on the screen)
 
-Each ready kin, biggest first (by size, 13), steps in front of the striker it can kill and live through. Failing that,
-the striker it can kill. Failing that, a kin that shows Guard, or that stings, steps in front of the biggest striker. A
-kin that is Dazzled or Grabbed does not block. The rule is fixed and its blocks are drawn as red bars before the turn
-ends, so the player plans against it.
+Each untapped kin, biggest first (by size, 13), blocks one striker: the biggest it kills and lives, or else the biggest
+it lives through, or else the biggest it trades with. When the strikes that get by would fell the hunter, a kin throws
+itself in front of the hardest of them, one with no block of its own first, where that keeps the hunter standing. A kin
+that is tapped, Dazzled or Grabbed does not block. A kin the hunter Calls comes untapped: it may block in her next turn,
+and it acts from the hunt's turn after that. The rule is fixed and its blocks are drawn as red bars before the turn
+ends, so the player plans against it (`kinBlocks` reads the planned orders and nothing hidden; `observe` gives each
+kin's block and why).
+
+Until 2026-12-21 a kin that could kill a striker blocked it even though it died, a kin that showed Guard or stung blocked
+the biggest striker whatever came of it, and one that had struck could block again: "sometimes an enemy will act like a
+blocker even when they don't have the icon" (the owner). Whether a block it lives through or a trade comes first changed
+nothing the sim's player could feel (the same 28 of 60 Hard runs won either way), so the order is the one that is said
+most simply.
+
+**What each kin becomes.** A squid (2/2: eats, strikes, waits) can block one turn in three. A thread (1/3, stings), a
+little light, a bristlemouth (2/2) and an isopod (1/5) can block every other turn. A hagfish (2/2: eats, strikes) never
+waits, so it can block only as its fight opens: it races her.
+
+**What the change does to Hard** (2026-12-21, 150 paired dev seeds a player, the hunts' numbers untouched, 95%
+intervals). The expert wins 86 runs where it won 100 (-9 points [-17, -2]); the drafter 92 where it won 97 (-3
+[-11, +4]). Health lost a fight 12.0 to 12.2 and 11.6 to 12.1; a fight is as long as it was (7.1 turns); no fight came to
+the turn cap. A fight has about half the blocks it had (0.82 to 0.45 and 0.96 to 0.52), since her player strikes into the
+tapped. Two things make up the loss: kin thrown in to save the hunter (28 of 60 runs won with it, 32 without), and the
+sting that kills, which takes The Long One from 14 health and 8 turns to 26 and 13 (with threads that do not sting,
+14 and 9, and 31 of 60 runs won). Both are for the balance pass to weigh.
 
 ### 3.4 What a wait costs: a fight that runs long
 
@@ -225,13 +255,16 @@ kin block every striker and no card in the deck reaches the hunter (LN154); a ca
 | Lands and spells in one deck, one land a turn | kept | LN2028 |
 | Five colours | three: Glow, Drift, Heat | the story's three depths |
 | Generic and coloured costs, mana that empties | kept | LN2028 |
-| Creatures that stay, tap, summoning sickness | kept: followers, rested, new | LN2028 |
+| Creatures that stay, tap, summoning sickness | kept for both sides: tapped by a strike, an eat or a tend, untapped as its own side's turn starts; new for a follower, and a called kin acts from the hunt's next turn | LN2028; the owner, 2026-12-21 |
+| Power and toughness, one body for attack and block | kept for both sides; no creature has another number on the attack | the owner, 2026-12-21 |
+| Attack triggers resolve before blocks | kept: Gulp and "when it strikes" come before the kin block | the owner, 2026-12-21 |
+| Trample, deathtouch | kept, as Through and as a kin's sting | the owner, 2026-12-21 |
 | A battlefield with no limit | six followers a side | the kept floor at 1024x768 holds six a side in two rows; the kin's six |
 | A hand kept between turns | kept, by core's `pocket` keyword on every card | LN2057a: the turn is not Slay the Spire's |
-| Attackers chosen, blockers chosen by the defender | your strikers are yours; the hunt blocks by a shown rule; your guards are named on your turn against shown strikes | core none. Choosing blocks inside the foe's turn is a large core change (engine-costs K4b) |
-| Several blockers on one attacker | kept for your guards | `beforeBlock` sends each hit to its guards |
+| Attackers chosen, blockers chosen by the defender | your strikers are yours; the hunt blocks by a shown rule, as a sensible defender would (3.3); your guards are named on your turn against shown strikes | core none. Choosing blocks inside the foe's turn is a large core change (engine-costs K4b) |
+| Several blockers on one attacker | kept for your guards; one kin a striker | two kin on one striker is a rule nobody could say in a line; `beforeBlock` sends each hit to its guards |
 | A blocker deals its damage to the attacker | a guard deals its power to a kin that struck it, and nothing to the hunter | LN141: a wall is not paid; the hunter is wounded by strikes and cards |
-| Damage both ways, gone at the turn's end | kept for followers and kin; the hunter's wounds stay | the hunter is the hunt's life |
+| Damage both ways, gone at the turn's end | kept for followers and kin, but gone before her next turn and not at the end of hers, so a kin she wounded can die on a guard in the hunt's turn; the hunter's wounds stay | "this round" is the one length a passing thing has (the next row); the hunter is the hunt's life |
 | "Until end of turn" ends before the other side acts | "this round" lasts through the hunt's turn | the hunt acts after her, and her answers are played before it (F3) |
 | Instants and the stack | dropped; one armed answer (Jet Away) | a screen with no second person cannot make priority plain (LN2028) |
 | Mulligan | one free redeal of a hand with no source or no spell | LN319 |
@@ -244,9 +277,9 @@ kin block every striker and no card in the deck reaches the hunter (LN154); a ca
 
 - **Sinking.** When a follower or a kin dies, its printed toughness, at most 3, goes into the fall. **Rich N** leaves N
   more. The card goes to the spent pile; the body leaves food. A body swallowed by Gape leaves nothing.
-- **Eat.** An order: rest, take up to 2. Eaters eat in the order they joined. Each bite is +1/+1 until the fight ends.
-- **Gulp N.** Eat up to N while striking, before damage, without resting.
-- **Tend N.** An order for a follower that has it: rest, put N into the fall.
+- **Eat.** An order: tap, take up to 2. Eaters eat in the order they joined. Each bite is +1/+1 until the fight ends.
+- **Gulp N.** Eat up to N while striking, before any kin blocks, without tapping.
+- **Tend N.** An order for a follower that has it: tap, put N into the fall.
 - **Vent N.** Take up to N from the fall: the hunter takes 4 for each one taken. The fall is spent, not read.
 - **The hunt eats too.** Its Eat intent shows how much it will take. You eat at 6a; the hunt eats at 6f. What you
   leave, they take: a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite.
@@ -355,7 +388,7 @@ hand above its limit spends the newest for any extra card the payload does not n
 | `hooks.turnEnd(payload)` | first the hand: above eight cards, or seven when `run.act` is 3 or more, the extra go to the spent pile by `toDiscard`, the payload's `;spend:` cards and then the newest. Then steps 6a to 6d: eating, strikes and the kin's blocks, tending, end-of-turn cards. It emits each as an event with its `about` |
 | `canPlay` | a second source in a turn; a cost the mana cannot pay, with the colour short; Gobble with an empty fall; a follower with six of hers on the floor |
 | `cardOp` | every card's play, which first pays its cost from the mana; sources laid (the card to the exhausted pile); followers joined; every trick of 8.1 that touches the floor, the fall or a follower; Black Water, Out of the Cloud and Long Jet, which read the Inked status; Jet Away (Away). Every hit a card deals to a foe goes through it, so a death sinks at once, and when the hunter falls the kin flee in the same call (`defeatEnemies` with `"fled"`); `text` for each |
-| `enemyOp` | Eat (`{ op: "mech", id: "fall", ev: "eat", n }`), Call, Grow (adds to the hunter's Grown), Guard |
+| `enemyOp` | Eat (`{ op: "mech", id: "fall", ev: "eat", n }`), Call, Grow (adds to the hunter's Grown), Wait |
 | `beforeBlock` | sends a foe's strike to the followers set to guard it, smallest first; Through passes the rest; Gape; Shell lowers what a follower takes; Away stops one hit. It lowers and routes; it never raises. No member of `ink` runs it (5) |
 | `draw` | 1 a turn; 6 before the first |
 | `intentHidden` | a dark hunter's strike while the floor is not Glowing |
@@ -369,7 +402,7 @@ hand above its limit spends the newest for any extra card the payload does not n
 | `atZero` | not set: a kin or the hunter at 0 is removed by core's `settle`; a kin sinks at `fall`'s next member call; the hunter at 0 wins once the kin flee |
 | `coming`, `cleared` | `coming`: a Call's kin named before it joins; `cleared`: not set, since nothing holds a clear room open |
 | `counts` | section 14.4, each with `read`, `set`, `says` and claims: mana, the fall, grown, put down by you this turn |
-| `observe` | what the screen draws, in `mech.fall`: each follower with its printed and grown numbers, new, rested and its order; the floor's six places a side; sources by colour, spent and unspent; mana; the fall; put down this turn; Glowing; Away; the hand's limit |
+| `observe` | what the screen draws, in `mech.fall`: each follower and each kin with its printed numbers, its numbers now and what its plate says, tapped or not; a follower's order; the striker each kin will block and why; the floor's six places a side; sources by colour, spent and unspent; mana; the fall; put down this turn; Glowing; Away; the hand's limit |
 | `narrate`, `tell` | the text game's lines for that view, and a line for each event of the round ("Lanternfish eats 2 and is 3/3") |
 | `amountNow`, `relicWorth`, `cardWorth`, `cause` | a card's number as it stands now (a Vent with 3 in the fall reads "12"); a keepsake's and a card's worth to the run policy; the cause of a loss in words ("three strikes reached you unguarded") |
 
@@ -478,10 +511,10 @@ played; the rest are the pool the simulation played.
 | **Glow**: Lanternfish | {G} | 1/1 | Shoal. | c |
 | Hatchetfish | {1}{G} | 1/2 | Shoal. | c |
 | Moray | {2}{G} | 3/2 | | c |
-| Firefly Squid | {1}{G} | 1/1 | Shoal. When it joins, the biggest kin is Dazzled. | u |
+| Firefly Squid | {1}{G} | 1/1 | Shoal. When it joins, the biggest untapped kin is Dazzled. | u |
 | **Lantern Shark** | {1}{G}{G} | 2/3 | Shoal. Your other Shoal strikers get +1 power. When you have three or more Shoal strikers, a fry (1/1, Shoal) joins. | r |
 | Spawning Run | {1}{G} | trick | Two fry (1/1, Shoal) join. | c |
-| Dazzle | {G} | trick | The two biggest kin are Dazzled. | u |
+| Dazzle | {G} | trick | The two biggest untapped kin are Dazzled. | u |
 | **Drift**: Sea Cucumber | {D} | 0/3 | Gulp 3. | c |
 | Grenadier | {1}{D} | 2/1 | Rich 1. | c |
 | Brittle Star | {1}{D} | 1/3 | Gulp 3. | c |
@@ -568,7 +601,7 @@ each naming one rule of the fall, Shoal, Vent, ink or a colour, as these do.
 | Status | On | Applied by | Read by |
 |---|---|---|---|
 | New | a follower | joining | orders: it may only guard or wait |
-| Rested | a follower | the eat order, tending | orders |
+| Tapped | a follower or a kin | striking, eating, tending | a follower's guard, a kin's block |
 | Grown N | a kin, the hunter (a follower's shows in its numbers, marked) | each bite; the hunter's Grow | power and toughness; the hunter's shown strikes; the kin's block rule |
 | Dazzled | a kin, this round | Firefly Squid, Dazzle | the block rule |
 | Grabbed | a kin, this round | Grab | the block rule; its act |
@@ -609,7 +642,7 @@ and that the food left on turn 6 fed the shark on turn 7. T4 writes this fight a
 (flashes, threads, teeth, lure, jaws, eye, slime, legs), three bosses that act from turn 1 and ramp (LN74: Broadbill,
 Auntie Glim, Carmine), and the one hidden intent, a dark hunter's strike, which a glowing floor shows (B5.23). Three
 changes: a hunter's Eat (round 1's Feed) grows its strikes and heals nothing; a fight that runs long is section 3.4's; and **Carmine's
-ring of four squid shows Eat 2, then Strike 3, then Guard**, round and round (draft-2's ring struck and guarded by
+ring of four squid shows Eat 2, then Strike 3, then Wait**, round and round (draft-2's ring struck and guarded by
 turns). His fight opens on the whale's 20, and with a ring that did not eat, Maren's side ate it all: he was won in 199
 fights of 200 and by every run that reached him (LN74). With the ring eating first, the whale is a race, and runs that
 reach him win 69.2% and 63.6% of the time and lose 38.1 and 40.3 health to him (15.6). The twenty fights the
@@ -786,13 +819,13 @@ their marks are symbols; the orders are terms; a word that is both an intent and
 | Term | Kind | The popout's one sentence |
 |---|---|---|
 | The fall | term | What died this fight, sunk to the floor as food for whoever eats first. |
-| Eat (order) | term | This follower rests and eats up to 2 from the fall as the round resolves, before anything dies this round; eaters eat in the order they joined. |
+| Eat (order) | term | This follower taps and eats up to 2 from the fall as the round resolves, before anything dies this round; eaters eat in the order they joined. |
 | strike (order) | term | This follower strikes the hunter as the round resolves; a kin may block it. |
 | guard (order) | term | This follower stands before one strike the hunt showed: it takes that strike's damage in the hunt's turn and deals its power back to a kin, never to the hunter. |
-| tend (order) | term | A follower with Tend rests and puts its Tend into the fall after the strikes. |
+| tend (order) | term | A follower with Tend taps and puts its Tend into the fall after the strikes. |
 | wait (order) | term | This follower does nothing this round. |
 | Strike N (intent) | symbol | The hunter or this kin strikes Maren for N in the hunt's turn; a guard may stand before it. |
-| Guard (intent) | symbol | This kin steps in front of your biggest striker this round, even one it cannot kill. |
+| Wait (intent) | symbol | This kin stays back in the hunt's turn, so it is untapped in your next turn and can block. |
 | Eat N (intent) | symbol | In the hunt's turn it eats up to N from the fall: a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite. |
 | Call | symbol | The hunter brings one more kin in the hunt's turn; at most six stand. |
 | Grow N | symbol | The hunter's strikes grow by N for the rest of the fight; its Grown shows it. |
@@ -802,20 +835,20 @@ their marks are symbols; the orders are terms; a word that is both an intent and
 | At glow | symbol | It strikes only if the floor is Glowing this round. |
 | Dark | symbol | A dark hunter's strike shows no number until the floor glows. |
 | Grown | status | How much this one has eaten this fight, and for the hunter its Grow too: that much bigger till the fight ends. On a follower it shows in its numbers, marked. |
-| Gulp N | keyword | Eats up to N from the fall as it strikes, before its damage, and does not rest for it. A card that says a follower gulps has it eat that much now without resting. |
+| Gulp N | keyword | Eats up to N from the fall as it strikes, before any kin blocks, and does not tap for it. A card that says a follower gulps has it eat that much now without tapping. |
 | Rich N | keyword | Leaves N more in the fall when it dies. |
-| Tend N | keyword | It may take the tend order: it rests and puts N in the fall. |
+| Tend N | keyword | It may take the tend order: it taps and puts N in the fall. |
 | Vent N | keyword | Take up to N from the fall; the hunter takes 4 for each. |
 | Shoal | keyword | When it strikes, +1 power for each other Shoal striker. |
 | Through | keyword | What its blocker or guard does not stop goes on: to the hunter, or for a foe's strike, to Maren. |
 | Shell N | keyword | Takes N less from each strike. |
-| stings | keyword | When this kin blocks, it deals 1 more back. |
+| stings | keyword | Any damage it deals a follower kills it. |
 | Dazzled | status | This kin cannot block this round. |
 | Grabbed | status | This kin neither acts nor blocks this round. |
 | Glowing | status | The floor glows this round, made so by a Glow source laid, a Glow card played or Hot Light: dark hunters show their strikes, and an At glow strike lands. |
 | Away | status | The next hit that reaches Maren this round is stopped. |
 | New | status | Joined this turn: it may guard or wait, and cannot strike, eat or tend. |
-| Rested | status | It ate or tended this round and does nothing else. |
+| Tapped | status | It struck, ate or tended, so it cannot block or guard until it untaps. |
 | Ink | term | Maren's cloud: strikes that reach her this round are halved, and the bill comes at her next turn's start. The first ink of a fight is given. |
 | Inked | status | How many times Maren has inked this fight: her own cards count it, and so does the next bill. |
 | The bill | term | At her next turn's start Maren draws no card and loses 2 health for each ink before this one; it is not a hit. |
@@ -835,7 +868,7 @@ their marks are symbols; the orders are terms; a word that is both an intent and
 | kin | term | The hunter's small creatures: they block your strikers by the shown rule and act by their intents. |
 | join | term | Come onto the floor; a follower that joins is new. |
 | fry | term | A 1/1 Shoal follower a card makes; it has no card of its own. |
-| free | term | Set to guard nothing: Beckon pulls the smallest free follower. |
+| free | term | Untapped and set to guard nothing: Beckon pulls the smallest free follower. |
 | spent pile | term | Where played tricks, spent cards and dead followers' cards go; an empty deck takes it back, shuffled. |
 | The hand's limit | term | Eight cards, seven from Act 3: above it, the extra are spent at the turn's end, the ones you pick and then the newest. A draw draws nothing while ten are in the hand. |
 | Dealt again | term | An opening six with no source, or nothing but sources, goes back and six more come, once, free. |
@@ -887,9 +920,9 @@ Light) and the word Glowing were checked the same way: none matches.
 | 4 | A follower stays on the floor, six at most a side. The turn it joins it may guard or wait and cannot strike, eat or tend. | each order named for a new follower; `problem` in words; a seventh follower refused; a fry at a full floor does not join |
 | 5 | Each ready follower takes one order a turn; a follower not named waits. | every payload `menu` and `grow` give on the example fight's turns passes `problem`; a follower named twice is refused |
 | 6 | Whatever dies in a fight, on either side, puts its printed toughness, at most 3, into the fall, and Rich N more; a body swallowed by Gape leaves nothing. | a Rockfish, Bosun, a 1/5 isopod, a Grenadier and a kin each killed; a guard swallowed |
-| 7 | Eating rests a follower and takes up to 2; eaters eat in the order they joined; each bite is +1/+1 until the fight ends; Gulp N eats as it strikes without resting. | the example fight's turns 2, 4 and 8; two eaters on a fall of 3; an Eat on a fall empty at 6a refused with its reason |
+| 7 | Eating taps a follower and takes up to 2; eaters eat in the order they joined; each bite is +1/+1 until the fight ends; Gulp N eats as it strikes, before any kin blocks, without tapping. | the example fight's turns 2, 4 and 8; two eaters on a fall of 3; an Eat on a fall empty at 6a refused with its reason |
 | 8 | The hunt eats after you: a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite, a Grow adds to the hunter's Grown, and nothing heals in a fight. | the example fight's turns 4 and 7; a Grow shown in Grown; a scan of the pack for a heal inside a fight |
-| 9 | The kin block by the rule on the screen, and the blocks drawn before the turn ends are the blocks that happen. | `endTurnPlan` on every listed payload of twenty planted floors, held to what the round then does |
+| 9 | A kin that struck or ate is tapped and cannot block; an untapped one blocks by the rule on the screen, whatever it shows; and the blocks drawn before the turn ends are the blocks that happen. | `endTurnPlan` on every listed payload of twenty planted floors, held to what the round then does |
 | 10 | A guard takes the strike it was set against; several may meet one strike, smallest first by size; Through carries the rest to Maren; a guard deals its power back to a kin and never to the hunter. | two guards on one strike; a Through strike of 7 on a 2/2; a guard on the hunter's strike leaves its health as it was |
 | 11 | Damage on followers and kin wears off before your next turn; the hunter's wounds stay. | a kin hurt and not killed is whole next turn; the hunter is not |
 | 12 | The hunter at 0 wins the fight and its kin flee, whatever wounded it; an empty deck takes the spent pile, never a source on the floor, and never loses. | a hunter felled behind three kin by a strike, by Black Water and by Nip; a fight run past the deck's end with sources laid |

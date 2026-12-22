@@ -319,7 +319,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
-    lines.push(`  ${who}: ${healthWord(w)} ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
+    // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block only with some.
+    const life = e.body === undefined || e.block > 0 ? `${e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`}, ${blockWord(w)} ${e.block}` : e.body;
+    lines.push(`  ${who}: ${life}${st === "" ? "" : `, ${st}`}; ${move}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").

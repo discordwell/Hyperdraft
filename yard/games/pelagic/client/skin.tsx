@@ -2,6 +2,7 @@ import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.t
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { marks, pearlCount, type Mark } from "../skin/marks.ts";
 import { p, water } from "../skin/palette.ts";
+import { BodyNumbers, asPrinted } from "./body.tsx";
 import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
 
 export const DRAW = {
@@ -72,10 +73,7 @@ function band(face: CardFace) {
   const head = headOfFace(face);
   if (head?.body) {
     const { power, toughness } = head.body;
-    return <span aria-label={`${power} power, ${toughness} toughness`}
-      style={{ display: "flex", gap: 3, alignItems: "center", fontSize: 16, fontWeight: 750 }}>
-      {mark("strike", 18)}{power}<span style={{ width: 6 }} />{mark("toughness", 18)}{toughness}
-    </span>;
+    return <BodyNumbers n={asPrinted({ power, toughness })} size={18} />;
   }
   if (head?.kind !== "source") return null;
   const colours = coloursOf(cardOfFace(face) ?? "");
@@ -111,6 +109,8 @@ const mat: Skin = {
   game: {
     wall: p.scale, floor: water.blue.ground, sky: water.blue.high, block: p.lilac,
     deep: p.deep, hollow: p.ink, lit: p.light, glow: p.leaf, drift: p.drift, heat: p.heat,
+    // A creature's number that is more than the printed one, and one that is less (body.tsx).
+    grown: p.leaf, "on-grown": p.ink, hurt: p.red, "on-hurt": p.foam,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide: the name keeps clear of them by that and no more.
   card: { cost, rarity, rarityRoom: () => 8, band, frame: "game" },

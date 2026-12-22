@@ -1,14 +1,20 @@
 // The round at the turn's end (T4 unit fall-round; 3.2 step 6, promises 5 to 7, 9, 13, 14, 22, 23). `fallTurnEnd` is
 // the module's `hooks.turnEnd`. In order:
 //   the hand's spend step (`spendExtra`, fall-play), then
-//   6a eating, eaters in the order they joined (promise 7);
+//   6a eating, eaters in the order they joined (promise 7); each is tapped;
 //   6b a Vent Keeper with `ventFirst` vents here, before the strikes;
-//   6c strikes and the kin's blocks, by `kinBlocks` as drawn before End turn (promise 9): Gulp (Hollow Stone's too,
-//      floor.ts `gulpOf`) before damage, then each striker's `strikes` triggers, then the damage of every pair at once, read before
-//      any of it lands: Shoal's bonus (promise 23), Lantern Shark's, Through, a kin's power back on its striker;
+//   6c the strikers' Gulp (Hollow Stone's too, floor.ts `gulpOf`) and their `strikes` triggers, then the kin's blocks
+//      (`blocksNow`), then the damage of every pair at once, read before any of it lands: Shoal's bonus (promise 23),
+//      Lantern Shark's, Through, a kin's power back on its striker; every striker is tapped;
 //   6d tending, then each follower's end-of-turn triggers and Lantern Shark's `shoalStrike`.
 // Each step emits its event (types.ts `FALL_EV`) with its `about`, and `sinkTheDead` runs after every hit. The orders
-// are kept in `orders` for the hunt's turn (`beforeBlock`). The mana is emptied and `putDown` set to 0 last.
+// are kept in `orders` for the hunt's turn (`beforeBlock`). The mana is emptied and `putDown` set to 0, and the kin untap
+// last: the hunt's turn begins.
+//
+// Creature combat is Magic's (2026-12-21, the owner: "just do it the Magic way!"): a kin is its power and toughness on
+// the attack and on the block alike; one that struck or ate in the hunt's turn is tapped (`FallState.tapped`) and cannot
+// block in her next; what a strike sets off (Gulp, a `strikes` trigger) happens before the kin block, so a kin reads the
+// numbers its striker strikes with; and a kin blocks as a sensible defender does (`blocksNow`), by no mark it shows.
 //
 // Readings settled here, where the synthesis leaves one open (docs/yard/pelagic/mechanic/as-built.md lists them):
 // - a kin blocks one striker, and a striker meets one kin; a kin that can kill several picks the biggest (by size, a tie
@@ -20,15 +26,14 @@
 // - a Vent Keeper with `ventFirst` vents before the strikes every turn (11.6's "may" is no choice the payload holds).
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, Game, MechAbout, PayloadFire, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { actionDef, dealHit, emitMech, enemyByUid, intentHidden, opsIn, patternOf } from "../../../../packages/core/src/index.ts";
-import { STATUS } from "../../content/keys.ts";
-import type { Clause, FallPayload, FallState, FallTuning, Follower, KeepsakeRule, KinBlock, Order } from "../types.ts";
+import { cloneState, createLog, dealHit, emitMech, encSim, enemyByUid } from "../../../../packages/core/src/index.ts";
+import type { BlockWhy, Clause, FallPayload, FallState, FallTuning, Follower, KeepsakeRule, KinBlock, Order } from "../types.ts";
 import { FALL, FALL_EV, parsePayload } from "../types.ts";
 import { inkGiven, inkRefused } from "../ink/bill.ts";
-import { inkOf } from "../state.ts";
+import { fallOf, inkOf } from "../state.ts";
 import { doClauses, sinkNow, triggersOf } from "./cardop.ts";
 import { fallKeepsakes, foeOf } from "./data.ts";
-import { foePowerOf, gulpMore, gulpOf, keywordOf, kinBySize, powerOf, putIn, sizeOf, staticsOfFollower, takeOut, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, foePowerOf, gulpMore, gulpOf, keywordOf, kinBySize, powerOf, putIn, sizeOf, staticsOfFollower, takeOut, theHunter, toughnessOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -73,16 +78,8 @@ export const toughLeft = (es: EncSim, s: FallState, f: Follower): number => toug
 /** Whether this foe is a kin (a foe without the fall's data is none). */
 export const isKin = (es: EncSim, e: EnemyState): boolean => foeOf(es.game, e.enemy)?.role === "kin";
 
-const stingsOf = (es: EncSim, e: EnemyState): number => foeOf(es.game, e.enemy)?.stings ?? 0;
-
-const has = (e: EnemyState, status: string): boolean => ((e.statuses as Readonly<Record<string, number>>)[status] ?? 0) > 0;
-
-/** Whether a kin shows Guard this turn (a hidden intent shows nothing). */
-function showsGuard(es: EncSim, e: EnemyState): boolean {
-  if (e.intent === null || e.intent.hesitate || intentHidden(es, e.uid)) return false;
-  const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
-  return opsIn(action.effect).some((op) => op.op === "mech" && op.id === FALL && op.ev === "guard");
-}
+/** Whether a kin stings: any damage it deals a follower kills it. */
+export const stings = (es: EncSim, e: EnemyState): boolean => foeOf(es.game, e.enemy)?.stings === true;
 
 /** The orders the round takes: a follower standing, each order one it may take; the rest wait (promise 4, 5). */
 export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]): Order[] {
@@ -90,7 +87,7 @@ export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]):
     const f = followerById(s, o.follower);
     if (f === undefined || o.kind === "w") return false;
     if (o.kind === "g") return o.guards !== undefined;
-    if (f.isNew || f.rested) return false;
+    if (f.isNew || f.tapped) return false;
     return o.kind !== "t" || keywordN(es.game, f, "tend") > 0;
   });
 }
@@ -131,34 +128,102 @@ export function strikerThrough(es: EncSim, s: FallState, f: Follower, strikers: 
   return fallKeepsakes(es.game, es.run).some((k) => (k.k === "firstStrikerThrough" && !s.struckThisTurn) || (k.k === "firstStrikerFight" && !s.struckThisFight));
 }
 
-/** What a kin deals a striker it blocks: its power, `stings` more, Shell less. */
-export const blockHits = (es: EncSim, s: FallState, e: EnemyState, f: Follower): number => Math.max(0, foePowerOf(es, s, e) + stingsOf(es, e) - keywordN(es.game, f, "shell"));
+/** What a kin deals a follower it meets, on the block and on the attack alike: its power, less the follower's Shell. */
+export const kinDeals = (es: EncSim, s: FallState, e: EnemyState, f: Follower): number => Math.max(0, foePowerOf(es, s, e) - keywordN(es.game, f, "shell"));
+
+/** Whether a kin that meets a follower kills it: its damage is all the follower has left, or it stings and does any. */
+export function kinKills(es: EncSim, s: FallState, e: EnemyState, f: Follower): boolean {
+  const n = kinDeals(es, s, e, f);
+  return n > 0 && (stings(es, e) || n >= toughLeft(es, s, f));
+}
+
+/** Damage on a follower from a foe's blow; a sting's, where it does any, is at least what kills it. */
+export function takesBlow(es: EncSim, s: FallState, f: Follower, n: number, sting: boolean): void {
+  f.damage = sting && n > 0 ? Math.max(f.damage + n, toughnessOf(es, s, f)) : f.damage + n;
+}
+
+/** A kin before a striker, and why (`KinBlock`), while the blocks are worked out. */
+type Pair = { readonly k: EnemyState; readonly f: Follower; readonly why: BlockWhy };
 
 /**
- * The kin's blocks for these orders, by the rule on the screen (3.3): each ready kin, biggest first (a tie the
- * leftmost), steps in front of the biggest striker it can kill and live through; failing that, the biggest it can kill;
- * failing that, a kin that shows Guard or stings steps in front of the biggest striker. Dazzled and Grabbed kin do not
- * block, and a striker meets one kin. What the screen draws before End turn and the round does (promise 9).
+ * The kin's blocks as the strikers stand to strike, by the rule on the screen (3.3). Each untapped kin, biggest first (a
+ * tie the leftmost), blocks one striker, the biggest there is of the first kind it finds: one it kills and lives; one it
+ * lives through; one it trades with, both dying. It lets the rest by, unless the strikes that reach the hunter would
+ * fell it: then a kin throws itself in front of the hardest of them, one with no block of its own first, until the hunter
+ * lives, or not at all where that cannot be done. A tapped, Dazzled or Grabbed kin does not block (floor.ts `canBlock`).
+ */
+export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[]): readonly KinBlock[] {
+  const kin = kinBySize(es, s).filter((e) => canBlock(s, e));
+  if (kin.length === 0 || strikers.length === 0) return [];
+  const power = new Map(strikers.map((f) => [f.id, strikePower(es, s, f, strikers)]));
+  const kills = (k: EnemyState, f: Follower): boolean => kinKills(es, s, k, f);
+  const lives = (k: EnemyState, f: Follower): boolean => power.get(f.id)! < k.hp;
+  const looks: readonly { readonly why: BlockWhy; readonly at: (k: EnemyState, f: Follower) => boolean }[] = [
+    { why: "kills", at: (k, f) => kills(k, f) && lives(k, f) },
+    { why: "lives", at: lives },
+    { why: "trades", at: kills },
+  ];
+  const open = [...strikers];
+  const pairs: Pair[] = [];
+  for (const k of kin) {
+    for (const { why, at } of looks) {
+      const f = biggest(es, s, open.filter((x) => at(k, x)));
+      if (f === undefined) continue;
+      pairs.push({ k, f, why });
+      open.splice(open.indexOf(f), 1);
+      break;
+    }
+  }
+  return saving(es, s, strikers, kin, pairs, power).map(({ k, f, why }) => ({ kin: k.uid as number, striker: f.id, why }));
+}
+
+/** The blocks as they are where they keep the hunter standing, or where no block would; else with as many kin thrown in front of the hardest strikes as do. */
+function saving(es: EncSim, s: FallState, strikers: readonly Follower[], kin: readonly EnemyState[], pairs: readonly Pair[], power: ReadonlyMap<number, number>): readonly Pair[] {
+  const uid = theHunter(es);
+  const health = uid === null ? 0 : (enemyByUid(es, uid)?.hp ?? 0);
+  const whole = (f: Follower): number => power.get(f.id)!;
+  /** What this kin before this striker keeps from the hunter: all of it, or with Through as much as the kin's toughness. */
+  const stops = (k: EnemyState, f: Follower): number => (strikerThrough(es, s, f, strikers) ? Math.min(whole(f), k.hp) : whole(f));
+  let now = pairs;
+  const reaches = (): number => strikers.reduce((n, f) => n + whole(f), 0) - now.reduce((n, p) => n + stops(p.k, p.f), 0);
+  while (reaches() >= health) {
+    const f = strikers.filter((x) => now.every((p) => p.f !== x)).sort((a, b) => whole(b) - whole(a) || a.joined - b.joined)[0];
+    if (f === undefined) return pairs;
+    // Each kin by what it would stop here less what it stops where it stands: the most, and of a tie the smallest kin.
+    let best: { readonly k: EnemyState; readonly more: number } | null = null;
+    for (const k of [...kin].reverse()) {
+      const at = now.find((p) => p.k === k);
+      const more = stops(k, f) - (at === undefined ? 0 : stops(k, at.f));
+      if (more > (best?.more ?? 0)) best = { k, more };
+    }
+    if (best === null) return pairs;
+    const { k } = best;
+    now = [...now.filter((p) => p.k !== k), { k, f, why: "saves" }];
+  }
+  return now;
+}
+
+/**
+ * The kin's blocks for these orders: what the screen draws before End turn and the round does (promise 9). Pure: what
+ * happens before the blocks (eaters, a Keeper that vents first, a striker's Gulp and its `strikes` triggers) is done on
+ * a copy of the fight, so the blocks read the numbers the strikes land with.
  */
 export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): readonly KinBlock[] {
   const strikers = strikersOf(es, s, orders);
-  if (strikers.length === 0) return [];
-  const kin = kinBySize(es, s).filter((e) => e.hp > 0 && !has(e, STATUS.dazzled) && !has(e, STATUS.grabbed));
-  const open = [...strikers];
-  const out: KinBlock[] = [];
-  for (const k of kin) {
-    if (open.length === 0) break;
-    const kills = (f: Follower) => blockHits(es, s, k, f) >= toughLeft(es, s, f);
-    const lives = (f: Follower) => strikePower(es, s, f, strikers) < k.hp;
-    const pick =
-      biggest(es, s, open.filter((f) => kills(f) && lives(f))) ??
-      biggest(es, s, open.filter(kills)) ??
-      (showsGuard(es, k) || stingsOf(es, k) > 0 ? biggest(es, s, open) : undefined);
-    if (pick === undefined) continue;
-    out.push({ kin: k.uid as number, striker: pick.id });
-    open.splice(open.indexOf(pick), 1);
+  if (strikers.length === 0 || !es.enc.enemies.some((e) => isKin(es, e) && canBlock(s, e))) return [];
+  const stirs = (f: Follower): boolean => (s.fall > 0 && gulpOf(es, f) > 0) || triggersOf(es, f, "strikes").length > 0;
+  const first = s.fall > 0 && (orders.some((o) => o.kind === "e") || s.followers.some((f) => ventsFirst(es, f)));
+  if (!first && !strikers.some(stirs)) return blocksNow(es, s, strikers);
+  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+  const copy = fallOf(at)!;
+  const outer = recording;
+  recording = null;
+  try {
+    beforeBlocks(at, copy, ordersTaken(at, copy, orders));
+  } finally {
+    recording = outer;
   }
-  return out;
+  return at.enc.outcome === null ? blocksNow(at, copy, strikersOf(at, copy, orders)) : [];
 }
 
 // ---- events and triggers -----------------------------------------------------------------------------------------
@@ -211,17 +276,30 @@ export function eatNow(es: EncSim, s: FallState, f: Follower, n: number, ev: str
 
 const NONE: FallPayload = { orders: [], ink: false, spend: [] };
 
-/** 6c: Gulp before damage, `strikes` triggers, then every pair's damage at once, read before any lands; the dead sink. */
-function strike(es: EncSim, s: FallState, orders: readonly Order[]): void {
-  const { game } = es;
+/** Whether a follower vents before the strikes (Vent Keeper practised). */
+const ventsFirst = (es: EncSim, f: Follower): boolean => staticsOfFollower(es.game, f).some((st) => st.st === "ventFirst");
+
+/**
+ * 6a, 6b and the start of 6c, everything of hers that comes before a kin blocks: eaters in the order they joined, each
+ * tapped; a Keeper that vents first; then each striker's Gulp and its `strikes` triggers.
+ */
+function beforeBlocks(es: EncSim, s: FallState, orders: readonly Order[]): void {
+  const eaters = new Set(orders.filter((o) => o.kind === "e").map((o) => o.follower));
+  for (const f of byJoined(s.followers)) {
+    if (!eaters.has(f.id)) continue;
+    eatNow(es, s, f, fallTuning(es.game).eat + keepsakeN(es, "eatMore"), FALL_EV.eat);
+    f.tapped = true;
+    if (es.enc.outcome !== null) return;
+  }
+  for (const f of byJoined(s.followers.filter((x) => ventsFirst(es, x)))) fireOwn(es, s, f, "turnEnd");
+  if (es.enc.outcome !== null) return;
+
   const strikers = strikersOf(es, s, orders);
-  if (strikers.length === 0) return;
-  const blocks = kinBlocks(es, s, orders);
   for (const f of strikers) {
     const gulp = gulpOf(es, f);
     if (gulp > 0) eatNow(es, s, f, gulp + gulpMore(es), FALL_EV.gulp);
   }
-  const shoal = strikers.filter((f) => hasKeyword(game, f, "shoal"));
+  const shoal = strikers.filter((f) => hasKeyword(es.game, f, "shoal"));
   for (const f of strikers) {
     for (const t of triggersOf(es, f, "strikes")) {
       if (t.when !== "strikes" || es.enc.outcome !== null) continue;
@@ -229,23 +307,28 @@ function strike(es: EncSim, s: FallState, orders: readonly Order[]): void {
       if (t.strikesWith === undefined || others >= t.strikesWith) fire(es, s, f, t.does);
     }
   }
-  if (es.enc.outcome !== null) return;
+}
+
+/** The rest of 6c: the kin block (`blocksNow`), every pair's damage at once, read before any lands; the strikers are tapped and the dead sink. */
+function strike(es: EncSim, s: FallState, orders: readonly Order[]): void {
+  const strikers = strikersOf(es, s, orders);
+  if (strikers.length === 0) return;
+  const blocks = blocksNow(es, s, strikers);
   const hunter = theHunter(es);
-  const lands = strikers
-    .filter((f) => followerById(s, f.id) !== undefined)
-    .map((f) => {
-      const power = strikePower(es, s, f, strikers);
-      const block = blocks.find((b) => b.striker === f.id);
-      const kin = block === undefined ? null : enemyByUid(es, block.kin as EnemyUid);
-      if (kin === null) return { f, kin: null, toKin: 0, back: 0, toHunter: power };
-      const toHunter = strikerThrough(es, s, f, strikers) ? Math.max(0, power - kin.hp) : 0;
-      return { f, kin: kin.uid, toKin: power, back: blockHits(es, s, kin, f), toHunter };
-    });
+  const lands = strikers.map((f) => {
+    const power = strikePower(es, s, f, strikers);
+    const block = blocks.find((b) => b.striker === f.id);
+    const kin = block === undefined ? null : enemyByUid(es, block.kin as EnemyUid);
+    if (kin === null) return { f, kin: null, sting: false, toKin: 0, back: 0, toHunter: power };
+    const toHunter = strikerThrough(es, s, f, strikers) ? Math.max(0, power - kin.hp) : 0;
+    return { f, kin: kin.uid, sting: stings(es, kin), toKin: power, back: kinDeals(es, s, kin, f), toHunter };
+  });
   s.struckThisTurn = true;
   s.struckThisFight = true;
   for (const l of lands) {
+    l.f.tapped = true;
     if (l.kin === null) continue;
-    l.f.damage += l.back;
+    takesBlow(es, s, l.f, l.back, l.sting);
     emitFall(es, FALL_EV.block, l.f.id, aboutFollower(l.f, { foe: l.kin }));
   }
   for (const l of lands) if (l.kin !== null) dealHit(es, FALL_SOURCE, null, { unit: "enemy", uid: l.kin }, l.toKin, false);
@@ -263,21 +346,11 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const parsed = parsePayload(end.payload);
   const p = "refused" in parsed ? NONE : parsed;
   spendExtra(es, s, p.spend);
-  const t = fallTuning(es.game);
   const orders = ordersTaken(es, s, p.orders);
   const kindOf = (f: Follower) => orders.find((o) => o.follower === f.id)?.kind;
 
-  // 6a: eaters in the order they joined; each rests.
-  for (const f of byJoined(s.followers)) {
-    if (kindOf(f) !== "e") continue;
-    eatNow(es, s, f, t.eat + keepsakeN(es, "eatMore"), FALL_EV.eat);
-    f.rested = true;
-    if (es.enc.outcome !== null) return;
-  }
-
-  // 6b: a Keeper that vents first.
-  const ventsFirst = (f: Follower) => staticsOfFollower(es.game, f).some((st) => st.st === "ventFirst");
-  for (const f of byJoined(s.followers.filter(ventsFirst))) fireOwn(es, s, f, "turnEnd");
+  // 6a, 6b, and what the strikes set off before the kin block.
+  beforeBlocks(es, s, orders);
   if (es.enc.outcome !== null) return;
 
   // 6c
@@ -290,12 +363,12 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
     if (kindOf(f) !== "t") continue;
     const n = keywordN(es.game, f, "tend") + keepsakeN(es, "tendMore");
     putIn(es, s, n, true);
-    f.rested = true;
+    f.tapped = true;
     emitFall(es, FALL_EV.tend, n, aboutFollower(f));
   }
   for (const f of byJoined(s.followers)) {
     if (followerById(s, f.id) === undefined || es.enc.outcome !== null) continue;
-    if (!ventsFirst(f)) fireOwn(es, s, f, "turnEnd");
+    if (!ventsFirst(es, f)) fireOwn(es, s, f, "turnEnd");
     for (const trig of triggersOf(es, f, "shoalStrike")) if (trig.when === "shoalStrike" && shoalStruck >= trig.least && es.enc.outcome === null) fire(es, s, f, trig.does);
   }
   const glass = keepsake(es, "shoalVent");
@@ -315,4 +388,6 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   s.orders = orders.filter((o) => followerById(s, o.follower) !== undefined);
   s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
   s.putDown = 0;
+  // The hunt's turn begins: its kin untap (the owner, 2026-12-21, the Magic way).
+  s.tapped = [];
 }

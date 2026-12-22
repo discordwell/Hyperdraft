@@ -14,14 +14,14 @@
 // - Black Water practised counts the ink she chooses this turn: it deals for the inks now, and a stored effect deals for
 //   the inks made since as her next turn starts (`late:`), the first moment the fall is called after the ink's turn end.
 
-import type { CardFace, CardUid, EffectSource, EncSim, EnemyUid, Mechanic, Op } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, Mechanic, Op } from "../../../../packages/core/src/index.ts";
 import { beginScry, changeStacks, dealHit, drawCards, emitMech, hesitate } from "../../../../packages/core/src/index.ts";
 import { FRY, STATUS } from "../../content/keys.ts";
 import { inksOf } from "../state.ts";
 import type { Clause, FallAmount, FallCard, FallState, Follower, Trigger } from "../types.ts";
 import { FALL, FALL_EV, PLAY } from "../types.ts";
 import { cardOf, faceAt, fallKeepsakes, foeOf } from "./data.ts";
-import { enemyOfUid, faceOfFollower, foeSinks, followerDies, gulpMore, join, keywordOf, kinBySize, pickOf, putIn, setAway, sinkTheDead, takeOut, theHunter } from "./floor.ts";
+import { canBlock, enemyOfUid, faceOfFollower, foeSinks, followerDies, gulpMore, join, keywordOf, kinBySize, pickOf, putIn, setAway, sinkTheDead, takeOut, theHunter } from "./floor.ts";
 import { costOf, pay, payProblem } from "./mana.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -209,7 +209,9 @@ function doClause(es: EncSim, s: FallState, c: Clause, at: ClauseAt, looked: num
       for (let i = 0; i < c.n; i++) join(es, s, FRY, null, 0);
       return;
     case "daze": {
-      const kin = c.to === "aimed" ? (at.target === null ? [] : [at.target]) : kinBySize(es, s).slice(0, c.n).map((e) => e.uid);
+      // Dazzled keeps a kin from blocking, so it goes to the biggest that could block now: a tapped kin cannot.
+      const could = (e: EnemyState): boolean => c.status !== "dazzled" || canBlock(s, e);
+      const kin = c.to === "aimed" ? (at.target === null ? [] : [at.target]) : kinBySize(es, s).filter(could).slice(0, c.n).map((e) => e.uid);
       for (const uid of kin) daze(es, uid, c.status);
       return;
     }

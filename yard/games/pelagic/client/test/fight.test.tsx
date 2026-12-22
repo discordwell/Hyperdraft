@@ -24,7 +24,13 @@ import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.chec
 import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { fightId } from "../../content/fights.ts";
+import { STARTER } from "../../content/keys.ts";
 import { terms } from "../../content/terms.ts";
+import { idOf } from "../../mechanics/fall/data.ts";
+import { join as joins } from "../../mechanics/fall/floor.ts";
+import { fallOf } from "../../mechanics/state.ts";
+import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { FlatStage, widthAt } from "../../skin/theatre.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
@@ -163,6 +169,20 @@ function fed(joined: State): State {
   return { ...joined, inner: inner as unknown as State["inner"] };
 }
 
+/** The isopods' fight with Bosun ready to strike, one Isopod tapped and with 2 damage on it, the other untapped and whole. */
+function shellsFight(): State {
+  const inner = fightOf(game, fightId("a3-first-shells") as string, STARTER.map(idOf), { hp: 60 });
+  return engine.pack!.enter!(
+    edit(game, inner, (es) => {
+      const f = fallOf(es)!;
+      joins(es, f, idOf("grouper"), null, 0)!.isNew = false;
+      const [first] = es.enc.enemies.filter((e) => !isHunter(e));
+      first!.hp -= 2;
+      f.tapped = [first!.uid as number];
+    }),
+  );
+}
+
 function storeOf(s: State): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
@@ -238,8 +258,8 @@ describe("the fight page", () => {
         for (const c of ["glow", "drift", "heat"] as const) expect(v.get(VALUE.mana(c)), at).toBe(fall.mana[c] > 0 ? String(fall.mana[c]) : undefined);
         if (fall.putDown > 0) expect(v.get(VALUE.putDown), at).toBe(String(fall.putDown));
         for (const f of fall.followers) {
-          expect(v.get(VALUE.power(f.id)), `${at}: ${f.name}`).toBe(String(f.now.power));
-          expect(v.get(VALUE.toughness(f.id)), `${at}: ${f.name}`).toBe(String(f.now.toughness));
+          expect(v.get(VALUE.power(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.power));
+          expect(v.get(VALUE.toughness(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.toughness));
           expect(html, `${at}: ${f.name}'s marks`).toContain(`data-status-row="${FIG.follower(f.id)}"`);
         }
         expect(html.match(/data-plate-of="f[0-9]+"/g)?.length ?? 0, at).toBe(fall.followers.length);
@@ -253,6 +273,56 @@ describe("the fight page", () => {
         }
         if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) expect(html, `${at}: ${e.name}'s intent`).toContain(`data-intent-of="${FIG.foe(e.uid as number)}"`);
       }
+  });
+
+  it("draws every creature as its power and toughness, Maren and the hunter as a life total, and nothing else as 2/3 (the owner, 2026-12-21)", () => {
+    // Regression: an Isopod's plate read "5/5", its health over its most health, in the form a follower's body has.
+    const isopods = shellsFight();
+    for (const box of [boxOf(1728, 934, "desk"), boxOf(932, 430, "phone")]) {
+      const { html, obs } = drawn(isopods, box);
+      const { fall } = mechOf(obs)!;
+      const plates = new Map([...html.matchAll(/data-plate-of="([^"]+)"[\s\S]*?(?=data-plate-of=|$)/g)].map((x) => [x[1]!, x[0]]));
+      expect(fall.kin.map((k) => k.name), box.form).toEqual(["Isopod", "Isopod"]);
+      for (const k of fall.kin) expect(plates.get(FIG.foe(k.uid)), `${box.form} ${k.name}`).toContain(`data-body="${k.plate.power}/${k.plate.toughness}"`);
+      for (const f of fall.followers) expect(plates.get(FIG.follower(f.id)), `${box.form} ${f.name}`).toContain(`data-body="${f.plate.power}/${f.plate.toughness}"`);
+      expect(fall.kin.map((k) => `${k.plate.power}/${k.plate.toughness}`)).toEqual(["1/3", "1/5"]);
+      const hunter = (obs.screen as { readonly enemies: readonly EnemyView[] }).enemies.find(isHunter)!;
+      for (const [who, hp] of [[FIG.hero, obs.run.hp], [FIG.foe(hunter.uid as number), hunter.hp]] as const) {
+        expect(plates.get(who), who).not.toContain("data-body=");
+        expect(values(html).get(`${who}.hp`), who).toBe(String(hp));
+      }
+      // Past the bodies, no text of the page is a number over a number, but a plain follower's own words ("A 2/2 follower.").
+      const rest = html.replace(/<span data-body="[^"]*"[\s\S]*?<span aria-hidden="true">\/<\/span>[\s\S]*?<\/span><\/span>/g, "");
+      expect(rest, box.form).not.toContain("data-body=");
+      expect(rest.replace(/<[^>]*>/g, "").match(/\d\s*\/\s*\d(?!\s*follower)/g), box.form).toBeNull();
+    }
+  });
+
+  it("lays every tapped creature over on the stage, a kin as a follower, with one mark, and says it cannot block", () => {
+    const { html, m, obs } = drawn(shellsFight(), boxOf(1728, 934, "desk"));
+    const { fall } = mechOf(obs)!;
+    const scene = sceneOf(m, boxOf(1728, 934, "desk"))!;
+    const tapped = fall.kin.filter((k) => k.tapped).map((k) => FIG.foe(k.uid));
+    expect(tapped).toHaveLength(1);
+    expect(scene.figures.filter((f) => f.turned === true).map((f) => f.id)).toEqual(tapped);
+    expect([...html.matchAll(/data-status-of="([^"]+)" data-status="tapped"/g)].map((x) => x[1])).toEqual(tapped);
+    expect(html).toContain("It is tapped, so it cannot block this turn.");
+    expect(html).toContain("It is untapped, so it can block.");
+  });
+
+  it("gives, before END TURN, whom each kin will block for the draft and for each follower that might strike too, as the step then plays it", () => {
+    const s = shellsFight();
+    const t = engine.observe(s).turn!;
+    const [striker] = mechOf(engine.observe(s))!.fall.followers;
+    const drafted = stepped(stepped(s, KEY.ring(striker!.id)), KEY.order(striker!.id, { kind: "w" }));
+    const waiting = engine.observe(drafted).turn!;
+    expect(waiting.blocks).toEqual([]);
+    const [open] = mechOf(engine.observe(s))!.fall.kin.filter((k) => k.canBlock);
+    expect(waiting.blocksIf[striker!.id]).toEqual([{ kin: open!.uid, striker: striker!.id, why: "lives" }]);
+    const striking = engine.observe(stepped(stepped(drafted, KEY.ring(striker!.id)), KEY.order(striker!.id, { kind: "s" }))).turn!;
+    expect(striking.blocks).toEqual(waiting.blocksIf[striker!.id]);
+    expect(striking.outcome!.blocks).toEqual(striking.blocks.map(({ kin, striker: f }) => ({ kin, striker: f })));
+    expect(t.blocks).toEqual(engine.observe(s).turn!.blocks);
   });
 
   it("draws a control for every legal action of the turn, where its gesture finds it", () => {
@@ -877,18 +947,18 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
     expect(outcomeLine(guarded, null, () => "?")).toContain("your guards stop the rest");
   });
 
-  it("says each mark over a foe in its term's own words, and draws a kin's Guard as the block's bar, never a follower's guard shield (LN2087, LN2088)", () => {
+  it("says each mark over a foe in its term's own words, and a kin's Wait with a follower's wait mark, never the guard shield (LN2087, LN2088)", () => {
     // Regression (looker-rules): Through said "It passes every guard" and Beckon "your biggest follower", against the
-    // terms; a kin's Guard wore the guard shield of a follower's order.
+    // terms.
     const kin = Object.keys(game.content.enemies).find((id) => !isHunter({ enemy: id } as unknown as EnemyView))!;
     const foe = {
       uid: 9, enemy: kin, intentHidden: false,
-      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape", "atGlow"] }, { part: "mech", ev: "guard", n: 0, text: "steps in front" }] },
+      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape", "atGlow"] }, { part: "mech", ev: "wait", n: 0, text: "stays back" }] },
     } as unknown as EnemyView;
     const chips = foeIntent(foe)!.chips;
     const short = (id: string) => terms.terms.find((x) => x.id === id)!.short;
     for (const [glyph, term] of [["through", "through"], ["beckon", "beckon"], ["gape", "gape"], ["at-glow", "at-glow"], ["twice", "twice"]] as const) expect(chips.find((c) => c.glyph === glyph)?.tip, glyph).toBe(short(term));
-    expect(chips.find((c) => c.tip === short("guard-intent"))?.glyph).toBe("block");
+    expect(chips.find((c) => c.tip === short("wait-intent"))?.glyph).toBe("wait");
     expect(chips.some((c) => c.glyph === "guard")).toBe(false);
   });
 
@@ -1180,7 +1250,7 @@ describe("the figures as the stage draws them (T7 r2's fixer, 2026-12-20)", () =
     expect(pulled).toContain(`A Beckon strike pulls ${f.name} in front of it.`);
     expect(t.outcome!.pulled, "no pull where no Beckon strikes").toEqual([]);
     const rules = modulesOf(game).flatMap((m) => rulesOf(game, m));
-    for (const id of ["fall.block", "fall.block-guard"]) expect(BLOCK_RULE, id).toContain(rules.find((r) => r.id === id)!.text);
+    for (const id of ["fall.block", "fall.block-saves"]) expect(BLOCK_RULE, id).toContain(rules.find((r) => r.id === id)!.text);
   });
 
   it("gives each foe's drawing its words and its wiki page, and lets a press through it where the stage takes it (first-timer 11)", () => {

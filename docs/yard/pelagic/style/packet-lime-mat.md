@@ -150,7 +150,12 @@ The player looks across a lit pool. The gang stands on the left: Maren and two f
   plate's end.
 - **Attacking.** A follower that attacks carries a claw mark on its plate. No word.
 - **Blocking.** A curved line runs from the blocker to what it blocks, with a shield at its middle. No word.
-- **Rested.** A follower that has rested shows its light low. Never a turned card or an arrow.
+- **Tapped.** A creature of either side that has struck, eaten or tended leans over with its light low, and its plate
+  carries the low-light mark (2026-12-21; "rested", and for followers alone, before). The mark is never a turned card or
+  an arrow.
+- **Power and toughness.** Every creature of either side has one box on its plate, "2/3", its numbers now; a number that
+  is more than the printed one stands on leaf, one that is less on red. Maren and the hunter have a heart and a life
+  total, and nothing else is written 2/3 (2026-12-21).
 - **Intents.** The style's chips show strike, guard, grow and call. A strike carries the same claw as a follower's
   order to strike. The mark stays the same in the tooltip.
 - **Sources.** A row of round tokens by colour over the mana; a used one with its light low.

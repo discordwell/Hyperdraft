@@ -30,6 +30,7 @@ export function initFall(es: EncSim, run: FallRun | null): FallState {
     floorPump: { power: 0, toughness: 0 },
     inkLine: 0,
     grown: {},
+    tapped: [],
     glowing: keepsakes.some((k) => k.k === "alwaysGlow"),
     glowNext: false,
     away: false,

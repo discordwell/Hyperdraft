@@ -26,7 +26,7 @@ function quietly(g: Game, s: GameState, key: string): GameState {
 
 /** A follower planted on her side (no card), already ready. */
 function body(f: FallState, kind: string, bites = 0): Follower {
-  const one: Follower = { id: f.nextId, card: null, kind, tier: 0, joined: f.joins, isNew: false, rested: false, bites, damage: 0, pump: { power: 0, toughness: 0 }, eatsIfLives: 0 };
+  const one: Follower = { id: f.nextId, card: null, kind, tier: 0, joined: f.joins, isNew: false, tapped: false, bites, damage: 0, pump: { power: 0, toughness: 0 }, eatsIfLives: 0 };
   f.nextId += 1;
   f.joins += 1;
   f.followers.push(one);

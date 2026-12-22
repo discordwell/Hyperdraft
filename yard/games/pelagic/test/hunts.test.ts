@@ -73,7 +73,7 @@ describe("the hunts' content", () => {
     const called = FOE_DEFS.flatMap((e) => e.pattern.actions.flatMap((a) => a.effect.flatMap((op) => (op.op === "summon" ? [op.enemy as string] : []))));
     const placed = FIGHT_DEFS.flatMap((c) => c.enemies.map((slot) => slot.enemy as string));
     for (const k of KIN) expect([...called, ...placed]).toContain(idOf(k));
-    expect(defOf("kin-thread").mech).toMatchObject({ fall: { stings: 1 } });
+    expect(defOf("kin-thread").mech).toMatchObject({ fall: { stings: true } });
   });
 
   it("reads the deeds the story places: together and untouched in each fight, a crowd at the shark's, none at the whale", () => {

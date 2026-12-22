@@ -127,7 +127,7 @@ export function foeLine(a: After, uid: number, hunter: boolean): string | null {
   if (f.dies === "end") return "If you end the turn now, it dies as the turn ends.";
   if (end) return null;
   if (f.dies === "hunt") return "If you end the turn now, it dies in its own turn, on your guards.";
-  const parts = [f.loses > 0 ? (hunter ? `loses ${f.loses}, to ${f.hp}` : `loses ${f.loses}`) : null, f.eats > 0 ? `eats ${f.eats} from the fall and grows ${f.eats}/${f.eats}` : null].filter((x) => x !== null);
+  const parts = [f.loses > 0 ? (hunter ? `loses ${f.loses}, to ${f.hp}` : `loses ${f.loses}`) : null, f.eats > 0 ? `eats ${f.eats} from the fall and gets +${f.eats}/+${f.eats}` : null].filter((x) => x !== null);
   return parts.length === 0 ? null : `If you end the turn now, it ${parts.join(" and ")}.${hunter ? "" : " A kin's wounds wear off as your next turn starts."}`;
 }
 

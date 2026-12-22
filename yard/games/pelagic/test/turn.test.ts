@@ -14,8 +14,8 @@ import { edit, endTurn, fightOf, flat, read } from "./helpers/fight.ts";
 import { game as fixture } from "./helpers/fixture.ts";
 import { FOES, hunt, testKey, withTestFoes } from "./helpers/foes.ts";
 
-/** A hunter that strikes 2 and a kin that shows Guard, then strikes 1. */
-const MEND: CaseDef = hunt("mend", FOES.plain, [FOES.guarder]);
+/** A hunter that strikes 2 and a kin that waits, then strikes 1. */
+const MEND: CaseDef = hunt("mend", FOES.plain, [FOES.waiter]);
 /** A hunter that strikes 6, in a fight the kit joins. */
 const KIT_FIGHT: CaseDef = { ...hunt("kit", FOES.heavy), mech: { [FALL]: { kit: true } satisfies FallCase as unknown as Json } };
 /** The kit's pieces as content cards (the pack's are its own): each a 1/1, so a strike of 6 kills one it meets. */
@@ -75,7 +75,7 @@ const faultsOf = () => {
 // ---- promise 11: damage wears off ------------------------------------------------------------------------------------
 
 /**
- * Promise 11's example: Bosun strikes into a kin that shows Guard (3 health) and the Rockfish strikes the hunter; a
+ * Promise 11's example: Bosun strikes into an untapped kin (1/3) and the Rockfish strikes the hunter; a
  * new Bosun guards the hunter's strike of 2. What each holds after the round, and as her next turn starts.
  */
 function damageWearsOff(g: Game): string[] {

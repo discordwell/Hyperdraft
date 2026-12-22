@@ -543,6 +543,8 @@ export type Beat =
    * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
    */
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
+  /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
+  | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
@@ -587,6 +589,11 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /**
+   * It has acted and cannot act again for now (a tapped creature): it leans over the way it faces
+   * and its light is lower, on every stage, until the scene says otherwise. Absent: it stands upright.
+   */
+  readonly turned?: boolean;
   /**
    * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
    * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
@@ -802,6 +809,12 @@ export type PlateModel = {
    * T6-train-stage). Absent: none.
    */
   readonly mark?: string;
+  /**
+   * What the plate shows in place of its health's numbers, and how it is said ("Isopod, 1/5"): a game's creature that is
+   * a power and a toughness, or a player's life total. `bar`: the health's bar stays beside it.
+   * Absent: the health now over the most, and its bar.
+   */
+  readonly instead?: { readonly drawn: ReactNode; readonly said: string; readonly bar?: true };
   /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
   readonly page?: string;
 };

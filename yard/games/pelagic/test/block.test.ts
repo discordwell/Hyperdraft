@@ -48,9 +48,12 @@ function hunterHp(g: Game, s: GameState): number {
 type FallEvent = { readonly ev: string; readonly n: number; readonly block: number | undefined; readonly foe: number | undefined };
 const fallEvents = (events: readonly EventBlock[]): FallEvent[] =>
   flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" && e.by === FALL ? [{ ev: e.ev, n: e.n, block: e.about?.block, foe: e.about?.foe as number | undefined }] : []));
-const blocksIn = (es: readonly { readonly ev: string; readonly n: number; readonly about?: { readonly foe?: unknown } }[]): KinBlock[] =>
+/** Who meets whom; why is the screen's word, and no event's. */
+type Met = Pick<KinBlock, "kin" | "striker">;
+const metOf = (bs: readonly KinBlock[]): Met[] => bs.map(({ kin, striker }) => ({ kin, striker }));
+const blocksIn = (es: readonly { readonly ev: string; readonly n: number; readonly about?: { readonly foe?: unknown } }[]): Met[] =>
   es.filter((e) => e.ev === FALL_EV.block).map((e) => ({ kin: e.about?.foe as number, striker: e.n }));
-const sorted = (bs: readonly KinBlock[]): KinBlock[] => [...bs].sort((a, b) => a.striker - b.striker);
+const sorted = (bs: readonly Met[]): Met[] => [...bs].sort((a, b) => a.striker - b.striker);
 
 type FallModule = Mechanic<FallState, FallRun>;
 /** A copy of the game whose fall has these members in place of its own: a planted defect. */
@@ -66,13 +69,12 @@ function planted(g: Game, members: (real: FallModule) => Partial<FallModule>): G
 type BlockCase = { readonly fight: string; readonly floor: readonly string[]; readonly payload: string; readonly change?: (es: EncSim, f: FallState) => void };
 
 const BLOCK_CASES: readonly BlockCase[] = [
-  // Two kin of 1 power and 2 health: the first can kill the Lanternfish and live through it; nobody can kill the
-  // Rockfish, and no kin shows Guard, so the Rockfish strikes the hunter.
+  // Two 1/2 kin: the first kills the Lanternfish and lives; the Rockfish would kill the second for nothing, so it is let by.
   { fight: HUNT.pack, floor: ["lanternfish", "rockfish"], payload: "1:s,2:s" },
-  // A wall of six that show Guard: each steps in front of the biggest striker left (a tie, the first to join).
+  // A wall of six 1/3 that never tap: each blocks the biggest striker it lives through, and none the 3/2 Moray.
   { fight: testKey("wall"), floor: ["rockfish", "moray", "grouper"], payload: "1:s,2:s,3:s" },
-  // A Gulp striker (a 1/2 Glass Shrimp, Gulp 1) before a kin that ate once (2/3), which can kill it only as it stands:
-  // the block is read before the Gulp grows it.
+  // A Gulp striker (a 1/2 Glass Shrimp, Gulp 1) before a kin that ate once (2/3): it gulps first and strikes as a 2/3,
+  // so the kin lives through it and no longer kills it.
   {
     fight: HUNT.pack,
     floor: ["glass-shrimp"],
@@ -86,6 +88,11 @@ const BLOCK_CASES: readonly BlockCase[] = [
       (kin as { maxHp: number }).maxHp += 1;
     },
   },
+  // A 1/3 Brittle Star with Gulp 3 over a fall of 3 strikes as a 4/6: a 1/2 kin would live through the 1/3 on the
+  // floor, and lets by the 4/6 that strikes.
+  { fight: HUNT.pack, floor: ["brittle-star"], payload: "1:s", change: (_es, f) => void (f.fall = 3) },
+  // An eater that joined first takes 2 of a fall of 3, so the Brittle Star gulps 1 and strikes as a 2/4.
+  { fight: HUNT.pack, floor: ["rockfish", "brittle-star"], payload: "1:e,2:s", change: (_es, f) => void (f.fall = 3) },
 ];
 
 /** Promise 9's example: on each floor, the blocks the screen reads before End turn, the plan's and the round's. */
@@ -96,19 +103,19 @@ function blocksAsDrawn(g: Game): string[] {
     const p = parsePayload(c.payload);
     if ("refused" in p) throw new Error(p.refused);
     const es = read(g, s);
-    const drawn = sorted(kinBlocks(es, fallOf(es)!, p.orders));
+    const drawn = sorted(metOf(kinBlocks(es, fallOf(es)!, p.orders)));
     const plan = endTurnPlan(g, s, c.payload);
     const shown = sorted(blocksIn(plan?.mech ?? []));
     const happened = sorted(blocksIn(fallEvents(endTurn(g, s, c.payload).events).map((e) => ({ ev: e.ev, n: e.n, about: { foe: e.foe } }))));
-    const say = (bs: readonly KinBlock[]) => JSON.stringify(bs);
+    const say = (bs: readonly Met[]) => JSON.stringify(bs);
     if (say(shown) !== say(drawn)) faults.push(`${c.fight} ${c.payload}: drawn ${say(drawn)}, the plan shows ${say(shown)}`);
     if (say(happened) !== say(drawn)) faults.push(`${c.fight} ${c.payload}: drawn ${say(drawn)}, happened ${say(happened)}`);
   }
   return faults;
 }
 
-/** The round reading the blocks after its strikers grow (as a Gulp read before the blocks would). */
-const readsAfterGrowth = (g: Game): Game =>
+/** The round's strikers growing by a bite the screen's blocks never read. */
+const growsUnseen = (g: Game): Game =>
   planted(g, (real) => ({
     hooks: {
       ...real.hooks,
@@ -126,16 +133,16 @@ describe("the kin's blocks", () => {
     // The rule on the screen, on the first floor and the wall.
     const pack = withFloor(game, fightOf(game, HUNT.pack, DECK), ["lanternfish", "rockfish"]);
     const es = read(game, pack);
-    expect(kinBlocks(es, fallOf(es)!, [{ follower: 1, kind: "s" }, { follower: 2, kind: "s" }])).toEqual([{ kin: kinOf(game, pack)[0], striker: 1 }]);
+    expect(kinBlocks(es, fallOf(es)!, [{ follower: 1, kind: "s" }, { follower: 2, kind: "s" }])).toEqual([{ kin: kinOf(game, pack)[0], striker: 1, why: "kills" }]);
     const wall = withFloor(game, fightOf(game, testKey("wall"), DECK), ["rockfish", "moray", "grouper"]);
     const ws = read(game, wall);
     const stones = kinOf(game, wall);
     const orders = [1, 2, 3].map((n) => ({ follower: n, kind: "s" as const }));
-    expect(kinBlocks(ws, fallOf(ws)!, orders)).toEqual([{ kin: stones[0], striker: 2 }, { kin: stones[1], striker: 3 }, { kin: stones[2], striker: 1 }]);
+    expect(kinBlocks(ws, fallOf(ws)!, orders)).toEqual([{ kin: stones[0], striker: 3, why: "lives" }, { kin: stones[1], striker: 1, why: "lives" }]);
   });
 
-  it("break: the round reads its blocks after the strikers grow, caught by promise 9's example", () => {
-    expect(blocksAsDrawn(readsAfterGrowth(game)).length).toBeGreaterThan(0);
+  it("break: strikers that grow by what the screen's blocks never read, caught by promise 9's example", () => {
+    expect(blocksAsDrawn(growsUnseen(game)).length).toBeGreaterThan(0);
   });
 });
 

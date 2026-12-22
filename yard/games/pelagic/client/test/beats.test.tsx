@@ -137,6 +137,42 @@ describe("a strike a follower guards", () => {
   });
 });
 
+describe("tapping", () => {
+  it("is seen as it happens: whoever the step leaves tapped lies over last, each follower that struck, ate or tended lies over and stands up, over every walked fight", () => {
+    const faults: string[] = [];
+    let kin = 0;
+    let followers = 0;
+    for (const st of walks) {
+      const last = new Map<string, boolean>();
+      const over = new Set<string>();
+      for (const { b } of beats(st.laid)) {
+        if (b.beat !== "turned") continue;
+        last.set(b.who, b.over);
+        if (b.over) over.add(b.who);
+      }
+      const was = mechOf(st.before)?.fall ?? null;
+      const now = mechOf(st.after)?.fall ?? null;
+      if (was === null || now === null) continue;
+      // The stage at the step's end, by its beats from where it stood, is what the module says is tapped.
+      for (const k of now.kin) {
+        const stood = was.kin.find((x) => x.uid === k.uid)?.tapped ?? false;
+        if ((last.get(FIG.foe(k.uid)) ?? stood) !== k.tapped) faults.push(`${st.key}: ${k.name} ${k.uid} is ${k.tapped ? "" : "un"}tapped and its beats leave it otherwise`);
+        if (last.get(FIG.foe(k.uid)) === true) kin++;
+      }
+      for (const f of now.followers) if ((last.get(FIG.follower(f.id)) ?? false) !== f.tapped) faults.push(`${st.key}: follower ${f.id} is left lying over`);
+      const order = st.key.startsWith("endTurn:") ? st.key.slice("endTurn:".length).split(";")[0]!.split(",") : [];
+      for (const x of order) {
+        const m = /^(\d+):[set]$/.exec(x);
+        if (m === null || !now.followers.some((f) => f.id === Number(m[1]))) continue;
+        if (!over.has(FIG.follower(Number(m[1])))) faults.push(`${st.key}: follower ${m[1]} acted and never lay over`);
+        else followers++;
+      }
+    }
+    expect(faults).toEqual([]);
+    expect(Math.min(kin, followers)).toBeGreaterThan(0);
+  });
+});
+
 describe("nothing pops in or out", () => {
   it("a follower joins from Maren's side, a kin arrives from the foes', and each that goes falls, over every walked fight", () => {
     const faults: string[] = [];

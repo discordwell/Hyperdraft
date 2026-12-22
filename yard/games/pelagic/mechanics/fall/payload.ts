@@ -21,14 +21,14 @@ import { cardId, enemyByUid, enemyDef } from "../../../../packages/core/src/inde
 import { FRY } from "../../content/keys.ts";
 import { inkGiven, inkRefused } from "../ink/bill.ts";
 import { fallOf, inkOf } from "../state.ts";
-import type { FallPayload, FallState, Follower, Order, StrikeRef } from "../types.ts";
+import type { FallPayload, FallState, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
 import { shownStrikes } from "./block.ts";
 import { idOf } from "./data.ts";
 import { gulpOf, powerOf, sizeOf, theHunter } from "./floor.ts";
 import { handExtra } from "./hand.ts";
-import { blockHits, byJoined, fallTurnEnd, firesOf, followerById, keepsakeN, keywordN, kinBlocks, toughLeft } from "./round.ts";
+import { byJoined, fallTurnEnd, firesOf, followerById, keepsakeN, keywordN, kinBlocks, kinKills, strikePower, strikerThrough } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
 const NONE = "";
@@ -50,7 +50,7 @@ function floorOf(es: EncSim, s: FallState): Floor {
   const lands = (x: ShownStrike) => !(x.flags.includes("atGlow") && !s.glowing);
   const strikes = [...shownStrikes(es).filter(lands)].sort((a, b) => b.amount * b.times - a.amount * a.times);
   const all = byJoined(s.followers);
-  return { es, s, ready: all.filter((f) => !f.isNew && !f.rested), fresh: all.filter((f) => f.isNew), strikes };
+  return { es, s, ready: all.filter((f) => !f.isNew && !f.tapped), fresh: all.filter((f) => f.isNew), strikes };
 }
 
 const order = (f: Follower, kind: Order["kind"], guards?: StrikeRef): Order => (guards === undefined ? { follower: f.id, kind } : { follower: f.id, kind, guards });
@@ -67,6 +67,28 @@ function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: Order["kind"] | 
   }
 }
 
+/**
+ * The ready followers a careful player strikes with: those with power that no kin kills as it blocks them, each read
+ * against the blocks the rest leave it (a kin let off one striker blocks another); and none at all where every strike
+ * would be blocked with no kin killed, since a striker is tapped and guards nothing.
+ */
+function safeStrikers(fl: Floor): readonly Follower[] {
+  const { es, s } = fl;
+  let out = fl.ready.filter((f) => powerOf(es, s, f) > 0);
+  for (;;) {
+    const blocks = kinBlocks(es, s, out.map((f) => order(f, "s")));
+    const met = out.map((f) => ({ f, b: blocks.find((b) => b.striker === f.id) ?? null }));
+    // Who dies is the block's own reason; a kin thrown in to save the hunter is read as it stands.
+    const kinOf = (b: KinBlock) => enemyByUid(es, b.kin as EnemyUid)!;
+    const live = met.filter(({ f, b }) => b === null || b.why === "lives" || (b.why === "saves" && !kinKills(es, s, kinOf(b), f)));
+    if (live.length < out.length) {
+      out = live.map(({ f }) => f);
+      continue;
+    }
+    return met.some(({ f, b }) => b === null || strikerThrough(es, s, f, out) || strikePower(es, s, f, out) >= kinOf(b).hp) ? out : [];
+  }
+}
+
 /** The six order plans for the ready followers (strike, eat first, gorge, tend, strike safe, hold). */
 function orderPlans(fl: Floor): Plan[] {
   const { es, s, ready } = fl;
@@ -79,15 +101,10 @@ function orderPlans(fl: Floor): Plan[] {
   for (const f of gulpers) gorge.set(f.id, order(f, "s"));
   eatWhileFood(fl, ready.filter((f) => !gorge.has(f.id)), "s", gorge);
   const tend = new Map(ready.map((f) => [f.id, order(f, keywordN(game, f, "tend") > 0 ? "t" : "s")]));
-  // Strike with what lives through the kin's blocks; the rest eat while the fall lasts, then wait.
-  const blocks = kinBlocks(es, s, [...strikeAll.values()]);
-  const dies = (f: Follower) => {
-    const b = blocks.find((x) => x.striker === f.id);
-    const kin = b === undefined ? null : enemyByUid(es, b.kin as EnemyUid);
-    return kin !== null && blockHits(es, s, kin, f) >= toughLeft(es, s, f);
-  };
-  // A follower with no power strikes for nothing: one with Tend tends, and the rest eat while the fall lasts.
-  const strikes = (f: Follower) => !dies(f) && powerOf(es, s, f) > 0;
+  // Strike with what lives through the kin's blocks; the rest eat while the fall lasts, then wait. A follower with no
+  // power strikes for nothing: one with Tend tends, and the rest eat while the fall lasts.
+  const striking = safeStrikers(fl);
+  const strikes = (f: Follower) => striking.includes(f);
   const safe = new Map(ready.filter(strikes).map((f) => [f.id, order(f, "s")]));
   for (const f of ready) if (!strikes(f) && keywordN(game, f, "tend") > 0) safe.set(f.id, order(f, "t"));
   eatWhileFood(fl, ready.filter((f) => !safe.has(f.id)), null, safe);
@@ -176,7 +193,7 @@ function growOf(es: EncSim, payload: string): readonly string[] {
   const add = (o: Order) => out.push({ ...p, orders: [...p.orders.filter((x) => x.follower !== o.follower), o] });
   for (const f of byJoined(s.followers)) {
     if (named.has(f.id)) continue;
-    if (!f.isNew && !f.rested) {
+    if (!f.isNew && !f.tapped) {
       add(order(f, "s"));
       add(order(f, "e"));
       if (keywordN(es.game, f, "tend") > 0) add(order(f, "t"));
@@ -207,7 +224,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       continue;
     }
     if (f.isNew) return `${who} joined this turn: it may guard or wait, and cannot strike, eat or tend.`;
-    if (f.rested) return `${who} is rested this round.`;
+    if (f.tapped) return `${who} is tapped this round.`;
     if (o.kind === "t" && keywordN(game, f, "tend") === 0) return `${who} has no Tend to tend with.`;
   }
   const t = fallTuning(game);

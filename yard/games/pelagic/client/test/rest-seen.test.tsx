@@ -61,6 +61,6 @@ describe("a rest at the Rest", () => {
     expect(o.run.hp).toBeGreaterThan(before.run.hp);
     expect(route(m)).toEqual({ view: "run" });
     expect(m.legal.some((l) => l.action.t === "pack" && l.action.action.t === "travel")).toBe(true);
-    expect(hpShown(m)).toBe(`${o.run.hp}/${o.run.maxHp}`);
+    expect(hpShown(m)).toBe(String(o.run.hp));
   });
 });

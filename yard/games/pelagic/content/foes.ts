@@ -1,7 +1,7 @@
 // The hunts' foes (T4 unit hunts, 2026-12-19): a hunter for each of the twenty fights of content/keys.ts and the six
 // kinds of kin, as data in the fall's shapes (`FallFoe` on `mech.fall`; docs/yard/pelagic/mechanic/synthesis.md 10,
 // draft-2 9.1 and 9.2). The page gives the shark's numbers (synthesis 9: 24 health, Strike 5 Through, Eat 3, Strike 7
-// Through) and the ring's moves (10: Eat 2, a strike, Guard); every other number is the T3 simulation's case table
+// Through) and the ring's moves (10: Eat 2, a strike, a wait); every other number is the T3 simulation's case table
 // (round 2's fixer, `foeCase`), as the architect's plan says: a hunter's health its case's at the simulation's 0.8, a
 // kin's its toughness, a kin's strike its power, each foe's moves in the simulation's order, round and round. The
 // hunters' strikes were raised once Bold and the Bite were removed (`HUNTER_SPECS`, 2026-12-21).
@@ -11,9 +11,13 @@
 // rounded), which the fall's value reads as its strike a turn (value.ts).
 //
 // One kind of squid stands in five fights (the contract's six kinds of kin; the simulation sized them 2/1 to 3/3):
-// it is 2/2 and shows Eat 2, Strike 2, Guard, round and round, so Carmine's ring eats first as section 10 asks. In a
+// it is 2/2 and shows Eat 2, Strike 2, Wait, round and round, so Carmine's ring eats first as section 10 asks. In a
 // fight that opens on an empty fall its Eat shows the next move (fall-hunt), so it strikes first there. Section 10's
 // ring strikes 3: that wants a squid of its own (see the unit's report).
+//
+// A kin's moves say when it can block (2026-12-21, the owner: "just do it the Magic way!"): one that strikes or eats is
+// tapped in her next turn, and one that waits is not. So a squid can block one turn in three, a thread, a light, a
+// bristlemouth and an isopod every other turn, and a hagfish, which always eats or strikes, only as its fight opens.
 
 import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
@@ -52,7 +56,8 @@ const twice = (n: number, ...flags: HitFlag[]): ActionDef => strikeOf(n, 2, flag
 const fallOp = (ev: FoeEv, n: number): Op => ({ op: "mech", id: FALL, ev, n });
 const eat = (n: number): ActionDef => ({ id: moveId("eat", n), name: "Eat", effect: [fallOp("eat", n)] });
 const grow = (n: number): ActionDef => ({ id: moveId("grow", n), name: "Grow", effect: [fallOp("grow", n)] });
-const guard: ActionDef = { id: moveId("guard"), name: "Guard", effect: [fallOp("guard", 0)] };
+/** Wait: it does nothing, so it stands untapped in her next turn and may block there. */
+const wait: ActionDef = { id: moveId("wait"), name: "Wait", effect: [fallOp("wait", 0)] };
 /** Call: one kin of this kind joins the hunt, while fewer than the floor's six stand (promise 30). */
 const call = (kin: Kin): ActionDef => ({ id: moveId("call"), name: "Call", effect: [{ op: "summon", enemy: foeId(kin), count: 1, upTo: FALL_TUNING.floor }] });
 
@@ -81,22 +86,22 @@ function foe(key: string, name: string, role: EnemyDef["role"], hp: number, data
 
 // ---- the kin (14.5: six kinds) -------------------------------------------------------------------------------------------
 
-type KinSpec = { readonly name: string; readonly family: Family; readonly power: number; readonly toughness: number; readonly stings?: number; readonly moves: (power: number) => Moves; readonly acts: EnemyDef["acts"] };
+type KinSpec = { readonly name: string; readonly family: Family; readonly power: number; readonly toughness: number; readonly stings?: true; readonly moves: (power: number) => Moves; readonly acts: EnemyDef["acts"] };
 
 /** The six kinds of kin. A kin strikes for its power (`foesCheck`); its health is its toughness. */
 export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // Carmine's pack (flashes): the stragglers, his biggest's, the cold and frozen packs, and his ring.
-  "kin-squid": { name: "Squid", family: "flashes", power: 2, toughness: 2, moves: (p) => [eat(2), reach(p), guard], acts: [1, 2, 3] },
-  // The stingers' threads: they sting, so a thread steps in front of the biggest striker (block-guard).
-  "kin-thread": { name: "Thread", family: "threads", power: 1, toughness: 3, stings: 1, moves: (p) => [guard, reach(p)], acts: [1] },
+  "kin-squid": { name: "Squid", family: "flashes", power: 2, toughness: 2, moves: (p) => [eat(2), reach(p), wait], acts: [1, 2, 3] },
+  // The stingers' threads: whatever a thread touches dies.
+  "kin-thread": { name: "Thread", family: "threads", power: 1, toughness: 3, stings: true, moves: (p) => [wait, reach(p)], acts: [1] },
   // The small lights beside the lure hunters.
-  "kin-light": { name: "Little Light", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), guard], acts: [2] },
+  "kin-light": { name: "Little Light", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), wait], acts: [2] },
   // The fish Auntie Glim's light draws in: she Calls them, none stands as her fight opens.
-  "kin-drawn": { name: "Bristlemouth", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), guard], acts: [2] },
+  "kin-drawn": { name: "Bristlemouth", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), wait], acts: [2] },
   // The scavengers: they eat what falls, then strike.
   "kin-hagfish": { name: "Hagfish", family: "slime", power: 2, toughness: 2, moves: (p) => [eat(1), strike(p)], acts: [3] },
-  // Shell and legs: slow, hard to kill, a guard first.
-  "kin-isopod": { name: "Isopod", family: "legs", power: 1, toughness: 5, moves: (p) => [guard, strike(p)], acts: [3] },
+  // Shell and legs: slow, hard to kill, a blocker first.
+  "kin-isopod": { name: "Isopod", family: "legs", power: 1, toughness: 5, moves: (p) => [wait, strike(p)], acts: [3] },
 };
 
 const kinFoe = (key: Kin): EnemyDef => {
