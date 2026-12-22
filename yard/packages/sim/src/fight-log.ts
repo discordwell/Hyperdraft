@@ -53,6 +53,7 @@ import { flat } from "./bot.ts";
 import type { Task } from "./task.ts";
 import type { CardPick, FenceVisit, PlayCounts } from "./players.ts";
 import { visitCards } from "./players.ts";
+import type { PickOption } from "./policy.ts";
 import { loadGame, makeBot } from "./task.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 
@@ -708,7 +709,7 @@ export class FightLog {
   private decision(before: GameState, action: Action): void {
     const s = before.screen;
     if (s.screen === "reward" && s.queue[0]?.choice === "card" && (action.t === "takeCard" || action.t === "skipCard")) {
-      const options = s.queue[0].options.map((o) => [o.card, o.tier > 0] as const);
+      const options = s.queue[0].options.map((o): PickOption => (o.partner === undefined ? [o.card, o.tier > 0] : [o.card, o.tier > 0, o.partner.card]));
       const deck = Object.values(before.run.deck).map((c) => [c.card, c.tier > 0] as const);
       this.picks.push({ day: before.run.day, hp: before.run.hp, after: this.lastTier, deck, options, pick: action.t === "skipCard" ? null : options.findIndex(([c]) => c === action.card) });
     }

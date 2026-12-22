@@ -25,7 +25,7 @@ import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
 import { flat, hpAfterFight, makeBot, publicModel } from "@yard/sim";
 import { loadGame } from "./game.ts";
-import { kindOf } from "./harvest.ts";
+import { itemsOf } from "./harvest.ts";
 import type { Est } from "./stats.ts";
 import { paired, rng } from "./stats.ts";
 
@@ -224,7 +224,13 @@ function drafted(game: Game, state: GameState, legal: readonly { readonly key: A
   if (draft === "none") return skip?.key ?? null;
   if (draft === "first") return takes[0]?.key ?? skip?.key ?? null;
   if (draft === "random") return takes.length === 0 ? (skip?.key ?? null) : takes[Math.floor(pick() * takes.length)]!.key;
-  const best = takes.map((l) => ({ l, v: draft.table[kindOf(game, state, l.action).item ?? ""] ?? -Infinity })).sort((a, b) => b.v - a.v)[0];
+  const { table } = draft;
+  // A card with a partner is worth both its cards; a card the table does not hold adds nothing beside one it does.
+  const worth = (action: Action): number => {
+    const read = itemsOf(game, state, action).flatMap((i) => table[i] ?? []);
+    return read.length === 0 ? -Infinity : read.reduce((n, v) => n + v, 0);
+  };
+  const best = takes.map((l) => ({ l, v: worth(l.action) })).sort((a, b) => b.v - a.v)[0];
   return best !== undefined && best.v > 0 ? best.l.key : (skip?.key ?? null);
 }
 

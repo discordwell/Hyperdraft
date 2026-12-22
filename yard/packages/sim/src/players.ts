@@ -8,7 +8,7 @@
 
 import type { Action, CaseTier, FenceCard, FenceStock, Game } from "@yard/core";
 import { cardsForSale } from "@yard/core";
-import type { BoardInput, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
+import type { BoardInput, Features, PickOption, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
 import { CARD_FEATURES, SIGNS, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
 import type { FightRunRow } from "./fight-log.ts";
 
@@ -41,7 +41,7 @@ export type CardPick = {
   /** The tier of the case that paid it, or null when no fight came before it. */
   readonly after: string | null;
   readonly deck: readonly (readonly [string, boolean])[];
-  readonly options: readonly (readonly [string, boolean])[];
+  readonly options: readonly PickOption[];
   readonly pick: number | null;
 };
 
@@ -452,11 +452,13 @@ export function takeRates(runs: readonly PlayerRun[]): Map<string, { offered: nu
   const m = new Map<string, { offered: number; taken: number }>();
   for (const r of runs)
     for (const p of r.picks)
-      p.options.forEach(([c], i) => {
-        const s = m.get(c) ?? { offered: 0, taken: 0 };
-        s.offered++;
-        if (p.pick === i) s.taken++;
-        m.set(c, s);
+      p.options.forEach(([card, , partner], i) => {
+        for (const c of partner === undefined ? [card] : [card, partner]) {
+          const s = m.get(c) ?? { offered: 0, taken: 0 };
+          s.offered++;
+          if (p.pick === i) s.taken++;
+          m.set(c, s);
+        }
       });
   return m;
 }
