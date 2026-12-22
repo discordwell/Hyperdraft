@@ -9,10 +9,12 @@
 //   lifts a card's bars (Deluxe Cage) lifts them as the card is played.
 // - `growBlock n`: n percent of the Block he has, once more. `keepBlock`: the Block he has left stays as his next turn
 //   starts (core `keepsBlock`), once however many cards say so (Take Cover).
-// - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It).
+// - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It). `quietTwice`, read
+//   from the card's face: a quiet card counts twice for both.
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
 //   (Read Me the Rules). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
-// - `hypeByLeft n`: as his turn ends, n Hype for each card left in his hand (Wait For It).
+// - `hypeByLeft n`: as his turn ends, n Hype for each card left in his hand; `leftBack`: those cards wait in the box and
+//   come back as his next turn starts (Wait For It).
 // - `creepByQuiet n`: every loose thing gains Creeped Out 1, and 1 more for every n quiet cards played before it this
 //   turn, in one giving (Cold Spot). A quiet card is one that made no noise as it landed.
 
@@ -25,8 +27,8 @@ import { BAR, BLOCK, FOE_HP, cageCardWorth } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { dread, giveLoose } from "./dread.ts";
-import type { Family, Joined, Points, Quantity, WordAct, WordNow } from "./family.ts";
-import { at as cageAt, famOf } from "./index.ts";
+import type { Family, Joined, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
+import { acts, at as cageAt, famOf } from "./index.ts";
 
 export type TurnState = {
   /** The fight's turn. */
@@ -42,13 +44,15 @@ export type TurnState = {
   coming: [number, number];
   /** Hype for each card left in his hand as this turn ends. */
   waits: number;
+  /** Those cards come back as his next turn starts. */
+  back: boolean;
   /** The cards in the box. */
   box: CardUid[];
   /** Cards discarded for the trade being made. */
   traded: number;
 };
 
-const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, box: [], traded: 0 });
+const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, back: false, box: [], traded: 0 });
 
 const turnOf = (s: CageState): TurnState => famOf(s, "turn");
 /** For what only reads: a fight with no state yet has a fresh one's. */
@@ -69,6 +73,20 @@ const grown = (block: number, n: number): number => Math.floor((block * n) / PER
 
 /** Creeped Out from Cold Spot with this many quiet cards before it. */
 const creepAt = (quiet: number, every: number): number => 1 + (every > 0 ? Math.floor(quiet / every) : 0);
+
+/**
+ * The cards Lean on It counts: those played this turn and itself, and with `quietTwice` on its face each quiet one once
+ * more. It is printed quiet, so it counts so too unless something lifts its Loud (Up to Eleven), asked as its noise would
+ * ask it (rules.ts `noise`).
+ */
+function played({ s, port, ctx }: Pick<PointCtx, "s" | "port" | "ctx">): number {
+  const t = peek(s);
+  const card = port.card();
+  if (card?.words?.includes("quietTwice") !== true) return t.plays + 1;
+  const loud = acts("loud") ? cageAt.loud({ s, ctx, card }, 0) : 0;
+  const quiet = loud <= 0 || (loud === 1 && ctx.r.indoor === true);
+  return t.plays + 1 + t.quiet + (quiet ? 1 : 0);
+}
 
 function apply(ev: PoolCardEv, w: WordAct): void {
   const { s, port, n, aim, kit, ctx } = w;
@@ -101,10 +119,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       t.keep = 0;
       return;
     case "blockByPlays":
-      port.block(n * (t.plays + 1));
-      return;
+      return port.block(n * played(w));
     case "barsByPlays":
-      kit.addBars(n * (t.plays + 1));
+      return kit.addBars(n * played(w));
+    // Read from the face (`played`).
+    case "quietTwice":
       return;
     case "trade":
       t.traded = 0;
@@ -119,6 +138,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "hypeByLeft":
       t.waits += n;
+      return;
+    case "leftBack":
+      t.back = true;
       return;
     case "creepByQuiet":
       giveLoose(w, creepAt(t.quiet, n));
@@ -147,7 +169,7 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
       return grown(port.blockNow(), n);
     case "blockByPlays":
     case "barsByPlays":
-      return n * (t.plays + 1);
+      return n * played(fight);
     case "hypeByLeft":
       return n * port.handSize();
     case "creepByQuiet": {
@@ -226,10 +248,12 @@ const at: Points = {
     if (landed === 0) t.quiet += 1;
   },
   turnEnd: ({ s, port, kit }) => {
-    const { waits } = peek(s);
-    if (waits === 0) return;
-    port.emit("turn:waited", port.handSize());
-    kit.addHype(waits * port.handSize());
+    const { waits, back } = peek(s);
+    if (waits > 0) {
+      port.emit("turn:waited", port.handSize());
+      kit.addHype(waits * port.handSize());
+    }
+    if (back) port.handToBox(turnOf(s).box);
   },
 };
 
@@ -263,6 +287,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `gain ${num} ${said.block} ${PLAYED}`;
     case "barsByPlays":
       return `put up ${q(barsNoun)} ${PLAYED}`;
+    case "quietTwice":
+      return "a quiet card counts twice";
     case "trade":
       return k === 0 ? "discard as many cards as you like" : `discard ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand`;
     case "drawTraded":
@@ -271,6 +297,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `put ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand in the box: next turn ${k === 1 ? "it comes" : "they come"} back, besides your five`;
     case "hypeByLeft":
       return `as your turn ends, gain ${num} Hype for each card left in your hand`;
+    case "leftBack":
+      return "next turn they come back, besides your five";
     case "creepByQuiet":
       return `give every loose thing Creeped Out 1, and 1 more for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
     default:
@@ -374,6 +402,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BLOCK * n * MET.plays;
     case "barsByPlays":
       return bars(n * MET.plays);
+    case "quietTwice":
+      return BLOCK * (MET.quiet + 1) + bars(MET.quiet + 1);
     case "trade":
       return SWAP * (n === 0 ? MET.liked : Math.min(n, MET.traded));
     case "drawTraded":
@@ -382,6 +412,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return n * SWAP * MET.next;
     case "hypeByLeft":
       return n * MET.over * HYPE;
+    case "leftBack":
+      return MET.over * MET.next * CARD * BOXED;
     case "creepByQuiet":
       return dread.worth("creepLoose", creepAt(MET.quiet, n), k);
     default:
@@ -426,6 +458,7 @@ export const turn: Family = {
   shown: (s, _ctx, say) => {
     const t = peek(s);
     const soon: readonly (readonly [PoolCardEv, number])[] = [["barsNext", t.coming[0]], ["barsAfter", t.coming[1]], ["hypeByLeft", t.waits]];
-    return { fight: [], turn: [...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : []))] };
+    const says = (ev: PoolCardEv, n: number): string => (ev === "hypeByLeft" && t.back ? `${say(ev, n)}, and ${say("leftBack", 0)}` : say(ev, n));
+    return { fight: [], turn: [...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [says(ev, n)] : []))] };
   },
 };

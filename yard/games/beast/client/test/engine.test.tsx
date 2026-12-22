@@ -16,6 +16,7 @@ import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, thingId, trophyId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import { plain } from "../../test/helpers/foe-fight.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
@@ -331,7 +332,8 @@ function expectPreviewsKept(s: BeastState): void {
 describe("a card's preview", () => {
   it("is the cage and his Block after the play, for every play along a first turn against SCP-173 and two moths", () => {
     const deck: KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
-    const s0 = fightOf("room_173", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]);
+    // Moths that ask nothing: the second would fly in behind the first.
+    const s0 = plain(fightOf("room_173", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]));
     const [m1, m2] = [thing(s0, "moth", 0), thing(s0, "moth", 1)];
     expectPreviewsKept(s0);
     let s = act(s0, playKey(s0, "surprise", m1)).state;
