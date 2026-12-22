@@ -644,29 +644,23 @@ export const sceneOf: SceneOf = (m, box) => sceneWith(dressed)(m, box);
 
 /**
  * The narrowest a hand card is drawn whole, side by side, before the hand fans: its name and its Loud number still read
- * (the second game's hand cards stood at 96 px at 1024 by 768).
+ * (the second game's hand cards stood at 96 px at 1024 by 768). The cards' width alone fans a hand, never their count: a
+ * card's name is what a hand is played by. Regression (seen on the pages, 2026-12-22): past seven cards a hand fanned and
+ * dropped its names, for the words a fight holds at rest (`screen.words-at-rest-fight`), so at 1728 by 934 a hand of
+ * nine, which a deck that draws is dealt, stood as eight blank faces with 114 px of each in sight.
  */
 export const CARD_WHOLE_LEAST = 96;
 const CARD_GAP_LEAST = 4;
-/**
- * The most names a hand shows at rest: a hand's names are words at rest, and the fight's word budget (the owner's,
- * `screen.words-at-rest-fight`, L108) holds seven names beside the screen's own words, not nine (the frame `fight-hand-9`
- * read 33 words at 1280 to 2560 with nine named). A larger hand fans by nameless spines, its names behind the peek.
- */
-export const HAND_WHOLE_MOST = 7;
 
 /**
  * The hand's slots in a row `room` wide, by the shell's rule (ui/hand.ts `handRow`; LN160): a card's size side by side
- * while that fits; else smaller, down to `CARD_WHOLE_LEAST`, for a hand of `HAND_WHOLE_MOST` or fewer; else a fan, bottoms
- * on one line. Regression (the lookers, T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each
- * card in sight and drew five of them as spines with no name, so the hand was read by hovering each card.
+ * while that fits; else smaller, down to `CARD_WHOLE_LEAST`; else a fan, bottoms on one line. Regression (the lookers,
+ * T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and drew five of them as
+ * spines with no name, so the hand was read by hovering each card.
  */
 export function handSlots(count: number, room: number): readonly HandSlot[] {
-  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST, wholeMost: HAND_WHOLE_MOST });
+  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
 }
-
-/** Whether a hand of `count` shows its spines' names where the fan leaves them in sight: not past `HAND_WHOLE_MOST` (L108). */
-export const spinesNamed = (count: number): boolean => count <= HAND_WHOLE_MOST;
 
 /**
  * The hand's slots with the cards in them (`filled`, by slot): a fanned card whose right-hand neighbours have been played
@@ -679,7 +673,7 @@ export function revealed(slots: readonly HandSlot[], filled: readonly boolean[])
     if (!r.spine || !filled[i]) return r;
     const j = filled.findIndex((f, k) => k > i && f);
     // A card whose right-hand neighbour is still there keeps the fan's spine: a whole fan is the shell's (ask
-    // T7-fan-names), and its names would pass the fight's word budget (L108).
+    // T7-fan-names).
     if (j === i + 1) return r;
     const room = j < 0 ? Infinity : slots[j]!.x - r.x - CARD_GAP_LEAST;
     if (room >= r.w) return { ...r, spine: false };
