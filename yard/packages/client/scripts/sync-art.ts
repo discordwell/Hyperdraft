@@ -29,11 +29,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
-import { buildCatalog, catalogSource, parseManifest } from "../src/shared/assets/catalog.ts";
 import { SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { skin } from "../src/shared/theme/skin.ts";
+import { writeArrived } from "./arrived.ts";
 import type { Named, Paintings } from "./paintings.ts";
-import { artCache, paintingsByContent, pointerOf, readPaintings, sha } from "./paintings.ts";
+import { artCache, blobOf, paintingsByContent, plainFiles, pointerOf, readPaintings, sha } from "./paintings.ts";
 import type { Picture } from "./pictures.ts";
 import { lazyPress, placePictures, writeTables } from "./pictures.ts";
 
@@ -66,6 +66,10 @@ function finalsDir(): string | null {
 /** The list as committed: a painting a line. */
 const listText = (p: Paintings): string => `{\n "folder": ${JSON.stringify(p.folder)},\n "files": {\n${Object.entries(p.files).map(([f, n]) => `  ${JSON.stringify(f)}: ${JSON.stringify(n)}`).join(",\n")}\n }\n}\n`;
 
+// Who is painted and who has a body is on disk before the catalog, which says who wears whose, is loaded.
+const finals = finalsDir();
+const wroteArrived = await writeArrived(finals);
+const { buildCatalog, catalogSource, parseManifest } = await import("../src/shared/assets/catalog.ts");
 const rows = buildCatalog(noir.content);
 const gen = join(client, "src/shared/assets/catalog.gen.ts");
 const wroteGen = writeIfChanged(gen, catalogSource(rows));
@@ -82,7 +86,6 @@ for (const dir of [locked, join(locked, "recolour")]) {
   }
 }
 
-const finals = finalsDir();
 const manifestFrom = finals === null ? MANIFEST : join(finals, "manifest.json");
 const manifest = existsSync(manifestFrom) ? parseManifest(JSON.parse(readFileSync(manifestFrom, "utf8"))) : null;
 // Every pose the finals' manifest lists for a painting the catalog draws, row or not: Augie's poses painted facing left
@@ -128,9 +131,10 @@ if (got !== null) {
   // The folder the list names is on disk: the list says what is in it now.
   if (finals !== null && list !== null && relative(repo, finals) === list.folder) {
     const files: Record<string, Named> = {};
+    const plain = plainFiles(finals);
     for (const p of [...got.list].sort((a, b) => (a.file < b.file ? -1 : 1))) {
       const bytes = readFileSync(p.at);
-      files[p.file] = [sha(bytes), bytes.length];
+      files[p.file] = plain.has(p.file) ? [sha(bytes), bytes.length, blobOf(bytes)] : [sha(bytes), bytes.length];
     }
     if (writeIfChanged(LIST, listText({ folder: list.folder, files })) ) pictures += "; art/paintings.json updated";
     if (manifest !== null) writeIfChanged(MANIFEST, readFileSync(manifestFrom, "utf8"));
@@ -149,5 +153,5 @@ const status: ArtStatus = { style, source: got === null ? null : finals === null
 writeFileSync(join(out, "status.json"), `${JSON.stringify(status, null, 1)}\n`);
 const counts = { real: Object.keys(real).filter((f) => !f.endsWith(`.${SMALL_NAME}`)).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
 console.log(
-  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${pictures}`,
+  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${wroteArrived ? "; arrived.gen.ts updated" : ""}${pictures}`,
 );

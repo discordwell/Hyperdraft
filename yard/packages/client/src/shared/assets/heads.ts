@@ -95,7 +95,7 @@ export const PERSON_FACE_FIGURE: Readonly<Record<string, string>> = { ashworth: 
 export function faceOf(id: string): { readonly down: number; readonly across: number } | null {
   const m = artManifest();
   const c = m?.characters[artIdOf(id)];
-  const h = HEADS[artIdOf(id)];
+  const h = HEADS[artIdOf(id)] ?? c?.head;
   if (m === null || c === undefined || h === undefined) return null;
   const tall = c.height * m.spritePxPerUnit;
   return { down: Math.max(0, Math.min(1, (h[1] * c.canvas[1] - (c.baseline - tall)) / tall)), across: (h[0] * c.canvas[0] - c.anchor) / tall };
@@ -106,7 +106,7 @@ export function faceOf(id: string): { readonly down: number; readonly across: nu
  * radius, shares of the canvas): the enemy's own idle, or the person's figure; null for one with no measured face.
  */
 export function faceFigure(who: string): { readonly key: string; readonly kind: "characters" | "people"; readonly id: string; readonly head: readonly [number, number, number] } | null {
-  const own = HEADS[artIdOf(who)];
+  const own = HEADS[artIdOf(who)] ?? artManifest()?.characters[artIdOf(who)]?.head;
   if (own !== undefined && catalogRow(`char/${who}/idle`) !== null) return { key: `char/${who}/idle`, kind: "characters", id: artIdOf(who), head: own };
   const figure = PERSON_FACE_FIGURE[who] ?? who;
   const head = PERSON_HEADS[who];

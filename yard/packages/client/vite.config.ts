@@ -15,7 +15,7 @@ import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
-import { madeBodies } from "./scripts/made-bodies.ts";
+import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
@@ -145,7 +145,7 @@ function titleFace(): Plugin {
 export default defineConfig({
   base: "./",
   plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()) },
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {

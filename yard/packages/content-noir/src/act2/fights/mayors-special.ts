@@ -50,7 +50,7 @@ export const mayorsSpecial: Fight = {
   kase: {
     id: MAYORS_SPECIAL, name: "The Mayor's Special", act: 2, tier: "boss", street: false,
     mech: says(`Everyone clapping mends him ${MENDS}, and puts ${EACH} on his speech.`, `Each clap: mends ${MENDS}, speech +${EACH}`),
-    place: { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_mayors_special", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE }, says: "Clap, folks! Every hand does me good." },
     people: [],
     enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO)],
