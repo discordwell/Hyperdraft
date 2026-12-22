@@ -38,7 +38,6 @@ class Effort(NamedTuple):
     rolls: int = 0  # turns looked at beside those of the beam, which begin with a few shots as they come
     wins: int = 0   # positions looked into for a win this turn that nothing can stop, before all else
     sight: int = 0  # the same to see whether a line leaves the other side such a win next turn
-    dread: int = 0  # the same in each deal a line is played on in, with the cards the other side holds there
 
 
 def value(sea: Sea, me: int) -> float:
@@ -239,8 +238,6 @@ class Thinker:
                     after = self._replayed(world, found[i])
                     if after.winner is None and sea.shot is None:
                         do(after, END)
-                        if self.effort.dread and after.winner is None and Win(after, open_=True).found(after, self.effort.dread, late):
-                            continue  # the quick player would not see it
                     sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i]))
                 deals += 1
             alive.sort(key=lambda i: -sums[i])
