@@ -7,3 +7,4 @@
 - **The Company Town, Act 2's boss, is mended:** it ended 2 of 12, for 27 health.
 - In Act 3 the Drovers are the hardest thing: they ended 4 of the 6 runs that met them, which came with 42 of 80 health.
 - How: 40 runs on Hard by test players that see only what a player sees. Few, because one takes about ten minutes; the other kinds of deck were not forced on this build.
+- The build 07235b78b, hosted at 14:05, has the same rules, so this page stands for it: only what is seen or heard changed.
