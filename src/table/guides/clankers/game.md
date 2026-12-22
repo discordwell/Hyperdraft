@@ -8,6 +8,16 @@ What comes off any robot falls into one yard. On your turn you may weld any part
 
 Robots that attack are exhausted and cannot block in the other side's turn. Each attacker meets at most one blocker.
 
+## The first hand
+
+You may put cards back once and draw as many. Do it without mercy: put back what costs 5 or more and most second copies, keep the few cards your deck page names. Most matches are over after four to eight turns of your own, so a dear card in the first hand is a card you do not have.
+
+## The turns that decide it
+
+Look at both floors when your fourth turn begins. Whoever then has more power standing than the other side wins three matches of four. So the compute of turns 2 and 3 goes into robots first, because they rest, and into guns after.
+
+Have three robots when your fifth turn begins. A side with one or two loses more often than it wins, however tall they are; only Ethos breaks even.
+
 ## The yard
 
 It is the best shop in the game: a 4-compute gun for 1. Whoever has the turn after a fight picks first, so fight in your own turn, and keep 1 or 2 compute and a free mount for after the attack. Before you attack, ask what of yours may fall and stay there at the end of your turn: take it back up yourself, or it is theirs.
@@ -18,7 +28,7 @@ Weld what you can spare outside. Armour over a gun keeps the gun; a gun over arm
 
 ## Spending
 
-Your hand is filled again every turn, so a card in hand is worth little and compute is worth everything. Spend all of it. Cheap cards never run out; dear ones do more for each compute.
+Your hand is filled again every turn, so a card in hand is worth little and compute is worth everything. Spend all of it.
 
 ## Racing
 

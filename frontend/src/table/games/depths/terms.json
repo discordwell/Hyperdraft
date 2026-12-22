@@ -4,7 +4,7 @@
   "Homing": "Its torpedo loses nothing to distance.",
   "Ambush": "+2 power while it is dark.",
   "Quick": "Fires on the turn it is launched.",
-  "Ram": "Damage left over when it sinks a boat hits the enemy Flagship.",
+  "Ram": "When you fire it and it sinks a boat, the damage left over hits the enemy Flagship.",
   "Escort": "Guarding does not use up its torpedo.",
   "Cover": "Guards against any shot, whatever depths it crosses.",
   "Aircraft": "Cannot guard.",
