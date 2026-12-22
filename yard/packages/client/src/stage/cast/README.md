@@ -4,14 +4,16 @@ Everyone who fights in Harrow is a 3D body made from his own paintings, and so i
 all you need to make one. The owner's rule (2026-12-12) is that a painting never stands in for a person in a fight.
 
 A painting is cut into parts. Each part becomes a closed, rounded solid with the painter's own pixels on its front. The
-parts hang on sixteen joints, and the stage moves the joints. Every pose has a painting, so every pose has a body, and the
-stage carries one into the next. You write one file, `<id>.json` here, and no code.
+parts hang on sixteen joints, and the stage moves the joints. Every painting is a body, and the stage carries one into the
+next. A blow, a flinch or a fall that has no painting is made of the body he stands in (*One painting*, below). You write
+one file, `<id>.json` here, and no code.
 
 ## The steps
 
 Set `WORKSHOP` to the folder with the Python environment, the readings and the models (`tools/relief/person.sh` says what is
 in it). Work from `packages/client`.
 
+0. **Read**, for a painting that is new: `tools/relief/person.sh read char.goon.idle` finds how deep it is.
 1. **Draft.** `tools/relief/person.sh draft goon` cuts every pose by itself into `src/stage/cast/goon.json`. It finds the
    head, both arms and, in `idle`, both legs. It does not find what he holds or a coat hung over his shoulders.
 2. **Look at the cuts.** `tools/relief/person.sh cuts goon` puts every pose on one sheet, `/tmp/cuts/_all.png`: the painting,
@@ -93,6 +95,35 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
   A man who has it on his shoulder in one hand has no `clasp` in that pose (the sandhog in `idle`).
 - `"strike": {"wound": …, "past": …}` is a blow of his own, where the common one does not suit (types in `../body.ts`).
 
+## One painting
+
+Who has only been painted standing fights all the same: his standing body strikes, flinches and falls by its joints. Beside
+`joints`, in `idle`:
+
+```json
+"acts": {
+  "attack": {
+    "wound": {"chest": {"z": -0.06, "y": 0.14}, "upB": {"z": 2.3}, "loB": {"z": 0.5}},
+    "lands": {"hips": {"across": -30, "up": -6}, "chest": {"z": 0.22, "y": -0.16}, "upB": {"z": 4.2, "y": 0.4}, "loB": {"z": 1.0}},
+    "past": {"chest": {"z": 0.05}, "upB": {"z": 0.2}}
+  }
+}
+```
+
+- `wound` is how he is drawn back while he winds up, `lands` how he stands as the blow lands, `past` how much further he
+  goes before he settles. Each is turns from the painting, in radians: `z` positive turns to the screen's left (against the
+  clock), `y` brings a side of him forward, and `across` and `up` are pixels of the painting.
+- The poses are the fight's: `attack` (a boss has `attack1` and `attack2`; with one of them written, both are that), `hit`,
+  `defeat`. Anyone's flinch and fall are there already, so write `hit` or `defeat` only where they do not suit him.
+- **An arm that hangs goes over his head** to strike: `z` of 4.2 to 4.5 on `upA` or `upB`, never the short way through his
+  coat, and a `y` of about 0.4 so that it passes in front of him. It comes home the short way by itself.
+- **An arm half behind his side is a strip of cloth**, and raised it is a string. Name it after `body`, cut at the edge you see,
+  and give it an `under` as wide as a sleeve is (Royce).
+- `move` is for one who strikes nobody, and is what he does on his turn: he goes between `wound` and `lands`, `beats` times a
+  second (the bandsman claps, the well-wisher waves his flag).
+- After a change to `acts`, `tools/relief/person.sh acts goon` writes it into the baked body at once. His film shows each act.
+- When a blow of his is painted later, cut and bake it like any other: a painting comes before an act of the same name.
+
 ## What makes a body good, and what made one fail
 
 - **Cut a sleeve at its own edge.** If the cut takes coat from below the hand, that coat swings off with the arm and leaves a
@@ -105,6 +136,8 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
   behind the tops of his legs, so a stride opens nothing at the hips.
 - **Outlines by hand are quickest where cloth lies on cloth.** Look at the painting at three times its size with a grid over
   it, and give the whole arm as one `polys`; what lies outside him is cut away for you. Keep the clicks for an open hand.
+- **A coat that hangs open over its own lining goes after the legs** (Augie): the lining then runs on behind them. With `body`
+  before them his stride opens a hole at the crotch.
 - **A bag is cut without its handle.** Give the handle to the hand that holds it: the tool fills a bag out behind the fingers,
   and with the handle on it fills the air as well (June).
 - **Raised fists need `clasp` too**, in `idle`: an arm folded on itself does not unfold well on the way home (Stanley).
@@ -152,25 +185,12 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 The tool does the rest: the backs, the cloth hidden under a limb, planted feet, the shadow. If one fault turns up on several
 people, mend `tools/relief/bodies.py` and rebake everyone it touches; do not work round it in each file.
 
-## Who is done, and the order for the rest
+## Who is done
 
-Done: whoever has a file here.
-
-Each list starts with whoever a player meets first or most often. Take a list from the top and land every few people. The
-last line of each is those who only stand by.
-
-1. **The first fights.** `pickpocket`, `mugger`, `jungle_buzzard`, `mack`, `yard_bull`, `runner`.
-   Then `dot`, `landlady`, `desk_sergeant`, `june`, `drifter`, `brakeman`, `sorkin`, `lottie`, `bridget`, `dot_vault`, `dot_loft`.
-2. **The rest of Act 1, and the street of Act 2.** `ragpicker`, `nightbird`, `debtor`, `sewer_rat`, `professor`, `butler`,
-   `peacoat`, `torpedo`, `precinct_dick`, `flatfoot`, `bouncer`, `bootlegger`.
-   Then `driver`, `rosa`, `inspector`, `coffee_wagon`, `old_miner`.
-3. **Act 2.** `sandhog`, `picket_captain`, `bookkeeper`, `deep_shift`, `pale_crawler`, `pale_crawler_act2`, `hale`, `gus`,
-   `diver`, `coyle`, `benny`, `benny_lusk`, `dunne`.
-   Then `nell`, `strand`, `company_guard`, `trapped_sandhog`, `dunne`, `chairman_seated`, `dot_clerk`, `strikers`, `men_in_the_forms`.
-4. **Act 3.** `usher`, `guest_from_below`, `lamplighter`, `masked_guest`, `hollow_man`, `penhallow`, `mayor_hale`, `ashworth`,
-   `ashworths_reflection`, `hales_shadow`, `graves`.
-   Then `forty_first`, `ashworth_lectern`, `hale_crepe`, `dot_ledgers`, `foreman`, `black_candle`, `laundry_driver`, `marked_man`.
+Done: whoever has a file here. `node packages/client/scripts/person-fight.ts`, from `yard/`, lists everyone who fights or stands
+by in a case and has none, and which of them are painted. Make whoever a player meets first or most often first, and land every
+few people.
 
 A person painted both ways (`dunne`, `hale`) keeps both in one file: the fighting poses by name, and `stands`. Ashworth stands
 by as `ashworth_lectern`; nothing draws the painting `person.ashworth`.
-The `person.` paintings not named here belong to nobody a fight stands today; leave them to last.
+The `person.` paintings with no file here belong to nobody a fight stands today; leave them to last.

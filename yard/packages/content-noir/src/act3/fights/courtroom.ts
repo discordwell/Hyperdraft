@@ -54,7 +54,7 @@ const saw: Readonly<Record<Witness, { readonly papers: NonEmpty<FlagId>; readonl
 const swears = (id: Witness): StepKey => stepKey(`swear_${id}`);
 const [first, ...rest] = WITNESSES.map((w, i) =>
   step(swears(w.id), `Swear ${w.name}`, [symbols(3, w.symbol)], {
-    at: 0.2 + 0.035 * i, pose: w.symbol === "lens" ? "look" : w.symbol, faces: "left", subject: { thing: "the witness stand", at: 0.06 },
+    at: 0.24 + 0.03 * i, pose: w.symbol === "lens" || w.symbol === "key" ? "look" : w.symbol, faces: "left", subject: { thing: "the witness stand", at: 0.13 },
     startFrom: [{ flags: saw[w.id].papers, amount: 1, cap: 1 }, { piece: w.piece, amount: 1 }],
     onFill: [summon(GUEST, 1, GALLERY)],
     line: { who: { by: "person", person: w.who }, says: saw[w.id].says },
@@ -65,7 +65,7 @@ export const courtroom: Fight = {
   kase: {
     id: CASE, name: "Pruitt Against the Ashworth Trust", act: 3, tier: "boss", street: false,
     mech: says(`Each lit window mends him ${A_WINDOW} a turn. Swear a witness, and one goes dark.`, `Each lit window mends him ${A_WINDOW}`),
-    place: { plate: "bg/case/night_court", mirror: false, ways: [] },
+    place: { plate: "bg/case/pruitt_against_the_ashworth_trust", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "The witness drinks, Your Honor." },
     people: [],
     enemies: [slot(ASHWORTH)],

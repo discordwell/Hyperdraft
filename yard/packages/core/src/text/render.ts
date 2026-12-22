@@ -240,6 +240,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return `if the target is ${cond.is ? "" : "not "}about to attack`;
     case "subjectHas":
       return `if it is ${subjectCard(cond.has)}`;
+    case "stepDone":
+      return "if that is how it closed";
     case "passed":
       return "if the case was passed by fighting";
     case "piece":

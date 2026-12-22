@@ -304,13 +304,26 @@ export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty
  */
 export type DefeatTarget = EnemyId | { readonly cast: string };
 export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
-export type Goal = SymbolsGoal | DefeatGoal;
+/**
+ * Something done, and no symbol pitched (docs/yard/four-dollars/fights.md, part 5): one hit of so much on him, him left
+ * standing with so little health as your turn ends, him down in that turn and no other, so many cards played in a turn,
+ * or what the room's own rule counts. The defining module sees it done (mechanics case/deeds.ts).
+ */
+export type Deed =
+  | { readonly did: "blow"; readonly enemy: EnemyId; readonly atLeast: number }
+  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number }
+  | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
+  | { readonly did: "busy"; readonly cards: number }
+  | { readonly did: "rule" };
+/** A deed as a way of a step, done `count` times. `says` is it in words ("one blow of 18 on Magnus"), `mark` what fits on the step's tile ("18+"). */
+export type DeedGoal = { readonly goal: "deed"; readonly deed: Deed; readonly count: number; readonly says: string; readonly mark: string };
+export type Goal = SymbolsGoal | DefeatGoal | DeedGoal;
 
 /**
- * Rule 37: one goal, or a Defeat way beside a symbol way, either of which
+ * Rule 37: one goal, or a Defeat way (or a deed) beside a symbol way, either of which
  * fills the step. So a step's symbol progress is one number.
  */
-export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal] | readonly [DefeatGoal, SymbolsGoal];
+export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal | DeedGoal] | readonly [DefeatGoal | DeedGoal, SymbolsGoal];
 
 // ---------------------------------------------------------------------------
 // The kit (rules 189-193): the last act's ritual pieces.
@@ -517,6 +530,8 @@ export type CaseStepDef = StepDef & {
  */
 export type BeatDef = {
   readonly steps: NonEmpty<CaseStepDef>;
+  /** Any one of its steps is enough: the first to fill closes the beat, and nothing more is asked of the others. Absent: all of them. */
+  readonly any?: true;
   readonly place?: Place;
   readonly people?: readonly Person[];
   /** Said as the beat opens; play does not stop. */
@@ -897,6 +912,13 @@ export type FenceDef = {
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
   readonly odds?: "normal" | "elite";
+  /**
+   * The first shelf is traded for and never sold: a card of the deck pays for one there of its own rarity, and the card
+   * comes at the tier of the one given, so work put into a card goes with it. A starting card is worth less than a common:
+   * it pays for one with `starter` in money on top (run/fence.ts `tradeWorth`). Such a shelf has no price, so none of it
+   * is at half price or a tier up. Absent: the first shelf is sold for money. (delve, 2026-12-22; BRIEF 5.103)
+   */
+  readonly trade?: { readonly starter: number };
 };
 
 /** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
