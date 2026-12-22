@@ -2,10 +2,12 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, mechState, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
+import { caseModule } from "./module.ts";
+import { ruleOf } from "./rooms/index.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
 /**
@@ -103,8 +105,10 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  *
  * Stops the moment the encounter ends (rule 39). A spent card's text never
  * runs (rule 10), only its Spent: text.
+ *
+ * Returns the symbols that were spent, as they counted.
  */
-export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
+export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): readonly CardSymbol[] {
   const { enc, log } = es;
   const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, dead: h.dead === true }));
   const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, dead: false }));
@@ -120,7 +124,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   // Step 2.
   enc.turnState.pooledWilds = 0;
   fireAtOnce(es, { on: "turnEnd" });
-  if (enc.outcome !== null) return;
+  if (enc.outcome !== null) return [];
 
   const block = cards.length > 0;
   if (block) log.open("spend", "spend");
@@ -139,10 +143,12 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const pooled = enc.turnState.pooledWilds ?? 0;
   enc.turnState.pooledWilds = null;
 
-  // Step 4.
-  const symbols = all.filter((s): s is Sym => s !== "wild");
-  const wilds = all.length - symbols.length + hunch + pooled;
-  if (enc.outcome === null && symbols.length + wilds > 0) placePool(es, { symbols, wilds }, optionalFirst);
+  // Step 4. A room's rule may take the pool first, and say what of it goes on the case (a door the symbols are tried on).
+  const shown = all.filter((s): s is Sym => s !== "wild");
+  const pool: Pool = { symbols: shown, wilds: all.length - shown.length + hunch + pooled };
+  const some = enc.outcome === null && shown.length + pool.wilds > 0;
+  const goes = some ? (ruleOf(es)?.tries?.(es, mechState(es, caseModule), pool) ?? pool) : pool;
+  if (some && goes.symbols.length + goes.wilds > 0) placePool(es, goes, optionalFirst);
 
   // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule 28).
   const floor = floorWilds(es, cards.length);
@@ -160,6 +166,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired, shows: shows.get(c.uid) ?? [] });
   }
   if (block) log.close();
+  return all;
 }
 
 /**

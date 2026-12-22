@@ -312,6 +312,17 @@ export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   return mechSymbols(es, uid, baseSymbols(es, uid));
 }
 
+/** The symbols a room's rule has taken off a card for now (`symbolsOf`): its own that do not count. A drunk's dead card is not one of these. */
+export function struckSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
+  if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
+  const count = [...effectiveSymbols(es, uid)];
+  return baseSymbols(es, uid).filter((x) => {
+    const at = count.indexOf(x);
+    if (at !== -1) count.splice(at, 1);
+    return at === -1;
+  });
+}
+
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */
 export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonly source: TriggerSource }[] {
   const out: { trigger: Trigger; source: TriggerSource }[] = [];

@@ -259,6 +259,7 @@ function marks(h: HandCardView, v: EncounterView): string {
   if (h.miss === "misses") out.push("[misses this turn]");
   if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
   if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);
+  if (h.struck !== undefined) out.push(`[dead this turn: ${h.struck.join(", ")}]`);
   return out.length === 0 ? "" : ` ${out.join(" ")}`;
 }
 

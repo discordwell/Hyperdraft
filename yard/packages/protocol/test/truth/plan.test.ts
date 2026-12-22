@@ -112,6 +112,8 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           }
           if (plan.unknown.length > 0) {
             floors++;
+            // What you find out by ending the turn may close the case (Knock Three Times: the last knock was right).
+            if (plan.unknown.some((u) => u.why === "foundOut") && real.state.screen.screen !== "encounter") continue;
             // A pick not yet rolled or a hidden intent is left out: what lands is at least the known part.
             if (plan.unknown.every((u) => u.why !== "unseenCard") && got.lost < plan.afterBlock) bad.push(`${at}: lost ${got.lost}, under the floor ${plan.afterBlock}`);
             continue;

@@ -13,7 +13,7 @@
 // Everything else in GameState is on the screen.
 
 import type { Game } from "../rules.ts";
-import type { EncSim } from "../rules.ts";
+import type { EncSim, EventLog } from "../rules.ts";
 import type { GameState, PatternCursor, ShownIntent } from "../state.ts";
 import type { PatternDef } from "../content.ts";
 import type { ActionId, Brand, EnemyUid, Seed } from "../ids.ts";
@@ -22,6 +22,7 @@ import type { EventBlock, GameEvent, LogEntry } from "../events.ts";
 import type { Observation } from "../observe.ts";
 import type { View } from "../view.ts";
 import { projectView } from "../view.ts";
+import type { MechanicId } from "../mechanic.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { hash32, shuffled } from "../rng.ts";
@@ -35,7 +36,26 @@ import { forecastTurn } from "./forecast.ts";
  * The seed of the copies the screen plays forward (the forecast, a hand card's
  * numbers): a public one, so a draw or a shuffle there reads nothing hidden.
  */
-export const SCREEN_SEED: Seed = seed(0);
+const SCREEN_SEED: Seed = seed(0);
+
+/**
+ * Makes a copy ready for the screen to play forward: the hidden parts are drawn again from the public seed, and it is
+ * marked `ahead`, so a rule that keeps something from the player leaves it unanswered instead of guessing.
+ */
+export function playAhead(s: GameState): void {
+  redrawPiles(s, SCREEN_SEED);
+  s.run = { ...s.run, ahead: true };
+}
+
+/** The `ev` of the module event that says a rule came to something the player finds out only by doing it. */
+const FOUND_OUT = "foundOut";
+
+/** For a rule on a copy played `ahead`: what happens here depends on something the player does not know yet, so the screen says so. */
+export function foundOutLater(es: { readonly log: EventLog }, by: MechanicId): void {
+  es.log.emit({ e: "mech", by, ev: FOUND_OUT, n: 0 });
+}
+
+export const isFoundOut = (e: GameEvent): boolean => e.e === "mech" && e.ev === FOUND_OUT;
 
 /** How many draws a sample makes for an intent the screen shows as nothing, looking for one that shows nothing too. */
 const NOTHING_TRIES = 16;
@@ -180,9 +200,9 @@ export function playerView(state: GameState): View {
  * The hidden parts of a state's piles and rolls, drawn again in place from
  * `sampleSeed`: the seed itself, the forced rolls, and the unseen pile's order
  * (a seeded shuffle of its uids in ascending order, so the true order cannot
- * leak through). The screen's forecast plays on such a copy too.
+ * leak through).
  */
-export function redrawPiles(s: GameState, sampleSeed: Seed): void {
+function redrawPiles(s: GameState, sampleSeed: Seed): void {
   s.run = { ...s.run, seed: sampleSeed, forced: {} };
   if (s.screen.screen !== "encounter") return;
   const piles = s.screen.enc.piles;

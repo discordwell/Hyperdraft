@@ -24,6 +24,8 @@ Left alone: the cards that already had a job, and a few plain ones for Act 1 (Wa
 
 ## What changed
 
+In your hand a number that is counted keeps its rule beside it: "Deal 5 damage (once for each turn of this encounter)."
+
 The number in brackets is the cost, where it moved. The upgrade raises what the card counts by, adds a line, or lowers the cost.
 
 | Card | It was | It is | What was wrong | Its job |
