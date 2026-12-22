@@ -1,7 +1,7 @@
 // hulls.js: the ships that sail against her, and the few that sail for her. Bow to +x, port -z, one unit twenty metres, the ice at y = 0.
 // THEY ARE FOUR TO SEVEN HUNDRED METERS LONG AND HAVE TO LOOK IT, for whoever sees them measures her by them (2026-12-22: with wings, floats and jets they were small planes of fifteen meters, and she was a hundred and twenty).
 // So: seven times as long as they are wide, a low side, a deck house no larger than a real one, windows as small as hers, small lamps along the rail, a lane of dark water behind them. Nothing that stands out to the side, nothing that burns at the stern.
-// THEIRS IS COLD, HERS IS WARM. Every lamp of a stranger is white, mint, blue or violet; gold belongs to her and to her tug; the red of a warning belongs to nobody.
+// THEIRS IS COLD, HERS IS WARM. Every lamp of a stranger is white, mint, green, blue or violet; gold belongs to her and to her tug; the red of a warning belongs to nobody.
 import * as T from 'three'
 import { Quads } from './light.js'
 import { shape } from './shape.js'
@@ -12,7 +12,7 @@ const both = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])], PI 
 
 /** the lamps and the drives. `ice`: what a ship's own lamps give to the ice round it */
 export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#6fb2ff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ffd8a4' }
-const MINT = { lamp: '#d6fff0', drive: '#4be0c0', ice: '#62dcc0' }, VIOLET = { lamp: '#eae4ff', drive: '#9a8cff', ice: '#9d92ff' }
+const MINT = { lamp: '#d6fff0', drive: '#4be0c0', ice: '#62dcc0' }, VIOLET = { lamp: '#eae4ff', drive: '#9a8cff', ice: '#9d92ff' }, LEAF = { lamp: '#fbffd8', drive: '#d2f03c', ice: '#d6ee4e' }
 
 // ---------------------------------------------------------------- the shapes. hue(colour, how much it shines by itself, how many of its windows are lit, 1: it is cargo)
 const hue = (g, c, shine = 0, win = 0, kind = 0) => { g.K = { c: new T.Color(c), r: kind / 8, m: win, g: shine, d: 0, t: 0 }; return g }
@@ -56,7 +56,7 @@ const SHAPES = {
   },
   slug: (g) => (g.rim = false, g).K && hue(g, '#f2ffff', 1.0).spun(1.4, 0, 0, [[0.2, -5.6], [0.52, -4.8], [0.52, 4.2], [0.3, 5.2], [0.04, 5.6]], 8),
   /** two rows of sixteen on rails, over the stern with them */
-  minelayer(g) { hull(g, lines(25, 4.4, 0.26, 0.95), 1.1, { paint: '#4a5fa6', deck: '#34477c' }); house(g, 5.4, 1.18, 0.75, 1, 4); g.sides((s) => { hue(g, '#8391c8', 0.2).box(-4.2, 1.18, s * 1.05, 16.4, 0.12, 0.3, { bev: 0 }); for (let i = 0; i < 16; i++) hue(g, '#dfe4ff', 0.5).ball(-11.8 + i * 1.04, 1.5, s * 1.05, 0.34, 6, 3) }) },
+  minelayer(g) { hull(g, lines(25, 4.4, 0.26, 0.95), 1.1, { paint: '#8fa83a', deck: '#5d7030' }); house(g, 5.4, 1.18, 0.75, 1, 4); g.sides((s) => { hue(g, '#d3de86', 0.2).box(-4.2, 1.18, s * 1.05, 16.4, 0.12, 0.3, { bev: 0 }); for (let i = 0; i < 16; i++) hue(g, '#fbffe2', 0.6).ball(-11.8 + i * 1.04, 1.5, s * 1.05, 0.34, 6, 3) }) },
   /** a raft that waits, with its feelers out */
   mine(g) { g.rim = false; hue(g, '#5a64b4', 0.15, 0.4).lathe([[2.1, -0.6], [2.1, 0.7], [1.8, 0.9], [0, 0.9]], 12); g.rim = g.thin; hue(g, '#dfe4ff', 0.5).at(0, 0.9, 0, 0, () => g.lathe([[0.8, 0], [0.7, 0.5], [0, 0.8]], 10)); for (let i = 0; i < 6; i++) { const a = i * PI / 3; hue(g, '#aab4ee', 0.3).pipe([[Math.cos(a) * 2, 0.4, Math.sin(a) * 2], [Math.cos(a) * 3.1, 0.4, Math.sin(a) * 3.1]], 0.14, 0.14, 4) } },
   torpedo(g) { g.rim = false; hue(g, '#9cc9ea', 0.35, 0.3).spun(0, 0, 0, [[0.3, -6], [0.75, -5], [0.75, 3]], 10); g.rim = g.thin; hue(g, '#ffffff', 2.2).spun(0, 0, 0, [[0.75, 3], [0.62, 4.6], [0.06, 6]], 10) },
@@ -92,8 +92,8 @@ export const BOATS = {
   icebreaker: { long: 24, wide: 6.4, light: COLD, lamps: [[5, 4.4, 0, 0.8], [11.4, 2.2, 0, 0.7], ...rail(24, 6.2, 1.95, 9, -0.46, 0.12)], jets: [], wake: [66, 5.4], breaks: true },
   fireboat: { long: 18, wide: 3.1, light: { lamp: '#e0fbff', drive: '#58d4ff', ice: '#6cc8ea' }, lamps: [[-5.3, 3.2, 0, 0.8], ...rail(18, 3.1, 1.35, 6)], jets: [[-9.2, 0, 0.7]], wake: [40, 2], water: true },
   torpedoboat: { long: 23, wide: 4.4, light: VIOLET, lamps: [[-8.7, 3.4, 0, 0.8], ...rail(23, 4.4, 1.45, 10)], jets: [[-11.7, 0, 0.8]], wake: [44, 2.8] },
-  minelayer: { long: 25, wide: 4.4, light: VIOLET, lamps: [[5.3, 3.3, 0, 0.8], ...rail(25, 4.4, 1.35, 11, -0.45, 0.22)], jets: [[-12.8, 0, 0.7]], wake: [40, 2.8] },
-  mine: { long: 6, wide: 6, light: VIOLET, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
+  minelayer: { long: 25, wide: 4.4, light: LEAF, lamps: [[5.3, 3.3, 0, 0.8], ...rail(25, 4.4, 1.35, 11, -0.45, 0.22)], jets: [[-12.8, 0, 0.7]], wake: [40, 2.8] },
+  mine: { long: 6, wide: 6, light: LEAF, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
   torpedo: { long: 12, wide: 1.5, light: { lamp: '#ffffff', drive: '#8fe0ff', ice: '#6fc0f0' }, lamps: [[5.6, 0.4, 0, 1.3]], jets: [[-6.2, 0, 1]], wake: [86, 1] },
   tug: { long: 13, wide: 3.2, light: WARM, lamps: [[1.7, 3.1, 0, 0.9], ...rail(13, 3.2, 1.35, 7)], jets: [[-6.8, 0, 0.8]], wake: [26, 2.1] },
   ferry: { long: 36, wide: 6.8, light: COLD, lamps: [[0, 4, 0, 0.9], [18, 1.1, 0, 0.8], [-18, 1.1, 0, 0.8], ...rail(36, 6.8, 1.35, 15, -0.42, 0.42)], jets: [], wake: null, chain: 120 },
@@ -128,9 +128,11 @@ const F = `varying vec3 vN, vP, vC, vF; varying vec2 vK; varying float vS, vY; u
     c *= uRim; c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }`
 const skin = (rim, lamp = '#ffffff') => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, transparent: false, uniforms: { uSun: SUN, uLamp: { value: new T.Color(lamp) }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uSnow: { value: 0 }, uRim: { value: rim ? 0.05 : 1 }, uFloor: { value: -4 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from her */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards her */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F })
 const geo = (name, thin = false) => shape(`boat ${name}${thin ? ' rim' : ''}`, (g) => { if (thin) { g.thin = g.rim = true; const tri = g.tri; g.tri = function (...a) { if (!this.rim) tri.apply(this, a) } } SHAPES[name](g) }, 5)
+/** Where she stands before it: its shape in its own light, seen through her. It is drawn only where something at least thirty units nearer hides it, so it never lies over the ship itself. */
+const seen = (light) => new T.ShaderMaterial({ toneMapped: false, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, uniforms: { c: { value: new T.Color(light) } }, vertexShader: 'void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0), a = projectionMatrix*v, b = projectionMatrix*vec4(v.xyz*(1.0 - 30.0/length(v.xyz)), 1.0); gl_Position = vec4(a.xy, b.z/b.w*a.w, a.w); }', fragmentShader: 'uniform vec3 c; void main(){ gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 0.85); }' })
 /** One ship, and its outline once more, a little wider and black, so that it stands off the light it lies in. */
 export function body(name) {
-  const g = new T.Group(), a = new T.Mesh(geo(name), skin(false, BOATS[name]?.light.lamp)), b = new T.Mesh(geo(name, true), skin(true)); a.renderOrder = 1; g.add(b, a); g.skins = [a.material, b.material]
+  const g = new T.Group(), a = new T.Mesh(geo(name), skin(false, BOATS[name]?.light.lamp)), b = new T.Mesh(geo(name, true), skin(true)); a.renderOrder = 1; g.add(b, a); if (BOATS[name] && !BOATS[name].dead) { g.through = new T.Mesh(a.geometry, seen(BOATS[name].light.drive)); g.through.renderOrder = 2.5; g.through.visible = false; g.add(g.through) } g.skins = [a.material, b.material]
   g.dress = (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }; return g
 }
 /** What is left of a ship: plates, n at most. */

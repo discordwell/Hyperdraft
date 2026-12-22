@@ -140,6 +140,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const d = gaze === null ? null : D[gaze], v = d?.V ?? V, f = d ? d.F : peek?.F ?? F, seen = d ? v : f?.seen ?? v, held = drag?.uid ?? lifted, places = held ? spots() : []
     for (const q of places) if ((q.wheel || q.cells) && !d) lit(q, peek?.key === q.key)
     const over = places.find((q) => q.key === peek?.key)?.side ?? null
+    // Whoever sails against her stands in a cell of his own colour, so that he is counted at first glance: the ships are as small as they are.
+    for (const b of seen.foes) { sc.low.poly(sc.poly(b.at, 0.93), THEM, 0.1, 0.36); outline(sc.low, b.cells, THEM, focus && focus !== b.id ? 0.4 : 1, { w: 2.8, y: 0.6 }); const [u, v] = sc.g.spin([b.at[0] - seen.me.at[0], b.at[1] - seen.me.at[1]], -seen.me.face); if (v < 0 && v > -4 && Math.abs(u + v / 2) < 5) outline(sc.high, b.cells, THEM, 0.6, { w: 2, dash: 7, y: 0.6 }) } // behind her it is seen through her
     six.paint({ V: seen, F: f, still: !!d, hot: over ?? hot, focus, before: d?.before })
     for (const [k, is] of [['now', 'brings'], ['next', 'waits name']]) if (seen.me[k]) tag(sc.flat(seen.me.at), sc.UP, k === 'now' ? esc(cards[seen.me[k]].name) : `<i>${esc(cards[seen.me[k]].name)}</i>`, `${is} whole`)
     six.slots(seen.me, seen.me.sides, { lost: taken(f?.turns[0]), hits: struck(f?.turns[0]), hot, open: held ? new Set(places.map((q) => q.side).filter(Boolean)) : null, over })
