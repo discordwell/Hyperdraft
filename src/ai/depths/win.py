@@ -28,7 +28,7 @@ class Win:
         self.left = 0  # positions it may still look into
         self.late: Callable[[], bool] = lambda: False
         self.shapes: dict[str, Card] = {}  # the blank that stands for each dark shape
-        self.missing: dict[Any, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
+        self.missing: dict[int, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
 
     def found(self, sea: Sea, nodes: int, late: Callable[[], bool]) -> bool:
         """Whether a line that surely wins was found in ``nodes`` positions."""
@@ -57,11 +57,11 @@ class Win:
         mine, theirs = seen.sides[self.me], seen.sides[1 - self.me]
         mine.library = [Held(f"?{i}", BLANK) for i in range(len(mine.library))]
         mine.hand = [Held(held.id, BLANK) if held.id in self.deck else held for held in mine.hand]
-        shapes = [b for b in seen.boats.values() if b.side != self.me and not b.known]
+        shapes = shapes_of(seen, 1 - self.me)
         pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
         self.shapes = {}
         for b in shapes:
-            guards = any([_can_guard(c) for c in pool if _fits(c, b)])
+            guards = any([_can_guard(c) for c in pool if may_be(c, b)])
             self.shapes[b.id] = Card(f"?{b.card.torpedoes}/{b.card.sonar}", BOAT if guards else MINE, b.card.torpedoes, b.card.sonar,
                                      hull=99, top=b.depth, floor=b.depth)
         for b in shapes:
@@ -75,16 +75,14 @@ class Win:
         others = [b for b in sea.boats.values() if b.id != id_ and b.card is self.shapes.get(b.id)]
         found, met = [], set()
         for i, card in enumerate(pool):
-            if card.name in met or not _fits(card, shape) or guards and not _can_guard(card):
+            if card.name in met or not may_be(card, shape) or guards and not _can_guard(card):
                 continue
             met.add(card.name)
             left = pool[:i] + pool[i + 1:]
-            if not all([any([_fits(c, b) for c in left]) for b in others]):
+            if not all([any([may_be(c, b) for c in left]) for b in others]):
                 continue
             world = sea.copy()
-            boat = world.boats[id_]
-            boat.card = card
-            boat.extra = (sea.turn - boat.since + 1) // 2 if "secret" in card.keys and card.kind == BOAT else 0
+            is_now(world.boats[id_], card, sea.turn)
             _hold(world, 1 - self.me, left)
             found.append(world)
         return found
@@ -148,13 +146,13 @@ class Win:
         missing = max(0, need - _at_once(sea))
         return 1 + (made + 3 * missing if self.short else missing), 1
 
-    def _tries(self, sea: Sea, made: int) -> list[list[tuple[Any, Sea]]]:
+    def _tries(self, sea: Sea, made: int) -> list[list[tuple[int, Sea]]]:
         """For each move the positions after it that are not yet proved. A move that wins stands alone, one that may lose is left out."""
         tries = []
         for move in different(sea, moves(sea)):
             if move.kind == "end":
                 continue
-            open_: dict[Any, Sea] = {}
+            open_: dict[int, Sea] = {}
             for after in self._outcomes(sea, move):
                 key = place(after)
                 if key not in self.missing:
@@ -170,7 +168,7 @@ class Win:
                 tries.append(list(open_.items()))
         return tries
 
-    def _search(self, sea: Sea, at: Any, made: int, wins: int, losses: int) -> None:
+    def _search(self, sea: Sea, at: int, made: int, wins: int, losses: int) -> None:
         """Look into a position until its numbers reach these, by going again and again to where the least is missing."""
         self.left -= 1
         tries = self._tries(sea, made)
@@ -232,7 +230,27 @@ def doomed(sea: Sea, nodes: int, late: Callable[[], bool] = lambda: False) -> bo
     return Win(world, True).found(world, nodes, late)
 
 
-def _likeness(sea: Sea, id_: Any) -> object:
+def may_be(card: Card, shape: Boat) -> bool:
+    """Whether the dark ``shape`` may be this card, by all that the other side has seen of it: what was paid, where it lies, whether it
+    has moved this turn, what hit it, and that it fired without being seen."""
+    if card.kind != BOAT and (card.kind != MINE or shape.moved):
+        return False
+    return ((card.torpedoes, card.sonar) == (shape.card.torpedoes, shape.card.sonar) and card.top <= shape.depth <= card.floor
+            and not card.shows and card.hull > shape.damage and (shape.loaded or "silent" in card.keys))
+
+
+def shapes_of(sea: Sea, side: int) -> list[Boat]:
+    """The boats of ``side`` that the other one does not know."""
+    return sorted((b for b in sea.boats.values() if b.side == side and not b.known), key=lambda b: (-b.depth, b.contact))
+
+
+def is_now(shape: Boat, card: Card, turn: int) -> None:
+    """In a deal the ``shape`` is this card. It has been dark since its launch, so it has grown at the end of each turn of its side since."""
+    shape.card = card
+    shape.extra = (turn - shape.since + 1) // 2 if card.kind == BOAT and "secret" in card.keys else 0
+
+
+def _likeness(sea: Sea, id_: Any) -> Any:
     boat = sea.boats.get(id_)
     if boat is None:
         return id_
@@ -253,11 +271,11 @@ def different(sea: Sea, listed: list[Move]) -> list[Move]:
     return kept
 
 
-def place(sea: Sea) -> tuple:
-    """What tells one position of a turn from another."""
+def place(sea: Sea) -> int:
+    """What tells one position of a turn from another. A search holds tens of thousands, so it is a number and not all of it."""
     me = sea.sides[sea.active]
-    return (tuple(sorted(_likeness(sea, i) for i in sea.boats)), tuple((s.torpedoes, s.sonar, len(s.hand), len(s.standing), s.shots) for s in sea.sides),
-            tuple(sorted(h.card.name for h in me.hand)), sea.light, sea.lit, sea.cold, me.unanswerable, sea.active, sea.winner)
+    return hash((tuple(sorted(_likeness(sea, i) for i in sea.boats)), tuple((s.torpedoes, s.sonar, len(s.hand), len(s.standing), s.shots) for s in sea.sides),
+            tuple(sorted(h.card.name for h in me.hand)), sea.light, sea.lit, sea.cold, me.unanswerable, sea.active, sea.winner))
 
 
 def _after(sea: Sea, move: Move) -> Sea:
@@ -268,12 +286,6 @@ def _after(sea: Sea, move: Move) -> Sea:
 
 def _hold(sea: Sea, side: int, cards: list[Card]) -> None:
     sea.sides[side].library, sea.sides[side].hand = [Held(f"?{i}", card) for i, card in enumerate(cards)], []
-
-
-def _fits(card: Card, shape: Boat) -> bool:
-    """Whether the shape may be this card."""
-    return (card.kind in (BOAT, MINE) and (card.torpedoes, card.sonar) == (shape.card.torpedoes, shape.card.sonar)
-            and card.top <= shape.depth <= card.floor and not card.shows and card.hull > shape.damage)
 
 
 def _can_guard(card: Card) -> bool:

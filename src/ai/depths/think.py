@@ -15,8 +15,8 @@ import random
 from typing import Any, Callable, NamedTuple, Optional
 
 from src.ai.depths.judge import JUDGE, chance
-from src.ai.depths.win import END, Win, different, doomed, place
-from src.engine.depths_core import BOAT, MINE, Boat, Card, Held, Move, Sea, do, moves, to_move
+from src.ai.depths.win import END, Win, different, doomed, is_now, may_be, place, shapes_of
+from src.engine.depths_core import Boat, Card, Held, Move, Sea, do, moves, to_move
 
 WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
@@ -105,20 +105,6 @@ def shots_back(sea: Sea, limit: int = 6) -> Sea:
     return sea
 
 
-def may_be(card: Card, shape: Boat) -> bool:
-    """Whether the dark ``shape`` may be this card, by all that the other side has seen of it: what was paid, where it lies, whether it
-    has moved this turn, what hit it, and that it fired without being seen."""
-    if card.kind != BOAT and (card.kind != MINE or shape.moved):
-        return False
-    return ((card.torpedoes, card.sonar) == (shape.card.torpedoes, shape.card.sonar) and card.top <= shape.depth <= card.floor
-            and not card.shows and card.hull > shape.damage and (shape.loaded or "silent" in card.keys))
-
-
-def shapes_of(sea: Sea, side: int) -> list[Boat]:
-    """The boats of ``side`` that the other one does not know."""
-    return sorted((b for b in sea.boats.values() if b.side == side and not b.known), key=lambda b: (-b.depth, b.contact))
-
-
 def _assigned(shapes: list[Boat], pool: list[Card]) -> Optional[list[Card]]:
     """A card of the ``pool`` for each shape, taken out of it: the first that leaves one for all the others."""
     if not shapes:
@@ -134,12 +120,6 @@ def _assigned(shapes: list[Boat], pool: list[Card]) -> Optional[list[Card]]:
             pool[:] = left
             return [card] + rest
     return None
-
-
-def is_now(shape: Boat, card: Card, turn: int) -> None:
-    """In a deal the ``shape`` is this card. It has been dark since its launch, so it has grown at the end of each turn of its side since."""
-    shape.card = card
-    shape.extra = (turn - shape.since + 1) // 2 if card.kind == BOAT and "secret" in card.keys else 0
 
 
 def redeal(sea: Sea, seat: int, rng: random.Random) -> None:

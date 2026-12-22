@@ -16,11 +16,12 @@ from src.engine import draft_core as D
 
 #: ``near``: it does not see what its attack leaves open, nor the other side's next attack at all.
 #: ``replies``: how many of the best lines are looked at again with the other side's next turn played out, in ``worlds``
-#: deals of its hand.
+#: deals of its hand. ``certain`` and ``ahead``: how many positions ``sure`` looks at for a win this turn, and for theirs
+#: in the next.
 LEVELS = {
     "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2, "plays": 0, "lines": 6, "trust": 6,
-             "surely": 9.0, "turns": 40},
-    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True},
+             "surely": 9.0, "turns": 40, "certain": 450, "ahead": 400},
+    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True, "certain": 40},
 }
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
 PASS = D.PASS
@@ -44,6 +45,7 @@ class Mind:
         self.stop_at = clock() + level["seconds"]
         self.nodes = 0
         self.lines: list[tuple[float, list[tuple], D.Game]] = []
+        self.struck: dict[tuple, Any] = {}      # attacks worked out already: most lines come to the same ones
 
     # ---------------------------------------------------------------- playing a copy on
     def after(self, g: D.Game, move: tuple) -> D.Game:
@@ -83,13 +85,22 @@ class Mind:
                 D.apply(h, ("pick", self.quick(h, a)))
         return h
 
+    def strike(self, att: list[combat.Unit], able: list[combat.Unit], life: int, my_life: int, back: Optional[tuple] = None,
+               must: tuple = (), effort: int = 40) -> tuple[float, tuple[combat.Unit, ...], Any]:
+        """``combat.strike``, once for the same creatures and lives."""
+        mark = (drawn(att), drawn(able), life, my_life, None if back is None else (drawn(back[0]), drawn(back[1])), must, effort)
+        got = self.struck.get(mark)
+        if got is None:
+            got = self.struck[mark] = combat.strike(att, able, life, my_life, back, must, effort)
+        return got
+
     def attack(self, h: D.Game, seat: int) -> tuple[str, ...]:
         foe = 1 - seat
         able = D.can_attack(h, seat)
         home = combat.ready_blockers(h, seat)
         back = None if self.level.get("near") else (combat.next_attackers(h, foe), home)
-        _, group, _ = combat.strike(combat.units(h, able), combat.ready_blockers(h, foe), h.life[foe], h.life[seat], back,
-                                    D.must_attack(h))
+        _, group, _ = self.strike(combat.units(h, able), combat.ready_blockers(h, foe), h.life[foe], h.life[seat], back,
+                                  tuple(D.must_attack(h)))
         ids = {u.id for u in group}
         return tuple(i for i in able if i in ids)
 
@@ -170,7 +181,7 @@ class Mind:
             return points
         come = combat.units(h, D.can_attack(h, seat))
         if come:
-            got = combat.strike(come, combat.ready_blockers(h, 1 - seat), h.life[1 - seat], h.life[seat], effort=14)[0]
+            got = self.strike(come, combat.ready_blockers(h, 1 - seat), h.life[1 - seat], h.life[seat], effort=14)[0]
             points += got if seat == self.seat else -got
         return points
 
@@ -184,6 +195,7 @@ class Mind:
         h = D.clone(end)
         D.redeal(h, self.seat, random.Random(seed))
         foe = Mind(h, 1 - self.seat, REPLY, self.dice, self.clock, dealt=True)
+        foe.struck = self.struck
         foe.plan()
         return self.leaf(max(foe.lines, key=lambda e: e[0])[2])
 
@@ -316,6 +328,11 @@ class Mind:
             if self.clock() > self.stop_at:
                 break
         return sorted(out, key=lambda e: -e[0])
+
+
+def drawn(units: list[combat.Unit]) -> tuple:
+    """All that a fight on paper depends on."""
+    return tuple([(u.id, u.p, u.t, u.f, u.worth) for u in units])
 
 
 def worth_back(g: D.Game, oid: str) -> float:

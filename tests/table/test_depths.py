@@ -14,7 +14,7 @@ from src.ai.depths.win import Win, doomed, most
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Held, Move
-from src.table.games.depths import GAME, board, tell
+from src.table.games.depths import GAME, board, changes, tell
 from src.table.game import Setup
 from src.table.guest import Guest, Seat
 from src.table.match import Match, agreed
@@ -741,3 +741,16 @@ def test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it():
     game = DepthsGame(s)
     end = next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "end")
     assert GAME.try_line(game, "p1", [end], 1) == 0
+
+
+def test_news_of_boats_the_deals_do_not_agree_on_says_that_they_may_be_gone():
+    """A guest's `try_moves` broke on it, and "gone" was said of a boat that only might be (2026-12-22)."""
+    side = {"hull": 9, "torpedoes": 1, "sonar": 1, "hand_size": 3}
+    cards = {i: {"name": name, "depth": 1} for i, name in (("a", "Wolf Cub"), ("b", "Pack Runner"), ("c", "Sea Snake"), ("d", "Umbra"))}
+    before = {"you": {**side, "boats": ["a", "b"], "hand": []}, "foe": {**side, "boats": ["c", "d"]}, "cards": cards}
+    unsure = {"unsure": True}
+    after = {"you": {**side, "boats": [unsure, "b"], "hand": [unsure]}, "foe": {**side, "boats": unsure}, "cards": cards}
+    assert [line.split("] ")[1] for line in changes(before, after)] == [
+        "your Wolf Cub: may be gone", "their Sea Snake: may be gone", "their Umbra: may be gone"]
+    after = {"you": {**side, "boats": [], "hand": []}, "foe": {**side, "boats": []}, "cards": cards}
+    assert [line.split("] ")[1] for line in changes(before, after)][0] == "your Wolf Cub: gone"
