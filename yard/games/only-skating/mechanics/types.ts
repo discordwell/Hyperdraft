@@ -597,6 +597,8 @@ export type ManagementView = {
   readonly eats: number | null;
   /** The foes a landing has to outdo, each by uid with the biggest she has put on it. */
   readonly seen: readonly { readonly uid: number; readonly best: number }[];
+  /** The foes in hot fat, each by uid with the health of a landing that spits back 1. */
+  readonly fat: readonly { readonly uid: number; readonly per: number }[];
 };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */

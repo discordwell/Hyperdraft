@@ -33,6 +33,7 @@ import { lineDeckWorth } from "./deck.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
+import { receiverOf, velvetOf } from "./park.ts";
 import { landable } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
 import { lineTuning } from "./tuning.ts";
@@ -92,9 +93,15 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
 /** The foes' health and Block standing: what any landing can take at most. */
 const standing = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp > 0).reduce((n, e) => n + e.hp + e.block, 0);
 
-/** The health of the foes a cleared room still brings in. */
+/** The Receiver's health while it is still in Velvet: she stops at 1, so the fight has all of it to go. */
+function inVelvet(es: EncSim): number {
+  const id = velvetOf(es) === null ? null : receiverOf(es.game);
+  return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id));
+}
+
+/** The health of the foes still to come: those a cleared room brings in, and the one in Velvet. */
 const toCome = (es: EncSim): number =>
-  es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
+  inVelvet(es) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
 
 /** What a line of these points and this bar lands for on the best foe she may land on, capped at what stands. */
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead): number {
@@ -174,6 +181,8 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);
+  // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
+  v -= FOE_HP * inVelvet(es);
   return Number.isFinite(v) ? v : 0;
 }
 

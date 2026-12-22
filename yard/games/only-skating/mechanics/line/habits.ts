@@ -151,5 +151,6 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
     sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + h.n, 0) },
     eats: eaten(es, s)?.uid ?? null,
     seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
+    fat: having(es, "fat").map(({ foe, n }) => ({ uid: foe.uid as number, per: n })),
   };
 }
