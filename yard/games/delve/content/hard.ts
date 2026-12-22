@@ -69,7 +69,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
   // Shake Loose dug ore for as long as a slow foe let them).
   shell: { hits: 1.6, health: 1.15, moves: { "Close Up": { rise: 3 } } },
-  crawler: { hits: 1.6, health: 1.15 },
   hod: { hits: 1.6, health: 1.15 },
   climber: { hits: 1.6, health: 1.15 },
   serpent: { hits: 1.6, health: 1.2, rise: 3 },

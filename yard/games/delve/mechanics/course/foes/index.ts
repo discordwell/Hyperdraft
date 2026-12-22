@@ -13,6 +13,7 @@ import { dataFn, workRules } from "../data.ts";
 import { cardName, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
 import { bearer } from "./bearer.ts";
+import { crawler } from "./crawler.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { hound } from "./hound.ts";
@@ -22,7 +23,7 @@ import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { bearer, eel, hound, household, watch };
+export const FOES: { readonly [key: string]: Foe } = { bearer, crawler, eel, hound, household, watch };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
