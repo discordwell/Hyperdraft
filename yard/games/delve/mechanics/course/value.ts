@@ -452,7 +452,8 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   let foeHp = 0;
   for (const e of es.enc.enemies) foeHp += e.hp + e.block / 2;
   const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
-  v += Math.max(0, c.len - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
+  // 2026-12-22: a block the King took is as much less as one more is worth, until it is owed her again (`CourseState.back`).
+  v += (c.len + (c.back ?? 0) - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
   const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
   if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
   if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)) || lightStands(x, data))) v += lightWorth(es, c, t, horizon);
@@ -462,6 +463,9 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   // the wall's mend outgrew the foes and 38 of 500 Regular runs stalled 100 turns in a fight (the census's T2, dev seeds).
   const step = magnitudeAt(t, placeTier(c.place) + 1) - m;
   const share = Math.min(1, handSize(c, t) / Math.max(1, Object.keys(es.run.deck).length - c.built.length));
+  // What a foe holds of hers (course/foes) is a card's work lost each turn that would have drawn it.
+  const taken = Object.values(c.foes ?? {}).reduce((n, me) => n + (me.holds?.length ?? 0), 0);
+  v -= taken * horizon * share * FOE_HP * m;
   const kept = Object.entries(c.kept ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
   const honed = Object.entries(c.honed ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
   const up = c.edgeUp ?? 0;

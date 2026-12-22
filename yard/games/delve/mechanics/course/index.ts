@@ -24,6 +24,7 @@ import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnSt
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
 import { FOE_RULES, askOf, foesCount, foesEnter, foesReady, saysOf, stopped } from "./foes/index.ts";
+import { blocksBack, heldCards } from "./foes/holds.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -730,6 +731,7 @@ export const course: Mechanic = {
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       foesEnter(es, c);
       strikeFromBehind(es, c);
+      blocksBack(es, c);
       // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
       // took of Wren's health and her walls' is counted for Crust of Bread.
       rowTurnStart(c, es.run.hp);
@@ -829,8 +831,8 @@ export const course: Mechanic = {
   // A3 r2 fixer (the referee's F3; LN291): what a won leaf now would hold of it, the ore the run carries out (value.ts).
   wonValue: (es, s, runWorth) => courseWonValue(es, st(s), runWorth ?? 1),
   // What stands on the course and beside it waits in the exhausted pile while it stands, and is not spent (LN40; harness
-  // HH): the screen counts it apart from the cards used up.
-  standing: (_es, s) => st(s).built.map((b) => b.uid as CardUid),
+  // HH): the screen counts it apart from the cards used up. So does what a foe holds (2026-12-22, course/foes/holds.ts).
+  standing: (_es, s) => [...st(s).built.map((b) => b.uid), ...heldCards(st(s))] as CardUid[],
   // Core's last argument is what a count of the run's reads now (`CardNow`); the course's own is the card's metal, which a page alone gives.
   cardText: (game, card, tier, held) => cardText(game, card, tier, held),
   // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
