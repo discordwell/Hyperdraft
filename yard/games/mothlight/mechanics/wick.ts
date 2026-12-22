@@ -508,7 +508,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     if (hit.source.src !== "enemy") return;
     if (es.enc.phase === "enemy" && hit.attack) s.struck = { hit: true, hurt: s.struck.hurt || (hit.lost ?? 0) > 0 };
     const back = (hit.absorbed ?? 0) * s.wave;
-    if (back > 0) dealHit(es, SELF.source, null, { unit: "enemy", uid: hit.source.enemy }, back, false);
+    if (back > 0) dealHit(es, SELF.source, { unit: "player" }, { unit: "enemy", uid: hit.source.enemy }, back, false);
   },
   foeFell(es, _s, foe) {
     const [times] = rules(es, "gaff");

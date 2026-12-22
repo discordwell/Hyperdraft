@@ -115,7 +115,7 @@ function UnreadStamp(props: { readonly u: number }) {
  * press of their own. For a row wider than its place on a phone, where each chip is a tap wide; what the press opens
  * lists every chip. Regression (delve, 2026-12-22): a boss's five chips lay over the numbers of the foes beside it.
  * `named`: with Names on a joined row writes its chips' names too, where the game has the room for them. Regression
- * (mothlight on a phone, 2026-12-22): Names on changed nothing in a fight whose rows are all joined.
+ * (a card game on a phone, 2026-12-22): Names on changed nothing in a fight whose rows are all joined.
  */
 export function IntentRow(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly u: number; readonly style?: CSSProperties; readonly joined?: object | undefined; readonly named?: boolean }) {
   const i = props.intent;

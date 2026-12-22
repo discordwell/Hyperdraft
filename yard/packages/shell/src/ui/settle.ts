@@ -9,7 +9,7 @@
 // control that moves the game on takes no press until it has stood in the open for `settleMs`. The control just pressed,
 // drawn again for the next page of the same telling (CONTINUE, CONTINUE), takes the next press at once.
 //
-// Regression (mothlight on a phone, 2026-12-22): with the page busy, both presses of a double tap on a chart's Back came
+// Regression (on a phone, 2026-12-22): with the page busy, both presses of a double tap on a chart's Back came
 // down on Back before the first tap's click closed the chart; the second's click then landed on End turn beneath it, whose
 // own press had never been asked. So a click is asked too, where its press came down on something else. And what has come
 // is not in the open until it is drawn: a press made on the page before, while the next one is still being built, is a
