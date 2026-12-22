@@ -35,7 +35,7 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { cageCounts } from "./counts.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, thingDataOf, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
-import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, short, turnStartRules } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -312,8 +312,8 @@ export const cage: Mechanic = {
       return { cells: [...blockOf(r).cells, ...cells], ...(owed === undefined ? {} : { owed }) } satisfies CageRun;
     },
     // No run line for the block (A4, ask T5-block-job): its count of cells and its biggest are read by no card, trophy
-    // or page, so the line said a number with no job (LN172). Of the block, only the cells A Hundred Days shut are read,
-    // at a fight's start (`init` above; the marks family's `barsByHundreds`).
+    // or page, so the line said a number with no job (LN172). Of the block, the things shut in are read, at a fight's
+    // start (`init` above; ops/build.ts `caughtInRun`: Tally Marks, The Tally Wall).
   },
   // A4 r1 (the fixer; ask A1-optional-steps): a step taken in place of the prize money, offered on the fight's reward page
   // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
@@ -346,10 +346,10 @@ export const cage: Mechanic = {
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
     if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
-    if (evs.includes("runNow") && pickRunner(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.runNone();
+    if (evs.includes("runNow") && pickRunners(st, cagePort(es, null)).length === 0) return REFUSED.runNone();
     // A pool word its family refuses now (Final Round on an empty cage, or at a price that would end the run).
-    for (const ev of evs) {
-      const why = poolRefusal(ev, { s: st, port: cagePort(es, null), ctx: ruleCtx(es) });
+    for (const { ev, n } of cageOps(face.effect)) {
+      const why = poolRefusal(ev, { s: st, port: cagePort(es, null), ctx: ruleCtx(es), n: Number.isFinite(n) ? n : 0 });
       if (why !== null) return why;
     }
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).

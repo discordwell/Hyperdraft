@@ -112,10 +112,7 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
         if (![...reader].some((w) => /By/.test(w))) continue;
         for (const b of keys) if (a !== b && [...reader].every((w) => words(b, tier).has(w))) held.push(`${tier}: ${KINDS[a].name} in ${KINDS[b].name}`);
       }
-    // 2026-12-22 (the cards round): Short Circuit's better face leaves the Starstruck on, so its words stand in Selfie's.
-    // Their jobs are apart by number: Selfie makes the count, quietly, and Short Circuit is paid twice as much for it.
-    expect(held).toEqual(["upgraded: Short Circuit in Selfie"]);
-    expect(num("short_circuit", "upgraded", "scareByStar")).toBeGreaterThanOrEqual(2 * num("selfie", "upgraded", "scareByStar"));
+    expect(held).toEqual([]);
   });
 
   it("the Hype comes as it reaches, so a reader later in the same card reads it", () => {

@@ -165,7 +165,7 @@ const write = (arms: readonly Sampled[], read: BudgetRead): void => {
   // A stage's job (harness/jobs/T5.job.ts) folds what a chunk writes: where the result is, and what it fails.
   if (summary !== undefined) writeWhole(summary, `${JSON.stringify({ tool: "discover:census", file: out, threadHours: result.spent.threadHours, duds: judged.duds.map((c) => c.card), open: judged.open.map((c) => c.card), rules: judged.rules.filter((r) => r.lowers).map((r) => r.card), flips: judged.flips.map((f) => f.card), making, budget: read })}\n`);
   // The selective drafter's table (the sim's LiftTable), beside the result: lift.json beside census.json.
-  writeWhole(liftOut, `${JSON.stringify(liftTable(result))}\n`);
+  writeWhole(liftOut, `${JSON.stringify(liftTable(result, game.content.economy.maxHp))}\n`);
 };
 const budget = limit === null ? null : new MeasureBudget(has("--no-cache") ? null : budgetFile, key, limit);
 pool.onPlayed = (_kind, ms) => budget?.charge(ms);
