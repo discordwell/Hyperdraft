@@ -62,6 +62,13 @@ function grownBefore(es: EncSim, s: FallState, uid: number): number {
   return (s.memo[at]?.growth ?? 0) + (grown?.[at] ?? 0) + once;
 }
 
+/** How often each card has joined this fight, for her who has what reads it. */
+function countJoin(es: EncSim, s: FallState, uid: number): void {
+  if (!owns(es.run, "nautilus") && (fallRunOf(es.run) as RunGrowth).next === undefined) return;
+  const { timesjoined } = s.ledger;
+  timesjoined[String(uid)] = (timesjoined[String(uid)] ?? 0) + 1;
+}
+
 export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Follower {
   const id = s.nextId;
   s.nextId += 1;
@@ -83,8 +90,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
       growth += n;
     }
     moveCard(es, s, who.card, "floor", o.cause);
-    const times = s.ledger.timesjoined;
-    times[String(who.card)] = (times[String(who.card)] ?? 0) + 1;
+    countJoin(es, s, who.card);
   } else {
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
     if (who.key === "fry") {
@@ -253,7 +259,7 @@ export function rejoin(es: EncSim, s: FallState, who: Follower, o: { readonly ca
   const n = { ...newBody(s.nextId, f.key, f.tier, f.card, f.power, f.toughness), young: f.young, quick: f.quick, until: f.until, guests: [...guests] };
   s.nextId += 1;
   n.growth = o.growth === true || ownStatic(es, s, f, "keeps") > 0 ? f.growth : f.card === null || f.young !== null ? 0 : (s.memo[String(f.card)]?.growth ?? 0);
-  if (f.card !== null) s.ledger.timesjoined[String(f.card)] = (s.ledger.timesjoined[String(f.card)] ?? 0) + 1;
+  if (f.card !== null) countJoin(es, s, f.card);
   sameBearer(s, f, n);
   goes(es, s, f, o.cause);
   stand(es, s, n, o.cause);
