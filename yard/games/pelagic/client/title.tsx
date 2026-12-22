@@ -86,12 +86,15 @@ const INKS: readonly Colour[] = ["glow", "heat", "drift"];
 
 const WATER = "linear-gradient(#6fae74 0%, #2f7f69 34%, #1a4f4b 68%, #1a2238 100%)";
 
+/** The drawn name, handed to the dress as a value: the page before the script keeps a drawing that stands in an attribute, not one in a style's text. */
+const DRAWN_NAME = { "--name": `url("data:image/svg+xml,${encodeURIComponent(name()).replace(/'/g, "%27")}")` };
+
 const DRESS = `
 html { background: ${WATER}; }
 body { background: none; }
 [data-maren] { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 700ms ease-out; }
 [data-maren="here"] { opacity: 1; }
-[data-title-words] h1 { width: 520px; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: url("data:image/svg+xml,${encodeURIComponent(name()).replace(/'/g, "%27")}") center / contain no-repeat; }
+[data-title-words] h1 { width: 520px; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
 [data-title-words] p { text-wrap: balance; text-shadow: 0 1px 6px ${p.ink}; }
 [data-title-words="phone"] h1 { width: 232px; }
 [data-title-words="phone"] [data-region="title"] { gap: 20px !important; }
@@ -114,7 +117,7 @@ export function Title(props: ViewProps<Shape>) {
     <>
       <style>{DRESS}</style>
       {browser && <Maren key={String(still)} still={still} box={box} near={near} />}
-      <div data-title-words={box.form ?? "desk"} onPointerOver={onNewRun} onPointerLeave={gone} onFocus={onNewRun} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words }}>
+      <div data-title-words={box.form ?? "desk"} onPointerOver={onNewRun} onPointerLeave={gone} onFocus={onNewRun} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
         <ShellTitle />
       </div>
     </>
