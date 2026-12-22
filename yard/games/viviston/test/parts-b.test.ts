@@ -533,7 +533,7 @@ describe("Growing Pains", () => {
     expect(night(press(s, "drop:a0")).earned).toEqual([]);
   });
   it("Borrowed: a foe in it fires at the weakest, and not at her if it is caught", () => {
-    const at = (pull: number) => night(board({ hand: ["growingPains+metal"], foes: [{ pull, acts: [shot(2, 9)] }, { hull: 50 }], on: { a0: "f1" } }));
+    const at = (pull: number) => night(board({ hand: ["growingPains+metal:2"], foes: [{ pull, acts: [shot(2, 9)] }, { hull: 50 }], on: { a0: "f1" } }));
     expect([hull(at(2), 1), wound(at(2), 2)]).toEqual([41, 0]);
     expect([hull(at(3), 1), wound(at(3), 2)]).toEqual([41, 9]);
   });

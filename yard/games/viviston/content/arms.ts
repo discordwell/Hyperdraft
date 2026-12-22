@@ -17,8 +17,12 @@ export const ARMS = {
   shyOne: {
     boss: 1, looks: "eye",
     fight: rule({
-      n: {}, text: "What the hand in it holds cannot be hit or taken.",
-      on: { canStand: (c, a, _n, id) => a === null || !c.held(a).includes(id), safe: () => true },
+      n: { pays: 2 }, text: "What the hand in it holds cannot be hit or taken. A wreck in it pays {pays:times}.",
+      on: {
+        canStand: (c, a, _n, id) => a === null || !c.held(a).includes(id), safe: () => true,
+        // A place is told of the hand in it, though the type has nobody there.
+        fightEnd: (c, a: Hand | null, n) => { for (const id of a === null ? [] : c.held(a)) { const x = c.thing(id); if (x?.kind === "wreck" && x.memo["pays"] !== 0) c.pays(x, n.pays); } },
+      },
     }),
   },
   nightWatch: {

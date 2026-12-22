@@ -29,7 +29,7 @@ export function Board(p: BoardProps & Rest) {
     const it = mount(p.under(), at.current as HTMLElement, {
       rules, calm: calm(), say: voice, city: painted("place/viviston") ?? painted("sky/viviston"), act: (key) => now.current.act(key),
       her: {
-        place: placeOf, wound: (rib, how) => her()?.wound(rib, how), hit: (spot, how) => her()?.hit(spot, how),
+        place: placeOf, under: (x) => her()?.under(x) ?? null, wound: (rib, how) => her()?.wound(rib, how), hit: (spot, how) => her()?.hit(spot, how),
         boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), paint: (id) => her()?.paint(id) ?? null, lifted: (parts) => now.current.lifted(parts),
       },
     });

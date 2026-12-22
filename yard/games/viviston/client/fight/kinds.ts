@@ -6,9 +6,12 @@ import { C, drop, fold, font, write } from "./ink.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** Where the board has things, and how large. */
-export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where its number stands. */ mark(f: Foe): Spot; r(id: string): number; rib(n: number): Spot };
+export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where its number stands. */ mark(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
 /** Drawn here, and not by the painted ships. */
 export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythingInItsPlace"]);
+
+/** The long ship is as long as she is: put in front of a rib it stays where it is, and one slab of it hangs down there. */
+export const moved = (f: Foe): boolean => f.rib !== null && f.kind !== "everythingInItsPlace";
 
 export const lit = (f: Foe): boolean => f.acts.some((a) => a.t === "shot" && (a.in ?? 0) <= 0);
 const next = (f: Foe): boolean => !lit(f) && f.acts.some((a) => a.t === "load" || a.t === "shot");
@@ -43,7 +46,14 @@ function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): 
 }
 
 function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: Eye): void {
-  const { z } = e, p = e.p(f.id), r = e.r(f.id), right = windows.reduce((x, w) => Math.max(x, e.p(w.id).x + e.r(w.id)), p.x + r) + 74 * z, left = p.x - r - 40 * z, top = p.y - 74 * z, low = p.y + 74 * z, row = 13 * z;
+  const { z } = e, p = e.p(f.id), r = e.r(f.id), right = windows.reduce((x, w) => (moved(w) ? x : Math.max(x, e.p(w.id).x + e.r(w.id))), p.x + r) + 74 * z, left = p.x - r - 40 * z, top = p.y - 74 * z, low = p.y + 74 * z, row = 13 * z;
+  if (f.rib !== null) {
+    const s = e.front(f.rib), w = 74 * z, h = 30 * z;
+    g.fillStyle = "#171b21"; g.strokeStyle = "rgba(141,160,179,.7)"; g.lineWidth = 2 * z;
+    for (const x of [-46, 34]) g.fillRect(s.x + x * z, p.y, 12 * z, s.y - p.y);
+    g.beginPath(); g.roundRect(s.x - w, s.y - h, 2 * w, 2 * h, 5 * z); g.fill(); g.stroke();
+    g.fillStyle = "#050709"; for (const x of [-52, -14, 24]) { g.beginPath(); g.rect(s.x + x * z, s.y - 13 * z, 28 * z, 26 * z); g.fill(); g.stroke(); }
+  }
   g.save();
   g.beginPath(); g.moveTo(left, p.y - 12 * z); g.lineTo(left + 70 * z, top); g.lineTo(right - 30 * z, top); g.lineTo(right, top + 26 * z); g.lineTo(right, low - 20 * z); g.lineTo(right - 40 * z, low); g.lineTo(left + 110 * z, low); g.lineTo(left, p.y + 24 * z); g.closePath();
   const c = g.createLinearGradient(0, top, 0, low); c.addColorStop(0, "#394450"); c.addColorStop(0.2, "#171b21"); c.addColorStop(0.7, "#0b0d11"); c.addColorStop(1, "#1d242d");
@@ -77,7 +87,8 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, held: boo
 export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye): void {
   const { z } = e, p = e.p(f.id), px = phone ? 12 : 18 * z, lines = fold(t, text, (phone ? 120 : 176 * z), px, "serif", 700), h = (lines.length * 1.18 + 0.8) * px;
   t.font = font(px);
-  const x = p.x + e.r(f.id) + 26 * z, y = p.y - e.r(f.id) * 0.3 - h / 2, w = Math.max(...lines.map((q) => t.measureText(q).width)) + 1.5 * px;
+  // The long ship has its windows beside it: its sign hangs over its bow.
+  const long = f.kind === "everythingInItsPlace", x = long ? p.x - 60 * z : p.x + e.r(f.id) + 26 * z, y = long ? p.y - 82 * z - h : p.y - e.r(f.id) * 0.3 - h / 2, w = Math.max(...lines.map((q) => t.measureText(q).width)) + 1.5 * px;
   t.fillStyle = "rgba(13,23,25,.86)"; t.strokeStyle = C.lamp; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(x, y, w, h, 3 * z); t.fill(); t.stroke();
   lines.forEach((q, i) => write(t, q, x + w / 2, y + (0.98 + 1.18 * i) * px, px, C.lamp));
 }

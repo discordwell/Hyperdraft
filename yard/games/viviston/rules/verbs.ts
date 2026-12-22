@@ -58,9 +58,6 @@ export type CardView = Face & {
   readonly id: string;
   readonly way: Way | "both" | null;
   readonly name: string;
-  /** The same as `places`, for the pages that still ask so. */
-  readonly hands: number;
-  readonly handsChanged: boolean;
   readonly gripChanged: boolean;
   readonly placesChanged: boolean;
   readonly spans: readonly Span[];
@@ -146,7 +143,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
       const c = cardOf(id);
       const f: Face = (way === null ? null : way === "both" ? c.both : c.ways?.[way]) ?? c;
       return {
-        id, way, called: f.called, text: f.text, grip: f.grip, places: f.places, name: t.name(id), hands: f.places, handsChanged: f.places !== c.places, gripChanged: f.grip !== c.grip, placesChanged: f.places !== c.places, spans: marked(c.text, f.text),
+        id, way, called: f.called, text: f.text, grip: f.grip, places: f.places, name: t.name(id), gripChanged: f.grip !== c.grip, placesChanged: f.places !== c.places, spans: marked(c.text, f.text),
         rarity: c.rarity, family: c.family, looks: c.looks, more: way === null && c.ways !== null,
       };
     },

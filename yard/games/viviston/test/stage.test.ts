@@ -29,7 +29,7 @@ afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 function up(): Stage {
   const stage = new Made({ append: () => undefined, replaceChildren: () => undefined } as unknown as HTMLElement, {
     rules, calm: true, say: () => undefined, act: () => undefined, note: () => undefined, tell: () => undefined, city: null,
-    her: { place: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
+    her: { place: () => null, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(1728, 934, 54, false);
   return stage;

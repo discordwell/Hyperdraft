@@ -387,7 +387,7 @@ export const handMeDown = part({
     },
   },
   own: { name: "Grows Into It", grip: 4, n: { grows: 1 }, text: "What it takes grows by the giver's grip." },
-  metal: { name: "Hand and All", n: { takes: 1 }, text: "It takes the giver's grip as well." },
+  metal: { name: "Hand and All", grip: 4, n: { takes: 1 }, text: "It takes the giver's grip as well." },
 });
 
 const GROWS = 5;
@@ -398,11 +398,11 @@ export const greenThumb = part({
   job: "the plain way to a big thing",
   on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x, a.id); } },
   own: {
-    name: "Bring On", grip: 4, text: "A hand it holds gains {gain} grip a turn.",
+    name: "Bring On", grip: 5, text: "A hand it holds gains {gain} grip a turn.",
     on: { after: (c, a, n) => { for (const id of c.held(a)) { const b = c.hand(id); if (b) c.grip(b, n.gain); } } },
   },
   metal: {
-    name: "Hothouse", text: "It grows by {times:times} as much each turn: {x}, {second}, {third}.",
+    name: "Hothouse", grip: 4, text: "It grows by {times:times} as much each turn: {x}, {second}, {third}.",
     now: { text: "{sum} this turn.", n: (_, a, n) => ({ sum: n.x * n.times ** a.turns }) },
     on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x * n.times ** a.turns, a.id); } },
   },

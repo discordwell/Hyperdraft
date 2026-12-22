@@ -29,10 +29,11 @@ describe("the pace of the pictures", () => {
     expect([p.ratio(), p.reads, p.grain]).toEqual([1, 4, false]);
     expect(show(p, 5000, 4)).toBe(STEPS.length - 1);
   });
-  it("passes over the steps that change nothing on a plain screen", () => {
+  it("never gives a plain screen more dots than it has, unless the edges ask for them", () => {
     const p = new Pace(() => 1);
-    show(p, 110, 20);
-    expect([p.ratio(), p.reads, p.grain]).toEqual([1, 4, true]);
+    expect([p.ratio(), p.finest]).toEqual([1, 2]);
+    show(p, 330, 20);
+    expect([p.ratio(), p.finest, p.reads]).toEqual([1, 1, 10]);
   });
   it("asks no more of a screen than it can show", () => {
     const p = new Pace(() => 2);

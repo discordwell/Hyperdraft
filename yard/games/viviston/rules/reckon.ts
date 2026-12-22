@@ -66,7 +66,7 @@ const otherWay = (book: Book, s: RunState): number => (s.place.at === "quiet" ? 
 export const daysMore = (book: Book, s: RunState, c: CardInDeck | undefined): number => (c?.level === 1 ? otherWay(book, s) : 0);
 
 /** Hands she has among the wrecks of a graveyard, and how many are full. */
-export const liftOf = (book: Book, s: RunState, things: readonly Thing[]): { hands: number; held: number } => ({
-  hands: s.arms.length + rulesOf(book, s).lift,
+export const liftOf = (s: RunState, things: readonly Thing[]): { hands: number; held: number } => ({
+  hands: s.arms.length,
   held: things.reduce((n, t) => n + (t.lifted ? t.hands : 0), 0),
 });

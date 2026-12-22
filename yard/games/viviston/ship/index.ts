@@ -366,7 +366,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let dots = 0;
   function fit(): void {
     const w = own ? host.clientWidth : canvas.clientWidth || canvas.width, h = own ? host.clientHeight : canvas.clientHeight || canvas.height;
-    const d = Math.min(high ? 1.5 : 1, opts.still ? window.devicePixelRatio || 1 : pace.ratio());
+    // never less than one and a half dots to a point while she can: at one, the edges of her fins are steps
+    const d = high ? Math.min(1.5, opts.still ? 1.5 : pace.finest) : Math.min(1, window.devicePixelRatio || 1);
     if (w === size.w && h === size.h && d === dots) return;
     size.w = w; size.h = h; dots = d; renderer.setPixelRatio(d); renderer.setSize(Math.max(1, w), Math.max(1, h), false); dirty = true;
     if (hull) { want = aim(wanted, hull.plan, size.w / Math.max(1, size.h)); if (!eyeNow) eyeNow = want; }

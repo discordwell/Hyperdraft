@@ -19,12 +19,12 @@ const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blo
 const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);
 const ahead = (s: RunState): number => (4 - s.act) / 3;
 
-/** Fights she usually has in an act, and stops. */
-const USUAL = { fights: 5.5, stops: 10, /** Containers she keeps to throw, and those a port finds a use for beyond them. */ keeps: 4, spends: 5 };
+/** Fights she usually has in each act, and stops. */
+const USUAL = { fights: [3.8, 3.1, 2.5], stops: 8, /** Containers she keeps to throw, and those a port finds a use for beyond them. */ keeps: 4, spends: 5 };
 /** A plain common part, to measure others by. */
 const PLAIN = "frontDoor";
 const mid = ([lo, hi]: readonly [number, number]): number => (lo + hi) / 2;
-const fightsLeft = (s: RunState): number => USUAL.fights * (3 - s.act + Math.max(0.15, 1 - (s.been.length - 1) / USUAL.stops));
+const fightsLeft = (s: RunState): number => USUAL.fights.reduce((sum, n, i) => sum + (i + 1 < s.act ? 0 : i + 1 > s.act ? n : n * Math.max(0.3, 1 - (s.been.length - 1) / USUAL.stops)), 0);
 /** How good a part is, against a plain common one. */
 const good = (c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way) / 14;
 /** With more parts of hers in the deck each comes to her hands less often. */
@@ -126,7 +126,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
     }
     case "lifeboat": return personWorth(s, place.who) >= hope(s, place.behind) ? "yes" : "next";
     case "graveyard": {
-      const { hands } = liftOf(book, s, place.things);
+      const { hands } = liftOf(s, place.things);
       const worths = place.things.map((t) => (t.card ? partWorth(s, t.card, h) + 4 : t.salvage === null ? 0 : tongue.worth(book.salvage[t.salvage]?.does ?? [], lookOf(book, s))));
       let best = { set: 0, worth: 0 };
       for (let set = 1; set < 1 << place.things.length; set++) {

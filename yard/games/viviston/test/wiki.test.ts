@@ -13,7 +13,7 @@ import { rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
-import { buried, layGraveyard, layPort, layWrecks, show, shownAt, somebody } from "../rules/stock.ts";
+import { buried, layGraveyard, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
 import { ENTRIES, PART_IDS, STOPS, entryAt, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
@@ -76,11 +76,13 @@ describe("the wiki", () => {
     for (const id of [...Object.keys(EXACT_ARMS), ...Object.keys(RULED_ARMS)]) expect(book.arms[id], id).toBeDefined();
     // 0, 1 and the count of turns are the rules' own; every other number stands on the part.
     for (const line of [...Object.values(EXACT_PARTS), ...Object.values(RULED_PARTS)].flatMap((x) => Object.values(x).flat())) expect(line).not.toMatch(/[3-9]|\d\d/);
+    // A number in words can be tuned as well: what a line says of a part, the part has to say itself.
+    for (const [id, x] of Object.entries(EXACT_PARTS)) for (const [way, line] of Object.entries(x)) for (const times of line.toLowerCase().match(/\b(?:twice|(?:three|four|five) times)\b/g) ?? []) expect(tongue.card(id, way === "as" ? null : (way as "own" | "metal")).text.toLowerCase(), `${id} ${way}: ${line}`).toContain(times);
   });
 
   it("says a part can be found where the run shows it, and nowhere else", () => {
-    for (const [at, family] of [["port", null], ["quiet", "grown"]] as const) expect([...poolOf(book, at)].sort(), at).toEqual([...shownAt(book, at, family, null)].sort());
-    for (let act = 1; act <= book.numbers.acts; act++) expect([...poolOf(book, "graveyard", act)].sort(), `graveyards of act ${act}`).toEqual([...buried(book, act)].sort());
+    expect([...poolOf(book, "quiet")].sort()).toEqual([...shownAt(book, "quiet", "grown", null)].sort());
+    for (let act = 1; act <= book.numbers.acts; act++) for (const [at, rules] of [["port", sold], ["graveyard", buried]] as const) expect([...poolOf(book, at, act)].sort(), `${at}s of act ${act}`).toEqual([...rules(book, act)].sort());
   });
 
   it("leads from a word only where it is the game's word, not where it is only spelled the same", () => {

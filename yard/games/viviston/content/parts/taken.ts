@@ -55,7 +55,7 @@ export const readingLamp = part({
     aimed: (c, a, _n, rib) => lightOf(c, a) ?? rib,
   },
   own: {
-    name: "Left On", text: "When it lets go, the light stays on that rib.",
+    name: "Left On", grip: 5, text: "When it lets go, the light stays on that rib.",
     on: {
       letGo: (c, a, _n, l) => {
         const rib = l.rib ?? standsAt(c, l.id);
@@ -64,7 +64,7 @@ export const readingLamp = part({
     },
   },
   metal: {
-    name: "Glare", text: "Whoever shoots there is hurt by {glare}.",
+    name: "Glare", grip: 4, text: "Whoever shoots there is hurt by {glare}.",
     on: { foeFires: (c, a, n, f, act) => { const rib = lightOf(c, a); if (rib !== null && act.rib === rib) c.hurt(f, n.glare, a); } },
   },
 });
@@ -242,7 +242,7 @@ export const sorryGun = part({
   job: "a small gun with her clumsiness for a trigger",
   on: { otherLetGo: (c, a, n) => { const f = c.weakest(); if (a.on !== null && f) c.hurt(f, n.x, a); } },
   own: {
-    name: "Terribly Sorry", text: "{x} more each time this turn.",
+    name: "Terribly Sorry", grip: 3, text: "{x} more each time this turn.",
     now: { text: "The next is {next}.", n: (c, a, n) => ({ next: n.x * (shotsNow(c, a) + 1) }) },
     on: {
       otherLetGo: (c, a, n) => {
@@ -256,7 +256,7 @@ export const sorryGun = part({
     },
   },
   metal: {
-    name: "No Hard Feelings", text: "Also while it lies among the spent.",
+    name: "No Hard Feelings", grip: 3, text: "Also while it lies among the spent.",
     on: { lying: (c, card, n, m, where) => { const f = c.weakest(); if (m.t === "letGo" && where === "gone" && f) c.hurt(f, n.x, card.id); } },
   },
 });

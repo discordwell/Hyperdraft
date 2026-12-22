@@ -21,7 +21,7 @@ in vec2 at;uniform vec4 bone[N];/* x, y, half its width, how far along in widths
 vec4 knot(int i){return bone[clamp(i,0,N-1)];}
 void main(){float f=at.x*float(N-1);int i=int(min(floor(f),float(N-2)));float t=f-float(i);vec4 a=knot(i-1),b=knot(i),c=knot(i+1),d=knot(i+2);
  vec4 p=.5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t),v=.5*((c-a)+2.*(2.*a-5.*b+4.*c-d)*t+3.*(3.*b-a-3.*c+d)*t*t);
- way=normalize(v.xy+vec2(1e-4,0));float c=(at.x-ring.x)/(ring.y-ring.x),w=p.z*(1.+.20*ring.z*smoothstep(-.12,.10,c)*smoothstep(1.12,.90,c))+fat;vec2 n=vec2(way.y,-way.x);uv=vec2(p.w,at.y*2.-1.);along=at.x;px=w;gl_Position=onto(p.xy+n*uv.y*w);}`;
+ way=normalize(v.xy+vec2(1e-4,0));float on=(at.x-ring.x)/(ring.y-ring.x),w=p.z*(1.+.20*ring.z*smoothstep(-.12,.10,on)*smoothstep(1.12,.90,on))+fat;vec2 n=vec2(way.y,-way.x);uv=vec2(p.w,at.y*2.-1.);along=at.x;px=w;gl_Position=onto(p.xy+n*uv.y*w);}`;
 const ARM_F = `${NOISE}${LIGHT}
 in vec2 uv;in vec2 way;in float along;in float px;out vec4 o;uniform sampler2D skin,relief;uniform float fat,tired,lit1,seed,pull,now,root;uniform vec3 tint,ring;
 void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));

@@ -96,7 +96,7 @@ describe("Still Ticking", () => {
     expect(hull(press(s, "drop:a0", "throw:c0:f2"), "f2")).toBe(100 - 7);
   });
   it("Alarm: its squeeze grows with the turns as well", () => {
-    const s = press(board({ hand: ["stillTicking+metal"], foes: [{}] }), "grab:a0:f1", "end");
+    const s = press(board({ hand: ["stillTicking+metal:3"], foes: [{}] }), "grab:a0:f1", "end");
     expect(hull(s, "f1")).toBe(100 - 3);
     expect(hull(press(s, "end"), "f1")).toBe(100 - 3 - 2 * 2);
   });
@@ -191,7 +191,7 @@ describe("Polite Cough", () => {
     expect(hull(press(s, "end"), "f1")).toBe(94);
   });
   it("Excuse Me: once more for each other hand on that foe", () => {
-    expect(hull(press(board({ hand: ["politeCough+own", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 4 * 2 - 3);
+    expect(hull(press(board({ hand: ["politeCough+own:2", "palm"], foes: [{}] }), "grab:a0:f1", "grab:a1:f1", "end"), "f1")).toBe(100 - 4 * 2 - 3);
   });
   it("Pardon Me: a different foe each time, and round again", () => {
     const after = (n: number): (number | undefined)[] => { const t = press(board({ hand: ["politeCough+metal:2"], foes: Array.from({ length: n }, () => ({})) }), "grab:a0:f2", "end"); return foes(t).map((id) => hull(t, id)); };

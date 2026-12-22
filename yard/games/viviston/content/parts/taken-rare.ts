@@ -132,7 +132,7 @@ export const stillTicking = part({
       },
     },
   },
-  metal: { name: "Alarm", text: "Its squeeze, too: grip times the turns.", on: { work: (c, a, _n, id, g) => (c.foe(id) || isWound(id) ? g * (a.turns + 1) : undefined) } },
+  metal: { name: "Alarm", grip: 5, text: "Its squeeze, too: grip times the turns.", on: { work: (c, a, _n, id, g) => (c.foe(id) || isWound(id) ? g * (a.turns + 1) : undefined) } },
 });
 
 /** A caught foe fires what it was about to, each shot at whoever is weakest then: itself, if that is so. Once a turn, in however many Chairs it sits. */
@@ -225,7 +225,7 @@ export const politeCough = part({
       return 0;
     },
   },
-  own: { name: "Excuse Me", text: "Once more for each other hand on that foe." },
+  own: { name: "Excuse Me", grip: 3, text: "Once more for each other hand on that foe." },
   metal: { name: "Pardon Me", grip: 3, text: "Each time a different foe, held or not." },
 });
 

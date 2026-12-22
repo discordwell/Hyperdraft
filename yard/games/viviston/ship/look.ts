@@ -76,7 +76,7 @@ vec3 whole(vec3 p){
 const VERT = /* glsl */ `
 in vec4 mat; in vec4 bake; in vec4 anim; in vec3 q; in float made;
 ${MOVE}
-out vec3 vPos, vW, vN, vQ; out vec4 vMat, vBake, vState; out float vAnimZ, vGone, vMine, vRaw;
+out vec3 vPos, vW, vQ; centroid out vec3 vN; out vec4 vMat, vBake, vState; out float vAnimZ, vGone, vMine, vRaw;
 void main(){
   vAnimZ = anim.z;
   vec3 p = position, n = normalize(normal);
@@ -125,7 +125,7 @@ void main(){
 const FLESH = /* glsl */ `
 ${COMMON}
 uniform sampler3D pores, cords, cloud; uniform mediump sampler2DArray painted;
-in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ, vGone, vMine, vRaw; out vec4 outColor;
+in vec3 vPos, vW, vQ; centroid in vec3 vN; in vec4 vMat, vBake, vState; in float vAnimZ, vGone, vMine, vRaw; out vec4 outColor;
 ${GASH}
 vec2 dh;
 float g(sampler3D t, vec3 c, float amp){ vec4 s=texture(t,c); vec3 e=(s.rgb*2.-1.)*8.*amp; dh += vec2(dot(e,dFdx(c)), dot(e,dFdy(c))); return s.a; }
@@ -219,7 +219,8 @@ void main(){
   rough = mix(rough, .10+.12*mid, mirror*metal); rough = mix(rough, .24+.30*worn, brass*metal);
   rough = clamp(rough, .08, .9);
   float gloss = (skin*(.80+.15*dark) + wet*1.25 + ten*.8 + bone*.25 + metal*.10)*(.45+.8*smoothstep(.36,.58,fine*.4+mid*.6));
-  float nv = sat(dot(N,V));
+  // at her outline the light changes within one dot: it is taken for the whole of the dot, or a row of white specks runs along every edge
+  float rimmed = .7*fwidth(dot(N0,V)), nv = sat(max(dot(N,V), rimmed));
   vec3 oil = .5+.5*cos(6.283*(vec3(.02,.30,.56) + nv*.9 + big*1.6));
   vec3 f0 = mix(vec3(.035), mix(vec3(.27,.28,.31), oil*.34+.10, .22), metal); f0 = mix(f0, vec3(.80,.82,.84), mirror*metal); f0 = mix(f0, mix(vec3(.70,.52,.30), vec3(.24,.17,.11), worn*.85), brass*metal);
 
@@ -244,7 +245,7 @@ void main(){
   col += (spec(N,V,keyDir,rough,f0)*KEY*sh + spec(N,V,rimDir,rough,f0)*RIM*so) * .9;
   col += room(R,rough)*fres(f0,nv,rough)*so*mix(.75,.8,metal);
   float gr = .145;
-  col += gloss*((spec(Nw,V,keyDir,gr,vec3(.04))*KEY*sh*.8 + spec(Nw,V,rimDir,gr,vec3(.04))*RIM*so*.7) + room(Rw,gr)*fres(vec3(.05),dot(Nw,V),gr)*so*1.15);
+  col += gloss*((spec(Nw,V,keyDir,gr,vec3(.04))*KEY*sh*.8 + spec(Nw,V,rimDir,gr,vec3(.04))*RIM*so*.7) + room(Rw,gr)*fres(vec3(.05),max(dot(Nw,V),rimmed),gr)*so*1.15);
 
   // ---- light of her own
   float run = pow(.5+.5*sin(vPos.x*.75 + time*1.15), 14.);
@@ -262,7 +263,7 @@ void main(){
   float e1 = texture(cords, vPos*.20).a, e2 = texture(cords, vPos*.47+.3).a, vv = smoothstep(.16,.42,e1) + .55*smoothstep(.18,.5,e2);
   float edge = smoothstep(.25,1.,vQ.y), face = pow(1.-nv,2.);
   vec3 thinC = mix(mix(C(.78,.60,.60), C(.52,.60,.64), edge), mix(C(.32,.21,.29), C(.20,.35,.38), edge), dark);
-  col = thinC*(amb(N)*.55 + KEY*(.10+.16*sat(abs(kl)))*mix(.5,1.,sh) + RIM*(.10+.30*sat(-rl)+.16*sat(rl))) + (spec(Nw,V,keyDir,.28,vec3(.04))*KEY*sh + spec(Nw,V,rimDir,.28,vec3(.04))*RIM)*.8 + room(Rw,.3)*fres(vec3(.04),dot(Nw,V),.3)*.6;
+  col = thinC*(amb(N)*.55 + KEY*(.10+.16*sat(abs(kl)))*mix(.5,1.,sh) + RIM*(.10+.30*sat(-rl)+.16*sat(rl))) + (spec(Nw,V,keyDir,.28,vec3(.04))*KEY*sh + spec(Nw,V,rimDir,.28,vec3(.04))*RIM)*.8 + room(Rw,.3)*fres(vec3(.04),max(dot(Nw,V),rimmed),.3)*.6;
   col += C(1.,.80,.72)*(1.-edge)*(1.-edge)*smoothstep(.35,.65,big*.5+mid*.5)*mix(.62,.26,dark);
   col = mix(col, col*.45 + mix(C(.55,.36,.40),C(.40,.20,.27),dark)*.10, sat(vv)*.75);
   float out0 = smoothstep(0.,1.,vBake.y); col = mix(vec3(dot(col,vec3(.3,.5,.2)))*C(.80,.42,.42), col, .35+.65*out0)*mix(.16,1.,out0);   // what hangs within her is dark and red

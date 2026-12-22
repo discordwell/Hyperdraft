@@ -72,7 +72,7 @@ function sharesAt(kind: Stop, act: number, waters: readonly Water[]): readonly n
   const { port, graveyard, rules } = book.numbers;
   const n = fought(kind)
     ? kind === "boss" && act === book.numbers.acts ? [] : rarities(book, waters.flatMap((w) => w.chart.stops.flatMap((s) => (s.kind === kind ? (groups[s.group ?? ""]?.foes ?? []).map((f) => book.foes[f]?.parts ?? []) : []))), showsOf(book, kind))
-    : kind === "port" ? rarities(book, [poolOf(book, "port")], port.deals.part)
+    : kind === "port" ? rarities(book, [poolOf(book, "port", act)], port.deals.part)
     : kind === "quiet" ? rarities(book, [poolOf(book, "quiet")], rules.grown)
     : kind === "graveyard" ? rarities(book, [poolOf(book, "graveyard", act)], graveyard.parts)
     : [];

@@ -278,7 +278,7 @@ function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refus
     case "lifeboat":
       return place;
     case "graveyard": {
-      const { hands, held } = liftOf(book, s, place.things);
+      const { hands, held } = liftOf(s, place.things);
       const lifted = place.things.filter((t) => t.lifted && t.card).length;
       return {
         at: "graveyard", hands, held, overboard: Math.max(0, lifted - Math.max(0, free)),
@@ -327,6 +327,6 @@ export function quietNo(book: Book, s: RunState, what: "heal" | "further" | "gro
 /** Why a thing cannot be lifted now; what is lifted can always be put down. */
 export function thingNo(book: Book, s: RunState, things: readonly Thing[], t: Thing): No | null {
   if (t.lifted) return null;
-  const { hands, held } = liftOf(book, s, things);
+  const { hands, held } = liftOf(s, things);
   return held + t.hands > hands ? "hands" : null;
 }

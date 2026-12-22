@@ -8,7 +8,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
     own: "The same thing can also be the same ship or the same wound. The other Palm need not have grown further. A third Palm does not double it again.",
-    metal: "Twice the grip it has at that moment, in one hit. It has then let go.",
+    metal: "It counts the grip it has at that moment, all in one hit. It has then let go.",
   },
   seam: {
     as: "On anything but a wound it holds with its plain grip.",
@@ -81,7 +81,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "A container that was shot at comes back whole all the same.",
   },
   mother: {
-    as: "It doubles what that hand has after its own words. Two Mothers on one hand make it four times. The hand she holds does not tire. Mother does.",
+    as: "It doubles what that hand has after its own words. Two Mothers on one hand double it one after the other. The hand she holds does not tire. Mother does.",
     own: "All the way down a chain of hands.",
     metal: "Twice what it is when Mother lets go, until that hand lets go too. A hand that has kept it once does not keep it again in this fight, from any Mother.",
   },

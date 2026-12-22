@@ -142,7 +142,7 @@ function numberOf(parts: readonly Part[], memory: object): Map<string, number> {
 export function plan(all: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>, bare: boolean, step?: number): Plan {
   const parts = all.filter((p) => !isWay(p)), S = new Sculpt(), tone = toneOf(all), g = step ?? stepOf(tone), N = numberOf(parts, memory), racks = racksOf(parts, bare, g, N), places = settle(parts, memory), taken: Taken[] = [];
   parts.forEach((p, i) => { const [at, around] = places[i]!; if (!racked(p)) taken.push({ x: alongX(at), phi: (around * Math.PI) / 2, size: p.size ?? 1, mass: model(p).mass * (p.size ?? 1) }); });
-  const shape = smooth(0.2, 1, g), body = new Body(shape, clamp((g - 0.55) / 0.45), taken, racks), crates: Crate[] = [];
+  const shape = smooth(0.2, 1, g), body = new Body(shape, clamp((g - 0.6) / 0.4), taken, racks), crates: Crate[] = [];
   const arms = growBody(S, body, crates, racks, !bare && !parts.some((p) => p.id.startsWith('arm')), String(seed));
 
   const placed: Placed[] = parts.map((part, i) => {

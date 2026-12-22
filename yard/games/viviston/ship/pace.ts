@@ -25,7 +25,10 @@ export class Pace {
   constructor(dots: () => number) { this.dots = dots; }
   get reads(): number { return STEPS[this.step]!.reads; }
   get grain(): boolean { return STEPS[this.step]!.grain; }
-  ratio(): number { return Math.min(this.dots(), STEPS[this.step]!.ratio); }
+  /** Dots to a point: never more than the screen has. */
+  ratio(): number { return Math.min(this.dots(), this.finest); }
+  /** The same for what is drawn finer than the screen shows it, for the sake of its edges. */
+  get finest(): number { return STEPS[this.step]!.ratio; }
   /** One beat of the page has passed: how long it was, and whether something was drawn in it. */
   beatOf(ms: number, drawn: boolean): void {
     if (!drawn) { this.idle.push(ms); if (this.idle.length === 20) { const b = middle(this.idle, 0.25); this.beat = this.beat === 0 ? b : Math.min(this.beat, b); this.idle = []; } return; }
@@ -35,9 +38,8 @@ export class Pace {
     if (this.long.length < 60 && (this.long.length < 8 || this.long.reduce((a, b) => a + b, 0) < 3000)) return;
     // no screen shows more pictures than it has beats: on one of 60 a second, 17 ms is as fast as can be
     if (middle(this.long) <= Math.max(SLOW, this.beat * 1.4)) return;
-    const was = this.ratio(), now = STEPS[this.step]!;
-    // a step that would change nothing on this screen is passed over
-    do { if (this.step === STEPS.length - 1) return; this.step++; } while (this.ratio() === was && this.reads === now.reads && this.grain === now.grain);
+    if (this.step === STEPS.length - 1) return;
+    this.step++;
     this.rest();
   }
   /** What was measured no longer counts: the page was away, or has just changed. */

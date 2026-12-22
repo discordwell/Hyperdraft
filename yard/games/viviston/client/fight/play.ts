@@ -81,9 +81,9 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "bundle": if (thing !== undefined) thing.n = n; break;
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
     case "knit": if (rib !== null) { open(e.left ?? 0); say(rib, `−${n}`, "#f0ddd2", 40); } break;
-    case "bleed": v.blood = Math.max(0, v.blood - n); if (rib !== null) { s.add({ k: "drops", x: rib.x, y: rib.y + 14 * z, n: Math.min(16, 3 + n), from: now, life: 1 }); say({ x: rib.x + 58 * z, y: rib.y + 60 * z }, `−${n}`, "#ff7a68", 0); } else { say(scraped.get(s) ?? s.middle, `−${n}`, "#ff7a68", 0); scraped.delete(s); } break;
+    case "bleed": v.blood = Math.max(0, v.blood - n); if (rib !== null) { s.add({ k: "drops", x: rib.x, y: rib.y + 14 * z, n: Math.min(16, 3 + n), from: now, life: 1 }); say({ x: rib.x + 58 * z, y: rib.y + 60 * z }, `−${n}`, "#ff7a68", 0); } else say(s.tally, `−${n}`, "#ff7a68", 0); break;
     case "gun": s.fires(id, at(e.to ?? ""), n); beam(at(id), at(e.to ?? ""), "#ffe6a3"); break;
-    case "act": if (e.act === "graze" && foe !== undefined) { const a = at(foe.id), b = { x: a.x + (s.rib(2).x - a.x) * 0.25, y: s.rib(2).y - 150 * z }; s.add({ k: "beam", a, b, n: 1, color: "#ffb3a5", from: now, life: 0.26 }); scraped.set(s, b); } break;
+    case "act": if (e.act === "graze" && foe !== undefined) { const a = at(foe.id), b = { x: a.x + (s.rib(2).x - a.x) * 0.25, y: s.rib(2).y - 150 * z }; s.add({ k: "beam", a, b, n: 1, color: "#ffb3a5", from: now, life: 0.26 }); } break;
     case "won": s.homeward(); break;
     case "city": beam(s.window, at(e.to ?? ""), "#ffe6a3"); break;
     case "blast": { const p = at(id); bits(p, "#ffb27a", 40); s.add({ k: "ring", x: p.x, y: p.y, r: 220 * z, color: "#ffb27a", from: now, life: 0.5 }); s.jolt(1); break; }
@@ -118,7 +118,5 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
 }
 /** The shot that was just stopped in part: what goes on into her starts from there. */
 const blocked = new WeakMap<Stage, string>();
-/** Where a ship has just scraped her. */
-const scraped = new WeakMap<Stage, Spot>();
 /** How wide a wound stands open on her. */
 export const gape = (n: number): number => (n <= 0 ? 0 : Math.min(1, 0.4 + n / 20));

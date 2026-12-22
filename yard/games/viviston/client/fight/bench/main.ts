@@ -29,7 +29,7 @@ if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high", still
 let played: { n: number; key: string; events: readonly Ev[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {
   rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, city: painted("place/viviston") ?? painted("sky/viviston"),
-  her: { place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
+  her: { place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, under: (x) => ship?.under(x) ?? null, lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
   act(key) {
     before = see;
     const events = game.act(key), ms = lasts(events);

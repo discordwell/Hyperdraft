@@ -575,9 +575,9 @@ export const growingPains = part({
       if (stuck) c.learn(a, "itStuck", null);
     },
   },
-  own: { name: "It Stuck", text: "If it holds when the fight ends, it stays so for good." },
+  own: { name: "It Stuck", grip: 3, text: "If it holds when the fight ends, it stays so for good." },
   metal: {
-    name: "Borrowed", text: "Can grab a foe so: it fires that foe's shots at the weakest.",
+    name: "Borrowed", grip: 3, text: "Can grab a foe so: it fires that foe's shots at the weakest.",
     on: { foesDone: (c, a) => { for (const id of c.held(a).slice()) { const f = c.foe(id); if (f) c.firesAt(f); } } },
   },
 });

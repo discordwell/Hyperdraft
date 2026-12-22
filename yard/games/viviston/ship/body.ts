@@ -168,6 +168,8 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
   // ---- the head: a long shut mouth that will not always be shut
   const open = smooth(0.2, 0.9, hd), hinge = nose - lerp(3.1, 4.4, hd);
   if (open > 0.12) jaws(S, B, open, nose, hinge);
+  if (hd > 0.5) crown(S, B, smooth(0.42, 1, hd), hinge);
+  if (hd > 0.25) lamps(S, B, smooth(0.2, 1, hd), end);
   for (const s of both) {
     const P: V3[] = [], lip = lerp(1.74, 1.5, hd);
     for (let i = 0; i <= 7; i++) { const t = i / 7; P.push(B.at(nose - 0.05 - t * (nose - hinge), (lip - lerp(0.1, -0.12, hd) * Math.sin(t * 2.6) + 0.36 * t ** 3) * s, 1.0)); }
@@ -278,7 +280,7 @@ function fluke(S: Sculpt, B: Body, end: number, g: number): void {
 
 /** The mouth she ends with: a beak of bone over a cage of gill bars. */
 function jaws(S: Sculpt, B: Body, open: number, nose: number, hinge: number): void {
-  const mid = (x: number) => B.mid(x), drop = 0.95 * open;
+  const mid = (x: number) => B.mid(x), late = smooth(0.55, 1, B.head), drop = 0.95 * open + 0.75 * late;
   // the gape
   const X = unit([1, -0.02, 0]), c: V3 = [nose - 1.55, mid(nose - 1.2) - 0.36 - 0.34 * open, 0];
   S.sac(c, X, [0, 1, 0], 2.6, 0.5 * open + 0.03, 1.3, { is: 'wet', layer: LAYER.CUT, k: 0.14 });
@@ -299,6 +301,26 @@ function jaws(S: Sculpt, B: Body, open: number, nose: number, hinge: number): vo
     for (let i = 0; i < 8; i++) { const x = nose - 0.25 - i * 0.24, p = B.at(x, 1.52 * s, 0.9), l = (0.16 + 0.22 * Math.sin(i * 1.7 + 1) ** 2) * open; S.tube([add(p, [0, 0.1, 0]), add(p, [0.03, -l * 0.5, 0]), add(p, [-0.05, -l - 0.06, -0.02 * s])], [0.07, 0.05, 0.012], { is: 'bone', layer: LAYER.INNER, k: 0.07, fine: 3 }); }
   }
   S.sac([hinge + 0.4, mid(hinge) - 0.45, 0], [1, 0, 0], [0, 1, 0], 0.5, 0.32, 0.5, { is: 'wet', layer: LAYER.INNER, glow: 0.6 * open, k: 0.25 });
+}
+
+/** Horns that sweep back from her brow, late: three to a side, the first the longest. */
+function crown(S: Sculpt, B: Body, q: number, hinge: number): void {
+  for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
+    const L = (3.3 - 0.8 * i) * (0.35 + 0.65 * q), a = B.at(hinge + 0.5 + 0.8 * i, (0.55 + 0.2 * i) * s, 0.95), P: V3[] = [a, add(a, [0.06 * L, 0.36 * L, 0.2 * L * s]), add(a, [-0.16 * L, 0.74 * L, 0.36 * L * s]), add(a, [-0.72 * L, 1.02 * L, 0.36 * L * s])], w = 0.21 - 0.03 * i;
+    S.tube([add(a, [0.2, -0.12, 0]), mix(a, P[1]!, 0.45)], [w * 1.7, w * 0.95], { k: 0.22, fine: 2 });
+    S.tube(P, [w * 1.15, w, w * 0.62, 0.02], { is: 'bone', layer: LAYER.INNER, k: 0.08, fine: 7, ring: 0.012, rings: 4 });
+  }
+}
+/** Lights of her own, let into the ribs and the tail: the further she has come, the more of them are lit, from the tail forward. */
+function lamps(S: Sculpt, B: Body, q: number, end: number): void {
+  const at: [number, number, number][] = [];
+  for (let i = 0; i < 9; i++) at.push([end + 1.0 + i * 0.52, 1.3 + 0.12 * Math.sin(i * 1.7), 0.7 + 0.04 * i]);
+  for (let i = BAYS; i >= 0; i--) for (const t of [0.3, 0.46, 0.62]) at.push([FORE - i * PITCH - 0.3 * Math.sin(t * Math.PI) + 0.1, lerp(0.42, 2.55, t), 1 - 0.25 * Math.abs(t - 0.46) * 6]);
+  for (const s of [1, -1]) at.slice(0, Math.round(q * at.length)).forEach(([x, phi, z]) => {
+    const p = B.at(x, phi * s, 1.035), n = B.frame(x, phi * s, 1).n;
+    S.sac(p, n, [0.25, 1, 0], 0.07 * z, 0.2 * z, 0.14 * z, { k: 0.1 });
+    S.sac(add(p, mul(n, 0.1 * z)), n, [0.25, 1, 0], 0.09 * z, 0.14 * z, 0.09 * z, { is: 'wet', glow: 0.9, k: 0.015, layer: LAYER.INNER });
+  });
 }
 
 /** A fin: a thick leading edge, rods raked back from it, and skin between. */

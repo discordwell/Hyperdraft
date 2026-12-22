@@ -53,7 +53,7 @@ export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifebo
 const STOP_FORMS: Readonly<Record<Stop, readonly string[]>> = { fight: ["fights?"], hard: ["hard fights?"], port: ["ports?"], quiet: ["quiet water"], lifeboat: ["lifeboats?"], graveyard: ["graveyards?"], signal: ["signals?"], boss: ["boss(?:es)?"] };
 const { shows, eat, rules, port, graveyard } = numbers;
 export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
-  fight: STOP_LINES.fight(shows.fight, eat, rules.strip), hard: STOP_LINES.hard(shows.hard, numbers.noPerson), port: STOP_LINES.port(port.deals), quiet: STOP_LINES.quiet(numbers.heal, rules.grown),
+  fight: STOP_LINES.fight(shows.fight, eat, rules.strip), hard: STOP_LINES.hard(shows.hard, numbers.noPerson), port: STOP_LINES.port(port, ACTS), quiet: STOP_LINES.quiet(numbers.heal, rules.grown),
   lifeboat: STOP_LINES.lifeboat(numbers.lifeboat), graveyard: [...STOP_LINES.graveyard(graveyard.parts, graveyard.salvage, numbers.start.arms), HANDS_BY(graveyard.hands.common, graveyard.hands.uncommon, graveyard.hands.rare)],
   signal: STOP_LINES.signal(), boss: STOP_LINES.boss(shows.boss, 3),
 };

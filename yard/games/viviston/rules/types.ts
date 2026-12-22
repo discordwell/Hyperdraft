@@ -24,8 +24,6 @@ export type Rules = Record<string, number> & {
   price: number;
   /** Grown parts to choose from in quiet water. */
   grown: number;
-  /** Hands she has in a graveyard beyond her arms. */
-  lift: number;
   /** More than 0: a wreck she eats is stripped as well. */
   feasts: number;
   /** More than 0: in quiet water a part that has grown further can grow its other way too, for so many days more. */

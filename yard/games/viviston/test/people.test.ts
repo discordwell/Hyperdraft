@@ -498,6 +498,10 @@ describe("shyOne", () => {
     expect(allowed(s, "put:c0:0")).toBe(false);
     expect([thing(night(s), "c0")?.n, wounds(night(s))[0]]).toEqual([7, 5]);
   });
+  it("pays twice for a wreck in it", () => {
+    const paid = (place: string): number => resultOf(K, end(press(board({ hand: ["greatArm"], foes: [{ hull: 3 }], places: [place, "plain", "plain", "plain", "plain"] }), "grab:a0:f1"))).wrecks.length;
+    expect([paid("plain"), paid("shyOne")]).toEqual([1, 2]);
+  });
 });
 
 describe("nightWatch", () => {

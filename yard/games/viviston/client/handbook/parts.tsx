@@ -20,7 +20,7 @@ const { numbers, cards } = book;
 const ALL = PART_IDS;
 const shown = new Set(partsOf(book));
 type From = keyof typeof PARTS_SAY.from;
-const pools = { port: new Set(poolOf(book, "port")), graveyard: new Set(ACTS.flatMap((_, i) => poolOf(book, "graveyard", i + 1))), quiet: new Set(poolOf(book, "quiet")) };
+const pools = { port: new Set(ACTS.flatMap((_, i) => poolOf(book, "port", i + 1))), graveyard: new Set(ACTS.flatMap((_, i) => poolOf(book, "graveyard", i + 1))), quiet: new Set(poolOf(book, "quiet")) };
 /** Signals that hand it over and that anybody can meet. */
 const openSignals = (id: string): string[] => signalsWith(id).filter((s) => book.signals[s]?.after === undefined);
 /** Signals show parts of a family and a rarity; a few parts are never among them. */
@@ -108,10 +108,13 @@ function Sources({ id }: { readonly id: string }) {
   const carriers = shown.has(id) ? carriersOf(id).map((f) => ({ f, p: among(book, book.foes[f]?.parts ?? [], showsOf(book, rankOf(f))).get(id) ?? 0 })).sort((a, b) => (actsOf(a.f)[0] ?? 0) - (actsOf(b.f)[0] ?? 0) || b.p - a.p) : [];
   /** Graveyards of the later acts hold more, so an act without it does not count. */
   const grave = ACTS.findIndex((_, i) => poolOf(book, "graveyard", i + 1).includes(id)) + 1;
-  const at = (kind: "port" | "graveyard" | "quiet", n: number): number | null => (pools[kind].has(id) ? (among(book, poolOf(book, kind, grave), n).get(id) ?? 0) : null);
+  const at = (kind: "graveyard" | "quiet", n: number): number | null => (pools[kind].has(id) ? (among(book, poolOf(book, kind, grave), n).get(id) ?? 0) : null);
   const rows: { readonly to: string; readonly p: number; readonly line: string }[] = [];
   const add = (to: string, p: number | null, line: string): void => { if (p !== null) rows.push({ to, p, line }); };
-  add("t:port", at("port", port.deals.part), PARTS_SAY.perPort(...(port.part[rarity] ?? [0, 0]), numbers.furthered.some((x) => x > 0) ? port.furthered : 0));
+  /** What a port can sell changes with the act: a line for each chance there is, with the acts it holds in. */
+  const inPorts = new Map<number, string[]>();
+  for (const [i, act] of ACTS.entries()) { const p = among(book, poolOf(book, "port", i + 1), port.deals.part).get(id) ?? 0; if (p > 0) inPorts.set(p, [...(inPorts.get(p) ?? []), act]); }
+  for (const [p, acts] of inPorts) add("t:port", p, PARTS_SAY.perPort(acts.length === ACTS.length ? null : acts, ...(port.part[rarity] ?? [0, 0]), port.grown.some((x) => x > 0) ? port.furthered : 0));
   add("t:graveyard", at("graveyard", numbers.graveyard.parts), PARTS_SAY.perGrave(numbers.graveyard.hands[rarity] ?? 0, grave > 1 ? (ACTS[grave - 1] ?? null) : null));
   add("t:quiet", at("quiet", numbers.rules.grown), PARTS_SAY.perGrow);
   return (
@@ -122,7 +125,7 @@ function Sources({ id }: { readonly id: string }) {
         {carriers.map(({ f, p }) => (
           <li key={f}><To to={`e:${f}`} className="hb-from-foe"><FoeArt id={f} w={86} /><b>{nameOf(f)}</b></To><Chance p={p} /><span>{PARTS_SAY.perWreck}<small>{actsOf(f).map((a) => ACTS[a - 1]).join(", ")}{rankOf(f) === "fight" ? "" : `. ${PARTS_SAY.ranks[rankOf(f) as "hard" | "boss"]}`}</small></span></li>
         ))}
-        {rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(bare(r.to))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><Chance p={r.p} /><span>{r.line}</span></li>)}
+        {rows.map((r) => <li key={r.line}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(bare(r.to))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><Chance p={r.p} /><span>{r.line}</span></li>)}
         {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
         {bySome(id) && <li><To to="t:signal" className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get("t:signal")?.title}</b></To><i /><span>{PARTS_SAY.bySome}</span></li>}
       </ul>
