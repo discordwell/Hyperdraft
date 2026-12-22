@@ -242,6 +242,19 @@ def test_two_publishes_at_once_both_land(main, shelf, site):
     assert list((shelf / ".incoming").iterdir()) == []
 
 
+def test_a_publish_waits_for_the_one_that_is_naming_its_own(shelf):
+    copy = shelf / ".incoming" / "copy"
+    said = published.described(built(copy / "build", "beast"), {"id": "beast", "commit": "aaaaaaaa"})
+    published.write(copy / "version.json", said)
+    with published.locked(shelf):
+        waiting = subprocess.Popen([sys.executable, str(STEPS), "take", str(shelf), "beast", said["row"]["version"], str(copy)])
+        with pytest.raises(subprocess.TimeoutExpired):
+            waiting.wait(timeout=3)
+        assert published.live(shelf) == []
+    assert waiting.wait(timeout=60) == 0
+    assert [g["id"] for g in published.live(shelf)] == ["beast"]
+
+
 def test_two_publishes_of_one_version_at_once_are_one(main, shelf, site):
     main.pin("beast", "page one")
     ps = [start(main, shelf, site, "beast") for _ in range(3)]
