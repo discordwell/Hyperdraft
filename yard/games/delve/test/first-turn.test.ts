@@ -53,20 +53,14 @@ const handOf = (s: GameState): string => encSim({ game, state: s, log: createLog
 
 /**
  * The most an ordinary room of Acts 2 and 3 may bring on turn one with nothing laid (2026-12-22, as asked: "at most about
- * 20"; one plain blow of an act's strong foe is 22). The rooms named still bring more: each comes off this list with its
- * mend, and none goes on it.
+ * 20"; one plain blow of an act's strong foe is 22).
  */
 const BARE = 22;
-const BARE_STILL: Readonly<Record<string, number>> = {
-  delve_fight_9: 33,
-  delve_fight_12: 33,
-  delve_fight_17: 28,
-};
 
 describe("the first turn of a fight on Hard", () => {
   it.each(Object.values(game.content.cases).filter((c) => c.act > 1 && c.tier === "normal").map((c) => [c.name, c] as const))("%s announces its great blows: with nothing laid, turn one brings about 20 at most", (_name, c) => {
     const d = DECKS[c.act]![0]!;
-    expect(FULL - bareTurn(opening(c.id, { deck: words(d.deck), relics: [], flags: [] }, 1)).run.hp).toBeLessThanOrEqual(BARE_STILL[c.id] ?? BARE);
+    expect(FULL - bareTurn(opening(c.id, { deck: words(d.deck), relics: [], flags: [] }, 1)).run.hp).toBeLessThanOrEqual(BARE);
   });
 
   it.each(Object.values(game.content.cases).map((c) => [c.name, c] as const))("%s costs nothing in most first hands, played well", (name, c) => {
