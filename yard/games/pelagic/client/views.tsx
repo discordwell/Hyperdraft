@@ -10,17 +10,15 @@
 // On a phone the map scrolls down in its own box, the key at its foot, so every stop stays a finger's size.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { EndingPanel, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
+import { RulesControl } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
 import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, healthOf } from "./bar.tsx";
@@ -29,6 +27,8 @@ import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
+import type { Scene } from "./scenes.tsx";
+import { Lines, ScenePage } from "./scenes.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
@@ -193,20 +193,20 @@ function MapDrawer(props: Props) {
 
 // ---- scenes, and the ending's pictures, over a page ----------------------------------------------------------------------
 
-const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
+const pictureOf = (p: EndingPanel): Scene => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
 
 /** Each picture of the scenes the run plays now (core `MapView.scenes`), in order, with its lines by who says them. */
-export function scenePictures(o: Observation | null): readonly ScenePicture[] {
+export function scenePictures(o: Observation | null): readonly Scene[] {
   return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map(pictureOf));
 }
 
 /** The pictures of a won run's ending (core `OverView.ending`: the last act's ending, content `ActDef.ending`), in order. */
-export function endingPictures(o: Observation | null): readonly ScenePicture[] {
+export function endingPictures(o: Observation | null): readonly Scene[] {
   return o?.screen.view === "over" ? o.screen.ending.map(pictureOf) : [];
 }
 
 /** What is drawn over the page now: a scene's picture, else one of the ending's, by how many the player has gone on from. */
-export function overNow(m: Pick<Model, "obs" | "shown" | "local">): { readonly kind: "scene" | "ending"; readonly pictures: readonly ScenePicture[]; readonly n: number } | null {
+export function overNow(m: Pick<Model, "obs" | "shown" | "local">): { readonly kind: "scene" | "ending"; readonly pictures: readonly Scene[]; readonly n: number } | null {
   const o = pageObs(m);
   const scenes = scenePictures(o);
   if (m.local.scene < scenes.length) return { kind: "scene", pictures: scenes, n: m.local.scene };
@@ -217,31 +217,47 @@ export function overNow(m: Pick<Model, "obs" | "shown" | "local">): { readonly k
 
 /**
  * A scene the run plays as it comes to a row of its map, or the ending's pictures of a won run, over the page, one
- * picture at a time in the frame's window (or under the bar); CONTINUE goes on, and after the last the page is the
+ * picture at a time over the whole window; a press anywhere or CONTINUE goes on, and after the last the page is the
  * player's.
  */
 function Pictures(props: Dressed) {
   const m = props.model;
   const now = overNow(m);
   const picture = now?.pictures[now.n];
+  const go = useRef<HTMLButtonElement>(null);
+  // CONTINUE takes the focus as each picture is drawn, so Enter and Space go on.
+  useEffect(() => go.current?.focus({ preventScroll: true }), [now?.n]);
   if (now === null || picture === undefined) return null;
-  const { w, h } = props.box.size;
-  const bar = barHeight(props.box, pageObs(m), props.dress);
-  const rect = windowOf(props.dress, props.box) ?? { x: 16, y: bar + 16, w: w - 32, h: h - bar - 32 };
-  return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={now.n} of={now.pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
+  const on = () => props.send({ kind: "local", msg: { t: "scene" } });
+  return (
+    <div data-region="scene-over" onClick={on} style={{ position: "absolute", inset: 0 }}>
+      <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
+        <ScenePage
+          picture={picture.picture}
+          region="scene-picture"
+          box={props.box}
+          level={levelOf(m.shell.settings.motion)}
+          right={
+            <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: now.n < now.pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), on())}>
+              CONTINUE
+            </TipButton>
+          }
+        >
+          <Lines lines={picture.lines} phone={props.box.form === "phone"} />
+        </ScenePage>
+      </div>
+    </div>
+  );
 }
 
 // ---- the ending ----------------------------------------------------------------------------------------------------------
 
 /**
- * The ending's picture (story synthesis 8.4 and 8.5, bible/screens.json "Death and victory"): a won run, Maren's eggs in
- * the whale's jaw; a lost one, the whale years on with a reef over its bones, and no words. Each is a place the look
- * draws in code (shape.tsx `ART.backdrop`), the same for every run.
+ * The ending's picture (story synthesis 8.4 and 8.5, bible/screens.json "Death and victory"): a won run, Maren at home in
+ * the whale's jaw, her eggs hung from the bone; a lost one, the whale years on with a reef over its bones. The same for
+ * every run.
  */
-export const ENDING_PICTURE = { won: ART.backdrop("bottom", "nursery"), lost: ART.backdrop("bottom", "ribs") } as const;
-
-/** The ending's summary row (at its least: it wraps where the keepsakes are many) and its button, under its picture. */
-const ENDING_ROWS = { said: 34, summary: 52, button: 52, gap: 14 } as const;
+export const ENDING_PICTURE = { won: ART.ending("won"), lost: ART.ending("lost") } as const;
 
 /**
  * What the ending says in words, over its summary: how the run ended (the slice's fixer, 2026-12-20: the lost page said
@@ -250,35 +266,42 @@ const ENDING_ROWS = { said: 34, summary: 52, button: 52, gap: 14 } as const;
 export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran out. The run is over." } as const;
 
 /**
- * The ending, either way: one picture, the run's summary under it (how deep she got, her health, the catch, the
- * keepsakes held), and the way back to the title. The won run's ending pictures, where the content gives them, play over
- * this page first (`over`).
+ * The ending, either way: its picture over the whole window, and on the strip how the run ended, its summary (how deep
+ * she got, her health, the catch, the keepsakes held) and the way back to the title. The won run's ending pictures, where
+ * the content gives them, play over this page first (`over`).
  */
 function Ending(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null || o.screen.view !== "over") return null;
-  const won = o.screen.result === "won";
+  const result = o.screen.result === "won" ? "won" : "lost";
+  const won = result === "won";
   const phone = props.box.form === "phone";
-  const pad = phone ? PHONE.edge : 24;
-  const win = windowOf(props.dress, props.box) ?? { x: pad, y: pad, w: props.box.size.w - 2 * pad, h: props.box.size.h - 2 * pad };
-  const pictureH = Math.max(0, win.h - ENDING_ROWS.said - ENDING_ROWS.summary - ENDING_ROWS.button - 3 * ENDING_ROWS.gap);
   return (
-    <div data-region="ending" data-result={o.screen.result} className="col" style={{ ...at(win), gap: ENDING_ROWS.gap, alignItems: "center" }}>
-      <div data-region="ending-picture" style={{ width: win.w, flex: "1 1 0", minHeight: 0, borderRadius: "var(--radius)", overflow: "hidden" }}>
-        <Art artKey={won ? ENDING_PICTURE.won : ENDING_PICTURE.lost} w={win.w} h={pictureH} />
-      </div>
-      <p data-words="result" className="display" style={{ margin: 0, minHeight: ENDING_ROWS.said, flex: "none", display: "flex", alignItems: "center", fontSize: phone ? 18 : "var(--fs-lg)", textAlign: "center" }}>
-        {won ? ENDING_SAID.won : ENDING_SAID.lost}
-      </p>
-      <div data-region="summary" className="row ink display" style={{ minHeight: ENDING_ROWS.summary, maxWidth: win.w, flex: "none", columnGap: 18, rowGap: 4, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: "4px 16px", borderRadius: "var(--radius)" }}>
-        <DepthItem act={o.run.act} />
-        <Health hp={healthOf(props.model, o)} max={o.run.maxHp} />
-        <Catch n={o.run.gold} />
-        <Keepsakes o={o} />
-      </div>
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ flex: "none", minHeight: phone ? PHONE.tap : undefined }}>
-        TITLE
-      </TipButton>
+    <div data-region="ending" data-result={o.screen.result} style={{ position: "absolute", inset: 0 }}>
+      <ScenePage
+        picture={ENDING_PICTURE[result]}
+        region="ending-picture"
+        box={props.box}
+        level={levelOf(props.model.shell.settings.motion)}
+        left={<RulesControl />}
+        right={
+          <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ flex: "none", minHeight: phone ? PHONE.tap : undefined }}>
+            TITLE
+          </TipButton>
+        }
+      >
+        <div className="col" style={{ alignItems: "center", alignSelf: "center", gap: phone ? 2 : 6 }}>
+          <p data-words="result" className="display" style={{ margin: 0, fontSize: won ? (phone ? 24 : 44) : phone ? 18 : 28, lineHeight: 1.2, textAlign: "center", ...(won ? { color: "var(--hot)" } : {}) }}>
+            {ENDING_SAID[result]}
+          </p>
+          <div data-region="summary" className="row display" style={{ columnGap: 18, rowGap: 4, alignItems: "center", justifyContent: "center" }}>
+            <DepthItem act={o.run.act} />
+            <Health hp={healthOf(props.model, o)} max={o.run.maxHp} />
+            <Catch n={o.run.gold} />
+            <Keepsakes o={o} />
+          </div>
+        </div>
+      </ScenePage>
     </div>
   );
 }
@@ -288,7 +311,7 @@ function Ending(props: Dressed) {
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const dressed = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
-  // One component for the pictures' panel, made once, so a picture is not drawn again at every change of the page.
+  // One component for the pictures, made once, so a picture is not drawn again at every change of the page.
   const pictures = dressed(Pictures);
   return {
     // One page to React, so Maren goes on without a cut from the title to how hard and back.

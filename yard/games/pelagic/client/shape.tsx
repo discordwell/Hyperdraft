@@ -454,6 +454,8 @@ export const ART = {
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
   intro: (n: number) => `panel/intro_${n}`,
+  /** The picture a run ends on: `panel/won`, `panel/lost`. */
+  ending: (result: "won" | "lost") => `panel/${result}`,
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
   met: (piece: string) => `met/${piece}`,
   /** A fight's place, by depth and the skin's place kind (skin/places.ts `Place`): `bg.blue.fight`, `bg.bottom.ribs`. */
