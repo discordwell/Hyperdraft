@@ -596,8 +596,8 @@ export const terms: GameTerms = {
         "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "Fright past a thing's nerve is panic.",
-        // W1 r1, looker-rules F6: two things' own moves take Fright off too (SCP-914's, SCP-3125's).
-        "Fright falls when the cage is calmed or bursts, when a card lets a thing out, and when a thing's own move takes it off.",
+        // W1 r1, looker-rules F6: a thing's own move takes Fright off too (SCP-3125's), and so does a rule (the Quiet Thing's).
+        "Fright falls when the cage is calmed or bursts, when a thing gets out some other way, and when a thing's own rule or move takes it off.",
       ],
       rules: ["cage.nerve", "cage.loud", "cage.run-in", "cage.panic"],
     }),
@@ -633,6 +633,7 @@ export const terms: GameTerms = {
         "Once in the cage, a thing pushes the bars with its own push, shown on it.",
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
         "Its push is its own, whatever its class.",
+        "Some push harder or softer for what you do or for who is in there with them, and it says how on them.",
         "A thing pushes half as hard once a turn, however many cards say so.",
         "In the cage every point of panic pushes the bars one harder.",
         "As your turn ends, the door shuts if the bars cover the push in the cage.",
@@ -664,6 +665,7 @@ export const terms: GameTerms = {
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve, more Fright on it is panic, and it runs in the moment it's let go.",
+        "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
         "Nothing is in the cage during the things' turn.",
@@ -680,6 +682,7 @@ export const terms: GameTerms = {
       short: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands.",
       page: [
         "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight.",
+        "Some get out as the door shuts, and you see which before you end your turn.",
         "The cell takes every bar, and a new cage stands.",
         "If the bars are short, you hold the door or the cage bursts.",
       ],
@@ -714,8 +717,9 @@ export const terms: GameTerms = {
         "Everything in the cage gets out at half its nerve, rounded down, with no panic, and Cornered.",
         "On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.",
         "Bars it does not break stay up.",
+        "A few things get out without a burst. Each says how on it, and none is Cornered for it.",
       ],
-      rules: ["cage.short", "cage.cornered"],
+      rules: ["cage.short", "cage.cornered", "cage.out"],
     }),
     row({
       id: T.field,
@@ -766,6 +770,7 @@ export const terms: GameTerms = {
       short: "When the card has done its act, everything not shut in takes its Loud number as Fright, its own target too.",
       page: [
         "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too.",
+        "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is panic on what is in there, and each point needs one more bar.",
       ],
       rules: ["cage.loud"],
@@ -785,7 +790,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["loose"],
       short: "In the room: not in the cage and not shut in a cell.",
-      page: ["A card you aim can go on any loose thing."],
+      page: ["A card you aim can go on any loose thing, and something else may step in front of it."],
       rules: ["cage.picks"],
     }),
     row({
@@ -990,9 +995,9 @@ export const terms: GameTerms = {
       name: "Cornered",
       kind: "status",
       forms: ["Cornered"],
-      short: "It got out when the cage burst. Each of its hits lands half again as hard for each time it got out, until it is caged.",
+      short: "It got out when the cage burst. Each of its hits lands half again as hard for each burst it got out in, until it is caged.",
       // W1 r1, looker-rules F14: the number beside Cornered on the screen is what it adds to the thing's next hit.
-      page: ["A burst lets everything in the cage out Cornered.", "A Cornered thing hits half again as hard for each time it got out of the cage, until it is caged.", "The number the screen shows beside it is how much more its next hit does.", ...madeLines("Cornered", T.cornered)],
+      page: ["A burst lets everything in the cage out Cornered.", "A Cornered thing hits half again as hard for each burst it got out in, until it is caged.", "The number the screen shows beside it is how much more its next hit does.", ...madeLines("Cornered", T.cornered)],
       rules: ["cage.cornered", "cage.short"],
     }),
     row({

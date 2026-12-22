@@ -14,7 +14,8 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { parseThing, thingDataOf } from "../mechanics/cage/data.ts";
 import { cagePush, endOfTurn, holdPrice, kitOf, ownPanic, setOwnPanic, turnStartRules } from "../mechanics/cage/rules.ts";
 import { tallyPrice } from "../mechanics/cage/tuning.ts";
-import { tallySays, tallyTrait } from "../mechanics/cage/tally-words.ts";
+import { ruleOf } from "../mechanics/cage/foes/index.ts";
+import { tallySays } from "../mechanics/cage/tally-words.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageLine, cageNarrate, cageObserve, cageSay, tallyMark } from "../mechanics/cage/words.ts";
 import type { Tally, TrophyKey } from "../mechanics/types.ts";
@@ -195,9 +196,9 @@ describe("what takes the cage's own panic off, and what leaves it", () => {
 describe("the content's things that count", () => {
   const counters = Object.values(game.content.enemies).flatMap((e) => (thingDataOf(game, e.id)?.tally === undefined ? [] : [{ e, tally: thingDataOf(game, e.id)!.tally! }]));
 
-  it("one, of Act 3, with the rule as its trait, in its own sentence", () => {
+  it("one, of Act 3, with the rule on its page in its own sentence", () => {
     expect(counters.map((c) => c.e.acts[0])).toEqual([3]);
-    for (const { e, tally } of counters) expect(e.traits?.map((t) => [t.name, t.says])).toContainEqual([tallyTrait(tally).name, tallyTrait(tally).says]);
+    for (const { e, tally } of counters) expect(ruleOf(e.id)).toContain(tallySays(tally));
   });
 
   it("a word the cage does not have is refused", () => {

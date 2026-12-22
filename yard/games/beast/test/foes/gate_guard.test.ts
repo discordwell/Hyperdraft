@@ -13,18 +13,18 @@ const frights = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).f
 
 describe("the Gatehouse Guard", () => {
   it("nerve 28, push 10: a card aimed at another lands on him, the whole of it, and its noise on everyone", () => {
-    const f = foeFight(["kennel_dog", "gate_guard"], ["surprise", "surprise"]);
+    const f = foeFight(["monitor", "gate_guard"], ["surprise", "surprise"]);
     expect(lineOf(f, 1)).toMatchObject({ nerve: 28, push: 10 });
     const at = playIn(f, 0, 1);
     const g = playIn(f, 0, 0);
     expect(frights(g)).toEqual(frights(at));
     expect(g.signs).toEqual([{ foe: f.things[1], kind: "stepsIn", on: { thing: f.things[0] } }]);
-    expect(g.said).toEqual(["Gatehouse Guard steps in front of Kennel Dog, and the card lands on him."]);
+    expect(g.said).toEqual(["Gatehouse Guard steps in front of The Hall Monitor, and the card lands on him."]);
     expect(at.signs).toEqual([]);
   });
 
   it("the front loose guard steps in, and a card aimed at a guard lands on that guard", () => {
-    const f = foeFight(["kennel_dog", "gate_guard", "gate_guard"], ["surprise"]);
+    const f = foeFight(["monitor", "gate_guard", "gate_guard"], ["surprise"]);
     const front = frights(playIn(f, 0, 0));
     expect(front[1]).toBeGreaterThan(front[2]!);
     const back = frights(playIn(f, 0, 2));
@@ -33,21 +33,21 @@ describe("the Gatehouse Guard", () => {
   });
 
   it("from the cage he steps in front of nobody, and the next guard does", () => {
-    const f = foeFight(["kennel_dog", { key: "gate_guard", in: true }], ["surprise"]);
+    const f = foeFight(["monitor", { key: "gate_guard", in: true }], ["surprise"]);
     const g = playIn(f, 0, 0);
     expect([g.signs, frights(g)[0]! > 1]).toEqual([[], true]);
-    const two = playIn(foeFight(["kennel_dog", { key: "gate_guard", in: true }, "gate_guard"], ["surprise"]), 0, 0);
+    const two = playIn(foeFight(["monitor", { key: "gate_guard", in: true }, "gate_guard"], ["surprise"]), 0, 0);
     expect(two.signs.map((x) => x.foe)).toEqual([two.things[2]]);
   });
 
   it("a prize aimed at another takes his move and not theirs", () => {
-    const f = foeFight(["kennel_dog", "gate_guard"], ["prize"]);
-    const alone = asShown(foeFight(["kennel_dog"])).lost;
+    const f = foeFight(["monitor", "gate_guard"], ["prize"]);
+    const alone = asShown(foeFight(["monitor"])).lost;
     expect(asShown(playIn(f, 0, 0)).lost).toBe(alone);
   });
 
   it("Fright on every loose thing goes round him", () => {
-    const f = foeFight(["kennel_dog", "gate_guard"], ["duck"], { before: (_es, c) => void (c.chalk.ready = 3) });
+    const f = foeFight(["monitor", "gate_guard"], ["duck"], { before: (_es, c) => void (c.chalk.ready = 3) });
     expect(playIn(f, 0).signs).toEqual([]);
     expect(frights(playIn(f, 0))).toEqual([3, 3]);
   });

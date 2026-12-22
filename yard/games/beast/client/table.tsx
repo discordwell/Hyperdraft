@@ -71,6 +71,9 @@ export function cageOf(o: BeastObs | null): CageTurn["cage"] | null {
   return raw === undefined || raw === null ? null : (raw as unknown as CageTurn["cage"]);
 }
 
+/** The cards the things on the board took from him, by uid (mechanics/cage/foes `holds`; 2026-12-22). */
+export const heldNow = (o: BeastObs | null): readonly number[] => cageOf(o)?.things.flatMap((x) => x.foe?.holds ?? []) ?? [];
+
 /** A thing's line in the cage's view, by uid. */
 export const lineOf = (cage: CageTurn["cage"] | null, uid: number): CageThing | null => cage?.things.find((x) => x.uid === uid) ?? null;
 
@@ -780,7 +783,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     });
   // The cards in the Cardboard Box and those a thing took lie in the chassis's exhausted zone, and the module says which
   // (core `standing`). One a thing took is drawn by that thing, not in the box (mechanics/cage/foes; 2026-12-22).
-  const held = new Set([page, newest].flatMap((o) => cageOf(o as BeastObs | null)?.things.flatMap((x) => x.foe?.holds ?? []) ?? []));
+  const held = new Set([m.shown, m.obs].flatMap((o) => heldNow(o as BeastObs | null)));
   const boxed = new Set<number>([...(page.standing ?? []), ...(newest?.standing ?? [])].map((u) => u as unknown as number));
   const inBox = v.exhausted.map((u) => u as unknown as number).filter((u) => boxed.has(u));
   return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox.filter((u) => !held.has(u))) };

@@ -19,7 +19,7 @@ describe("a Wrong Copy", () => {
   });
 
   it("the hit that lands is the one on its head", () => {
-    const [scared, not] = [playIn(foeFight(["copy", "security"], ["jump_scare"]), 0, 1), foeFight(["copy", "security"], ["jump_scare"])];
+    const [scared, not] = [playIn(foeFight(["copy", "monitor"], ["jump_scare"]), 0, 1), foeFight(["copy", "monitor"], ["jump_scare"])];
     const hit = Number(moveOf(scared, 0).match(/\d+$/)![0]);
     expect(asShown(scared).lost - asShown(not).lost).toBe(hit - 4);
   });
@@ -31,7 +31,7 @@ describe("a Wrong Copy", () => {
   });
 
   it("two copy the same scare, and each new turn starts at 4 again", () => {
-    const f = playIn(foeFight(["copy", "copy", "security"], ["jump_scare"]), 0, 2);
+    const f = playIn(foeFight(["copy", "copy", "monitor"], ["jump_scare"]), 0, 2);
     expect(moveOf(f, 0)).toBe(moveOf(f, 1));
     expect(moveOf(f, 0)).not.toMatch(/ 4$/);
     const { after } = press(f);

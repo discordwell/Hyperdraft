@@ -19,8 +19,13 @@ import { head } from "./head.ts";
 import { masked } from "./masked.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
+import { runner } from "./runner.ts";
+import { kennelDog } from "./kennel_dog.ts";
+import { labRat } from "./lab_rat.ts";
+import { pole } from "./pole.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
+import { stormArm } from "./storm_arm.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
 import { white } from "./white.ts";
@@ -43,6 +48,11 @@ export const FOES: Readonly<Record<string, Foe>> = {
   clerk,
   typewriter,
   gate_guard: gateGuard,
+  kennel_dog: kennelDog,
+  lab_rat: labRat,
+  pole,
+  storm_arm: stormArm,
+  runner,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -141,12 +151,12 @@ function each<K extends keyof Foe>(p: PointCtx, k: K, ask: (hook: NonNullable<Fo
 
 // ---- as it comes and goes ------------------------------------------------------------------------------------------------
 
-/** Gives every thing on the board that asks a question its state, where it has none: as it comes in, and as each turn starts. */
+/** Gives every thing on the board that asks a question in this room its state, where it has none: as it comes in, and as each turn starts. */
 export function foesEnter(p: PointCtx): void {
   for (const th of p.port.things()) {
     const ask = keyOf(th.enemy);
     const foe = FOES[ask];
-    if (foe === undefined || p.s.foes?.[th.uid] !== undefined) continue;
+    if (foe === undefined || p.s.foes?.[th.uid] !== undefined || p.ctx.plain?.includes(th.enemy) === true) continue;
     const me: FoeState = { ask };
     (p.s.foes ??= {})[th.uid] = me;
     foe.enters?.(ctxOf(p, { foe, me, uid: th.uid }));
@@ -233,7 +243,19 @@ export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFOR
 
 /** His turn ends, before the bars are counted: each step of the whole row, front first. */
 export function foesWalk(p: PointCtx): void {
-  for (const k of BEFORE_DOOR) each(p, k, (hook, x) => (x.th.justIn === true ? undefined : hook(x)));
+  const { s } = p;
+  for (const k of BEFORE_DOOR) {
+    const inCage = [...s.inCage];
+    const asked: string[] = [];
+    each(p, k, (hook, x) => {
+      if (x.th.justIn === true || inCage.includes(x.uid) || x.inside) return;
+      const inside = s.inCage.length;
+      hook(x, { inCage, nth: asked.filter((ask) => ask === x.me.ask).length });
+      asked.push(x.me.ask);
+      // What a noise ran in has been told by its run-in (rules.ts `runIn`).
+      if (k === "walks" && s.inCage.length > inside) foesRanIn(p);
+    });
+  }
 }
 
 /** Who in the cage gets out as this door shuts, and how: each judged on the door as it stands, before any gets out. */

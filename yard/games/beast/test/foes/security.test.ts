@@ -1,7 +1,13 @@
 // Office Security (mechanics/cage/foes/security.ts): four cards in his hand, the rest in the net.
 
 import { describe, expect, it } from "vitest";
-import { cageIn, read } from "../helpers/cage-fixture.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { pieceCaseId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
+import { ruleOf } from "../../mechanics/cage/foes/index.ts";
+import { STARTER_DECK, act, cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
@@ -28,7 +34,7 @@ describe("Office Security", () => {
   });
 
   it("run in, his net opens at once", () => {
-    const f = foeFight([near, "kennel_dog"], ["found_you", "duck", "surprise", "bump", "put_up_bars"]);
+    const f = foeFight([near, "monitor"], ["found_you", "duck", "surprise", "bump", "put_up_bars"]);
     const after = playIn(f, 0, 0);
     expect([[...handOf(after)].sort(), netOf(after)]).toEqual([f.hand.slice(1), []]);
     expect(signs(after)).toEqual([["givesBack", 1]]);
@@ -52,5 +58,21 @@ describe("Office Security", () => {
   it("his bolt cutters hit and cut nothing", () => {
     const turn = asShown(foeFight([{ key: "security", move: "Bolt Cutters" }], [], { bars: 9 }));
     expect([turn.lost, cageIn(turn.after.s, turn.after.game).bars]).toEqual([10, 9]);
+  });
+
+  // 2026-12-22: four cards a turn against her was too much, and they are her own men.
+  it("O-5's own guards bring no net, the one she calls neither, and their page says so", () => {
+    const deck = STARTER_DECK.map((e) => (typeof e === "string" ? { card: kindId(e), upgraded: false, tier: 0 } : { card: kindId(e[0]), upgraded: e[1] > 0, tier: e[1] }));
+    const inRoom = (key: string): GameState => encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 500 }, 1);
+    const cards = (s: GameState): number => read(s, game).enc.piles.hand.length;
+    const guards = (s: GameState): number => read(s, game).enc.enemies.filter((e) => e.enemy === "beast_a2_security").length;
+    let s = inRoom("a2_boss");
+    const full = cards(s);
+    expect([full, cards(inRoom("a2_nets")), guards(s)]).toEqual([5, 4, 1]);
+    for (let turn = 2; turn <= 3; turn++) {
+      s = act(s, "endTurn:press", game).state;
+      expect([cards(s), guards(s), Object.values(cageIn(s, game).foes ?? {})]).toEqual([full, 2, []]);
+    }
+    expect(ruleOf("beast_a2_security").at(-1)).toBe("O-5's own guards, the ones at her lift, bring no nets.");
   });
 });
