@@ -80,7 +80,7 @@ const PURSE = {
   heat: { has: (ctx: TrainCtx) => ctx.s.heat, all: "spend all your Heat", half: "spend half your Heat", pay: (n: number) => `spend ${n} Heat` },
   block: { has: (ctx: TrainCtx) => ctx.port.block(), all: "lose all your Block", half: "lose half your Block", pay: (n: number) => `lose ${n} Block` },
   energy: { has: (ctx: TrainCtx) => ctx.port.energy(), all: "spend all your energy", half: "spend half your energy", pay: (n: number) => `spend ${n} energy` },
-  scrip: { has: (ctx: TrainCtx) => ctx.port.money(), all: "pay all your scrip", half: "pay half your scrip", pay: (n: number) => `pay ${n} scrip` },
+  scrip: { has: (ctx: TrainCtx) => ctx.port.money(), all: "pay all your money", half: "pay half your money", pay: (n: number) => `pay ${n} money` },
 } as const;
 
 /** Heat leaves the boiler: counted for the turn, and heard. */

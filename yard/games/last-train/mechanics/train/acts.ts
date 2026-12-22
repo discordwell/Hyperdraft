@@ -77,12 +77,12 @@ export function tally(ctx: TrainCtx, d: Doing, of: Tally): number {
 
 /** A `Count` as it stands now. `cows`: what each number it prints is more by, where it is damage or Block. */
 export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {
-  let each = 1;
+  let n = c.n + cows;
   if (c.per !== undefined) {
     const has = tally(ctx, d, c.per);
-    each = c.every === undefined ? has : c.up === true ? Math.ceil(has / c.every) : Math.floor(has / c.every);
+    n = c.every === undefined ? n * has : c.up === true ? Math.ceil((n * has) / c.every) : n * Math.floor(has / c.every);
   }
-  const n = (c.n + cows) * each + (c.plus === undefined ? 0 : c.plus + cows);
+  if (c.plus !== undefined) n += c.plus + cows;
   return c.least === undefined ? n : Math.max(n, c.least);
 }
 

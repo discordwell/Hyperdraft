@@ -96,8 +96,10 @@ export type Tally =
   | "took" | "heard";
 
 /**
- * How many: `n`; or `n` for each of `per`, or for `every` so many of it, rounded down (`up`: up), and `plus` more; and
- * never under `least`. A cow aboard adds 1 to `n` and 1 to `plus` where the number is damage or Block.
+ * How many: `n`; or `n` for each of `per`, or for `every` so many of it, a part of so many counting for nothing; and `plus`
+ * more; and never under `least`. With `up` it is a share of the tally, `n` in `every`, and the whole is rounded up: "two
+ * thirds of it, rounded up" is 2 in every 3. A cow aboard adds 1 to `n` and 1 to `plus` where the number is damage or
+ * Block.
  *
  * "Deal 4 damage, and 4 more for each repeat" is one hit of `{ n: 4, per: "repeatsTurn", plus: 4 }`, never two.
  */

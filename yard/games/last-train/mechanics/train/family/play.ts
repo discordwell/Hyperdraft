@@ -138,7 +138,7 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
       stack: "any",
       says: (a) => {
         const which = whichCards(a, "lay");
-        if (which === null) return clause(`laying a card costs nothing${a.till === undefined ? "" : " for the rest of this turn"}`);
+        if (which === null) return alone(`laying a card costs nothing${a.till === undefined ? "" : " for the rest of this turn"}`);
         return alone(`${which.said} ${which.one ? "costs" : "cost"} nothing`);
       },
       worth: (a) => uses(a, 2) * 2,
