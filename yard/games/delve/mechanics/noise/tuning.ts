@@ -46,6 +46,7 @@ export const NOISE_TUNING: NoiseTuningAll = {
   // Fork won-fight (LN36 (3), 2026-12-09, the maintainer): the decided arm stands; "comes" is the arm A2 measures.
   wonFight: "cancels",
   drawsInAfter: 6,
+  mostAtOnce: 3,
   // A3 r1: the noise keepsakes at the synthesis's draft numbers (section 9).
   loudGuard: 10,
   bellCracks: 5,
