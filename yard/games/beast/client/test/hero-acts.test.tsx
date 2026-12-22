@@ -54,6 +54,12 @@ describe("the Beast's acts", () => {
     expect(PROP_NAMES.filter((name) => !held.has(name))).toEqual([]);
   });
 
+  it("goes to the thing for every card that aims at one", () => {
+    const aims = Object.values(game.content.cards).filter((card) => /"sel":"chosen"/.test(JSON.stringify(card)));
+    expect(aims.length).toBeGreaterThan(20);
+    expect(aims.map((card) => card.id).filter((id) => !goesTo(actNamed(id)!))).toEqual([]);
+  });
+
   it("goes where the card acts, and is there on the blow's frame, and home after it", { timeout: 60_000 }, () => {
     const him = inFight(HERO);
     const wrong: string[] = [];
