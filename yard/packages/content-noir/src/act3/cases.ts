@@ -42,8 +42,9 @@ export const manInTheRain: CaseDef = {
   place: jungleInTheRain,
   opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
   people: [{ who: TUESDAY, at: 0.03 }],
-  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  waves: [tenantOut, wave([cast(USHER, "the hearse man"), slot(USHER), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
+  // Everybody is here when you walk in, the hearse man too, and nobody comes later.
+  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), cast(USHER, "the hearse man"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  waves: [tenantOut],
   scene: { name: "Under the Viaduct", pattern: null },
   // In order: the name is read off the palms.
   beats: inOrder(
@@ -100,14 +101,15 @@ export const stopPress: CaseDef = {
   opening: { who: { by: "enemy", enemy: USHER }, says: "The League has paid for this page, sir. Kindly step back." },
   people: [{ who: FOREMAN, at: 0.05 }],
   enemies: [slot(USHER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
+  // Nobody watches the clock here: what you do brings them, one as each step fills.
+  waves: [wave([slot(LAMPLIGHTER)], null), wave([slot(MASKED_GUEST)], null), tenantOut],
   scene: { name: "The Composing Room", pattern: null },
   // In order, then together: the type is read first, to know which column; then the press and the column are two jobs.
   beats: [
-    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }] })),
+    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }], onFill: [call] })),
     together(
-      step("the_foreman", "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN } }),
-      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE } }),
+      step("the_foreman", "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN }, onFill: [call] }),
+      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE }, onFill: [call] }),
     ),
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; the wire room hears where the act's

@@ -1392,7 +1392,7 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 #### Evidence
 *Doc, Dot, Old Tuesday, or a dead man's pocket.*
-- **Pays:** 5 to 10 gold and an exhibit, named on the lead: Doc's carbon copies, Old Tuesday's chalk map or a dead man's receipt, each once a run. No card. **Risks:** you are no stronger tomorrow than tonight. **Changes:** the last boss.
+- **Pays:** 5 to 10 gold and an exhibit, named on the lead: Doc's copies, Old Tuesday's chalk map or a dead man's receipt, each once a run. No card. **Risks:** you are no stronger tomorrow than tonight. **Changes:** the last boss.
 - **Best:** two or three a run, one of them early. **Wrong:** never taking one, because it pays nothing today.
 
 #### Crook's Errand

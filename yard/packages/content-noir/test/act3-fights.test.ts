@@ -39,7 +39,7 @@ const seen = (s: GameState) => {
 
 describe("people who get up again", () => {
   it("lie still for your next two turns, then stand at their old places with half their health, and swing at the end of that turn", () => {
-    let s = sweep(start("stop_press"));
+    let s = sweep(start("two_drunks_swinging_act3"));
     const before = seen(s);
     expect(before.enemies).toEqual([]);
     expect(before.down?.map((d) => [d.name, d.up, d.hp])).toEqual([["Usher", 4, 23], ["Usher", 4, 23]]);
@@ -58,7 +58,7 @@ describe("people who get up again", () => {
   });
 
   it("an ordinary case closes the moment everybody is down at once with nobody left to come", () => {
-    let s = start("stop_press");
+    let s = start("two_drunks_swinging_act3");
     // Every room he meets goes down in a card; the case still waits for the last people to have come.
     let turns = 0;
     while (s.screen.screen === "encounter") {

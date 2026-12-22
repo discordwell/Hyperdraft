@@ -15,13 +15,13 @@ import { act3Jobs } from "./jobs.ts";
 import { act3Leads } from "./leads.ts";
 import { act3People } from "./people.ts";
 import { act3SpineCases } from "./spine.ts";
-import { act3StreetCases, act3StreetLeads } from "./street.ts";
+import { act3StayedLeads, act3StreetCases, act3StreetLeads } from "./street.ts";
 
 export const act3: ActPack = {
   act: act3Def,
   enemies: [...act3Enemies, ...act3Elites, ...act3Boss, ...fightsPack.enemies].map((e) => levelled(e, 3)),
   cases: [...act3SpineCases, ...act3VariantCases, ...act3StreetCases, ...houseCases, ...fightsPack.cases].map((c) => levelledCase(c, 3)),
-  leads: [...act3Leads, ...act3StreetLeads, ...fightsPack.leads],
+  leads: [...act3Leads, ...act3StreetLeads, ...act3StayedLeads, ...fightsPack.leads],
   people: [...act3People, ...fightsPack.people],
   flags: [...act3Flags, ...fightsPack.flags],
   jobs: act3Jobs,
