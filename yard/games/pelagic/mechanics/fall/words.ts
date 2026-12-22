@@ -154,7 +154,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order they joined, what says as your turn ends happens, and then followers told to rise go back to your hand."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
-    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then a fry sinks to make room, or your smallest if there is no fry. That may be the newcomer itself."),
+    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then a fry sinks to make room, or your smallest if there is no fry, even if it has just joined."),
     // Mana.
     rule("source", "You lay one source a turn. It gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts."),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest."),
@@ -168,7 +168,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("block-saves", "When the strikes that get by would fell the hunter, a kin throws itself in front."),
     rule("tapped", "A creature that strikes, eats or Acts is tapped, and a tapped creature cannot block or guard. The kin untap as the hunt's turn starts."),
     rule("twice", "A follower that strikes twice, or once more, strikes again on whatever blocks it. When that has sunk, the rest reaches the hunter."),
-    rule("strikes-now", "A follower that strikes now does so in the middle of your turn. New or tapped, it can, and it is not tapped by it. A kin may block it."),
+    rule("strikes-now", "A follower told to strike now strikes at once, in the middle of your turn. New or tapped, it can, and it is not tapped by it. A kin may block it."),
     rule("shoal", "A striker with Shoal has +1 power for each other follower that strikes this turn."),
     rule("through", `A strike with Through goes on past a guard or a blocker with what that one's toughness did not take, less ${first} at the first${further.map((n, i) => `, less ${n} more at the ${nth(i + 2)}`).join("")}. A strike without it stops at the first.`),
     rule("guard", "A guard stands before one strike and takes it. Several before one strike meet it in the order they stand, and what is left reaches Maren."),

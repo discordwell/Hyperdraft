@@ -274,7 +274,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.floor, "Floor", "term", ["floor"], `Where your followers stand. It has ${places} places.`, [
       `Your floor has ${places} places.`,
       "A follower can join a full floor: it does what it does as it joins, and then a fry sinks to make room.",
-      "On a full floor without a fry your smallest follower sinks, which may be the newcomer.",
+      "On a full floor without a fry your smallest follower sinks, even if it has just joined.",
     ], "floor full-floor"),
     row(TERM.fry, "Fry", "term", ["fry"], "A 1/1 follower with no words and no card.", ["A fry is a 1/1 with no words.", "A fry has no card, so off the floor it is gone."], "fry full-floor"),
     row(TERM.pup, "Pup", "term", ["pups?"], "A plain follower of the size the card says, with no words and no card.", ["A pup is as big as the card that made it says.", "A pup has no card, so off the floor it is gone."], "fry"),
@@ -350,7 +350,7 @@ export function termsOf(g: Game): GameTerms {
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes is tapped, so it cannot guard this round.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
-      "A follower that strikes now does so at once, tapped or not, and can still strike or guard this round.",
+      "A follower told to strike now strikes at once, tapped or not, and can still strike or guard this round.",
     ], "strike turn-end tapped twice strikes-now"),
     row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. It deals its power back to a kin.", [
       "A guard takes the strike you put it before.",
@@ -403,7 +403,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.dazzled, "Dazzled", "status", ["Dazzled", "Dazzle"], "A kin does nothing and blocks nothing this round. The hunter's next strike is halved.", [
       "A Dazzled kin neither strikes, eats nor blocks this round.",
       "A Dazzled hunter's next strike is halved, and its next two if you Dazzle it twice.",
-      "What was Dazzled is so no longer as your next turn starts.",
+      "A Dazzle lasts until your next turn starts.",
     ], "dazzled"),
     // ---- the hunt
     row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [
