@@ -93,6 +93,10 @@ class Pick(BaseModel):
     made: int       # how many picks the client has seen made: a second tap of the same pick is not a new one
 
 
+class Take(BaseModel):
+    card: Optional[str] = None      # none of them
+
+
 class Build(BaseModel):
     spells: list[str] = Field(max_length=60)
     lands: dict[str, int]
@@ -127,6 +131,16 @@ async def pick(run_id: str, ask: Pick) -> dict[str, Any]:
         drafting = await asyncio.to_thread(_load, run_id)
         if ask.made == len(drafting.run.picks):
             await _do(drafting, drafting.pick, ask.cards)
+        return await _page(drafting)
+
+
+@router.post("/{run_id}/take")
+async def take(run_id: str, ask: Take) -> dict[str, Any]:
+    """After a match won: one card of the deck that lost it."""
+    async with _lock(run_id):
+        drafting = await asyncio.to_thread(_load, run_id)
+        await _page(drafting)
+        await _do(drafting, drafting.take, ask.card)
         return await _page(drafting)
 
 

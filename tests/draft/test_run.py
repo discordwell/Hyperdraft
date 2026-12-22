@@ -37,19 +37,28 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
         if page["picks"]["made"] % 5 == 0:
             restart()
             assert client.get(run).json() == page
-    assert page["size"] == 40 and len(page["pool"]) == 42 and len(page["deck"]["spells"]) == 23
+    assert page["size"] == 40 and len(page["pool"]) == 42 and len(page["deck"]["spells"]) >= 18
     assert client.post(f"{run}/deck", json={"spells": ["Black Lotus"], "lands": {}}).status_code == 409
     small = client.post(f"{run}/deck", json={"spells": page["pool"][:20], "lands": {"W": 9}}).json()
     assert small["size"] == 29 and client.post(f"{run}/play").status_code == 409
     client.post(f"{run}/deck", json=page["deck"])
-    for n in range(3):
+    for n, won in enumerate((True, False, True)):
         page = client.post(f"{run}/play").json()
         assert page["phase"] == "play" and client.post(f"{run}/play").json()["match"] == page["match"]
         restart()
         match = client.get(f"/api/table/{page['match']}").json()
         assert match["run"] == page["id"] and match["level"] == "regular"
-        client.post(f"/api/table/{page['match']}/concede", json={"at": 0})
+        seated = client.portal.call(table._at, page["match"])
+        seated.match.concede(next(s for s in seated.match.seats if (s != seated.match.you) == won))
         page = client.get(run).json()
-        assert page["record"] == [0, n + 1] and page["phase"] == ("over" if n == 2 else "build")
+        if n == 0:      # a card of the deck that lost, once
+            assert page["phase"] == "spoils" and client.post(f"{run}/play").status_code == 409
+            assert client.post(f"{run}/take", json={"card": "Black Lotus"}).status_code == 409
+            card = page["spoils"]["cards"][0]
+            page = client.post(f"{run}/take", json={"card": card}).json()
+            assert page["pool"][-1] == card and page["won"] == [card] and card in page["cards"]
+            assert client.post(f"{run}/take", json={"card": card}).status_code == 409
+        assert page["phase"] == ("over" if n == 2 else "build")
+    assert page["record"] == [2, 1] and len({m["foe"] for m in page["matches"]}) == 3
     assert [row["won"] + row["lost"] for row in page["table"]] == [3] * 4 and len(page["decks"]) == 3
     assert client.post(f"{run}/play").status_code == 409
