@@ -70,12 +70,12 @@ function DealCard({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
   };
   return (
     <span style={box}>
-      {picture !== null && <span aria-hidden="true" style={{ flex: phone ? "0 0 34%" : "0 0 42%", background: `${picture} center/cover`, borderBottom: `2px solid ${INK}` }} />}
+      {picture !== null && <span aria-hidden="true" style={{ flex: phone ? "0 0 28%" : "0 0 42%", background: `${picture} center/cover`, borderBottom: `2px solid ${INK}` }} />}
       <span style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "start", justifyItems: "center", gap: phone ? 3 : 10, padding: phone ? "5px 8px 0" : "18px 18px 0", textAlign: "center" }}>
         <span className="display" style={{ fontSize: phone ? 17 : 27, lineHeight: 1.05 }}>
           {deal === null ? DEALS_DRESS.words.none.title : deal.name}
         </span>
-        <span style={{ fontSize: phone ? 12.5 : 18, lineHeight: phone ? 1.2 : 1.28, fontWeight: 500, textWrap: "balance" }}>{deal === null ? DEALS_DRESS.words.none.line : deal.face}</span>
+        <span style={{ fontSize: phone ? 13 : 18, lineHeight: phone ? 1.2 : 1.28, fontWeight: 500, textWrap: "balance" }}>{deal === null ? DEALS_DRESS.words.none.line : deal.face}</span>
         {won > 0 && <span className="display" style={{ fontSize: phone ? 13 : 17, color: "#8a5f13" }}>{won === 1 ? "Won once" : `Won ${won} times`}</span>}
       </span>
     </span>
