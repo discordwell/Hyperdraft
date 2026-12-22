@@ -62,6 +62,9 @@ const COUNTED = 1;
 const LAST = 18;
 const OUT = 1;
 
+/** What an energy that stays for the next turn is worth beside what every game's search counts for it. */
+const KEPT = 2.5;
+
 /** The share of a card's worth that a fight loses with it when it is burned and would have come round again. */
 const GONE = 0.6;
 
@@ -75,7 +78,7 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   let hp = 0;
   for (const line of delayed) {
     const turns = Math.min(3, line.turns ?? 1);
-    hp += (turns === 1 ? 1 : turns === 2 ? 1.6 : 2.2) * ahead(line.effect, enemies.length, Math.max(0, ...enemies.map((e) => e.hp)), player.statuses.grit);
+    hp += (turns === 1 ? 1 : turns === 2 ? 1.6 : 2.2) * ahead(es, line.effect);
   }
   // Its foe is taken to fall in as many turns as its health is thirties.
   for (const e of enemies) {
@@ -84,6 +87,7 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
     if (n > 0) hp += Math.max(0, FOE * Math.min(e.hp, (life * (2 * n - life + 1)) / 2) - COUNTED * life);
   }
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
+  hp += KEPT * Math.min(6, player.energy);
   if (burnsAll) hp -= OUT * Math.max(0, healthToCome(es) + enemies.reduce((n, e) => n + e.hp, 0) - LAST * (piles.unseen.length + piles.window.length + piles.hand.length + piles.discard.length));
   // The search lays a Power it tries the fight without among the burned cards.
   const burned = piles.exhausted.map((uid) => es.run.deck[uid]!).filter((c) => es.game.content.cards[c.card]!.type !== "habit");
@@ -104,17 +108,20 @@ function burnedLoss(es: EncSim, { card, tier }: CardInstance): number {
 }
 const BURNED: ReadonlySet<string> = new Set(["ember", "moult", "cinders", "sunrise", "sootfall"].map((k) => `moth_${k}`));
 
-/** What the effect of a line that waits is worth now: its numbers were fixed as it was set. */
-function ahead(effect: Effect, foes: number, most: number, flame: number): number {
+/** What the effect of a line that waits is worth now: its numbers were fixed as it was set, but for the cards the turn still counts. */
+function ahead(es: EncSim, effect: Effect, times = 1): number {
+  const { enemies, player, turnState } = es.enc;
+  const n = (a: Amount): number => (typeof a === "number" ? a : a.base + a.per * (a.of.count === "playedThisTurn" ? turnState.played : 2));
   let hp = 0;
-  const n = (a: Amount): number => (typeof a === "number" ? a : a.base + a.per * 2);
   for (const op of effect) {
-    if (op.op === "damage") hp += FOE * 0.9 * Math.min(most, (n(op.amount) + flame) * n(op.times)) * (op.target.sel === "allEnemies" ? foes : 1);
-    else if (op.op === "block") hp += 0.6 * n(op.amount);
-    else if (op.op === "draw") hp += 2.2 * n(op.n);
-    else if (op.op === "gainEnergy") hp += 4 * n(op.n);
-    else if (op.op === "gainGrit") hp += 2 * n(op.n);
-    else if (op.op === "repeat") hp += n(op.times) * ahead(op.effect, foes, most, flame);
+    if (op.op === "damage") {
+      const dealt = enemies.map((e) => Math.min(e.hp, (n(op.amount) + player.statuses.grit) * n(op.times) * times));
+      hp += FOE * 0.9 * (op.target.sel === "allEnemies" ? dealt.reduce((sum, x) => sum + x, 0) : Math.max(0, ...dealt));
+    } else if (op.op === "block") hp += 0.6 * times * n(op.amount);
+    else if (op.op === "draw") hp += 2.2 * times * n(op.n);
+    else if (op.op === "gainEnergy") hp += 4 * times * n(op.n);
+    else if (op.op === "gainGrit") hp += 2 * times * n(op.n);
+    else if (op.op === "repeat") hp += ahead(es, op.effect, times * n(op.times));
   }
   return hp;
 }
