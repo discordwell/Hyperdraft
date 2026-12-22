@@ -214,8 +214,9 @@ def test_downgrade():
 def test_compound_interest():
     f = table(["Compound Interest"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
     do(f, "end")
+    attack(f, "Fox")
     do(f, "end")
-    assert at(f, "Fox").debt == 2 and at(f, "Hare").debt == 1 and f.seats[1].cash == f.seats[1].cash_most
+    assert at(f, "Fox").debt == 2 and at(f, "Hare").debt == 0 and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():

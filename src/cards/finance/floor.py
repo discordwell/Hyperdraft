@@ -290,10 +290,11 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 
 def _compound(f, me):
     for p in f.seats[_foe(me)].floor:
-        f.indebt(p, 1)
+        if p.spent:
+            f.indebt(p, 1)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, each of their Traders gets 1 Debt and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, each of their spent Traders gets 1 Debt and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders have 1 less Attack.", BEAR,
          aura=lambda f, me, p: (-1, 0) if p.seat != me.seat else (0, 0))

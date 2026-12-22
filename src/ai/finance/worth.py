@@ -30,7 +30,7 @@ WEIGHTS = Weights()
 # What the words of a card that stays are worth beyond its numbers, in Cash.
 JUDGED = {
     "Dove": 0.9, "Stag": 1.2, "Golden Calf": 1.4, "Charging Bull": 0.6, "Too Big to Fail": 2.0,
-    "Bear Cub": 0.6, "Weasel": 0.3, "Grizzly": 1.2, "Compound Interest": 2.2, "Bear Market": 3.0,
+    "Bear Cub": 0.6, "Weasel": 0.3, "Grizzly": 1.2, "Compound Interest": 1.8, "Bear Market": 3.0,
     "Squirrel": 1.3, "Cash Cow": 1.8, "Golden Goose": 2.0, "Fat Cat": 1.1, "Hawk": 0.4, "Landlord": 0.6,
     "Trust Fund": 3.0, "Monopoly": 2.5, "Piggy Bank": 1.0,
     "Cockroach": 0.7, "Vulture": 1.4, "Hyena": 1.6, "Magpie": 1.9, "Estate Sale": 2.2, "Phoenix": 1.5,
