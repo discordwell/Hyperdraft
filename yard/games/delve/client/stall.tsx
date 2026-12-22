@@ -349,7 +349,8 @@ const removing = (open: boolean) => ({ kind: "local", msg: { t: "removing", open
 export const OPEN_TAKE_OUT = removing(true);
 export const SHUT_TAKE_OUT = removing(false);
 
-export const TAKE_OUT_WORDS = { ask: "Which card goes?", gone: "It's gone for good.", take: "Take it out", stays: "Greyed cards stay in." } as const;
+/** `take` stands with a price of three figures in a phone's column, so the deck beside it keeps its place as a card is picked. */
+export const TAKE_OUT_WORDS = { ask: "Which card goes?", gone: "It's gone for good.", take: "Take out", stays: "Greyed cards stay in." } as const;
 
 /** The deck opened over her stall, on the desk and on a phone (LN539): a card picked, then one button takes it for gold; Back beside it. */
 export function StallTakeOut(props: { readonly s: Stall; readonly o: Observation; readonly top: number; readonly send: Props["send"] }) {
@@ -359,7 +360,7 @@ export function StallTakeOut(props: { readonly s: Stall; readonly o: Observation
       cards={s.pack.map(({ card, uid }) => ({ uid, face: faceOf(card, uid, o).face, key: s.takeOut(uid), why: "Tansy won't take it out." }))}
       words={TAKE_OUT_WORDS}
       price={
-        <span className="row" style={{ alignItems: "center", gap: 3 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
           <Glyph name="gold" size={18} />
           <span>{s.fence.removalPrice}</span>
         </span>
@@ -381,7 +382,8 @@ function DeckCard(props: { readonly card: CardView; readonly uid: number; readon
   const layout = at.large ? CARD : smallLayout(names);
   return (
     <Peekable card={card} uid={uid} o={o} w={at.w} h={at.h} face={CARD}>
-      <span {...tip} style={{ display: "block" }}>
+      {/* A button's letters stand apart; a card's words as they do anywhere, or its picture gives way to them. */}
+      <span {...tip} style={{ display: "block", letterSpacing: "normal" }}>
         <SmallCard layout={layout} size={at}>
           <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} kindWord={false} />
         </SmallCard>

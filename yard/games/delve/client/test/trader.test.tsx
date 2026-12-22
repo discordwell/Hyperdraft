@@ -22,7 +22,8 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { inMetal, letGoAt, packGrid, removalLine, stallLayout, stallOf, tradeLine } from "../stall.tsx";
+import { OPEN_TAKE_OUT, SHUT_TAKE_OUT, TAKE_OUT_WORDS, inMetal, letGoAt, packGrid, removalLine, stallLayout, stallOf, tradeLine } from "../stall.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { BAR, stockLine } from "../views.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
@@ -353,7 +354,8 @@ describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
 });
 
 // ADDENDUM-12 part 3 (2026-12-19; LN539): her removal can be backed out of with no card taken out and no gold spent. Since
-// 2026-12-22 it is a tile a card of the pack is dragged onto, beside what she trades: no press of the page takes one.
+// 2026-12-22 it is a tile beside what she trades: a card of the pack is dragged onto it, or a press on it opens the deck,
+// where a card is picked before one button takes it (the shell's `TakeOut`).
 describe("taking a card out for gold (LN539)", () => {
   const base = withGold(frame(FRAME.trader), 999);
   const removeKeys = (s: DelveState) => engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
@@ -380,6 +382,28 @@ describe("taking a card out for gold (LN539)", () => {
     const after = pageOf(store);
     expect(after).toContain(`data-removed="${uid}"`);
     expect(after).not.toContain(`data-drop="${DROP.takeOut}"`);
+  });
+
+  it("opens the deck at a press, each card that may go to be picked and none taken yet, and Back or Escape shuts it with nothing paid", () => {
+    const store = storeOf(base);
+    const was = store.obs()!.inner.run;
+    for (const draw of [pageOf, onPhone])
+      for (const shut of [() => store.send(SHUT_TAKE_OUT), () => store.cancel()]) {
+        const rest = draw(store);
+        expect(rest).not.toContain('data-region="take-out"');
+        expect(zone(rest, 'data-removal="open"')).toContain(`data-control="${TAKE_OUT.open}"`);
+        store.send(OPEN_TAKE_OUT);
+        const open = draw(store);
+        expect(open).toContain('data-region="take-out"');
+        expect(open).toContain(`>${TAKE_OUT_WORDS.ask}<`);
+        for (const c of stall(base).pack) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
+        for (const l of removeKeys(base)) expect(open).not.toContain(`data-action-key="${html(l.key)}"`);
+        shut();
+        expect(draw(store)).not.toContain('data-region="take-out"');
+      }
+    expect([store.obs()!.inner.run.gold, store.obs()!.inner.run.deck.length]).toEqual([was.gold, was.deck.length]);
+    // Out of the gold's reach a press opens nothing.
+    expect(pageOf(storeOf(withGold(base, 40)))).not.toContain(`data-control="${TAKE_OUT.open}"`);
   });
 
   it("gives back a card that may not leave, the Rubble of Hard", () => {
