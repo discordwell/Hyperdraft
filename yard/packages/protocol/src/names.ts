@@ -4,8 +4,8 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
+import type { Action, CardUid, EnemyUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, enemyUid, facesTaken, modulesOf, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -363,18 +363,17 @@ function scryAnswer(s: string, obs: Observation): ParseResult | null {
   return { ok: true, legal: { key: actionKey(action), action } };
 }
 
+type Fight = Extract<Observation["screen"], { readonly view: "encounter" }>;
+
+const same = (a: string, b: string): boolean => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
+
 /**
- * An end of the turn typed in the defining module's words (core mechanic.ts EndTurnPayloads.read), read against the hand
- * the screen shows, or null when the module does not read it. A card is named as the screen names it ("Mattock+ #3"),
- * by its number ("#3") or by its name alone, the first copy not yet named.
+ * The card of the hand a player's words mean: as the screen names it ("Mattock+ #3"), by its number ("#3") or by its name
+ * alone, the first copy not yet named. Null for no card held.
  */
-function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
-  const read = game.rules.mechanics.defining.endTurn?.read;
-  const v = obs.screen;
-  if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
+function cardMeant(v: Fight): (named: string) => CardUid | null {
   const used = new Set<number>();
-  const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
-  const card = (named: string): CardUid | null => {
+  return (named) => {
     const number = /^(.*?)\s*#(\d+)\s*$/.exec(named);
     // As the hand and the action list name it (core `cardLabel`: "Drive Home (bluesilver)" where a module words tiers,
     // X4c), with a "+" for being upgraded or a "+" a tier, or bare: after a forge the list's own name was refused (T5 r4
@@ -389,10 +388,48 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
     used.add(hit.uid);
     return cardUid(hit.uid);
   };
-  const payload = read(s, card);
+}
+
+/** The foe a player's words mean: as its row names it, with its number, or by its name alone. Null for none standing, and for a name two of them share. */
+function foeMeant(v: Fight): (named: string) => EnemyUid | null {
+  return (named) => {
+    const hits = v.enemies.filter((e) => [e.cast ?? e.name, `${e.cast ?? e.name} ${e.uid}`].some((name) => same(named, name)));
+    return hits.length === 1 ? enemyUid(hits[0]!.uid) : null;
+  };
+}
+
+/**
+ * An end of the turn typed in the defining module's words (core mechanic.ts EndTurnPayloads.read), read against the hand
+ * the screen shows, or null when the module does not read it.
+ */
+function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
+  const read = game.rules.mechanics.defining.endTurn?.read;
+  const v = obs.screen;
+  if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
+  const payload = read(s, cardMeant(v));
   if (payload === null || typeof payload !== "string") return payload;
   const action: Action = { t: "endTurn", payload };
   return { key: actionKey(action), action };
+}
+
+/**
+ * An act of a module's in the turn (core mechanic.ts Acts), typed in its words or as its key, though the list leaves it
+ * out; null when no module reads it. `step` checks it, and a refusal says why in the module's words.
+ */
+function typedAct(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
+  const v = obs.screen;
+  if (v.view !== "encounter" || v.pending !== null) return null;
+  for (const m of modulesOf(game)) {
+    const read = m.acts?.read;
+    if (read === undefined) continue;
+    const key = `mech:${m.id}:`;
+    const payload = s.startsWith(key) ? s.slice(key.length) : read(s, { view: v.mech?.[m.id] ?? null, card: cardMeant(v), foe: foeMeant(v) });
+    if (payload === null) continue;
+    if (typeof payload !== "string") return payload;
+    const action: Action = { t: "mech", id: m.id, payload };
+    return { key: actionKey(action), action };
+  }
+  return null;
 }
 
 /**
@@ -465,6 +502,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   // "skip the card" is the skip whether or not its name goes on to say what it pays.
   const loose = named.filter((n) => canon(n.name) === want || (n.legal.action.t === "skipCard" && canon(n.name).startsWith(`${want} for `)));
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
+  const act = obs === undefined || game === undefined ? null : typedAct(s, obs, game);
+  if (act !== null) return "refused" in act ? { ok: false, error: `"${s}" cannot be done now: ${act.refused}` } : { ok: true, legal: act };
   const hub = hubShort(s, named);
   if (hub !== null) return hub;
   // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
