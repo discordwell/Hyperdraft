@@ -216,6 +216,15 @@ class TableGame:
         self.play_line(world, seat, line)
         return self.play_out(world, seat, seed)
 
+    def at_risk(self, game: Any, seat: str) -> bool:
+        """Whether the other side might win in its very next turn: then ``refuted`` is asked about the best lines."""
+        return False
+
+    def refuted(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side wins at once after ``line`` in the deal ``seed`` makes, though playing on did not see it: for a game
+        with a search for such a win, too slow for every try. None: playing on saw it too."""
+        return None
+
     def play_line(self, game: Any, seat: str, line: Sequence[Action]) -> bool:
         """Make ``line`` in ``game``; whether the turn ran as the line has it. It stops where the deal has no such move."""
         for move in line:
@@ -233,6 +242,11 @@ class TableGame:
         often the search tried it by ``until`` (time.monotonic), how many of those it won, and the sum of the squares of
         the results. It looks at a bounded number of matches however late ``until`` is. Empty: ``lines`` are weighed."""
         return []
+
+    def sure(self, game: Any, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        """A line that wins this turn whatever is hidden and whatever the other side answers, as far as it can be said now. Empty when
+        there is none, or none was found: then the ``lines`` are weighed."""
+        return ()
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.

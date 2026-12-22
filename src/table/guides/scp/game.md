@@ -12,22 +12,17 @@ A lie burns 1 of the thieves' cards and 1 more for each heat on it. Thieves who 
 
 ## Reading a cell
 
-How many of a hundred laid cards were monsters, in 1600 matches between strong players:
+The table tells the chance that each unread card is a monster, by what the thieves can see. It was learned from 4,800 matches of strong players and is right three times in four. As guards you read there how your cards look to them: heat a lie or put a door before it until it looks like a monster.
 
-| Laid last turn | cold | 1 heat | 3 heat |
-|---|---|---|---|
-| The Long Corridor | 59 | 53 | 80 |
-| The Black Files | 42 | 19 | 37 |
-| The Night Shift | 65 | 35 | 35 |
-| The Second Chance | 65 | 48 | 54 |
-
-- A card that has lain a turn longer is a lie four times in five. With 4 heat it is a lie nine times in ten, with 5 heat ninety-nine times in a hundred: a monster would have been locked up.
+- A card that has lain a turn longer is mostly a lie, and with 4 or 5 heat nearly always: a monster would have been locked up.
+- A door that was closed for it, and how rich the guards were then, count as well.
 
 ## For the guards
 
 - Do not lay a good monster behind doors you cannot pay to close this turn. Laying doors is cheap, closing them is not.
 - Lay and heat in one turn, lock up in the next. Every turn a monster waits is a turn it can be stolen.
 - A lie is worth most when their hand is small. Count it: with 2 cards in hand, a lie at 2 heat ends the match.
+- The last theft decides. Thieves who need one or two points steal them in one turn of four, so from 7 on lay no monster worth that much where they can get at it: behind two doors you can pay to close, or not at all. Count their ways past a door too: the Borrowed Lock, the Volunteer King, Sister Redline.
 - One or two cells at a time. Guards with cards in all four cells won one match in four, with one cell nearly half. Only the Black Files gain from four.
 
 ## For the thieves

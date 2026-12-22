@@ -103,3 +103,22 @@ def test_what_changed_is_told_in_a_few_lines_and_never_what_lies_in_a_cell():
                 assert not [name for name in hidden - seen if name in "; ".join(told)]
                 said += len(told)
     assert said
+
+
+def test_thieves_who_found_the_ocean_get_the_money_to_carry_it_before_they_come_back():
+    """They ran at it three times a turn with empty pockets, so guards who left it lying were told 98 of 100 and robbed."""
+    from src.ai.scp import quick
+    from tests.ai.scp.test_rules import hold, laid, site
+
+    carried = 0
+    for seed in range(20):
+        s = site("corridor", "redrite", seed)
+        ocean = hold(s, GUARDS, lambda card: card.key == "ocean")
+        laid(s, ocean, 1, 0)
+        s.seen.add(ocean)
+        s.money[THIEVES], s.log, turn, r = 1, [], s.turn, random.Random(seed)
+        while s.over is None and s.turn == turn:
+            s.do(quick.pick(s, r))
+        carried += s.cells[1].card < 0
+        assert not [e for e in s.log if e["what"] == "stays"]
+    assert carried > 10
