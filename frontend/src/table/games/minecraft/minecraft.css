@@ -33,6 +33,8 @@
 .mc-num .mc-sign { width: 14px; height: 14px; }
 .mc-num[data-is=health], .mc-health { background: var(--heart); color: var(--bone); }
 .mc-body[data-crowd] :is(.mc-plate .mc-sign, .mc-over[data-sign=sleep]) { display: none; }
+.mc-body[data-crowd] .mc-plate { gap: 1px; } /* four side by side: whose numbers they are is seen by the space between */
+.mc-body[data-crowd] .mc-num { padding: 0 3px; }
 .mc-plate[data-quiet] { top: calc(100% - 15px); }
 .mc-plate[data-quiet] .mc-num { height: 20px; padding: 0 4px; font-size: 18px; line-height: 20px; }
 .mc-plate[data-quiet] .mc-sign { width: 11px; height: 11px; }
