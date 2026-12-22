@@ -28,7 +28,7 @@ from src.engine import (
 )
 from typing import Optional, Callable
 from src.cards.interceptor_helpers import (
-    make_etb_trigger, make_death_trigger, make_attack_trigger,
+    make_as_enters, make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_spell_cast_trigger,
     make_damage_trigger, make_upkeep_trigger, make_end_step_trigger,
     other_creatures_you_control, other_creatures_with_subtype,
@@ -4250,7 +4250,7 @@ def blooming_marsh_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             payload={'object_id': obj.id},
             source=obj.id,
         )]
-    return [make_etb_trigger(obj, etb_effect)]
+    return [make_as_enters(obj, etb_effect)]
 
 
 def botanical_sanctum_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
