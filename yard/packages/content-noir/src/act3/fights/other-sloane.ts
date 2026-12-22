@@ -3,9 +3,10 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, cycle, defeat, says, step, symbols, together } from "../../dsl.ts";
+import { action, cycle, defeat, onHard, saysOnHard, step, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_other_mr_sloane");
 const OTHER = enemyId("the_other_sloane");
@@ -15,10 +16,13 @@ const SIGNED = stepKey("which_of_us_signed_it");
 const PLAYS = 3;
 const AFTER = 2;
 const THROWN = 8;
+const THROWN_ON_HARD = 13;
+const rule = (thrown: number): CaseRules => ({ says: { line: `He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${thrown}.`, short: `Next three: hits, his Block, or ${thrown}` } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const three = action("does_what_youd_do", "Does What You'd Do", [{ op: "playsYours", n: PLAYS, throws: THROWN }], "fist");
-const two = action("does_most_of_it", "Does Most of It", [{ op: "playsYours", n: AFTER, throws: THROWN }], "fist");
+const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];
+const three = onHard(plays(PLAYS, THROWN_ON_HARD), action("does_what_youd_do", "Does What You'd Do", plays(PLAYS, THROWN), "fist"));
+const two = onHard(plays(AFTER, THROWN_ON_HARD), action("does_most_of_it", "Does Most of It", plays(AFTER, THROWN), "fist"));
 
 const people: readonly EnemyDef[] = [
   {
@@ -30,7 +34,7 @@ const people: readonly EnemyDef[] = [
 export const otherSloane: Fight = {
   kase: {
     id: CASE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
-    mech: says(`He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${THROWN}.`, `Next three: hits, his Block, or ${THROWN}`),
+    mech: saysOnHard(rule(THROWN), rule(THROWN_ON_HARD)),
     place: { plate: "bg/case/the_other_mr_sloane", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: OTHER }, says: "You're late. I've already been." },
     people: [],

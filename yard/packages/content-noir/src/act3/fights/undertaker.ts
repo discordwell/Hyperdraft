@@ -3,17 +3,20 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, attack, cycle, defeat, says, step, summon, symbols, together } from "../../dsl.ts";
+import { action, always, attack, cycle, defeat, onHard, saysOnHard, step, summon, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_undertaker");
 const CRALE = enemyId("amos_crale");
 const BEARER = enemyId("pallbearer");
 
 /** What he hits for, and what each man beaten in the room adds. */
-const HITS = 10;
-const A_HEAD = 6;
+const HITS = { base: 10, per: 6 };
+const HITS_ON_HARD = { base: 12, per: 8 };
+const beaten = { of: { count: "beaten" } } as const;
+const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten` } });
 /** How many men carry a box. */
 const BEARERS = 3;
 
@@ -22,7 +25,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const people: readonly EnemyDef[] = [
   {
     id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
-    pattern: always("takes_your_measure", "Takes Your Measure", [attack({ base: HITS, per: A_HEAD, of: { count: "beaten" } })], "club"),
+    pattern: cycle([], [onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"))]),
   },
   { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Puts a Shoulder In", [attack(8)], "fist") },
 ];
@@ -30,7 +33,7 @@ const people: readonly EnemyDef[] = [
 export const undertaker: Fight = {
   kase: {
     id: CASE, name: "The Undertaker", act: 3, tier: "elite", street: false,
-    mech: says(`He hits for ${HITS}, and ${A_HEAD} more for every man you've beaten here.`, `+${A_HEAD} for each man beaten`),
+    mech: saysOnHard(rule(HITS), rule(HITS_ON_HARD)),
     place: { plate: "bg/case/the_undertaker", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: CRALE }, says: "Forty-two long. Thank you, Mr. Sloane." },
     people: [],

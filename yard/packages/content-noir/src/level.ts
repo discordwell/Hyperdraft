@@ -5,6 +5,7 @@
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks; and how much sooner
 //          the late ones come, on both settings
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
+//   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready
 //   HARD   what else Hard adds, in every act (economy.ts)
 //
 // Every number a player reads is the raised one: a hit is an effect on Hard (core `hardEffect`), so the figure over his
@@ -12,6 +13,7 @@
 // rule's own, in the fight's file, and is not raised here (MEN).
 
 import type { ActionDef, Amount, CaseDef, Economy, Effect, EnemyDef, Growth, NonEmpty, Op, PatternDef, SymbolsGoal, WaveTurn } from "@yard/core";
+import { attack } from "./dsl.ts";
 
 /** Times what is printed: his health, each hit, and the symbols each step asks. `sooner`: how many turns earlier those who come late come, on both settings. */
 type Level = { readonly hp: number; readonly hit: number; readonly asks: number; readonly sooner: number };
@@ -38,13 +40,16 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
 
 export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 0, waveEarlier: 1 };
 
+/** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
+const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 9, 3: 13 };
+
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
 const ROOM = 1.6;
 
 /** People with a level of their own, over their row's. */
 const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">>>> = {
-  // The line that is read before the first card says what he hits for: 8 for each you owe, 6 for each symbol, 7 for a sleeper woken.
-  mr_pope: { hit: 1 }, alden_rooke: { hit: 1 }, ward_sleeper: { hit: 1 },
+  // The line that is read before the first card says what he hits for, 8 for each you owe.
+  mr_pope: { hit: 1 },
   // To be kept alive, or not to be hit at all.
   agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 },
   // His health is traded for yours.
@@ -73,9 +78,15 @@ function harder(effect: Effect, hit: number, hp: number): Effect {
   });
 }
 
-function harderMoves(pattern: PatternDef, hit: number, hp: number): PatternDef {
+/** A move that hits nobody: it makes somebody on his side stronger, or your deck worse. */
+const onlyGetsReady = (effect: Effect): boolean =>
+  effect.length > 0 && effect.every((o) => o.op === "advance" || o.op === "gainBlock" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit"));
+
+function harderMoves(pattern: PatternDef, hit: number, hp: number, meanwhile = 0): PatternDef {
   const actions = pattern.actions.map((a): ActionDef => {
-    const effect = harder(a.effect, hit, hp);
+    // A move with numbers of its own for Hard keeps them (dsl.ts `onHard`): its fight's line gives them.
+    const raisedMove = harder(a.effect, hit, hp);
+    const effect = a.hardEffect ?? (meanwhile > 0 && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
     return same(effect, a.effect) ? a : { ...a, hardEffect: effect };
   }) as unknown as NonEmpty<ActionDef>;
   return { ...pattern, actions };
@@ -87,7 +98,7 @@ export function levelled(e: EnemyDef, act: 2 | 3): EnemyDef {
   const { hp, hit } = { ...LEVEL[act][who], ...MEN[e.id] };
   // HARD gives a hard case's man and a boss a tenth more; the table's figure is the whole of it.
   const whole = who === "ordinary" ? times(e.hp, hp) : Math.max(1, Math.round((e.hp * hp * 10000) / HARD.eliteBossHp));
-  return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp) };
+  return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp, who === "hard" ? MEANWHILE[act] : 0) };
 }
 
 /**

@@ -5,7 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, attack, cycle, defeat, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, always, attack, cycle, defeat, onHard, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 
 const CASE = caseId("the_bailiff_calls");
 const LOTT = enemyId("ezra_lott");
@@ -17,10 +17,11 @@ const TAGS = 5;
 /** What he hits for, and what each tag adds. */
 const HITS = 18;
 const A_TAG = 4;
+const ON_HARD = { base: 24, per: 6 };
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const hit = attack({ base: HITS, per: A_TAG, of: { count: "tagged" } });
-const tags = stoppedBy({ gold: 30, more: 15 }, action("ties_a_tag_on_it", "Ties a Tag on It", [{ op: "tag", of: TAGS }, hit], "club"));
+const tagsAndHits = (base: number, per: number) => [{ op: "tag" as const, of: TAGS }, attack({ base, per, of: { count: "tagged" } })];
+const tags = stoppedBy({ gold: 30, more: 15 }, onHard(tagsAndHits(ON_HARD.base, ON_HARD.per), action("ties_a_tag_on_it", "Ties a Tag on It", tagsAndHits(HITS, A_TAG), "club")));
 const empty = action("nothing_to_tag", "Has Nothing in Writing", [attack(HITS)], "club");
 
 const people: readonly EnemyDef[] = [
