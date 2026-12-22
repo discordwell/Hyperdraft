@@ -100,6 +100,8 @@ export const rngKeys = {
    * one at random): the encounter, its turn, and the card's place among the cards played that turn, from 1.
    */
   handPick: (enc: EncounterKey, turn: number, place: number) => key(`handPick/${enc}/${turn}/${place}`),
+  /** The order something a room calls out comes in, `round` by round (mechanics case/rooms: the Starlight's band). */
+  calls: (enc: EncounterKey, round: number) => key(`calls/${enc}/${round}`),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */
   sampleUnseen: () => key("sample/unseen"),
   /** A public sample's further tries at an intent the screen shows as nothing (engine/public-sample.ts). */

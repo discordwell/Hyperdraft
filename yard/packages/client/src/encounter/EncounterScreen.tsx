@@ -24,6 +24,7 @@ import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
+import { FaceUp } from "./FaceUp.tsx";
 import { Favors } from "./Favors.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
@@ -42,6 +43,7 @@ import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { SaysLine } from "./Says.tsx";
+import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
@@ -112,6 +114,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <InPlayRail m={m} />
       <Favors m={m} />
       <Standers m={m} reduced={reducedMotion} />
+      <FaceUp m={m} />
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
@@ -123,6 +126,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <SaysLine m={m} />
+      <Tune m={m} reduced={reducedMotion} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} reduced={reducedMotion} />
       {m.layout.phone === true ? <PhoneHand m={m} /> : <Hand m={m} />}

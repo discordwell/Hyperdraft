@@ -14,7 +14,7 @@ import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyU
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
-import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import { CARD_ACTS, DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
@@ -48,7 +48,7 @@ export function staleKind(es: EncSim, s: LineState): Kind | null {
 }
 
 /** Every third trick of a turn is heard. */
-const THIRD = 3;
+export const THIRD = 3;
 
 /**
  * A card joins the line with `n` points: its reader reads first (the bar without its own print), then its print goes on
@@ -69,7 +69,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
   const heavy = trick && holds(es, "heavy_wheels") ? t.parts.heavyPoints : 0;
-  points += nose + cracked + heavy;
+  // What the Notched Deck has cut into it is its own by now.
+  points += nose + cracked + heavy + (trick ? (s.notches[uid] ?? 0) : 0);
   let read = 0;
   if (d.reader !== undefined) {
     const pays = readerPays(es, s, uid, d.reader, tier);
@@ -116,7 +117,8 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): bool
     if (now) return [op];
     if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];
     if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += op.n), [];
-    if (op.op === "scry") return [];
+    // What waits for her to pick a card waits for nothing in their turn.
+    if (op.op === "scry" || op.op === "exhaustFromHand") return [];
     return op.op === "mech" && op.id === LINE && op.ev === "fx" ? [{ ...op, ev: "fxNext" }] : [op];
   });
   if (rest.length > 0) pushEffect(es, rest, { source: { src: "card", card: uid, attack: false }, target: null, subject: null, paired: false }, null);
@@ -197,6 +199,7 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   const says = clausesOf(es, card).filter((c) => c.on === "play");
   if (says.length === 0 || face.effect.some((op) => !(op.op === "mech" && op.id === LINE && op.ev === "fx"))) return null;
   const lands = (c: Clause): boolean => c.do.some((d) => d.act === "land" || d.act === "landAll");
+  if (says.every((c) => c.do.every((d) => d.act === "later")) && es.enc.piles.hand.every((h) => h.uid === card)) return "There is no other card in your hand.";
   if (says.every(lands) && s.cards.length === 0) return "Your line is empty: there is nothing to land.";
   if (!says.every((c) => priceNow(es, s, card, c) === null)) return null;
   const purse = PURSES[says[0]!.purse ?? "grip"];
@@ -204,8 +207,12 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   return `You have ${held === 0 ? "no" : `only ${held}`} ${purse.none}.`;
 }
 
-/** Why a card cannot be played now: a grind trick on a roped turn, or a card that would do nothing at all. */
+/** The most foes the stage has room for: past it, nobody else walks in on a card's word. */
+const STAGE_HOLDS = 6;
+
+/** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
+  if (es.enc.enemies.length >= STAGE_HOLDS && face.effect.some((op) => op.op === "mech" && op.id === DEBT && op.ev === "call")) return "There is no room for one more.";
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
   if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
@@ -233,7 +240,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   return Math.max(0, chassis + night + wings + thin + owed - fewer);
 }
 
-/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the codex arm's Dark God's Wheels on a fight's first turn. */
+/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the sponsor's and Loose Trucks' every turn, the codex arm's Dark God's Wheels on a fight's first turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   let delta = 0;
   const t = lineTuning(es.game);
@@ -244,6 +251,10 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   }
   if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (s.sponsored) delta += t.parts.stickerEnergy;
+  if (holds(es, "loose_trucks")) {
+    delta += t.parts.looseEnergy;
+    partDid(es, "loose_trucks", t.parts.looseEnergy);
+  }
   delta = Math.max(-es.enc.player.energy, delta + s.next.energy);
   s.next.energy = 0;
   if (delta === 0) return;

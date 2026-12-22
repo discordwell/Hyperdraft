@@ -21,7 +21,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import type { LineChip } from "../line.tsx";
-import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, pointsOf, sumOf } from "../line.tsx";
+import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, sumOf, sumWords } from "../line.tsx";
 import { figure, partsSaid } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
@@ -128,7 +128,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const v = props.line;
   const ends = landings(props.turn);
   const open = v.cards.length > 0;
-  const points = pointsOf(v);
+  const title = open ? `Your line: ${sumWords(v)}` : "Your line";
   const sum = sumOf(v);
   const times = sum.times;
   const named = props.cards.map((c) => `${c.name} +${c.points}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
@@ -139,7 +139,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const terms = useTerms();
   const lineTerm = terms !== null && terms.byId.has(TERM.line);
   const tip = useTip({
-    title: open ? `Your line: ${points}` : "Your line",
+    title,
     line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}` : "Every card you play goes in here. Nothing hits until you land it.",
     ...(lineTerm ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}),
   });
@@ -165,7 +165,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
     <div
       data-zone={ZONE.line}
       role="group"
-      aria-label={open ? `Your line: ${points}` : "Your line"}
+      aria-label={title}
       style={{ ...at(r, { height: undefined, minHeight: r.h }), zIndex: "var(--z-live)", display: "flex", flexWrap: "nowrap", alignItems: "center", boxSizing: "border-box", whiteSpace: "nowrap", ...LINE_LOOK, borderRadius: 6, userSelect: "none", willChange: "transform" }}
     >
       <SpotCell line={v} />
@@ -178,7 +178,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         data-control={CONTROL.line}
         {...(open ? { "data-line-cards": String(v.cards.length) } : {})}
         role="img"
-        aria-label={open ? `Your line: ${points}` : "Your line"}
+        aria-label={title}
         className="display"
         style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", borderLeft: "var(--stroke-hair) solid var(--game-iron-edge)", borderRight: "var(--stroke-hair) solid var(--game-iron-edge)" })}
       >
