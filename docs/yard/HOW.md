@@ -99,6 +99,9 @@ its shop and reward pages.
 
 A lane lands on `yard-trunk` once a day: merge the trunk in, `pnpm typecheck`, `pnpm yard playable --game X`, push.
 
+What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`): `git show yard-before-out-1:yard/<path>` prints a file, and
+`git checkout yard-before-out-1 -- yard/<path>` puts it back.
+
 A remark of his is about the game he was talking of until he says otherwise. If it is for every game, the shared folder's owner builds it
 in and switches it on everywhere. If it cannot be code, it is a line on `HIS-WORDS.md`.
 

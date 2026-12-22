@@ -7,16 +7,15 @@
 //
 // The doubled pool (2026-12-19, the owner: "I'd like you to try doubling the number of cards!") moves the content hash
 // again, so the build the site hosted before it is retired the same way and the owner's run goes on. The saves in
-// old-saves/hosted.*.json were recorded on that build (the release pin of the day, 6add46fc; notes/doubled-pool/
-// hosted-saves.gen.ts) by a greedy player on Hard,
-// seeds 41 and 46: a fight and the board of Act 1, and a fight and the board of Act 2 with a deck of 20 and two relics.
+// old-saves/hosted.*.json were recorded on that build (the release pin of the day, 6add46fc) by a greedy player on
+// Hard, seeds 41 and 46: a fight and the board of Act 1, and a fight and the board of Act 2 with a deck of 20 and two relics.
 // hosted.pool.json lists that build's cards and relics. The trunk this pool is built on had also rewritten cases since
 // that build (45 of its 65 cases have other steps here), so a save inside a fight of such a case is still another
 // build's: the Act 2 fight is one, in Last Call at the Gilded Bell.
 //
 // The site serves another build now (f116bd26, the trunk where the doubled pool began), whose saves the pool's first
-// branch refused (the doubled pool's review, 2026-12-20). It is retired too. The saves in old-saves/live.*.json were
-// recorded on that content (notes/doubled-pool/live-saves.gen.ts) by a greedy player on Hard, seed 41: a fight of each
+// branch refused (the doubled pool's review, 2026-12-20). It is retired too. (What recorded both is at the tag yard-before-out-1, in yard/notes/doubled-pool/.) The saves in old-saves/live.*.json were
+// recorded on that content by a greedy player on Hard, seed 41: a fight of each
 // act, the board of Act 2 and the Fence. Its cases are this build's, so a fight carries on as well as a board.
 
 import { readFileSync } from "node:fs";

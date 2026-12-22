@@ -667,8 +667,7 @@ export type ActDef = {
   /** Rule 186: the act's opening cutscene, after its card and before its office. The first act has none (its intro). */
   readonly opening?: readonly EndingSlot[];
   /**
-   * The anchor build's act-card line (content-anchor writes it, and its content hash is pinned). Nothing reads it: the
-   * act card shows its number and name alone (rule 186). Her Mark's acts carry none.
+   * An act-card line, which nothing reads: the act card shows its number and name alone (rule 186).
    */
   readonly card?: { readonly line: string };
   /**
@@ -698,8 +697,7 @@ export type ActDef = {
 
 /**
  * What a picture of the ending says: at most two lines in order, so one picture can carry two speakers (Her Mark's
- * doorstep: Ida asks, Dot answers), or none. A single line or null says the same as a list of it or an empty one: the
- * anchor build (content-anchor) writes them so, and its content hash is pinned (harness/fixtures/index.json).
+ * doorstep: Ida asks, Dot answers), or none. A single line or null says the same as a list of it or an empty one.
  */
 export type EndingSays = readonly [] | readonly [Line] | readonly [Line, Line] | Line | null;
 

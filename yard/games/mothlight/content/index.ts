@@ -3,6 +3,7 @@ import { indexById, CHASSIS_WORDS, CLASSIC_STATUSES } from "../../../packages/co
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { cards, cardKey } from "./cards.ts";
 import { acts, enemies, fights, leads } from "./coasts.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
 import { economy } from "./economy.ts";
 import { lanterns, relics } from "./relics.ts";
 import { WICK_TUNING, wick } from "../mechanics/wick.ts";
@@ -16,7 +17,7 @@ const tuning: Tuning & { readonly mech: { readonly wick: typeof WICK_TUNING } } 
 
 export const game: Game = {
   rules: { ...rules, mechanics: { defining: wick } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
-  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Choose a lantern for the crossing." },
+  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Choose a lantern for the crossing." },
   content: {
     name: "mothlight", acts, cards: indexById(cards), relics: indexById(relics), enemies: indexById(enemies), cases: indexById(fights), leads: indexById(leads), flags: {}, people: {},
     firstChoice: { at: "start", relics: lanterns.map(lantern => lantern.id) },
@@ -24,4 +25,5 @@ export const game: Game = {
     economy,
     tuning,
   },
+  deckKinds: DECK_KINDS,
 };

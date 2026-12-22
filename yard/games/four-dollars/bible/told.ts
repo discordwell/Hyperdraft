@@ -1,5 +1,5 @@
-// Written by yard/tools/words/bible.ts from the game as the story checks read it: each scene's lines, the words table's,
-// beside the face that says each one. Do not edit by hand: run `node tools/words/bible.ts` from yard/.
+// Written by write-told.ts beside it, from the game as the story checks read it: each scene's lines, the words table's,
+// beside the face that says each one. Do not edit by hand: run `node games/four-dollars/bible/write-told.ts` from yard/.
 
 import type { Line } from "../../../packages/lint/src/story/types.ts";
 
