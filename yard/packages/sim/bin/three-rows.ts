@@ -4,8 +4,8 @@
 //   node packages/sim/bin/three-rows.ts --game ID [--commit SHA | --tree] [--was SHA | --was hosted] [--runs 40] [--workers N] [--good a,b,c] [--out DIR]
 //
 //   --commit SHA    the build with the change; --tree: this checkout as it stands. With neither, the build origin/main hosts
-//   --was SHA       the build before it. hosted (the default): the one origin/main hosts, or, where that is the build with
-//                   the change, the one it hosted before
+//   --was SHA       the build before it. hosted (the default): the one origin/main hosted before that build, or, where it
+//                   never hosted that build, the one it hosts now
 //   --runs N        runs of each player on each build (default: 40, or as many as fit in about five minutes)
 //   --workers N     processes at once (default: the machine's worker slots)
 //   --good a,b,c    the good cards, by id or name, for the player who knows them. Default: found by playing, once for these
@@ -26,7 +26,7 @@ import { FIND, TAKE, cardsHash, worthsOf } from "../src/find-cards.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
 import { kitHash } from "../src/kit.ts";
-import { brought, releases } from "../src/readings-watch.ts";
+import { brought, hostedBefore } from "../src/readings-watch.ts";
 import { seedsOf } from "../src/seeds.ts";
 import type { Played } from "../src/three-rows.ts";
 import { shared, tableOf } from "../src/three-rows.ts";
@@ -204,14 +204,14 @@ async function main(a: ReadonlyMap<string, string>): Promise<void> {
   const workers = number("workers", capacity());
   const asked = number("runs", RUNS);
 
-  const hosted = releases(REPO, "refs/remotes/origin/main", gameId);
+  const hosted = (before: string): string | undefined => hostedBefore(REPO, "refs/remotes/origin/main", gameId, before) ?? undefined;
   const name = (k: string): string | undefined => {
     const v = a.get(k);
     return v === undefined || v === "hosted" ? undefined : commitOf(v);
   };
-  const changed = a.has("tree") ? null : (name("commit") ?? hosted[0]);
+  const changed = a.has("tree") ? null : (name("commit") ?? hosted(""));
   if (changed === undefined) throw new Say(`origin/main hosts no game '${gameId}': name a build with --commit or --tree`);
-  const was = name("was") ?? hosted.find((c) => c !== changed);
+  const was = name("was") ?? hosted(changed ?? "");
   if (was === undefined) throw new Say(`origin/main hosts no other build of '${gameId}': name the one before with --was`);
   const after = await buildOf(gameId, changed);
   const before = await buildOf(gameId, was);
