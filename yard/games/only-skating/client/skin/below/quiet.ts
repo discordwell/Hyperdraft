@@ -6,7 +6,7 @@ import type { Pt } from '../materials.ts';
 /** Quiet Please is a librarian whose body has become a stack of listening organs and old cloth. */
 const TALL = 122;
 
-const cloth = flesh({
+const cloth = once(() => flesh({
   dye: 0x80766f, deep: 0x22161b, wet: .18,
   bend: `
     float d=smoothstep(.24,.94,dead);
@@ -24,24 +24,24 @@ const cloth = flesh({
     dye=mix(dye,vec3(.18,.12,.14),seam*.16*(1.-smoothstep(2.,16.,Q.y)));
     float dust=smoothstep(.18,.42,texture2D(grit,Q.xy*.009+Q.z*vec2(.003,-.004)).b-.5+.09*sin(Q.y*.12));
     dye=mix(dye,vec3(.27,.24,.23),dust*.16);`,
-});
-const fleshGrey = flesh({ dye: 0xc66a7b, deep: 0x391523, wet: .82,
-  mark: `dye*=vec3(1.12,.78,.9); float bruise=smoothstep(.38,.64,texture2D(grit,Q.xy*.021+Q.z*.013).r-.5); dye=mix(dye,vec3(.39,.20,.25),bruise*.16);` });
-const headMat = flesh({ dye: 0xc66a7b, deep: 0x391523, wet: .82,
+}));
+const fleshGrey = once(() => flesh({ dye: 0xc66a7b, deep: 0x391523, wet: .82,
+  mark: `dye*=vec3(1.12,.78,.9); float bruise=smoothstep(.38,.64,texture2D(grit,Q.xy*.021+Q.z*.013).r-.5); dye=mix(dye,vec3(.39,.20,.25),bruise*.16);` }));
+const headMat = once(() => flesh({ dye: 0xc66a7b, deep: 0x391523, wet: .82,
   bend: `
     float pulse=smoothstep(.04,.28,dead)*(1.-smoothstep(.36,.72,dead));
     float ripple=sin(p.y*1.15+time*16.)*.65+sin(p.x*1.7-time*11.)*.35;
     p.x+=ripple*pulse*1.4; p.z+=sin(p.y*.72-time*13.)*pulse*1.1;
     p*=1.+pulse*.12;`,
-  mark: `dye*=vec3(1.12,.78,.9); float bruise=smoothstep(.38,.64,texture2D(grit,Q.xy*.021+Q.z*.013).r-.5); dye=mix(dye,vec3(.39,.20,.25),bruise*.16);` });
-const wetEar = flesh({ dye: 0xc36f7e, deep: 0x431522, wet: .98,
-  mark: `float rim=smoothstep(.25,.9,abs(sin(Q.y*.6+Q.x*1.7))); dye=mix(dye,vec3(.56,.24,.29),rim*.18);` });
-const earHole = flesh({ dye: 0x401823, deep: 0x11070d, wet: .8,
-  mark: `dye*=.62+texture2D(grit,Q.xy*.05).g*.22;` });
-const hairMat = flesh({ dye: 0x302a31, deep: 0x0d0a12, wet: .3,
-  mark: `dye*=.68+.28*texture2D(grit,Q.xy*.017+Q.z*.02).g;` });
-const brass = flesh({ dye: 0x9c7945, deep: 0x2e1c1e, wet: .65,
-  mark: `dye*=.78+.28*texture2D(grit,Q.xy*.025).r;` });
+  mark: `dye*=vec3(1.12,.78,.9); float bruise=smoothstep(.38,.64,texture2D(grit,Q.xy*.021+Q.z*.013).r-.5); dye=mix(dye,vec3(.39,.20,.25),bruise*.16);` }));
+const wetEar = once(() => flesh({ dye: 0xc36f7e, deep: 0x431522, wet: .98,
+  mark: `float rim=smoothstep(.25,.9,abs(sin(Q.y*.6+Q.x*1.7))); dye=mix(dye,vec3(.56,.24,.29),rim*.18);` }));
+const earHole = once(() => flesh({ dye: 0x401823, deep: 0x11070d, wet: .8,
+  mark: `dye*=.62+texture2D(grit,Q.xy*.05).g*.22;` }));
+const hairMat = once(() => flesh({ dye: 0x302a31, deep: 0x0d0a12, wet: .3,
+  mark: `dye*=.68+.28*texture2D(grit,Q.xy*.017+Q.z*.02).g;` }));
+const brass = once(() => flesh({ dye: 0x9c7945, deep: 0x2e1c1e, wet: .65,
+  mark: `dye*=.78+.28*texture2D(grit,Q.xy*.025).r;` }));
 
 const dress = once(() => sculpt({ k: 7, of: [
   { a: [0, 3, 0], b: [0, 64, -1], ra: 18, rb: 14 },
@@ -123,8 +123,8 @@ type Limb = { s: number; a: T.Group; b: T.Group; hand: T.Group; shush: boolean; 
 
 function addEar(parent: T.Object3D, at: Pt, rot: Pt, scale = 1, phase = 0, drop = 0): Ear {
   const g = new T.Group(); g.position.set(...at); g.rotation.set(...rot); g.scale.set(scale, scale*1.35, scale); parent.add(g);
-  skinned(g, earGeo(), wetEar);
-  const hole = new T.Group(); hole.position.z = .56; skinned(hole, holeGeo(), earHole); g.add(hole);
+  skinned(g, earGeo(), wetEar());
+  const hole = new T.Group(); hole.position.z = .56; skinned(hole, holeGeo(), earHole()); g.add(hole);
   return { g, phase, drop, base: [...at] as Pt, rot: [...rot] as Pt, size: scale };
 }
 function point(a: Pt, b: Pt, t: number): Pt { return [lerp(a[0],b[0],t), lerp(a[1],b[1],t), lerp(a[2],b[2],t)]; }
@@ -134,16 +134,16 @@ export const quiet = { tall: TALL, make(rank: number): Figure {
   // Local +z is the face. The negative yaw turns the librarian toward the skater on the left.
   turned.rotation.y = -.62; root.add(turned); turned.add(body);
 
-  const dressMesh = skinned(body, dress(), cloth);
+  const dressMesh = skinned(body, dress(), cloth());
   const headGroup = new T.Group(); headGroup.position.set(0, 101, 6); body.add(headGroup);
-  skinned(headGroup, head(), headMat);
-  const bunGroup = new T.Group(); bunGroup.position.set(0, 10, -4.6); headGroup.add(bunGroup); skinned(bunGroup, bun(), hairMat);
-  const collarGroup = new T.Group(); collarGroup.position.set(0, 87, 4); body.add(collarGroup); skinned(collarGroup, collar(), cloth);
+  skinned(headGroup, head(), headMat());
+  const bunGroup = new T.Group(); bunGroup.position.set(0, 10, -4.6); headGroup.add(bunGroup); skinned(bunGroup, bun(), hairMat());
+  const collarGroup = new T.Group(); collarGroup.position.set(0, 87, 4); body.add(collarGroup); skinned(collarGroup, collar(), cloth());
 
   // The spectacles are intentionally plain and oversized so they survive the distant stage view.
   const glasses = new T.Group(); glasses.position.set(0, 2.4, 7.15); headGroup.add(glasses);
-  for (const s of [-1, 1]) { const ring = new T.Group(); ring.position.x = s*4.15; ring.scale.setScalar(1.08); skinned(ring, frameGeo(), brass); glasses.add(ring); }
-  skinned(glasses, chainGeo(), brass);
+  for (const s of [-1, 1]) { const ring = new T.Group(); ring.position.x = s*4.15; ring.scale.setScalar(1.08); skinned(ring, frameGeo(), brass()); glasses.add(ring); }
+  skinned(glasses, chainGeo(), brass());
 
   const ears: Ear[] = [];
   // Large ears make the blank face uncanny at a glance, while small ones climb onto the neck and shoulders.
@@ -163,7 +163,7 @@ export const quiet = { tall: TALL, make(rank: number): Figure {
 
   const makeLimb = (s: number, shush: boolean): Limb => {
     const a = new T.Group(), b = new T.Group(), h = new T.Group();
-    body.add(a, b, h); skinned(a, upperSleeve(), cloth); skinned(b, lowerSleeve(), cloth); skinned(h, shush ? shushHand() : hand(), fleshGrey);
+    body.add(a, b, h); skinned(a, upperSleeve(), cloth()); skinned(b, lowerSleeve(), cloth()); skinned(h, shush ? shushHand() : hand(), fleshGrey());
     const lears: Ear[] = [];
     lears.push(addEar(a, [s*3.7, 10, 4.4], [0, 0, s*.7], .7, 13+s, .72));
     lears.push(addEar(b, [s*3.4, 12, 4.1], [0, 0, s*.9], .64, 15+s, .82));

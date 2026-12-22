@@ -44,7 +44,7 @@ const fistGeo = once(() => sculpt({ k: 5, of: [
   { a: [-7, 1, 3], b: [7, 1, 3], ra: 5.5, rb: 5.5 },
 ] }, { cell: 2, shade: 7, carve: (x, y, z) => Math.sin(Math.atan2(x, z) * 6 + y * .4) * .55 }));
 
-const skin = flesh({
+const skin = once(() => flesh({
   dye: 0x293337, deep: 0x100b16, wet: .78,
   bend: `
     float breathing=1.-dead;
@@ -60,8 +60,8 @@ const skin = flesh({
     dye=mix(dye,vec3(.23,.12,.17),smoothstep(.72,.94,sin(Q.y*.11+Q.x*.15)*.5+.5)*.18);
     wet=clamp(wet+.13*smoothstep(.52,.92,blotch),0.,1.);
   `,
-});
-const throatSkin = flesh({ dye: 0x191521, deep: 0x030207, wet: 1 });
+}));
+const throatSkin = once(() => flesh({ dye: 0x191521, deep: 0x030207, wet: 1 }));
 
 // The face is a raised enamel ring, with the empty darkness kept as its own piece behind the slash.
 const faceRingBack = once(() => new T.TorusGeometry(47.5, 9.8, 8, 36));
@@ -118,7 +118,7 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
   const root = new T.Group(), turned = new T.Group(), body = new T.Group();
   turned.rotation.y = -.3;
   root.add(turned); turned.add(body);
-  skinned(body, hideGeo(), skin);
+  skinned(body, hideGeo(), skin());
 
   // Rusted sign pile, chains and barnacles establish the municipal history before the face is read.
   const iron = paint(P.iron), rust = paint(P.bronze), red = paint(0xd12a34), darkRed = paint(0x4a101b);
@@ -154,7 +154,7 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
 
   // The prohibition face is in front of the hide so the red ring reads before its detail does.
   const face = new T.Group(); face.position.set(-1, 132, 47); root.add(face);
-  addMesh(face, throatGeo(), throatSkin);
+  addMesh(face, throatGeo(), throatSkin());
   const throat = new T.Group(); face.add(throat);
   addMesh(throat, throatRing(), darkRed, [0, 0, 6]);
   const innerRing = addMesh(throat, throatRing(), darkRed, [0, 0, 6]); innerRing.scale.setScalar(.74);
@@ -195,12 +195,12 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
 
   // Six arms have different lengths and different ideas of where a hand belongs.
   const arms: Arm[] = [
-    makeArm(body, { shoulder: [-55, 112, 13], elbow: [-63, 87, 30], hand: [-68, 76, 45], strikeElbow: [-76, 76, 39], strikeHand: [-91, 60, 53], phase: .2 }, skin),
-    makeArm(body, { shoulder: [58, 113, 8], elbow: [72, 91, 27], hand: [86, 71, 43], strikeElbow: [76, 79, 32], strikeHand: [89, 62, 46], phase: 1.4 }, skin),
-    makeArm(body, { shoulder: [-64, 78, 10], elbow: [-70, 57, 28], hand: [-77, 34, 40], strikeElbow: [-81, 49, 32], strikeHand: [-91, 28, 45], phase: 2.3 }, skin),
-    makeArm(body, { shoulder: [68, 75, 7], elbow: [79, 52, 29], hand: [88, 32, 41], strikeElbow: [83, 47, 33], strikeHand: [92, 25, 45], phase: 3.5 }, skin),
-    makeArm(body, { shoulder: [-38, 137, 0], elbow: [-54, 139, 26], hand: [-72, 145, 41], strikeElbow: [-64, 126, 36], strikeHand: [-83, 112, 48], phase: 4.2 }, skin),
-    makeArm(body, { shoulder: [42, 137, -1], elbow: [61, 142, 24], hand: [80, 150, 37], strikeElbow: [67, 125, 34], strikeHand: [86, 111, 47], phase: 5.1 }, skin),
+    makeArm(body, { shoulder: [-55, 112, 13], elbow: [-63, 87, 30], hand: [-68, 76, 45], strikeElbow: [-76, 76, 39], strikeHand: [-91, 60, 53], phase: .2 }, skin()),
+    makeArm(body, { shoulder: [58, 113, 8], elbow: [72, 91, 27], hand: [86, 71, 43], strikeElbow: [76, 79, 32], strikeHand: [89, 62, 46], phase: 1.4 }, skin()),
+    makeArm(body, { shoulder: [-64, 78, 10], elbow: [-70, 57, 28], hand: [-77, 34, 40], strikeElbow: [-81, 49, 32], strikeHand: [-91, 28, 45], phase: 2.3 }, skin()),
+    makeArm(body, { shoulder: [68, 75, 7], elbow: [79, 52, 29], hand: [88, 32, 41], strikeElbow: [83, 47, 33], strikeHand: [92, 25, 45], phase: 3.5 }, skin()),
+    makeArm(body, { shoulder: [-38, 137, 0], elbow: [-54, 139, 26], hand: [-72, 145, 41], strikeElbow: [-64, 126, 36], strikeHand: [-83, 112, 48], phase: 4.2 }, skin()),
+    makeArm(body, { shoulder: [42, 137, -1], elbow: [61, 142, 24], hand: [80, 150, 37], strikeElbow: [67, 125, 34], strikeHand: [86, 111, 47], phase: 5.1 }, skin()),
   ];
 
   // The oldest signpost is the hammer. Its head is at the lower end, already almost at the floor on impact.
@@ -212,7 +212,7 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
   const clubGrip = new T.Group(), malletGrip = new T.Group(); body.add(clubGrip, malletGrip);
   for (const g of [clubGrip, malletGrip]) {
     for (let i = -1; i <= 1; i++) {
-      const finger = addMesh(g, gripGeo(), skin, [i * 4.1, -2.5 + Math.abs(i) * 1.2, 5]);
+      const finger = addMesh(g, gripGeo(), skin(), [i * 4.1, -2.5 + Math.abs(i) * 1.2, 5]);
       finger.rotation.z = i * .16;
     }
   }

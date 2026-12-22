@@ -48,7 +48,7 @@ import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { forceOf, landedIn, landedOn, landingOn, playbackOf } from "./playback.ts";
-import { DIE, RISE, isBelow } from "./skin/below/index.ts";
+import { DIE, RISE, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
 

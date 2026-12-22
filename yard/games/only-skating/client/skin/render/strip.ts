@@ -10,7 +10,7 @@ import { world } from '../../../../../packages/shell/src/cinema/scene.tsx';
 import type { DesignBox } from '../../../../../packages/shell/src/game.ts';
 import { vigil } from '../theatre.tsx';
 import { ART, DRAWN_SHARE, FIG, PLATE, heroArt, type FightPlace, type Kind } from '../../shape.tsx';
-import { BELOW_IDS, DIE, type BelowId } from '../below/index.ts';
+import { BELOW_IDS, DIE, type BelowId } from '../below/names.ts';
 import { layoutFor } from './theatre.ts';
 
 /** One instant: who does what. `act` is a named move and how far along it is; `attack` and `hit` as the stage gives them. */

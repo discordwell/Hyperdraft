@@ -1,6 +1,7 @@
 import { tolley } from './tolley.ts';
 import { limb, join, hand, boot } from './limbs.ts';
-import { belowRig, isBelow } from './below/index.ts';
+import { belowRig } from './below/index.ts';
+import { isBelow } from './below/names.ts';
 import { partyRig, isParty } from './parties.ts';
 import { receiver } from './receiver.ts';
 import { heroGodsOf, KINDS } from '../shape.tsx';

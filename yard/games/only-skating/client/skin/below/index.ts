@@ -7,16 +7,11 @@ import { quiet } from './quiet.ts';
 import { inspector } from './inspector.ts';
 import { lost } from './lost.ts';
 import { oldNo } from './old-no.ts';
+import { DIE, RISE, type BelowId } from './names.ts';
 import type { Move } from '../poses.ts';
 
 /** The people of the undercity, by their foe's id. Each is its own body (kit.ts), `tall` of a person's height at rest. */
-const BELOW = { many, handful, bedtime, quiet, inspector, lost, old_no: oldNo } as const satisfies Record<string, { readonly tall: number; make(rank: number): Figure }>;
-export type BelowId = keyof typeof BELOW;
-export const BELOW_IDS = Object.keys(BELOW) as BelowId[];
-export const isBelow = (name: string): name is BelowId => Object.hasOwn(BELOW, name);
-
-/** The move each has for its own end (beats.tsx plays it before the figure goes), and the same run backwards: up out of what lies on the floor. */
-export const DIE = 'die', RISE = 'rise';
+const BELOW: Readonly<Record<BelowId, { readonly tall: number; make(rank: number): Figure }>> = { many, handful, bedtime, quiet, inspector, lost, old_no: oldNo };
 
 /** One of them as the cast holds a figure: feet on the ground, one unit tall at rest. It stays as it fell once it has died. */
 export function belowRig(key: string, id: BelowId, rank: number) {
