@@ -48,6 +48,7 @@ function allEffects(): Located[] {
     if (card.type === "junk") continue;
     for (const [level, f] of [["base", card.base], ["upgraded", card.upgraded]] as const) {
       out.push({ where: `card ${card.id} ${level}`, slot: card.favor === true ? "favor" : "card", effect: f.effect });
+      if (f.held !== undefined) out.push({ where: `card ${card.id} ${level} held`, slot: "held", effect: f.held });
       if (f.spent !== undefined) out.push({ where: `card ${card.id} ${level} spent`, slot: "spent", effect: f.spent });
       if ("passives" in f) for (const t of f.passives.triggers) out.push({ where: `card ${card.id} ${level} ${t.on}`, slot: triggerSlot(t), effect: t.effect });
     }

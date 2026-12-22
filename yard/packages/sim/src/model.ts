@@ -13,7 +13,7 @@
 // the one given (the search only applies actions it enumerated itself).
 
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
-import { chooseCard, cloneState, createLog, doneChoosing, encSim, giveAnswer, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { chooseCard, cloneState, createLog, doneChoosing, drive, encSim, giveAnswer, mechAct, placeScried, playCard, progressSteps, publicSample, seed, settle, statusTableOf } from "@yard/core";
 import { honestSample } from "./honest-sample.ts";
 import { restKey } from "./rest-key.ts";
 
@@ -127,6 +127,11 @@ export function applyInPlace(es: EncSim, a: Action): void {
       return;
     case "answer":
       giveAnswer(es, a.enemy, a.card);
+      return;
+    case "mech":
+      mechAct(es, a.id, a.payload);
+      settle(es);
+      drive(es);
       return;
     case "scryPlace":
       placeScried(es, a.window);

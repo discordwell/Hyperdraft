@@ -3,7 +3,7 @@
 
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
 import { action, allEnemies, apply, attack, cycle, defeat, says, self, step, symbols, together } from "../../dsl.ts";
-import { eliteTake } from "../cases.ts";
+import { GETS_READY, eliteTake } from "../cases.ts";
 import type { Fight } from "./fight.ts";
 import { slot } from "./fight.ts";
 
@@ -18,10 +18,12 @@ const bothPaws = action("both_paws", "Both Paws", [attack(9, 2)], "fist");
 const hug = action("the_hug", "The Hug", [attack({ base: HUG.base, per: HUG.per, of: { count: "block" } }), apply("exposed", HUG.open, self)], "reach");
 
 export const victor: Fight = {
-  enemies: [{ id: VICTOR, name: "Victor", acts: [1], role: "elite", hp: 100, triggers: [], pattern: cycle([paw, hug, paw, hug], [bothPaws, hug]) }],
+  enemies: [{ id: VICTOR, name: "Victor", acts: [1], role: "elite", hp: 100, triggers: [], getsUp: { after: 2, healthBps: 5000 }, pattern: cycle([paw, hug, paw, hug], [bothPaws, hug]) }],
   people: [{ id: BIXBY, name: "Colonel Bixby" }],
   case: {
     id: CASE, name: "Three Minutes with Victor", act: 1, tier: "elite", street: false,
+    // He is a bear on any day: half of him at the least.
+    grows: { ...GETS_READY, healthBps: [5000, 10000] },
     mech: says(`The bear hugs for ${HUG.base}, and twice your Block.`, `Hug: ${HUG.base} + 2 x your Block`),
     place: { plate: "bg/case/the_ragmans_cart_act1", mirror: false, ways: [] },
     opening: { who: { by: "person", person: BIXBY }, says: "He likes you." },
@@ -35,7 +37,7 @@ export const victor: Fight = {
         step("under_his_straw", "What's under his straw", [symbols(4, "lens", "key")], { at: 0.28, pose: "lens" }),
       ),
     ],
-    optional: { key: stepKey("the_honey_cake"), name: "The honey cake", goal: symbols(3, "lips", "key"), reward: [{ op: "changeIntent", target: allEnemies, to: "hesitate" }] },
+    optional: { key: stepKey("the_honey_cake"), name: "The honey cake", goal: symbols(3, "lips", "key"), reward: [{ op: "changeIntent", target: allEnemies, to: "hesitate" }, { op: "reward", grant: { grant: "more", of: "relics", n: 1 } }] },
     rival: null, onClose: [eliteTake], followUps: [],
   },
   lead: {

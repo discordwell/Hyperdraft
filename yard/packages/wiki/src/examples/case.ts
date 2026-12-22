@@ -274,8 +274,10 @@ export const hardCase: RunExample = {
   id: "hard-elite",
   title: "An elite case on Hard",
   teaches: [137],
+  // From day 9 he is as ready as he gets.
   setup: inCase("big_sals_back_office", {
     difficulty: "hard",
+    day: 9,
     deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
     shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"], ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
     enemies: { Goon: 1, Sal: 2 },
@@ -329,6 +331,8 @@ export const eliteWaveAgain: RunExample = {
   title: "An elite's last wave comes back",
   teaches: [176, 180, 182],
   setup: inCase("big_sals_back_office", {
+    day: 9,
+    flags: [flagId("ragman_paying")],
     relics: [relicId("brass_knuckles")],
     deck: [card("Bourbon", "bourbon"), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("DC3", "double_cross", true), card("DC4", "double_cross", true)],
     shuffles: [
