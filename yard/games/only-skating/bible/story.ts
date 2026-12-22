@@ -674,7 +674,7 @@ const act4: Scene[] = [
   {
     key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
     meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
-    opening: say("villain", "They said they'd let me come down if I brought them you. I'm sorry, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
+    opening: say("villain", "They said they'd let me come down, if I brought them you. I'm sorry, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
     drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
     lines: [
       say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
