@@ -25,7 +25,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
 import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
@@ -37,7 +37,7 @@ import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -105,7 +105,7 @@ export function PhoneBar(props: Dressed) {
           <>
             <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
             <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
-            {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
+            {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
           </>
         }
         variant={folds.includes("variant") ? null : (o.run.tuning?.name ?? null)}

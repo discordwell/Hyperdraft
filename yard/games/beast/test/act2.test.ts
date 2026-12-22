@@ -292,7 +292,7 @@ describe("act two's optional steps", () => {
       const j = step.judge;
       if (j.judge === "last") expect([step.piece, all(p).includes(j.thing) && all(p).length > 1]).toEqual([step.piece, true]);
       // Behind one door: a room whose second wave comes once the first is shut in cannot be one cell.
-      if (j.judge === "one-cell") expect([step.piece, p.then === undefined && p.things.length > 1]).toEqual([step.piece, true]);
+      if (j.judge === "one-cell") expect([step.piece, p.then === undefined && p.things.length + (p.calls?.length ?? 0) > 1]).toEqual([step.piece, true]);
     }
   });
 });

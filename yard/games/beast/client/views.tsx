@@ -114,10 +114,10 @@ const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Mat
 
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
-/** Opens the plan over the page (the map drawer), from any page of the run. */
-export function MapButton(props: { readonly send: Props["send"] }) {
+/** Opens the plan over the page (the map drawer), from any page of the run; on the plan's own page it stands pressed. */
+export function MapButton(props: { readonly send: Props["send"]; readonly o: Observation }) {
   // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />;
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.o.screen.view === "board"} tip={{ title: "The map", line: MAP_LINE }} />;
 }
 
 /**
@@ -152,7 +152,7 @@ function Bar(props: Dressed) {
           <BehindItem o={o} />
           <OwedItem o={o} />
           <AheadItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} />}
+          {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
         </>
       }
       variant={o.run.tuning?.name ?? null}
