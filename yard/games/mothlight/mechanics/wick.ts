@@ -471,10 +471,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     if (back > 0) dealHit(es, SELF.source, null, { unit: "enemy", uid: hit.source.enemy }, back, false);
   },
   foeFell(es, _s, foe) {
-    if (!holds(es, "gaff")) return;
+    const [times] = rules(es, "gaff");
     const to = standingOr(es, foe.uid);
-    if (to === null) return;
-    for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
+    if (times === undefined || to === null) return;
+    for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, times * foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
   },
   keepsBlock: (es, s) => (s.raft > 0 ? es.enc.player.block : 0),
   keepsHand: (es, s) => (s.hold ? es.enc.piles.hand.map((h) => h.uid) : []),
@@ -508,9 +508,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       s.drawn += 1;
       delete s.stayed[card];
       if (s.drawn > 5) later(es, s, { ev: "drew", card });
-      if (defOf(es.game, es.run, card).type !== "junk" || !holds(es, "ashpan")) return;
+      const [n] = rules(es, "ashpan");
+      if (n === undefined || defOf(es.game, es.run, card).type !== "junk") return;
       toExhausted(es, card);
-      pushEffect(es, [{ op: "draw", n: 1 }], { ...SELF, source: { src: "relic", relic: relicId("moth_ashpan") } }, null);
+      pushEffect(es, [{ op: "draw", n }], { ...SELF, source: { src: "relic", relic: relicId("moth_ashpan") } }, null);
       burnedWords(es, s);
     },
     energyChanged(es, s, _before, after) {

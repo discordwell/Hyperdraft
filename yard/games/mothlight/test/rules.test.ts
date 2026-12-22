@@ -31,12 +31,12 @@ describe("1. Lights", () => {
     expect(won(1, { relics: ["star"], lit: 3 })).toMatchObject({ lit: 3, last: "lit" });
   });
 
-  it("pays the Lamplighter 15 gold only when the light would go out and the gold is there", () => {
+  it("pays the Lamplighter 10 gold only when the light would go out and the gold is there", () => {
     const paid = won(2, { relics: ["fee"], gold: 100 });
     const kept = won(1, { relics: ["fee"], gold: 100 });
     expect(paid).toMatchObject({ lit: 2, last: "kept" });
-    expect(kept.gold - paid.gold).toBe(15);
-    expect(won(2, { relics: ["fee"], gold: 14 }).lit).toBe(0);
+    expect(kept.gold - paid.gold).toBe(10);
+    expect(won(2, { relics: ["fee"], gold: 9 }).lit).toBe(0);
     expect(won(2, { relics: ["fee"], gold: 100, lit: 0 }).gold).toBe(kept.gold);
   });
 
@@ -58,7 +58,7 @@ describe("1. Lights", () => {
   });
 
   it("reads the lights as a turn starts, for the Owl, and for the Porch Lamp's first card", () => {
-    expect(hand(fight([...FILL, ...FILL], { relics: ["owl"] }))).toHaveLength(6);
+    expect(hand(fight([...FILL, ...FILL], { relics: ["owl"] }))).toHaveLength(7);
     expect(hand(fight([...FILL, ...FILL], { relics: ["owl"], lit: 1 }))).toHaveLength(5);
     const lit = fight([...FILL], { relics: ["porch"], lit: 1 });
     expect(costs(lit, "Cocoon")).toBe(0);
@@ -66,14 +66,14 @@ describe("1. Lights", () => {
     expect(costs(fight([...FILL], { relics: ["porch"] }), "Cocoon")).toBe(1);
   });
 
-  it("lights two by resting on a Warm Stone, and upgrades what joins a lit deck with the Reading Lamp", () => {
+  it("lights three by resting on a Warm Stone, and upgrades what joins a lit deck with the Reading Lamp", () => {
     const s = play(fight(["firefly"], { relics: ["stone", "reading"], room: "1_shore", foes: [1] }), "play:1:e1");
     expect(lanternOf(s.run).lit).toBe(0);
     const tier = () => offerTier(game, s.run, "rare", () => 9999);
     expect(tier()).toBe(0);
     s.screen = { screen: "board" };
     rest({ game, state: s, log: createLog(false) });
-    expect(lanternOf(s.run).lit).toBe(2);
+    expect(lanternOf(s.run).lit).toBe(3);
     expect(tier()).toBe(1);
   });
 
@@ -265,7 +265,7 @@ describe("5. Burning", () => {
     const s = play(fight(["boats", "smoulder", "fold", "fold", "fold"]), "play:1", "play:2");
     expect(page(s).habits.map((c) => c.name)).toEqual(["Burn the Boats", "Smoulder"]);
     const pan = fight(["soot", "fold", "fold", "soot", "fold", "beam", "wake", "dust"], { relics: ["ashpan"] });
-    expect(hand(pan)).toEqual(["Cocoon", "Cocoon", "Cocoon", "First Light", "Afterglow"]);
+    expect(hand(pan)).toEqual(["Cocoon", "Cocoon", "Cocoon", "First Light", "Afterglow", "Wing Dust"]);
     expect(page(pan).exhausted.map((c) => c.name)).toEqual(["Soot", "Soot"]);
   });
 
@@ -514,10 +514,10 @@ describe("12. What watches your plays", () => {
     expect([gained(""), gained("+")]).toEqual([nums("anchor")[0], nums("anchor+")[0]! * nums("match")[1]!]);
   });
 
-  it("the Paper Lantern pays for the fifth card, the Kite for the first free one, the Nest for each Cocoon", () => {
+  it("the Paper Lantern pays for the fourth card, the Kite for the first free one, the Nest for each Cocoon", () => {
     const paper = fight(["dust", "dust", "dust", "dust", "dust", ...FILL, ...FILL], { relics: ["paper"] });
-    expect(page(play(paper, "play:1", "play:2", "play:3", "play:4")).energy).toBe(3);
-    expect(page(play(paper, "play:1", "play:2", "play:3", "play:4", "play:5")).energy).toBe(4);
+    expect(page(play(paper, "play:1", "play:2", "play:3")).energy).toBe(3);
+    expect(page(play(paper, "play:1", "play:2", "play:3", "play:4")).energy).toBe(4);
     const kite = fight(["dust", "dust", "fold", "fold", "fold", ...FILL], { relics: ["vane"] });
     expect(page(play(kite, "play:1")).hand).toHaveLength(6);
     expect(page(play(kite, "play:1", "play:2")).hand).toHaveLength(6);
@@ -532,7 +532,7 @@ describe("13. Marks", () => {
     expect([marks(s), lost(s)]).toEqual([{ bleeding: first }, [0]]);
     // Bleeding twice, for the 1 energy left, is one kind.
     const salted = play(s, "play:2:e1");
-    expect([marks(salted), lost(salted), flame(salted)]).toEqual([{ bleeding: first + salt + more }, [blow], 2]);
+    expect([marks(salted), lost(salted), flame(salted)]).toEqual([{ bleeding: first + salt + more }, [blow], 4]);
     const lamp = play(fight(["shoal", "match", ...FILL], { relics: ["lamp", "line"] }), "play:1", "play:2");
     expect([marks(lamp), lost(lamp)]).toEqual([{ bleeding: first + 4 }, [0]]);
   });
@@ -545,7 +545,7 @@ describe("13. Marks", () => {
     expect(lost(play(s, "play:2:e1"))).toEqual([n + blow + (n - 1) * each + n - 1]);
   });
 
-  it("moves your marks to a foe, copies one foe's to the others, and moves a fallen foe's on", () => {
+  it("moves your marks to a foe, copies one foe's to the others, and moves a fallen foe's on, doubled", () => {
     const s = fight(["drift", "prism", "firefly", ...FILL], { room: "1_pier", foes: [90, 80], relics: ["gaff"] });
     Object.assign(enc(s).player.statuses, { shaken: 2, exposed: 1 });
     const given = play(s, "play:1:e1");
@@ -555,7 +555,7 @@ describe("13. Marks", () => {
     enc(all).enemies[0]!.hp = 1;
     const fell = play(all, "play:3:e1");
     const [exposed, bleeding] = nums("prism") as [number, number];
-    expect(marks(fell)).toEqual({ shaken: 4, exposed: 2 * (1 + exposed), bleeding: 2 * bleeding });
+    expect(marks(fell)).toEqual({ shaken: 6, exposed: 3 * (1 + exposed), bleeding: 3 * bleeding });
   });
 
   it("adds Red Tide beside Flame, before Exposed, and counts Nettle Sting by the health it took", () => {
@@ -571,7 +571,8 @@ describe("13. Marks", () => {
 
   it("lets no mark on a foe fade under the Drowned Bell, and yours as ever", () => {
     const s = fight([...FILL, ...FILL], { relics: ["bell"] });
-    Object.assign(enc(s).enemies[0]!.statuses, { bleeding: 3, exposed: 1 });
+    expect(marks(s)).toEqual({ exposed: 1 });
+    enc(s).enemies[0]!.statuses.bleeding = 3;
     enc(s).player.statuses.shaken = 1;
     const next = play(s, "endTurn:");
     expect(marks(next)).toMatchObject({ bleeding: 3, exposed: 1 });
@@ -622,10 +623,10 @@ describe("Small things", () => {
     expect(lost(play(s, "play:1"))).toEqual([10, 10]);
   });
 
-  it("gives the Glass Float's energy after a turn of two cards, not three", () => {
-    const next = (...keys: string[]) => page(play(fight([...FILL, ...FILL], { relics: ["float"] }), ...keys, "endTurn:")).energy;
+  it("gives the Glass Float's energy after a turn of three cards, not four", () => {
+    const next = (...keys: string[]) => page(play(fight(["dust", ...FILL, ...FILL], { relics: ["float"] }), ...keys, "endTurn:")).energy;
     expect(page(fight(FILL, { relics: ["float"] })).energy).toBe(3);
-    expect([next("play:1", "play:2"), next("play:1", "play:2", "play:3")]).toEqual([4, 3]);
+    expect([next("play:1", "play:2", "play:3"), next("play:1", "play:2", "play:3", "play:4")]).toEqual([4, 3]);
   });
 
   it("gives what asks for nothing on turn 1, and not again", () => {

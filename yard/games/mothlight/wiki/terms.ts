@@ -476,7 +476,7 @@ export const terms: GameTerms = {
         "A card marks a foe once for each kind it puts on, even if it puts that kind on twice.",
         "What a Power or a relic puts on a foe is a mark on it, but no card has marked it then.",
         `These answer a card that marks a foe: ${readersOn("marked")}.`,
-        `${card("drift")} moves your marks to a foe. When a foe falls, the ${relic("gaff")} gives its marks to another.`,
+        `${card("drift")} moves your marks to a foe. When a foe falls, the ${relic("gaff")} gives twice its marks to another.`,
         `With the ${relic("crown")} no mark wears off, on foes or on you.`,
         "Every mark is gone when the fight ends.",
       ],
