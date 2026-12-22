@@ -48,6 +48,13 @@ type Standing = {
 /** What one offer has laid before him so far: how many of each lot, and how many things that bear on the one looked for in no way. */
 type Laid = { readonly p: number; readonly luck: readonly number[]; readonly of: readonly number[]; readonly other: number };
 
+/** A draw as one offer makes it; `other`: its place is kept for something that is not the thing looked for. */
+type Place = Draw & { readonly other?: true };
+/** The draws an offer makes where a place of it is kept for a group (null: for any group the thing is not in), or `none` where none is. */
+type Drawn = { readonly kept: string | null | "none"; readonly draws: readonly Place[] };
+/** What comes of one offer: the chance that it made the thing his, and how he stands otherwise. */
+type Came = { readonly free: number; readonly ways: readonly Standing[] };
+
 /** Ways less likely than this are let go; a hundred thousand of them are a tenth of a point. */
 const DUST = 1e-8;
 const MINE = 0;
@@ -84,21 +91,29 @@ export function standsAt(stop: StopId): { readonly kind: StopId; readonly who?: 
 
 export class Odds {
   private readonly plan: RunPlan;
+  private readonly id: string;
   private readonly sorts: readonly Sort[];
   private readonly lucks: readonly (readonly [string, Luck])[];
   /** The pools whose draws bear on it, and whether any of them lets go of what he has, and of what he has seen. */
   private readonly pools: ReadonlySet<string>;
   private readonly owned: boolean;
   private readonly once: boolean;
+  /** Whether a thing of these pools comes in some acts only. */
+  private readonly byAct: boolean;
   /** The sets that a pool which bears on it leans on. */
   private readonly sets: readonly string[];
+  /** What each offer may draw, and what comes of each to one who stands so: both worked out once. */
+  private readonly drawn = new Map<Offer, readonly Drawn[]>();
+  private readonly came = new Map<Drawn, Map<string, Came>>();
 
   constructor(plan: RunPlan, id: string) {
     this.plan = plan;
+    this.id = id;
     this.pools = bearing(plan, id);
     const holding = Object.entries(plan.pools).filter(([k]) => this.pools.has(k));
     this.owned = holding.some(([, p]) => p.leaves === "owned");
     this.once = holding.some(([, p]) => p.leaves === "seen");
+    this.byAct = holding.some(([, p]) => p.holds.some((h) => h.acts !== undefined));
     this.sets = [...new Set(holding.flatMap(([, p]) => p.holds.flatMap((h) => (h.leans === undefined ? [] : [h.leans.once]))))];
     const members = this.sets.map((k) => new Set(plan.sets?.[k] ?? []));
     const rarity = new Map(plan.things.map((t) => [t.id, t.rarity ?? ""]));
@@ -129,6 +144,7 @@ export class Odds {
   along(route: Route): readonly Point[] {
     const stops = new Map(this.plan.stops.map((s): [StopId, Stop] => [s.id, s]));
     const points: Point[] = [];
+    const leaning = this.plan.keeps === undefined ? [] : leaningAlong(this.plan, route)(this.id);
     let free = 0;
     let ways: readonly Standing[] = [this.fresh()];
     const point = (act: number, stop: number, at: StopId | null): void => void points.push({ act, stop, at, free, seen: free + sum(ways.filter((s) => s.met).map((s) => s.p)) });
@@ -140,12 +156,13 @@ export class Odds {
       ways = ways.map((s) => ({ ...s, been: [] }));
       const passed = new Map<StopId, number>();
       way.forEach((at, i) => {
+        const kept = leaning[act]?.[i];
         const { kind, who } = standsAt(at);
         const stop = stops.get(kind);
         const next = standings();
         if (stop === undefined) return point(act, i, at);
         for (const face of this.faces(stop, act, who, ways, passed.get(kind) ?? 0)) {
-          const after = this.through(face.ways, face.offers, act);
+          const after = this.through(face.ways, face.offers, act, kept);
           free += after.free;
           after.ways.forEach((s) => next.add(s));
         }
@@ -212,8 +229,8 @@ export class Odds {
     ];
   }
 
-  /** The ways after these offers, one after another, and the chance that one of them made it his to have. */
-  private through(ways: readonly Standing[], offers: readonly Offer[], act: number): { readonly ways: readonly Standing[]; readonly free: number } {
+  /** The ways after these offers, one after another, and the chance that one of them made it his to have. `kept`: how often a place is kept here for each group, by its pool. */
+  private through(ways: readonly Standing[], offers: readonly Offer[], act: number, kept?: Leaning): { readonly ways: readonly Standing[]; readonly free: number } {
     let free = 0;
     let now = ways;
     for (const o of offers) {
@@ -221,10 +238,10 @@ export class Odds {
       const next = standings();
       for (const s of now) {
         if ((o.chance ?? 1) < 1) next.add({ ...s, p: s.p * (1 - o.chance!) });
-        const lots = this.lotsOf(o, act, s);
-        for (const l of this.lay(o, lots, s)) {
-          if (l.of[MINE]! > 0 && o.how !== "buy") free += l.p;
-          else this.leave(o, s, lots, l, next);
+        for (const { p, drawn } of this.places(o, kept)) {
+          const came = this.come(o, drawn, act, s);
+          free += came.free * p;
+          for (const w of came.ways) next.add({ ...w, p: w.p * p });
         }
       }
       now = next.all();
@@ -232,12 +249,49 @@ export class Odds {
     return { ways: now, free };
   }
 
+  /** What an offer draws here, and how often: as it stands, or with one place of its last draw kept for a group. */
+  private places(o: Offer, kept: Leaning | undefined): readonly { readonly p: number; readonly drawn: Drawn }[] {
+    const known = this.drawn.get(o) ?? this.drawnBy(o);
+    this.drawn.set(o, known);
+    if (known.length === 1 || kept === undefined) return [{ p: 1, drawn: known[0]! }];
+    const by = kept[o.keeps!] ?? {};
+    const all = sum(Object.values(by));
+    const mine = sum(known.map((d) => (typeof d.kept === "string" ? (by[d.kept] ?? 0) : 0)));
+    return known.map((drawn) => ({ p: drawn.kept === "none" ? 1 - all : drawn.kept === null ? all - mine : (by[drawn.kept] ?? 0), drawn })).filter(({ p }) => p > 0);
+  }
+  private drawnBy(o: Offer): readonly Drawn[] {
+    const keep = o.keeps === undefined ? undefined : this.plan.keeps?.[o.keeps];
+    if (keep === undefined) return [{ kept: "none", draws: o.draws }];
+    const last = o.draws.at(-1)!;
+    const but = [...o.draws.slice(0, -1), ...((last.times ?? 1) > 1 ? [{ ...last, times: last.times! - 1 }] : [])];
+    const mine = keep.pools.filter((k) => this.sorts[MINE]!.stands.has(k));
+    return [{ kept: "none", draws: o.draws }, { kept: null, draws: [{ ...last, times: 1, other: true }, ...but] }, ...mine.map((k): Drawn => ({ kept: k, draws: [{ ...last, pool: k, times: 1 }, ...but] }))];
+  }
+
+  /** What comes of an offer to one who stands so. With no luck and no pool that lets go of anything, it is the same for all whose sets stand alike, and is worked out once. */
+  private come(o: Offer, drawn: Drawn, act: number, s: Standing): Came {
+    if (this.owned || this.once || this.lucks.length > 0) return this.comes(o, drawn.draws, act, s);
+    const key = `${this.byAct ? act : ""}|${s.turned.join()}`;
+    const known = this.came.get(drawn) ?? new Map<string, Came>();
+    this.came.set(drawn, known);
+    const one = known.get(key) ?? this.comes(o, drawn.draws, act, { ...s, p: 1, met: false, been: [] });
+    known.set(key, one);
+    return { free: one.free * s.p, ways: one.ways.map((w) => ({ ...w, p: w.p * s.p, met: s.met || w.met, been: s.been })) };
+  }
+  private comes(o: Offer, draws: readonly Place[], act: number, s: Standing): Came {
+    const next = standings();
+    const lots = this.lotsOf(draws, act, s);
+    const { laid, free } = this.lay(o, draws, lots, s);
+    for (const l of laid) this.leave(o, s, lots, l, next);
+    return { free, ways: next.all() };
+  }
+
   /**
    * The lots an offer draws from as he stands, the thing looked for always the first. Where a pool lets go of what he has or
    * has seen, every sort is a lot of its own, for each is counted by itself.
    */
-  private lotsOf(o: Offer, act: number, s: Standing): readonly Lot[] {
-    const drawn = [...new Set(o.draws.map((d) => d.pool))].filter((k) => this.pools.has(k));
+  private lotsOf(draws: readonly Place[], act: number, s: Standing): readonly Lot[] {
+    const drawn = [...new Set(draws.map((d) => d.pool))].filter((k) => this.pools.has(k));
     const lots = new Map<string, Lot>();
     this.sorts.forEach((sort, k) => {
       const weighs = new Map(
@@ -257,31 +311,32 @@ export class Odds {
     return [...lots.values()];
   }
 
-  /** All that one offer may lay before him. */
-  private lay(o: Offer, lots: readonly Lot[], s: Standing): readonly Laid[] {
+  /** All that one offer may lay before him, and the chance that it makes the thing his: once it does, what else lies there is no matter. */
+  private lay(o: Offer, draws: readonly Place[], lots: readonly Lot[], s: Standing): { readonly laid: readonly Laid[]; readonly free: number } {
+    let free = 0;
     let laid: readonly Laid[] = [{ p: s.p * (o.chance ?? 1), luck: s.luck, of: lots.map(() => 0), other: 0 }];
-    for (const d of o.draws) {
+    for (const d of draws) {
       for (let t = 0; t < (d.times ?? 1); t++) {
         const after = new Ways<Laid>((l) => `${lucky(l.luck)}|${l.of.join()}|${l.other}`);
         for (const l of laid) {
-          if (this.pools.has(d.pool)) this.draw(d, lots, s, l, (more) => after.add(more));
+          if (this.pools.has(d.pool)) this.draw(d, lots, s, l, (more, lot) => (lot === MINE && o.how !== "buy" ? (free += more.p) : after.add(more)));
           else after.add({ ...l, other: l.other + 1 });
         }
         laid = after.all();
       }
     }
-    return laid;
+    return { laid, free };
   }
 
   /** One thing drawn beside those already laid. */
-  private draw(d: Draw, lots: readonly Lot[], s: Standing, l: Laid, into: (l: Laid) => void): void {
+  private draw(d: Place, lots: readonly Lot[], s: Standing, l: Laid, into: (l: Laid, lot: number) => void): void {
     const pool = this.plan.pools[d.pool]!;
-    const left = (gone: readonly number[]): number[] => lots.map((lot, k) => Math.max(0, lot.n - l.of[k]! - (gone[k] ?? 0)) * (lot.weighs.get(d.pool) ?? 0));
+    const left = (gone: readonly number[]): number[] => lots.map((lot, k) => (k === MINE && d.other === true ? 0 : Math.max(0, lot.n - l.of[k]! - (gone[k] ?? 0)) * (lot.weighs.get(d.pool) ?? 0)));
     let has = left(pool.leaves === "owned" ? s.had : pool.leaves === "seen" ? s.shown : []);
     // Everything of it seen: what he has seen may come again.
     if (sum(has) <= 0 && pool.leaves === "seen") has = left([]);
     const all = sum(has);
-    if (all <= 0) return into(l);
+    if (all <= 0) return into(l, -1);
     const luckAt = this.lucks.findIndex(([k]) => k === d.luck);
     const luck = this.lucks[luckAt]?.[1];
     const rolled = d.odds === undefined ? null : rollOf(d.odds, luck, luck === undefined ? 0 : l.luck[luckAt]!);
@@ -292,7 +347,7 @@ export class Odds {
     lots.forEach((lot, k) => {
       if (has[k]! <= 0) return;
       const p = rolled === null ? has[k]! / all : ((rolled.get(lot.rarity) ?? 0) * has[k]!) / ofRarity.get(lot.rarity)! + (none * has[k]!) / all;
-      if (p > 0) into({ p: l.p * p, luck: luck === undefined ? l.luck : climbed(l.luck, luckAt, luck, lot.rarity), of: plus(l.of, k), other: l.other });
+      if (p > 0) into({ p: l.p * p, luck: luck === undefined ? l.luck : climbed(l.luck, luckAt, luck, lot.rarity), of: plus(l.of, k), other: l.other }, k);
     });
   }
 
@@ -301,6 +356,20 @@ export class Odds {
     const stands: Standing = { ...s, p: l.p, met: s.met || l.of[MINE]! > 0, luck: l.luck, shown: this.once ? add(s.shown, l.of) : [] };
     const turns = lots.some((lot, k) => l.of[k]! > 0 && lot.sets.length > 0);
     if ((!this.owned && !turns) || o.how === "buy") return next.add(stands);
+    const count = sum(l.of) + l.other;
+    if (!this.owned && o.how === "choose" && (o.take ?? 1) === 1 && count > 0) {
+      // One taken, and all that lasts of it is the sets it turns.
+      const by = new Map<string, { p: number; readonly sets: readonly number[] }>([["", { p: (l.p * l.other) / count, sets: [] }]]);
+      l.of.forEach((n, k) => {
+        if (n === 0) return;
+        const { sets } = lots[k]!;
+        const at = by.get(sets.join());
+        if (at === undefined) by.set(sets.join(), { p: (l.p * n) / count, sets });
+        else at.p += (l.p * n) / count;
+      });
+      for (const { p, sets } of by.values()) if (p > 0) next.add({ ...stands, p, turned: sets.length === 0 ? s.turned : s.turned.map((was, i) => was || sets.includes(i)) });
+      return;
+    }
     const has = (p: number, took: readonly number[]): Standing => ({
       ...stands,
       p,
@@ -384,4 +453,146 @@ export function alike(plan: RunPlan, kind: string): readonly { readonly rarity: 
     else had.ids.push(t.id);
   }
   return [...by.values()];
+}
+
+/** A stream of numbers below 1 that is the same for the same seed (mulberry32). */
+export function rolls(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Places kept (plan.ts `Keep`)
+
+/** How often an offer of one stop keeps its place for each group, by the keep's id and the group's pool. */
+type Leaning = Readonly<Record<string, Readonly<Record<string, number>>>>;
+/** The same at each stop of a way, act by act, of the runs that have not been given a thing yet. */
+type Leanings = (id: string) => readonly (readonly Leaning[])[];
+
+/** Runs rolled to count them: a share is then right to a point or two, and a page's chance of a thing to a small part of one. */
+const ROLLED = 3000;
+/** The last few ways a plan was asked for, so every thing of one page is read from one count. */
+const LEANINGS = new WeakMap<RunPlan, Map<string, Leanings>>();
+
+/**
+ * How often a place is kept for each group at each stop of a way. It hangs on everything he has taken before, so this one
+ * thing is counted over runs rolled from the plan, the same runs each time. Luck and what a pool lets go of are left out of
+ * them: they move which group he leans to by next to nothing.
+ */
+function leaningAlong(plan: RunPlan, route: Route): Leanings {
+  const known = LEANINGS.get(plan) ?? new Map<string, Leanings>();
+  LEANINGS.set(plan, known);
+  const way = JSON.stringify(route);
+  const had = known.get(way);
+  if (had !== undefined) return had;
+  if (known.size >= 8) known.clear();
+  const counted = countLeaning(plan, route);
+  known.set(way, counted);
+  return counted;
+}
+
+function countLeaning(plan: RunPlan, route: Route): Leanings {
+  // Everything by number: this is the one part that rolls, and it rolls some hundred thousand times.
+  const ids = [...new Set(Object.values(plan.pools).flatMap((p) => p.holds.map((h) => h.id)))];
+  const at = new Map(ids.map((id, x) => [id, x]));
+  const rarity = new Map(plan.things.map((t) => [t.id, t.rarity ?? ""]));
+  const sets = Object.keys(plan.sets ?? {});
+  const inSets = ids.map((id) => sets.flatMap((k, i) => (plan.sets![k]!.includes(id) ? [i] : [])));
+  const pools = new Map(
+    Object.entries(plan.pools).map(([k, p]) => [k, p.holds.map((h) => ({ x: at.get(h.id)!, rarity: rarity.get(h.id) ?? "", acts: h.acts, weight: h.weight ?? 1, leans: h.leans?.weight ?? 0, once: h.leans === undefined ? -1 : sets.indexOf(h.leans.once) }))]),
+  );
+  const keeps = Object.entries(plan.keeps ?? {}).map(([id, keep]) => ({ id, keep }));
+  const inGroups = keeps.map(({ keep }) => ids.map((id) => keep.pools.flatMap((k, g) => (plan.pools[k]!.holds.some((h) => h.id === id) ? [g] : []))));
+  const stops = new Map(plan.stops.map((s) => [s.id, s]));
+  type Laying = { readonly take: number; readonly chance: number; readonly keep: number; readonly places: readonly { readonly pool: string; readonly odds: readonly (readonly [Rarity, number])[] }[] };
+  const laying = (all: readonly Offer[], act: number): readonly Laying[] =>
+    all.flatMap((o): Laying[] => {
+      if (o.how === "buy" || !(o.acts?.includes(act + 1) ?? true)) return [];
+      const places = o.draws.flatMap((d) => Array.from({ length: d.times ?? 1 }, () => ({ pool: d.pool, odds: Object.entries(d.odds ?? {}) })));
+      return [{ take: o.how === "given" ? places.length : (o.take ?? 1), chance: o.chance ?? 1, keep: keeps.findIndex((k) => k.id === o.keeps), places }];
+    });
+  const opens = laying(plan.opens ?? [], 0);
+  const way = route.flatMap((w, act) => w.map((stop) => ({ act, offers: laying(stops.get(standsAt(stop).kind)?.offers ?? [], act) })));
+  // For each thing: how many runs have come to each stop without it, and the shares of the place kept in them.
+  const without = way.map(() => new Float64Array(ids.length));
+  const shares = way.map(() => keeps.map(({ keep }) => keep.pools.map(() => new Float64Array(ids.length))));
+  /** The chance that a place is kept now for each group, by how many he has of each. */
+  const leans = (k: number, has: readonly number[]): readonly number[] => {
+    const { of, chance } = keeps[k]!.keep;
+    const all = has.reduce((a, n) => (n >= of ? a + n : a), 0);
+    return has.map((n) => (n >= of ? (chance * n) / all : 0));
+  };
+  for (let run = 0; run < ROLLED; run++) {
+    const roll = rolls(run + 1);
+    const has = keeps.map((k) => k.keep.pools.map(() => 0));
+    const turned = sets.map(() => false);
+    const given = new Uint8Array(ids.length);
+    const one = (pool: string, odds: Laying["places"][number]["odds"], act: number, laid: readonly number[]): number | null => {
+      let on = odds.length === 0 ? 0 : roll() * odds.reduce((a, [, n]) => a + n, 0);
+      const wanted = odds.find(([, n]) => (on -= n) < 0)?.[0];
+      const holds = pools.get(pool)!;
+      const may = (h: (typeof holds)[number]): boolean => !laid.includes(h.x) && (h.acts === undefined || h.acts.includes(act + 1));
+      const weighs = (h: (typeof holds)[number]): number => (h.once >= 0 && turned[h.once] === true ? h.leans : h.weight);
+      // Of the rarity rolled, or with none of it left any there is.
+      for (const any of wanted === undefined ? [true] : [false, true]) {
+        let all = 0;
+        for (const h of holds) if ((any || h.rarity === wanted) && may(h)) all += weighs(h);
+        if (all <= 0) continue;
+        let left = roll() * all;
+        for (const h of holds) if ((any || h.rarity === wanted) && may(h) && (left -= weighs(h)) < 0) return h.x;
+      }
+      return null;
+    };
+    const meet = (o: Laying, act: number): void => {
+      if (o.chance < 1 && roll() >= o.chance) return;
+      let { places } = o;
+      if (o.keep >= 0) {
+        let on = roll();
+        const group = leans(o.keep, has[o.keep]!).findIndex((p) => (on -= p) < 0);
+        if (group >= 0) places = [{ ...places.at(-1)!, pool: keeps[o.keep]!.keep.pools[group]! }, ...places.slice(0, -1)];
+      }
+      const laid: number[] = [];
+      for (const d of places) {
+        const x = one(d.pool, d.odds, act, laid);
+        if (x !== null) laid.push(x);
+      }
+      for (const x of laid) given[x] = 1;
+      for (let t = 0; t < o.take && laid.length > 0; t++) {
+        const [x] = laid.splice(Math.floor(roll() * laid.length), 1);
+        for (const i of inSets[x!]!) turned[i] = true;
+        inGroups.forEach((of, k) => of[x!]!.forEach((g) => has[k]![g]!++));
+      }
+    };
+    for (const o of opens) meet(o, 0);
+    way.forEach(({ act, offers }, i) => {
+      const n = without[i]!;
+      for (let x = 0; x < ids.length; x++) if (given[x] === 0) n[x]!++;
+      keeps.forEach((_, k) => {
+        leans(k, has[k]!).forEach((p, g) => {
+          if (p === 0) return;
+          const to = shares[i]![k]![g]!;
+          for (let x = 0; x < ids.length; x++) if (given[x] === 0) to[x]! += p;
+        });
+      });
+      for (const o of offers) meet(o, act);
+    });
+  }
+  return (id) => {
+    const x = at.get(id);
+    if (x === undefined) return [];
+    let i = 0;
+    return route.map((w) =>
+      w.map((): Leaning => {
+        const stop = i++;
+        const n = Math.max(1, without[stop]![x]!);
+        return Object.fromEntries(keeps.map(({ id: k, keep }, j) => [k, Object.fromEntries(keep.pools.map((p, g) => [p, shares[stop]![j]![g]![x]! / n]))]));
+      }),
+    );
+  };
 }
