@@ -137,4 +137,52 @@ describe("rules bent", () => {
   it("Three-Card Monte makes the whole hand Paired", () => {
     expect(enc(play(noir, bar("three_card_monte"), 1)).piles.hand.every((h) => h.paired)).toBe(true);
   });
+
+  it("Mutual Friend turns a man's blow on the others, with his Grit and their Exposed, and you take none of it", () => {
+    const s = edit(bar("mutual_friend"), (x) => { const [a, b] = enc(x).enemies; a!.statuses.grit = 3; b!.statuses.exposed = 1; b!.hp = 60; });
+    const t = play(noir, s, 1, 1);
+    const alone = edit(s, (x) => { enc(x).enemies[1]!.intent!.hesitate = true; enc(x).player.statuses.exposed = 3; });
+    expect(60 - hp(t, 2)).toBe(alone.run.hp - end(noir, alone).run.hp);
+    expect([hp(t, 1), enc(t).enemies[0]!.intent?.hesitate]).toEqual([hp(s, 1), true]);
+    const jab = play(noir, bar("bluff", "mutual_friend"), 1, 1);
+    expect(hp(play(noir, jab, 2, 1), 2)).toBe(hp(jab, 2));
+  });
+
+  it("Double Cross hits hardest a man who has been talked out of it", () => {
+    const s = edit(bar("double_cross", "bluff"), (x) => void (enc(x).enemies[0]!.hp = 60));
+    expect([hp(play(noir, s, 1, 1), 1), hp(play(noir, play(noir, s, 2, 1), 1, 1), 1)]).toEqual([53, 44]);
+  });
+
+  it("Kidney Punch lands twice as the first card of a turn", () => {
+    const s = edit(bar("kidney_punch", "duck"), (x) => void (enc(x).enemies[0]!.hp = 60));
+    expect([hp(play(noir, s, 1, 1), 1), hp(play(noir, play(noir, s, 2), 1, 1), 1)]).toEqual([48, 54]);
+  });
+
+  it("Kickback pays next turn for each Paired card played", () => {
+    const s = edit(habit("kickback"), (x) => { for (const h of enc(x).piles.hand) h.paired = true; });
+    const [a, b] = enc(s).piles.hand.map((h) => h.uid as number);
+    expect(enc(end(noir, play(noir, play(noir, energy(s, 5), a!, 1), b!, 1))).player.energy).toBe(5);
+  });
+
+  it("Knock Down, Drag Out hits once for each turn gone by", () => {
+    const s = edit(bar("knock_down_drag_out"), (x) => { enc(x).enemies[0]!.hp = 90; enc(x).turn = 6; });
+    expect(hp(play(noir, s, 1, 1), 1)).toBe(60);
+  });
+
+  it("Cross-Reference draws until the hand shows 4 symbols, and not at all when it does", () => {
+    const deck = ["cross_reference", "duck", "duck", "duck", "duck", "snoop", "duck", "sweet_talk", "jab", "jab", "jab", "jab"];
+    const s = setHand(start(noir, { case: "last_call_at_the_gilded_bell", deck }), [1, 2]);
+    const o = observe(noir, play(noir, s, 1)).screen;
+    const shown = o.view === "encounter" ? new Set(o.hand.flatMap((c) => c.symbols)) : new Set();
+    expect([...shown].sort()).toEqual(["boot", "key", "lens", "lips"]);
+    const full = setHand(start(noir, { case: "last_call_at_the_gilded_bell", deck }), [1, 2, 6, 8, 9]);
+    expect(hand(play(noir, full, 1))).toBe(4);
+  });
+
+  it("Morning Edition draws one more for each man coming in next turn", () => {
+    const s = setHand(bar("morning_edition"), [1]);
+    const none = edit(s, (x) => { for (const w of enc(x).waves) w.due = enc(x).turn + 3; });
+    const due = edit(none, (x) => { const w = enc(x).waves.find((y) => y.came === 0)!; w.due = enc(x).turn + 1; w.brings = [0, 1]; });
+    expect([hand(play(noir, none, 1)), hand(play(noir, due, 1))]).toEqual([1, 3]);
+  });
 });

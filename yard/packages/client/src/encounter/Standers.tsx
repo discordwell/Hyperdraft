@@ -35,7 +35,8 @@ export function standerWords(e: Pick<Extra, "kind" | "name">): { readonly title:
  * The part of a box a finger meets, with `over` drawn over it: for each part over it, the largest piece of the box
  * left above, below, left or right of that part. On a phone a stander stands partly under the run bar, the left
  * column, a plate or another stander (unit hermark-phone, verify r1: the landlady's middle under the piles, a waiting
- * foe's under the bar), so its press and its tap pad are the piece left in view.
+ * foe's under the bar), so its press and its tap pad are the piece left in view. On a desk a wide window's figures
+ * reach up under the run bar alone.
  */
 export function inView(box: Rect, over: readonly Rect[]): Rect {
   let b = box;
@@ -94,14 +95,20 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
   );
 }
 
+/** Two people nearer than this on a phone, and their names would run into each other. */
+const CROWDED = 84;
+
 /**
  * A first meeting's name under its feet; on a phone set right of the left column where it would stand under the piles
- * (verify r1: Bridget's name under the draw pile).
+ * (verify r1: Bridget's name under the draw pile), and every second one of a crowd stands a line higher, over the shoes:
+ * five along a wall are nearer each other there than their names are long.
  */
 function nameAt(m: EncounterModel, e: Extra): CSSProperties {
   const col = m.layout.leftColumn;
   if (m.layout.phone === true && e.feet.x - 48 < col.x + col.w) return { position: "absolute", left: col.x + col.w + 6, top: e.feet.y + 6, zIndex: 1 };
-  return { position: "absolute", left: e.feet.x, top: e.feet.y + 6, transform: "translateX(-50%)", zIndex: 1 };
+  const others = m.layout.phone === true ? m.extras.filter((x) => x !== e && x.kind === "person") : [];
+  const up = others.some((x) => Math.abs(x.feet.x - e.feet.x) < CROWDED) && others.filter((x) => x.feet.x < e.feet.x).length % 2 === 1;
+  return { position: "absolute", left: e.feet.x, top: e.feet.y + (up ? -14 : 6), transform: "translateX(-50%)", zIndex: 1 };
 }
 
 export function Standers(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
@@ -110,7 +117,7 @@ export function Standers(props: { readonly m: EncounterModel; readonly reduced: 
   return (
     <>
       {extras.map((e, i) => (
-        <Stander key={e.key} m={props.m} e={e} box={l.phone === true ? inView(e.box, [l.runBar, l.leftColumn, ...l.enemyPlates, l.playerPlate, ...extras.slice(i + 1).map((x) => x.box)]) : e.box} reduced={props.reduced} />
+        <Stander key={e.key} m={props.m} e={e} box={inView(e.box, l.phone === true ? [l.runBar, l.leftColumn, ...l.enemyPlates, l.playerPlate, ...extras.slice(i + 1).map((x) => x.box)] : [l.runBar])} reduced={props.reduced} />
       ))}
     </>
   );

@@ -37,6 +37,7 @@ export * from "./engine/deals.ts";
 export * from "./engine/held.ts";
 export * from "./engine/down.ts";
 export * from "./engine/favors.ts";
+export * from "./engine/lives.ts";
 export * from "./engine/turn.ts";
 export * from "./engine/enemy-turn.ts";
 export * from "./engine/damage.ts";

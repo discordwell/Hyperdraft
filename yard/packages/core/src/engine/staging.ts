@@ -81,12 +81,12 @@ function runOnOpen(es: EncSim, effect: Effect): void {
 /**
  * Rules 175 and 184 as a main step of beat `beat` fills, read the moment it fills (before its on-fill effect): its own
  * line if it has one whose speaker is still in the fight (Hale's as the paymaster's book fills; Her Mark 4b ruling 10),
- * which shows until your next action, and the bystanders in that beat's picture whose `until` it is, who leave it now.
+ * which shows until your next action (somebody lost says nothing), and the bystanders in that beat's picture whose `until` it is, who leave it now.
  */
-export function stepFilledStaging(es: EncSim, key: StepKey, beat: number): { readonly line?: Line; readonly leaves?: readonly PersonId[] } {
+export function stepFilledStaging(es: EncSim, key: StepKey, beat: number, lost = false): { readonly line?: Line; readonly leaves?: readonly PersonId[] } {
   const { enc } = es;
   const def = caseDef(es.game.content, enc.caseId);
-  const line = lineSaid(es, def, stepLine(def, key));
+  const line = lost ? null : lineSaid(es, def, stepLine(def, key));
   if (line !== null) enc.stage.line = { step: key };
   // The step itself is marked filled already: those leaving are the ones it now takes out of the picture.
   const filled = new Set(progressSteps(enc.progress).filter((s) => s.filled && s.key !== key).map((s) => s.key));

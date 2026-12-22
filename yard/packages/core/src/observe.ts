@@ -34,6 +34,7 @@ import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mec
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
+import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import { forecastTurn } from "./engine/forecast.ts";
 import type { PlanUnknown } from "./plan.ts";
@@ -41,7 +42,7 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps } from "./query.ts";
+import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
@@ -256,6 +257,12 @@ export type MovesView = {
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
 export type BeatView = { readonly state: "done" | "open" | "locked"; readonly steps: readonly StepView[] };
 
+/**
+ * Whose health it is part of, how much of his is theirs, and who gets up when it is gone. `left`: what can still be dealt
+ * him before this one is, null for one behind another or safe; `lost`: it went before the step was filled.
+ */
+export type StepLife = { readonly enemy: EnemyId; readonly name: string; readonly each: number; readonly rises: EnemyId; readonly risen: string; readonly left: number | null; readonly lost: boolean };
+
 export type StepView = {
   readonly key: StepKey;
   readonly name: string;
@@ -270,7 +277,10 @@ export type StepView = {
   readonly placed: number;
   /** The symbol goal's count, or null for a step without one. */
   readonly size: number | null;
+  /** Nothing more is asked of it: it is filled, or lost. */
   readonly filled: boolean;
+  /** Somebody's life the step is (content StepDef `life`); absent on a plain step. */
+  readonly life?: StepLife;
   /** Rule 138: what happens the moment the step fills, as one sentence ("When it fills, every Debtor flees."), or null for none. */
   readonly onFill: string | null;
   /** The same as data, in order, its counts as if it filled now: the tab of glyphs under the step (ui-v2 D9). */
@@ -491,6 +501,8 @@ export type EncounterView = {
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
   readonly meter: MeterView | null;
+  /** The case's windows in the picture, in order, true while lit (content CaseDef.windows); absent for a case with none. */
+  readonly windows?: readonly boolean[];
   /**
    * A paused effect's choice: a scry to answer (rules 86-90), or cards of the hand still to put on top (V12) or Exhaust
    * (V13). A scry shows `window` (the window as it stands, as `window` above) and the cards it `revealed`, in the order
@@ -1340,6 +1352,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         placed: s.placed,
         size: stepSize(s.def),
         filled: s.filled,
+        ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: enemyDef(game.content, s.def.life.rises).name, left: lifeLeft(es, s), lost: s.lost === true } }),
         onFill: onFill(s.key, s.def.onFill),
         onFillParts: onFillParts(s.key, s.def.onFill),
         ...(piece === undefined ? {} : { piece: kitPieceView(piece) }),
@@ -1405,7 +1418,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...((rack) => (rack.length === 0 ? {} : { rack }))(
       (enc.rack ?? []).map(({ favor, card }): RackView => {
         const why = cannotPlay(es, card);
-        return { favor, says: favorDef(game.content, favor).says, card: { ...combatCardView(es, card, "hand"), cost: 0, symbols: [], paired: false, miss: null, deadSymbols: [], refused: false, playable: playable.has(card), why } };
+        return { favor, says: favorDef(game.content, favor).says, card: { ...combatCardView(es, card, "hand"), cost: 0, paired: false, miss: null, deadSymbols: [], refused: false, playable: playable.has(card), why } };
       }),
     ),
     window: enc.piles.window.map(cview),
@@ -1427,6 +1440,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
+    ...(kase.windows === undefined ? {} : { windows: windowsLit(kase, enc.progress) }),
     meter:
       meter === null || kase.rival === null
         ? null
