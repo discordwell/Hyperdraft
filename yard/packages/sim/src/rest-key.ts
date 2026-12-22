@@ -19,8 +19,9 @@ const withoutCopies = (_key: string, v: unknown): unknown => {
 
 /**
  * Every module's state, in the fight and in the run, the rooms the modules hold open, the effects stored for a later turn,
- * the cards a shuffle leaves out this turn, the gold a play can move, and the cards it takes from the run for good. `alike` reads two copies of one card as the same
- * (for outcomeKey), so a stored effect goes by what it does and the cards left out by how many they are.
+ * the cards a shuffle leaves out this turn, the gold a play can move, and the cards it takes from the run for good.
+ * `alike` reads two copies of one card as the same (for outcomeKey), so a stored effect goes by what it does and the cards
+ * left out by how many they are.
  */
 export function restKey(es: EncSim, alike = false): string {
   const enc = es.enc as Kept;

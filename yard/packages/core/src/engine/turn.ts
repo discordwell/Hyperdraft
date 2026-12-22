@@ -8,7 +8,8 @@ import { freshTurnState } from "../state.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
 import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
-import { drive, pushEffect } from "./interpreter.ts";
+import { drive } from "./interpreter.ts";
+import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
@@ -98,10 +99,9 @@ export function startPlayerTurn(es: EncSim): void {
   // V11: effects stored for this turn, after relics and Habits, in the order
   // stored. They go on the stack together, the first on top, so one that
   // pauses for a choice carries the rest into `pending` with it.
-  const due = enc.delayed.filter((d) => d.turn === enc.turn);
-  enc.delayed = enc.delayed.filter((d) => d.turn !== enc.turn);
+  const due = takeDue(es);
   if (enc.outcome === null) {
-    for (let i = due.length - 1; i >= 0; i--) pushEffect(es, due[i]!.effect, { source: due[i]!.source, target: null, subject: null, paired: false }, null);
+    runLines(es, due);
     drive(es);
   }
   log.close();
@@ -141,6 +141,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     return false;
   }
   runTurnEnd(es, payload);
+  closeLines(es);
   if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);

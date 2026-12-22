@@ -43,7 +43,7 @@ describe("a mark on a game's pages", () => {
       return things[kind] === undefined || thing in things[kind];
     };
     const { marks, drawn } = other.marksOf(client, 40);
-    const held = new Set([...file.pages, ...(file.later ?? [])].map((p) => p.id));
+    const held = new Set([...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id));
     expect(drawn).toBeGreaterThan(50);
     expect(marks.length).toBeGreaterThan(20);
     expect(lost(marks, held, inPack)).toEqual([]);
