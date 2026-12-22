@@ -49,7 +49,7 @@ import { Title } from "./Title.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
-import { WikiLayer } from "../wiki/Panel.tsx";
+import { WikiLayer } from "../wiki/Layer.tsx";
 import { wiki } from "../wiki/store.ts";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
 
@@ -401,7 +401,7 @@ export function App() {
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
-      // Nor while the game's wiki is open over the page: its keys are its own (wiki/Panel.tsx).
+      // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
       if (!asking.current && !waiting.current && !wiki.isOpen()) void routeKey(store, e);
     };
     window.addEventListener("keydown", onKey);
@@ -421,7 +421,7 @@ export function App() {
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
   const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
-  // The game's wiki open over all of it leaves every layer under it inert (wiki/Panel.tsx).
+  // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
   const inert = { page: under.page || wikiOpen, panel: under.panel || wikiOpen };
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
@@ -465,7 +465,7 @@ export function App() {
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits} />
-      {/* The game's wiki, over every layer but the tooltips' (wiki/Panel.tsx). */}
+      {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}
       <TipLayer />
