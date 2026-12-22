@@ -22,7 +22,9 @@
 // earlier and harder build of one of them; and half as many in one. There a bad hard fight costs most of full health from
 // the second act on, so no door passes, and the runs come to the last act without what those fights pay. The price holds
 // what a fight costs and nothing of what it pays: where the hard fights are dear and the deck needs them, leave the player
-// its own way. And what a route wins belongs to a build, not to a game.
+// its own way. In one of the four the numbers, read from 23 runs, priced nothing past the first act, so the rules were
+// silent there; by numbers from 59 runs of the player itself they won 26 of 59 against 15, on the very seeds those numbers
+// were read from, which fresh seeds have yet to confirm. And what a route wins belongs to a build, not to a game.
 //
 // On a lead board the harder lead is the door, and a day off is the rest: a door that would pass after a rest has the
 // player rest first. A day off can be taken any day, so nothing there steers the player to one after a hard fight; and by
