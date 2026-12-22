@@ -3,8 +3,7 @@
 // becomes, the pair the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
 
 import type { HubView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
-import type { Size } from "../../../packages/shell/src/geometry.ts";
+import type { ActionKey, DesignBox, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
