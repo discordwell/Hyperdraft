@@ -60,7 +60,7 @@
     "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
     "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. When she crushes a foe, no other can move next turn.", "goes": "On an open bay", "piece": null },
     "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
-    "winch": { "was": "new", "name": "Winch", "text": "For no order: pull a foe two spaces toward her. It cannot move for two turns.", "goes": "On a foe", "piece": null },
+    "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe two spaces toward her. It cannot move for two turns.", "goes": "On a foe", "piece": null },
     "tug": { "was": "Corvette", "name": "Tug", "text": "For no order. Takes the next hit for its bay.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
     "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or their torpedo. Once a fight.", "goes": "On one of these", "small": true, "piece": "fighters" },
     "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
