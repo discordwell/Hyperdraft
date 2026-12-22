@@ -4,7 +4,7 @@
 // so what counts is to weigh few lines and to give each enough.
 
 import type { Action, EncSim, Game, GameState } from "@yard/core";
-import { actionKey, cloneState } from "@yard/core";
+import { actionKey, cloneState, payloadsOf } from "@yard/core";
 import type { LeafContext } from "./eval.ts";
 import { evaluate } from "./eval.ts";
 import { chanceMark, determinize, metChance, mix, outcomeKey, simIn } from "./model.ts";
@@ -17,6 +17,8 @@ const FINDING_SHARE = 0.4;
 const WEIGHING_SHARE = 0.5;
 /** Steps the rest of a turn after a draw is given at the least: with fewer it misses kills of four moves (2026-12-22). */
 const REST_STEPS = 150;
+/** The same where a module grows the end of its turn, and one end costs tens of steps (wide-search.ts QUICK_BEAM). */
+const GROWN_REST_STEPS = 400;
 /** Lines that end in a draw taken from the turn's own search by their worth, beside the shortest to each draw and those found on samples. */
 const DRAW_LINES = 12;
 /** Lines found on one sample that are tried on the others. */
@@ -44,6 +46,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
   const { turn, piles } = simIn(game, root).enc;
   const salt = mix(root.run.seed, turn, piles.hand.length);
   const samples = params.chanceSamples;
+  const least = payloadsOf(game).search.grow === undefined ? REST_STEPS : GROWN_REST_STEPS;
   const left = (): number => Math.max(0, until - counter.steps);
   /** The best lines found so far, best first, for the samples after them. */
   let hints: readonly Plan[] = [];
@@ -53,7 +56,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
   };
   /** The rest of a turn whose draws are known. */
   const rest = (state: GameState, steps: number): Plan & { readonly cut: boolean } => {
-    const c: SearchCounter = { steps: 0, cap: Math.min(left(), Math.max(REST_STEPS, Math.floor(steps))) };
+    const c: SearchCounter = { steps: 0, cap: Math.min(left(), Math.max(least, Math.floor(steps))) };
     const r = searchWide(game, state, { ...params, chanceSamples: 0 }, c, ctx, hints.map((h) => h.plays));
     counter.steps += c.steps;
     return { ...r.plans[0]!, cut: r.capHit };
@@ -103,7 +106,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
   }
   const always = found.size;
   const onSamples = left() * FINDING_SHARE;
-  const turns = Math.min(samples, Math.floor(onSamples / REST_STEPS));
+  const turns = Math.min(samples, Math.floor(onSamples / least));
   for (let k = 0; k < turns; k++) {
     const sample = determinize(game, root, mix(salt, k + 1));
     const plan = rest(cloneState(sample), onSamples / turns);
@@ -115,7 +118,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
   for (const d of [...others.values()].sort((a, b) => b.at - a.at).slice(0, DRAW_LINES)) take(d.plays);
 
   const weighed = [...found.values()]
-    .slice(0, Math.max(always, Math.floor((left() * WEIGHING_SHARE) / (samples * REST_STEPS))))
+    .slice(0, Math.max(always, Math.floor((left() * WEIGHING_SHARE) / (samples * least))))
     .map((line) => ({ ...line, got: [] as { readonly value: number; readonly kind: string; readonly cut: boolean }[], value: -Infinity, high: Infinity, hope: -Infinity }));
   /** Weighs `lines` on samples 1 to `n`, the same for every line; one whose search was cut is searched again with `steps`. */
   const weigh = (lines: readonly (typeof weighed)[number][], n: number, steps: number): void => {
@@ -150,7 +153,7 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
     const best = weighed[0]!;
     const open = weighed.filter((x) => x.high > Math.max(sure, best.value));
     // Nothing else can win: the best line goes on whatever more it is worth.
-    if (open.every((x) => x === best && x.value >= sure) || n >= samples * MOST_SAMPLES || left() < REST_STEPS) break;
+    if (open.every((x) => x === best && x.value >= sure) || n >= samples * MOST_SAMPLES || left() < least) break;
     field = open.slice(0, Math.max(1, Math.ceil(field.length / 2)));
     steps = (left() * WEIGHING_SHARE) / (field.length * n * 2);
   }

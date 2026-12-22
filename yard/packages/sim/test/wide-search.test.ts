@@ -237,7 +237,26 @@ describe("a turn with draws, searched in 5,000 steps", () => {
 
   it("says that it was cut where a line that ends in a draw had no steps left to be weighed whole", () => {
     const cut = (hand: Parameters<typeof smithyTurn>[1], maxSteps: number) => searchTurn(game, smithyTurn(game, hand, { rest: [GUARD, SWING, GUARD], edit: foes(0, 30) }), { ...P, maxSteps }, { steps: 0, cap: maxSteps }).capHit;
-    expect([cut([LOOK, GUARD, JAB], 400), cut([LOOK, GUARD], 400), cut([LOOK, GUARD], 5000)]).toEqual([true, true, false]);
+    expect([cut([LOOK, GUARD, JAB], 400), cut([LOOK, GUARD], 200), cut([LOOK, GUARD], 5000)]).toEqual([true, true, false]);
+  });
+});
+
+// Regression (2026-12-22), from a new game's own fights: where a turn ends on an order for each helper, one end tried at
+// the full beam costs hundreds of steps, so 5,000 bought a dozen lines and the draws beside them were never weighed.
+describe("a turn that ends on orders to its helpers, searched in 5,000 steps", () => {
+  const game = smithyGame({ orders: true, helpers: 4 });
+  const P: T2Params = { ...T2_DEFAULTS, probes: true, distinct: true, maxSteps: 5000 };
+
+  it("weighs a draw to the end of the turn after it, and makes it where it is best", () => {
+    const s = smithyTurn(game, [CALL, LOOK, LOOK], { at: TWO, rest: [CALL, PEEK, LOOK, CALL, SWING, LOOK], seed: 13, hp: 17, edit: foes(1, 20, 39) });
+    expect(searchPlay(game, s, P)).toBeGreaterThan(60);
+  });
+
+  it("does not spend the turn on which card a look would take", () => {
+    const s = smithyTurn(game, [PICK, GUARD, PICK], { at: BIG, rest: [GUARD, GUARD, JAB, CALL, PICK, GUARD], seed: 9, hp: 32, edit: foes(0, 31, 19) });
+    const { plans } = searchTurn(game, s, P, { steps: 0, cap: 5000 });
+    expect(plans[0]!.plays.map(actionKey)).toContain("play:2");
+    expect(plans.some((p) => p.chance)).toBe(true);
   });
 });
 

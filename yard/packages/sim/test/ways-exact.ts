@@ -39,7 +39,7 @@ function after(game: Game, s: GameState, move: Action, p: T2Params): Came[] {
   });
 }
 
-const ended = (game: Game, s: GameState, p: T2Params): number => leafValue(game, s, p.weights, { steps: 0 }, false, { ...NO_CONTEXT, dues: [] }).value;
+const ended = (game: Game, s: GameState, p: T2Params): number => leafValue(game, s, p.weights, { steps: 0 }, false, { ...NO_CONTEXT, dues: [] }, 40, true).value;
 const mean = (came: readonly Came[], worth: (s: GameState) => number): number => came.reduce((sum, c) => sum + c.chance * (c.over ?? worth(c.state)), 0);
 
 /** The most any play of the turn comes to: every move at every place, for every card that can come. */

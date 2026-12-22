@@ -2,8 +2,8 @@
 // Such a turn has five times the moves of a plain one, and turn-search.ts's one pass spends a decision's steps on the
 // first moves of its first depths. So the turn is looked at in passes, each going on from what the last one saw. A pass
 // takes the best lines of each depth (two of them at first, twice as many each time) and their next moves (each card's
-// likeliest ways at first, then all). Beside the passes, two things get steps of their own: a kill is looked for by itself,
-// with no end of the turn paid for, and the best line is made better from within. The search stops when the whole turn is
+// likeliest ways at first, then all). Two things get steps of their own: all along a kill is looked for by itself, with no
+// end of the turn paid for, and after each pass its best line is made better from within. The search stops when the whole turn is
 // seen or the steps are spent: a small turn is searched whole, and a large one is cut at what its module lists last.
 //
 // Two lines that come to one outcome (model.ts outcomeKey: the same cards played in another order, or the other copy of a
@@ -13,9 +13,9 @@
 // (turn-draws.ts).
 
 import type { Action, EncSim, Game, GameState } from "@yard/core";
-import { actionKey, cloneState, scryShown } from "@yard/core";
+import { actionKey, cloneState, payloadsOf, scryShown } from "@yard/core";
 import type { LeafContext } from "./eval.ts";
-import { EVAL_WEIGHTS, evaluate } from "./eval.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, evaluate } from "./eval.ts";
 import { applyInPlace, chanceMark, metChance, outcomeKey, simIn } from "./model.ts";
 import type { RankedMove } from "./moves.ts";
 import { canMake, rankedMoves, sameMove, turnMoves } from "./moves.ts";
@@ -34,6 +34,15 @@ const KILLS_SHARE = 1;
 const CLIMBS_SHARE = 0.5;
 /** The share of the steps a turn's own search leaves to the lines that end in a draw (turn-draws.ts). */
 const DRAWS_SHARE = 0.6;
+
+/**
+ * Where a module grows the end of its turn (core EndTurnPayloads `grow`: an order for each follower), one end costs
+ * hundreds of steps at the full beam and some twenty at this one, which finds the same end two times in three. So such a
+ * turn is searched at this beam, and its best lines are looked at again at the full one with the last of its steps.
+ */
+const QUICK_BEAM = 2;
+const FULL_LINES = 10;
+const FULL_SHARE = 0.4;
 
 type Node = {
   readonly state: GameState;
@@ -70,7 +79,8 @@ export function makeMove(es: EncSim, move: Action, counter: SearchCounter): void
 /** `hints`: lines found on another sample of the same turn, tried here first as far as each can be made. */
 export function searchWide(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext, hints: readonly (readonly Action[])[] = []): SearchResult {
   const w = params.weights;
-  const leafOf = (s: GameState): Leaf => leafValue(game, s, w, counter, params.fullSpends === true, ctx, params.beam, params.probes === true);
+  const grows = payloadsOf(game).search.grow !== undefined;
+  const leafOf = (s: GameState, beam = grows ? Math.min(QUICK_BEAM, params.beam) : params.beam): Leaf => leafValue(game, s, w, counter, params.fullSpends === true, ctx, beam, params.probes === true);
   const start = counter.steps;
   // One card at a time (G1) looks at the root's moves, all of them and no further.
   const oneMove = params.maxNodes === 1;
@@ -89,7 +99,9 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
   /** The steps made so far looking for a kill by itself, and making lines better from within. */
   let onKills = 0;
   let onClimbs = 0;
-  const over = (): boolean => counter.steps - start >= (draws.length > 0 ? all * (1 - DRAWS_SHARE) : all);
+  /** The steps the turn's own search may make: the lines that end in a draw have the others. */
+  const own = (): number => (draws.length > 0 ? all * (1 - DRAWS_SHARE) : all);
+  const over = (): boolean => counter.steps - start >= own() * (grows ? 1 - FULL_SHARE : 1);
 
   const ended = (es: EncSim, plays: readonly Action[]): Plan => {
     won ||= es.enc.outcome === "victory";
@@ -136,6 +148,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
         n.bestChildValue = value;
         n.bestChild = child;
       }
+      seekKill();
     }
   };
 
@@ -223,6 +236,17 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     for (const n of next) yield* fell(n.state, n.plays);
   };
   const kills = !oneMove && levels[0]![0]!.toKill < Infinity ? fell(root, []) : null;
+  /** Goes on looking for a kill until as many steps have gone to it as to the passes (KILLS_SHARE). */
+  const seekKill = (): void => {
+    const from = counter.steps;
+    const until = from + (from - start - onKills - onClimbs) * KILLS_SHARE - onKills;
+    while (kills !== null && !won && !over() && counter.steps < until) {
+      const found = kills.next();
+      if (found.done === true) break;
+      if (found.value !== null) lines.push(found.value);
+    }
+    onKills += counter.steps - from;
+  };
 
   let done = false;
   for (let pass = 0; !done && !over(); pass++) {
@@ -237,16 +261,6 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     done = oneMove || levels.every((l) => l.every(whole));
     if (done) break;
     const passes = counter.steps - start - onKills - onClimbs;
-    if (kills !== null && !won) {
-      const from = counter.steps;
-      for (let plan: Plan | null = null; plan === null && !over() && onKills + counter.steps - from < passes * KILLS_SHARE; ) {
-        const found = kills.next();
-        if (found.done === true) break;
-        plan = found.value;
-        if (plan !== null) lines.push(plan);
-      }
-      onKills += counter.steps - from;
-    }
     const top = greatest(levels.flat().filter((n) => !climbed.has(n)), (n) => n.leaf.value);
     if (top !== undefined) {
       const from = counter.steps;
@@ -257,6 +271,22 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
   }
 
   const plans: Weighed[] = [...levels.flat().map((n) => endPlan(n.plays, n.leaf)), ...lines];
+  if (grows) {
+    const looked = new Set<string>();
+    for (const p of plans.toSorted((a, b) => b.value - a.value)) {
+      if (looked.size === FULL_LINES) break;
+      if (p.end === null || looked.has(p.kind)) continue;
+      if (looked.size > 0 && counter.steps - start >= own()) {
+        done = false;
+        break;
+      }
+      looked.add(p.kind);
+      const es = simIn(game, cloneState(root));
+      for (const m of p.plays) make(es, m);
+      const full = leafOf(es.state, params.beam);
+      if (full.value > p.value) plans.push(endPlan(p.plays, full));
+    }
+  }
   if (draws.length > 0) {
     const weighed = weighDraws(game, root, params, counter, ctx, draws, Math.max(...plans.map((p) => p.value)), start + all);
     plans.push(...weighed.plans);
@@ -281,7 +311,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
  */
 export function quickTake(es: EncSim, counter: SearchCounter): Action {
   const { game } = es;
-  const worth = (x: EncSim): number => (x.enc.outcome !== null || x.enc.pending !== null ? evaluate(x) : leafValue(game, x.state, EVAL_WEIGHTS, counter).value);
+  const worth = (x: EncSim): number => (x.enc.outcome !== null || x.enc.pending !== null ? evaluate(x) : leafValue(game, x.state, EVAL_WEIGHTS, counter, false, NO_CONTEXT, QUICK_BEAM).value);
   const after = (from: EncSim, a: Action): EncSim => {
     const to = simIn(game, cloneState(from.state));
     applyInPlace(to, a);
