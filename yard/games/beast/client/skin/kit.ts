@@ -141,8 +141,12 @@ export type Kit = {
   readonly body: Piece;
   /** A new piece hung from `parent` at a point, to move in a motion (its position, rotation and scale). */
   joint(parent: THREE.Group, left?: number, up?: number, depth?: number): Piece;
-  /** Two cartoon eyes on `parent` that look toward the Beast, blink, squeeze shut when hit, and widen in an attack. */
-  eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean): void;
+  /** Two cartoon eyes on `parent` that look toward the Beast, blink, squeeze shut when hit, widen in an attack, and are shut under lids of the colour `lid` while it sleeps. */
+  eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean, lid?: number): void;
+  /** Eyes of a figure's own that shut as the kit's do while it sleeps: `open` as they look, on a joint at their middle, and `shut` in their place. */
+  lids(open: Piece, shut: Piece): void;
+  /** An eye shut in one line `wide` across, on `parent` at a point: for eyes that are painted, sewn or lit. */
+  line(parent: Piece, color: number, at: Point, wide: number, thick?: number): void;
   /** A cartoon hand on a joint of its own at `at`: a palm and `count - 1` fingers and a thumb, `size` times 1 (about 10 units). */
   hand(parent: Piece, at: Point, size: number, color: number, side: number, count?: number, dust?: boolean): Piece;
   /** Runs `motion` every frame with the time in seconds, the attack (0 to 1) and the hit (0 to 1). */

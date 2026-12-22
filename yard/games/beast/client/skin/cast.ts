@@ -98,18 +98,42 @@ export function makeCast(key: string, close = false): Figure {
   let turn = .4;
   let hero: Hero | null = null;
   let goes: Goes | null = null;
-  function eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry = false) {
-    const pair = joint(parent, 0, up, depth);
+  // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
+  // lands, wide with fright until he is off it and the flash of the hit is gone, or nobody sees it.
+  const lids: Kit['lids'] = (open, shut) => {
+    let slept = false, woke: number | null = null;
+    shut.name = 'shut';
+    motions.push(time => {
+      const sleeps = ways.get('sleeps')?.on === true;
+      // A stage held still (time 0) has no moment to be wide in.
+      if (slept && !sleeps) woke = time === 0 ? null : time;
+      slept = sleeps;
+      open.visible = !sleeps;
+      shut.visible = sleeps;
+      const wide = woke === null || sleeps ? 0 : 1 - THREE.MathUtils.smoothstep(time - woke, 1.5, 2);
+      open.scale.set(1 + .16 * wide, 1 + .42 * wide, 1);
+    });
+  };
+  const line: Kit['line'] = (parent, color, [left, up, depth], wide, thick = wide * .13) => {
+    parent.cord(color, thick, [left - wide / 2, up + wide * .1, depth], [left, up - wide * .16, depth + wide * .08], [left + wide / 2, up + wide * .1, depth]);
+  };
+  function eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry = false, lid = slate) {
+    const pair = joint(parent, 0, up, depth), shut = joint(parent, 0, up, depth), brows = joint(parent);
     for (const side of sides) {
       const left = side * spread;
       pair.ball(ink, left, 0, 0, size * 1.16, size * 1.19, size * .84);
       pair.ball(white, left, 0, size * .29, size, size * 1.06, size * .83);
       pair.ball(ink, left + facing * size * .29, 0, size * 1.04, size * .43, size * .58, size * .25);
       pair.ball(white, left + facing * size * .15, size * .24, size * 1.29, size * .16);
-      if (angry) parent.ball(ink, left, up + size * .92, depth + size, size * 1.38, size * .34, 1, side * .36);
+      shut.ball(lid, left, 0, size * .3, size * 1.18, size * 1.2, size * 1.08);
+      line(shut, ink, [left, -size * .22, size * 1.32], size * 1.7);
+      if (angry) brows.ball(ink, left, up + size * .92, depth + size, size * 1.38, size * .34, 1, side * .36);
     }
+    lids(pair, shut);
     motions.push((time, attack, hit) => {
-      pair.scale.y = (1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15;
+      brows.visible = pair.visible;
+      // Wide with fright, they neither blink nor squint.
+      if (pair.scale.y <= 1) pair.scale.y = (1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15;
     });
     return pair;
   }
@@ -139,7 +163,7 @@ export function makeCast(key: string, close = false): Figure {
   };
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -211,7 +235,7 @@ export function makeCast(key: string, close = false): Figure {
     seat.box(navy, 0, 33, -19, 52, 60, 12);
     seat.box(slate, 0, 33, -14, 47, 56, 14);
     seat.box(0x5982a5, 0, 46, -9, 45, 25, 10);
-    eyes(seat, 46, -3, 10, 6, true);
+    eyes(seat, 46, -3, 10, 6, true, 0x7fa6c4);
     for (const side of sides) {
       seat.cord(steel, 2.6, [side * 18, -3, 2], [side * 28, 2, 3], [side * 28, 20, 3]);
       seat.box(ink, side * 28, 20, 2, 9, 6, 33);
@@ -241,8 +265,11 @@ export function makeCast(key: string, close = false): Figure {
       rat.ball(lilac, -30, -3, 12, 1.6);
       rat.ball(fur, -8, 11, 12, 7, 8, 4);
       rat.ball(lilac, -8, 11, 15, 5, 6, 2);
-      rat.ball(ink, -16, 3, 16, 3.8);
-      rat.ball(white, -17, 4, 19, 1.5);
+      const eye = joint(rat, -16, 3, 16), shut = joint(rat, -16, 3, 16);
+      eye.ball(ink, 0, 0, 0, 3.8);
+      eye.ball(white, -1, 1, 3, 1.5);
+      line(shut, ink, [0, 0, 2.6], 9);
+      lids(eye, shut);
       rat.box(cream, -24, -8, 11, 4, 5, 3, -.18);
       for (const side of sides) {
         rat.ball(lilac, side * 10, -12, 7, 5, 2.8, 4);
@@ -303,7 +330,7 @@ export function makeCast(key: string, close = false): Figure {
     head.box(pool, -7, 15, 17, 13, 1.5, 1, .1);
     head.ball(skin, 0, -2, 13, 3.8, 3.3, 4);
     head.ball(ink, 0, -9, 12, 4, 1.4, 1);
-    eyes(head, 3, 12, 6, 3.7, true);
+    eyes(head, 3, 12, 6, 3.7, true, 0xf0ae7f);
     const net = joint(body, -9, -3, 23);
     net.cord(steel, 1.8, [24, -24, 0], [-33, 32, 0]);
     net.ring(navy, -44, 43, 0, 17, 2);
