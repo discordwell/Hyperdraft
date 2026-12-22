@@ -101,7 +101,7 @@ SEGMENTS = (
 # game's RNG. tests/ai/mtg/test_port.py finds the set from behaviour (the chance census) and fails
 # when it differs. A trigger of another permanent (a landfall draw) is not counted.
 CHANCE_CARDS: frozenset[str] = frozenset({
-    "Aang's Iceberg", "Agna Qel'a", "Analyze the Pollen", "Boomerang Basics", "Consult the Star Charts",
+    "Aang's Iceberg", "Accumulate Wisdom", "Agna Qel'a", "Analyze the Pollen", "Boomerang Basics", "Consult the Star Charts",
     "Deep-Cavern Bat", "Doomsday Excruciator", "Duress", "Earthbender Ascension", "Elegant Parlor",
     "Escape Tunnel", "Fabled Passage", "Fecund Greenshell", "Insatiable Avarice", "Jeskai Revelation",
     "Meticulous Archive", "Nature's Rhythm", "Promising Vein", "Quantum Riddler", "Stock Up", "The End",
@@ -670,6 +670,7 @@ def _end_the_turn(game: Any, by: Any) -> None:
     run_sync(game.priority_system._check_state_based_actions())
     state.pending_triggers.clear()
     _close_window(cur)
+    game.turn_manager._set_phase(Phase.ENDING)
     _go(cur, "cleanup")
 
 

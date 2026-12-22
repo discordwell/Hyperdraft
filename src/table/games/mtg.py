@@ -47,6 +47,7 @@ from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
+from src.table.games._mtg_tell import tell
 
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
 _TOLD = "_table_told"
@@ -149,6 +150,7 @@ def _readers(game: Any) -> list[str]:
 
 class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
+    asides = frozenset({"stop", "hold", "mana"})
 
     def decks(self) -> list[Deck]:
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
@@ -168,13 +170,20 @@ class MagicTable(TableGame):
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         return view.board(game, seat)
 
+    def tell(self, board: dict[str, Any]) -> str:
+        return tell(board)
+
+    def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        """The bot's line, its attack and its blocks put forward one creature at a time as a person does it."""
+        return [tuple(step for a in line for step in _by_hand(a)) for line in super().lines(game, seat, deck, seconds, seed)]
+
     def during(self, game: Any, seat: str) -> list[Happening]:
         return (getattr(game, _TOLD, None) or {}).pop(seat, [])
 
     def quiet(self, action: Action) -> bool:
         return action.kind == "pass"
 
-    def shows(self, before: Any, after: Any, seat: str) -> bool:
+    def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
         """A card that was hidden from the seat before is in its sight, or something was picked at random."""
         if getattr(after, _RANDOM, False):
             return True
@@ -202,6 +211,17 @@ class MagicTable(TableGame):
             object.__setattr__(game, _RANDOM, True)
         now = _moment(game)
         return result, sure and (now == moment or (not armed and now[0] == moment[0]))
+
+
+def _by_hand(a: Action) -> list[Action]:
+    """A move of the bots' port as the person's port takes it."""
+    if a.kind == "attack":
+        placed = [Action(f"send:{c}>{t}", "", "send", source=c, targets=(t,)) for c, t in zip(a.attackers, a.targets)]
+        return [*placed, Action("go:attack", a.label, "attack")]
+    if a.kind == "block":
+        return [*(Action(f"guard:{b}>{c}", "", "guard", source=b, targets=(c,)) for b, c in a.blocks),
+                Action("go:block", a.label, "block")]
+    return [a]
 
 
 def _moment(game: Any) -> tuple:

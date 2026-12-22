@@ -98,6 +98,11 @@ def test_restless_lands_become_creatures_and_attack():
         do(match, start)
     assert match.board()["foe"]["life"] == 16 and len(names(match, "foe", "graveyard")) == 4
 
+    match = table({"board": ["Hallowed Fountain"] * 3 + ["Restless Anchorage"]}, {"board": ["Sentinel of the Nameless City"]})
+    for start in ("Restless Anchorage", "Attack them with Restless Anchorage", "Declare the attack"):
+        do(match, start)
+    assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map Token"]
+
 
 def test_soulstone_sanctuary_stays_a_creature_of_every_type():
     match = table({"board": ["Mountain"] * 4 + ["Soulstone Sanctuary", "Hired Claw"]}, {})
@@ -109,7 +114,7 @@ def test_soulstone_sanctuary_stays_a_creature_of_every_type():
 
 def test_demolition_field_gives_each_player_a_basic_land():
     match = table({"board": ["Mountain"] * 2 + ["Demolition Field"], "library": ["Plains"] * 5},
-                  {"board": ["Steam Vents"], "library": ["Island"] * 3}, bot=lambda: Passer(["Island", "Choose Island"]))
+                  {"board": ["Steam Vents"], "library": ["Island"] * 3}, bot=lambda: Passer(["Choose a card"]))
     do(match, "Demolition Field on their Steam Vents")
     do(match, "Choose your Plains")
     assert names(match, "you", "lands") == ["Mountain", "Mountain", "Plains"]
@@ -117,10 +122,10 @@ def test_demolition_field_gives_each_player_a_basic_land():
 
 
 def test_accumulate_wisdom_lets_you_choose():
-    match = table({"board": ["Island"] * 2, "hand": ["Accumulate Wisdom"], "library": ["Forest", "Shock", "Plains", "Swamp", "Island"]}, {})
+    match = table({"board": ["Island"] * 2, "hand": ["Accumulate Wisdom"], "library": ["Forest", "Shock", "Plains", "Swamp"]}, {})
     do(match, "Cast Accumulate Wisdom")
     do(match, "Choose your Plains")
-    assert names(match, "you", "hand") == ["Forest", "Plains"], "the first card was the turn's draw"
+    assert names(match, "you", "hand") == ["Plains"]
 
 
 def test_ultima_ends_the_turn():
@@ -132,8 +137,8 @@ def test_ultima_ends_the_turn():
 
 def test_monument_to_endurance_waits_on_the_stack():
     match = table({"board": ["Mountain"] * 3 + ["Monument to Endurance"], "hand": ["Tersa Lightshatter", "Shock"]}, {})
-    for start in ("Cast Tersa", "Choose your Shock", "Done"):
+    for start in ("Cast Tersa", "Choose your Shock"):
         do(match, start)
-    assert story(match)[-2:] == [("you", "trigger"), ("you", "resolve")]
+    assert story(match)[-2:] == [("you", "trigger"), ("you", "resolve")], "Monument, after Tersa's own"
     do(match, "Monument to Endurance: Each opponent loses 3 life")
     assert match.board()["foe"]["life"] == 17

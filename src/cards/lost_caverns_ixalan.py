@@ -2014,7 +2014,12 @@ def hoverstone_pilgrim_setup(obj: GameObject, state: GameState) -> list[Intercep
 # --- LAND CARDS WITH ATTACK TRIGGERS ---
 
 def restless_anchorage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever this land attacks, create a Map token."""
+    """{1}{W}{U}: a 2/3 white and blue Bird creature with flying until end of turn. Whenever it attacks, a Map token."""
+    from src.cards.interceptor_helpers import make_animate_ability
+
+    make_animate_ability(obj, "{1}{W}{U}", 2, 3, subtypes={'Bird'}, colors={Color.WHITE, Color.BLUE}, keywords=['flying'],
+                         description="{1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.")
+
     def attack_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
             type=EventType.OBJECT_CREATED,
