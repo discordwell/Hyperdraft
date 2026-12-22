@@ -331,6 +331,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     /** A fight whose turn the run ended, and which went on: where `answersAfterUndo` asks. */
     let turned: S | null = null;
+    const lacks = new Set<string>();
     const pickHere = lastPick(seed);
     while (n < CAP) {
       if (parted) {
@@ -362,14 +363,17 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           const seen = new Set([key.split(":")[0]!]);
           const legal = legalOf(e, s).filter((k) => k !== key);
           const others = [...legal.filter((k) => !seen.has(k.split(":")[0]!) && seen.add(k.split(":")[0]!)), ...legal].slice(0, OTHERS);
-          const missing = `${key} has no control (${no.said})`;
+          const chose = key;
+          const why = no.said;
           for (const other of others) {
             key = other;
             no = await act(other);
             if (no === null) break;
           }
-          if (no !== null) return await found("stuck", `no way on: ${missing}, nor has any of ${others.length} other actions offered`);
-          logged.push(`the page has no control for ${missing}`);
+          if (no !== null) return await found("stuck", `no way on: the page has no control for ${chose} (${why}), nor for any of ${others.length} other actions offered`);
+          // One kind of action once, however often it is chosen: its first key, and what was done for it.
+          const kind = chose.replace(/\d+/g, "#");
+          if (!lacks.has(kind)) lacks.add(kind), logged.push(`the rules offer ${chose} and the page has no control for it (${why}); ${key} was taken for it`);
         }
         const r = e.step(s, key);
         if (!r.ok) return await found("refused", `the engine refused ${key}, which it offered: ${r.reason}`);
