@@ -27,6 +27,8 @@ export type FoeCtx = {
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. */
   readonly strike: (amount: number, flags?: readonly string[]) => void;
+  /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
+  readonly stone: (block: number) => boolean;
 };
 
 /** A Work that has ended, as `counted` reads it. */

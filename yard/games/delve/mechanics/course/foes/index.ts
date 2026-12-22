@@ -10,6 +10,7 @@ import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { cardName, foeName, stateOf } from "../port.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { bare } from "./stones.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
@@ -24,8 +25,21 @@ function moveOf(es: EncSim, foe: FoeRef): string | null {
   return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action).name;
 }
 
+/** Says what a foe does to something of Wren's: the one event of every sign. */
+function say(es: EncSim, sign: FoeSign): void {
+  const { on } = sign;
+  const card = "card" in on ? on.card : "light" in on ? on.light : undefined;
+  emitMech(es, COURSE, "sign", sign.n ?? 1, () => signText(sign, foeName(es, sign.foe), (uid) => cardName(es, uid), (uid) => foeName(es, uid)), {
+    foe: sign.foe as EnemyUid,
+    ...(card === undefined ? {} : { card: card as never }),
+    ...("block" in on ? { block: on.block } : {}),
+    own: sign as unknown as Json,
+  });
+}
+
 function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
   const line = es.enc.enemies;
+  const sign: FoeCtx["sign"] = (kind, on, n) => say(es, { foe, kind, on, ...(n === undefined ? {} : { n }) });
   return {
     es,
     c,
@@ -34,18 +48,15 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     hard: es.run.difficulty === "hard",
     move: moveOf(es, foe),
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
-    sign: (kind, on, n) => {
-      const sign: FoeSign = { foe, kind, on, ...(n === undefined ? {} : { n }) };
-      const card = "card" in on ? on.card : "light" in on ? on.light : undefined;
-      emitMech(es, COURSE, "sign", n ?? 1, () => signText(sign, foeName(es, foe), (uid) => cardName(es, uid), (uid) => foeName(es, uid)), {
-        foe: foe as EnemyUid,
-        ...(card === undefined ? {} : { card: card as never }),
-        ...("block" in on ? { block: on.block } : {}),
-        own: sign as unknown as Json,
-      });
-    },
+    sign,
     strike: (amount, flags) => {
       if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+    },
+    stone: (block) => {
+      if (!bare(c, block) || shutBlocks(c).has(block)) return false;
+      (c.stones ??= {})[block] = foe;
+      sign("stone", { block });
+      return true;
     },
   };
 }
@@ -143,6 +154,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     },
     before: (at) => atBlock("before", at),
     fired: (at) => atBlock("fired", at),
+    broke: (stones, card, spent) => {
+      for (const s of stones) say(es, { foe: s.foe, kind: "breaks", on: { block: s.block } });
+      if (spent) say(es, { foe: stones[0]!.foe, kind: "breaks", on: { card } });
+    },
     lets: (foe, hit: FoeHit) => {
       const a = on(foe);
       return a?.foe.lets === undefined ? hit.amount : a.foe.lets(a.x, hit);
