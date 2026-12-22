@@ -38,7 +38,7 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     s = end(noir, s);
     expect(enc(s).enemies.filter((e) => e.enemy === "pickpocket")).toHaveLength(3);
     const tell = screen(noir, s).scene.tell!;
-    expect(tell.arrivals).toEqual([{ enemy: "pickpocket", name: "Pickpocket", count: 2 }]);
+    expect(tell.arrivals).toEqual([{ enemy: "pickpocket", name: "Pickpocket", count: 2, said: "2 Pickpockets" }]);
     expect(tell.upTo).toBe(3);
     // Talk Stanley out fills in the spend and he walks: room under the cap for one of the two the tell named.
     const r = act(noir, s, spendAction([enc(s).piles.hand[0]!.uid]));

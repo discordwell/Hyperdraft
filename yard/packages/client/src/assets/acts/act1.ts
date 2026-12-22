@@ -71,6 +71,8 @@ export const act1Look: ActLook = {
     "the Ashworths' driver": null,
     "the gate bull": null,
     "the yard boss": null,
+    "the yard man": null,
+    "the bindle stiff": null,
     "the Packard's driver": null,
     "the collector": null,
     "the shell man": null,
