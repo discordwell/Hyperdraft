@@ -140,8 +140,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Everyone out one turn, everyone home the next.
   "a1-mackerel": { name: "Snake Mackerel", health: 24,
     own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
-    turns: [[grow(1)], [light(2)], [heavy(6), light(3), light(2)], [rest("Dive")], [heavy(7), light(3), light(3)], [rest("Dive")]],
-    frenzy: [[heavy(8), light(4), light(3)], [rest("Dive")]] },
+    turns: [[grow(1)], [light(3)], [heavy(6), light(3), light(3), light(2)], [rest("Dive")], [heavy(7), light(3), light(3), light(3)], [rest("Dive")]],
+    frenzy: [[heavy(8), light(4), light(3), light(3)], [rest("Dive")]] },
   // A way past guards that sting.
   "a1-long": { name: "The Long One", health: 34, how: "reach",
     turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(7)], [light(4, "sting"), light(2)], [heavy(8), light(2)], [light(4, "sting"), light(2)], [heavy(8)]],
@@ -157,13 +157,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Few thick strikers while its tail is up, everyone while it is not.
   "a1-thresher": { name: "Thresher", health: 34,
     own: { word: "told", says: "When its tail is up, it hits every follower that struck." },
-    turns: [[grow(1)], [light(4), light(2)], [tail(2), light(5)], [heavy(8), light(2)], [tail(3), light(5), light(2)], [heavy(9), light(3)], [tail(3), light(6), light(2)]],
-    frenzy: [[tail(3), light(5), heavy(8)]] },
+    turns: [[grow(1)], [light(4), light(2)], [tail(2), light(4), light(3)], [heavy(8), light(3), light(2)], [tail(3), light(5), light(3)], [heavy(9), light(4), light(3)], [tail(3), light(6), light(3)]],
+    frenzy: [[tail(3), light(5), light(3), heavy(8)]] },
   // A few bodies worth most, fed: one too many sinks the smallest.
   "a1-humpback": { name: "Humpback", health: 32,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
-    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(2)], [heavy(8), light(2)], [light(4), light(3)], [heavy(8), light(2)]],
-    frenzy: [[light(4), light(2), heavy(7)]] },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(7), light(2)], [light(4), light(3)], [heavy(8), light(3)], [light(4), light(3), light(3)], [heavy(8), light(3), light(2)]],
+    frenzy: [[light(4), light(3), heavy(7)]] },
   // Two strikes a turn, so two guards.
   "boss-1": { name: "Broadbill", health: 62,
     turns: [[grow(1)], [light(4), light(2)], [light(4), light(3)], [heavy(10), light(2)], [light(5), light(3)], [heavy(12, "through")]],
