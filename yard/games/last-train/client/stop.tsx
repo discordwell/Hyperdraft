@@ -460,7 +460,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   );
 }
 
-/** Who stands by the line with what is said: the words beside his head, or `over` it where there is no room beside him. His height is his share of the ground there is, and no more than his own on a tall page. */
+/** Who stands by the line with what is said: the words beside his head, or `over` it where there is no room beside him; at the foot, clear of the faces, where he is in the page's picture (no `art`). His height is his share of the ground there is, and no more than his own on a tall page. */
 function Speaking(props: { readonly art: string | null; readonly tall: number; readonly lines: readonly Said[]; readonly over: boolean; readonly phone: boolean; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { art, tall, over, phone } = props;
   const most = Math.round(LAY[phone ? "phone" : "desk"].tall * tall);
@@ -471,7 +471,7 @@ function Speaking(props: { readonly art: string | null; readonly tall: number; r
           <Standing art={art} h={`min(${over ? 100 : Math.round(100 * Math.min(1, tall))}%, ${most}px)`} />
         </span>
       )}
-      <span style={{ flex: over ? "none" : "0 1 auto", alignSelf: over ? "flex-start" : "center", display: "flex", flexDirection: "column", gap: phone ? 4 : 12, minWidth: 0, maxWidth: 620 }}>
+      <span style={{ flex: over ? "none" : "0 1 auto", alignSelf: over ? "flex-start" : art === null ? "flex-end" : "center", display: "flex", flexDirection: "column", gap: phone ? 4 : 12, minWidth: 0, maxWidth: 620 }}>
         <Captions lines={props.lines} words="story" by={{ words: "screen" }} style={{ alignItems: "flex-start" }} />
         {props.children}
       </span>
