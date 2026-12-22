@@ -35,6 +35,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
   swells: ({ on, n }) => `${on} swells: in the cage it pushes ${n} harder.`,
   copies: ({ who, n }) => `${who} copies your scare: half of it is ${n}, and that is its hit.`,
+  winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
 };
 

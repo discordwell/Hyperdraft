@@ -103,7 +103,7 @@ describe("the reward page after a floor's boss", () => {
 
 describe("the reward page after a plain fight", () => {
   it("draws the cells' pay alone", () => {
-    const state = wonIn("guards");
+    const state = wonIn("drain");
     const paid = engine.observe(state).paid!;
     expect(paid.tier).toBeUndefined();
     expect(paid.pay).toBe(state.run.gold - game.content.economy.startGold);
@@ -130,7 +130,7 @@ describe("the reward page's sum is what the purse gained", () => {
   });
 
   it("with the Donation Box's money and a dare won as the room cleared, each by its name", () => {
-    const state = wonIn("guards", 1, (es) => {
+    const state = wonIn("drain", 1, (es) => {
       es.run.relics.push(trophyId("donation_box"));
       es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
       const s = es.enc.mech![CAGE] as unknown as CageState;

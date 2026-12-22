@@ -503,8 +503,13 @@ export const cage: Mechanic = {
         kit.openCell();
         return;
       }
-      // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts). Nor does winding up: its next move is the blow it said.
-      if (ev === "fade" || ev === "winds") return;
+      if (ev === "winds") {
+        // It changes nothing: its next move is the blow it says.
+        if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: "winds", on: { thing: by }, n });
+        return;
+      }
+      // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
+      if (ev === "fade") return;
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
     },
     text: enemyOpText,
