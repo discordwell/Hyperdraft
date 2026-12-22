@@ -159,8 +159,9 @@ export class Table<X = unknown> {
   hint(): Run<X> | null {
     return this.held?.way?.hint === true ? this.held.run : null;
   }
+  /** Whether anything may be done now: what plays out the toy's own way waits for nobody (`finish`). */
   get resting(): boolean {
-    return this.playing === null && this.fight.over === null;
+    return (this.playing === null || this.playing.own === true) && this.fight.over === null;
   }
 
   // ---- the steps
@@ -171,8 +172,10 @@ export class Table<X = unknown> {
     this.fight = f;
   }
   undo(): void {
+    if (this.fight.over === null) this.finish();
+    if (this.playing !== null) return;
     const was = this.past.pop();
-    if (was === undefined || this.playing !== null) return;
+    if (was === undefined) return;
     this.held = null;
     this.raised = null;
     this.fight = was.f;
@@ -293,6 +296,7 @@ export class Table<X = unknown> {
 
   endTurn(): void {
     if (!this.resting || this.held !== null || live.scene?.hand != null) return;
+    this.finish();
     const from = this.ending(this.fight);
     const { f, events } = (this.toy.end ?? endTurn)(from);
     const to = f.over === null ? (this.toy.opening?.(f) ?? f) : f;

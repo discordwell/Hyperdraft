@@ -121,6 +121,7 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
   /** A fish dragged to where it is to act, as in the game (client/board/water.tsx `grab`). */
   const grab = (f: Fish) => (e: ReactPointer<HTMLElement>): void => {
     if (e.button !== 0 || !e.isPrimary || !t.resting || t.held !== null) return;
+    t.finish();
     const touch = e.pointerType !== "mouse";
     const from = onWater(e);
     const a = live.scene?.actor(f.fig);
