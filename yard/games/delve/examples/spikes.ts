@@ -151,17 +151,17 @@ const TOPPLE_WALLS: ModuleExample = {
 // course.count (2026-12-22): Burst the Vein counts the ore as the Work ends, each for more than the one before.
 const BURST_ORE: ModuleExample = {
   id: "burst-ore",
-  title: "Each ore adds more to Burst the Vein than the one before: it hits for 12 with three ore, and for 42 with six",
+  title: "Each ore adds more to Burst the Vein than the one before: it hits for 12 with three ore, and for 42 with six, and its own Work's go up in it",
   teaches: [],
   setup: { ...base, case: fightId(7), deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [], picks: [], enemies: { Tor: 1 } },
   script: [
     { expect: [{ check: "enemyHp", enemy: "Tor", is: 123 }] },
     // It shakes one loose itself, and the Pick digs two on the face, after Burst the Vein's block.
     { act: { do: "endTurn", payload: "{Burst}@0,{Pick}@3" } },
-    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 111 }] },
+    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "observed", id: "course", at: "burnt", is: 3 }, { check: "enemyHp", enemy: "Tor", is: 111 }] },
     // The one loose from before and one more, two from the Pick, and two that Shake Loose shakes loose, which hits for 5 itself.
     { act: { do: "endTurn", payload: "{Burst}@0,{Shake}@1,{Pick}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "Tor", is: 64 }] },
+    { expect: [{ check: "enemyHp", enemy: "Tor", is: 64 }, { check: "observed", id: "course", at: "burnt", is: 8 }] },
   ],
 };
 
