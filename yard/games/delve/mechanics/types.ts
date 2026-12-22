@@ -510,7 +510,12 @@ export type Built = {
    * a card counts is one the screen shows). Absent: none.
    */
   lamp?: true;
+  /** 2026-12-22: its light is with a foe (course/foes): a thing that is more than a light, as a Waymark is, stands on and is no light until then. Absent: it burns. */
+  dark?: true;
 };
+
+/** 2026-12-22: a light a foe holds: the thing itself, or null for the light of a thing that stays where it stands. */
+export type HeldLight = { readonly uid: number; readonly thing: Built | null };
 
 /** `enc.mech.course`: the course in one fight. */
 export type CourseState = {
@@ -597,7 +602,9 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "pick" | "stops" | "cap" | "sticks"
-    | "throws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns";
+    | "throws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns"
+    /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
+    | "hands" | "gives";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */

@@ -17,20 +17,21 @@ import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
+import { hungry } from "./hungry.ts";
 import { bare } from "./stones.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { bearer, eel, hound, household, watch };
+export const FOES: { readonly [key: string]: Foe } = { bearer, eel, hound, household, hungry, watch };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
 /** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
 
-/** Whether a kind of foe's move is counted from her row (foe.ts `blow`), so its number changes with every card laid. */
-export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined;
+/** Whether a kind of foe's move is counted from her row (foe.ts `blow`) or is chosen by it (`shows`), so its head changes with every card laid. */
+export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined || FOES[keyOf(enemy)]?.shows !== undefined;
 
 /** A kind of foe's whole rule, as its wiki page says it: its question at each difficulty where the number differs, then the rest. */
 export function ruleOf(enemy: string): readonly string[] {

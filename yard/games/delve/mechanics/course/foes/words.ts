@@ -45,7 +45,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "takes":
       return `${foe} takes ${at}.`;
     case "eats":
-      return `${foe} eats ${at}.`;
+      return `${foe} eats ${at}'s light.`;
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
     case "calls":
@@ -58,5 +58,9 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} shakes ${at}${for_}.`;
     case "turns":
       return `${foe} turns ${at}.`;
+    case "hands":
+      return `${foe} hands it to ${at}.`;
+    case "gives":
+      return "block" in on ? `${foe} gives back ${at}.` : "foe" in on ? `The block ${foe} carried is yours again next turn.` : "light" in on ? `${at} is yours again, lit.` : `${foe} drops ${at}. It is in your hand next turn.`;
   }
 }

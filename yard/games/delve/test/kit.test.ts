@@ -14,6 +14,8 @@ import { foeId } from "../content/foes.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../content/kit.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import type { CourseView } from "../mechanics/course/words.ts";
+import { COURSE } from "../mechanics/types.ts";
 
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
 const THE_KING = foeId("stowe");
@@ -50,10 +52,12 @@ const enc = (s: GameState) => {
   return s.screen.enc;
 };
 
-/** Picks laid on the course's first blocks, as many as are in hand, up to four (every place's course holds four). */
+/** Picks laid on the course's first free blocks, as many as are in hand, up to four: a King's Miner's pick may lie on one (2026-12-22). */
 function picksLaid(s: GameState): string {
   const picks = enc(s).piles.hand.map((h) => h.uid).filter((u) => s.run.deck[u]!.card === kindId("pick"));
-  return `endTurn:${picks.slice(0, 4).map((u, i) => `${u}@${i}`).join(",")}`;
+  const o = observe(game, s).screen;
+  const free = o.view !== "encounter" ? [] : (o.mech?.[COURSE] as CourseView).blocks.filter((b) => b.free).map((b) => b.at);
+  return `endTurn:${picks.slice(0, 4).map((u, i) => `${u}@${free[i]}`).join(",")}`;
 }
 
 // A4 (2026-12-18, asks T5-king-idles): the King is act three's (content/act3/foes.ts). He opens on Call the Rows, two
