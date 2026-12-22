@@ -143,7 +143,7 @@ const basalt = () => gradient('basalt',['#708552','#3f654d',p.deep]) +
   gradient('lip',[p.glow,'#809951','#507854'])
 
 export function slope(n: number, act: Act) {
-  const boss = act === 'blue' ? 'broadbill' : act === 'sparks' ? 'glim' : 'carmine'
+  const boss = act === 'blue' ? 'broadbill' : 'carmine'
   const seaLayer = `<g transform="scale(.64 1.75)">${sea(act)}</g>`
   const haze = gradient('haze',[p.ink+'00','#4539612b',n===2 ? '#645971' : '#70578a']) +
     path('M0 0H1024V1400H0Z','url(#haze)')
@@ -157,8 +157,11 @@ export function slope(n: number, act: Act) {
   const terrain = n === 1 ? basalt() + cliff(114,126) : n === 2 ? canyon() : vents()
   const ridge = act === 'bottom' ? distantBank() : ''
   const horizon = `<g transform="scale(.64 .97)" opacity=".54">${planes(act,'passage').far}</g>`
-  return seaLayer + gorge + horizon + shaft + ridge + terrain + haze + moss + whale + light +
-    portrait(boss,act,759,1096,396,181,true,0,p.ink)
+  // Who waits at the foot of the Sparks is not known before she is met: her light alone is seen, as Whisk sees it.
+  const waits = act === 'sparks'
+    ? gradient('lamp',['#fff3b8','#f2c14ecc','#c9862e55','#c9862e00'],true) + oval(700,1122,150,120,'url(#lamp)') + oval(700,1122,11,11,'#fffbe2')
+    : portrait(boss,act,759,1096,396,181,true,0,p.ink)
+  return seaLayer + gorge + horizon + shaft + ridge + terrain + haze + moss + whale + light + waits
 }
 
 function canyon() {
