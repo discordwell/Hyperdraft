@@ -312,7 +312,7 @@ async function landing(l: Landing, folder: () => Promise<string>): Promise<Lande
     const site = join(dir, "site");
     const pictures = join(dir, "pictures");
     // A check sees no page but its own. Pictures are each of one commit, and the last few stay for whoever looks later.
-    rmSync(site, { recursive: true, force: true });
+    if (much !== "types") rmSync(site, { recursive: true, force: true });
     for (const old of existsSync(pictures) ? readdirSync(pictures).map((f) => join(pictures, f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs).slice(5) : []) rmSync(old);
     const pin = gitTry(root, ["show", `${commit}:${own}/release.json`]);
     placeAt(root, commit, dir, partsOf(pin.code === 0 ? pin.out : null));
