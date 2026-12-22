@@ -121,7 +121,7 @@ class Yugioh(TableGame):
                     "grave": [face(c) for c in d.grave[s]], "banished": [face(c) for c in d.gone[s]],
                     "extra": [face(c) for c in d.extra[s]] if s == me else len(d.extra[s]),
                     "monsters": [monster(m, s) for m in d.field[s]], "backs": row[:Y.SLOTS], "field": row[Y.FIELD_SPELL],
-                    "summoned": d.summoned and s == d.active, "safe": d.flag("safe", s), "unhurt": d.flag("unhurt", s)}
+                    "summoned": d.summoned and s == d.active, "guessed": d.flag("guessed", s), "safe": d.flag("safe", s), "unhurt": d.flag("unhurt", s)}
 
         you, them = side(me), side(foe)
         return {"turn": d.turn, "own_turn": (d.turn + 1) // 2, "active": "you" if d.active == me else "foe",
@@ -258,6 +258,7 @@ def _side_told(title: str, side: dict[str, Any], cards: dict[str, Any]) -> list[
     say = telling.value
     out = [f"{title}: {say(side['life'])} life points, {say(side['hand_size'])} in hand, {say(side['deck'])} in deck"
            + (", has summoned this turn" if side.get("summoned") is True else "")
+           + (", has guessed this turn" if side.get("guessed") is True else "")
            + (", cannot be hurt in battle this turn" if side.get("unhurt") is True else "")]
     for zone in ("hand", "monsters", "backs"):
         row = [c for c in _known(side.get(zone), list) if c]

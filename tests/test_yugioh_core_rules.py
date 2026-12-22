@@ -97,3 +97,16 @@ def test_running_out_of_cards_loses():
     s.d.deck[1] = []
     s.do("end")
     assert s.d.over is not None and s.d.over[0] == 0 and Y.moves(s.d) == []
+
+
+def test_a_guess_at_a_face_down_card():
+    """Right: the card is destroyed. Wrong: it stays, still hidden, and the guess costs 1000. Once a turn."""
+    s = Scene(their_backs=["Mirror Force", "Trade-In"])
+    assert {m[2][0] for m in s.moves("guess", "their Mirror Force")} == {"attack", "summon", "neither"}
+    s.do("guess", "their Mirror Force", "summon")
+    assert s.at("their Mirror Force") == "their field" and "their Mirror Force" not in s.d.known and s.life == (7000, 8000)
+    assert not s.moves("guess")
+    s = Scene(their_backs=["Mirror Force", "Trade-In"]).do("guess", "their Trade-In", "neither")
+    assert s.at("their Trade-In") == "grave" and s.life == (8000, 8000)
+    s = Scene(their_backs=["Ring of Destruction"]).do("guess", "their Ring of Destruction", "summon")  # it answers both
+    assert s.at("their Ring of Destruction") == "grave"

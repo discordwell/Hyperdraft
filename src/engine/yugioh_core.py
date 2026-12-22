@@ -147,7 +147,7 @@ class Back:
 class Duel:
     __slots__ = ("lp", "hand", "deck", "grave", "gone", "extra", "field", "back", "name", "owner", "lists", "turn",
                  "active", "phase", "summoned", "flags", "todo", "ask", "chain", "moment", "attack", "waiting", "spent",
-                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent", "rules")
+                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent")
 
     def copy(self) -> "Duel":
         n = Duel.__new__(Duel)
@@ -167,7 +167,7 @@ class Duel:
         n.moment, n.attack = self.moment, self.attack and self.attack[:]
         n.waiting, n.spent, n.standing = self.waiting[:], self.spent[:], self.standing[:]
         n.over, n.seed, n.known = self.over, self.seed, self.known
-        n.log, n.shown, n.mover, n.plain, n.silent, n.rules = None, False, self.mover, self.plain, self.silent, self.rules
+        n.log, n.shown, n.mover, n.plain, n.silent = None, False, self.mover, self.plain, self.silent
         return n
 
     # ---- reading
@@ -1209,7 +1209,7 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
         card = CARDS[d.name[cid]]
         if "from_grave" in card.tags and card.call(d, seat, cid):
             out.append(("call", cid, ()))
-    if "guess" in d.rules and not d.flag("guessed", seat):
+    if not d.flag("guessed", seat):
         out += [("guess", b.id, (what,)) for b in d.back[1 - seat] if b is not None and not b.up and b.id not in d.known
                 for what in GUESSES]
     if d.turn > 1 and d.phase != "after":
@@ -1391,7 +1391,7 @@ def new_duel(decks: tuple, seed: int, first: int = 0, silent: tuple = ()) -> Due
     d.turn, d.active, d.phase, d.summoned = 0, first, "main", False
     d.todo, d.ask, d.chain, d.moment, d.attack = [], None, [], None, None
     d.waiting, d.spent, d.standing = [], [], []
-    d.over, d.known, d.log, d.shown, d.plain, d.rules = None, frozenset(), [], False, False, ()
+    d.over, d.known, d.log, d.shown, d.plain = None, frozenset(), [], False, False
     d.silent = frozenset(silent)
     d.mover = first
     for seat, (main, extra) in enumerate(decks):
