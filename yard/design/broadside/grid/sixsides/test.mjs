@@ -7,6 +7,7 @@ import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
 import { makeSix } from '../board/six.js'
 import { gridOf } from '../board/cells.js'
+import { taken, worst } from '../board/worst.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k), press = (s, k) => (assert.ok(has(s, k), k), rules.step(s, k).state), foes = (s) => rules.see(s).foes.length
 /** A fight played at random; `each` sees every state, the key pressed in it and what came of it. */
@@ -79,4 +80,31 @@ test('a row says what it costs in lights, the Tug at once, and which side cannot
     const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { assert.ok(row(press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)).text.includes('The Tug takes it')); tug++ }
   })
   assert.ok(lights > 10 && tug > 5 && shut > 5, `${lights} ${tug} ${shut}`)
+})
+test('every foe in the lane of a Scattershot is hit for the number that stood on the side, also the one behind a wreck', () => {
+  let more = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 25; seed++) {
+    let s = rules.start(seed, id, 'hard', 'crowd')
+    while (!rules.over(s)) {
+      s.side = s.side.map((_, i) => (i % 3 ? [{ id: 'scattershot', fresh: false }] : [])); for (const n of [1, 2, 4, 5]) s = press(s, `fire:${n}`)
+      const before = rules.see(s), n = Object.fromEntries(before.me.sides.map((q) => [q.side, q.brings])), { state, events } = rules.step(s, 'end'), had = {}
+      if (!events.some((e) => e.t === 'hit' && e.to === 'me' && e.out)) for (const e of events.filter((q) => q.t === 'hit' && q.side && q.to !== 'me')) {
+        const got = (had[e.to] ?? 0) + n[e.side]; if (e.gate) { assert.equal(e.stopped, n[e.side]); continue }
+        assert.equal(e.dmg ? e.dmg <= got : e.stopped === got, true, `${e.side} ${n[e.side]}: ${JSON.stringify(e)}`); had[e.to] = got; if (n[e.side] > 1) more++
+      }
+      s = state
+    }
+  }
+  assert.ok(more > 20, `${more}`)
+})
+test('the last page names the shot that took most, and it did take that', () => {
+  const said = {}; let fight = null, all = []
+  everyFight((s, key, to) => {
+    if (s.turn === 1) { if (fight !== s.lineup + s.dice) all = []; fight = s.lineup + s.dice }
+    if (key !== 'end') return
+    const before = [...rules.see(s).foes, ...rules.see(s).small]; all.push(...taken(to.events, before, s.turn))
+    if (rules.over(to.state) !== 'lost' || rules.see(to.state).me.hull > 0) return
+    const line = worst(all, WORDS.kinds, (n) => `${n} lights`), most = Math.max(...all.map((w) => w.dmg)); assert.match(line, /^The worst was in turn \d+: (an?|she ran over an?) [A-Z]/, line); assert.ok(line.includes(`cost ${most} lights`), line); said[line.includes('ran over')] = line
+  })
+  assert.ok(said.true && said.false, JSON.stringify(said))
 })

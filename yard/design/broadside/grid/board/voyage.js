@@ -45,8 +45,9 @@ export function pages(rules, words) {
         + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id) : part(id), c === id)).join('')}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
         + `${deck(chosen.card && step === 'part' ? { ...v, deck: [...v.deck, chosen.card] } : v)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button>${step === 'part' ? '<button data-do="cards">Back to the cards</button>' : ''}<button data-do="menu">Menu</button></div>`
     },
-    end(v, won) {
-      return `<h2>${won ? 'The voyage is done' : `She has stopped in fight ${v.leg + 1} of ${all}`}</h2><p>${won ? `Three fights, and ${v.lights} of ${v.of} ${esc(lights)} left.` : 'The voyage ends here.'}</p>${deck(v)}<div class="row last"><button data-do="voyage">New voyage</button><button data-do="resail">The same voyage again</button><button data-do="menu">Menu</button></div>`
+    /** why: the line that says what stopped her. */
+    end(v, won, why = '') {
+      return `<h2>${won ? 'The voyage is done' : `She has stopped in fight ${v.leg + 1} of ${all}`}</h2><p>${won ? `Three fights, and ${v.lights} of ${v.of} ${esc(lights)} left.` : `${why ? `${esc(why)} ` : ''}The voyage ends here.`}</p>${deck(v)}<div class="row last"><button data-do="voyage">New voyage</button><button data-do="resail">The same voyage again</button><button data-do="menu">Menu</button></div>`
     },
     line: (v) => `<h3>Voyage</h3><div class="row"><button data-do="voyage" class="go">${v && !v.done ? 'New voyage' : 'Three fights, one deck'}</button></div><p class="about">${v && !v.done ? `You are in fight ${v.leg + 1} of ${all}. Any other fight ends the voyage.` : 'After a fight, one of three cards or none, and once a part for the ship. Lights carry over.'}</p>`,
   }
