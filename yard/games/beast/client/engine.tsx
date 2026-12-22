@@ -197,7 +197,7 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...((n) => (n === 0 ? {} : { cardsNext: n }))(state.screen.screen === "reward" ? state.screen.later.filter((x) => x.choice === "card").length : 0), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).
