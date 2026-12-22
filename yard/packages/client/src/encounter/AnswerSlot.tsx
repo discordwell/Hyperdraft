@@ -28,7 +28,9 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
       ? { title: "", line: "" }
       : a.symbol === null
         ? { title: `${what} stops this${a.cards.length > 0 ? ", or your dearest card" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the dearest card in your hand: he keeps it for good, and it uses no spend." : ""} ${who} does nothing this turn.` }
-        : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing this turn.` };
+        : a.does !== undefined
+          ? { title: `${a.does.name}: spend ${what} here`, line: a.does.says }
+          : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing this turn.` };
   const tip = useTip({ page: "t:stop-move", ...words }, { reduced: props.reduced, acts: true });
   if (a === null) return null;
   const card = dragging?.uid ?? snap.selected;

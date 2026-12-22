@@ -261,6 +261,20 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A nail going into a lid.
   on_the_lid:
     '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',
+  // A heart: this one is alive.
+  alive: '<path d="M12 21 C6 16.4 2.6 13 2.6 8.8 C2.6 5.6 4.9 3.4 7.7 3.4 C9.5 3.4 11.1 4.4 12 6 C12.9 4.4 14.5 3.4 16.3 3.4 C19.1 3.4 21.4 5.6 21.4 8.8 C21.4 13 18 16.4 12 21 Z"/>',
+  // A shield, and somebody's heart behind it.
+  beside_you:
+    '<path fill-rule="evenodd" d="M12 1.6 L20.6 4.6 V11.6 C20.6 16.8 17.2 20.6 12 22.4 C6.8 20.6 3.4 16.8 3.4 11.6 V4.6 Z M12 17 C15 14.7 16.8 12.9 16.8 10.7 C16.8 9 15.6 7.9 14.2 7.9 C13.3 7.9 12.5 8.4 12 9.2 C11.5 8.4 10.7 7.9 9.8 7.9 C8.4 7.9 7.2 9 7.2 10.7 C7.2 12.9 9 14.7 12 17 Z"/>',
+  // Bars across a window.
+  behind_the_bars:
+    '<path fill-rule="evenodd" d="M2.6 2.6 H21.4 V21.4 H2.6 Z M5 5 V19 H7.2 V5 Z M9.6 5 V19 H11 V5 Z M13 5 V19 H14.4 V5 Z M16.8 5 V19 H19 V5 Z"/>',
+  // A glass with something in it.
+  your_client:
+    '<path fill-rule="evenodd" d="M4 2.4 H20 L18.2 14 C17.8 16.4 15.9 17.6 13.2 17.8 V20 H17 V22.2 H7 V20 H10.8 V17.8 C8.1 17.6 6.2 16.4 5.8 14 Z M6.6 4.6 L7.4 9.4 H16.6 L17.4 4.6 Z"/>',
+  // A microphone on its stand.
+  at_the_microphone:
+    '<path d="M12 1.4 C14.4 1.4 16 3 16 5.4 V10.6 C16 13 14.4 14.6 12 14.6 C9.6 14.6 8 13 8 10.6 V5.4 C8 3 9.6 1.4 12 1.4 Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4.8 10.6 C4.8 15 8 17.6 12 17.6 C16 17.6 19.2 15 19.2 10.6 M12 17.6 V21.4 M7.6 21.6 H16.4"/>',
   keep_her_alive:
     '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4 A8 8 0 1 1 12 20 A8 8 0 1 1 12 4 Z"/>' +
     '<path d="M12 17.6 C8.4 14.8 6.6 12.8 6.6 10.6 C6.6 8.8 7.9 7.6 9.4 7.6 C10.5 7.6 11.5 8.2 12 9.2 C12.5 8.2 13.5 7.6 14.6 7.6 C16.1 7.6 17.4 8.8 17.4 10.6 C17.4 12.8 15.6 14.8 12 17.6 Z"/>',

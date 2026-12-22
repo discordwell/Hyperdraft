@@ -11,7 +11,7 @@
 
 import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
-import type { HowDone, StepDef, StepGrowth } from "./content.ts";
+import type { EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
 import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
@@ -28,7 +28,7 @@ import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { cardDef, caseDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
-import { caseSlots, progressSteps } from "./query.ts";
+import { caseSlots, progressSteps, slotComes } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
 import { grantText } from "./ops/reward.ts";
 import { hisCards, turned } from "./ops/playsYours.ts";
@@ -420,12 +420,12 @@ function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
  * flag leaves out brings no one, and `upTo` counts the board as it stands, or
  * an empty one when the wave comes in on a cleared room.
  */
-export function waveArrivals(es: EncSim, slots: readonly { readonly enemy: EnemyId; readonly ifFlag?: FlagId }[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
+export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy" | "ifFlag" | "ifFists">[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
   const standing = new Map<EnemyId, number>();
   if (!cleared) for (const e of es.enc.enemies) standing.set(e.enemy, (standing.get(e.enemy) ?? 0) + 1);
   const out: ArrivalView[] = [];
   for (const slot of slots) {
-    if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+    if (!slotComes(es.run, slot)) continue;
     const now = standing.get(slot.enemy) ?? 0;
     if (upTo !== undefined && now >= upTo) continue;
     standing.set(slot.enemy, now + 1);

@@ -1,41 +1,17 @@
-// Grudge Night (fights.md 67): a man for each case the run has closed with its fists, so many at a time until they are
-// all in the room.
+// Grudge Night (fights.md 67): a man for each case the run has closed with its fists. Who they are and when they come in
+// is the case's own data (waves whose slots ask for so many, `EnemySlot.ifFists`); this counts them for the screen.
 
-import type { EncSim, EnemyId, Grudges } from "@yard/core";
-import { addEnemy, arrivalOrigin, grudges } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import type { EncSim } from "@yard/core";
+import { caseDef, slotComes } from "@yard/core";
 import type { RoomRule } from "../rule.ts";
-
-/** The case's numbers: whose brothers they are, in turn; how many come in at once; how many may be up at a time; and how the run's cases are counted. */
-type Numbers = { readonly men: readonly EnemyId[]; readonly together: number; readonly room: number; readonly of: Grudges };
-const numbers = (es: EncSim): Numbers => roomOf(es).rule as unknown as Numbers;
-
-/** How many have come in. */
-const came = (es: EncSim, s: unknown): number => (s as { readonly came: number } | null)?.came ?? es.enc.enemies.length;
-const all = (es: EncSim): number => grudges(es.run, numbers(es).of);
-
-/** What a man still to come is worth to a test player, in health. */
-const A_MAN = 6;
 
 export const grudgeRule: RoomRule = {
   id: "grudge",
-  hooks: {
-    turnStart: (es, s) => {
-      const { men, together, room } = numbers(es);
-      let n = came(es, s);
-      // Those of the first turn are in the room as the case opens.
-      if (es.enc.turn > 1) {
-        for (let i = 0; i < together && n < all(es) && es.enc.enemies.length < room; i++, n++) {
-          const who = men[n % men.length]!;
-          addEnemy(es, who, { origin: arrivalOrigin(es, who), cast: null, ownStep: null, from: null });
-        }
-      }
-      keep(es, { came: n });
-    },
-  },
-  value: (es, s) => -A_MAN * (all(es) - came(es, s)),
-  observe: (es, s) => {
-    const left = all(es) - came(es, s);
-    return { short: left === 0 ? `${all(es)} men, all here` : `${all(es)} men, ${left} to come` };
+  observe: (es: EncSim) => {
+    const kase = caseDef(es.game.content, es.enc.caseId);
+    const waves = kase.waves.map((w) => w.enemies.filter((slot) => slotComes(es.run, slot)).length);
+    const left = waves.reduce((n, w, i) => n + (es.enc.waves[i]?.came === 0 ? w : 0), 0);
+    const all = kase.enemies.filter((slot) => slotComes(es.run, slot)).length + waves.reduce((n, w) => n + w, 0);
+    return { short: left === 0 ? `${all} men, all here` : `${all} men, ${left} to come` };
   },
 };

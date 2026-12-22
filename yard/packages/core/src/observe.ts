@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, EnemySlot, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
+import type { ActNo, AnswerDoes, AugiePose, CardType, Difficulty, EnemySlot, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
@@ -43,7 +43,7 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps, windowsLit } from "./query.ts";
+import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
@@ -179,7 +179,7 @@ export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly s
  * An intent's answer: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
  * hand that would do; beside gold, the one he takes in its place, to keep. `open`: whether you can give either now.
  */
-export type AnswerView = { readonly symbol: CardSymbol; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; /** You have that much. */ readonly afford: boolean; readonly cards: readonly CardUid[]; readonly open: boolean };
+export type AnswerView = { readonly symbol: CardSymbol; readonly does?: AnswerDoes; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; /** You have that much. */ readonly afford: boolean; readonly cards: readonly CardUid[]; readonly open: boolean };
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
@@ -1229,7 +1229,7 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   // Nor is there a way through somebody who is not yours to hit.
   if (touchable(es).length < enc.enemies.length) return null;
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
-  const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag)) === true;
+  const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
   const coming = mechComing(es);

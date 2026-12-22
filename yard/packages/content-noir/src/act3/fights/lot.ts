@@ -25,7 +25,7 @@ const up1: Op = { op: "rewriteStep", step: { step: "key", key: LOT }, to: { grow
 /** One who bids against you, and swings between bids; once the hammer falls there is nothing left to bid on. */
 function bidder(id: EnemyDef["id"], name: string, order: (raises: ActionDef, swings: ActionDef) => readonly [ActionDef, ActionDef], swings: ActionDef): EnemyDef {
   const raises = action("raises_you", "Raises You", [up1]);
-  return { id, name, named: true, acts: [3], role: "hitter", hp: 85, getsUp: GETS_UP, triggers: [], pattern: cycle([], order(raises, swings), [{ when: { swap: "stepFilled", step: LOT }, from: raises, to: swings }]) };
+  return { id, name, named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, triggers: [], pattern: cycle([], order(raises, swings), [{ when: { swap: "stepFilled", step: LOT }, from: raises, to: swings }]) };
 }
 
 const open = action("the_doors_are_open", "The Doors Are Open", []);
@@ -44,7 +44,7 @@ export const lotThirtyOne: Fight = {
     // Once it is sold they shut the doors on you.
     scene: { name: "The Doors", pattern: cycle([], [open], [{ when: { swap: "stepFilled", step: LOT }, from: open, to: action("close_the_doors", "Close the Doors", [summon(USHER, 1, 2)]) }]), at: { x: 0.94, lift: 0.3 } },
     beats: [
-      together(step(LOT, "Lot thirty-one", [any(5)], { at: 0.34, pose: "lips", subject: { person: PRYCE }, line: { who: { by: "person", person: PRYCE }, says: "Sold, to the gentleman who kept his hat on." } })),
+      together(step(LOT, "Lot thirty-one", [any(4)], { at: 0.34, pose: "lips", subject: { person: PRYCE }, line: { who: { by: "person", person: PRYCE }, says: "Sold, to the gentleman who kept his hat on." } })),
       together(
         step("the_first_page_of_the_roll", "The first page of the roll", [symbols(3, "book", "lens")], { at: 0.22, pose: "book", faces: "left", subject: { person: DOT } }),
         step("out_with_the_books", "Out with the books", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot" }),
@@ -56,8 +56,8 @@ export const lotThirtyOne: Fight = {
     find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
   },
   enemies: [
-    bidder(VAN_ALST, "Mrs. Van Alst", (raises, swings) => [raises, swings], action("with_the_opera_glasses", "With the Opera Glasses", [attack(18)], "club")),
-    bidder(THORNE, "Mr. Thorne", (raises, swings) => [swings, raises], action("with_the_paddle", "With the Paddle", [attack(18)], "club")),
+    bidder(VAN_ALST, "Mrs. Van Alst", (raises, swings) => [raises, swings], action("with_the_opera_glasses", "With the Opera Glasses", [attack(14)], "club")),
+    bidder(THORNE, "Mr. Thorne", (raises, swings) => [swings, raises], action("with_the_paddle", "With the Paddle", [attack(14)], "club")),
   ],
   people: [{ id: PRYCE, name: "Mr. Pryce" }],
   leads: [

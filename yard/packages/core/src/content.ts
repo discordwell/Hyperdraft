@@ -214,7 +214,9 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
  * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
  */
-export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
+export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
+
+export type AnswerDoes = { readonly name: string; readonly says: string };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -588,6 +590,8 @@ export type EnemySlot = {
   readonly ownStep: StepKey | null;
   /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
+  /** It is there only if the run has closed at least so many ordinary cases with its fists (RunState `byFists`). */
+  readonly ifFists?: number;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
   /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */

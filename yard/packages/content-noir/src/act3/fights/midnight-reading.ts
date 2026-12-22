@@ -3,7 +3,7 @@
 
 import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { GROWS, slot } from "../../act1/fights/fight.ts";
+import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, cycle, inOrder, says, step, symbols, wave } from "../../dsl.ts";
 import { LAMPLIGHTER, USHER } from "../enemies.ts";
@@ -19,17 +19,15 @@ export const midnightReading: Fight = {
   kase: {
     id: CASE, name: "The Midnight Reading", act: 3, tier: "normal", street: false,
     mech: says("He reads your dearest card out on the air: you can't play it this turn. You can still spend it.", "Spend what he reads", { rule: { id: "on_the_air", who: MERRILL, reads: 1, alone: 2 } }),
-    grows: GROWS,
     place: { plate: "bg/case/the_roofs", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MERRILL }, says: "Our next name tonight is... oh, God. Not him." },
     people: [],
     enemies: [slot(USHER), slot(MERRILL)],
-    waves: [wave([slot(LAMPLIGHTER), slot(LAMPLIGHTER)], 3)],
+    waves: [wave([slot(LAMPLIGHTER)], 3)],
     scene: { name: "Station WHRW", pattern: null },
     beats: inOrder(
-      // 6 on Hard.
-      step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),
-      step("cut_the_tower", "Cut the tower", [symbols(5, "key", "boot")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the mast", at: 0.03 } }),
+      step("read_them_something_else", "Read them something else", [symbols(4, "book", "lips")], { at: 0.2, pose: "book" }),
+      step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the mast", at: 0.03 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     find: { kind: "chant", name: "The last hymn on the air" },

@@ -334,7 +334,7 @@ export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly g
 
 /** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
 export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
-  `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
+  "does" in a && a.does !== undefined ? `${answerThing(a, w)}: ${a.does.name.toLowerCase()}` : `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
 
 /** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "spend on His coat pocket". */
 export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null): string => (when === "hit" ? "hit him" : when === "anyHit" ? "hit anybody" : `spend on ${step ?? "what he guards"}`);

@@ -4,7 +4,7 @@
 
 import type { CardDef, EnemyDef } from "@yard/core";
 import { cardId, caseId, enemyId, leadId, stepKey } from "@yard/core";
-import { GROWS, slot } from "../../act1/fights/fight.ts";
+import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, advance, also, attack, cycle, drink, face, gainEnergy, inOrder, says, setFlag, step, symbols, until } from "../../dsl.ts";
 import { CASPAR_LUND, owes } from "../../favors.ts";
@@ -47,7 +47,6 @@ export const clientWantsToGo: Fight = {
   kase: {
     id: CASE, name: "The Client Wants to Go", act: 3, tier: "normal", street: false,
     mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes"),
-    grows: GROWS,
     place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LUND }, says: "I sold them my years in 1911, and I enjoyed them. No fuss, please." },
     people: [],
@@ -55,7 +54,6 @@ export const clientWantsToGo: Fight = {
     waves: [],
     scene: { name: "The Penthouse", pattern: null },
     beats: inOrder(
-      // 8 on Hard.
       step(SIGNED, "Read him what he signed", [symbols(7, "book", "lips")], { at: 0.3, pose: "book" }),
       step("out_by_the_kitchen", "Out by the kitchen", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
     ),

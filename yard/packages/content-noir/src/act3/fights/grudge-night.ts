@@ -1,11 +1,11 @@
 // Grudge Night (docs/yard/four-dollars/fights.md, 67): every ordinary case this run that ended with everybody on the
 // floor sends a man. The run writes this fight, and pays by the head for it.
 
-import type { EnemyDef, EnemyId, Grudges } from "@yard/core";
+import type { EnemyDef, EnemyId, EnemySlot, Grudges } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, says, step, symbols, together } from "../../dsl.ts";
+import { action, attack, cycle, says, step, symbols, together, wave } from "../../dsl.ts";
 
 const CASE = caseId("grudge_night");
 const BROTHER = enemyId("somebodys_brother");
@@ -13,29 +13,29 @@ const COUSIN = enemyId("somebodys_cousin");
 const FRIEND = enemyId("somebodys_friend");
 
 const OF: Grudges = { atLeast: 2, atMost: 8 };
-const TOGETHER = 2;
-/** As many as the bar has room for. */
-const ROOM = 5;
+const MEN = [BROTHER, COUSIN, FRIEND] as const;
+/** The nth of them, who is there if the run made so many. */
+const nth = (n: number): EnemySlot => ({ ...slot(MEN[(n - 1) % MEN.length]!), ifFists: n });
 /** What a round costs, a symbol's worth of it; and what each of them had on him. */
 const A_ROUND = 10;
 const EACH = 9;
 
 const man = (id: EnemyId, name: string, does: string, how: "fist" | "bottle" | "club"): EnemyDef => ({
-  id, name, acts: [3], role: "minion", hp: 40, triggers: [], pattern: cycle([], [action(`${id}_remembers`, does, [attack(10)], how)]),
+  id, name, acts: [3], role: "minion", hp: 30, triggers: [], pattern: cycle([], [action(`${id}_remembers`, does, [attack(9)], how)]),
 });
 
 export const grudgeNight: Fight = {
   kase: {
     id: CASE, name: "Grudge Night", act: 3, tier: "normal", street: false,
-    mech: says(`One man for every case you closed by beating everybody, ${TOGETHER} a turn. ${A_ROUND} gold pays 1.`, "One man for every case you fought", { gold: { price: A_ROUND }, rule: { id: "grudge", men: [BROTHER, COUSIN, FRIEND], together: TOGETHER, room: ROOM, of: { ...OF } } }),
+    mech: says(`One man for every case you closed by beating everybody. ${A_ROUND} gold pays 1.`, "One man for every case you fought", { gold: { price: A_ROUND }, rule: { id: "grudge" } }),
     place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: BROTHER }, says: "You won't know me. You knew my brother, for about a minute." },
     people: [],
-    enemies: [slot(BROTHER), slot(COUSIN)],
-    waves: [],
+    enemies: [slot(BROTHER), slot(COUSIN), nth(3), nth(4), nth(5)],
+    // Five is all the bar has room for.
+    waves: [wave([nth(6), nth(7), nth(8)], 3)],
     scene: { name: "The Anchor, Closing Time", pattern: null },
     beats: [
-      // 8 on Hard.
       together(step("buy_the_house_a_round", "Buy the house a round", [symbols(7, "lips", "key")], { at: 0.24, pose: "lips" })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],

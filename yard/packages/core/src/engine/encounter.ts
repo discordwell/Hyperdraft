@@ -30,6 +30,7 @@ import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { changeEnergy } from "./energy.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
+import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack } from "./taken.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
@@ -171,7 +172,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   // Rule 95: the opening line, if any, is said first.
   log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening });
   def.enemies.forEach((slot, i) => {
-    if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
+    if (!slotComes(run, slot)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
     newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...(slot.opensWith === undefined ? {} : { opensWith: slot.opensWith }) });
   });
@@ -229,6 +230,8 @@ export function finishEncounter(es: EncSim): void {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
     closeCase(es);
+    // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
+    if (way === "passed" && enc.tier === "normal" && progressSteps(enc.progress).length > 0) run.byFists = (run.byFists ?? 0) + 1;
   } else {
     // A lost fight's module state reaches the run too (ask beast T7-lost-cells: the lost ending read the cells of the
     // fights won and left out the fight it was lost in), so the over screen reads the run as it stood. Rule 99.

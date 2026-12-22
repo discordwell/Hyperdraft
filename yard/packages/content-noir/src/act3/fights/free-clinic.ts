@@ -31,7 +31,7 @@ export const freeClinic: Fight = {
     mech: says(`She takes ${MOST} pints of you, no more: ${PINT} health puts 1 on a step, then ${PINT + MORE}, then ${PINT + 2 * MORE}.`, `${MOST} pints, 1 symbol each`, { health: { price: PINT, rises: MORE, most: MOST } }),
     place: { plate: "bg/case/wine_cellar", mirror: false, ways: [] },
     opening: { who: { by: "person", person: MARROW }, says: "It's only a pint, Mr. Sloane. You'll never miss it." },
-    people: [{ who: MARROW, at: { x: 0.06, lift: 0.05 } }],
+    people: [{ who: MARROW, at: { x: 0.45, lift: 0.04 } }],
     enemies: [slot(ORDERLY), slot(ORDERLY)],
     waves: [wave([slot(ORDERLY), slot(ORDERLY)], 4)],
     scene: { name: "The Donors' Room", pattern: null },

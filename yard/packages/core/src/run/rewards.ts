@@ -16,7 +16,6 @@ import { drive, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import { loseKept } from "../engine/taken.ts";
-import { wayOf } from "../engine/waves.ts";
 import type { OfferSlot } from "./economy.ts";
 import { economyMods, economyValue, offerSlots, wayGold } from "./economy.ts";
 import { clamp } from "../math.ts";
@@ -430,7 +429,6 @@ export function closeCase(es: EncSim): void {
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => enc.bonusRewards.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   const firstWon = run.closed.length === 0;
-  if (def.tier === "normal" && def.beats.length > 0 && wayOf(enc) === "passed") run.byFists = (run.byFists ?? 0) + 1;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
   const choices: RewardRoll[] = [];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
