@@ -120,10 +120,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useLayoutEffect(() => {
     askedAt.current = performance.now();
     clear();
-  }, [n, clear]);
+  }, [n, board, clear]);
   useLayoutEffect(() => {
-    if (!table.yours && !table.busy) clear();
-  }, [table.yours, table.busy, clear]);
+    if (!table.yours && !table.busy && !made) clear(); // what was made stays until the board that shows it
+  }, [table.yours, table.busy, made, clear]);
 
   const counted = useRef(0);
   const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++counted.current }), []);
@@ -236,7 +236,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aimed, sent, board, game]);
   // It stays while the move is on its way, so that nothing goes back for a moment before it happens.
-  const seen = preview && preview.from === board && preview.move === (made ?? aimed) ? preview : null;
+  // And of the same with another amount, what was seen last stays until that is known.
+  const meant = made ?? aimed;
+  const amount = !!preview && !!meant && meant.x !== null && preview.move.x !== null && preview.move.kind === meant.kind
+    && preview.move.source === meant.source && preview.move.targets.join() === meant.targets.join() && preview.move.placement === meant.placement;
+  const seen = preview && preview.from === board && (preview.move === meant || amount) ? preview : null;
 
   // While one thing is being aimed at another, nothing on the table moves: a preview brings no ghosts. Only what is held
   // stands where it was put, from the moment it was put there.

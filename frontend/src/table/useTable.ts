@@ -5,7 +5,7 @@
  * new one. The person's own steps show at once; the opponent's show one at a time, `pace` apart. The person may move
  * once the board has caught up.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TableError, table } from './api';
 import { cardIn, cardOf, namesHeld, played, type Held } from './beats';
 import { aboutOf, type GameModule } from './module';
@@ -176,7 +176,9 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   }, [next, current, inside, game, others]);
   const stopped = paused || waits || game === null;
   const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
-  useEffect(() => {
+  const atOnce = useRef(0); // how many followed in one frame
+  // Before the page is painted: what our own move did follows its preview, and the board does not go back between the two.
+  useLayoutEffect(() => {
     if (came.current.step !== shown) came.current = { step: shown, at: Date.now() };
     if (!next || (stopped && current)) return; // the deal is always shown
     const count = inside.length;
@@ -201,11 +203,15 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       ms = count ? beat(count - 1) : pace * card;
       then = () => show(next.n);
     }
-    if (ms === 0) {
+    if (ms === 0 && atOnce.current < 20) { // React stops a page that follows itself 50 times
+      atOnce.current++;
       then();
       return;
     }
-    const timer = setTimeout(then, ms);
+    const timer = setTimeout(() => {
+      atOnce.current = 0;
+      then();
+    }, ms);
     return () => clearTimeout(timer);
     // Not on `steps`: one that arrives while another is shown must not hold it up.
   }, [current, next, shown, inside, holds, begun, announced, stopped, pace, others, show]);
