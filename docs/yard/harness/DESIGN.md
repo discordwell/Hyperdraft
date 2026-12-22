@@ -785,9 +785,11 @@ The trunk is `main`. There is no long-lived branch.
   end's own merge subject, so a round runs the harness the trunk holds now. A
   lane holding the uncommitted work of a round in flight is not touched at its
   launch: the launch says so, and its end takes the trunk once it has committed
-  that work. A merge that conflicts is undone; at a launch the line names the
-  files and the stage waits for the merge by hand, and at an end a fix round
-  merges it.
+  that work. A merge that conflicts is undone and opens no round: `advance`
+  names the files and the merge to make by hand in the lane, and the first
+  `advance` once it is made launches the round, or ends it, from where it
+  stood. While the merge is being made there, nothing touches the lane. A path
+  the end needs granted is said in the same line.
 - **A landed commit is read with records of its own tree.** The screen checks
   read what a loop wrote under `loops/.cache/<game>/`: the frame facts, the
   resize sweep and the whole-game record, each stamped with the client build
@@ -891,7 +893,7 @@ release removes only its own. The first two ends tested together showed the
 need: a waiter read the lock before its holder's id was in, took it for a dead
 holder's, and went in too. Two games' stages that change one shared file (a
 package both lanes may write) conflict at the later end's merge, which is
-undone, and a fix round merges it (`merge.conflict`).
+undone and waits for the session to make it by hand (`merge.conflict`).
 
 **Adopting the shared four.** A machine set up before this has the four lanes
 in `lanes.json` and a record each named by kind alone. This code reads those
@@ -935,11 +937,14 @@ the stage's work only; a reading names the run folder.
    the stage's (a preview served from outside the lane) is named with the line
    that stops it, and runs on.
 2. Fetch, merge the trunk into the lane, and read the stage's diff against it.
-   Outside the stage's declared paths, a check file, a game's release pin (2.4)
-   or a file in no checkpoint: the stage waits for the
-   session, which alone grants a path, with no round, its work on its branch. A
-   key or a token: a fix round takes it out, and none becomes a commit, since a
-   checkpoint refuses one. The rest is said and lands: a source file shrunk by
+   A merge that conflicts, a path outside the stage's declared ones, a check
+   file, a game's release pin (2.4) or a file in no checkpoint: the stage waits
+   for the session, which alone settles these, with no round, its work on its
+   branch. A key or a token: a fix round takes it out. A checkpoint refuses one,
+   so no checkpoint holds it, and where a commit of an agent's own does, or its
+   message, the stage's work lands as one commit without it: a push carries
+   every commit it reaches. The commits it replaces stay on a branch of this
+   machine's, `yard/<game>/private/`. The rest is said and lands: a source file shrunk by
    more than half with no stated reason (P11), a change to a result the owner
    said stands, a document amended for no finding it names, a late-note row left
    out (1.4).
@@ -1044,9 +1049,8 @@ No stage has a token budget (L3).
 
 **Only a game that cannot be played through opens a fix round** (the owner,
 2026-12-21, BRIEF 5.89: "The gate should be advice ... advisory,
-nonblocking."). So does work that cannot go to the trunk as it is: a key in it,
-a merge that conflicts, or a defect a looker left open that a player cannot go
-on past. A failing test, a red loop, a word check, a band, a missing picture and
+nonblocking."). So does a key or another private thing in the work, and a
+defect a looker left open that a player cannot go on past. A failing test, a red loop, a word check, a band, a missing picture and
 an open ask open none: the stage lands, and each is filed (2.6). The four loops
 above are their stages' own work, not fixes: every round of getting good and
 tuning lands like any stage's, and the next is decided by its own reading.
@@ -1142,7 +1146,8 @@ the second time with nothing else of ours running, and names the command that
 shows it. A part the machine did not let answer says nothing of the game.
 
 **What must not be public holds it too**: a key or a token, and a picture's
-record that names a machine. The round takes it out.
+record that names a machine. The round takes it out, and no commit that held it
+reaches the trunk (2.3).
 
 **Everything else advises.** Every check says in its registration which side of
 the line it is on (`side`, 3.1). After a stage has landed, one background
@@ -1155,7 +1160,7 @@ commit it was read at, whatever has landed since:
 | Seen | Goes to |
 |---|---|
 | A check's finding | The first later stage, not done, whose own checks hold it; one that reads the long measures, the next tuning stage |
-| A failing test, a defect left open, a diff's fault, an open ask | The next stage in the lane that holds its file, or in the stage's own |
+| A failing test, a defect left open, a diff's fault, an open ask | The next stage in a lane that holds its file, by the lane's paths and the game's own (2.3); in the stage's own lane where none does |
 | A missing or failing picture | The next stage that makes pictures |
 | A test of the harness's own, or of another game's | An ask to the harness |
 | A list for a reader, a check that was not read, one no stage is left for | The stop page |
