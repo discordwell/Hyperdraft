@@ -113,9 +113,9 @@ def _find(which: str, name: str) -> Path | None:
 def _make(source: Path, width: int) -> Path:
     from PIL import Image
 
-    stat = source.stat()
+    # Not by the file's date: a deploy gives every file of the image a new one, and all would be made again.
     where = next((source.relative_to(folder) for folder in (ROOT, MADE) if source.is_relative_to(folder)), source)
-    key = hashlib.sha256(f"{where}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
+    key = hashlib.sha256(f"{where}|{source.stat().st_size}|{width}".encode()).hexdigest()[:24]
     made = MADE / f"{key}.webp"
     if not made.is_file():
         MADE.mkdir(parents=True, exist_ok=True)
@@ -127,6 +127,20 @@ def _make(source: Path, width: int) -> Path:
             picture.save(beside, "WEBP", quality=82, method=4)
         beside.replace(made)
     return made
+
+
+def ahead() -> None:
+    """Every deck's painting at the sizes a game's first page draws, so no visitor waits for them to be made. Only our
+    own sets: others' servers are asked when a page asks for the card."""
+    from src.table.game import GAME_IDS, table_game
+
+    for game in filter(None, map(table_game, GAME_IDS)):
+        for deck in game.decks():
+            which, _, name = (deck.art or "").removeprefix("/api/pic/").partition("/")
+            source = _find(which, name) if which in SETS else None
+            if source is not None:
+                for width in WIDTHS:
+                    _make(source, width)
 
 
 @router.get("/{which}/{name:path}")
