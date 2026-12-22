@@ -161,6 +161,23 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(total(page(r.state), gained(r.state))).toBe(true);
   });
 
+  // Regression (photographs of a whole run, 2026-12-22): a bonus taken in place of the prize money left its loss on the run
+  // until the next fight, so the Stores' trophy, two stops on, stood beside "BONUS -5 = +-5".
+  it("stands on the fight's own pages alone: the Stores' trophy after it says nothing of it", () => {
+    const won = wonIn("barricade");
+    const offer = engine.legal(engine.observe(won as BeastState)).find((l) => (l.key as string).includes("step:"))!;
+    const r = engine.step(won as BeastState, offer.key);
+    if (!r.ok) throw new Error(r.reason);
+    const state = cloneState(r.state as GameState);
+    state.run.day += 1;
+    state.screen = { screen: "reward", queue: [{ choice: "prizeRelic", options: [trophyId("gift_bag"), trophyId("hard_hat")] }], later: [], followUps: [], bossClosed: false };
+    const o = engine.observe(state as BeastState);
+    expect([o.wonLast, o.paid]).toEqual([null, undefined]);
+    const markup = page(state);
+    expect(markup).toContain("The Stores");
+    expect(markup).not.toContain("data-paid");
+  });
+
   // Regression (the player of whole runs, 2026-12-22, on an older build): a won dare's 10 and a bonus's 5 reached the purse
   // and stood nowhere, so the Filing Room said +4 for 19. Every room, by every way it pays, before and after its offer.
   it.each([

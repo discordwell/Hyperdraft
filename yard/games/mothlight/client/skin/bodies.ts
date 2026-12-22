@@ -1,7 +1,7 @@
 export type Body = "crab" | "jelly" | "gull" | "ray" | "boss";
 
-/** The later foes have bodies of their own (foes/) and drawings (drawings/); what they still take from these five is a voice. */
-const SOUNDS: Readonly<Record<string, Body>> = {
+/** The later foes have bodies of their own (foes/) and drawings (drawings/); one of these five stands in where either is missing. */
+const STAND_IN: Readonly<Record<string, Body>> = {
   post: "ray", clam: "crab", sprat: "jelly", puff: "ray", seal: "ray", port: "jelly", star: "crab", snuff: "gull",
   wax: "jelly", leech: "ray", beadle: "gull", stone: "gull", effigy: "crab", chorister: "jelly", pane: "ray", window: "ray", cantor: "gull",
   bell: "boss", organ: "boss", pipe: "jelly", organist: "ray",
@@ -14,6 +14,6 @@ export function bodyOf(key: string): { readonly act: number; readonly body: Body
   const [, act, name] = /moth_([123])_(\w+)$/.exec(key) ?? [];
   if (act === undefined || name === undefined) return null;
   const own = (["crab", "jelly", "gull", "ray", "boss"] as const).find((b) => b === name);
-  const body = own ?? SOUNDS[name];
+  const body = own ?? STAND_IN[name];
   return body === undefined ? null : { act: Number(act), body };
 }

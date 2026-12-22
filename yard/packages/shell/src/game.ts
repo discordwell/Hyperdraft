@@ -733,6 +733,12 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /**
+   * The figure it stood there as until now, under another id: one still to come, drawn dark in its place, that comes into
+   * the fight under its own name. The stage carries that figure on, so it steps into the light where it stands. Read as
+   * the scene first names this one, where that one is in the scene no more. Absent: it is new to the stage, and walks in.
+   */
+  readonly was?: FigureId;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
   readonly value?: number;
   /**
@@ -1507,9 +1513,10 @@ export type GameClient<G extends GameShape> = {
   readonly bleeds?: boolean;
   /**
    * How long a control that moves the game on stands in the open before it takes a press, in ms (ui/settle.ts): a click
-   * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did.
+   * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did. By form, where only
+   * one needs it: under a thumb the page's buttons stand in one corner, page after page.
    */
-  readonly settleMs?: number;
+  readonly settleMs?: number | Partial<Record<Form, number>>;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
