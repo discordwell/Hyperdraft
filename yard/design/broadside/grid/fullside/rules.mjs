@@ -3,10 +3,14 @@ import { WORDS } from './words.mjs'
 import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone, count, end, fire, fires, gunCell, lay, listen, newFight, shuffle, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square'
+// Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
+// The last two are for a strong deck: THREE 59 of 60, HIDE, TAIL and NEXT 0 to 6 of 10, PARK none.
 export const LINEUPS = [
-  { id: 'quay', name: 'Off the quay', about: 'Three that stay beside her.', foes: [[0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [3, 'toll', -1, -4]] },
+  { id: 'quay', name: 'Off the quay', about: 'Three foes, and one of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]] },
   { id: 'ice', name: 'Two Freighters', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
   { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]] },
+  { id: 'three', name: 'Three Freighters', about: 'Nine foes, for a strong deck. A full side, and the other one full before the next Freighter.', foes: [[0, 'breaker', 0, -6], [0, 'fireboat', 0, 4], [1, 'toll', 1, -4], [2, 'pilot', -5, 1], [3, 'breaker', 0, 6], [4, 'torpedoer', 0, -6], [5, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [7, 'toll', 1, 4]] },
+  { id: 'behind', name: 'Behind each other', about: 'Nine foes, for a strong deck. The small ones stand behind the big ones: a shot that is strong enough goes through both.', foes: [[0, 'fireboat', 0, 4], [0, 'torpedoer', 0, 6], [0, 'toll', 1, -4], [2, 'pilot', -5, -1], [3, 'fireboat', 0, -4], [3, 'breaker', 0, -6], [5, 'torpedoer', 0, 6], [5, 'fireboat', 0, 4], [6, 'pilot', -5, 1]] },
 ]
 const more = (...cards) => [...START.slice(1), ...cards]
 export const DECKS = {

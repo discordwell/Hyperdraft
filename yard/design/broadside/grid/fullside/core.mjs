@@ -63,14 +63,14 @@ export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { cons
 const uid = (s, id) => ({ uid: `${s.turn}.${s.hand.length}`, id })
 export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push(uid(s, s.deck.pop())) } }
 
-/** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l]; the seed mirrors it and moves it by a gun or so. */
+/** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l, turns until its first shot]; the seed mirrors it and moves it by a gun or so. */
 export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull } = {}) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, face: 3, hull, hullMax: hull, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, now: null, anchored: 0, pieces: [], late: [], next: 1, lost: 0, over: null }
   s.deck = shuffle(s, deck.slice())
   const mirror = rnd(s) < 0.5 ? -1 : 1
-  for (const [t, kind, f, l] of lineup) {
+  for (const [t, kind, f, l, wait] of lineup) {
     const jf = Math.abs(f) < 3 && kind !== 'breaker' && kind !== 'torpedoer' ? Math.max(-2, Math.min(2, f + Math.floor(rnd(s) * 3) - 1)) : f
-    if (t) s.late.push({ t, kind, f: jf, l: l * mirror }); else come(s, kind, jf, l * mirror, 1 + ((s.next - 1) % 2))
+    if (t) s.late.push({ t, kind, f: jf, l: l * mirror, wait }); else come(s, kind, jf, l * mirror, wait ?? 1 + ((s.next - 1) % 2))
   }
   plans(s); draw(s, RULES.hand)
   return s
@@ -313,7 +313,7 @@ export function end(s) {
   if (by) { swing(s, by); if (!s.now?.by) s.helm = null }
   for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited++; c.ready = !s.now?.by }
   s.now = null
-  for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.l, 1)
+  for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.l, e.wait ?? 1)
   s.late = s.late.filter((e) => e.t !== s.turn)
   won(s)
   s.turn++
