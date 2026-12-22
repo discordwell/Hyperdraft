@@ -3,6 +3,7 @@
 // (client/skin.tsx). Every colour is the skin's.
 
 import type { WikiLook } from "../../../packages/wiki/src/site/look.ts";
+import { NAME_BOX, drawnName } from "../skin/name.ts";
 import { p, water } from "../skin/palette.ts";
 
 const FACE = "system-ui, sans-serif";
@@ -16,5 +17,7 @@ export const LOOK: WikiLook = {
   rarity: { uncommon: { ink: p.plum, name: "plum" }, rare: { ink: p.cloak, name: "wine-red" } },
   behind: `radial-gradient(ellipse at 50% 100%, ${p.light} 0%, transparent 62%), linear-gradient(${water.blue.high}, ${water.blue.mid})`,
   shape: { card: "2 / 1", foe: "16 / 9" },
+  name: { svg: drawnName(), shape: NAME_BOX.w / NAME_BOX.h },
+  front: "maren",
   faces: { display: FACE, text: FACE, label: FACE },
 };

@@ -116,7 +116,7 @@ export type Model = {
   readonly cards: readonly CardFacts[];
   readonly relics: readonly RelicFacts[];
   readonly enemies: readonly EnemyFacts[];
-  /** The key to the intent chips: every glyph but a status's, harm first. */
+  /** The key to the intent chips: every glyph but a status's, harm first; none for a game that tells its foes itself (own.ts `foe`). */
   readonly intentIcons: readonly IntentIcon[];
   /** The filters of the shades enemies are drawn with, by filter id. */
   readonly shades: Readonly<Record<string, string>>;
@@ -312,10 +312,17 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
+/** The game without the foes its wiki says no fight sends (own.ts `foe`). */
+function metGame(game: Game, own: WikiOwn): Game {
+  const foe = own.foe;
+  if (foe === undefined) return game;
+  return { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => foe(id) !== null)) } };
+}
+
 export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number; readonly comesBack?: ComesBack; readonly look?: WikiLook }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { wiki, art } = source;
   const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
-  const game = leftOut === null ? source.game : shownGame(source.game, leftOut);
+  const game = metGame(leftOut === null ? source.game : shownGame(source.game, leftOut), source.own);
   // A wiki that leaves its last act out holds nothing of it to fold.
   const from = leftOut === null ? foldsFrom(source.game, source.foldsFrom) : (source.foldsFrom ?? Infinity);
   const own = leftOut === null || source.own.runParts === undefined ? source.own : { ...source.own, runParts: source.own.runParts.filter((p) => p.act !== leftOut.act) };
@@ -371,7 +378,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     cards,
     relics,
     enemies,
-    intentIcons: intentIcons(art, terms, enemies),
+    intentIcons: own.foe === undefined ? intentIcons(art, terms, enemies) : [],
     shades,
     people,
     examples: views,

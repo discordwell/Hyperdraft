@@ -159,13 +159,16 @@ export function hpSaid(model: Model, e: EnemyFacts): string {
   return `${regular} ${healthSaid(model.game)}${hard === null ? "" : `, ${hard} on Hard`}`;
 }
 
+/** What kind of foe it is, in the game's own words where it has them (own.ts `foe`), else its role. */
+export const foeKind = (model: Model, e: EnemyFacts): string => model.own.foe?.(e.def.id)?.role ?? roleSaid(model.game, e.def.role);
+
 /** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */
 export function enemyTile(model: Model, from: string, e: EnemyFacts): string {
   return `<a class="tile-enemy" href="${esc(rel(from, enemyPath(e)))}" data-tip="e:${esc(e.slug)}">
 ${enemyPicture(e, e.def.name, "pic-figure")}
 <span class="te-name">${esc(e.def.name)}</span>
-<span class="te-meta">${esc(roleSaid(model.game, e.def.role))} · ${esc(hpSaid(model, e))}</span>
-<span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>
+<span class="te-meta">${esc(foeKind(model, e))} · ${esc(hpSaid(model, e))}</span>${model.own.foe !== undefined ? "" : `
+<span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>`}
 </a>`;
 }
 

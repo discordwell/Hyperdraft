@@ -35,6 +35,10 @@ export type WikiLook = {
   readonly behind: string;
   /** The shape of a card's picture and of a foe's, width over height, as the game draws them. */
   readonly shape: { readonly card: string; readonly foe: string };
+  /** The game's name as its title page draws it, an SVG, and its width over its height: at the head of every page, and larger on the front page. */
+  readonly name?: { readonly svg: string; readonly shape: number };
+  /** Who stands on the front page, by an art key of the game's. */
+  readonly front?: string;
   /** The faces, each a CSS font stack of what a device has: the page fetches none. */
   readonly faces: { readonly display: string; readonly text: string; readonly label: string };
 };
@@ -64,6 +68,9 @@ const vars = (of: Readonly<Record<string, string>>): string => Object.entries(of
 /** Whether one colour is lighter than another. */
 const lighter = (a: string, b: string): boolean => contrast(a, "#000000") > contrast(b, "#000000");
 const faint = (colour: string, percent: number): string => `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
+
+/** The game's drawn name in place of a heading's letters, which stay in the page for a reader who hears it. */
+const named = (of: string, height: number, shape: number): string => `${of} { width: ${Math.round(height * shape)}px; max-width: 100%; height: ${height}px; overflow: hidden; white-space: nowrap; color: transparent; background: var(--name) left center / contain no-repeat; }`;
 
 /** The sheet that dresses the site's stylesheet, and the plan page's (plan/look.ts), in a game's look. */
 export function lookCss(look: WikiLook): string {
@@ -109,6 +116,7 @@ table.sortable tr:nth-child(even) td { background: ${faint(page.text, 5)}; }
 .cf-cost + .cf-title { padding-left: 30px; }
 .cf-art { aspect-ratio: ${look.shape.card}; border-width: 1px 0; border-radius: 0; }
 .cf-type { font: 13px/1.35 var(--mono); text-transform: none; letter-spacing: 0; padding: 6px 8px 0; }
+.cf-type::first-letter, .facts dd::first-letter { text-transform: uppercase; }
 .cf-up { box-shadow: 0 0 0 2px ${page.mark}; }
 .rarity-corner path.g { fill: ${card.fill}; }
 .up-tab, .up-tab:hover, .up-tab[aria-pressed="true"] { border: 1px solid ${box.mark}; }
@@ -119,6 +127,16 @@ table.sortable tr:nth-child(even) td { background: ${faint(page.text, 5)}; }
 .pic-figure, .pic-relic { background: ${look.behind}; }
 .hero-figure .pic-figure.pic-big { max-width: none; }
 
+.diff-n { box-shadow: 0 0 0 1px ${box.mark}; }
+.lead-tile { position: relative; padding-right: 330px; }
+.lead-tile .lt-pic { position: absolute; right: 28px; top: 12px; bottom: 12px; width: 280px; background: none; border: 0; }
+.lt-pic img { object-fit: contain; }
+.filters .f-check input { accent-color: ${box.mark}; }
+/* The plan's map: a chance's cell stays under its light number, and past the half it is light under a dark one. */
+.pl .pl-cell { background: color-mix(in srgb, var(--pl-bar) calc(6% + var(--p, 0) * 34%), var(--pl-panel)); }
+.pl .pl-cell.deep { background: color-mix(in srgb, var(--pl-bar) calc(55% + var(--p, 0) * 40%), var(--pl-panel)); }
+::placeholder { color: ${page.soft}; opacity: 1; }
+
 ${HEADS.map(([px, of]) => `${of} { font-size: ${px}px; }`).join("\n")}
 @media (max-width: 720px) {
   h1 { font-size: 30px; }
@@ -127,6 +145,11 @@ ${HEADS.map(([px, of]) => `${of} { font-size: ${px}px; }`).join("\n")}
   .sitenav { font-size: 13px; }
   .cf-title { font-size: 13px; }
   .te-name { font-size: 14px; }
+  .lead-tile { padding-right: 22px; }
+  .lead-tile .lt-pic { position: static; width: 100%; aspect-ratio: 3 / 2; margin-top: 8px; }
 }
-`;
+${look.name === undefined ? "" : `html:root { --name: url("data:image/svg+xml,${encodeURIComponent(look.name.svg).replace(/'/g, "%27")}"); }
+${named(".brand-name", 38, look.name.shape)}
+${named("main:has(.lead-tile) > h1", 76, look.name.shape)}
+`}`;
 }
