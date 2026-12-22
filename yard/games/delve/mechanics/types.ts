@@ -470,9 +470,10 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
  * `reach` passes walls, `rime` or `rime:N` freezes the N rightmost free blocks through Wren's next turn (1 when no N).
  * A rime with no hit is its own operation, `{ op: "mech", id: "course", ev: "rime", n }` (the course's `enemyOp`), and
- * both are read.
+ * both are read. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest unbroken
+ * stretch (course/foes/eel.ts).
  */
-export type HitFlag = "batter" | "reach" | "rime" | `rime:${number}`;
+export type HitFlag = "batter" | "reach" | "stretch" | "rime" | `rime:${number}`;
 
 // ---- the course's state ----------------------------------------------------------------------------------------------
 

@@ -213,7 +213,7 @@ export function rimeOf(flag: string): number | null {
   return m === null ? null : Number(m[1]);
 }
 
-const HIT_WORDS = (flag: string): boolean => flag === "batter" || flag === "reach" || rimeOf(flag) !== null;
+const HIT_WORDS = (flag: string): boolean => flag === "batter" || flag === "reach" || flag === "stretch" || rimeOf(flag) !== null;
 
 // ---- reading the content ------------------------------------------------------------------------------------------
 

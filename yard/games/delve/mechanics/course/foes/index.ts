@@ -3,20 +3,31 @@
 // row through `shutBlocks`. No other file names a foe.
 
 import type { EncSim, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
-import { actionDef, dealHit, emitMech, enemyByUid, enemyDef } from "../../../../../packages/core/src/index.ts";
+import { actionDef, computeHit, dealHit, emitMech, enemyByUid, enemyDef, hitFactors, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { cardName, foeName, stateOf } from "../port.ts";
+import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { bare } from "./stones.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = {};
+export const FOES: { readonly [key: string]: Foe } = { eel };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
+
+/** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
+export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** A kind of foe's whole rule, as its wiki page says it: its question at each difficulty where the number differs, then the rest. */
+export function ruleOf(enemy: string): readonly string[] {
+  const [regular, hard] = [saysOf(enemy, false), saysOf(enemy, true)];
+  if (regular === null || hard === null) return [];
+  return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(FOES[keyOf(enemy)]!.more ?? [])];
+}
 
 /** The name of the move a foe makes in the foes' turn to come; null when it makes none. */
 function moveOf(es: EncSim, foe: FoeRef): string | null {
@@ -52,6 +63,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     strike: (amount, flags) => {
       if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
     },
+    lands: (amount) => computeHit(amount, enemyByUid(es, foe as EnemyUid)?.statuses ?? null, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)),
     stone: (block) => {
       if (!bare(c, block) || shutBlocks(c).has(block)) return false;
       (c.stones ??= {})[block] = foe;

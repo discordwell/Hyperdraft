@@ -4,13 +4,15 @@
 
 import type { CSSProperties } from "react";
 import { useStore } from "../app/context.tsx";
-import { resolveArt, standInUrl } from "../art/resolve.ts";
+import { useHeld } from "../art/held.ts";
+import { resolveArt, standInUrl, standInWaits } from "../art/resolve.ts";
 import { useComing } from "../art/use-coming.ts";
 
 export function Art(props: { readonly artKey: string; readonly w: number; readonly h: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" }) {
   const art = useStore().game.art;
   const size = { w: props.w, h: props.h };
   const r = resolveArt(art, props.artKey, size);
+  useHeld(r.status === "drawn" ? standInWaits(art, props.artKey, size) : []);
   const c = useComing(r.url, () => standInUrl(art, props.artKey, size));
   return (
     <img

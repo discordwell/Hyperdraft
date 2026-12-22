@@ -470,17 +470,17 @@ const RAVENOUS: ModuleExample = {
     case: fightId(8),
     deck: [card("Lamp", "lamp"), ...braces(6)],
     shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "Lamp"], ["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF"]],
-    picks: picks(["E1", "E2"], [1, 2], move("eel", 1)),
+    picks: [],
     enemies: { E1: 1, E2: 2 },
   },
   script: [
     { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 3 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 3 }] },
-    // Each Lake Eel bites for 12 and 3 more.
+    // Nothing on the course is no Shock. Then the front Lake Eel shows its Bite, 11 and 3 more.
     { act: { do: "endTurn", payload: "" } },
-    { expect: [{ check: "hp", is: 40 }] },
-    // The light settles them before they act: 12 each.
+    { expect: [{ check: "hp", is: 70 }, { check: "intent", actor: "E1", is: "Bite 14" }] },
+    // The light settles them before they act: 11 each.
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 16 }] },
+    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 48 }] },
   ],
 };
 

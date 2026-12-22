@@ -22,7 +22,7 @@ const left = (s: Parameters<typeof courseIn>[0]): number[] => Object.keys(course
 
 describe("a stone on a block", () => {
   it("x.stone leaves one where nothing stands, no stone lies and no foe holds the block, and says so; the page and the text game show it", () => {
-    table["hod"] = { shuts: () => [3], acts: (x) => void [0, 1, 2, 3, 4].map((b) => x.stone(b)) };
+    table["hod"] = { says: () => "It asks.", shuts: () => [3], acts: (x) => void [0, 1, 2, 3, 4].map((b) => x.stone(b)) };
     const f = foeFight([{ key: "hod" }], [null, { stands: "cairn" }], stones([3]));
     const v = observe(game, f.s).screen;
     const blocks = (v.view === "encounter" ? (v.mech!["course"] as unknown as CourseView) : null)!.blocks;
