@@ -111,7 +111,7 @@ describe("the fight on a phone", () => {
       const broke = { ...model, obs: null, shown: { ...pageObs(model)!, fight: { ...pageObs(model)!.fight!, energy: 0 } } } as typeof model;
       for (const card of presentedHand(model)!.hand) {
         const sheet = (why: string | null): string => {
-          const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card, why, close: () => {} });
+          const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card, held: false, why, close: () => {} });
           return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, drawn))).replace(/<[^>]*>/g, "");
         };
         const why = refusal(broke, card);
