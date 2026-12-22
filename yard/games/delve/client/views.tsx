@@ -777,7 +777,7 @@ export function rewardHeading(kind: RewardKind, o: Observation): string | null {
 export function skipWords(pass: PassPay | null): { readonly title: string; readonly line: string } {
   if (pass === null) return { title: "Skip", line: "Take no card. Your deck stays as it is." };
   const heal = game.content.economy.passPays?.health ?? 0;
-  const whole = pass.health === 0 && heal > 0 ? ` When you are hurt it heals you up to ${heal} too.` : "";
+  const whole = pass.health === 0 && heal > 0 ? ` When you are hurt it also heals up to ${heal}.` : "";
   return { title: "Skip", line: `Take no card, and get ${passSaid(pass, wordsOf(game))}. Your deck stays as it is.${whole}` };
 }
 

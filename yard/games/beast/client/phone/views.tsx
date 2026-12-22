@@ -223,7 +223,7 @@ function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: strin
 // ---- the run page -------------------------------------------------------------------------------------------------------
 
 /** What the plan's key says, a tap away on a phone. */
-export const KEY_TIP = { title: "Key", line: "What the marks on the plan mean." } as const;
+export const KEY_TIP = { title: "Key", line: "What the signs on the plan mean." } as const;
 
 /**
  * The run page on a phone: the row over the plan (the heal just taken, or what the Rest room offers, one or the other;
