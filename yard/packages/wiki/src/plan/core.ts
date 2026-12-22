@@ -49,7 +49,7 @@ import { changesPages } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
 import { BOSS, eachKind, stopGroups } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
-import { numberWord, shareWords } from "./core-words.ts";
+import { numberWord, shareWords, upgradeWord } from "./core-words.ts";
 import { laidAt } from "./odds.ts";
 import type { Act, Draw, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 
@@ -145,9 +145,6 @@ function cardSteps(game: Game): readonly string[] {
     return i === 0 ? "As found" : `${capitalize(upgradeWord(game).done)}${i === 1 ? "" : ` ${numberWord(i)} times`}`;
   });
 }
-
-/** A game's own word for making a card better, where its core has one ("practise", "practised"). */
-const upgradeWord = (game: Game): { readonly act: string; readonly done: string } => (wordsOf(game) as { readonly upgrade?: { readonly act: string; readonly done: string } }).upgrade ?? { act: "upgrade", done: "upgraded" };
 
 const starts = (n: number): string => `You start with ${numberWord(n)}.`;
 
