@@ -28,16 +28,19 @@ export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepe
 /** Between two of the bar's items (phone/bar.tsx `PHONE_BAR_CSS` sets it; the shell's own gap is a desk's). */
 export const BAR_GAP = 4;
 
-/** The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). */
-export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean } {
+/**
+ * The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). Where they are
+ * more than its width holds, the ores fold to one chip, and then the depth goes: "This run" beside it says it too.
+ */
+export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean; readonly depth: boolean } {
   const left: [string, number, Part["kind"]][] = [["health", BAR_ITEM.health, "explain"]];
   if (need.rested) left.push(["rested", BAR_ITEM.rested, "explain"]);
   left.push(["gold", BAR_ITEM.gold, "explain"]);
   if (need.keepsakes > 0) left.push(["keepsakes", BAR_ITEM.keepsakes, "explain"]);
   if (need.keepers) left.push(["keepers", BAR_ITEM.keepers, "explain"]);
   if (need.deal) left.push(["deal", BAR_ITEM.deal, "explain"]);
-  const right = (fold: boolean): [string, number, Part["kind"]][] => [
-    ["depth", BAR_ITEM.depth, "explain"],
+  const right = (fold: boolean, depth: boolean): [string, number, Part["kind"]][] => [
+    ...(depth ? ([["depth", BAR_ITEM.depth, "explain"]] as [string, number, Part["kind"]][]) : []),
     ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),
     ["deck", BAR_ITEM.deck, "control"],
     ["stats", BAR_ITEM.stats, "control"],
@@ -48,8 +51,9 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
   ];
   const width = (xs: readonly [string, number, Part["kind"]][]): number => xs.reduce((a, [, w]) => a + w, 0) + Math.max(0, xs.length - 1) * BAR_GAP;
   const room = size.w - 2 * SIDE - 2 * BAR_GAP;
-  const oreFolded = need.ore > 1 && width(left) + width(right(false)) > room;
-  const r = right(oreFolded);
+  const oreFolded = need.ore > 1 && width(left) + width(right(false, true)) > room;
+  const depth = width(left) + width(right(oreFolded, true)) <= room;
+  const r = right(oreFolded, depth);
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
   let x = SIDE;
   for (const [name, w, kind] of left) {
@@ -61,7 +65,7 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
     parts.push(part(name, kind, { x, y: 0, w, h: BAR_H }, { in: "bar", px: 13 }));
     x += w + BAR_GAP;
   }
-  return { size, parts, oreFolded };
+  return { size, parts, oreFolded, depth };
 }
 
 // ---- a popout --------------------------------------------------------------------------------------------------------

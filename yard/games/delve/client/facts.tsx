@@ -1008,6 +1008,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fight-deal", s);
     push("fight-deal-deck", s, ["drawer:deck"]);
     push("fight-deal-stats", s, [`drawer:${DRAWER.stats}`]);
+    // The longest course a wager gives, Act 3's; and two cards on loan, one laid before a Pick, which gains a tier for good.
+    push("fight-deal-long", enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant: first.tuning, difficulty: "hard" }));
+    if (second !== undefined) push("fight-deal-lent", layRow(enter(fight(1), { variant: second.tuning, difficulty: "hard", deck: kinds("doubleshift", "guide", "pick", "pick", "brace") }), "Guide Stone", "Pick"));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", first, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
       const f = out.find((x) => x.id === from)?.save as S | undefined;
       if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
