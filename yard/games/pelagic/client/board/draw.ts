@@ -17,7 +17,7 @@ import type { Deed, G } from "./skin-paint.ts";
 import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
-import { paintPale } from "./pale.ts";
+import { paintBoarding, paintPale } from "./pale.ts";
 import { buttonAt, homes, postOf, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -67,7 +67,10 @@ export function order(s: Scene): Actor[] {
     if (a.side === "hers") return a.goal.z < 2 ? 0 : a.goal.z >= 6 ? 60 : 30;
     return a.reach > 0.3 ? 40 : 20;
   };
-  return all.sort((a, b) => z(a) - z(b) || (a.side === "hers" && z(a) === 30 ? b.x - a.x : a.y - b.y));
+  const list = all.filter((a) => a.on === null).sort((a, b) => z(a) - z(b) || (a.side === "hers" && z(a) === 30 ? b.x - a.x : a.y - b.y));
+  // Each guest right over the one that carries it, the one behind first.
+  const riders = all.filter((a) => a.on !== null).sort((a, b) => b.on!.i - a.on!.i);
+  return list.flatMap((a) => [a, ...riders.filter((q) => q.on!.host === a.id)]);
 }
 
 // ---- under them ------------------------------------------------------------------------------------------------------------
@@ -321,6 +324,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   }
   whips(g, s);
   ghosts(g, s, act, true);
+  paintBoarding(g, s, act);
 
   for (const a of s.actors.values()) {
     if (a.fade < 0.1) continue;

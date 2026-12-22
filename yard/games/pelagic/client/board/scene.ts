@@ -11,10 +11,11 @@ import { figureOf } from "../../skin/roster.ts";
 import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import type { Board, Fish, Kin } from "./board.ts";
+import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { Refusal } from "./hold.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
+import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { edgeOf } from "./pale.ts";
 import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
@@ -30,6 +31,9 @@ type Pose = "tense" | "reach" | "coil" | "strike" | "hit" | "leave" | "dead" | "
 type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
 
 const still = (x: number, y: number): Goal => ({ x, y, rot: 0, s: 1, f: 1, w: 9, z: 3, up: 0, fade: 1, beside: false, tense: 0, reach: 0, coil: 0, strike: 0, hit: 0, leave: 0, dead: 0, sleep: 0, doze: 0, lie: 0 });
+
+/** Whose back a guest is on, and which of how many places there (saddle.ts). */
+export type Aboard = { readonly host: FigureId; readonly i: number; readonly n: number };
 
 /** A value that follows its target like something in water: `w` how fast, `z` how damped (1 does not overshoot). */
 type Moving = { v: Record<string, number> };
@@ -76,6 +80,14 @@ export class Actor implements Moving {
   swell = 0;
   shake = 0;
   beside = 0;
+  /** A guest, on the back it rides. It keeps to that as the one that carries it moves, and has no place in the water of its own. */
+  on: Aboard | null = null;
+  /** How well it has hold of it: it swims to its place there, then keeps to it. */
+  grip = 0;
+  /** How far it has come up off a back that will not carry it for long. */
+  lift = 0;
+  /** Its host is gone and it has still to be told what becomes of it: where it hangs meanwhile. */
+  hangs: Pt | null = null;
   beat: number;
   readonly seed: number;
   gone = false;
@@ -126,6 +138,8 @@ export type Glow = { readonly who: FigureId; readonly kind: "scald" | "blind"; r
 
 type Timer = { readonly at: number; readonly run: () => void };
 
+/** Everyone of hers on the board, those that ride among them. */
+const hersOn = (b: Board): readonly FigureId[] => b.fish.flatMap((f) => [f.fig, ...f.riders.filter((g) => !g.pale).map((g) => g.fig)]);
 const ofFish = (id: FigureId): number | null => (id.startsWith("f") ? Number(id.slice(1)) : null);
 const ofFoe = (id: FigureId): number | null => (id.startsWith("e") ? Number(id.slice(1)) : null);
 const sameKind = (a: OrderChoice, k: OrderChoice["kind"]): boolean => a.kind === k;
@@ -136,6 +150,8 @@ export class Scene {
   spots: Spots;
   hand: Hand | null = null;
   hover: number | null = null;
+  /** The guest the pointer is on, by its id: it comes forward. */
+  looked: number | null = null;
   /** Which orders a fish may take now, by its id: asked of the page's legal ways. */
   may: (fish: number, order: OrderChoice) => boolean = () => false;
   /** Everything stands still but by its own tweens: motion off, or a frozen page. */
@@ -341,6 +357,15 @@ export class Scene {
     add("hero", "maren", "hers", MAREN(), m.maren, m.maren);
     if (b.hunter !== null) add(b.hunter.fig, b.hunter.art, "hunt", hunterSize(b), m.hunter, { x: m.W + 260, y: m.hunter.y });
     const six = placesOfSix(this.spots, b.fish);
+    // The guests first: a card let go on a host is the guest's, and it swims from there.
+    for (const f of b.fish) for (const g of f.riders) {
+      if (g.pale || this.actors.has(g.fig)) continue;
+      const host = this.actors.get(f.fig) ?? berth(six.get(f.id), m);
+      const a = add(g.fig, g.art, "hers", fishSize(g), host, this.enterFrom ?? { x: 120, y: m.H + 90 });
+      if (fresh) a.grip = 1;
+      if (this.enterFrom === null) wait(a);
+      this.enterFrom = null;
+    }
     b.fish.forEach((f) => {
       const spot = berth(six.get(f.id), m);
       const isNew = !this.actors.has(f.fig);
@@ -363,7 +388,7 @@ export class Scene {
       }
       if (isNew) wait(a);
     });
-    const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...b.fish.map((f) => f.fig), ...b.kin.map((k) => k.fig)]);
+    const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...hersOn(b), ...b.kin.map((k) => k.fig)]);
     if (telling) this.told = true;
     else if (!b.playing) for (const id of [...this.actors.keys()]) if (!here.has(id)) this.actors.delete(id);
     // One that died and stands again, after an UNDO, is itself again.
@@ -384,7 +409,7 @@ export class Scene {
   private tidy(): void {
     this.told = false;
     const { board: b } = this;
-    const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...b.fish.map((f) => f.fig), ...b.kin.map((k) => k.fig)]);
+    const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...hersOn(b), ...b.kin.map((k) => k.fig)]);
     for (const [id, a] of [...this.actors]) {
       a.out = false;
       // Sunk by the way, it ends its fall.
@@ -439,7 +464,8 @@ export class Scene {
     if (this.told && !this.board.playing) this.tidy();
     for (let i = 0; i < 3; i++) {
       this.direct();
-      for (const a of this.actors.values()) {
+      for (const a of this.hostsFirst()) {
+        if (a.on !== null) this.ride(a, a.on, 9);
         const g = a.play === null ? a.goal : { ...a.goal, ...a.play };
         a.tween = null;
         a.v = {};
@@ -993,6 +1019,9 @@ export class Scene {
       this.actors.set(id, a);
     }
     a.out = false;
+    if (a.hangs !== null || (a.on !== null && !this.carries(a.on.host))) return this.freed(a);
+    // One that comes aboard is felt by the one it comes to.
+    if (a.on !== null) this.actor(a.on.host)!.swell = 0.12;
     if (isNew && !this.calm) {
       const from = this.actor(by.from);
       // Kin come from where they were seen to wait, at the water's edge.
@@ -1004,6 +1033,23 @@ export class Scene {
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
     else a.swell = 0.2;
     this.fizz(a.x, a.y, kin ? 4 : 9);
+  }
+
+  /** A guest whose host is gone swims on: it throws itself up out of the way, and goes to a place of its own, or to another's back. */
+  private freed(a: Actor): void {
+    a.on = null;
+    a.hangs = null;
+    a.lift = 0;
+    // While the turn plays the board is the one that was promised, and knows of no place for it yet.
+    if (!this.board.fish.some((f) => f.fig === a.id)) {
+      const others = [...this.actors.values()].filter((q) => q.side === "hers" && q.on === null && q !== a && !q.gone && !this.past.dead.has(q.id) && q.id !== FIG.hero);
+      const p = berth(placesOfSix(this.spots, [...others, a].map((q) => ({ id: ofFish(q.id)! }))).get(ofFish(a.id)!), this.m);
+      a.goal = { ...still(p.x, p.y), s: 0.88, w: 6, z: 1 };
+    }
+    if (!this.calm) Object.assign(a.v, { x: 90, y: -420, s: 3 });
+    a.swell = 0.2;
+    this.ring(a.x, a.y, a.w * 0.5);
+    this.fizz(a.x, a.y, 9);
   }
 
   /** A blow of a card's, a creature's or the ink's on a foe or on one of hers. */
@@ -1167,6 +1213,7 @@ export class Scene {
 
   private direct(): void {
     const { board: b, m, hand, past } = this;
+    this.mount();
     const at = homes(b.kin, m);
     const ways = laneWays(b.lanes, at, m, hunterSize(b));
     for (const [ref, way] of ways) {
@@ -1224,7 +1271,8 @@ export class Scene {
 
     for (const f of b.fish) {
       const c = this.actor(f.fig);
-      if (c === undefined) continue;
+      // A guest that is to swim off, and has not been told to yet, is where its host is.
+      if (c === undefined || c.on !== null || c.hangs !== null) continue;
       const mine = hand?.id === f.id;
       const doomed = f.dies !== null;
       const g = { ...still(c.x, c.y), dead: doomed ? 1 : 0 };
@@ -1425,6 +1473,87 @@ export class Scene {
     }
   }
 
+  /** Whether one can carry now: it is here, and has not gone. */
+  private carries(id: FigureId): boolean {
+    const h = this.actor(id);
+    return h !== undefined && !h.out && !h.gone && !this.past.dead.has(id);
+  }
+
+  /**
+   * Who is on whose back. The board says; but what happens is told a step at a time and the board is already what it came
+   * to, so a guest keeps the back it is on until that one goes, then hangs where it was until it is told what it does.
+   */
+  private mount(): void {
+    const { board: b, past } = this;
+    const running = b.playing || this.telling();
+    const seats = new Map(b.fish.flatMap((f) => f.riders.map((g, i): [FigureId, Aboard] => [g.fig, { host: f.fig, i, n: f.riders.length }])));
+    for (const a of this.actors.values()) {
+      if (a.side !== "hers" || a.id === FIG.hero) continue;
+      const was = a.on;
+      const seat = seats.get(a.id);
+      if (past.dead.has(a.id)) {
+        a.on = null;
+        a.hangs = null;
+        continue;
+      }
+      const stays = running && was !== null && seat?.host !== was.host && this.carries(was.host);
+      a.on = stays ? was : seat !== undefined && this.carries(seat.host) ? seat : null;
+      if (a.on !== null) {
+        if (was !== null && a.on.host !== was.host) a.grip = 0;
+        a.hangs = null;
+      } else if (running && was !== null) {
+        // Off it goes, alive.
+        a.grip = 0;
+        a.hangs = { x: a.x + 10, y: a.y - 34 };
+        if (!this.calm) a.v["y"] = -260;
+        this.fizz(a.x, a.y, 5);
+      } else if (!running) a.hangs = null;
+      if (a.hangs !== null) a.goal = { ...still(a.hangs.x, a.hangs.y), s: small(this.m) * 1.1, w: 8, z: 1, rot: this.calm ? 0 : 0.12 * Math.sin(this.clock * 3 + a.seed) };
+    }
+  }
+
+  /** The animals, each guest after the one it rides on: it goes where that one has gone. */
+  private hostsFirst(): readonly Actor[] {
+    const all = [...this.actors.values()];
+    return [...all.filter((a) => a.on === null), ...all.filter((a) => a.on !== null)];
+  }
+
+  /** A guest's place on the back it rides, as that one is now: it sways, strikes and is thrown with it, and comes up off one that will sink. */
+  private ride(a: Actor, on: Aboard, dt: number): void {
+    const { m, calm } = this;
+    const host = this.actor(on.host)!;
+    const g = this.rider(a.id);
+    const off = g?.goes === "off";
+    follow(a, "lift", off ? 1 : 0, 9, dt);
+    if (calm || dt > 1) {
+      a.lift = off ? 1 : 0;
+      a.grip = 1;
+      a.v["lift"] = 0;
+    }
+    const p = placeOn(host, a.size, on.i, on.n, m, clamp(a.lift));
+    const looked = g !== undefined && this.looked === g.id;
+    const sways = calm ? 0 : 0.05 * Math.sin(this.clock * 1.9 + a.seed);
+    const y = p.y + (calm ? 0 : clamp(a.lift) * 5 * Math.sin(this.clock * 2.6 + a.seed)) - (looked ? 6 : 0);
+    // It has hold of its place once it is there.
+    const near = Math.hypot(a.x - p.x, a.y - y) < 12;
+    if (near && a.grip < 0.5) {
+      a.grip = 0.6;
+      a.swell = 0.22;
+      host.swell = Math.max(host.swell, 0.1);
+      this.fizz(p.x, p.y + a.h * 0.3, 5);
+    }
+    if (near || a.grip >= 0.6) a.grip = Math.min(1, a.grip + dt * 2.5);
+    a.goal = {
+      ...still(p.x, y), rot: p.rot + sways + (calm ? 0 : clamp((p.x - a.x) / 60, -0.3, 0.3)), s: small(m) * host.s * (1 + 0.1 * clamp(a.lift)) * (looked ? 1.24 : 1), f: host.f,
+      w: lerp(15, 30, a.grip), z: lerp(0.86, 0.5, a.grip), dead: g?.goes === "sinks" ? 1 : 0, coil: 0.8 * clamp(host.coil), strike: clamp(host.strike), hit: clamp(host.hit), up: host.up,
+    };
+  }
+
+  /** The guest a figure is, as the board has it. */
+  private rider(id: FigureId): Rider | undefined {
+    return this.board.fish.flatMap((f) => f.riders).find((g) => g.fig === id);
+  }
+
   /** One a blow has killed, before it sinks: it hangs where it was thrown, and begins to go down. */
   private hung(c: Actor, g: Goal): void {
     const at = this.past.felled.get(c.id);
@@ -1434,7 +1563,8 @@ export class Scene {
   }
 
   private swim(dt: number): void {
-    for (const a of this.actors.values()) {
+    for (const a of this.hostsFirst()) {
+      if (a.on !== null) this.ride(a, a.on, dt);
       if (a.gone) {
         a.goal = { ...a.goal, x: a.x, y: a.y, rot: a.rot };
         a.play = { dead: 1, fade: 0 };
@@ -1462,7 +1592,12 @@ export class Scene {
       } else {
         follow(a, "x", g.x, g.w, dt);
         follow(a, "y", g.y, g.w, dt);
-        follow(a, "rot", g.rot, this.hand !== null && a.id === FIG.follower(this.hand.id) ? 16 : 10, dt);
+        follow(a, "rot", g.rot, (this.hand !== null && a.id === FIG.follower(this.hand.id)) || a.on !== null ? 16 : 10, dt);
+      }
+      // It holds on, however fast it is carried.
+      if (a.on !== null && a.grip >= 0.6) {
+        const d = Math.hypot(a.x - g.x, a.y - g.y);
+        if (d > 22) Object.assign(a, { x: g.x + ((a.x - g.x) * 22) / d, y: g.y + ((a.y - g.y) * 22) / d });
       }
       follow(a, "s", g.s, 13, dt, 0.7);
       follow(a, "f", g.f, 17, dt);
