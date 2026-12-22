@@ -7,7 +7,7 @@
 // (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
 
 import * as core from "@yard/core";
-import type { ActNo, CaseDef, CaseId, CaseTier, Game, PlayableCardDef, RelicDef, RunState, StopPay } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, PayWay, PlayableCardDef, RelicDef, RunState, StopPay } from "@yard/core";
 import {
   andList,
   capitalize,
@@ -300,10 +300,12 @@ function earned(game: Game, tier: CaseTier, draws: readonly Draw[]): { readonly 
 }
 
 /** A page of cards by act, as the game's module has it where it weighs them. */
-function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: number): Offer[] {
+function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: number, share: (act: ActNo) => number = () => 1): Offer[] {
   return byAct(
     at,
     (act) => {
+      const part = share(act);
+      if (part === 0) return null;
       const drawn = pageDraws(r, tier);
       const own = r.own.page?.(drawn, tier, act);
       const draws = own?.draws?.map((d) => (d.odds === undefined ? d : { ...d, odds: fitted(r, d.pool, d.odds) })) ?? drawn;
@@ -311,10 +313,34 @@ function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: numb
       const came = comes(r.game, draws);
       const counted = earned(r.game, tier, draws);
       const note = [counted?.says, came.note, own?.note, counted?.odds].filter((n) => n !== undefined).join(" ");
-      return { how: "choose", ...came, ...(counted === null ? {} : { span: counted.span }), ...own, ...(note === "" ? {} : { note }), draws };
+      return { how: "choose", ...came, ...(counted === null ? {} : { span: counted.span }), ...own, ...(note === "" ? {} : { note }), ...(part < 1 ? { chance: part * (own?.chance ?? 1) } : {}), draws };
     },
     every,
   );
+}
+
+/** Whether a fight can pay its page of cards: one that pays by how it ended (core's `PayWay`) may pay it in none of its ways. */
+const mayPayCards = (def: CaseDef): boolean => def.pays === undefined || def.pays.some((way) => way.card);
+
+/** How many of an act's fights of a kind can pay their page, out of 1; all of them in an act that has none. */
+const paysCards = (r: Reader, cases: ReadonlyMap<number, readonly CaseId[]>) => (act: ActNo): number => {
+  const ids = cases.get(act) ?? [];
+  return ids.length === 0 ? 1 : ids.filter((id) => mayPayCards(r.game.content.cases[id]!)).length / ids.length;
+};
+
+/** What a fight that pays by how it ended pays for each of its ways, in a line: the player ends it for what they want of it. */
+function byEnding(r: Reader, def: CaseDef): string[] {
+  if (def.pays === undefined) return [];
+  const w = wordsOf(r.game);
+  const paid = (way: PayWay): string => {
+    const { min, max } = typeof way.gold === "number" ? { min: way.gold, max: way.gold } : way.gold;
+    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.card ? ["a page of cards"] : [])];
+    const owes = way.owes === undefined ? [] : [`${core.favorDef(r.game.content, way.owes).name} owes you one`];
+    return [things.length === 0 && owes.length === 0 ? "nothing" : andList(things), ...owes].filter((x) => x !== "").join(", and ");
+  };
+  const [only, ...more] = def.pays;
+  if (more.length === 0 && paid(only) === "nothing") return [`${def.name}: ${only.says}.`];
+  return [`${def.name} pays by how it ends. ${def.pays.map((way) => `${way.says}: ${paid(way)}.`).join(" ")}`];
 }
 
 const relicDraw = (pool: string, times: number): Draw => ({ pool, ...(times === 1 ? {} : { times }) });
@@ -514,7 +540,7 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
     ids.flatMap((id) => {
       const def = game.content.cases[id]!;
       const times = timesOf(id);
-      return [...(times > 1 && every === 1 && hi > 0 ? [`${def.name} pays ${times === 2 ? "twice" : `${numberWord(times)} times`} that.`] : []), ...closing(r, def).gives, ...besides(r, def)].map((line) => ({ act, line }));
+      return [...(times > 1 && every === 1 && hi > 0 ? [`${def.name} pays ${times === 2 ? "twice" : `${numberWord(times)} times`} that.`] : []), ...byEnding(r, def), ...closing(r, def).gives, ...besides(r, def)].map((line) => ({ act, line }));
     }),
   );
   const open = named.filter((n) => n.act < r.folds).map((n) => n.line);
@@ -559,7 +585,7 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
       const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
       const relics = does.tier === "elite" ? choiceAt(r, "elite", at, acts(game)) : [];
       const once = alike(r, at);
-      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, does.pays?.card ?? does.tier, acts(game), acts(game).length);
+      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, does.pays?.card ?? does.tier, acts(game), acts(game).length, paysCards(r, at));
       return { ...base, ...fightGives(r, does.tier, at, does.pays), offers: [...relics, ...page, ...once] };
     }
     case "rest":
