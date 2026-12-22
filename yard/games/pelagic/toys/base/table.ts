@@ -71,11 +71,17 @@ export type Toy<X> = {
   readonly view?: (t: Table<X>, v: View, f: Fight<X>) => View;
   /** Told of each thing as it plays out. */
   readonly sees?: (t: Table<X>, e: Happened, s: Scene) => void;
-  /** How many times a creature strikes, said after its power; what is said in its plate after its numbers; and the page's own layer over everything but `front`. */
-  readonly times?: (t: Table<X>, fig: FigureId) => number;
+  /** The power of each strike of a creature, in its plate; what is said in its plate after its numbers; and the page's own layer over everything but `front`. */
+  readonly times?: (t: Table<X>, fig: FigureId) => readonly number[];
   readonly tail?: (t: Table<X>, fig: FigureId, v: View) => ReactNode;
   /** How what a way did plays out, in place of one thing after another (`score`); the next card taken hold of ends it at once. */
   readonly play?: (t: Table<X>, way: Way<X>, from: Fight<X>, run: Run<X>) => { readonly cues: Cue[]; readonly end: number } | undefined;
+  /** What a follower in the hand would do where it is, asked before the water is (client/board/hold.ts); undefined: as any. */
+  readonly place?: (t: Table<X>, id: number, at: Pt) => OrderChoice | undefined;
+  /** The food's numbers, now and after this turn, and where they stand; undefined: the fight's own, under the heap. */
+  readonly food?: (t: Table<X>, v: View, m: Measure) => { readonly now: number; readonly after: number; readonly at?: Pt } | undefined;
+  /** How far over a follower one may still take hold of it: what it carries. */
+  readonly above?: (t: Table<X>, fig: FigureId) => number;
   /** A follower let go over the cards' band: the fight after it; null: it may not. */
   readonly home?: (f: Fight<X>, id: number) => Fight<X> | null;
   /** Where a card that comes to the hand comes from; null: the deck. */

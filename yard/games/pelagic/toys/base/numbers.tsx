@@ -31,13 +31,16 @@ function Pinned(props: { readonly name: string; readonly at: Pin | undefined; re
 
 const PILL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", boxSizing: "border-box" };
 
-export function Plate(props: { readonly fig: string; readonly p: Fish["plate"]; readonly hers: boolean; readonly size: number; readonly doomed: boolean; /** How many times it strikes, where that is more than once. */ readonly times?: number | undefined; readonly children?: ReactNode }) {
+export function Plate(props: { readonly fig: string; readonly p: Fish["plate"]; readonly hers: boolean; readonly size: number; readonly doomed: boolean; /** The power of each of its strikes, where there is more than one. */ readonly times?: readonly number[] | undefined; readonly children?: ReactNode }) {
   const { p, size } = props;
   const tone = (is: string): string => (is === "more" ? "var(--game-glow)" : is === "less" ? LOSS : "var(--paper)");
+  // Strikes all of one power are so many times it; of several, each is said, as the sum they come to.
+  const times = props.times ?? [];
+  const each = times.some((n) => n !== times[0]) ? times : null;
   return (
     <span data-plate={props.fig} data-dies={props.doomed ? "" : undefined} className="display" style={{ ...PILL, position: "relative", height: Math.round(size * 1.46), padding: `0 ${Math.round(size * 0.46)}px`, gap: 1, borderRadius: size, fontSize: size, background: props.doomed ? DOOM : "var(--ink)", color: "var(--paper)", border: `2px solid ${props.doomed ? LOSS : props.hers ? "var(--line)" : "var(--game-hunt)"}` }}>
-      <span style={{ color: tone(p.powerIs) }}>{p.power}</span>
-      {(props.times ?? 1) > 1 && <span data-times={props.times} style={{ fontSize: Math.round(size * 0.8), color: "var(--game-glow)" }}>×{props.times}</span>}
+      {each === null ? <span style={{ color: tone(p.powerIs) }}>{times[0] ?? p.power}</span> : each.map((n, i) => <span key={i} data-each={n} style={{ color: tone(p.powerIs) }}>{i > 0 && <span aria-hidden="true" style={{ fontSize: Math.round(size * 0.8), color: "var(--paper)", opacity: 0.75 }}>+</span>}{n}</span>)}
+      {each === null && times.length > 1 && <span data-times={times.length} style={{ fontSize: Math.round(size * 0.8), color: "var(--game-glow)" }}>×{times.length}</span>}
       <span aria-hidden="true">/</span>
       <span style={{ color: tone(p.toughnessIs) }}>{Math.max(0, p.toughness)}</span>
       {props.children}
@@ -144,8 +147,13 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
       const on = !touch ? undefined : [...(live.scene?.places.values() ?? [])].filter((q) => q.order === "g" && q.ok && Math.hypot((p.x - q.cx) / (q.rx + 8), (p.y - q.cy) / (q.ry + 4)) < 1).sort((q, z) => Math.abs(p.y - q.cy) - Math.abs(p.y - z.cy))[0];
       if (on !== undefined && home === null) return void live.carry({ x: on.cx, y: on.cy });
       live.carry({ x: p.x + off.x * (1 - 0.6 * t0), y: p.y + off.y * (1 - 0.6 * t0) - (touch ? t0 * overFinger(latest.current.measure) : 0) });
-      // On its way to her hand it does nothing else.
       const h = live.scene?.hand;
+      const own = h == null || home !== null ? undefined : t.toy.place?.(t, f.id, h);
+      if (own !== undefined && h != null && (own.kind !== h.order.kind || own.guards !== h.order.guards)) {
+        h.order = own;
+        t.tell();
+      }
+      // On its way to her hand it does nothing else.
       if (home !== null && h != null && h.order.kind !== "w") {
         h.order = { kind: "w" };
         t.tell();
@@ -192,7 +200,8 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
   const size = letter(u, 20, 13);
   const small = letter(u, 19, 12.5);
   const tap = u.phone ? 44 : 34;
-  const { now, after } = b.food;
+  const { now, after, at: heap } = t.toy.food?.(t, view, u) ?? { ...b.food, at: undefined };
+  const over = (f: Fish): number => t.toy.above?.(t, f.fig) ?? 0;
   // A fish held over the food covers it: its number stands clear of them, and before them.
   const fed = live.scene?.hand?.order.kind === "e";
   return (
@@ -201,12 +210,14 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
         const q = fishSize(f);
         return (
           <Pinned key={f.id} name={`fig:${f.fig}`} at={pins.get(`fig:${f.fig}`)} k={k} style={{ zIndex: 2 }}>
-            <button type="button" data-fish={f.name} data-id={f.id} data-order={f.order.kind} aria-label={`${f.name}, ${f.plate.power}/${f.plate.toughness}`} onPointerDown={grab(f)} onPointerEnter={(e) => e.pointerType === "mouse" && t.resting && t.held === null && live.hover(f.id)} onPointerLeave={(e) => e.pointerType === "mouse" && live.hover(null)} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", outline: "none", borderRadius: 24, pointerEvents: "auto", touchAction: "none", cursor: b.planning ? "grab" : "default", width: Math.max(tap, q.w * k), height: Math.max(tap, q.h * k) }} />
+            <button type="button" data-fish={f.name} data-id={f.id} data-order={f.order.kind} aria-label={`${f.name}, ${f.plate.power}/${f.plate.toughness}`} onPointerDown={grab(f)} onPointerEnter={(e) => e.pointerType === "mouse" && t.resting && t.held === null && live.hover(f.id)} onPointerLeave={(e) => e.pointerType === "mouse" && live.hover(null)} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", outline: "none", borderRadius: 24, pointerEvents: "auto", touchAction: "none", cursor: b.planning ? "grab" : "default", width: Math.max(tap, q.w * k), height: Math.max(tap, q.h * k) }}>
+              {over(f) > 0 && <span style={{ position: "absolute", left: "8%", right: "8%", bottom: "100%", height: over(f) * k, borderRadius: 18 }} />}
+            </button>
           </Pinned>
         );
       })}
       {[...rest.ways.values()].map((w) => <LaneNumber key={String(w.lane.ref)} way={w} k={k} size={size * 1.16} board={b} />)}
-      <div style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x + (fed ? 118 : 0), y: u.food.y + 19 }, k), zIndex: fed ? 9 : 3 }}>
+      <div style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: (heap?.x ?? u.food.x) + (fed ? 118 : 0), y: heap?.y ?? u.food.y + 19 }, k), zIndex: fed ? 9 : 3 }}>
         <Tag size={size} tone="plain">
           <span data-food={now}>{now}</span>
           {after !== now && <><span aria-hidden="true" style={{ fontWeight: 600, opacity: 0.8 }}>→</span><span>{after}</span></>}

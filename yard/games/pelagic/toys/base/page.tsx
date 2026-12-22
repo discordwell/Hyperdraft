@@ -69,8 +69,8 @@ function Page(props: { readonly table: Table }) {
   const box = found.ok ? found.box : first.ok ? { ...first.box, scale: Math.min(port.w / 1440, port.h / 900), offset: { x: 0, y: 0 } } : null!;
   const phone = box.form === "phone";
   const laid = layoutOf(box);
-  // No toy has the game's ink button: its place is the hand's.
-  const l = phone ? { ...laid, hand: { ...laid.hand, w: laid.undo.x - 8 - laid.hand.x } } : laid;
+  // No toy has the game's ink button: its place is the hand's, or on a desk the sources'.
+  const l = phone ? { ...laid, hand: { ...laid.hand, w: laid.undo.x - 8 - laid.hand.x } } : { ...laid, sources: { ...laid.sources, x: laid.hand.x + laid.hand.w + 6, w: laid.endTurn.x - laid.hand.x - laid.hand.w - 14 } };
   const plain = measureOf(l.stage, phone);
   const measure = t.toy.lays?.(plain) ?? plain;
   t.measure = measure;
@@ -183,13 +183,13 @@ function Piles(props: { readonly deck: number; readonly spent: number; readonly 
 /** The sources laid and the mana they gave, in the shell's cup (client/fight.tsx `Sources`, `ManaCup`); what a held card would take is already out of it. */
 function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size: number; readonly phone: boolean }) {
   const { table: t, rect, phone } = props;
-  // More than a phone's corner has room for are smaller.
-  const size = phone ? Math.min(props.size, Math.floor(rect.w / Math.max(1, t.fight.sources.length)) - 3) : props.size;
+  // More than there is room for are smaller.
+  const size = Math.min(props.size, Math.floor(rect.w / Math.max(1, t.fight.sources.length)) - 3);
   const f = t.held?.run != null && t.held.way?.hint !== true ? t.held.run.f : t.playing?.key === "end" ? t.playing.from : t.fight;
   const now = COLOURS.reduce((n, c) => n + f.mana[c], 0);
   // With no source laid the cup has the corner to itself, and is as a desk's.
   const low = phone && f.sources.length > 0;
-  const cupH = phone ? (low ? 31 : 50) : Math.max(36, Math.min(Math.round(rect.w * 0.6), rect.h - size - 7));
+  const cupH = phone ? (low ? 31 : 50) : Math.max(36, Math.min(70, rect.h - size - 7));
   const cupW = low ? rect.w : Math.min(rect.w, Math.round(cupH * (f.sources.length > 0 ? 1.4 : 1.66)));
   const mark = (c: string, n: number): ReactNode => <Glyph key={c} name={c} size={n} />;
   return (

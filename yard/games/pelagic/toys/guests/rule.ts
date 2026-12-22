@@ -190,11 +190,14 @@ export function guardsToo(f: GuestFight, id: number, guards: StrikeRef | null): 
 
 // ---- the end of the turn ---------------------------------------------------------------------------------------------
 
-/** What a turn does to a follower beyond the base's fates: the strikes that go on past the kin that held it and what they come to, the fry that join, and its numbers as the hunt's turn begins (null: it has sunk). */
-export type More = { through: number; past: number; fry: number; back: { readonly power: number; readonly toughness: number } | null };
+/** What a turn does to a follower beyond the base's fates: the strikes that go on past the kin that held it and what they come to, the power of each of its strikes, the fry that join, and its numbers as the hunt's turn begins (null: it has sunk). */
+export type More = { through: number; past: number; readonly hits: number[]; fry: number; back: { readonly power: number; readonly toughness: number } | null };
 export type GuestEnd = Ended<Aboard> & { readonly more: ReadonlyMap<number, More>; /** Guests that come off alive, and those that sink for their hosts, by their uids. */ readonly off: ReadonlySet<number>; readonly wards: ReadonlySet<number> };
 
 type Bout = { readonly kills: boolean; readonly lives: boolean; readonly past: number };
+/** A hand is never more than this (rules.md 2: "You keep eight cards"); with no way to give one up here, no more are drawn. */
+const KEEPS = 8;
+
 /** How a striker's strikes go before this kin if nothing else happens (the engine's `bout`). */
 function bout(f: GuestFight, k: Kin, x: Fish): Bout {
   let hp = kinTough(k);
@@ -210,6 +213,8 @@ function bout(f: GuestFight, k: Kin, x: Fish): Bout {
   }
   return { kills: left <= 0, lives: hp > 0, past };
 }
+/** The power of each strike it would strike with if nothing gulped: one that guards strikes nobody. */
+export const strikesNow = (f: GuestFight, x: Fish): readonly number[] => Array.from({ length: x.order.kind === "g" ? 1 : strikesOf(f, x) }, () => powerOf(x));
 const whole = (f: GuestFight, x: Fish): number => powerOf(x) * strikesOf(f, x);
 
 /** Whom each kin blocks (rules.md 5, the engine's `blocksNow` and `saving`). */
@@ -248,7 +253,7 @@ export function endTurn(f0: GuestFight): GuestEnd {
   const r = new Water(f0);
   const { f } = r;
   const fates: Fates = { fish: new Map(f.fish.map((x) => [x.id, { ate: 0, strike: null, takes: 0, dies: null }])), kin: new Map(f.kin.map((k) => [k.uid, { takes: 0, dies: null, holds: null }])), strikes: [] };
-  const more = new Map<number, More>(f.fish.map((x) => [x.id, { through: 0, past: 0, fry: 0, back: null }]));
+  const more = new Map<number, More>(f.fish.map((x) => [x.id, { through: 0, past: 0, hits: [], fry: 0, back: null }]));
   const spare: FishFate = { ate: 0, strike: null, takes: 0, dies: null };
   const fate = (x: Fish): FishFate => fates.fish.get(x.id) ?? spare;
   const kinFate = (k: Kin) => fates.kin.get(k.uid)!;
@@ -313,6 +318,7 @@ export function endTurn(f0: GuestFight): GuestEnd {
       const at = k !== null && f.kin.includes(k) ? k : null;
       if (i > 0) r.say({ t: "lunge", who: figOf(x), to: figOf(at ?? f.hunter), n: powerOf(x) });
       const n = powerOf(x);
+      more.get(x.id)?.hits.push(n);
       if (at === null) {
         r.hurtHunter(n, false);
         r.say({ t: "land", who: figOf(x), to: figOf(f.hunter), n });
@@ -340,7 +346,7 @@ export function endTurn(f0: GuestFight): GuestEnd {
   const off = new Set(aboard(f0).filter((g) => f.fish.some((x) => x.card?.uid === g.uid)).map((g) => g.uid));
   const wards = new Set(aboard(f0).filter((g) => r.events.some((e) => e.t === "own" && e.what === "ward" && e.who === riderFig(g))).map((g) => g.uid));
   if (f.over !== null) return { f, events: r.done().events, fates, more, off, wards };
-  begin(r as Run);
+  begin(r as Run, KEEPS);
   return { f, events: r.events, fates, more, off, wards };
 }
 

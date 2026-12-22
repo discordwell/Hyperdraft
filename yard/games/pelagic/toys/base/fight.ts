@@ -395,8 +395,8 @@ export function endTurn<X>(f0: Fight<X>): Ended<X> {
   return { f, events: r.events, fates };
 }
 
-/** Her turn starts: wounds wear off, new kin come, the mana is there again, and she draws two. */
-export function begin(r: Run): void {
+/** Her turn starts: wounds wear off, new kin come, the mana is there again, and she draws two, or as many as leave her `most`. */
+export function begin(r: Run, most = Infinity): void {
   const { f } = r;
   f.turn++;
   for (const x of f.fish) Object.assign(x, { damage: 0, tapped: false, fresh: false, pump: 0, order: { kind: "w" } });
@@ -404,7 +404,7 @@ export function begin(r: Run): void {
   arrive(f, f.arrivals[(f.turn - 1) % f.arrivals.length] ?? []);
   Object.assign(f, { laid: false, joined: 0, tricks: 0, vented: false });
   f.mana = manaOf(f.sources);
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 2 && f.hand.length < most; i++) {
     if (f.deck.length === 0) {
       f.deck = shuffled(f.spent, f.turn);
       f.spent = [];
