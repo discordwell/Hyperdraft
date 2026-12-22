@@ -176,15 +176,20 @@ export function toDrawTop(es: EncSim, uid: CardUid): void {
 
 /**
  * Rule 144: to the right end of the hand, or the discard pile if the hand is
- * full. Adding a card is not drawing it, so rule 91 does not pair it.
+ * full. Adding a card is not drawing it, so rule 91 does not pair it. `at`:
+ * where in the hand instead, from 0, for a card that goes back to its place.
  */
-export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
+export function toHandOrDiscard(es: EncSim, uid: CardUid, at?: number): void {
   const piles = es.enc.piles;
   if (piles.hand.length >= es.game.content.economy.handCap) {
     toDiscard(es, uid);
     return;
   }
-  move(es, uid, "hand", () => piles.hand.push({ uid, paired: false }) - 1);
+  move(es, uid, "hand", () => {
+    const index = Math.min(at ?? piles.hand.length, piles.hand.length);
+    piles.hand.splice(index, 0, { uid, paired: false });
+    return index;
+  });
 }
 
 /**

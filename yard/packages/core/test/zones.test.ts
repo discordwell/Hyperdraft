@@ -416,6 +416,12 @@ describe("moving cards (rules 8, 16, 25, 63, 89, 144)", () => {
     toHandOrDiscard(b.es, extra);
     expect(b.es.enc.piles.hand).toHaveLength(10);
     expect(b.es.enc.piles.discard).toEqual([extra]);
+    // A card a module puts back where it stood goes there; past the end is the end.
+    putHand(b, ["JabA", "DuckA"]);
+    put(b, "discard", ["Shot", "Snoop"]);
+    toHandOrDiscard(b.es, b.u("Shot"), 1);
+    toHandOrDiscard(b.es, b.u("Snoop"), 9);
+    expect(b.es.enc.piles.hand.map((h) => h.uid)).toEqual([b.u("JabA"), b.u("Shot"), b.u("DuckA"), b.u("Snoop")]);
   });
 
   it("rule 8: at the end of the turn the hand is discarded left to right, except Pocket cards, which keep their place and Paired (rule 93)", () => {
