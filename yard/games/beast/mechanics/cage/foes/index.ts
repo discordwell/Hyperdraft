@@ -10,6 +10,7 @@ import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf }
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
 import { bigMoth } from "./big_moth.ts";
+import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
@@ -32,6 +33,7 @@ import { white } from "./white.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  chair,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -213,6 +215,12 @@ export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | 
   return by.find((uid) => uid !== th.uid) ?? by[0] ?? null;
 }
 export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => foeKeeps(s, port, th) !== null;
+
+/** Where Fright that would be panic on a thing goes by its own rule (`Foe.passes`); `by`: who has passed it on already. */
+export function foesPass(p: PointCtx, uid: number, past: number, by: readonly number[]): number | null | undefined {
+  const a = asking(p.s).find((y) => y.uid === uid);
+  return a?.foe.passes?.(ctxOf(p, a), past, p.kit.loose().filter((th) => th.uid !== uid && !by.includes(th.uid)));
+}
 
 /** Everything that ran in together is in. */
 export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));
