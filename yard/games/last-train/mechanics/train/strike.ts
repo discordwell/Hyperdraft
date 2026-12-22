@@ -1,10 +1,12 @@
 // A hit on a foe: whose it is, where it lands, and what follows it. Every hit of the train goes through `strike`: a card's,
-// a car's, a fitting's, and the last of a car that burns up.
+// a car's, a fitting's, and the last of a car that burns up. So what a foe has of its own against a hit is asked there: one
+// in the air halves a card's from the hand, and one that pricks costs Daisy health for each.
 
 import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { aboutOf, amount, cowsOf, doAll, tally } from "./acts.ts";
 import { aimOf } from "./aim.ts";
+import { foeOwn } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding } from "./holds.ts";
 
@@ -76,14 +78,20 @@ function hitEach(ctx: TrainCtx, d: Doing, to: Foes, n: number): boolean {
   return felled;
 }
 
+/** Whether a hit is a card's from the hand, as it is played: not what a card left behind to answer with, nor a carriage's burn-up as the turn ends. */
+const fromTheHand = (ctx: TrainCtx, d: Doing): boolean => d.at.face === "played" && d.about === null && ctx.s.turn.ending === null;
+
 /**
  * One hit, through the port: the foe is marked hit this turn (the smoke lifts), and a car's adds what it took to its damage
- * this run. A car's hit is heard, and so is a foe that falls.
+ * this run. A card's from the hand deals a foe in the air half, before a Flag makes it more. A car's hit is heard, and so
+ * is a foe that falls; then the hit costs Daisy what a foe that pricks says, unless it won the fight.
  */
 export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number): number {
   const { s } = ctx;
   const car = d.at.face === "coupled" ? d.at : null;
-  const took = ctx.port.hit(foe, car === null ? n : n + holding(ctx, "hitsMore", 0), d.at.face === "bolted" ? d.at.key : d.at.card, true);
+  const own = foeOwn(ctx, foe);
+  const lands = car !== null ? n + holding(ctx, "hitsMore", 0) : own?.air === true && fromTheHand(ctx, d) ? Math.floor(n / 2) : n;
+  const took = ctx.port.hit(foe, lands, d.at.face === "bolted" ? d.at.key : d.at.card, true);
   if (!s.turn.hitFoes.includes(foe)) s.turn.hitFoes.push(foe);
   if (car !== null) {
     const k = String(car.card);
@@ -92,5 +100,9 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number): number 
   }
   d.dealt += took;
   if (!standing(ctx, foe)) happens(ctx, "felled", { ...aboutOf(d), foe }, d.chain);
+  if (own?.pricks !== undefined && !ctx.port.over()) {
+    ctx.port.emit("prick", own.pricks, { foe });
+    ctx.port.loseHp(own.pricks, foe);
+  }
   return took;
 }

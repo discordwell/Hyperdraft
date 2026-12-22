@@ -1,14 +1,76 @@
 // The foes' hits and what stands against them: Block, what a foe is marked with, and what holds of either.
 
-import { SCALE_COUNTS, carsNamed } from "../../types.ts";
+import type { Act, ActOf, Foes, HoldOf, Till, TrainCtx } from "../../types.ts";
+import { SCALE_COUNTS, at, carsNamed, flatActs } from "../../types.ts";
+import type { Doing } from "../acts.ts";
 import { amount, cowsOf } from "../acts.ts";
 import { counted, withCows } from "../face.ts";
-import type { Family } from "../rows.ts";
-import { actToBuild, hearsToBuild, holdToBuild, tallyToBuild } from "../rows.ts";
+import type { Family, Part, Saying } from "../rows.ts";
 import { giveBlock } from "../run.ts";
-import { alone, clause, numberWord } from "../say.ts";
-import { foesOf } from "../strike.ts";
-import { FLAGGED, MEANS, PRICE } from "../worth.ts";
+import { sideOf } from "../side.ts";
+import { LASTS, SIDE, aCarriage, alone, carriagesOf, clause, isCarName, numberWord, reach } from "../say.ts";
+import { foesOf, targetOf } from "../strike.ts";
+import { FLAGGED, MEANS, PRICE, RATTLED, STRENGTH } from "../worth.ts";
+import { coupledFlatcars } from "../who.ts";
+
+/** What an act does to a foe, where it is said after one that has named it: "Deal 3 damage and Rattle the foe for 1 turn." */
+const ONE_FOE: readonly Act["do"][] = ["hit", "flag", "rattle", "strength", "throwOff"];
+
+/** The foes an act marks, as the object of its verb. */
+function foesSaid(to: Foes | undefined, w: Saying, prev: Act | null): string {
+  if (to === "all") return "every foe";
+  if (to === "aboard") return "every foe standing on a carriage";
+  if (to === "heard") return "that foe";
+  return prev !== null && ONE_FOE.includes(prev.do) ? "the foe" : w.face === "coupled" ? "the foe your train aims at" : "a foe";
+}
+
+const forTurns = (verb: string, a: { readonly n: number; readonly to?: Foes }, w: Saying, prev: Act | null): Part => clause(`${verb} ${foesSaid(a.to, w, prev)} for ${a.n === 1 ? "1 turn" : `${a.n} turns`}`);
+
+/** How many foes a word means in a typical fight. */
+const howMany = (to: Foes | undefined): number => (to === "all" ? MEANS.foes : 1);
+
+/**
+ * Each foe meant that stands on a carriage is off it: it stands on none, and its next boarding climbs again. A played card
+ * whose foe has fallen throws nobody.
+ */
+function throwOff(ctx: TrainCtx, a: ActOf<"throwOff">, d: Doing): void {
+  const { boarders } = ctx.s;
+  const fallen = a.to === undefined && d.at.face === "played" && d.at.target !== null && targetOf(ctx, d) !== d.at.target;
+  const foes = fallen ? [] : foesOf(ctx, d, a.to);
+  for (const k of Object.keys(boarders)) {
+    const foe = boarders[k]!;
+    if (!foes.includes(foe)) continue;
+    delete boarders[k];
+    ctx.port.emit("off", 0, { flatcar: Number(k), foe });
+  }
+}
+
+function throwOffSays(a: ActOf<"throwOff">, w: Saying, prev: Act | null): Part {
+  if (a.to === "all" || a.to === "aboard") return clause("throw every foe off your train");
+  if (a.to === "heard") return clause("throw it off");
+  return alone(`if ${foesSaid(a.to, w, prev)} stands on a carriage, throw it off`);
+}
+
+/** A yes or a no about the act's foe: 1 or 0, and 0 with no foe standing. */
+function ofItsFoe(ctx: TrainCtx, d: Doing, is: (foe: number) => boolean): number {
+  const foe = targetOf(ctx, d);
+  return foe !== null && is(foe) ? 1 : 0;
+}
+
+/** The carriages kept safe, by number where the card stands on the train. */
+function safeSays(a: HoldOf<"safe">, w: Saying): string {
+  if (a.who === "all") return "no carriage can be boarded or destroyed";
+  if (w.place === null || !isCarName(a.who)) return `${carriagesOf(a.who, w)} can't be boarded or destroyed`;
+  const f = reach(a.who, w.place);
+  return f === null ? `it stands with no carriage ${SIDE[a.who]} to keep safe` : `carriage ${f} can't be boarded or destroyed`;
+}
+
+/** The damage of a typical turn of the foes'. */
+const HITS = 14;
+/** How a rule left by a card opens, and nothing for one that rides the train. */
+const until = (a: { readonly till?: Till }): string => (a.till === undefined ? "" : `${LASTS[a.till]}, `);
+/** The turns of a fight still to come as a rule is left to its end; any other rule is priced for one turn. */
+const turnsOf = (a: { readonly till?: Till }): number => (a.till === "fight" ? 3 : 1);
 
 export const GUARD: Family<
   "block" | "flag" | "rattle" | "strength" | "throwOff",
@@ -26,15 +88,24 @@ export const GUARD: Family<
       does: (ctx, a, d) => {
         for (const foe of foesOf(ctx, d, a.to)) ctx.port.flag(foe, a.n);
       },
-      says: (a, w, prev) => {
-        const foe = a.to === "all" ? "every foe" : a.to === "aboard" ? "every foe standing on a carriage" : a.to === "heard" ? "that foe" : prev?.do === "hit" ? "the foe" : w.face === "coupled" ? "the foe your train aims at" : "a foe";
-        return clause(`Flag ${foe} for ${a.n === 1 ? "1 turn" : `${a.n} turns`}`);
-      },
-      worth: (a) => a.n * FLAGGED * (a.to === "all" ? MEANS.foes : 1),
+      says: (a, w, prev) => forTurns("Flag", a, w, prev),
+      worth: (a) => a.n * FLAGGED * howMany(a.to),
     },
-    rattle: actToBuild("rattle"),
-    strength: actToBuild("strength"),
-    throwOff: actToBuild("throwOff"),
+    rattle: {
+      does: (ctx, a, d) => {
+        for (const foe of foesOf(ctx, d, a.to)) ctx.port.rattle(foe, a.n);
+      },
+      says: (a, w, prev) => forTurns("Rattle", a, w, prev),
+      worth: (a) => a.n * RATTLED * howMany(a.to),
+    },
+    strength: {
+      does: (ctx, a, d) => {
+        for (const foe of foesOf(ctx, d, a.to)) ctx.port.strength(foe, a.n);
+      },
+      says: (a, w, prev) => alone(`${foesSaid(a.to, w, prev)} ${a.n < 0 ? "loses" : "gains"} ${Math.abs(a.n)} Strength`),
+      worth: (a) => -a.n * STRENGTH * howMany(a.to),
+    },
+    throwOff: { does: throwOff, says: throwOffSays, worth: () => 1 },
   },
   tallies: {
     block: { reads: (ctx) => ctx.port.block(), each: "Block you have", many: "Block you have", whole: "your Block", asks: (least) => `if you have ${least} Block or more`, mean: MEANS.block, grows: SCALE_COUNTS.block },
@@ -48,32 +119,65 @@ export const GUARD: Family<
       found: 0.5,
       grows: SCALE_COUNTS.named,
     },
-    blockCars: tallyToBuild("blockCars"),
-    wallCars: tallyToBuild("wallCars"),
-    flagged: tallyToBuild("flagged"),
-    goesForTrain: tallyToBuild("goesForTrain"),
-    foeHits: tallyToBuild("foeHits"),
+    blockCars: {
+      reads: (ctx) => Object.values(ctx.s.run.blockBy).filter((n) => n > 0).length,
+      each: { played: "carriage that gained you Block in the last pass", coupled: "carriage that has gained you Block this pass" },
+      asks: (least, face) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} ${face === "played" ? "gained you Block in the last pass" : `${least === 1 ? "has" : "have"} gained you Block this pass`}`,
+      mean: 1.5,
+      grows: SCALE_COUNTS.walls,
+    },
+    // By the side in force: a Copycow makes what the one ahead of it makes.
+    wallCars: {
+      reads: (ctx) => coupledFlatcars(ctx).filter((f) => flatActs(sideOf(ctx, ctx.s.cars[at(f)]!) ?? []).some((a) => a.do === "block")).length,
+      each: "carriage on your train that makes Block",
+      many: "carriages on your train that make Block",
+      asks: (least) => `if ${least === 1 ? "a carriage on your train makes" : `${numberWord(least)} carriages on your train make`} Block`,
+      mean: 2,
+      grows: SCALE_COUNTS.cars,
+    },
+    flagged: { reads: (ctx, d) => ofItsFoe(ctx, d, (foe) => ctx.port.foes().some((f) => f.uid === foe && f.flagged)), each: null, asks: () => "if the foe is Flagged", mean: 0.3 },
+    goesForTrain: { reads: (ctx, d) => ofItsFoe(ctx, d, (foe) => ctx.port.names(foe).length > 0), each: null, asks: () => "if the foe is going for a carriage", mean: 0.4 },
+    foeHits: {
+      reads: (ctx) => ctx.s.fight.count.foeHits ?? 0,
+      each: "time a foe has hit this fight, blocked or not",
+      many: "times a foe has hit this fight, blocked or not",
+      asks: (least) => `if ${least === 1 ? "a foe has hit" : `foes have hit ${numberWord(least)} times`} this fight, blocked or not`,
+      mean: 4,
+      grows: SCALE_COUNTS.hurt,
+    },
   },
   hears: {
     stopped: { says: () => "your Block stops a hit completely", often: 0.5 },
-    foeHits: hearsToBuild("foeHits"),
-    struck: hearsToBuild("struck"),
-    boarded: hearsToBuild("boarded"),
-    felled: hearsToBuild("felled"),
+    foeHits: { says: () => "a foe hits", often: 1.5, grows: SCALE_COUNTS.hurt },
+    struck: { says: (which) => `a foe hits ${aCarriage(which.who)}`, often: 0.5 },
+    boarded: { says: (which) => `a foe climbs aboard ${aCarriage(which.who)}`, often: 0.2 },
+    felled: { says: () => "a foe falls", often: 0.4 },
   },
   holds: {
     noSmoke: { stack: "any", says: () => alone("you still see what a foe hidden in smoke will do"), worth: () => 0.5 },
-    moreBlock: holdToBuild("moreBlock", "add"),
-    keepBlock: holdToBuild("keepBlock", "most"),
-    blockToHeat: holdToBuild("blockToHeat", "most"),
-    noHits: holdToBuild("noHits", "any"),
-    softer: holdToBuild("softer", "add"),
-    takesAll: holdToBuild("takesAll", "any"),
-    holds: holdToBuild("holds", "most"),
-    carHolds: holdToBuild("carHolds", "most"),
-    decoy: holdToBuild("decoy", "any"),
-    saves: holdToBuild("saves", "any"),
-    safe: holdToBuild("safe", "any"),
-    seeTwo: holdToBuild("seeTwo", "any"),
+    moreBlock: { stack: "add", says: (a) => alone(`${until(a)}whenever you gain Block, gain ${a.n} more`), worth: (a) => a.n * 1.5 * PRICE.block * turnsOf(a) },
+    keepBlock: {
+      stack: "most",
+      says: (a) => {
+        const kept = a.n === undefined ? "your Block" : `up to ${a.n} Block`;
+        return a.till === "nextTurn" ? clause(`keep ${kept} next turn`) : alone(`${until(a)}you keep ${kept} between turns`);
+      },
+      worth: (a) => (Math.min(a.n ?? Infinity, MEANS.block) / 2) * PRICE.block * turnsOf(a),
+    },
+    blockToHeat: { stack: "most", says: (a) => alone(`${until(a)}Block you still have as your turn starts becomes Heat${a.n === 1 ? "" : `, ${a.n} for each`}`), worth: (a) => a.n * 2 * PRICE.heat * turnsOf(a) },
+    noHits: { stack: "any", says: (a) => alone(`${until(a)}foes' hits deal nothing to you or your train`), worth: (a) => HITS * PRICE.block * turnsOf(a) },
+    softer: { stack: "add", says: (a) => alone(`${until(a)}the first hit each turn lands ${a.n} softer`), worth: (a) => a.n * PRICE.block * turnsOf(a) },
+    takesAll: { stack: "any", says: (a) => alone(`however hard it's hit, this carriage takes all of it${a.to === "hand" ? " and goes back to your hand" : ""}`), worth: (a) => (a.to === "hand" ? 3 : 2) },
+    // Each is asked of its own carriage alone.
+    holds: { stack: "most", says: (a) => alone(`it isn't destroyed until it has taken ${a.n}`), worth: (a) => (a.n / 10) * PRICE.block },
+    carHolds: { stack: "most", says: (a, w) => alone(`${until(a)}a carriage takes up to ${a.n} of a hit, not ${w.t.hold}`), worth: (a) => (a.n / 10) * PRICE.block * turnsOf(a) },
+    decoy: { stack: "any", says: () => alone("foes that name a carriage name this one"), worth: () => 1 },
+    saves: {
+      stack: "any",
+      says: (a) => alone("when a hit would get past your Block, this carriage is destroyed and the hit deals nothing", ...(a.rest === true ? ["neither does any other hit until your next turn"] : [])),
+      worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,
+    },
+    safe: { stack: "any", says: (a, w) => alone(`${until(a)}${safeSays(a, w)}`), worth: (a) => 2 * turnsOf(a) },
+    seeTwo: { stack: "any", says: () => alone("you see each foe's next two moves, not one"), worth: () => 0.5 },
   },
 };
