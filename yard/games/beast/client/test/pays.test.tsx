@@ -186,7 +186,7 @@ describe("a room one hand long, before he ends the turn", () => {
 
   it("has under each thing left out what it would win him and cost him, and by END TURN every prize he would leave", () => {
     const costs = new Set<string>(), left = new Set<number>();
-    for (const key of ["feeding", "lost"])
+    for (const key of ["feeding", "lost", "more"])
       for (let seed = 1; seed <= 3; seed++)
         for (const s of played(start(key, seed))) {
           const cage = s.screen.screen === "encounter" ? seen(s).turn?.cage : undefined;
@@ -204,6 +204,15 @@ describe("a room one hand long, before he ends the turn", () => {
           left.add(leaves);
         }
     expect([costs.size, left.size > 2]).toEqual([2, true]);
+  });
+
+  // Regression (2026-12-22, a phone in Room for One More): the second of two near together hid what the first would cost.
+  it("stands two signs that would overlap one above the other, and two that would not side by side", () => {
+    const { cage } = seen(start("more", 1)).turn!;
+    const tops = (gap: number): readonly string[] =>
+      [...drawn(createElement(Mores, { cage, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500 }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
+    expect(tops(400)).toEqual(["500", "500"]);
+    expect(new Set(tops(60)).size).toBe(2);
   });
 });
 

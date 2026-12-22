@@ -173,7 +173,8 @@ type Seen = "board" | "card" | "opening" | "eliteRelic" | "prizeRelic" | "fence"
 
 /**
  * Seeds' runs played by the sim's expert on Regular, taking each kind of stop it has not taken yet where the plan
- * offers one, and Ruth's page at the first Rest room, until every page of `want` has been met: the first state of each.
+ * offers one, and Ruth's page at the first Rest room, until every page of `want` has been met: the first state of each. A
+ * page a one-hand room paid is not hers: it makes one card better and has no way back.
  */
 function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
   const found = new Map<Seen, GameState>();

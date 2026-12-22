@@ -20,7 +20,7 @@
 
 import type { ReactNode } from "react";
 import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -820,6 +820,9 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 
+/** How the open cage stands: how far its bars are bowed out by what is in it, 1 as they give, and its gate, 1 swung open, 0 to, null gone. */
+export type CageBent = { readonly bow: number; readonly gate: number | null };
+
 /** The look's parts the fight, the map and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {
   /** `StageFigure.art` of a thing by its content id (`beast_moth`): `enemy/<THING_ART id>`. */
@@ -827,7 +830,11 @@ export type Look = {
   /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
   backdrop(caseId: string, stage?: GateStage): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
-  cage: Drawn;
+  cage: (size: Size, bent?: CageBent) => string;
+  /** The open cage's gate by itself, as it flies off. */
+  gate: Drawn;
+  /** The star behind what a full cage pays, as it is counted out. */
+  star: Drawn;
   /** A shut cage drawn over a shut figure whose caged pose is not painted, at its figure's box. */
   cell: Drawn;
   /** Whether a figure (`figureArt`'s key) is painted sat in its own cage, so the fight draws no cage over it. */
