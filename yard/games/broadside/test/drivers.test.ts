@@ -99,3 +99,17 @@ test("a shove that cannot go on is a crash, harder the more was left, and goes o
   expect(harm(rig.events, "f0", "crash")).toBeGreaterThan(0);
   expect(rig.events.some((e) => e.t === "push")).toBe(false);
 });
+
+test("a crash throws her back: with her nose at the bus some course still moves her, and who aims at her aims at where she lands", () => {
+  const stands = { open: 0 as const, plan: { len: 0, turn: 0 } };
+  const nose = road([{ kind: "bus", x: 1, y: -2.1, h: 90, ...stands }, { kind: "trailer", x: 1, y: 0, h: 90, ...stands }, { kind: "trailer", x: 1, y: 2.1, h: 90, ...stands }]);
+  const moved = [-70, -35, 0, 35, 70].map((turn) => act(nose, `sail:4:${turn}`, "end").state.me);
+  expect(Math.max(...moved.map((me) => Math.hypot(me.x, me.y)))).toBeGreaterThan(1.5);
+
+  const wall = road([{ kind: "sunday", x: 4, y: 0, ...stands }, { kind: "camper", x: 0, y: -3.5, plan: stands.plan, open: 1 }]);
+  const into = act(wall, "sail:7:0").state;
+  const { x, y } = fight.forecast(into).me;
+  expect(x).toBeLessThan(1.5);
+  expect(fight.landing(into)).toMatchObject({ x, y });
+  expect([...fight.aims(into)]).toContain("f1");
+});

@@ -50,33 +50,28 @@ type Eye = { readonly port: readonly Pass[]; readonly starboard: readonly Pass[]
 function look(s: Fight, c: Course, back = false): Eye {
   const b = drive(MINE, s.me.x, s.me.y, s.me.h, c.len, c.turn, back);
   const eye = { port: [] as Pass[], starboard: [] as Pass[], bow: [] as Pass[], behind: [] as Foe[], aft: [] as Pass[], near: [] as Pass[], crash: false, threat: { port: 0, starboard: 0, bow: 0, stern: 0 } };
-  const [ex, ey, eh] = [b.x[b.n]!, b.y[b.n]!, b.h[b.n]!];
-  const aims = fight.aims({ ...s, plan: { ...c, swing: 0 }, helm: { ...s.helm, back: back ? 1 : 0 } });
+  const drawn: Fight = { ...s, plan: { ...c, swing: 0 }, helm: { ...s.helm, back: back ? 1 : 0 } };
+  const aims = fight.aims(drawn);
+  const { x: ex, y: ey, last, hits } = fight.landing(drawn);
+  const eh = b.h[last]!;
+  eye.crash = hits;
   s.foes.forEach((f, i) => {
     const k = fight.kindOf(f);
     const { r } = k;
     const at = aims.has(f.id);
-    for (let n = 0; n <= b.n && !eye.crash; n++) {
-      const [dx, dy] = [f.x - b.x[n]!, f.y - b.y[n]!];
-      if (Math.hypot(dx, dy) < r * 0.9 + K.ME && dx * b.c[n]! + dy * b.s[n]! > 0) eye.crash = true;
-    }
-    const n = abeam(b, f.x, f.y);
+    const n = abeam(b, f.x, f.y, last);
     if (n >= 0) eye[beside.side === 0 ? "port" : "starboard"].push({ foe: f, gap: beside.gap - r, aims: at, run: n * b.ds, dir: Math.atan2(f.y - b.y[n]!, f.x - b.x[n]!), h: b.h[n]!, blind: !fight.honksFrom(f, sideOf(f.x, f.y, f.h, b.x[n]!, b.y[n]!)) });
     const front = ahead(ex, ey, eh, f.x, f.y, r, K.FRONT);
-    const there: Pass = { foe: f, gap: front, aims: at, run: c.len, dir: Math.atan2(f.y - ey, f.x - ex), h: eh, blind: !fight.honksFrom(f, sideOf(f.x, f.y, f.h, ex, ey)) };
+    const there: Pass = { foe: f, gap: front, aims: at, run: last * b.ds, dir: Math.atan2(f.y - ey, f.x - ex), h: eh, blind: !fight.honksFrom(f, sideOf(f.x, f.y, f.h, ex, ey)) };
     if (front > 0) eye.bow.push(there);
     if (Math.hypot(f.x - ex, f.y - ey) - r <= K.NEAR) eye.near.push(there);
     const back = ahead(ex, ey, eh + Math.PI, f.x, f.y, r, K.FRONT);
     if (back > 0) eye.aft.push({ ...there, gap: back });
     const p = FOES[i];
     if (!p) return;
-    cross: for (let n = 0; n <= p.n; n += 2) for (let j = 0; j <= b.n; j += 2) if (Math.hypot(p.x[n]! - b.x[j]!, p.y[n]! - b.y[j]!) < r + K.WAKE) { eye.behind.push(f); break cross; }
+    cross: for (let n = 0; n <= p.n; n += 2) for (let j = 0; j <= last; j += 2) if (Math.hypot(p.x[n]! - b.x[j]!, p.y[n]! - b.y[j]!) < r + K.WAKE) { eye.behind.push(f); break cross; }
     if (at) eye.threat[sideOf(ex, ey, eh / RAD, p.x[p.n]!, p.y[p.n]!)] += Math.max(0, ...bearing(f, k).map((u) => fight.bite(s, u)));
   });
-  for (const q of s.blocks) for (let n = 0; n <= b.n && !eye.crash; n++) {
-    const [dx, dy] = [q.x - b.x[n]!, q.y - b.y[n]!];
-    if (Math.hypot(dx, dy) < q.r + K.ME && dx * b.c[n]! + dy * b.s[n]! > 0) eye.crash = true;
-  }
   eye.port.sort((p, q) => p.run - q.run);
   eye.starboard.sort((p, q) => p.run - q.run);
   return eye;
