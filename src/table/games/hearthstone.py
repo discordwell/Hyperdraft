@@ -4,19 +4,21 @@ from __future__ import annotations
 import random
 import re
 import time
-from typing import Any
+from typing import Any, Sequence
 
 from src.ai.core.port import Action
 from src.ai.hearthstone import registry
-from src.ai.hearthstone.bot import LEVELS, quick, ranked
-from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth
+from src.ai.hearthstone.judge import judge
+from src.ai.hearthstone.master import carried_on, keeps, tried, turns
+from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, redeal
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
                                          Game, Minion, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
-LONG = 120  # turns of both sides: no match is that long
+LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
+AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
 _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
@@ -165,20 +167,24 @@ class Hearthstone(TableGame):
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if x.down)]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
-        end = quick(game.core, LONG)
-        return 0.5 if not end.over or end.winner is None else float(end.winner == SEATS.index(seat))
+        return carried_on(game.core, SEATS.index(seat), judge(), AHEAD)
+
+    def try_line(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> float:
+        moves = [m for a in line for m in HAND.moves(a)]
+        return tried(game.core, SEATS.index(seat), tuple(moves), judge(), AHEAD, seed)
 
     def lines(self, game: Hearth, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         until, me, out = time.monotonic() + seconds, SEATS.index(seat), []
-        if game.core.phase != "main":
-            return super().lines(game, seat, deck, seconds, seed)
-        for moves in ranked(game.core, me, LEVELS["hard"], random.Random(seed), lambda: time.monotonic() >= until)[:3]:
-            world, line = game.copied(), []
+        dealt = game.copied()
+        redeal(dealt.core, me, random.Random(seed))
+        found = keeps(game.core, me) if game.core.phase == "mulligan" else turns(
+            dealt.core, me, judge(), LINES, WIDTH, NODES, lambda: time.monotonic() >= until)
+        for moves in found:
+            world, line = dealt.copied(), []  # the deal they were found in: another may have no such move
             for move in moves:
                 line.append(HAND.action(world, move))
                 world.core.do(move)
-            if line:
-                out.append(tuple(line))
+            out.append(tuple(line))
         return out
 
     def tell(self, board: dict[str, Any]) -> str:

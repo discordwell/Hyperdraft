@@ -13,7 +13,7 @@ from typing import Callable, Optional
 
 from src.ai.hearthstone.bot import _digest, moves, toss
 from src.ai.hearthstone.judge import Judge
-from src.engine.hearthstone_core import CARDS, Game, Move
+from src.engine.hearthstone_core import Game, Illegal, Move
 
 END = Move("end")
 OPEN = 0.12  # what mana still unspent after a surprise is worth, each, up to three
@@ -71,6 +71,46 @@ def plans(root: Game, me: int, judge: Judge, width: int, nodes: int, known: Opti
     return done
 
 
+def turns(world: Game, me: int, judge: Judge, most: int, width: int, nodes: int,
+          late: Callable[[], bool] = lambda: False) -> list[tuple[Move, ...]]:
+    """The best few ways to play ``me``'s turn in ``world``, a deal of what is hidden, best first, each with the turn's
+    end unless it turns something up first, which may change what follows."""
+    s = world.sides[me]
+    known = frozenset(c.id for c in s.hand) | frozenset(x.card.id for x in s.hearth)
+    out = []
+    for line in plans(world, me, judge, width, nodes, known, late)[:most]:
+        g = line.game
+        goes_on = g.over or line.moves and g.blind or g.active != me or g.ask is not None
+        out.append(line.moves if goes_on else line.moves + (END,))
+    return out
+
+
+def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
+    """Ways to answer the mulligan: the usual one, that with one card more or less put back, and the whole hand kept."""
+    usual = frozenset(toss(game, me))
+    wanted = [usual, *(usual ^ {c.id} for c in game.sides[me].hand), frozenset()]
+    now = frozenset(game.tossed)
+    return [tuple(Move("toss", id) for id in sorted(back ^ now)) + (Move("done"),) for back in dict.fromkeys(wanted)]
+
+
+def tried(game: Game, me: int, line: tuple[Move, ...], judge: Judge, ahead: int, seed: int) -> float:
+    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
+    no such move, the quick player goes on from there."""
+    from src.ai.hearthstone.port import redeal
+    g = game.clone()
+    redeal(g, me, random.Random(seed))
+    for mv in line:
+        if g.over or g.seat != me:
+            break
+        try:
+            g.do(mv)
+        except Illegal:
+            break
+        if mv.kind == "end":
+            ahead -= 1
+    return judge.chance(g, me) if g.over else carried_on(g, me, judge, ahead)
+
+
 def quick_turn(g: Game, judge: Judge) -> Game:
     """The seat to act plays its turn, or answers what it is asked, up to where it would end the turn."""
     me = g.active
@@ -94,6 +134,10 @@ def quick_turn(g: Game, judge: Judge) -> Game:
 
 def carried_on(g: Game, me: int, judge: Judge, turns: int) -> float:
     """``me``'s chance after ``turns`` more turns of either side, the one running included. Uses ``g`` up."""
+    while g.phase == "mulligan":
+        for id in toss(g, g.active):
+            g.do(Move("toss", id))
+        g.do(Move("done"))
     while True:
         g = quick_turn(g, judge)
         turns -= 1
@@ -130,41 +174,25 @@ class Master:
         me, e = self.seat, self.effort
         world = game.clone()
         redeal(world, me, self.rng)
-        s = game.sides[me]
-        known = frozenset(c.id for c in s.hand) | frozenset(x.card.id for x in s.hearth)
-        lines = plans(world, me, self.judge, e.width, e.nodes, known)[:e.lines]
+        lines = keeps(game, me) if game.phase == "mulligan" else turns(world, me, self.judge, e.lines, e.width, e.nodes)
         if len(lines) == 1 or not e.tries:
-            return self.whole(lines[0])
-        total, tried, alive = [0.0] * len(lines), [0] * len(lines), list(range(len(lines)))
+            return lines[0]
+        total, count, alive = [0.0] * len(lines), [0] * len(lines), list(range(len(lines)))
         rounds = (len(lines) - 1).bit_length()
         for r in range(rounds):
             for _ in range(max(1, e.tries // rounds // len(alive))):
                 deal = self.rng.getrandbits(40)
                 for i in alive:
-                    w = game.clone()
-                    redeal(w, me, random.Random(deal))
-                    ended = False
-                    for mv in self.whole(lines[i]):
-                        if w.over or w.seat != me or mv not in w.legal():
-                            break
-                        w.do(mv)
-                        if mv.kind == "end":
-                            ended = True
-                    total[i] += carried_on(w, me, self.judge, e.ahead - ended) if not w.over else self.judge.chance(w, me)
-                    tried[i] += 1
-            alive.sort(key=lambda i: -total[i] / tried[i])
+                    total[i] += tried(game, me, lines[i], self.judge, e.ahead, deal)
+                    count[i] += 1
+            alive.sort(key=lambda i: -total[i] / count[i])
             alive = alive[:(len(alive) + 1) // 2] if r < rounds - 1 else alive
         self.asked += 1
         self.changed += alive[0] != 0
-        return self.whole(lines[alive[0]])
-
-    def whole(self, line: _Line) -> tuple[Move, ...]:
-        """The line with the turn's end, unless something was turned up that may change it."""
-        g = line.game
-        return line.moves if g.over or line.moves and g.blind or g.active != self.seat or g.ask is not None else line.moves + (END,)
+        return lines[alive[0]]
 
     def move(self, game: Game) -> Move:
-        if game.phase == "mulligan":
+        if game.phase == "mulligan" and not self.effort.tries:
             wanted = [i for i in toss(game, self.seat) if i not in game.tossed]
             return Move("toss", wanted[0]) if wanted else Move("done")
         legal = game.legal()

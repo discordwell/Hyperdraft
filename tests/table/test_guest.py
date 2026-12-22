@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.table import store
+from src.table.game import TableGame
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from tests.table.test_match import GAMES, _Random, enabled, setup
@@ -181,7 +182,7 @@ def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
         assert client.post(f"{at}/move", json={"move": handle, "at": page["last"]}).json()["late"]
 
 
-class _Counting:
+class _Counting(TableGame):
     """A game whose playing out only knows the first move of the line: ``worth`` by move id."""
 
     def __init__(self, worth):
