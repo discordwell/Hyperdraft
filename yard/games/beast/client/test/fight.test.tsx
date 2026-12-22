@@ -24,7 +24,7 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, STARSTRUCK, fightId, thingId } from "../../content/keys.ts";
-import { ruleOf } from "../../mechanics/cage/foes/index.ts";
+import { putsOf, ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
@@ -33,7 +33,8 @@ import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import type { FoeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
@@ -49,7 +50,7 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
+import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -74,6 +75,8 @@ function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[]
     p.hand.push({ uid, paired: false });
   }
   p.unseen = unseen;
+  // SCP-173's room is these tests' big thing and two small ones: its third moth (2026-12-22) stays out.
+  if (key === "room_173") encOf(s).enemies.splice(3);
   return s;
 }
 
@@ -981,41 +984,42 @@ const signOf = (markup: string, uid: number): string => /<div role="group" data-
 describe("a thing whose own rule stops or changes its move", () => {
   // Regression (the first player, 2026-12-22): a card aimed at SCP-173 stopped it, and its sign said it held a prize.
   it("says SCP-173 was looked at, and a prize only where it holds one", () => {
-    let s = example();
-    const it = statue(s);
-    s = play(s, "surprise", it);
-    const looked = signOf(render(s).markup, it);
-    expect(looked).toContain("SCP-173 can&#x27;t move while you look at it. You aimed a card at it, so it loses its next move.");
-    expect(looked).not.toContain("prize");
+    const f = foeFight(["scp_173", "moth"], ["surprise", "duck"]);
+    const it = f.things[0]!;
+    const looked = playIn(f, 0, 0);
+    const sign = signOf(render(looked.s as BeastState).markup, it);
+    expect(sign).toContain("It can&#x27;t move while you look at it. Your last card was aimed at it");
+    expect(sign).not.toContain("prize");
+    const back = signOf(render(playIn(looked, 1).s as BeastState).markup, it);
+    expect(back).toMatch(/data-tip-line="[A-Z][A-Za-z ]+: it hits you for \d/);
+    expect(back).not.toContain("Your last card was aimed at it");
     const lost = { intent: { hesitate: true, parts: [] } as never, enemy: thingId("scp_173" as ThingKey) as never } as Parameters<typeof intentOf>[0];
     expect(intentOf(lost, false, game, [], "prize")!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
   });
 
-  it("shows a card held what aiming it there does to the next move: SCP-173's lost, SCP-096's two harder", () => {
-    const s = example();
-    const preview = engine.observe(s).turn!.previews[`play:${cardIn(s, "surprise")}:e${statue(s)}`]!;
-    expect(preview.things[String(statue(s))]!.move?.intent?.hesitate).toBe(true);
-    expect(preview.things[String(thing(s, "moth", 0))]!.move).toBeUndefined();
+  it("shows a card held what aiming it there does to the next move: SCP-173's lost and back, SCP-096's run at him", () => {
+    const f = foeFight(["scp_173", "moth"], ["surprise", "duck"]);
+    const [aimed, duck] = [`play:${f.hand[0]}:e${f.things[0]}`, `play:${f.hand[1]}`];
+    const previews = (g: FoeFight) => engine.observe(g.s as BeastState).turn!.previews;
+    expect(previews(f)[aimed]!.things[String(f.things[0])]!.move?.intent?.hesitate).toBe(true);
+    expect(previews(f)[aimed]!.things[String(f.things[1])]!.move).toBeUndefined();
+    expect(previews(playIn(f, 0, 0))[duck]!.things[String(f.things[0])]!.move?.intent?.hesitate).toBe(false);
     const crying = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
     const shy = encOf(crying).enemies[0]!.uid as unknown as number;
     const o = engine.observe(crying);
     const hits = (i: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null | undefined): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit!] : []));
-    const now = o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as unknown as number) === shy)! : null;
-    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual(hits(now!.intent).map((n) => n + 2));
+    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual([12]);
   });
 
-  // Regression (the same order): SCP-096's hits grew with each card aimed at it, and no word on the page said why.
-  it("says why SCP-096's hits grow, on its count and on its hit, and each SCP's hover says its rule", () => {
-    const s = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
-    const shy = encOf(s).enemies[0]!.uid as unknown as number;
-    const { markup } = render(play(s, "surprise", shy));
-    expect(markup.split("Each card you aim at it adds 2.").length - 1).toBeGreaterThanOrEqual(2);
+  it("says why O-5's hits grow, and each SCP's rule on its hover", () => {
+    expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
-    for (const [key, room, rule] of [["scp_096", "room_096", "each card you aim at it makes its hits 2 harder."], ["scp_173", "room_173", "aim a card at it, and it loses its next move."]] as const) {
+    for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
       const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
       expect(figureLine("loose", on).split(rule).length - 1).toBe(1);
       expect(traitsLine(thingId(key as ThingKey))).toBeNull();
-      expect(ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
+      // One that puts a move in says the first of its rule with its moves there.
+      expect(putsOf(thingId(key as ThingKey))?.says ?? ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
     }
   });
 });

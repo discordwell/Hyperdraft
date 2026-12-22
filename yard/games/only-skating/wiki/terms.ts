@@ -37,7 +37,6 @@ import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
 import { COUNTS, touches } from "../mechanics/line/effects.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, STYLE, numberWord } from "../mechanics/line/words.ts";
-import { armOf } from "../mechanics/state.ts";
 import type { BarRead, Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 
@@ -244,13 +243,11 @@ export function termsFor(g: Game): GameTerms {
 
   const t = lineTuning(g);
   const d = debtTuning(g);
-  const arm = armOf(g);
-  const at720 = spinTimes(t, arm, t.seven20, false);
+  const at720 = spinTimes(t, t.seven20, false);
   const f = featShapes();
-  const session = arm === "session";
   const w = wordsOf(g);
   const exhaust = w.exhaust ?? "Exhaust";
-  const blessingsByGod = (k: Kind): string[] => blessingsOf(arm, d).filter((b) => b.god === k).map((b) => b.name);
+  const blessingsByGod = (k: Kind): string[] => blessingsOf(d).filter((b) => b.god === k).map((b) => b.name);
   const godName = (k: Kind): string => capitalize(gods[k].name);
   const doubling = t.closing.times === 2 ? "doubling each turn" : `times ${Number(t.closing.times.toFixed(2))} each turn`;
 
@@ -470,28 +467,16 @@ export function termsFor(g: Game): GameTerms {
       name: "Blessing",
       kind: "term",
       forms: ["blessing", "blessings"],
-      short: `${session ? "A gift of the dark gods that sleeps until its debt is paid." : "A gift of the dark gods that works at once, and is a debt."} You may take ${d.perAct} an act and ${d.perRun} a run.`,
-      rules: only("debt.offer", "debt.debt", "debt.asleep", "debt.price", "debt.blessings"),
-    },
-    {
-      id: "awake",
-      name: "Awake",
-      kind: "term",
-      // "asleep" is left out: the story says it of Scuff ("Scuff asleep against her bag").
-      forms: ["awake"],
-      short: session ? "A blessing wakes when its debt is paid, and only then does it work." : "Every blessing is awake: it works from the moment you take it.",
-      rules: only("debt.asleep", "debt.pay", "debt.price"),
+      short: `A gift of the dark gods that works at once, and is a debt. You may take ${d.perAct} an act and ${d.perRun} a run.`,
+      rules: only("debt.offer", "debt.debt", "debt.blessings"),
     },
     {
       id: "debt",
       name: "Debt",
       kind: "term",
       forms: ["debt", "debts"],
-      // T7 r5 p1 (first-timer 1): the cut a won fight takes was said nowhere on the page but the screen reader's.
-      short: session
-        ? `What a blessing costs: a crack in your board, and its god's Bailiff in every fight until you land the feat the gods ask while he stands. Every fight you win while it is unpaid takes ${d.cut.maxHp} of your most health.`
-        : "What a blessing costs: a crack in your board. Its god's Bailiff judges a line of yours before your next fight.",
-      rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.line", "debt.feat", "debt.cut"),
+      short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask while he stands. Then he fights for you.",
+      rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat"),
       glyph: "debt",
     },
     {
@@ -499,10 +484,8 @@ export function termsFor(g: Game): GameTerms {
       name: "Bailiff",
       kind: "term",
       forms: ["Bailiff", "Bailiffs"],
-      short: session
-        ? "He comes for a debt in every fight until it is paid, and his hit doubles each turn he stands. Land the feat the gods ask while he stands to pay it."
-        : "He comes for a new debt before your next fight and deals you your own tricks for one landing.",
-      rules: only("debt.bailiff", "debt.pay", "debt.manners", "debt.line"),
+      short: "He comes for a debt in every fight until it is paid, and his hit doubles each turn he stands. Land the feat the gods ask while he stands and he fights for you: every time you land, he hits too.",
+      rules: only("debt.bailiff", "debt.pay", "debt.manners"),
     },
     {
       id: "skate-with-her",
@@ -514,7 +497,15 @@ export function termsFor(g: Game): GameTerms {
       short: "Wins the last fight with no last hit: you skate with Velvet instead. It shows only when you have earned it.",
       rules: only("line.velvet", "debt.offer", "debt.feats"),
     },
-    { id: "most-health", name: "Most health", kind: "term", forms: ["most health"], short: "The highest your health can go. Healing never takes you past it.", rules: only("debt.cut") },
+    {
+      id: "the-crowd",
+      name: "The crowd",
+      kind: "term",
+      forms: ["The crowd", "the crowd"],
+      short: "At the Last Park they ask what you came to do. Each trick of the kind you call counts for more than the last.",
+      rules: only("line.crowd"),
+    },
+    { id: "most-health", name: "Most health", kind: "term", forms: ["most health"], short: "The highest your health can go. Healing never takes you past it.", rules: [] },
     { id: "act", name: "Act", kind: "term", forms: ["Act", "Acts"], short: "A part of the run, with its own page of the map, ended by its boss.", rules: [], page: ["A part of the run, with its own page of the map, ended by its boss."] },
     {
       id: "rest",
@@ -525,20 +516,20 @@ export function termsFor(g: Game): GameTerms {
       // comes at the stash a run starts at (debt.offer). T7 r6 (first-timer 14): that stash comes after the first fight,
       // and the map calls only its X stops a stash, so "where the run starts" read as somewhere never seen.
       short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, and once after your first fight.",
-      rules: only("debt.offer", "debt.back"),
+      rules: only("debt.offer"),
     },
 
     // The things on the page with a meaning and no rule word of their own (LN496; T7 r5 p1, looker-rules 1 and 9: her
     // health, coin, the piles, a Bailiff's Dues and the map's kinds of stop opened no page on a click). The client
     // anchors each (shape.tsx `TERM`); its page is what the game does with it, nothing it does not.
-    { id: "health", name: "Health", kind: "term", forms: ["health"], short: "When a hit gets past your Block it takes health. When it runs out, the run is over.", rules: only("debt.cut") },
+    { id: "health", name: "Health", kind: "term", forms: ["health"], short: "When a hit gets past your Block it takes health. When it runs out, the run is over.", rules: [] },
     { id: "coin", name: "Coin", kind: "term", forms: ["coin"], short: "Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck. Some hits take it too.", rules: [], page: ["Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck.", "Some hits take it too: what gets past your Block is taken in coin."] },
     { id: "draw-pile", name: "Draw pile", kind: "term", forms: ["draw pile"], short: "The cards still to draw this fight. When it runs out, your discard pile is shuffled in.", rules: [], page: ["The cards still to draw this fight.", "When it runs out, your discard pile is shuffled in."] },
     { id: "discard-pile", name: "Discard pile", kind: "term", forms: ["discard pile"], short: "Played cards go here, and your hand at the end of each turn. It is shuffled into the draw pile when that runs out.", rules: [], page: ["Played cards go here, and your hand at the end of each turn.", "It is shuffled into the draw pile when that runs out."] },
     { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a Bailiff collects: his hit doubles each turn he stands. Land the feat the gods ask while he stands to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
     { id: "fight", name: bibleWord("page/key/fight", "Fight"), kind: "term", forms: [bibleWord("page/key/fight", "Fight")], short: "A stop on the map with a fight. Win it for coin and a choice of cards.", rules: [], page: ["A stop on the map with a fight.", "Win it for coin and a choice of cards."] },
-    { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a board part and a card.", rules: [], page: ["A harder fight, drawn bigger on the map.", "It pays more coin, a board part and a card."] },
-    { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with board parts hidden in it: pick a part to keep.", rules: [], page: ["A stop on the map with board parts hidden in it: pick a part to keep."] },
+    { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a choice of board parts, and a choice of cards.", rules: [], page: ["A harder fight, drawn bigger on the map.", "It pays more coin, a choice of board parts, and a choice of cards."] },
+    { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with a choice hidden in it: a rare card, coin, or work on your deck.", rules: [], page: ["A stop on the map with a choice hidden in it.", "Take a rare card, coin, or work on your deck."] },
     { id: "shop", name: bibleWord("page/key/shop", "Shop"), kind: "term", forms: [bibleWord("page/key/shop", "Shop")], short: "A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck.", rules: [], page: ["A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck."] },
     { id: "boss", name: bibleWord("page/key/boss", "Boss"), kind: "term", forms: [bibleWord("page/key/boss", "Boss")], short: "The last fight of an act. Beat it to go on to the next act.", rules: [], page: ["The last fight of an act.", "Beat it to go on to the next act."] },
 
@@ -568,7 +559,7 @@ export function termsFor(g: Game): GameTerms {
     }));
   // The names a term's word inside is the name's: the things' (cards, parts, foes, fights), the acts' places ("No Man's
   // Land" says no landing) and the blessings, which the debt keeps and core's content does not.
-  return { game: GAME, terms, names: [...thingNames(g), ...g.content.acts.map((a) => a.name), ...blessingsOf(arm, d).map((b) => b.name)] };
+  return { game: GAME, terms, names: [...thingNames(g), ...g.content.acts.map((a) => a.name), ...blessingsOf(d).map((b) => b.name)] };
 }
 
 /** The game's terms at the pack's tuning, over its status table's rows: the wiki's file and the client say the same words. */

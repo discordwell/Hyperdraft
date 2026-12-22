@@ -175,7 +175,7 @@ describe("the glyphs", () => {
   // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out.
   it("puts his pink on his own things alone", () => {
     const pink = PALETTE.pink.toUpperCase();
-    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "chalk", "pick", "gift"];
+    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift"];
     expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(pink)).sort()).toEqual([...his].sort());
     expect(CHALK).toBe(PALETTE.pink);
   });
@@ -270,7 +270,7 @@ describe("the figures", () => {
   });
 
   it("cages a thing and sits the Beast down for the rest of the fight: nothing goes down in a death", () => {
-    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: "flash", defeat: "stays" });
+    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: key === "hero" ? "flash" : "own", defeat: "stays" });
   });
 
   it("stands in for a figure with an organic silhouette of its own, never one built from boxes", () => {

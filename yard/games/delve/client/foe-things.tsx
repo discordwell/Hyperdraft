@@ -16,8 +16,8 @@ import { blockAt, cellAt, type CourseBox, type FightLayout } from "./table.tsx";
 
 /** A cell of a thing's model, of a block's width: a thing is as coarse as the foe it came from. */
 const CELL = .026;
-/** A Crawler's, over a block. */
-const CRAWLER = .017;
+/** A Crawler's, over a block: small enough to hang under the chips of a wall in the narrowest cell there is (1024 by 768, fourteen blocks). */
+const CRAWLER = .0165;
 /** How strongly a thing is drawn where it will be. */
 const FAINT = .42;
 
@@ -81,9 +81,9 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
       // The crack it comes up through, gone once it is up: the stone it leaves lies there.
       case "delver":
         return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .12, ...(cracks === undefined ? {} : { opens: true }) }];
-      // It is out of the block once it has struck.
+      // It is out of the block once it has struck. Under a wall it is behind it, so the wall's health is read over it.
       case "household":
-        return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: "front", from: "face", x: .4, y: .2 }];
+        return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: typeof f.mines === "number" ? "behind" : "front", from: "face", x: .4, y: .2 }];
       default:
         return [];
     }

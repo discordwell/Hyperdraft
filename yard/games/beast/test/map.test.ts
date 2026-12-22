@@ -6,8 +6,8 @@
 // fights. Maps only: whole runs through the plan are the pack's and the acts' tests (pack.test.ts, act1 to act3).
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseDef, Game, MapState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, initialRun, kindPools, makeMap, mapFaults, mapView, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, CaseId, Game, MapState } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, dealOnEntry, initialRun, kindPools, makeMap, mapFaults, mapView, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { leastChoice, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
@@ -16,7 +16,7 @@ import type { ThingKey } from "../content/keys.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
 import { ACT_ONE } from "../content/act1/index.ts";
 import { RUTH_HELD } from "../content/act2/index.ts";
-import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
+import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
 import { PEOPLE, PLAN, SCENES } from "../content/map.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
@@ -76,6 +76,70 @@ describe("each act's plan is made on every dev seed", () => {
     for (const k of Object.keys(PLAN.kinds)) {
       const share = MAPS.filter(([, m]) => m.stops.some((s) => s.kind === k)).length / MAPS.length;
       expect(share, k).toBeGreaterThanOrEqual(line);
+    }
+  });
+});
+
+// Regression (a fresh player, 2026-12-22: "Not one was anything else"): the four "?" rooms he opened on the way through
+// two acts were all plain fights. Dealt over 2,000 Hard runs, two in three were, and four runs in five opened two in a row.
+describe("what is behind a question mark", () => {
+  const rooms = ONE_HAND.flat();
+  type Opened = { readonly act: ActNo; readonly row: number; readonly holds: CaseId };
+  /** The question marks a run opens, dealt in order over all three acts, each act's road taken by `pick` from the ways on. */
+  function opened(n: number, pick: (map: MapState, ways: readonly string[]) => string): readonly Opened[] {
+    const run = initialRun(game, { seed: seed(n), difficulty: "hard" });
+    return ACTS.flatMap((act) => {
+      run.act = act;
+      const map = makeMap(game, run, act);
+      const out: Opened[] = [];
+      for (let ways: readonly string[] = map.stops.filter((s) => s.row === 0).map((s) => s.id); ways.length > 0; ) {
+        const id = pick(map, ways), s = map.stops.find((x) => x.id === id)!;
+        map.taken.push(s.id);
+        if (s.kind === "odd") {
+          const holds = dealOnEntry(game, run, map, s)!;
+          map.dealt = { ...map.dealt, [s.id]: holds };
+          run.closed.push(holds);
+          out.push({ act, row: s.row, holds });
+        }
+        ways = s.to;
+      }
+      return out;
+    });
+  }
+  /** Any way on, by the seed alone; and always toward the most question marks still ahead. */
+  const any = (n: number) => { let r = n; return (_: MapState, ways: readonly string[]) => ways[(r = (r * 48271) % 2147483647) % ways.length]!; };
+  const most = (map: MapState, ways: readonly string[]): string => {
+    const ahead = (id: string): number => { const s = map.stops.find((x) => x.id === id)!; return (s.kind === "odd" ? 1 : 0) + Math.max(0, ...s.to.map(ahead)); };
+    return [...ways].sort((a, b) => ahead(b) - ahead(a))[0]!;
+  };
+  const ROADS = SEEDS.map((n) => opened(n, any(n))), MOST = SEEDS.map((n) => opened(n, most));
+
+  it("is a room one hand long the first time, and after every fight while the act has one he has not met", () => {
+    for (const [i, road] of [...ROADS, ...MOST].entries()) {
+      const met = new Set<CaseId>();
+      for (const [k, { act, row, holds }] of road.entries()) {
+        const left = rooms.filter((c) => game.content.cases[c]!.act === act && !met.has(c) && (OWN_ROWS[c] ?? 0) <= row);
+        if (left.length > 0 && (k === 0 || !rooms.includes(road[k - 1]!.holds))) expect(rooms, `road ${i}, question mark ${k + 1}`).toContain(holds);
+        met.add(holds);
+      }
+    }
+  });
+
+  it("is a plain fight at most one time in three, on roads taken any way", () => {
+    const all = ROADS.flat();
+    expect(all.length).toBeGreaterThan(600);
+    expect(all.filter((x) => !rooms.includes(x.holds)).length / all.length).toBeLessThanOrEqual(1 / 3);
+  });
+
+  it("is no room twice, and none of a kind he has met while the act has another", () => {
+    for (const road of [...ROADS, ...MOST]) {
+      const met: CaseId[] = [];
+      for (const { act, row, holds } of road.filter((x) => rooms.includes(x.holds))) {
+        expect(met).not.toContain(holds);
+        const again = (c: CaseId) => ONE_HAND.some((kind) => kind.includes(c) && kind.some((x) => met.includes(x)));
+        if (again(holds)) expect(rooms.filter((c) => game.content.cases[c]!.act === act && (OWN_ROWS[c] ?? 0) <= row && !again(c))).toEqual([]);
+        met.push(holds);
+      }
     }
   });
 });
@@ -208,18 +272,18 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
 
   // A4 r3: Side by Side is a plain fight (the Hard rooms are famous SCPs, LN703), and the probe's two Hard fights are
   // no pool's.
-  it("deals the pool's twelve Fight and seven Unknown pieces as he enters, each no lower than the bible's row for it", () => {
+  it("deals the pool's twelve Fight and nine Unknown pieces as he enters, each no lower than the bible's row for it", () => {
     expect(pools.get("fight")!.map((c) => caseOf(c).name).sort()).toEqual(
       ["The Coat Rack", "The Laundry", "Two Guards", "Hall Moths", "The Drain", "Two Chairs", "The Third Chair", "The Barricade", "The Showers", "A Thousand Crates", "Side by Side", "The Gym"].sort(),
     );
     expect(pools.get("odd")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Ten Thousand Years"].sort(),
+      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Ten Thousand Years", "Feeding Time", "Lost Property"].sort(),
     );
     expect([PLAN.kinds["fight"]!.dealt, PLAN.kinds["odd"]!.dealt, PLAN.kinds["hard"]!.dealt]).toEqual(["entered", "entered", undefined]);
     // Every pool piece of the bible stands from its own row (the bible's row less one), and no other piece has one.
     const probes = new Set(PIECES.filter((p) => p.kind === "probe").map((p) => p.scene));
     const pool = story.scenes.filter((s) => s.act === 1 && !probes.has(s.key) && (s.slot === "pool" || s.slot === "elite" || s.slot === "follow-up"));
-    expect(pool.length).toBe(22);
+    expect(pool.length).toBe(24);
     const byScene = new Map(PIECES.map((p) => [p.scene, pieceCaseId(p)]));
     expect(Object.fromEntries(pool.map((s) => [byScene.get(s.key)!, s.day - 1]))).toEqual(ACT_ONE.caseRows);
     expect(PLAN.caseRows).toBe(OWN_ROWS);

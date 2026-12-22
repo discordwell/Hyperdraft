@@ -31,7 +31,7 @@ import {
 import type { OwnPlan, PlanSource } from "./core.ts";
 import { layAct, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
-import { followAny } from "./core-board.ts";
+import { answerCaller, followAny } from "./core-board.ts";
 import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
 import type { Deal, Dealt } from "./held.ts";
 import type { StopId } from "./plan.ts";
@@ -149,6 +149,8 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
             const { options } = head;
             lay({ free: options.flatMap((o) => [`c:${o.card}`, ...((o as { readonly partner?: { readonly card: string } }).partner === undefined ? [] : [`c:${(o as { readonly partner?: { readonly card: string } }).partner!.card}`])]) }, opening ? 0 : at);
             rewardAction(sim, { t: "takeCard", card: options[pick(options.length)]!.card });
+          } else if (head.choice === "thing") {
+            rewardAction(sim, { t: "takeThing", at: pick(head.options.length) });
           } else {
             lay({ free: head.options.map((id) => `r:${id}`) }, opening ? 0 : at);
             const relic = head.options[pick(head.options.length)]!;
@@ -170,7 +172,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
         }
         case "board": {
           if (!mapped) {
-            followAny(sim, route[act]![run.day - 1]!, pick);
+            if (!answerCaller(sim, pick)) followAny(sim, route[act]![run.day - 1]!, pick);
             break;
           }
           const choosing = choosingAt(game, run);

@@ -640,7 +640,7 @@ describe("the run on the Site's plan", () => {
   });
 
   it("says what an Unknown room may hold, from the act's own Unknown rooms", () => {
-    expect(unknownSays()).toMatch(/^a fight with (one|two|three)( or (two|three|four))? things? in it; you find out which when you get there$/);
+    expect(unknownSays()).toMatch(/^one hand to win something with, or a fight with (one|two|three)( or (two|three|four))? things? in it; you find out which when you get there$/);
   });
 });
 
@@ -1327,6 +1327,22 @@ describe("the pages between fights", () => {
     const parts = studyParts(m);
     expect(parts.cards.length).toBeGreaterThan(0);
     each(parts.cards.map((c) => c.k), parts.plain, m);
+  });
+
+  // A room one hand long pays a card out of his deck on the same page (seen 2026-12-22: it read "Make one more better" over
+  // nine buttons that said REMOVECARD).
+  it("draws the page that takes a card out of his deck as one: its heading, each card its own button, and his deck kept", () => {
+    const state = structuredClone(PAGES.get("study")!);
+    // As a room's prize opens it (core run/rewards.ts), with no way back: the page this state came from may be a Rest's, which has one.
+    (state as { screen: unknown }).screen = { screen: "study", left: 1, does: "remove" };
+    const m = modelOf(obsOf(state));
+    const parts = studyParts(m);
+    expect(parts.cards.length).toBeGreaterThan(0);
+    each(parts.cards.map((c) => c.k), parts.plain, m);
+    const markup = renderPage(state);
+    expect(markup).toContain(">Take one card out of your deck<");
+    expect(markup).toContain(">KEEP THEM ALL<");
+    expect(markup).not.toMatch(/better<|REMOVECARD/);
   });
 
   // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, and the cards after

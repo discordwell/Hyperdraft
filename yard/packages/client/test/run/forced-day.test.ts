@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, Difficulty, GameState, LeadId } from "@yard/core";
-import { contentHash, firstEliteBy, initialRun, lastFreeDay, SCHEMA, seed } from "@yard/core";
+import { contentHash, dealtAct, firstEliteBy, initialRun, lastFreeDay, nobodyCalls, SCHEMA, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
@@ -26,11 +26,14 @@ function forcedDay(act: ActNo, rule: 120 | 132, before = 0): { readonly store: S
   run.act = act;
   run.day = 1;
   run.day = (rule === 120 ? lastFreeDay(noir, run) : firstEliteBy(noir, run)) - before;
-  const forced = rule === 120 ? def.midpoint : def.elites[0];
+  // The run's own midpoint and elites: an act with several deals each run one (core run/deal.ts).
+  const dealt = dealtAct(def, run);
+  const forced = rule === 120 ? dealt.midpoint : dealt.elites[0]!;
   const others = def.pool.filter((l) => l !== forced).slice(0, 2);
   const leads = [forced, ...others];
   run.leads = leads.map((lead) => ({ lead, lastDay: run.day + 1, soured: false }));
   run.offered = [...leads];
+  nobodyCalls(noir, run);
   run.actLog = { ...run.actLog, followed: 2, lastOffDuty: 0 };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } };
   const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });

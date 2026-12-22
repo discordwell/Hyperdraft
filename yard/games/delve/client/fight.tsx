@@ -357,7 +357,7 @@ function FoeHead(props: HeadProps) {
   const phone = useForm() === "phone";
   const u = props.row?.u ?? 1;
   return (
-    <div data-head-of={props.figure} data-head-scale={u} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
+    <div data-head-of={props.figure} data-head-scale={u} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", /* Over its head, though its plate goes under another's (`FoeParts`). */ translate: "0 calc(var(--foe-under, 0) * -1 * var(--foe-tall, 0px) - var(--foe-up, 0px))", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
       {props.row?.joined === true && props.says !== undefined ? (
         <JoinedHead figure={props.figure} intent={props.intent} u={u} says={props.says} />
       ) : (
@@ -840,11 +840,12 @@ function StageLine(props: { readonly line: { readonly by: string | null; readonl
 /**
  * A foe's parts on the page (its hover, intent, plate, marks and Guard), held together. They stand where its figure
  * stands: the shell's stage waits for a figure on its way, so the page keeps no glide of its own (LN39 (2); T7 r9 fight
- * unit, 2026-12-11).
+ * unit, 2026-12-11). While the ring turns the stage carries them (skin/theatre.tsx `carry`): one that passes another goes
+ * under it by its own plate's height.
  */
-function FoeParts(props: { readonly figure: FigureId; readonly children: ReactNode }) {
+function FoeParts(props: { readonly figure: FigureId; readonly plate: Rect; readonly children: ReactNode }) {
   return (
-    <div data-parts-of={props.figure} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }}>
+    <div data-parts-of={props.figure} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, "--foe-tall": `${props.plate.h}px` } as CSSProperties}>
       {props.children}
     </div>
   );
@@ -1362,7 +1363,7 @@ export function Fight(props: Props) {
         const cut = cutOf(own, plate.maxHp);
         const drawn = <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />;
         return (
-          <FoeParts key={uid} figure={fig}>
+          <FoeParts key={uid} figure={fig} plate={f.plate}>
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (

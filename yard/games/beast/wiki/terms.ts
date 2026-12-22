@@ -862,7 +862,7 @@ export const terms: GameTerms = {
       name: "Jittery",
       kind: "term",
       forms: ["Jittery"],
-      short: "Each card you aim at it frightens it more, by the Jittery on it, until it is caged.",
+      short: "Each card you aim at it frightens it 1 more for each Jittery on it, until it is caged.",
       page: [
         "Each card you aim at a Jittery thing frightens it 1 more for each Jittery on it.",
         "A card that acts on a thing twice or more counts each time as a card you aim at it, so Jittery answers each time.",
@@ -875,7 +875,7 @@ export const terms: GameTerms = {
       name: "On Camera",
       kind: "term",
       forms: ["On Camera"],
-      short: "Each card whose Fright or Loud reaches it gives you Hype, as much as the On Camera on it.",
+      short: "Each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it.",
       page: ["Each time a card's Fright or Loud reaches a thing On Camera, you gain 1 Hype for each On Camera on it."],
       rules: [],
     }),
@@ -894,7 +894,7 @@ export const terms: GameTerms = {
       name: "Special Guest",
       kind: "term",
       forms: ["Special Guests?"],
-      short: "In the cage it counts as more heads, at its door, in its cell and in a dare.",
+      short: "In the cage it counts 1 more head for each, at its door, in its cell and in a dare.",
       page: ["Plus One makes a thing a Special Guest: in the cage it counts 1 more head for each."],
       rules: [],
     }),
@@ -1014,7 +1014,7 @@ export const terms: GameTerms = {
       // W1 r1, looker-rules F7: the bare word "count" is Hype's and head's too, so only a thing's own count links here.
       forms: ["Counted", "(?<=thing that )counts", "(?<=It )counts", "(?<=its )count"],
       short: "A thing that counts raises its count after each of its moves. Each of its hits lands harder by its count.",
-      page: ["A thing that counts raises its count after each of its moves, even one it loses to a prize.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
+      page: ["A thing that counts raises its count after each of its moves, even one it loses to a prize.", "Some count only the moves their own rule names.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
       rules: ["cage.count"],
     }),
     row({
@@ -1072,7 +1072,7 @@ export const terms: GameTerms = {
         `A run is ${acts} acts, one map each. First come ${actsNamed.join(", then ")}. Each act ends with its boss.`,
         // The signs as the client draws them (client/glyphs.tsx); the last act's boss has a sign of its own.
         `The signs on the map: a cross is a fight, and a cross in a red ring is a Hard fight. A question mark is an Unknown room. A crossed box is Stores, where you pick one trophy of ${storesOffer}. A bed is Rest, and a hatch with an arrow is the Shop. Stairs lead to the boss of the first ${bossesBefore} acts.`,
-        "An Unknown room is always a fight. You see which one when you go in.",
+        "Most Unknown rooms are one hand long, with a prize for what you shut in. The rest are fights, and never two in a row. You see which it is when you go in.",
       ],
       rules: [],
     }),

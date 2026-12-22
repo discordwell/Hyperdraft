@@ -6,7 +6,7 @@
 import type { ActionDef, SecondMove } from "../content.ts";
 import type { EnemyUid, StepKey } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
-import type { EnemyState } from "../state.ts";
+import type { EffectSource, EnemyState } from "../state.ts";
 import { actionDef, intentHidden, patternOf } from "./intents.ts";
 
 /** What this enemy does instead, and what makes him; null when nothing does, or he is not about to act. */
@@ -16,6 +16,9 @@ export function secondOf(es: EncSim, e: EnemyState): { readonly when: SecondMove
   const second = actionDef(pattern, e.intent.action, es.run.difficulty).second;
   return second === undefined || intentHidden(es, e.uid) ? null : { when: second.when, does: actionDef(pattern, second.to, es.run.difficulty) };
 }
+
+/** Whether you did this yourself, with a card: nobody minds what a habit in play or a relic does of its own accord, for you cannot stop it. */
+export const yourDoing = (source: EffectSource): boolean => source.src !== "habit" && source.src !== "relic";
 
 /** What you did in your turn that somebody may mind. */
 export type Did = { readonly hit: EnemyUid } | { readonly reach: StepKey };

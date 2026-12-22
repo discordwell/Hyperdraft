@@ -45,9 +45,13 @@ function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; re
       }
     }
   };
+  // Changing places is no blow: its own chip shows the health you will have (the Funhouse), so the tag leaves it out.
+  let places = false;
   const visit = (e: GameEvent) => {
     if (e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
-    if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
+    if (e.e === "mech" && e.ev === "trade") places = true;
+    else if (e.e === "hp" && e.unit.unit === "player" && places) places = false;
+    else if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
   };
   walk(blocks, false);
   return { hits, fromHand, lost };
@@ -112,6 +116,8 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           }
           if (plan.unknown.length > 0) {
             floors++;
+            // What you find out by ending the turn may close the case (Knock Three Times: the last knock was right).
+            if (plan.unknown.some((u) => u.why === "foundOut") && real.state.screen.screen !== "encounter") continue;
             // A pick not yet rolled or a hidden intent is left out: what lands is at least the known part.
             if (plan.unknown.every((u) => u.why !== "unseenCard") && got.lost < plan.afterBlock) bad.push(`${at}: lost ${got.lost}, under the floor ${plan.afterBlock}`);
             continue;
@@ -134,7 +140,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     expect(arrivals).toBeGreaterThan(0);
     expect(floors).toBeLessThan(checked);
     expect(lethal).toBeLessThan(checked / 10);
-  }, 240_000);
+  });
 
   // The game check (2026-12-04, question 2): the tell was read before your end-of-turn spend, so a fill in the spend
   // changed who came with no screen between (blocking the coal chute: the tell said 2 rats, 3 came). Ruling 24 fixes who
@@ -184,7 +190,8 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             told++;
             const came: string[] = [];
             // The wave's own arrivals: the ones beside its waveIn, not a Scene's summon that follows in a block of its own.
-            for (let k = w + 1; events[k]?.parent === events[w]!.parent && (events[k]!.e.e === "arrived" || events[k]!.e.e === "intent"); k++) {
+            // What meets them as they come (the Duchess bites each) lies between them.
+            for (let k = w + 1; events[k]?.parent === events[w]!.parent && events[k]!.e.e !== "waveIn"; k++) {
               if (events[k]!.e.e === "arrived") came.push((events[k]!.e as { def: string }).def);
             }
             if (sorted(came) === sorted(said)) continue;
@@ -203,7 +210,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     // The cellars' six: a cap shown, and a wave it cut, in these runs.
     expect(capped).toBeGreaterThan(0);
     expect(cut).toBeGreaterThan(0);
-  }, 240_000);
+  });
 
   it("is the observation's intents and Incoming when nothing is spent", () => {
     for (let i = 0; i < 40; i++) {

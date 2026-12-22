@@ -1,6 +1,6 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
-import type { Amount, CardDef, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardId, CardInstance, CardUid, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
 import { opsIn } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { healthToCome } from "./foes.ts";
@@ -13,10 +13,11 @@ const POWER_AGAIN = 0.4;
 const BESIDE: Readonly<Record<string, number>> = { fee: 1, stone: 1, reading: 2, chart: -2 };
 /**
  * Set by hand, in place of the table (2026-12-22): what these saved in fights with the decks that whole runs hold. The bench
- * gives a relic of energy or cards several times as much, and a relic that costs a card a turn ten times.
+ * gives a relic of energy or cards several times as much, and a relic that costs a card a turn ten times. A lantern that is
+ * never lit costs runs since foes feed on the dark: 11 of 43 won with it, 22 of 47 with another (test player, 2026-12-22).
  */
 const BY_HAND: Readonly<Record<string, number>> = {
-  dark: 6.1, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 3.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
+  dark: 1, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 1.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
   trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4,
   dial: 1.3, clock: 1.2, coal: 1, jar: 1, crown: 1, porch: 0.8, lens: 0.8, table: 0.8, lamp: 0.5,
 };
@@ -97,7 +98,7 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
   hp += KEPT * Math.min(6, player.energy);
   const toFell = healthToCome(es) + enemies.reduce((n, e) => n + e.hp, 0);
-  const cards = [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
+  const cards = cardsLeft(es.enc);
   if (burnsAll) hp -= OUT * Math.max(0, toFell - LAST * cards.length);
   const armed = [...cards, ...piles.habits].filter((uid) => deals(es.game.content.cards[es.run.deck[uid]!.card]!)).length;
   hp -= (UNARMED[armed] ?? 0) * Math.min(1, toFell / A_FIGHT);
@@ -107,6 +108,17 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   let readers = 0;
   for (const uid of [...piles.unseen, ...piles.window, ...piles.discard]) if (BURNED.has(es.run.deck[uid]!.card)) readers++;
   return hp + Math.min(4, readers) * 0.9 * Math.min(burned.length, 12);
+}
+
+/** The cards a fight still has to play: in hand, to draw and to draw again. */
+const cardsLeft = ({ piles }: EncSim["enc"]): CardUid[] => [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
+/** Whether every card that can hurt a foe, by damage or by Bleeding, has burned this fight. */
+export function unarmed(es: EncSim): boolean {
+  const hurts = (uid: CardUid): boolean => {
+    const def = es.game.content.cards[es.run.deck[uid]!.card]!;
+    return deals(def) || (def.type !== "junk" && opsIn(def.base.effect).some((op) => op.op === "applyStatus" && op.status === "bleeding"));
+  };
+  return es.enc.piles.exhausted.some(hurts) && ![...cardsLeft(es.enc), ...es.enc.piles.habits].some(hurts);
 }
 
 /** Whether playing this deals damage, now or as the fight goes on. */

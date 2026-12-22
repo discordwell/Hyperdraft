@@ -11,12 +11,12 @@
 import { describe, expect, it } from "vitest";
 import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { creditNamedLoss } from "../../../packages/discover/src/strength.ts";
-import { cardFeatures, dot } from "../../../packages/sim/src/policy.ts";
+import { cardFeatures, dot, ratesIn } from "../../../packages/sim/src/policy.ts";
 import { PRIOR_RATES, PRIOR_WEIGHTS } from "../../../packages/sim/src/run-policy.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { card, foe } from "../content/keys.ts";
-import { BLESSINGS_OF, type DebtRun, type LineState, emptyBar } from "../mechanics/types.ts";
+import { BLESSINGS, type DebtRun, type LineState, emptyBar } from "../mechanics/types.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { readStep } from "../players/record.ts";
 import { edit, endTurn, fightOf, inHand, play, read } from "./helpers/fight.ts";
@@ -44,7 +44,10 @@ describe("rules 4 (bold.far-stronger, ask T5-strength-credit): a landing names t
 });
 
 describe("rules 2 (LN90, ask T5-card-worth-check): the run policy sees what a trick does", () => {
-  const score = (k: CardKey, fixed = false): number => dot(PRIOR_WEIGHTS, cardFeatures(game, card(k), fixed, PRIOR_RATES, {} as never));
+  // Read as the run policy reads a card: in the deck it would join, here the starter's.
+  const starter = [...game.content.starterDeck].map((c, uid) => ({ uid, card: c, upgraded: false }));
+  const rates = ratesIn(game, { rates: PRIOR_RATES }, starter as never, []);
+  const score = (k: CardKey, fixed = false): number => dot(PRIOR_WEIGHTS, cardFeatures(game, card(k), fixed, rates, {} as never));
   const fix = (k: CardKey): number => score(k, true) - score(k);
 
   // The policy reads a trick's symbols: a fix that adds one is worth more than Brace's draw. (A fix that only draws, as
@@ -60,9 +63,9 @@ describe("rules 2 (LN90, ask T5-card-worth-check): the run policy sees what a tr
 
 describe("rules 6 (LN315, LN262): the forks job reads what a debt's Bailiff takes", () => {
   it("rules 6: a Bailiff's hits on her, in a real fight's log, are read as his", () => {
-    const blessing = BLESSINGS_OF.session[0];
-    const god = blessingDef("session", blessing).god;
-    const owe = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: blessing, god, act: 1, debt: 1, awake: false }], owed: [{ id: 1, god, blessing, act: 1, from: "stash" }], nextId: 2 });
+    const blessing = BLESSINGS[0];
+    const god = blessingDef(blessing).god;
+    const owe = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: blessing, god, act: 1, debt: 1 }], owed: [{ id: 1, god, blessing, act: 1, from: "stash" }], nextId: 2 });
     let s = fightOf(game, "a1_sacks", Array(10).fill("brace"), { hp: 70, act: 1, debt: owe });
     let taken = 0;
     for (let k = 0; k < 3 && s.screen.screen === "encounter"; k++) {

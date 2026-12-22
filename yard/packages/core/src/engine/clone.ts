@@ -80,6 +80,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     enemies: enc.enemies.map(cloneEnemy),
     ...(enc.down === undefined ? {} : { down: enc.down.map((d) => ({ ...d, enemy: cloneEnemy(d.enemy) })) }),
     ...(enc.tagged === undefined ? {} : { tagged: [...enc.tagged] }),
+    ...(enc.taken === undefined ? {} : { taken: [...enc.taken] }),
     ...(enc.rack === undefined ? {} : { rack: [...enc.rack] }),
     arrived: [...enc.arrived],
     defeated: [...enc.defeated],
@@ -88,7 +89,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     stage: { ...enc.stage },
     progress: {
       ...pr,
-      beats: pr.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
+      beats: pr.beats.map((b) => ({ ...b, steps: b.steps.map((s) => ({ ...s })) })),
       optional: pr.optional === null ? null : { ...pr.optional },
       meter: pr.meter === null ? null : { ...pr.meter },
       held: { symbols: [...pr.held.symbols], wilds: pr.held.wilds },

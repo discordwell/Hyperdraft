@@ -76,16 +76,16 @@ describe("text: each relic prints part 4's text", () => {
     prize_belt: "Whenever an enemy is defeated or flees on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
     field_glasses: "Whenever you scry, deal 3 damage to all enemies.",
     flashlight: "At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy.",
-    bellboys_tip: "At the start of your turn, if it is turn 1, draw 2 cards.",
-    calling_card: "At the start of each encounter, apply 2 Exposed to all enemies.",
-    switchblade: "Whenever you apply Bleeding to an enemy, deal 3 damage to it.",
-    forged_warrant: "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate.",
-    skeleton_key: "At the start of your turn, if it is turn 1, your spend limit is 2 higher this turn.",
+    bellboys_tip: "At the start of each case, draw 2 cards.",
+    calling_card: "At the start of each case, apply 2 Exposed to all enemies.",
+    switchblade: "Each time you apply any Bleeding to an enemy, deal 3 damage to it.",
+    forged_warrant: "At the start of each case, make every enemy Hesitate.",
+    skeleton_key: "At the start of each case, your spend limit is 2 higher this turn.",
     marked_deck: "Whenever you spend a Paired card, next turn, draw 1 card.",
     sleeve_holdout: "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand.",
     reading_glasses: "Whenever you get a Hunch, gain 4 Block.",
-    fountain_pen: "Whenever the Floor gives you a wild, next turn, draw 1 card.",
-    index_box: "At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both.",
+    fountain_pen: "Whenever you spend 2 or more cards and none fits, next turn, draw 1 card.",
+    index_box: "Each turn, after you draw your hand, if it shows all 5 symbols, the first card you play has Both.",
     swizzle_stick: "Whenever you play a Drink card, apply 1 Exposed to all enemies.",
     bar_tab: "Whenever you play a Drink card, draw 1 card.",
     breath_mints: "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1.",
@@ -96,16 +96,16 @@ describe("text: each relic prints part 4's text", () => {
     fight_card: "Whenever an enemy is defeated or flees on your turn, apply 2 Exposed to all enemies.",
     steel_toes: "Whenever you spend a boot card, deal 3 damage to all enemies.",
     monocle: "Whenever you spend a lens card, next turn, draw 1 card.",
-    range_finder: "Whenever you gain Grit, deal 2 damage to all enemies for each card in your window.",
+    range_finder: "Each time you gain any Grit, deal 2 damage to all enemies for each card in your window.",
     party_line: "Whenever you spend a lips card, apply 1 Shaken to all enemies.",
-    dossier: "Whenever you apply Shaken to an enemy, deal 2 damage to it for each card in your window.",
+    dossier: "Each time you apply any Shaken to an enemy, deal 2 damage to it for each card in your window.",
     two_headed_coin: "Whenever a card you draw becomes Paired, apply 1 Bleeding to all enemies.",
-    shiner: "If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more.",
+    shiner: "Whenever an enemy attacks you, deal 2 damage to it for each health it took.",
     ink_blotter: "Whenever you get a Hunch, apply 2 Bleeding to all enemies.",
     police_gazette: "Whenever you get a Hunch, deal 4 damage to all enemies for each card in your window.",
     shot_glass: "If your Drunk is 2 or more, whenever you scry, scry 2 more.",
     corner_booth: "Whenever you play a Drink card, scry 2.",
-    bar_mirror: "Whenever you play a Drink card, draw cards equal to the number of cards in your window.",
+    bar_mirror: "Whenever you play a Drink card, draw 1 card for each card in your window.",
     bar_napkin: "Whenever you play a Drink card, if your Drunk is 5 or more, Fill 1.",
     corkscrew: "Whenever you spend a Drink card, next turn, gain 2 energy.",
     smelling_salts: "Whenever you get a Hunch, your Drunk drops by 1.",
@@ -518,11 +518,6 @@ describe("doubled pool: Fixer", () => {
     expect(bleeding(["x_boot", "x_lens", "x_lips", "x_key", "x_book"])).toEqual([0, 0, 0]);
   });
 
-  it("Shiner: a scry shows 2 more cards while 3 other cards in the hand are Paired, and only then", () => {
-    const scry = (paired: number[]) => revealed(play(G, setHand(begin("x_post", ["x_scry2", "x_boot", "x_boot", "x_boot", "x_lens"], ["shiner"]), [1, 2, 3, 4, 5], paired), 1));
-    expect(scry([2, 3, 4])).toBe(4);
-    expect(scry([2, 3])).toBe(2);
-  });
 });
 
 describe("doubled pool: Scholar", () => {

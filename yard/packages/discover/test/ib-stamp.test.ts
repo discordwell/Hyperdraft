@@ -95,4 +95,22 @@ describe("the players' stamp", () => {
     writeFileSync(join(root, "packages/sim/policy/prior.json"), '{ "weights": { "study": 4 } }\n');
     expect(playerHash(root, null)).not.toBe(was);
   });
+
+  it("moves for one game when its measuring player takes up other flags, and for none when a trial is written down", () => {
+    const file = join(root, "packages/sim/players/strongest.json");
+    mkdirSync(join(file, ".."), { recursive: true });
+    const [one, other] = ["one", "other"].map((id) => join(root, "games", id)) as [string, string];
+    const write = (flags: object, tried: readonly object[]) => writeFileSync(file, JSON.stringify({ games: { one: { ...flags, tried }, other: { tried: [] } } }));
+    const before = [one, other].map((g) => playerHash(root, g));
+    write({}, []);
+    expect([one, other].map((g) => playerHash(root, g))).toEqual(before);
+    write({ flags: "--bot t2" }, []);
+    const [with1, other1] = [one, other].map((g) => playerHash(root, g));
+    expect(with1).not.toBe(before[0]);
+    expect(other1).toBe(before[1]);
+    write({ flags: "--bot t2" }, [{ laid: "--route priced", own: 1, with: 2 }]);
+    expect([one, other].map((g) => playerHash(root, g))).toEqual([with1, other1]);
+    write({ flags: "--bot t2 --beam 8" }, []);
+    expect(playerHash(root, one)).not.toBe(with1);
+  });
 });

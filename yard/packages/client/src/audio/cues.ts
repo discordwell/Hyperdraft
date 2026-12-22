@@ -157,6 +157,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   relic: () => one("relic.set"),
   piece: () => one("relic.set"),
   pieceRefused: "silent",
+  relicWorn: "silent",
   day: () => one("paper.tear"),
   leadArrived: () => one("card.pin"),
   leadGone: (e) => {

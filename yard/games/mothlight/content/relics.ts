@@ -23,7 +23,7 @@ export const lanterns = [
   lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw 2 cards.", [first(oil(1), draw(2))]),
   lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 5 Block.", [turnEnd([block(5)], sparked)]),
   lantern("coal", "Hot Coals", "rare", "Once a card has burned in a fight, gain 1 more energy each turn.", [more(1, atLeast(burned, 1))]),
-  lantern("dark", "Dark Lantern", "rare", "Gain 1 more energy each turn. Your lantern never stays lit.", [more(1), rule("neverLit")]),
+  lantern("dark", "Dark Lantern", "rare", "Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit.", [more(1), cards(1), rule("neverLit")]),
   lantern("jar", "Oil Jar", "rare", "Energy you do not spend stays for your next turn.", [{ mod: "energyCarry", cap: 10 }]),
   lantern("paper", "Paper Lantern", "rare", "The fourth card you play each turn gives 1 energy.", [on("played", [oil(1)], exactly(plays, 4))]),
 ];
@@ -63,8 +63,8 @@ export const relics = [
   relic("star", "North Star", "boss", "1 more energy each turn. Your lantern holds no more than 3 lights.", [more(1), rule("star", 3)], true),
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
   relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 1 fewer card each turn.", [more(2), cards(-1)]),
-  relic("candle", "Black Candle", "boss", "The card that brings you to 1 energy happens twice. End a turn on any other number and lose 3 health.", [rule("candle", 3)]),
+  relic("candle", "Black Candle", "boss", "The card that brings you to 1 energy happens twice. Draw 1 fewer card each turn.", [rule("candle"), cards(-1)]),
   relic("crown", "Coral Crown", "boss", "On turn 1, gain 4 Flame.", [first(grit(4))]),
-  relic("bell", "Drowned Bell", "boss", "On turn 1, apply 1 Exposed to every foe. Marks on foes never fade.", [first(status("exposed", 1, "allEnemies")), { mod: "statusesStay", side: "enemies" }]),
+  relic("bell", "Drowned Bell", "boss", "On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade.", [first(status("bleeding", 3, "allEnemies")), { mod: "statusesStay", side: "enemies" }]),
   relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends.", [keep("all")]),
 ];

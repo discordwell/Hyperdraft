@@ -31,6 +31,14 @@ function encOf(state: GameState, game = noir): EncounterView {
 
 const ref = (id: ReferenceId) => encOf(referenceState(id));
 
+/** The elite's room with 2 Grit on the Peacoat, whatever he has gathered in the reference. */
+function elite(): EncounterView {
+  const s = structuredClone(referenceState("v2-elite")) as GameState;
+  if (s.screen.screen !== "encounter") throw new Error("not an encounter");
+  s.screen.enc.enemies.find((e) => noir.content.enemies[e.enemy]!.name === "The Peacoat")!.statuses.grit = 2;
+  return encOf(s);
+}
+
 function chipsOf(e: EncounterView, name: string, nth = 0): Chip[] {
   const x = e.enemies.filter((y) => y.name === name)[nth]!;
   return intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] });
@@ -41,7 +49,7 @@ const look = (c: Chip) => ({ family: c.family, sym: c.sym, times: c.times, n: c.
 
 describe("an intent's chips", () => {
   it("draws the Peacoat's two swings as 2×n, the Goon's Grab with its Exposed riding, and the next Goon's Punch marked by then", () => {
-    const e = ref("v2-elite");
+    const e = elite();
     const swings = chipsOf(e, "The Peacoat");
     expect(swings.map(look)).toEqual([{ family: "harm", sym: "fist", times: 2, n: String(swings[0]!.hit!.perHit), riders: [], byThen: null, faces: [] }]);
     expect(swings[0]!.tip.title).toBe(`Two Swings 2×${swings[0]!.hit!.perHit}`);
@@ -145,19 +153,27 @@ describe("an intent's chips", () => {
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon"`);
   });
 
-  it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
+  it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
-    for (let k = 0; k < 4; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
+    const rats = e.enemies.filter((x) => x.name === "Sewer Rat");
+    const bites = rats.map((r) => r.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0));
+    expect(rats).toHaveLength(4);
+    bites.forEach((n, k) => {
+      expect(n).toBeGreaterThan(0);
+      expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: String(n), riders: [], byThen: null, faces: [] }]);
+    });
+    const all = bites.reduce((a, b) => a + b, 0);
     const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Sewer Rat ${uid}`)!;
-    expect(heart.loss).toBe(8);
-    expect(heart.tip.title).toBe("−8 if you end now");
-    expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){2}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
+    expect(heart.loss).toBe(all);
+    expect(heart.tip.title).toBe(`−${all} if you end now`);
+    const said = rats.map((r, k) => `Sewer Rat ${r.uid}: ${bites[k]}`);
+    expect(heart.tip.line).toBe(`${said.slice(0, -1).join(", ")} and ${said.at(-1)}.`);
   });
 });
 
 describe("a body's status row", () => {
   it("gives each status its count and its words: what it does and how long", () => {
-    const e = ref("v2-elite");
+    const e = elite();
     const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
     const row = statusChips(peacoat.statuses);
     expect(row.map((s) => s.status)).toEqual((["grit", "exposed", "shaken", "bleeding"] as const).filter((k) => peacoat.statuses[k] > 0));
