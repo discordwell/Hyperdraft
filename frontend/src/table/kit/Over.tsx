@@ -1,10 +1,22 @@
 /** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { usePlay } from '../here';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { POINTER, usePlay } from '../here';
+import { aboutOf } from '../module';
+import type { Step } from '../types';
 import { TABLE, thing } from './acting';
-import { copyOf } from './motion';
+import { copyOf, within } from './motion';
 import { CardBack } from './face';
+import { Words } from './Words';
 
+/** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
+function edge(r: DOMRect, to: { x: number; y: number }): { x: number; y: number } {
+  const c = middle(r);
+  const across = Math.abs(to.x - c.x) * r.height > Math.abs(to.y - c.y) * r.width;
+  return across ? { x: to.x < c.x ? r.left : r.right, y: c.y } : { x: c.x, y: to.y < c.y ? r.top : r.bottom };
+}
+
+/** Where a step puts its thing: a place has one name in your moves and one in the other side's. */
+const placeOf = (step: Step) => `${step.by === 'foe' ? 'theirs' : 'place'}:${step.placement}`;
 const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 /** The held card under the pointer, or a line from it when what it asks for is a target. */
@@ -14,7 +26,7 @@ export function Held() {
   const card = useRef<HTMLDivElement>(null);
   const source = hold?.source ?? null;
   const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
-  const from = hold?.picked.length ? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
+  const from = hold?.picked.length ? el(`ghost:${source}`) ?? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
   const lines = !!source && (targets || hold!.picked.length > 0);
   const carried = !!source && !lines && !ways && by !== 'tap';
 
@@ -69,10 +81,13 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
   const own = useRef<SVGSVGElement>(null);
   const path = useRef<SVGPathElement>(null);
   const head = useRef<SVGCircleElement>(null);
+  const out = useRef<SVGPathElement>(null);
+  const mask = useId();
   const ends = useRef({ from, to });
   ends.current = { from, to };
   useEffect(() => {
     let frame = 0;
+    let was = '';
     const draw = () => {
       const a0 = ends.current.from();
       const b0 = ends.current.to();
@@ -80,7 +95,7 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
       if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
       if (a0 && (b0 || (follow && p))) {
         const a = middle(a0);
-        const b = b0 ? middle(b0) : { x: p!.x, y: p!.y };
+        const b = b0 ? edge(b0, a) : { x: p!.x, y: p!.y };
         const far = Math.hypot(b.x - a.x, b.y - a.y);
         const ux = far ? (b.x - a.x) / far : 0;
         const uy = far ? (b.y - a.y) / far : 0;
@@ -96,6 +111,10 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
           `M${s.x} ${s.y}Q${c.x + nx} ${c.y + ny} ${b.x} ${b.y}Q${c.x - nx} ${c.y - ny} ${s.x} ${s.y}Z`);
         head.current?.setAttribute('cx', String(b.x));
         head.current?.setAttribute('cy', String(b.y));
+        // What a move would do is read while it is aimed: the line leaves out every forecast it would lie over.
+        const holes = [...document.querySelectorAll('.t-then, .t-fate')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+        const cut = holes.map((r) => `M${r.left - 3} ${r.top - 3}h${r.width + 6}v${r.height + 6}h${-r.width - 6}z`).join('');
+        if (cut !== was) out.current?.setAttribute('d', was = cut);
       }
       frame = requestAnimationFrame(draw);
     };
@@ -104,8 +123,8 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
   }, [follow, pointer]);
   return (
     <svg ref={own} className="t-line" data-sure={sure ? '' : undefined} data-good={good ? '' : undefined} data-quiet={quiet ? '' : undefined} aria-hidden>
-      <path ref={path} />
-      <circle ref={head} r={sure ? 9 : 5} />
+      <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect width="100%" height="100%" fill="#fff" /><path ref={out} data-cut="" /></mask>
+      <g mask={`url(#${mask})`}><path ref={path} /><circle ref={head} r={sure ? 9 : 5} /></g>
     </svg>
   );
 }
@@ -120,24 +139,27 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
   const { table, board, game, el } = usePlay();
-  const { coming, beats, beat } = table;
+  const { coming, beats, beat, shows } = table;
   const card = useRef<HTMLDivElement>(null);
   if (!coming) return null;
   const id = coming.source;
-  const stands = id !== null && el(thing(id)) !== null;
-  const face = id === null ? undefined : coming.board.cards[id] ?? board.cards[id];
+  const face = shows ? coming.board.cards[shows.id] ?? board.cards[shows.id] : undefined;
   const { Face } = game;
-  const played = id !== null && (!stands || !!el(thing(id))?.closest('[data-hand]')); // from a hand, theirs or the one that is shown
+  const held = shows && (face || !el(thing(shows.id))) ? shows : null; // one nobody may know is held up as its back, unless it stands there
+  const played = held?.id === id;
+  const own = coming.by === 'you' && !table.page?.watch && played; // your own card: you know what it says
+  const text = held && face && !own ? aboutOf(game, face, held.id, coming.board).text : undefined;
   const spots = beat ? (beat.targets ?? []).map(thing)
-    : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [`place:${coming.placement}`] : [])];
+    : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
   const from = beat ? (beat.source ?? null) : id;
   const lines = spots.filter((spot) => from === null || spot !== thing(from));
-  const origin = () => (from === id && card.current) || (from !== null && el(thing(from))) || card.current || el('foe');
+  const origin = () => (from === (held?.id ?? id) && card.current) || (from !== null && el(thing(from))) || card.current || el('foe');
   return (
     <>
-      {played && (
-        <div ref={card} className="t-announce-card" key={coming.n}>
-          {face ? <Face id={id} card={face} size="large" /> : <CardBack />}
+      {held && (
+        <div className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
+          <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
+          {text && <p className="t-announce-words"><Words text={text} terms={game.terms ?? {}} /></p>}
         </div>
       )}
       {lines.map((spot) => (
@@ -157,24 +179,25 @@ function Said({ words, good, at }: { words: string; good?: boolean; at: string[]
     setSpots(rects.length ? rects.map(middle) : [{ x: window.innerWidth / 2, y: window.innerHeight * 0.42 }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <>{spots.map((p, i) => <span key={i} className="t-float" data-way={good ? 'good' : 'bad'} style={{ left: p.x, top: p.y }}>{words}</span>)}</>;
+  return <>{spots.map((p, i) => <span key={i} ref={within} className="t-float" data-way={good ? 'good' : 'bad'} style={{ left: p.x, top: p.y }}>{words}</span>)}</>;
 }
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el } = usePlay();
+  const { notes, el, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box || !notes) return;
-    const at = notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
+    const p = pointer.current;
+    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
     const w = box.offsetWidth;
     const h = box.offsetHeight;
     const x = at ? at.left + at.width / 2 : window.innerWidth / 2;
     const y = at ? at.top - h - 10 : window.innerHeight * 0.4;
     box.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2))}px`;
     box.style.top = `${Math.max(48, y)}px`;
-  }, [notes, el]);
+  }, [notes, el, pointer]);
   return (
     <div role="status" aria-live="polite">
       {notes && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}

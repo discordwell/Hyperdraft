@@ -2589,15 +2589,6 @@ class SessionManager:
             session_id = generate_id()
             game = Game(mode=game_mode)
 
-            # Live-game toggle (CR 603.2): MTG matches with at least one human
-            # disable the auto-resolve fast path so triggered abilities go on
-            # the stack and players get a priority window to respond. Tests
-            # leave the default (True) so legacy assertions about inline ETB
-            # firing keep working. Bot-vs-bot MTG also stays on auto-resolve
-            # because there's no human to use the response window.
-            if game_mode == "mtg" and mode in ("human_vs_bot", "human_vs_human"):
-                game.state.options.auto_resolve_triggers = False
-
             session = GameSession(
                 id=session_id,
                 game=game,

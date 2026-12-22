@@ -9,6 +9,8 @@ from typing import Optional, Callable, TYPE_CHECKING
 import asyncio
 import copy
 
+from . import faults
+from .abilities import register_abilities
 from .types import (
     GameState, GameObject, Player, Zone, ZoneType,
     Event, EventType, EventStatus,
@@ -329,15 +331,12 @@ class Game:
         # its card is on the battlefield, and on reads about that card itself; one with
         # any other duration acts wherever its card is.
         if card_def and card_def.setup_interceptors:
-            interceptors = card_def.setup_interceptors(obj, self.state)
-            for interceptor in (interceptors or []):
-                self.register_interceptor(interceptor, obj)
+            register_abilities(obj, self.state, card_def.setup_interceptors)
 
         # Hand-zone setup (Cycling, Evoke, etc.). Runs in addition to
         # setup_interceptors so the card can register both kinds of effects.
         if zone == ZoneType.HAND and card_def and card_def.setup_in_hand:
-            for interceptor in (card_def.setup_in_hand(obj, self.state) or []):
-                self.register_interceptor(interceptor, obj)
+            register_abilities(obj, self.state, card_def.setup_in_hand)
 
         return obj
 
@@ -1530,7 +1529,7 @@ class Game:
 
         handler = choice.callback_data.get('handler')
         if handler:
-            return handler(choice, selected, self.state)
+            return faults.effect(self.state, choice.source_id, "ability", handler, choice, selected, self.state)
 
         if choice.choice_type == "modal":
             # Modal spell - selected contains mode indices
@@ -1749,11 +1748,11 @@ class Game:
 
         if chose_yes and 'yes_handler' in choice.callback_data:
             handler = choice.callback_data['yes_handler']
-            return handler(choice, self.state)
+            return faults.effect(self.state, choice.source_id, "ability", handler, choice, self.state)
 
         if not chose_yes and 'no_handler' in choice.callback_data:
             handler = choice.callback_data['no_handler']
-            return handler(choice, self.state)
+            return faults.effect(self.state, choice.source_id, "ability", handler, choice, self.state)
 
         return []
 

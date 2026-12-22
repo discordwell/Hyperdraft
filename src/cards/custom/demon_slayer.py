@@ -6646,8 +6646,6 @@ DEMON_SLAYER_CARDS = {
     "Mizunoto Trial Recruitment": MIZUNOTO_TRIAL_RECRUITMENT,
 }
 
-print(f"Loaded {len(DEMON_SLAYER_CARDS)} Demon Slayer cards")
-
 
 # =============================================================================
 # CARDS EXPORT

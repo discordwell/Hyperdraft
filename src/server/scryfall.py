@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -25,46 +26,100 @@ HEADERS = {"User-Agent": "hyperdraft/1.0", "Accept": "application/json;q=0.9,*/*
 VERSIONS = {"art": "art_crop", "face": "large"}
 _ID = re.compile(r"[0-9a-f-]{36}")
 _NAME = re.compile(r"[\w ,.'’!?&:+/-]{1,80}")
-_GAP_S = 0.12       # Scryfall asks for at most ten requests a second; its picture host has no such limit
+_GAP_S = 0.5        # at eight a second Scryfall refused us after some forty names; its picture host has no such limit
+_REST_S = 60.0      # after such a refusal, how long it is not asked for anything
 _AGAIN_S = 600.0    # after a miss, how long the same picture is not asked for again
+_MISSED_MOST = 2000
+KEPT_MOST = 6000    # a visitor may name any of Magic's 30,000 cards: beyond this the oldest make room
+_LARGEST = 8_000_000
 
 _turn = threading.Lock()
+_room = threading.Lock()
 _asked_at = 0.0
+_rest_until = 0.0
 _missed: dict[tuple[str, str], float] = {}
 
 
-def find(kind: str, name: str, folder: Path) -> Optional[Path]:
+class Away(Exception):
+    """The picture is not kept here, and whoever asked did not want to wait for it to be fetched."""
+
+
+class Refused(Exception):
+    """Scryfall has had too many questions from us: that says nothing of the picture."""
+
+
+def find(kind: str, name: str, folder: Path, fetch: bool = True) -> Optional[Path]:
     """The picture's file in ``folder``, fetched if it is not there; None when there is none."""
     token, wanted = kind.startswith("token-"), kind.removeprefix("token-")
     if wanted not in VERSIONS or not _NAME.fullmatch(name):
         return None
-    return _kept(kind, name, folder, lambda: _addresses(name, token)[VERSIONS[wanted]])
+    return _kept(kind, name, folder, lambda: _addresses(name, token)[VERSIONS[wanted]], fetch)
 
 
-def printing(kind: str, ident: str, folder: Path) -> Optional[Path]:
+def printing(kind: str, ident: str, folder: Path, fetch: bool = True) -> Optional[Path]:
     """The same for one printing of a card, by its Scryfall id."""
     if kind not in VERSIONS or not _ID.fullmatch(ident):
         return None
-    return _kept(kind, ident, folder, lambda: f"{PRINTINGS}/{VERSIONS[kind]}/front/{ident[0]}/{ident[1]}/{ident}.jpg")
+    return _kept(kind, ident, folder, lambda: f"{PRINTINGS}/{VERSIONS[kind]}/front/{ident[0]}/{ident[1]}/{ident}.jpg", fetch)
 
 
-def _kept(kind: str, name: str, folder: Path, address: Callable[[], str]) -> Optional[Path]:
+def _kept(kind: str, name: str, folder: Path, address: Callable[[], str], fetch: bool) -> Optional[Path]:
     kept = folder / f"{hashlib.sha256(f'{kind}|{name}'.encode()).hexdigest()[:24]}.jpg"
-    if kept.is_file():
+    if is_kept(kept):
         return kept
     if time.monotonic() - _missed.get((kind, name), -_AGAIN_S) < _AGAIN_S:
         return None
+    if not fetch:
+        raise Away(name)
     try:
         picture = _get(address())
+    except Refused:
+        return None
     except (urllib.error.URLError, OSError, KeyError, IndexError, ValueError) as why:
         log.warning("no picture of %s %r: %s", kind, name, why)
-        _missed[kind, name] = time.monotonic()
+        _miss(kind, name)
         return None
     folder.mkdir(parents=True, exist_ok=True)
+    make_room(folder, KEPT_MOST)
     beside = kept.with_suffix(f".{threading.get_ident()}")
     beside.write_bytes(picture)
     beside.replace(kept)
     return kept
+
+
+def _miss(kind: str, name: str) -> None:
+    now = time.monotonic()
+    if len(_missed) >= _MISSED_MOST:
+        for old in [at for at, when in list(_missed.items()) if now - when >= _AGAIN_S] or list(_missed)[:_MISSED_MOST // 4]:
+            _missed.pop(old, None)
+    _missed.pop((kind, name), None)  # the newest stands last
+    _missed[kind, name] = now
+
+
+def is_kept(file: Path) -> bool:
+    """Whether ``file`` is there. It then counts as the newest, so making room does not take it from who is reading it."""
+    try:
+        os.utime(file)
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def make_room(folder: Path, most: int) -> None:
+    """Keeps a folder of pictures that can be made again under ``most`` files: the tenth that was not asked for the
+    longest goes when it is full. One at a time, and a file may be renamed under it."""
+    with _room:
+        files = [f for f in os.scandir(folder) if f.is_file()]
+        if len(files) < most:
+            return
+        dated = []
+        for f in files:
+            try:
+                dated.append((f.stat().st_mtime, f.path))
+            except FileNotFoundError:
+                continue
+        for _, old in sorted(dated)[:max(1, most // 10)]:
+            Path(old).unlink(missing_ok=True)
 
 
 @lru_cache(maxsize=2048)
@@ -80,13 +135,22 @@ def _addresses(name: str, token: bool) -> dict[str, str]:
 
 
 def _ask(path: str, **query: str) -> dict:
-    global _asked_at
+    global _asked_at, _rest_until
     with _turn:
+        if time.monotonic() < _rest_until:
+            raise Refused
         time.sleep(max(0.0, _asked_at + _GAP_S - time.monotonic()))
         _asked_at = time.monotonic()
-    return json.loads(_get(f"{API}{path}?{urllib.parse.urlencode(query)}"))
+    try:
+        return json.loads(_get(f"{API}{path}?{urllib.parse.urlencode(query)}"))
+    except urllib.error.HTTPError as why:
+        if why.code != 429:
+            raise
+        log.warning("Scryfall refuses us for now")
+        _rest_until = time.monotonic() + _REST_S
+        raise Refused from why
 
 
 def _get(address: str) -> bytes:
     with urllib.request.urlopen(urllib.request.Request(address, headers=HEADERS), timeout=15) as answer:
-        return answer.read()
+        return answer.read(_LARGEST)

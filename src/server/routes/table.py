@@ -17,7 +17,7 @@ import uuid
 from typing import Any, Callable, Literal, Optional
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from src.table import store
 from src.table.game import GAME_IDS, LEVELS, Setup, table_game
@@ -141,8 +141,10 @@ def _guest(seated: Seated) -> Optional[dict[str, Any]]:
 def _decks_of(match: Match) -> dict[str, Any]:
     names = {d.id: d for d in match.rules.decks()}
     you = match.seats.index(match.you)
-    return {who: dataclasses.asdict(names[deck]) if (deck := match.setup.decks[seat]) in names else {"id": deck, "name": deck}
-            for who, seat in (("you", you), ("foe", 1 - you))}
+    called = match.setup.options.get("called") or (None, None)      # an opponent with a name of its own (the draft's)
+    decks = {who: dataclasses.asdict(names[deck]) if (deck := match.setup.decks[seat]) in names else {"id": deck, "name": deck}
+             for who, seat in (("you", you), ("foe", 1 - you))}
+    return {who: {**deck, "name": called[seat] or deck["name"]} for (who, deck), seat in zip(decks.items(), (you, 1 - you))}
 
 
 def _move(a: Any) -> dict[str, Any]:
@@ -158,7 +160,6 @@ class Open(BaseModel):
     level: str = "hard"
     guest: Optional[Literal["you", "foe"]] = None  # the side an AI from outside plays; on "you" the page watches it
     seed: Optional[int] = None
-    options: dict[str, Any] = Field(default_factory=dict)
 
 
 class Move(BaseModel):
@@ -188,7 +189,7 @@ async def open_match(ask: Open) -> dict[str, Any]:
     return await _page(await seat(ask), -1)
 
 
-async def seat(ask: Open) -> Seated:
+async def seat(ask: Open, options: Optional[dict[str, Any]] = None) -> Seated:
     """Open a match as asked: the decks named or fitting ones, each in the seat it needs or by the toss."""
     rules = await asyncio.to_thread(table_game, ask.game)
     if rules is None:
@@ -211,7 +212,7 @@ async def seat(ask: Open) -> Seated:
     seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
     at = mine if mine is not None else (1 - theirs if theirs is not None else seed % 2)
     setup = Setup(ask.game, (you, foe) if at == 0 else (foe, you), None if ask.guest == "you" else at, ask.level, seed,
-                  ask.options, None if ask.guest is None else at if ask.guest == "you" else 1 - at)
+                  options or {}, None if ask.guest is None else at if ask.guest == "you" else 1 - at)
     return await deal(setup)
 
 
@@ -299,8 +300,8 @@ async def again(match_id: str) -> dict[str, Any]:
     seated = await _at(match_id)
     was, side = seated.match.setup, seated.match.seats.index(seated.match.you)
     guest = seated.guest and (await _page(seated, len(seated.match.steps)))["guest"]["side"]
-    return await open_match(Open(game=was.game, deck=was.decks[side], foe_deck=was.decks[1 - side], level=was.level,
-                                 guest=guest, options=was.options))
+    ask = Open(game=was.game, deck=was.decks[side], foe_deck=was.decks[1 - side], level=was.level, guest=guest)
+    return await _page(await seat(ask, was.options), -1)
 
 
 @router.post("/{match_id}/concede")

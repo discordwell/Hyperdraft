@@ -1,6 +1,6 @@
 ## The plan
 
-Owe nothing and outlast them. Your cards pay for having no Debt at the end of the turn: Golden Goose draws, Fat Cat gains, Squirrel and everybody under a Trust Fund grow. Block, trade, and win late with Elephants or with a Monopoly at 55 Capital.
+Owe nothing and outlast them. Your cards pay for having no Debt at the end of the turn: Golden Goose draws, Fat Cat gains, Squirrel and everybody under a Trust Fund grow. Block, trade, and win late with Elephants or with a Monopoly at 50 Capital.
 
 ## What to keep
 

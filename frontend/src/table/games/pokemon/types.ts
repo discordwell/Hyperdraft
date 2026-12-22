@@ -1,0 +1,120 @@
+/** The board of `src/table/games/pokemon.py`. A Pokémon in play is under the id of the Basic it began as. */
+import type { Board, Who } from '../../types';
+
+export type Type = 'Colorless' | 'Fire' | 'Water' | 'Grass' | 'Lightning' | 'Psychic' | 'Darkness' | 'Fighting' | 'Metal' | 'Dragon';
+
+export interface Strike {
+  name: string;
+  cost: Type[];
+  text: string;
+  /** As printed: "180+". */
+  printed?: string;
+  damage: number | string;
+  paid?: boolean;
+  short?: number;
+  /** What it does to the other Active now, with everything counted; `now_most` when a choice or coin still decides. */
+  now?: number;
+  now_most?: number;
+  most?: number | null;
+  leaves?: number;
+  knocks_out?: boolean;
+  weakness?: boolean;
+}
+
+export interface Card {
+  name: string;
+  kind: 'Pokémon' | 'Item' | 'Supporter' | 'Stadium' | 'Tool' | 'Energy';
+  text: string;
+  art: string;
+  type?: Type;
+  ace_spec?: boolean;
+  same_as?: string;
+  stage?: 'Basic' | 'Stage 1' | 'Stage 2';
+  evolves_from?: string | null;
+  prizes?: number;
+  weakness?: Type | null;
+  resistance?: Type | null;
+  ability?: { name: string; text: string };
+  attacks?: Strike[];
+  hp?: number;
+  retreat?: number;
+  /** In play only, from here on. */
+  side?: Who;
+  place?: 'active' | 'bench';
+  hp_left?: number;
+  printed_hp?: number;
+  printed_retreat?: number;
+  energy?: { id: string; type: Type }[];
+  tool?: (Card & { id: string }) | null;
+  conditions?: string[];
+  notes?: string[];
+  under?: { name: string; art: string }[];
+  ability_used?: boolean;
+  ability_silenced?: boolean;
+  /** Knocked Out by the move that is being shown. */
+  fallen?: boolean;
+  [key: string]: unknown;
+}
+
+export interface Side {
+  id: string;
+  deck: number;
+  hand: string[];
+  hand_size: number;
+  prizes_left: number;
+  prizes_taken: number;
+  discard: string[];
+  active: string | null;
+  bench: string[];
+  bench_room: number;
+  face_down: number;
+  energy_attached_this_turn: boolean;
+  supporter_played_this_turn: boolean;
+  stadium_played_this_turn: boolean;
+  retreated_this_turn: boolean;
+  [key: string]: unknown;
+}
+
+export interface Question {
+  words: string;
+  where: 'play' | 'hand' | 'deck' | 'discard' | 'energy' | 'words';
+  options: string[];
+  /** Chosen already, by the answers before this one. */
+  picked: string[];
+  source: string | null;
+  option_words: string[] | null;
+  may_stop: string | null;
+  looked_at: string[];
+}
+
+export interface PokemonBoard extends Board {
+  active: Who | null;
+  whose_turn: Who | null;
+  phase: string;
+  second_attack: boolean;
+  stadium: string | null;
+  ask: Question | null;
+  foe_is_asked: string | null;
+  you: Side;
+  foe: Side;
+  cards: Record<string, Card>;
+}
+
+/** One thing inside a step (`Pokemon.beats`). `on` and `by` are Pokémon in play. */
+export interface PkBeat {
+  kind: 'flip' | 'damage' | 'counters' | 'poison' | 'burn' | 'recoil' | 'heal' | 'status' | 'shrug' | 'well' | 'ko'
+    | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan';
+  seat?: Who;
+  on?: string;
+  by?: string;
+  n?: number;
+  left?: number;
+  weak?: boolean;
+  type?: Type;
+  heads?: boolean;
+  why?: string;
+  status?: string;
+  prizes?: number;
+  arts?: string[];
+  names?: string[];
+}

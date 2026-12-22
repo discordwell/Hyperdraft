@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
-import importlib
 import io
 import json
 import random
@@ -22,67 +21,31 @@ import time
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path.cwd()))  # the tree it is run from: another tree is measured by standing in it
 
-GAMES = ("cats", "hearthstone", "mtg", "yugioh", "depths", "scp", "clankers", "pokemon", "finance", "minecraft")
+GAMES = ("cats", "hearthstone", "mtg", "draft", "yugioh", "depths", "scp", "clankers", "pokemon", "finance", "minecraft",
+         "kindling")
 FORK_EVERY = 10
 _ID = re.compile(r"c[0-9a-f]{7}")
 
 
-class _Yugioh:
-    """Yu-Gi-Oh!'s and Minecraft's rules paths under a port's names, until they have ports."""
+def _deal(name: str, seed: int) -> tuple[Any, tuple[str, str], Any]:
+    """The game of ``seed`` as a person gets it at the table, its seats and its rules. Pairings go round with the seed."""
+    from src.table.game import Setup, table_game
 
-    def __init__(self, rules: Any):
-        self.rules = rules
-
-    def decision(self, game):
-        return self.rules.decision(game)
-
-    def legal(self, game, d):
-        return self.rules.legal_actions(game, d.seat)
-
-    def apply(self, game, action):
-        return self.rules.apply(game, action)
+    rules = table_game(name)
+    decks = [d.id for d in rules.decks()]
+    firsts, seconds = ([d for d in decks if rules.seat_for(d) in (None, side)] for side in (0, 1))
+    a, b = firsts[seed * 5 % len(firsts)], seconds[(seed * 3 + 1) % len(seconds)]
+    dealt = rules.deal(Setup(game=name, decks=(a, b), you=0, level="regular", seed=seed))
+    return dealt.game, dealt.seats, rules
 
 
-def _deal(name: str, seed: int) -> tuple[Any, Any]:
-    """The game of ``seed``, started, and its port. Pairings go round the served decks with the seed."""
-    if name == "yugioh":
-        import asyncio
-        from src.cards.yugioh.decks import YGO_DECKS
-        from src.engine import yugioh_legal_actions as rules
-        from src.engine.game import Game
-        keys = list(YGO_DECKS)
-        game = Game(mode="yugioh")
-        for i, seat in enumerate("AB"):
-            deck = YGO_DECKS[keys[(seed * (3 + i) + i) % len(keys)]]
-            game.setup_yugioh_player(game.add_player(seat), deck.main, deck.extra)
-        game.state.rng_seed = seed
-        asyncio.run(game.turn_manager.setup_game())
-        rules.start(game)
-        return game, _Yugioh(rules)
-    registry = importlib.import_module(f"src.ai.{name}.registry")
-    pairings = registry.pairings()
-    a, b = pairings[(seed * 5) % len(pairings)]
-    match = registry.build_match(seed, a, b, registry.BOTS["random"](seed, a), registry.BOTS["random"](seed + 1, b))
-    if name in ("hearthstone", "mtg"):
-        registry.PORT.start(match.game)
-    elif name in ("depths", "scp"):
-        registry.A.start(match.game)
-    if name == "minecraft":
-        from src.engine import minecraft_legal_actions as rules
-        return match.game, _Yugioh(rules)
-    return match.game, importlib.import_module(f"src.ai.{name}.port").PORT
-
-
-def _position(game: Any, port: Any) -> str:
-    """The position with no id in it. The facts of some games name counted ids that the state's digest does not know."""
-    from src.ai.core.fork import state_digest
-
-    read = port.facts if hasattr(port, "facts") else getattr(port.rules, "state_facts", lambda game: {})
-    facts, met = read(game), {}
-    told = _ID.sub(lambda m: met.setdefault(m.group(), f"#{len(met)}"), json.dumps(facts, sort_keys=True, default=str))
-    return told + (state_digest(game) if getattr(game.state, "zones", None) is not None else "")
+def _position(game: Any, seats: tuple[str, str], rules: Any) -> str:
+    """What either seat sees, with no id in it."""
+    met: dict[str, str] = {}
+    told = json.dumps([rules.board(game, seat) for seat in seats], sort_keys=True, default=str)
+    return _ID.sub(lambda m: met.setdefault(m.group(), f"#{len(met)}"), told)
 
 
 def play(name: str, seed: int, moves: int) -> dict[str, Any]:
@@ -92,12 +55,14 @@ def play(name: str, seed: int, moves: int) -> dict[str, Any]:
     clock, rng = time.process_time, random.Random(seed)
     hashes, legal_s, apply_s, fork_s = [], 0.0, 0.0, []
     with counted(Counter()):
-        game, port = _deal(name, seed)
+        game, seats, rules = _deal(name, seed)
         while len(hashes) < moves:
             t0 = clock()
-            d = port.decision(game)
+            d = rules.port.decision(game)
             if d is None:
                 break
+            port = rules.hand if d.seat == seats[0] else rules.port
+            d = port.decision(game)
             offered = [a for a in port.legal(game, d) if not getattr(a, "disabled_reason", None)]
             t1 = clock()
             i = rng.randrange(len(offered))
@@ -105,7 +70,7 @@ def play(name: str, seed: int, moves: int) -> dict[str, Any]:
             port.apply(game, offered[i])
             t3 = clock()
             legal_s, apply_s = legal_s + t1 - t0, apply_s + t3 - t2
-            told = f"{d.kind} {len(offered)} {i} {offered[i].kind} {_position(game, port)}"
+            told = f"{d.kind} {len(offered)} {i} {offered[i].kind} {_position(game, seats, rules)}"
             hashes.append(hashlib.sha256(told.encode()).hexdigest()[:12])
             if len(hashes) % FORK_EVERY == 0:
                 t4 = clock()

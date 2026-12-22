@@ -72,6 +72,7 @@ class TableGame:
     name: str
     port: GamePort  # the bots' port
     hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
+    looks: int = 3  # in how many deals a move that turns something up is previewed; what they agree on is shown as sure
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
 
     def __init_subclass__(cls) -> None:

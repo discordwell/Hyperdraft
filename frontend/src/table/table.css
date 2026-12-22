@@ -94,6 +94,7 @@
 .t-log h3 { margin: 12px 0 4px; font-size: 13px; opacity: .65; }
 .t-log li button { width: 100%; padding: 6px 10px; border: 0; border-left: 3px solid transparent; border-radius: 6px; background: none; color: inherit; font: inherit; font-weight: 450; text-align: left; cursor: pointer; }
 .t-log li button:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.t-log li ul { display: grid; gap: 3px; margin: 0; padding: 0 10px 8px 25px; list-style: none; font-size: 14px; line-height: 1.3; opacity: .82; }
 .t-log li button[data-by=you] { border-left-color: var(--t-good); }
 .t-log li button[data-by=foe] { border-left-color: var(--t-bad); }
 .t-log li button[aria-current] { background: color-mix(in srgb, currentColor 15%, transparent); font-weight: 600; }
@@ -163,6 +164,8 @@
 .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px var(--t-accent); }
 .t-initial { font: 700 min(60px, 40cqw) var(--t-display); opacity: .55; }
 .t-door-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+/* A low window: Play stays in sight while the decks scroll under it. */
+@media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } }
 .t-continue { margin-right: auto; min-height: 52px; }
 .t-continue span { font-weight: 450; }
 .t-level { display: flex; gap: 6px; }
