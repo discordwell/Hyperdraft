@@ -3,6 +3,7 @@ import { game } from "../content/index.ts";
 import { subjectOf } from "../skin/cast.ts";
 import { homeOf } from "../skin/figures.ts";
 import { portrait, profile } from "../skin/profile.ts";
+import { figureOf } from "../skin/roster.ts";
 import { coast, floor, intro, sea, slope, svg } from "../skin/sea.ts";
 import { treasure } from "../skin/treasures.ts";
 import { windowArt } from "../skin/windows.ts";
@@ -25,7 +26,8 @@ export function drawing(key: string): Drawn {
     const n = Number(map[1]);
     return size => svg(size, 1024, 1400, slope(n, DEPTH_OF_ACT[n]!));
   }
-  const figure = key.includes("/") ? null : subjectOf(key);
+  // A foe by its id, for who knows no figure's name (the wiki's pages).
+  const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.includes("/") ? null : subjectOf(key);
   if (figure) {
     const { id, flip } = figure;
     const act = homeOf(id);

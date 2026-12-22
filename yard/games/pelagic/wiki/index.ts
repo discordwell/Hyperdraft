@@ -145,10 +145,20 @@ function manual(model: Model): Manual {
   return { ...m, sections: m.sections.map((s) => own[s.id]?.() ?? s) };
 }
 
+// ---- the pictures -------------------------------------------------------------------------------------------------------------
+
+/** The client's drawing for each key the wiki names otherwise (client/flat.tsx): a foe's figure, and a fight's place, its act's water or its boss's. A card and a keepsake have one key in both. */
+const PICTURES: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `enemy/${id}`])),
+  ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `bg.${["blue", "sparks", "bottom"][c.act - 1]}.${c.tier === "boss" ? "boss" : "fight"}`])),
+};
+
 export const wikiData: PackWikiData = {
   differ: HOW_TO_PLAY,
   sectionTitles: SECTION_TITLES,
   credits: CREDITS,
+  drawn: "client",
+  pictures: PICTURES,
   // The hunters and kin of Acts 2 and 3 stay folded; in the game each act's open once a run has come there.
   foldsFrom: 2,
   own: { lines: { called: CALLED }, manual, enemyParts, caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
