@@ -13,7 +13,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { SHELL, clientOf, gameArg, readManifest } from "../../core/node/manifest.ts";
-import { planFileOf } from "../../wiki/src/plan/load.ts";
+import { planFileOf, writePlanPage } from "../../wiki/src/plan/load.ts";
 import type { SkinOf } from "../../wiki/src/plan/look.ts";
 import { ENVELOPE_VERSION, KEY, clientRefusal, namespaceOf, storageKey, storagePrefix } from "../src/game.ts";
 
@@ -85,21 +85,20 @@ export function buildOwnWiki(m: Manifest, dist: string): string | null {
   return page;
 }
 
+/** Whether a game has the page a run is planned from: the page's title and its wiki lead to it (vite.config.ts). */
+export const hasPlan = (m: Manifest): boolean => existsSync(join(m.root, planFileOf(m.id)));
+
 /**
  * Writes `<dist>/plan.html` for a game the shell draws whose runs can be planned (packages/wiki/src/plan/load.ts): what a
  * run gives, in the colours of the game's first skin. Its path, or null for a game with no plan.
  */
 export async function writePlan(m: Manifest, dist: string): Promise<string | null> {
-  const { loadPlan, writePlanPage } = await import("../../wiki/src/plan/load.ts");
   // Loading the client takes seconds, so a game with no plan does not.
-  if ((await loadPlan(m).catch(() => undefined)) === null) return null;
+  if (!hasPlan(m)) return null;
   const { loadShellClient } = await import("../node/load.ts");
   const client = (await loadShellClient(m)) as { readonly skin?: { readonly skins: readonly SkinOf[] } };
   return writePlanPage(m, dist, client.skin?.skins[0] ?? null);
 }
-
-/** Whether a game has the page a run is planned from: the page's title and its wiki lead to it (vite.config.ts). */
-export const hasPlan = (m: Manifest): boolean => existsSync(join(m.root, planFileOf(m.id)));
 
 /** How a game's client is built: in which folder, the command, and the environment it adds. */
 export type BuildCommand = { readonly cwd: string; readonly cmd: string; readonly args: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly dist: string };
