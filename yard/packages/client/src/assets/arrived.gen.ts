@@ -438,6 +438,7 @@ export const BODIES: readonly string[] = [
   "char.soldier_dace.defeat",
   "char.soldier_dace.idle",
   "char.somebodys_brother.idle",
+  "char.special.attack",
   "char.special.idle",
   "char.stitch.idle",
   "char.store_clerk.attack",
