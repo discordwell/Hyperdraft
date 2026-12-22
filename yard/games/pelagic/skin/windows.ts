@@ -13,12 +13,11 @@ const depth: Record<Colour,Act> = { glow: 'blue', drift: 'sparks', heat: 'bottom
 const move = (x: number, y: number, k: number, drawing: string, angle = 0) =>
   `<g transform="translate(${x} ${y}) scale(${k}) rotate(${angle})">${drawing}</g>`
 
-function plume(x: number, y: number, scale: number, high = false, repeat = false) {
-  let a = '<g id="vent">' + oval(0,-192,523,483,'url(#flare)')
+function plume(x: number, y: number, scale: number, high = false) {
+  let a = oval(0,-192,523,483,'url(#flare)')
   a += path('M-460 296L-310 209L-171 4Q-2 -82 161 8L244 198L435 296Z',p.dusk,p.plum,18)
   a += path('M-301 252L-165 68L-62 49L-104 256ZM-32 221L50 69L122 74L155 171Z',p.lilac)
-  a += oval(0,4,170,35,p.heat) + '</g>'
-  if (repeat) a = '<use href="#vent"/>'
+  a += oval(0,4,170,35,p.heat)
   for (let i=0;i<(high ? 7 : 4);i++) {
     const w = 69+i*(high ? 31 : 14)
     a += oval(Math.sin(i*3.7)*w*.71,-57-i*68,w,w*.79,i%2 ? p.heat : p.paper,.61)
@@ -26,59 +25,13 @@ function plume(x: number, y: number, scale: number, high = false, repeat = false
   return move(x,y,scale,a)
 }
 
-function reef() {
-  let s = path('M0 316Q417 177 881 353L766 487L504 562L459 800H0Z',p.scale)
-  for (let i=0;i<3;i++) {
-    s += oval(212-i*113,407+i*139,586,126,p.deep)
-    s += oval(270-i*181,334+i*139,586,88,p.mat)
-    s += oval(293-i*181,324+i*139,570,88,'url(#pool)')
-  }
-  s += '<defs><g id="fan">' + path('M0 0Q-12 -96 -88 -168Q-10 -149 16 -96' +
-    'Q8 -203 100 -280Q56 -133 67 -111Q107 -160 185 -172Q67 -82 48 0Z',p.scale) + '</g></defs>'
-  for (let i=0;i<7;i++) {
-    s += move(102*i,314,.54+(i%3)*.25,'<use href="#fan"/>')
-  }
-  return s + portrait('kit_freed','blue',1087,292,418,240,false,9,p.deep)
-}
-
-function ripples(warm: boolean) {
+function ripples() {
   let a = '<defs><path id="ripple" d="M0 0q280 -79 572 0t531 4t600 -22v93q-303 -73 -599 -11t-552 12t-552 -5Z"/></defs>'
   for (let i=0;i<9;i++) {
-    const y = (warm ? 431 : 153)+i*45
+    const y = 431+i*45
     a += `<use href="#ripple" y="${y}" fill="${i%2 ? p.core+'62' : p.dusk+'66'}"/>`
   }
   return a
-}
-
-function scenery(id: string) {
-  switch (id) {
-    case 'reef_edge': return reef()
-    case 'drop_off':
-      return path('M0 153H736L864 289L695 417L518 463L464 800H0Z',p.plum) +
-        path('M0 137L636 83L853 253L305 304L0 231Z',p.dusk) +
-        path('M0 205L412 259L867 251L743 316L0 247Z',p.glow) +
-        path('M547 361L701 322L440 800H258Z',p.dusk) + fall(24,883,1580)
-    case 'dim_water':
-      return gradient('dim',[p.ink+'00',p.deep,'#463858']) +
-        path('M0 0H1600V800H0Z','url(#dim)') +
-        oval(662,411,393,516,'url(#pool)',.36) +
-        portrait('kit_freed','blue',767,348,634,326,false,-26,p.ink)
-    case 'warm_silt':
-      return ripples(false) + oval(809,568,817,304,'url(#flare)') +
-        portrait('kit_pigs','sparks',586,409,469,205)
-    case 'hot_seep':
-      return plume(574,509,.84) + plume(1016,379,1.21,true,true) +
-        portrait('tube_worms','bottom',364,584,397,375)
-    case 'warm_shallows':
-      return oval(891,19,836,503,'url(#flare)') + ripples(true) +
-        portrait('scaly_snail','blue',532,424,488,291)
-    default: return ''
-  }
-}
-
-function source(id: string, colours: readonly Colour[]) {
-  if (id.startsWith('source_') && colours[0]) return stamp(colours[0],800,395,526)
-  return scenery(id) + colours.map((c,i) => stamp(c,1453-252*i,651,224)).join('')
 }
 
 // Scraps drift on trails of different lengths. Silt rolls in a low continuous bank.
@@ -99,7 +52,7 @@ function silt() {
     const y = Math.round(403+142*Math.sin(i*1.18))
     a += oval(127*i,y,303,184,'url(#mud)',.86)
   }
-  return a + ripples(true)
+  return a + ripples()
 }
 
 function flash(x: number, y: number, radius: number) {
@@ -187,7 +140,10 @@ function change(act: Act) {
     stamp('glow',222,525,175) + stamp('drift',374,208,175) + stamp('heat',1309,369,175)
 }
 
-/** What a trick's picture shows, by the first of its verbs there is a picture for (mechanics/fall/verbs/index.ts names them). */
+/**
+ * What stands for a trick nobody has drawn (scenes/index.ts has the drawn ones): a general picture, by the first of its verbs
+ * there is one for (mechanics/fall/verbs/index.ts names them).
+ */
 const TRICKS: readonly (readonly [verbs: RegExp, picture: (act: Act, line: string) => string])[] = [
   [/\b(?:down|sink|marrow|fuse)\(/, act => fall(14,527,1087) + portrait('fry',act,825,414,872,382,true,219)],
   [/\b(?:hit|strike|fight)\(/, (act,line) => act === 'bottom' ? jet(act,true) : /\b(?:hit|strike)\([a-z]+,\d/.test(line) ? nibble(act)
@@ -223,15 +179,13 @@ export function windowArt(id: string, colours: readonly Colour[]) {
   if (drawn !== undefined) return drawn
   const act = depth[colours[0] ?? 'glow']
   const data = cardOf(game,id as CardId)
-  const water = sea(act,true)
-  const a = water + floor(act,532)
+  const a = sea(act,true) + floor(act,532)
   if (!data) return a + silt()
   if (data.kind === 'follower') {
     return a + oval(827,679,440,37,p.plum,.23) + portrait(animalOf('follower',id),act,800,380,1380,661)
   }
   if (data.kind === 'source') {
-    const edge = id === 'drop_off' || id === 'reef_edge'
-    return (edge ? water : a) + source(id,colours)
+    return a + colours.map((c,i) => stamp(c,800-(i-(colours.length-1)/2)*330,395,300)).join('')
   }
   return a + trick(faceAt(data,0).rule,act)
 }

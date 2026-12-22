@@ -20,6 +20,9 @@ export const coat = (color: string, belly = '') => `url(#coat${hex(color)}${bell
 export const fade = (color: string) => `url(#fade${hex(color)})`
 export const glow = (x: number, y: number, w: number, h: number, color: string, a = 1) => oval(x,y,w,h,fade(color),a)
 
+/** The light that stands over the vents, and what is left of it at dusk; `scene` takes one for its shafts. */
+export const fireLight = '#ffef9a', lilac = '#b59cf0'
+
 export function scene(water: readonly string[], art: string, light: string = p.light) {
   const body = '<path fill="url(#water)" d="M0 0H1600V800H0Z"/>' + art
   const fades = new Set([...body.matchAll(/url\(#fade([a-f0-9]{6})\)/g)].map(m => m[1]!))
