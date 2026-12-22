@@ -23,7 +23,7 @@ const check: Check = {
   rows: [ROW, "B5.24-routes"],
   level: "lab",
   cls: "band",
-  holds: { stage: false, why: "a measure of power spikes; tuning takes it" },
+  side: { is: "advice", why: "a measure of power spikes; tuning takes it" },
   stages: ["A3", "A6"],
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "bold.spike-proved",

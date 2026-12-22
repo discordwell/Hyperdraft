@@ -58,7 +58,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "band",
-  holds: { stage: false, why: "a count said twice; the game plays" },
+  side: { is: "advice", why: "a count said twice; the game plays" },
   target: "counts.one-job",
   stages: ["T5", "A2", "A3", "A4", "A6", "F1"],
   plants: ["content.count-twice"],
