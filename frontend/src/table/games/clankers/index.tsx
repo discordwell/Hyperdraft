@@ -62,6 +62,8 @@ export default defineGame<Clankers>({
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
+  reminder: 'What you weld on last is hit first',
+  calmDeck: true,
   intro: [
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A hit goes from the outside in.', picture: <WeldScreen /> },
     { title: 'What is left of a hit goes on', text: `It goes on into the workshop. Bring theirs from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute, and either side may weld it on.`, picture: <HitScreen /> },

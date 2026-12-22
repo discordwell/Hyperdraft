@@ -430,3 +430,5 @@
 
 /* In the wiki a card is shown whole: what it prints is what it does. */
 [data-game=pokemon] .wiki-card-art { aspect-ratio: 63 / 88; }
+.pk-end .t-reminder { bottom: calc(100% + 66 * var(--u)); } /* over what is still open this turn */
+@media (max-width: 700px) { .pk-end .t-reminder { right: 62px; bottom: calc(100% + 6px); padding: 3px 7px; font-size: 11px; } } /* beside the deck */

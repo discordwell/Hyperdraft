@@ -13,7 +13,7 @@ void main(){
   C = pow(c.rgb, vec3(2.2)); K = int(c.a * 255. + .5);
   S = SM * vec4(P + N * .035, 1.); gl_Position = VP * w;
 }`;
-const FS = `#version 300 es
+const FS = (taps) => `#version 300 es
 precision highp float; precision highp sampler3D; precision highp sampler2DShadow;
 in vec3 P; in vec3 N; in vec3 L; in vec3 C; in float A; in vec4 S; flat in int K;
 uniform sampler2DShadow shadow; uniform sampler3D vol, volNew; uniform float volMix; uniform vec3 volMin, volSize;
@@ -31,14 +31,14 @@ void main(){
   if (ndl > 0. || K == ${LEAF}) {
     const vec2 T[8] = vec2[8](vec2(-.33,-.94),vec2(.94,-.33),vec2(.33,.94),vec2(-.94,.33),vec2(-.4,.1),vec2(.1,.4),vec2(.4,-.1),vec2(-.1,-.4));
     float r = 1.5 / 2048.;
-    for (int i = 0; i < 8; i++) sh += texture(shadow, vec3(s.xy + T[i] * r, s.z - .0012));
-    sh /= 8.;
+    for (int i = 8 - ${taps}; i < 8; i++) sh += texture(shadow, vec3(s.xy + T[i] * r, s.z - .0012));
+    sh /= ${taps}.;
   }
   float d = max(ndl, 0.);
   if (K == ${LEAF}) d = max(d, .32 + .3 * max(dot(-v, sunDir), 0.));
   vec3 sun = sunCol * d * sh;
   vec3 at = ((P + n * .14 - volMin) / volSize).xzy;
-  vec4 g = mix(texture(vol, at), texture(volNew, at), volMix);
+  vec4 g = texture(volNew, at); if (volMix < 1.) g = mix(texture(vol, at), g, volMix);
   vec3 studioSky = mix(ground, mix(skySide, skyUp, clamp(n.y, 0., 1.)), .5 + .5 * n.y) * .8;
   vec3 amb = mix(g.rgb * (.8 + .32 * n.y), studioSky, studio);
   float D = 0., F = 1e-4, spT = 0., free = 0.;
@@ -94,12 +94,6 @@ void main(){
   else { vec2 b = max(abs(T) - .4, 0.) / .6; float f = max(0., 1. - length(b)); o = vec4(0., 0., 0., f * f * (3. - 2. * f) * col.a); }
 }`;
 
-// one picture laid over another
-const CVS = `#version 300 es
-layout(location=0) in vec2 q; void main(){ gl_Position = vec4(q, 0., 1.); }`;
-const CFS = `#version 300 es
-precision mediump float; uniform sampler2D pic; out vec4 o; void main(){ o = texelFetch(pic, ivec2(gl_FragCoord.xy), 0); }`;
-
 export function ortho(l, r, b, t, n, f) { return [2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1]; }
 export function look(e, t, up = [0, 1, 0]) {
   const s = (a, b) => a.map((x, i) => x - b[i]), no = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -118,12 +112,19 @@ export function camera({ target, yaw = 0, pitch, dist, px, cx, cy, w, h }) {
 }
 
 
+/** Whether this browser draws without a graphics card. */
+function isSoft() {
+  const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return /swiftshader|llvmpipe|software/i.test(name);
+}
 /** A painter for one canvas, or null where there is no WebGL2. */
 export function makePainter(canvas) {
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  const soft = isSoft();
+  // The browser smooths the whole canvas for every picture it shows: too much without a graphics card, where only what is kept is smoothed.
+  const gl = canvas.getContext('webgl2', { antialias: !soft, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const soft = /swiftshader|llvmpipe|software/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
   const compile = (vs, fs) => {
     const p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -135,7 +136,7 @@ export function makePainter(canvas) {
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   };
-  const progW = compile(VS, FS), progD = compile(DVS, DFS), progQ = compile(QVS, QFS), progC = compile(CVS, CFS);
+  const progW = compile(VS, FS(soft ? 4 : 8)), progD = compile(DVS, DFS), progQ = compile(QVS, QFS);
 
   // one list of corners for all quads
   const quadIndex = gl.createBuffer(); let quadMax = 0;
@@ -181,38 +182,72 @@ export function makePainter(canvas) {
     gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, w, d, h, 0, gl.RGBA, gl.FLOAT, out);
   };
 
-  // Without a graphics card the land is too much to paint for every step of a figure. It is painted once, colour and depth, and
-  // what moves is painted over a copy of it, with the round shadows under its feet for shade.
+  // Without a graphics card the world is too much to paint for every step of a figure. The land is painted once, colour and depth,
+  // a part of it in every picture so that the page can still be used, with the old land standing until the new one is done. What
+  // stands still is painted over a copy of the land, once, with a round shadow under its feet; and what moves over a copy of that.
+  const PARTS = 14;
   let kept = null;
-  const layer = (w, h) => {
-    const fbo = gl.createFramebuffer(), tex = gl.createTexture(), depth = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-    return { fbo, tex, close() { gl.deleteFramebuffer(fbo); gl.deleteTexture(tex); gl.deleteRenderbuffer(depth); } };
+  const layer = (w, h, samples = 0) => {
+    const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    const parts = [[gl.RGBA8, gl.COLOR_ATTACHMENT0], [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]].map(([f, at]) => {
+      const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, f, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, r); return r;
+    });
+    return { w, h, fbo, key: '', close() { gl.deleteFramebuffer(fbo); parts.forEach((r) => gl.deleteRenderbuffer(r)); } };
   };
-  function paintOver([land, rest], cam, o) {
+  const copy = (from, to, what) => {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to?.fbo ?? null);
+    gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, from.w, from.h, what, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  const COLOUR = gl.COLOR_BUFFER_BIT, DEPTH = gl.DEPTH_BUFFER_BIT;
+  /** The next part of the land, once the one before is there. */
+  function layLand(land, cam, o, key) {
+    if (kept.part && gl.getSyncParameter(kept.part, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(kept.part);
+    const [ground] = land.items, { n } = ground.mesh, sun = o.sunDir.join();
+    if (kept.fine.key !== key) { kept.fine.key = key; kept.done = 0; if (kept.sun !== sun) { kept.sun = sun; shade([land], o); } }
+    if (kept.done < n) {
+      const part = Math.min(Math.ceil(n / 6 / PARTS) * 6, n - kept.done);
+      paint([{ ...land, items: [{ ...ground, from: kept.done, n: part }] }], cam, { ...o, fbo: kept.fine.fbo, shaded: true, over: kept.done > 0 });
+      kept.done += part;
+    } else { copy(kept.fine, kept.land, COLOUR); copy(kept.fine, kept.land, DEPTH); kept.land.key = key; kept.still.key = ''; }
+    kept.part = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  }
+  /** [land, what stands still, what moves], with a word each for the first two that changes when they do. True once all of it is there. */
+  function paintKept([land, still, stirs], cam, o) {
     const w = Math.round(cam.w * o.dpr), h = Math.round(cam.h * o.dpr);
-    if (kept && (kept.w !== w || kept.h !== h)) { kept.land.close(); kept.all.close(); kept = null; }
-    kept ??= { w, h, key: '', land: layer(w, h), all: layer(w, h) };
-    if (kept.key !== o.keep) { kept.key = o.keep; paint([land], cam, { ...o, keep: undefined, fbo: kept.land.fbo }); }
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, kept.land.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, kept.all.fbo);
-    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    paint([rest], cam, { ...o, keep: undefined, fbo: kept.all.fbo, over: true });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
-    gl.useProgram(progC.p); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, kept.all.tex); gl.uniform1i(progC.u.pic, 3);
-    gl.bindVertexArray(unit); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
+    if (kept && (kept.land.w !== w || kept.land.h !== h)) { for (const l of [kept.land, kept.still, kept.all, kept.fine]) l.close(); kept = null; }
+    kept ??= { land: layer(w, h), still: layer(w, h), all: layer(w, h), fine: layer(w, h, 4), done: 0, part: null, stirred: false, sun: '' };
+    const { keep: [landKey, stillKey], ...more } = o;
+    if (kept.land.key !== landKey) { layLand(land, cam, more, landKey); if (!kept.land.key) return false; }
+    const whole = kept.land.key === landKey, moves = !!(stirs.items.length || stirs.glows.length);
+    const over = { ...more, shaded: true, over: true };
+    const anew = kept.still.key !== stillKey;
+    if (anew) { copy(kept.land, kept.still, COLOUR | DEPTH); paint([still], cam, { ...over, fbo: kept.still.fbo }); kept.still.key = stillKey; }
+    if (moves) { copy(kept.still, kept.all, COLOUR | DEPTH); paint([stirs], cam, { ...over, fbo: kept.all.fbo }); copy(kept.all, null, COLOUR); }
+    else if (anew || kept.stirred) copy(kept.still, null, COLOUR);
+    kept.stirred = moves;
+    return whole;
+  }
+
+  const boxOf = (o) => {
+    const box = o.shadowBox, sd = o.sunDir, sv = look([0, 1, 2].map((i) => box.c[i] + sd[i] * box.r * 2), box.c, Math.abs(sd[1]) > .97 ? [0, 0, 1] : [0, 1, 0]);
+    return mat.mul(ortho(-box.r, box.r, -box.r * (box.k || 1), box.r * (box.k || 1), 0, box.r * 4), sv);
+  };
+  /** What the sun does not reach. */
+  function shade(groups, o) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.viewport(0, 0, SHADOW, SHADOW); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(progD.p); gl.uniformMatrix4fv(progD.u.VP, false, boxOf(o)); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.disable(gl.CULL_FACE);
+    for (const g of groups) for (const it of g.items) { gl.uniformMatrix4fv(progD.u.M, false, it.M); gl.bindVertexArray(meshFor(it).vao); gl.drawElements(gl.TRIANGLES, meshFor(it).n, gl.UNSIGNED_INT, 0); }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
   }
 
   /** Draw groups of things, each lit in its own way: {items:[{mesh, M, tint, flash}], torches, sky, studio, dyn, blobs, glows, marks}. */
   function paint(groups, cam, o) {
-    if (o.keep) { paintOver(groups, cam, o); return; }
-    const box = o.shadowBox, sd = o.sunDir, sv = look([0, 1, 2].map((i) => box.c[i] + sd[i] * box.r * 2), box.c, Math.abs(sd[1]) > .97 ? [0, 0, 1] : [0, 1, 0]);
-    const SM = mat.mul(ortho(-box.r, box.r, -box.r * (box.k || 1), box.r * (box.k || 1), 0, box.r * 4), sv);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.viewport(0, 0, SHADOW, SHADOW); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); if (!o.over) gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(progD.p); gl.uniformMatrix4fv(progD.u.VP, false, SM); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.disable(gl.CULL_FACE);
-    if (!o.over) for (const g of groups) for (const it of g.items) { gl.uniformMatrix4fv(progD.u.M, false, it.M); gl.bindVertexArray(meshFor(it).vao); gl.drawElements(gl.TRIANGLES, meshFor(it).n, gl.UNSIGNED_INT, 0); }
-    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, o.fbo || null);
+    if (o.keep) return paintKept(groups, cam, o);
+    if (!o.shaded) shade(groups, o);
+    const SM = boxOf(o), sd = o.sunDir;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, o.fbo || null);
     gl.viewport(0, 0, cam.w * (o.dpr || 1), cam.h * (o.dpr || 1)); if (!o.over) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
     const cam0 = cam;
     const face = (cam) => { const eye = cam.eye, tg = cam.target, F0 = eye.map((x, i) => x - tg[i]), fl = Math.hypot(...F0), F = F0.map((x) => x / fl), X = [F[2], 0, -F[0]], xl = Math.hypot(...X) || 1, R = X.map((x) => x / xl), Uy = [F[1] * R[2] - F[2] * R[1], F[2] * R[0] - F[0] * R[2], F[0] * R[1] - F[1] * R[0]]; return { eye, F, R, Uy }; };
@@ -230,7 +265,7 @@ export function makePainter(canvas) {
       const T = g.torches || []; gl.uniform1i(u.torches, Math.min(14, T.length)); if (T.length) gl.uniform4fv(u.torch, T.slice(0, 14).flat());
       for (const it of g.items) {
         gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform3fv(u.tint, it.tint || [1, 1, 1]); gl.uniform1f(u.flash, it.flash || 0); gl.uniform1f(u.fade, it.fade ?? 1);
-        gl.bindVertexArray(meshFor(it).vao); gl.drawElements(gl.TRIANGLES, meshFor(it).n, gl.UNSIGNED_INT, 0);
+        const m = meshFor(it); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, it.n ?? m.n, gl.UNSIGNED_INT, (it.from ?? 0) * 4);
       }
       gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.enable(gl.BLEND);
       const q = progQ; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.VP, false, cam.VP); gl.bindVertexArray(unit);
@@ -242,6 +277,7 @@ export function makePainter(canvas) {
       for (const l of g.glows || []) { gl.uniform3fv(q.u.at, l.at.map((x, i) => x + F[i] * (l.near ?? .3))); gl.uniform3fv(q.u.ux, R.map((x) => x * l.r)); gl.uniform3fv(q.u.uy, Uy.map((x) => x * l.r)); gl.uniform4f(q.u.col, ...l.col, l.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
       gl.disable(gl.BLEND); gl.depthMask(true); gl.bindVertexArray(null);
     }
+    return true;
   }
 
 

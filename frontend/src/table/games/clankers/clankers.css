@@ -322,3 +322,5 @@
   .clk-box-of-buttons .t-end { order: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }
+.clk-box-of-buttons .t-reminder { bottom: 100%; padding: 1px 7px; }
+@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { font-size: 11px; } }
