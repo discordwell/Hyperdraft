@@ -48,7 +48,7 @@ export type Stands = {
   /** The cards coupled, from the front carriage. */
   readonly cars?: readonly CardKey[];
   /** The top of the draw pile, the next card first; under it ten Braces. */
-  readonly draw?: readonly CardKey[];
+  readonly draw?: readonly (CardKey | "cinder")[];
   readonly energy?: number;
   readonly fittings?: readonly FittingKey[];
   readonly foes?: FightKey;

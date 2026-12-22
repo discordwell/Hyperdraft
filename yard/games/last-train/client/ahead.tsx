@@ -358,7 +358,7 @@ export function NowHit(props: { readonly n: number; readonly sure: boolean; read
   return (
     <span data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * 0.42, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="hit" size={22} />
-      <span>{`${props.sure ? "" : "≤"}${props.n}`}</span>
+      <span>{props.sure ? props.n : props.n === 0 ? "?" : `≥${props.n}`}</span>
     </span>
   );
 }

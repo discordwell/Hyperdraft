@@ -69,7 +69,7 @@ function worksAt(ctx: TrainCtx, card: number, printed: 0 | 1): 0 | 1 {
 
 /**
  * What a card's carriage does each time it activates, hears and holds, in order; null for a dead carriage. A card coupled
- * off the draw pile in a reading of the turn ahead does nothing (types.ts `blind`): nobody knows which it will be.
+ * off the draw pile, or drawn first, in a reading of the turn ahead does nothing (types.ts `blind`): nobody knows which it will be.
  */
 export const sideOf = (ctx: TrainCtx, card: number): readonly Act[] | null => sideAt(ctx, card, (uid, printed) => worksAt(ctx, uid, printed));
 

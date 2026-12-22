@@ -5,7 +5,7 @@
 // pile and seed the reading never saw. Then each promise by itself, stated and played.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
 import { CARD_KEYS, CINDER, FIGHT_KEYS, FITTING_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
@@ -15,7 +15,11 @@ import { aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
-import { done, encOf, flat, hold, holdFire, holdNow, keeps } from "./helpers/ahead.ts";
+import { block, move } from "../content/foes/rows.ts";
+import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow, keeps, playsAsSaid } from "./helpers/ahead.ts";
+import { fightWith, gameWith } from "./helpers/own-cards.ts";
+import { gameOfFoes } from "./helpers/own-foes.ts";
+import { edit } from "./helpers/train-fixture.ts";
 
 /** A small seeded roll: the test picks its decks, plays and ends by it. */
 function roller(seed: number): (n: number) => number {
@@ -144,6 +148,14 @@ const healthOf = (s: GameState, foe: number): number => encOf(s)!.enemies.find((
 const handOf = (s: GameState): number[] => encOf(s)!.piles.hand.map((h) => h.uid as number);
 const keyOf = (s: GameState, uid: number): string => (Object.values(s.run.deck).find((c) => (c.uid as number) === uid)!.card as string);
 const carsOf = (s: GameState): number[] => Object.values(trainOf(s)!.cars);
+
+/** The fight with its draw pile in an order nobody has seen, turned by so many cards. */
+const unseen = (g: Game, s: GameState, turn: number): GameState =>
+  edit(s, ({ enc: { piles } }) => {
+    const n = turn % piles.window.length;
+    piles.unseen = [...piles.window.slice(n), ...piles.window.slice(0, n)];
+    piles.window = [];
+  }, g);
 
 function takes(s: GameState, key: string): GameState {
   const l = legalAction(game, s, key);
@@ -314,5 +326,54 @@ describe("what the page promises, played", () => {
       }
     }
     expect(burned).toBeGreaterThan(0);
+  });
+
+  // Regression (random trains, 2026-12-22): the card a carriage couples from the next hand was read on five draws, and where
+  // none of them brought the one card that costs her health, a number that card then changed was said as sure.
+  it("a pass that couples a card of a hand nobody has seen says what it does of no foe and nobody as sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "couple", from: "hand", n: 1 }] }, powder_car: { coupled: [{ do: "loseHealth", n: 2 }] } });
+    for (let n = 1; n <= 30; n++) {
+      const s = unseen(own, fightWith(own, { hand: [], cars: ["bellows"], draw: ["powder_car", "brace", "brace", "brace"], seed: n }).s, n);
+      const { said } = endsAsSaid(own, s);
+      expect([said.daisy.sure, said.fromPile]).toEqual([false, [2]]);
+    }
+  });
+
+  // Regression (random trains, 2026-12-22): a number not sure is the most she can be left with, and it left out what heals her
+  // once the foe that hides its move has acted.
+  it("a pass that heals her, after a move that is hidden, leaves her no more than is said", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "heal", n: 9 }] } }, {}, gameOfFoes({ rider: { name: "Rider", role: "regular", hp: 40, data: { at: "alongside", smoke: true }, cycle: [move("Wait", null, [block(1)])] } }));
+    const { s } = fightWith(own, { foes: "second", hand: [], cars: ["bellows"] });
+    const hurt = edit(s, (es) => void (es.run.hp = 30), own);
+    const { said, state } = endsAsSaid(own, hurt);
+    expect([said.daisy.sure, state.run.hp]).toEqual([false, 39]);
+  });
+
+  // Regression (random trains, 2026-12-22): a carriage that burned a Cinder as it was destroyed was taken for the hand's own
+  // burning, which comes after the fires, so the carriages that burned up after it were not told.
+  it("a carriage that burns a Cinder as it burns up leaves the others still to burn", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "on", hears: "lost", then: [{ do: "burn", n: 1, each: [{ do: "block", n: 1 }] }] }] } });
+    const { s, cars } = fightWith(own, { hand: ["cinder", "cinder"], cars: ["bellows", "brace"] });
+    const lit = edit(s, (_es, t) => void (t.alight = { [String(cars[0])]: 2, [String(cars[1])]: 2 }), own);
+    const { said, state } = endsAsSaid(own, lit);
+    expect(said.fire!.gone.map((g) => [g.at, g.card])).toEqual(cars.map((c) => ["next", c]));
+    // Each deals the foe its burn, the second one's too.
+    expect(said.fire!.foes![String(uids(state)[0])]!.n).toBe(healthOf(done(own, state, "").state, uids(state)[0]!));
+  });
+
+  // Regression (random trains, 2026-12-22): a card that drew was read on more than one draw only while the fight went on, so
+  // one that won it on the page's own draw was said to win.
+  it("a card that wins on what it draws is not said to", () => {
+    const own = gameWith({ headbutt: { cost: 0, played: [{ do: "draw", n: 2 }, { do: "hit", n: 99, per: "cinders" }] } });
+    const said = new Set<string>();
+    for (let n = 1; n <= 30; n++) {
+      const { s: seen, hand } = fightWith(own, { hand: ["headbutt"], draw: ["cinder", "cinder", "brace", "brace"], seed: n });
+      const s = unseen(own, seen, n);
+      const key = `play:${hand[0]!}:e${uids(s)[0]!}`;
+      const held = playAhead(own, s, key, "")!;
+      said.add(`${held.won} ${held.now.foes[String(uids(s)[0]!)]?.sure ?? false}`);
+      playsAsSaid(own, s, key);
+    }
+    expect([...said]).toEqual(["false false"]);
   });
 });

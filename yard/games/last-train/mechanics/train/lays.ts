@@ -15,9 +15,9 @@
 
 import type { Lay, Laid, Tally, TrainCtx } from "../types.ts";
 import { at, countsOf } from "../types.ts";
-import { couple } from "./couple.ts";
+import { stand } from "./couple.ts";
 import { settleFoes } from "./foes.ts";
-import { giveBack, holdsNow, useUp, usesLeft } from "./holds.ts";
+import { giveBack, holdsNow, reaches, useUp, usesLeft } from "./holds.ts";
 import { dataOfCard } from "./side.ts";
 import { doneAsPlayed } from "./cards.ts";
 
@@ -60,11 +60,11 @@ export function payLay(ctx: TrainCtx, card: number): Pick<Laid, "paid" | "free">
 /** The card laid on a flatcar in the turn, still to couple. */
 const laidOn = (ctx: TrainCtx, flatcar: number): number | undefined => ctx.s.laid.find((l) => l.flatcar === flatcar)?.card;
 
-/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones. */
+/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones whose car can be destroyed. */
 export function openFlatcars(ctx: TrainCtx): number[] {
   const swing = holdsNow(ctx, "swingLay");
   const out: number[] = [];
-  for (let f = 1; f <= ctx.s.flatcars; f++) if ((swing || ctx.s.cars[at(f)] === undefined) && laidOn(ctx, f) === undefined) out.push(f);
+  for (let f = 1; f <= ctx.s.flatcars; f++) if ((ctx.s.cars[at(f)] === undefined || (swing && !reaches(ctx, "safe", f))) && laidOn(ctx, f) === undefined) out.push(f);
   return out;
 }
 
@@ -76,6 +76,7 @@ export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null 
   if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
   const on = ctx.s.cars[at(l.flatcar)];
   if (on !== undefined && !holdsNow(ctx, "swingLay")) return `${name(on)} is coupled on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
+  if (on !== undefined && reaches(ctx, "safe", l.flatcar)) return `${name(on)} can't be destroyed, so no card takes its place: lay ${name(l.card)} on another carriage`;
   const under = laidOn(ctx, l.flatcar);
   return under === undefined ? null : `${name(under)} is laid on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
 }
@@ -97,13 +98,13 @@ export function lay(ctx: TrainCtx, l: Lay): void {
   const over = s.cars[at(l.flatcar)] !== undefined;
   const from = port.hand().findIndex((h) => h.uid === l.card);
   const price = payLay(ctx, l.card);
+  port.couple(l.card);
+  s.laid.push({ ...l, ...price, from });
   if (over) {
-    couple(ctx, l);
+    stand(ctx, l);
     s.turn.swung.push(l.card);
     return settleFoes(ctx);
   }
-  port.couple(l.card);
-  s.laid.push({ ...l, ...price, from });
   port.emit("lay", price.paid, { card: l.card, flatcar: l.flatcar });
 }
 

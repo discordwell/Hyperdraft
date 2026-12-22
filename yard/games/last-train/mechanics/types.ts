@@ -258,8 +258,8 @@ export type RunTally = {
 export type Counted = Partial<Record<Hears, number>>;
 export const countOf = (of: { readonly count: Counted }, what: Hears): number => of.count[what] ?? 0;
 
-/** A step of the turn's end: the laid cards couple and activate, the lever makes its pass, and then all that follows it: what hears the turn's end, the boiler, the fires, the Cinders and the foes. */
-export type EndStep = "laid" | "lever" | "end";
+/** A step of the turn's end: the laid cards couple and activate; the lever makes its pass; what hears the turn's end, the boiler and the fires; and then the Cinders in the hand, and the foes. */
+export type EndStep = "laid" | "lever" | "end" | "hand";
 
 /**
  * What this turn has done, reset as the turn starts:
@@ -395,8 +395,9 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text (the Devil's Reach reads the most).
  * - `berthsDone`: the Berths' cards were coupled this fight (LN284: after the first draw).
  * - `holds`: under fork F4's arm `hold` only, the Hold each car has left, by flatcar (set to `hold` as it couples).
- * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards coupled off the draw pile in it. Nobody knows
- *   which they will be, so in the reading they do nothing, and the page says "a card from your pile".
+ * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards that came off the draw pile in it, into the hand or
+ *   onto the train. Nobody knows which they will be, so one that couples does nothing in the reading, and the page says "a
+ *   card from your pile".
  */
 export type TrainState = {
   flatcars: number;

@@ -13,6 +13,18 @@ export function loadedCars(ctx: TrainCtx): Readonly<Record<string, number>> {
   return laid.length === 0 ? cars : { ...cars, ...Object.fromEntries(laid.map((l) => [at(l.flatcar), l.card])) };
 }
 
+/**
+ * The laid cards stand coupled. A foe acts while any is laid only as its move is read ahead, on a copy of the fight (core
+ * walk.ts): by the time it does act they will have coupled, and what it goes for is named so (foe-words/cars.ts).
+ */
+export function laidStand(ctx: TrainCtx): void {
+  const { s } = ctx;
+  if (s.laid.length === 0) return;
+  s.cars = { ...loadedCars(ctx) };
+  s.order.push(...[...s.laid].sort((a, b) => a.flatcar - b.flatcar).map((l) => l.card));
+  s.laid = [];
+}
+
 /** The flatcar a card is coupled on, or null. */
 export function flatcarOf(ctx: TrainCtx, card: number): number | null {
   for (const f in ctx.s.cars) if (ctx.s.cars[f] === card) return Number(f);

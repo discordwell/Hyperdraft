@@ -14,10 +14,17 @@ export function couple(ctx: TrainCtx, lay: Lay): void {
   stand(ctx, lay);
 }
 
-/** A card that has left the hand stands coupled on its flatcar: a car already there goes to the hand, and the cab's cows climb aboard the new one. */
+/**
+ * A card that has left the hand stands coupled on its flatcar: a car already there goes to the hand, and the cab's cows climb
+ * aboard the new one. A laid card is one of the laid until it stands, so nothing that hears the old one go couples in its
+ * place. Where the old one has come to be one that can't be destroyed, the new card finds no place and goes to the discard
+ * pile, as one promised back does with no carriage empty.
+ */
 export function stand(ctx: TrainCtx, lay: Lay): void {
   const { s, port, t } = ctx;
-  if (s.cars[at(lay.flatcar)] !== undefined) leave(ctx, lay.flatcar, "hand");
+  const stays = s.cars[at(lay.flatcar)] !== undefined && leave(ctx, lay.flatcar, "hand") === null;
+  s.laid = s.laid.filter((l) => l.card !== lay.card);
+  if (stays) return port.toDiscard(lay.card);
   s.cars[at(lay.flatcar)] = lay.card;
   s.order.push(lay.card);
   if (t.carHit === "hold") s.holds[at(lay.flatcar)] = t.hold;

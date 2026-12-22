@@ -16,7 +16,7 @@
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
 import { couple, settleIn, stand } from "./couple.ts";
-import { hearFirstHand } from "./family/hand.ts";
+import { hearFirstHand, nobodyKnows } from "./family/hand.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
@@ -92,6 +92,7 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   else port.spendEnergy(-more);
   giveBlock(ctx, block);
   const drawn = drawnNow(ctx);
+  nobodyKnows(ctx, drawn);
   if (!s.berthsDone) {
     for (const b of berths) if (drawn.some((c) => c.uid === b.card) && s.cars[at(b.flatcar)] === undefined) {
       couple(ctx, b);

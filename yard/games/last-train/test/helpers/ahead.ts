@@ -19,25 +19,28 @@ const billed = (s: GameState): number => {
   return a === undefined ? 0 : a.thrown + a.owed;
 };
 
-/** The carriages an end of the turn burned up, in order, with the foes that fell as each went, and each foe's health once the last had. */
+/**
+ * The carriages an end of the turn burned up, in order, with the foes that fell as each went, and each foe's health once the
+ * last had: before the Cinders in the hand burn. `clear`: false where the events do not say which Cinder was the first of
+ * those, for a carriage burned one of its own as it went.
+ */
 function burnsOf(before: GameState, events: readonly LogEntry[]) {
+  const told = events.filter((b) => "block" in b && b.block === "endTurn").flatMap((b) => flat([b]));
+  const mech = (x: GameEvent, ev: string): boolean => x.e === "mech" && x.by === TRAIN && x.ev === ev;
+  const last = told.findLastIndex((x) => mech(x, "burnUp"));
+  const cinders = told.flatMap((x, i) => (i > last && mech(x, "burned") ? [i] : []));
+  const held = told.flatMap((x) => (x.e === "mech" && mech(x, "held") ? [x.n] : []))[0] ?? 0;
   const hp = new Map(encOf(before)!.enemies.filter((e) => e.hp > 0).map((e) => [e.uid as number, e.hp]));
   const gone: { card: number; flatcar: number; fells: number[] }[] = [];
-  let burning: (typeof gone)[number] | null = null;
-  let depth = 0;
-  for (const x of events.filter((b) => "block" in b && b.block === "endTurn").flatMap((b) => flat([b]))) {
-    if (x.e === "mech" && x.by === TRAIN) {
-      depth += x.ev === "firing" ? 1 : x.ev === "fire" ? -1 : 0;
-      if (x.ev === "burnUp") gone.push((burning = { card: x.about!.card as number, flatcar: x.about!.block! + 1, fells: [] }));
-      else if (depth === 0 && x.ev === "burned") break;
-    }
+  for (const x of told.slice(0, held > 0 ? cinders[0] : undefined)) {
+    if (x.e === "mech" && mech(x, "burnUp")) gone.push({ card: x.about!.card as number, flatcar: x.about!.block! + 1, fells: [] });
     if (x.e === "hp" && x.unit.unit === "enemy") hp.set(x.unit.uid as number, Math.max(0, x.after));
     if (x.e === "defeated") {
       hp.set(x.enemy as number, 0);
-      burning?.fells.push(x.enemy as number);
+      gone.at(-1)?.fells.push(x.enemy as number);
     }
   }
-  return { gone, hp };
+  return { gone, hp, clear: cinders.length === held };
 }
 
 /** What the engine did with the same end: the health of each foe that stood, Daisy's as the fight left it, and the counts. */
@@ -78,8 +81,8 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   for (const [uid, f] of Object.entries(a.foes)) {
     const hp = d.hp.get(Number(uid));
     if (hp === undefined) {
-      // The card played first felled it.
-      expect(f, `${where}: foe ${uid}`).toEqual({ n: 0, sure: true, falls: "before" });
+      // The card played first felled it, or one nobody knew that it coupled did.
+      if (f.sure) expect(f, `${where}: foe ${uid}`).toEqual({ n: 0, sure: true, falls: "before" });
       continue;
     }
     if (f.sure) expect(`${where}: foe ${uid} ${hp} ${d.felled.get(Number(uid)) ?? "stands"}`).toBe(`${where}: foe ${uid} ${f.n} ${f.falls ?? "stands"}`);
@@ -94,7 +97,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   if (d.heat !== null && !d.won) {
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
     if (sure) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
-    expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders}`);
+    if (sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders}`);
   }
   return sure;
 }
@@ -102,15 +105,17 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
 /** Holds what a reading says of the fires to this end and, the fight still on, to the next one with nothing done in it. Returns how many carriages it saw burn up as the next turn ended. */
 export function holdFire(game: Game, where: string, a: TurnAhead, before: GameState, d: ReturnType<typeof done>): number {
   const at = (when: "this" | "next") => (a.fire?.gone ?? []).filter((g) => g.at === when);
-  if (at("this").every((g) => g.sure)) expect(burnsOf(before, d.events).gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
+  const now = burnsOf(before, d.events);
+  if (now.clear && at("this").every((g) => g.sure)) expect(now.gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
   if (encOf(d.state) === null || encOf(d.state)!.pending !== null) return 0;
   const r = step(game, d.state, { t: "endTurn", payload: "" });
   if (!r.ok) throw new Error(`${where}: the engine refuses the plain end after it`);
   // The Boiler can fell Daisy before the fires count.
   if (r.state.screen.screen === "over" && !r.events.some((b) => b.block === "enemyTurn")) return 0;
-  const { gone, hp } = burnsOf(d.state, r.events);
+  const { gone, hp, clear } = burnsOf(d.state, r.events);
+  if (!clear) return gone.length;
   // A card off the draw pile may set one alight, or put one out.
-  if (!a.daisy.unseen && a.fromPile.length === 0) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
+  if (at("next").every((g) => g.sure) && a.heat.sure) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
   if (at("next").every((g) => g.sure)) for (const g of at("next")) expect(gone.find((o) => o.card === g.card)?.fells.filter((uid) => a.fire!.foes![String(uid)]?.sure), `${where}: fells`).toEqual(g.fells);
   for (const [uid, f] of Object.entries(a.fire?.foes ?? {})) {
     const n = hp.get(Number(uid)) ?? 0;
@@ -133,6 +138,7 @@ export function holdNow(where: string, now: PlayNow, before: GameState, events: 
     const f = now.foes[uid];
     if (f === undefined) expect(n, `${where}: foe ${uid} is not hit`).toBe(hp.get(uid));
     else if (f.sure) expect([n, f.took], `${where}: foe ${uid}`).toEqual([f.n, hp.get(uid)! - n]);
+    else expect([n <= f.n, hp.get(uid)! - n >= f.took], `${where}: foe ${uid} at most ${f.n}, for ${f.took} or more`).toEqual([true, true]);
   }
   if (now.block.sure) expect(block, `${where}: Block`).toBe(now.block.n);
 }

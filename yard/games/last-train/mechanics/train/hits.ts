@@ -26,7 +26,7 @@ import { answer, happens, hear, tallied } from "./hear.ts";
 import { held, holding, holdsNow } from "./holds.ts";
 import { leave, newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
-import { coupledFlatcars } from "./who.ts";
+import { coupledFlatcars, laidStand } from "./who.ts";
 
 /** A foe's hit as it comes: its number before Block, its words, and the foe, or null. */
 type Hit = { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null };
@@ -43,6 +43,7 @@ export function carFlag(flag: string): FoeCar | null {
  * is the carriages' share and what came to nothing (T5 r1 finding 3: a 1-energy car took a 26 whole).
  */
 export function carHit(ctx: TrainCtx, hit: Hit, block: number): HitAnswer {
+  laidStand(ctx);
   const { port, s } = ctx;
   const { turn } = s;
   const had = port.block();

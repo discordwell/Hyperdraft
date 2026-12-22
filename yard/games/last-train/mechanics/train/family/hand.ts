@@ -23,10 +23,18 @@ import { giveEnergy, startChain } from "../run.ts";
 import { LASTS, alone, cards, clause, numberWord, ordinal, times } from "../say.ts";
 import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
 
+/** In a reading of the turn ahead nobody knows which cards these are, off the draw pile (types.ts `blind`). */
+export const nobodyKnows = (ctx: TrainCtx, cards: readonly { readonly uid: number }[]): void => void ctx.s.blind?.push(...cards.map((c) => c.uid));
+
 /** Cards the train draws: now, or as the turn ends for the next turn, told at once in the foes' turn (types.ts `next`). */
 function draws(ctx: TrainCtx, n: number): Drew {
   if (n <= 0) return { n: 0, cinders: 0 };
-  if (ctx.s.turn.ending === null) return ctx.port.draw(n);
+  if (ctx.s.turn.ending === null) {
+    const had = ctx.port.hand().length;
+    const drew = ctx.port.draw(n);
+    nobodyKnows(ctx, ctx.port.hand().slice(had));
+    return drew;
+  }
   ctx.s.next.draw += n;
   if (ctx.s.turn.lineup !== null) ctx.port.emit("later", n);
   return { n, cinders: 0 };
@@ -116,7 +124,7 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   const one = (card: number): boolean => {
     const flatcar = port.over() ? null : firstEmpty(ctx);
     if (flatcar === null) return false;
-    if (a.from === "draw") s.blind?.push(card);
+    if (a.from === "draw") nobodyKnows(ctx, [{ uid: card }]);
     couple(ctx, { card, flatcar });
     settleIn(ctx, card, fires, d.chain);
     return true;

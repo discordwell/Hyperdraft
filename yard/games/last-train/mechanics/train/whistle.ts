@@ -25,7 +25,7 @@
 
 import type { Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
-import { couple, settleIn, stand } from "./couple.ts";
+import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
@@ -69,18 +69,17 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
 
 /** Step 2. */
 function coupleLaid(ctx: TrainCtx, payload: readonly Lay[]): void {
-  const { s, t } = ctx;
-  const told = new Set(s.laid.map((l) => l.card));
-  const lays = [...s.laid, ...payload].sort((a, b) => a.flatcar - b.flatcar);
-  s.laid = [];
-  if (lays.length + s.turn.swung.length === 0) return;
-  for (const lay of lays) {
-    if (told.has(lay.card)) stand(ctx, lay);
-    else {
-      payLay(ctx, lay.card);
-      couple(ctx, lay);
-    }
+  const { s, port, t } = ctx;
+  // Each is paid for and out of the hand before any couples: a hand of ten has a place for a card laid over, and what
+  // hears one couple finds no carriage empty that a card is laid on.
+  const front = (a: Lay, b: Lay): number => a.flatcar - b.flatcar;
+  for (const lay of [...payload].sort(front)) {
+    s.laid.push({ ...lay, ...payLay(ctx, lay.card), from: 0 });
+    port.couple(lay.card);
   }
+  const lays: readonly Lay[] = [...s.laid].sort(front);
+  if (lays.length + s.turn.swung.length === 0) return;
+  for (const lay of lays) stand(ctx, lay);
   // Each card once, though one laid over, taken off and laid again was laid twice.
   const first = [...new Set([...s.turn.swung, ...lays.map((l) => l.card)])].sort((a, b) => (flatcarOf(ctx, a) ?? 0) - (flatcarOf(ctx, b) ?? 0));
   if (t.firesAtCoupling) s.run = freshRun();
@@ -148,9 +147,12 @@ function staysOn(ctx: TrainCtx, flatcar: number): boolean {
 function burnHand(ctx: TrainCtx): void {
   const { port, ash } = ctx;
   if (ash.cinders === "stay") return;
+  ctx.s.turn.ending = "hand";
   let burned = 0;
   for (const c of port.hand().filter((h) => h.cinder)) {
     if (port.over()) break;
+    // One that hears a Cinder burn may have burned the next.
+    if (!port.hand().some((h) => h.uid === c.uid)) continue;
     burnCinder(ctx, c.uid);
     burned += 1;
   }

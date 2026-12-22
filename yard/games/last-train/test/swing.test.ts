@@ -8,8 +8,10 @@ import { legalAction, legalActions, step } from "../../../packages/core/src/inde
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { card, fight, fitting } from "../content/keys.ts";
-import { layAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { forecastWork, layAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { fightStart, trainOf } from "../players/record.ts";
+import { fightWith, gameWith } from "./helpers/own-cards.ts";
+import { edit } from "./helpers/train-fixture.ts";
 
 const start = (deck: readonly CardKey[], relics: readonly FittingKey[]): GameState =>
   fightStart(game, { caseId: fight("a2_gang"), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 80, maxHp: 80, flatcars: 4, seed: 3 });
@@ -90,5 +92,37 @@ describe("a card laid over a loaded carriage", () => {
     expect(encOf(spent).player.energy).toBe(0);
     expect(legalAction(game, spent, `mech:train:lay:${handOf(spent)[0]!}@1`)).toBeNull();
     expect(legalActions(game, s).some((l) => l.action.t === "mech")).toBe(false);
+  });
+});
+
+describe("a card laid over a loaded carriage, in company", () => {
+  const own = gameWith({ headbutt: { coupled: [{ do: "on", hears: "lost", who: "self", then: [{ do: "couple", from: "discard", n: 1 }] }] }, dining_car: { coupled: [{ do: "while", what: "safe", who: "all" }] } });
+  const layOver = (s: GameState, uid: number, on: number) => step(own, s, { t: "mech", id: "train", payload: `lay:${uid}@${on}` });
+
+  // Regression (random trains, 2026-12-22): the new card stood in the place of one that can't be destroyed, which was then on
+  // no carriage and in no pile.
+  it("is refused where the old card can't be destroyed, and says so", () => {
+    const { s, hand } = fightWith(own, { hand: ["brace"], cars: ["dining_car", "brace"], fittings: ["swing_coupling"], energy: 3 });
+    const r = layOver(s, hand[0]!, 2);
+    expect(r.ok ? null : r.rejected).toMatchObject({ reason: "illegal", why: "Brace can't be destroyed, so no card takes its place: lay Brace on another carriage" });
+    expect(legalActions(own, s).filter((l) => l.key.includes("@")).map((l) => l.key.split("@")[1])).not.toContain("2");
+  });
+
+  it("finds no place where the old card can't be destroyed by the time it couples, and goes to the discard pile", () => {
+    const { s, hand, cars } = fightWith(own, { hand: ["dining_car", "brace"], cars: ["brace", "brace"], fittings: ["swing_coupling"], energy: 3 });
+    const { after } = forecastWork(own, s, `${hand[0]!}@1,${hand[1]!}@2`)!;
+    expect(trainOf(after)!.cars).toEqual({ "1": hand[0], "2": cars[1] });
+    expect(encOf(after).piles.discard).toEqual([hand[1]]);
+  });
+
+  // Regression (random trains, 2026-12-22): what the old card coupled as it went took the place the new one was laid on, and
+  // was then on no carriage and in no pile.
+  it("keeps its place from what the old card couples as it goes", () => {
+    const { s: dealt, hand, cars } = fightWith(own, { hand: ["brace", "brace"], cars: ["headbutt"], fittings: ["swing_coupling"], energy: 3 });
+    const s = edit(dealt, (es) => void (es.enc.piles.discard = [es.enc.piles.hand.pop()!.uid]), own);
+    const r = layOver(s, hand[0]!, 1);
+    if (!r.ok) throw new Error("the lay is refused");
+    expect(trainOf(r.state)!.cars).toEqual({ "1": hand[0], "2": hand[1] });
+    expect(handOf(r.state)).toEqual([cars[0]]);
   });
 });

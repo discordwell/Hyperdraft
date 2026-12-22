@@ -18,11 +18,13 @@ import type { WordHit } from "../../../../packages/core/src/index.ts";
 import type { FoeData, FoeRole, FoeView, TrainCtx } from "../types.ts";
 import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { holdsNow } from "./holds.ts";
+import { laidStand } from "./who.ts";
 
 /** An enemy's word to the train. `by`: the foe that said it, or null. */
 export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | null): void {
   const said = foeWordOf(ev);
   if (said === null) throw new Error(`the train takes no enemy word "${ev}"`);
+  laidStand(ctx);
   foeWordRow(said.word).does(ctx, { n, by, car: said.car });
   settleFoes(ctx);
 }

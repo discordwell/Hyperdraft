@@ -7,7 +7,12 @@ import { legalAction, legalActions, observe, step } from "../../../packages/core
 import { actionNames, narrate, parseCommand } from "../../../packages/protocol/src/index.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { move, onCar, word } from "../content/foes/rows.ts";
+import { forecastWork } from "../mechanics/train/forecast.ts";
+import { trainOf } from "../players/record.ts";
+import { endsAsSaid } from "./helpers/ahead.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
+import { gameOfFoes } from "./helpers/own-foes.ts";
 import { act, endTurn, flat, play, read, trainIn } from "./helpers/train-fixture.ts";
 
 /** The fixture game with a Steam Hammer of 2. */
@@ -17,6 +22,8 @@ const lift = (s: GameState, uid: number): GameState => act(s, `mech:train:lift:$
 const handOf = (s: GameState): number[] => read(s).enc.piles.hand.map((h) => h.uid as number);
 const energy = (s: GameState): number => read(s).enc.player.energy;
 const viewOf = (s: GameState): TrainView => seen(game, s).mech![TRAIN] as unknown as TrainView;
+/** The train once the turn has ended so, before the foes' turn. */
+const whistled = (g: Game, s: GameState, payload: string) => trainOf(forecastWork(g, s, payload)!.after)!;
 /** Why an act is refused, in the player's words; null for one that is taken. */
 function refusal(s: GameState, payload: string): string | null {
   const r = step(game, s, { t: "mech", id: TRAIN, payload });
@@ -107,6 +114,27 @@ describe("a card laid in the turn", () => {
     const laid = lay(s, hand[0]!, 3);
     expect(viewOf(laid).named).toEqual([3]);
     expect(viewOf(lift(laid, hand[0]!)).named).toEqual([1]);
+  });
+
+  // Regression (random trains, 2026-12-22): the move is read ahead part by part, and its hit on a carriage that nothing had
+  // coupled on yet threw, so the page went with the lay.
+  it("stands coupled in the reading of a foe's move of two parts that goes for it first", () => {
+    const two = gameOfFoes({ pair: { name: "Pair", role: "regular", hp: 40, data: { at: "alongside" }, cycle: [move("Both", "club", [onCar(8, "car:rear"), word("bill", 2)])] } });
+    const { s, hand } = fightWith(two, { foes: "second", hand: ["brace", "brace"], cars: ["brace"] });
+    const laid = lay(s, hand[0]!, 2, two);
+    // The first hit takes the back carriage, so one is loaded as the second lands.
+    expect(seen(two, laid).enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", perHit: 8 }, { part: "hit", perHit: 2 }]);
+    expect(trainIn(laid).laid.map((l) => l.card)).toEqual([hand[0]]);
+    expect(endsAsSaid(two, laid).said.acts[0]!.hits.map((h) => [h.amount, h.cars.map((c) => c.card)])).toEqual([[8, [hand[0]]], [2, []]]);
+  });
+
+  // Regression (random trains, 2026-12-22): the cards laid with the end of the turn left the hand one by one, so what the
+  // first set off as it coupled could couple the second elsewhere, and it stood on two carriages.
+  it("is out of the hand, with every other laid, before the first of them couples", () => {
+    const own = gameWith({ bellows: { cost: 1, coupled: [{ do: "couple", from: "hand", n: "all" }] } });
+    const { s, hand } = fightWith(own, { hand: ["bellows", "headbutt", "brace"], energy: 3 });
+    const after = whistled(own, s, `${hand[0]!}@1,${hand[1]!}@3`);
+    expect(after.cars).toEqual({ "1": hand[0], "2": hand[2], "3": hand[1] });
   });
 
   it("is activated by nothing before it couples, and is not on the train for what counts coupled carriages", () => {
