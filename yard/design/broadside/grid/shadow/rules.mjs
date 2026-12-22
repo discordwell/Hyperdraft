@@ -5,11 +5,11 @@ import { B, CARDS, FOES, ROWS, RULES, W, asNow, berth, bodyOf, canFire, canHide,
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
 export const OPEN = [8, 5.8, 0.76]
-// Counted with THREE, 22 December: about 7 turns for the first, 8 to 10 for the two in the middle, 8 to 13 for the two last ones.
+// Counted with THREE, 22 December: 5 turns for the first, 7 or 8 for all the others. The Depot Ship lies so far to the side that she must turn to reach it: two spaces nearer, a player that never touched the wheel won 6 of 10.
 export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 11, 8, 2], [1, 'chaser', -7, -4, 0]],
   ferries: [[0, 'ferry', 11, 2, 2], [0, 'freighter', 8, 6, 3], [1, 'chaser', -7, -4, 0], [1, 'ferry', 8, 5, 3]],
-  depot: [[0, 'depot', 13, 10, 2], [0, 'freighter', 9, -2, 2], [1, 'chaser', -7, -5, 0], [1, 'freighter', 8, -4, 2]],
+  depot: [[0, 'depot', 15, 12, 2], [0, 'freighter', 9, -2, 2], [1, 'chaser', -7, -5, 0], [1, 'freighter', 8, -4, 2]],
   convoy: [[0, 'laden', 9, 3, 2], [1, 'icebreaker', 9, -4, 2], [1, 'laden', -7, -4, 0], [2, 'laden', 9, 3, 2]],
   last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [1, 'icebreaker', 8, -4, 2], [1, 'laden', 9, 3, 2]],
 }
