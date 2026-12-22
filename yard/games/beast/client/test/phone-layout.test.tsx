@@ -24,7 +24,8 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
 import { miniName } from "../trays.tsx";
@@ -390,6 +391,16 @@ describe("the pages between fights on a phone", () => {
         keep(page, `the reward, ${trophies} trophies`);
         expect(page.trophiesScroll, `${at(s)}: ${trophies} trophies in sight`).toBe(false);
       }
+    }
+  });
+
+  // Regression (2026-12-22, measured on the page at 712 by 300): under the fullest cell a card is 146 high, and at 136 wide
+  // twenty-two cards lost their last line, Empty the Warehouse and Double Dare+ among them. At 168 every card's words stand whole.
+  it("gives a card offered in width what its words lose in height", () => {
+    for (const cards of [1, 2, 3]) {
+      const { face } = phoneRewardLayout({ w: 712, h: 300 }, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+      expect(face.h, `${cards} cards`).toBeLessThan(face.w * 1.4 - 1);
+      expect(face.w, `${cards} cards`).toBe(168);
     }
   });
 

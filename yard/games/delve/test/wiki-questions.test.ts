@@ -14,6 +14,7 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE } from "../content/statuses.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
@@ -537,7 +538,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "burst-this-work": {
     says: "yes",
-    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts; and the purse holds none of what either Work dug or shook loose",
     play: () => {
       const deck: Card[] = ["burst", "pick"];
       const rich: Setup = { seam: seam(90), alone: true };
@@ -548,6 +549,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const once = f.hurt();
       const again = f.work("burst@1").hurt() - once;
       expect(again).toBeLessThan(once);
+      expect(oreWonOf(f.course)).toBe(0);
       // As much as laid twice in a fight with no dig at all.
       const bare = fight(deck, rich).work("burst@1");
       const first = bare.hurt();
