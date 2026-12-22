@@ -46,6 +46,25 @@ describe("the things of a stop", () => {
     expect(r.ok && r.state.run.gold).toBe(s.run.gold);
   });
 
+  it("wait while work on the deck is looked at: back is to all of them, and a card worked on is the one taken", () => {
+    const options = [{ gives: "gold", n: 50 }, { gives: "deck", does: "upgrade", n: 2 }] as const;
+    const s: GameState = { ...held(any), screen: { screen: "reward", queue: [{ choice: "thing", options: [...options] }], later: [], followUps: [], bossClosed: false } };
+    const act = (from: GameState, t: string): GameState => {
+      const legal = legalActions(any, from).find((l) => l.key.startsWith(t));
+      const r = step(any, from, legal!.action);
+      if (!r.ok) throw new Error(`${t} refused`);
+      return r.state;
+    };
+    const looked = act(s, "takeThing:1");
+    expect(looked.screen).toMatchObject({ screen: "study", left: 2, back: true });
+    const back = act(looked, "finishStudy");
+    expect(back.screen).toEqual(s.screen);
+    expect(act(back, "takeThing:0").run.gold).toBe(s.run.gold + 50);
+    const worked = act(act(back, "takeThing:1"), "upgrade");
+    expect(worked.screen).toMatchObject({ screen: "study", left: 1 });
+    expect(act(worked, "finishStudy").screen.screen).not.toBe("reward");
+  });
+
   it("cannot be left in the first game's play", () => {
     expect(step(game, held(game), { t: "leaveRelic" }).ok).toBe(false);
   });

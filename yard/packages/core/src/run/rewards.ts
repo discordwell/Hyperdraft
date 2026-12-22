@@ -839,7 +839,12 @@ export function rewardAction(sim: Sim, action: Action): void {
       setFlag(sim, thing.flag);
       if (thing.owes !== undefined) screen.later = [{ choice: "favor", favor: thing.owes }, ...screen.later];
     }
-    // Work on the deck is done on the study screen, which comes back to the choices after this one.
+    // Work on the deck is done on the study screen, which comes back to the choices after this one; or, where the things
+    // may be left, to the things themselves until a card is worked on (StudyScreen.back).
+    if (thing.gives === "deck" && mayLeave(sim.game, "thing") && workable(sim.game, sim.state.run, thing.does).length > 0) {
+      sim.state.screen = { screen: "study", left: thing.n, does: thing.does, back: true, then: screen };
+      return;
+    }
     if (thing.gives === "deck") screen.later = [{ choice: "deck", does: thing.does, n: thing.n }, ...screen.later];
     if (thing.gives === "card") {
       putIn(sim, thing.card, screen.later.length);
