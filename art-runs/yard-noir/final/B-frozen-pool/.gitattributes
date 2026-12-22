@@ -25,6 +25,8 @@ bust.striker.webp -filter -diff -merge
 bust.the_conductor.webp -filter -diff -merge
 bust.well_wisher.webp -filter -diff -merge
 bust.young_wife.webp -filter -diff -merge
+card.company_credit.webp -filter -diff -merge
+card.lit_stick.webp -filter -diff -merge
 char.bandsman.idle.webp -filter -diff -merge
 char.cap.idle.webp -filter -diff -merge
 char.captain_royce.idle.webp -filter -diff -merge
