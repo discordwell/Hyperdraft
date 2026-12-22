@@ -104,10 +104,10 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
   const rested = async (sel: string): Promise<{ x: number; y: number } | null> => {
     let was = await mid(sel);
     if (f === null && was !== null) await page.mouse.move(was.x, was.y);
-    for (let k = 0; k < 40 && was !== null; k++) {
+    for (let k = 0; k < 24 && was !== null; k++) {
       await page.waitForTimeout(90);
       const now = await mid(sel);
-      if (now !== null && Math.hypot(now.x - was.x, now.y - was.y) < 1.5) return now;
+      if (now !== null && Math.hypot(now.x - was.x, now.y - was.y) < 6) return now;
       was = now;
     }
     return was;

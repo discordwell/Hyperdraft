@@ -27,7 +27,6 @@ import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Composed, PgObs, PgState, Shape } from "./shape.tsx";
-import { besideLanes } from "./table.tsx";
 import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf } from "./shape.tsx";
 import { orderOf, sameOrder } from "./turn.tsx";
 
@@ -74,6 +73,9 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
   }
 }
 
+/** What of a hunter's move the water writes beside its strike's lane. */
+const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "call", "wait", "hidden"]);
+
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
 
@@ -82,7 +84,7 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
  * a forecast of END TURN on the figure it is about, not the state, so not in `truth` either. test/after.test.tsx holds
  * each to the turn the engine plays.
  */
-export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|eats|takes|then:power|then:toughness)|e[0-9]+:(loses|eats|after|reaches)|hp:after|fall:after)$/.test(field);
+export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|e[0-9]+:(loses|eats|after|reaches)|hp:after|fall:after)$/.test(field);
 
 /** The hero's name as the fight's plate gives it. */
 const HERO_NAME = game.words?.hero ?? "Maren";
@@ -158,8 +160,10 @@ export const facts: FactsTable<Shape> = {
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => {
-        const chips = besideLanes(x);
-        return { figure: FIG.foe(x.uid as number), statuses: held(kin.has(x.uid as number) ? { ...x.statuses, grown: 0 } : x.statuses), intent: chips.length === 0 ? null : { unread: false, chips: chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
+        // A hunter's strike is its lane in the water, and a kin's move is where it stands: only the rest of a hunter's move is a chip.
+        const seen = kin.has(x.uid as number) || x.intentHidden === true || x.intent === null || x.intent.hesitate ? [] : x.intent.parts;
+        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph));
+        return { figure: FIG.foe(x.uid as number), statuses: held(kin.has(x.uid as number) ? { ...x.statuses, grown: 0 } : x.statuses), intent: chips.length === 0 ? null : { unread: false, chips } };
       }),
     ];
   },

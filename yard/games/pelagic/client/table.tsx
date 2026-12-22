@@ -161,14 +161,6 @@ export function encounterOf(o: Observation | null): EncounterView | null {
   return o !== null && o.screen.view === "encounter" ? o.screen : null;
 }
 
-/** The foes the page draws: the presented observation's, each one the replay still shows standing, the hunter first. */
-export function standingFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
-  const enc = encounterOf(pageObs(m));
-  const v = m.view?.encounter ?? null;
-  if (enc === null || v === null) return [];
-  return foesInOrder(enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)));
-}
-
 /** How heavy a foe moves, by its role. */
 export function weightOf(enemy: string): Weight {
   const role = game.content.enemies[enemy as keyof typeof game.content.enemies]?.role;

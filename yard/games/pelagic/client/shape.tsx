@@ -482,7 +482,6 @@ export const VALUE = {
   /** Its power and toughness with what it eats this turn, on its plate where it eats. */
   powerThen: (follower: number) => `f${follower}:then:power`,
   toughnessThen: (follower: number) => `f${follower}:then:toughness`,
-  eats: (follower: number) => `f${follower}:eats`,
   takes: (follower: number) => `f${follower}:takes`,
   foeLoses: (uid: number) => `e${uid}:loses`,
   foeEats: (uid: number) => `e${uid}:eats`,
@@ -491,8 +490,6 @@ export const VALUE = {
   hpAfter: "hp:after",
   fallAfter: "fall:after",
   sources: (c: Colour) => `sources:${c}`,
-  /** The deck's count, drawn by the Gang drawer (the template's facts give it). */
-  deck: "deck",
 } as const;
 
 // ---- glyphs (glyphs.tsx): one mark for one thing, everywhere it shows (LN617, LN2088) ----------------------------------
