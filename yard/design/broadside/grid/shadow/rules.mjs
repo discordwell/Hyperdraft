@@ -99,7 +99,7 @@ export function see(s) {
     },
     foes: s.foes.map((f) => ({ ...bodyOf(f), aims: !!f.aims, held: f.held || f.pulled, again: s.healed === s.turn ? f.had : 0, wake: inWake(s, f), line: lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
     small: [...s.boats.map(smallOf), ...s.torps.map(smallOf), ...s.tugs.map((q, b) => q && tugOf(s, b)).filter(Boolean)],
-    falls: s.chains.map((c) => ({ id: `c${c.by}.${c.in}`, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
+    falls: s.chains.map((c) => ({ id: `c${c.by}.${s.turn + c.in}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
     comes: s.late.filter((q) => !q.from).map((q) => ({ kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   })
 }

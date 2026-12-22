@@ -103,7 +103,7 @@ export const BOATS = {
 }
 
 // ---------------------------------------------------------------- what a hull is drawn with
-const SUN = { value: new T.Vector3(0, 1, 0) }
+export const SUN = { value: new T.Vector3(0, 1, 0) }
 export const sunAt = (v) => SUN.value.copy(v)
 const V = (rim) => `varying vec3 vN, vP, vC, vF; varying vec2 vK; varying float vS, vY; void main(){ vec3 p = position, n = normal; ${rim ? 'vec2 o = n.xz; p.xz += o/max(length(o), 0.35)*0.55; p.y -= 1.0;' : ''} vP = p; vF = normal; vK = vec2(aMat.x*8.0, aMat.y); vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
   #ifdef USE_INSTANCING
@@ -139,7 +139,7 @@ export function body(name) {
 export function chips(n) { const m = new T.InstancedMesh(shape('boat chip', (g) => hue(g, '#ffffff', 0.12).prism([[0.6, -0.35], [0.4, 0.45], [-0.5, 0.3], [-0.6, -0.4]], -0.14, 0.14, { bev: 0.05, both: true })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; return m }
 
 // ---------------------------------------------------------------- what lies on the ice under them and behind them
-export const POOL = 0, WAKE = 1, LEAD = 2, PLOUGH = 3, FLOE = 4, SHADE = 5, LANE = 6, CRACK = 7
+export const POOL = 0, WAKE = 1, LEAD = 2, PLOUGH = 3, FLOE = 4, SHADE = 5, LANE = 6, CRACK = 7, BLOT = 8
 /** Flat marks on the ice, put again at every picture. put([x, z, half length, half width], [angle, kind, more, seed], [r, g, b, strength]) */
 export const ice = (n = 220) => new Quads(n, 'vec2 q = v*aA.zw; float c = cos(aB.x), s = sin(aB.x); vB = vec4(aB.yzw, aA.z/aA.w); gl_Position = projectionMatrix*viewMatrix*vec4(aA.x + q.x*c - q.y*s, 0.05, aA.y + q.x*s + q.y*c, 1.0);', `
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
@@ -161,5 +161,6 @@ export const ice = (n = 220) => new Quads(n, 'vec2 q = v*aA.zw; float c = cos(aB
       float hole = 0.13*run1*(0.75 + 0.7*soft(vec2(w*2.4 + seed, seed))), h1 = r - hole, slabs = abs(soft(v*13.0 + seed) - 0.5); float black = smoothstep(0.012, -0.012, h1); crack = max(crack, black*(0.55 + 0.45*smoothstep(0.02, 0.08, slabs)));
       float at = 0.97*(1.0 - exp(-more*4.2)), rr = r + 0.030*(soft(v*7.0 + seed) - 0.5) + 0.012*(soft(v*24.0) - 0.5), surf = smoothstep(0.30, 0.75, soft(vec2(w*5.0 + seed, more*3.0))) + 0.25, swell = surf*(exp(-pow((rr - at)/0.013, 2.0)) + 0.55*exp(-pow((rr - at*0.86)/0.010, 2.0)) + 0.3*exp(-pow((rr - at*0.74)/0.009, 2.0))); float old = 1.0 - smoothstep(0.55, 1.0, more);
       dark = crack*old; a = exp(-abs(h1)*60.0)*0.55*(1.0 - crack)*old + swell*0.50*pow(1.0 - more, 3.2)*smoothstep(0.01, 0.06, more)*(1.0 - smoothstep(0.86, 1.0, r)); c = mix(c, vec3(0.80, 0.91, 1.0), 0.6); }
+    else if(kind == ${BLOT}) dark = smoothstep(1.0, 0.25, r); // the shadow of what hangs over it
     else { dark = smoothstep(1.0, 0.55, y)*(1.0 - u)*smoothstep(0.0, 0.1, u); }
     a *= vC.a; dark *= vC.a; if(a + dark < 0.004) discard; gl_FragColor = vec4(c*a + vec3(0.004, 0.012, 0.036)*dark, clamp(dark*0.86 + a*0.25, 0.0, 1.0)); }`, -6)
