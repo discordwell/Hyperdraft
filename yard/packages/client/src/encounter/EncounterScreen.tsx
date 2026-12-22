@@ -42,6 +42,7 @@ import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { SaysLine } from "./Says.tsx";
+import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
@@ -123,6 +124,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <SaysLine m={m} />
+      <Tune m={m} reduced={reducedMotion} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} reduced={reducedMotion} />
       {m.layout.phone === true ? <PhoneHand m={m} /> : <Hand m={m} />}

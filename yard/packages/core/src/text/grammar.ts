@@ -194,6 +194,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return c.only === "drink" ? "Drink card you played this turn" : "card you played this turn";
     case "pairedInHand":
       return "Paired card in your hand";
+    case "held":
+      return "card you're still holding";
     case "exhausted":
       return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
@@ -246,6 +248,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return c.only === "drink" ? "the number of Drink cards you played this turn" : "the number of cards you played this turn";
     case "pairedInHand":
       return "the number of Paired cards in your hand";
+    case "held":
+      return "the number of cards you're still holding";
     case "exhausted":
       return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
@@ -304,6 +308,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;
+    case "held":
+      return `if you're still holding ${n} ${more} cards`;
     case "exhausted":
       return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
