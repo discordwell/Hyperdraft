@@ -38,6 +38,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
+import { THEN } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
@@ -1719,7 +1720,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   if (data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore") parts.push(opLine({ op: "noise", n: 1 }, tier, t));
   if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
-  return parts.map(held).join(" ");
+  return parts.flatMap((p) => p.split(THEN)).map(held).join(" ");
 }
 
 /**
