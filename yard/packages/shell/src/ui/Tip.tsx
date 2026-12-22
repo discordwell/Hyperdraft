@@ -116,8 +116,13 @@ export const TIP_SLOP = 10;
  */
 export type Press = { readonly id: number; readonly el: HTMLElement; readonly from: HTMLElement; readonly words: () => TipWords; readonly acts: boolean; readonly took: () => void; readonly untook?: () => void };
 
-/** What anchors act when tapped (touch rule 2), unless the anchor says (`useTip`'s `acts`, `data-tip-acts`). */
-export const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
+/**
+ * What anchors act when tapped (touch rule 2), unless the anchor says (`useTip`'s `acts`, `data-tip-acts`). A named group
+ * is none of them: a drag may begin on it, but a click on it presses nothing, so what stands in it keeps its own click,
+ * tap and right click. Regression (2026-12-22): the counts of a line that is dragged whole onto a foe opened no page on a
+ * click, as if a button had been under them.
+ */
+export const ACTING = "button, a[href], [data-control]:not([role=group]), [role=button], [data-action-key], input, select, textarea, summary";
 
 /**
  * Whether an anchor acts when tapped: `acts` when the anchor says, else whether it is a control and not a disabled one
