@@ -204,7 +204,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("ink-colours", "A card of two colours does what both do. A card of none does the one you pick. A source goes by its colour."),
     // The hunt.
     rule("hunt-turn", "In the hunt's turn the kin untap, the hunter acts, and then each kin from left to right."),
-    rule("stages", "The hunter circles on turn 1: it Grows 1, and nothing strikes or eats. From turn 2 it hunts, with light strikes and heavy ones in turn. From the turn on its plate it frenzies: both every turn, each stronger every turn, without end."),
+    rule("stages", "The hunter circles on turn 1: it Grows 1, and nothing strikes or eats. From turn 2 it hunts, with light strikes and heavy ones in turn. From the turn on its plate it frenzies: both every turn, all of them Through, each stronger every turn, without end."),
     rule("hunt-eats", "The hunt eats after you. A kin grows +1/+1 for each food it eats, and the hunter's strikes are 1 bigger for each it eats, from the next round on."),
     rule("hunt-eat-shown", `${eatShown("A foe")} ${EAT_ELSE}`),
     rule("hunt-eat-gone", EAT_GONE),

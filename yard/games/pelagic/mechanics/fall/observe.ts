@@ -601,7 +601,7 @@ function hunterLines(v: FallView): string[] {
   if (h === null) return [];
   const stages = h.stages.map((x) => `${STAGE_WORD[x.stage]} from turn ${x.from}${x.stage === h.stage ? " (now)" : ""}`).join(", ");
   const marks = [h.stung > 0 ? `It is Stung ${h.stung}.` : "", h.dazzled > 0 ? `It is Dazzled: its next ${h.dazzled === 1 ? "strike is" : `${h.dazzled} strikes are`} halved.` : "", h.growth > 0 ? `It has grown ${h.growth}.` : ""].filter((x) => x !== "");
-  const out = [`${h.name} ${stages}${h.frenzyGrows > 0 ? `, ${h.frenzyGrows} stronger each frenzied turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`];
+  const out = [`${h.name} ${stages}${h.frenzyGrows > 0 ? `: every strike Through, ${h.frenzyGrows} stronger each turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`];
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each kin still standing.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   if (v.arrivals.length > 0) out.push(`Still to come: ${v.arrivals.map((x) => `${andList(x.kin)} on turn ${x.turn}`).join(", ")}.`);

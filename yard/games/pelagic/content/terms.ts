@@ -342,7 +342,7 @@ export function termsOf(g: Game): GameTerms {
     // ---- orders
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strikes? [0-9]+", "Strike", "Strikes"], "In the hunt's turn it strikes Maren for N. A guard can stand before it.", [
       "A Strike nobody guards takes its number off Maren's health.",
-      "A hunter's light Strike goes on past a guard, and a heavy Strike mostly stops at the first.",
+      "A hunter's light Strike goes on past a guard, and a heavy one mostly stops at the first, until it frenzies: then every Strike goes on.",
       "A kin is tapped by its Strike, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
     row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin blocks it. It is tapped by it.", [
@@ -409,7 +409,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [
       "While the hunter circles, on turn 1, nothing strikes and nothing eats.",
       "Before its frenzy the hunter's light strikes and heavy ones take turns.",
-      "In its frenzy the hunter strikes light and heavy every turn, and each turn stronger, without end.",
+      "In its frenzy the hunter strikes light and heavy every turn, all of it Through, and each turn stronger, without end.",
     ], "stages"),
     row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more kin. They come as your turn starts.", ["A kin the hunter Calls comes as your turn starts and shows at once what it will do.", `A Call brings none while ${places} kin stand.`], "call arrive floor"),
     row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tapped must stand in this strike's way.", ["A Beckon strike pulls your smallest untapped follower, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
