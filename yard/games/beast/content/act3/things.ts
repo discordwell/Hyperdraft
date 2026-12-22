@@ -155,6 +155,7 @@ const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next),
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
 const STAB_DOWN = move("Stab Down", "club", 14);
+const ROLL_OVER = move("Roll Over", "reach", 5, 3);
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
 const HUNDRED = CARDS.hundred_days.name;
@@ -192,7 +193,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // mechanics/cage/foes/fence_walker.ts (2026-12-22).
   // 2026-12-22, later: the lifted leg is new. Two of them hit for 18 and 28 in turn, and Over the Fence and the Queue were
   // the act's two common rooms that took over 12 health in hits (15 and 12 in test players' Hard runs).
-  fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), windsFor("Lift a Leg", STAB_DOWN), STAB_DOWN], waits: "Look Over the Fence" },
+  fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), windsFor("Lift a Leg", STAB_DOWN), STAB_DOWN] },
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
@@ -208,8 +209,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // five on Hard. 32 before, when it counted his draws as well.
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
-  // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22).
-  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), move("Roll Over", "reach", 5, 3), move("Wall of Hide", "reach", 13)] },
+  // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
+  // rolls over, which had come on turn two with the moth's dive, 25 at once.
+  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), windsFor("Heave Itself Up", ROLL_OVER), ROLL_OVER, move("Wall of Hide", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682
@@ -334,6 +336,12 @@ const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_T
 export function actThreeWaits(key: string): readonly ActionDef["id"][] {
   if (!isActThree(key) || ACT_THREE_THINGS[key].waits === undefined) throw new Error(`content/act3: ${key} has no turn it waits`);
   return waitIds(`a3_${key}`);
+}
+
+/** The move a thing of Act 3 makes first in its own order, for a room that has it make it once more before (content/act3 `Piece.twoOnTwo`). */
+export function actThreeFirst(key: string): readonly ActionDef["id"][] {
+  if (!isActThree(key)) throw new Error(`content/act3: ${key} is no thing of the act`);
+  return [actionId(`${PREFIX}a3_${key}_1`)];
 }
 
 /** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its opener once, then its moves cycling in order. */
