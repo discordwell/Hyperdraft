@@ -380,7 +380,8 @@ export function struckAt(b: Pick<Board, "hunter">, m: Measure, w: number): Pt {
   // Into the mud before the one that lies in it, and no further.
   if (buried(b.hunter)) return { x: lair.x - w * 1.58, y: lair.y + 34 };
   // Of one with a sword it is his head she strikes at, not the point of that.
-  return isUnder(b.hunter) ? { x: lair.x - 190, y: m.H - 30 } : { x: lair.x - (levels(b.hunter) ? 74 : w), y: lair.y + 14 };
+  if (levels(b.hunter)) return { x: lair.x - 74, y: lair.y - 6 };
+  return isUnder(b.hunter) ? { x: lair.x - 190, y: m.H - 30 } : { x: lair.x - w, y: lair.y + 14 };
 }
 
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
