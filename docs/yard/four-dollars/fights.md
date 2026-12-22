@@ -1652,7 +1652,7 @@ The game is split by act, so three can build at once. An act's builder adds a fi
 | What is said when a case closes | `content-noir/src/story/actN.ts` |
 | A rule one fight has | `mechanics/src/case/rooms/actN/`, one file a rule, listed in that folder's `index.ts`. Part 1 gives the rules what they hear and may say |
 | A shared part of section 11 | `mechanics/src/case/parts/`, one file a part, named as there, its owner's act on the first line. The first part makes the folder |
-| The room a case is played in, the names it gives people, whose paintings a new man borrows | `client/src/assets/acts/actN.ts` |
+| The room a case is played in, the names it gives people, whose paintings a new man borrows, whose face a new speaker shows | `client/src/assets/acts/actN.ts` |
 | The body a new man fights in: whose figure, and his own cloth, build, hat and stoop | `client/src/stage/noir-cast-actN.ts` |
 | Tests | `content-noir/test/actN-fights.test.ts` |
 
