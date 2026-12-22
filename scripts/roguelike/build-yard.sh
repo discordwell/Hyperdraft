@@ -1,46 +1,48 @@
 #!/bin/bash
-# Build the roguelike shelf from a committed ref into OUT (docs/yard/site/DESIGN.md 3.3), served by
-# src/server/roguelike.py:
+# Build roguelikes from a committed ref, each from the commit its release pin names, ready to publish:
 #
-#   scripts/roguelike/build-yard.sh <ref> <out-dir>
+#   scripts/roguelike/build-yard.sh <ref> <out-dir> <id>...
 #
-# The shelf is every YARD game with a release pin at <ref>: yard/games/<id>/release.json, {commit, art, note}. A pin
-# names the commit the site builds the game from, so a deploy made for any other reason never publishes a game's
-# unfinished head. For each pin, the pinned commit's yard folder is copied out of git and its own
-# `pnpm shelf:build --game <id>` builds the game into OUT/<id> (the steps travel with the game; nothing here names
-# one). Its client is either a folder with its own build (the first game's) or a module the shell draws
-# (yard/packages/core clientOf); shelf:build builds both, and here only a folder client gets the music cache. Then OUT/_runlog/server.mjs, the run log service bundled from <ref>, and OUT/games.json, the list the server,
-# the front door and the deploy check read (games-json.mjs: it refuses two games with one id or save key, an id
-# another game was formerly served under, and a run log format the service does not read).
+# A game's pin at <ref> is yard/games/<id>/release.json, {commit, art, note}: the commit the site's build of it is made
+# from, so its unfinished head is never published. The pinned commit's yard folder is copied out of git and its own
+# `pnpm shelf:build --game <id>` builds the game (the steps travel with the game; nothing here names one). Its client
+# is either a folder with its own build (the first game's) or a module the shell draws (yard/packages/core clientOf);
+# shelf:build builds both, and here only a folder client gets the music cache. OUT gets a folder a game:
 #
-# Why here and not in the Dockerfile (2026-12-06): the production host is a shared disk that was full; a Node 25 +
-# ffmpeg build stage there needed about 2 GB more than it had. The image only copies the built files. Needs on this
-# machine: git, node 25, pnpm (the version in yard/package.json), ffmpeg and unzip (music beds; tools/audio/music.ts).
+#   OUT/<id>/build      the build (a link into the cache below, unless that is off)
+#   OUT/<id>/pin.json   {id, commit (8 hex, as a run's header names it), art, note, date (the pinned commit's)}
+#
+# which is what scripts/roguelike/published.py describes and publish.sh copies to the site.
+#
+# Why here and not on the host (2026-12-06): the production host is a shared disk that was full; a Node 25 + ffmpeg
+# build there needed about 2 GB more than it had. Needs on this machine: git, node 25, pnpm (the version in
+# yard/package.json), ffmpeg and unzip (music beds; tools/audio/music.ts). A build already in the cache needs git and
+# node alone.
 #
 # Music beds are downloaded once and kept in YARD_AUDIO_CACHE (default: this checkout's own
 # yard/packages/client/node_modules/.cache/yard-audio). YARD_MUSIC=optional ships without a bed that could not be
 # downloaded; by default a missing bed fails the build.
 #
 # A game's build is its pinned commit's, its art folder's and the settings' below, so it is kept in YARD_SHELF_CACHE
-# (default: yard/shelf in the git folder every worktree shares) and a deploy builds only what a pin moved: seven games
-# took over twenty minutes on a busy machine for a deploy that changed one (2026-12-21). YARD_SHELF_CACHE=off builds
-# all of them anew. A build no deploy has used for 14 days goes.
+# (default: yard/shelf in the git folder every worktree shares) and only a moved pin is built: seven games took over
+# twenty minutes on a busy machine for a deploy that changed one (2026-12-21). YARD_SHELF_CACHE=off builds anew. A
+# build nothing has used for 14 days goes.
 set -euo pipefail
-REF="${1:?usage: build-yard.sh <ref> <out-dir>}"
-OUT="${2:?usage: build-yard.sh <ref> <out-dir>}"
+USAGE="usage: build-yard.sh <ref> <out-dir> <id>..."
+REF="${1:?${USAGE}}"
+OUT="${2:?${USAGE}}"
+: "${3:?${USAGE}}"
+shift 2
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 YARD_MUSIC="${YARD_MUSIC:-required}"
 CACHE="${YARD_AUDIO_CACHE:-${ROOT}/yard/packages/client/node_modules/.cache/yard-audio}"
 WORK="$(mktemp -d)"
-trap 'rm -rf "${WORK}"' EXIT
+PART=""
+trap 'rm -rf "${WORK}" "${PART}"' EXIT
 
-if [ -e "${OUT}" ] && [ -n "$(ls -A "${OUT}")" ]; then
-  echo "ERROR: ${OUT} is not empty; the shelf is built into an empty folder" >&2
-  exit 1
-fi
-mkdir -p "${OUT}" "${CACHE}"
 KEEP="${YARD_SHELF_CACHE:-$(git -C "${ROOT}" rev-parse --path-format=absolute --git-common-dir)/yard/shelf}"
 [ "${KEEP}" = off ] || mkdir -p "${KEEP}"
+mkdir -p "${OUT}" "${CACHE}"
 OUT="$(cd "${OUT}" && pwd)"
 
 # The site's settings every game's client is built with: the title's kicker links back to the shelf
@@ -48,28 +50,17 @@ OUT="$(cd "${OUT}" && pwd)"
 # to the run log service (packages/client/src/main.tsx).
 export VITE_YARD_HOME=/roguelike/ VITE_YARD_HOME_LABEL="HYPERDRAFT / ROGUELIKE" VITE_YARD_RUNLOG=runlog
 
-# The site's own parts at <ref>: the run log service and the list's assembler.
-mkdir -p "${WORK}/site"
-git -C "${ROOT}" archive "${REF}" -- yard scripts/roguelike | tar -x -C "${WORK}/site"
-(cd "${WORK}/site/yard" && pnpm install --frozen-lockfile --silent && pnpm -s runlog:bundle --out "${OUT}/_runlog")
-
-PINS="${WORK}/pins.jsonl"
-: > "${PINS}"
 json() { node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8"))[process.argv[1]]; process.stdout.write(v == null ? "" : String(v))' "$1"; }
-# The list's line for the pin at hand: when it was first committed (following a move; its place in history breaks a tie),
-# and the pinned commit's date.
-note_pin() {
-  FIRST="$(git -C "${ROOT}" log --follow --format='%H %ct' "${REF}" -- "${PIN}" | tail -1)"
-  PINNED="${FIRST#* } $(git -C "${ROOT}" rev-list --count "${FIRST%% *}")"
-  DATE="$(git -C "${ROOT}" show -s --format=%cI "${COMMIT}")"
-  git -C "${ROOT}" show "${REF}:${PIN}" | node -e '
-    const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    const [id, commit, pinned, date] = process.argv.slice(1);
-    console.log(JSON.stringify({ id, commit, art: p.art ?? null, note: p.note ?? null, pinned: pinned.split(" ").map(Number), date }));
-  ' "${ID}" "${SHORT}" "${PINNED}" "${DATE}" >> "${PINS}"
-}
-for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | grep -E '^yard/games/[a-z0-9][a-z0-9-]*/release\.json$' || true); do
-  ID="$(basename "$(dirname "${PIN}")")"
+for ID in "$@"; do
+  PIN="yard/games/${ID}/release.json"
+  if [[ ! "${ID}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || ! git -C "${ROOT}" cat-file -e "${REF}:${PIN}" 2>/dev/null; then
+    echo "ERROR: ${ID} has no release pin at ${REF} (yard/games/<id>/release.json)" >&2
+    exit 1
+  fi
+  if [ -e "${OUT}/${ID}" ]; then
+    echo "ERROR: ${OUT}/${ID} is there already" >&2
+    exit 1
+  fi
   COMMIT="$(git -C "${ROOT}" show "${REF}:${PIN}" | json commit)"
   if [ -z "${COMMIT}" ] || ! git -C "${ROOT}" cat-file -e "${COMMIT}^{commit}" 2>/dev/null; then
     echo "ERROR: ${PIN} names commit '${COMMIT}', which this repository does not hold (git fetch origin)" >&2
@@ -77,13 +68,18 @@ for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | gr
   fi
   SHORT="$(git -C "${ROOT}" rev-parse --short=8 "${COMMIT}")"
   ART="$(git -C "${ROOT}" show "${REF}:${PIN}" | json art)"
+  mkdir "${OUT}/${ID}"
+  git -C "${ROOT}" show "${REF}:${PIN}" | node -e '
+    const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const [id, commit, date] = process.argv.slice(1);
+    console.log(JSON.stringify({ id, commit, art: p.art ?? null, note: p.note ?? null, date }));
+  ' "${ID}" "${SHORT}" "$(git -C "${ROOT}" show -s --format=%cI "${COMMIT}")" > "${OUT}/${ID}/pin.json"
   KEY="$(printf '%s\n' "$(git -C "${ROOT}" rev-parse "${COMMIT}")" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" | git hash-object --stdin)"
   KEPT="${KEEP}/${ID}-${SHORT}-${KEY:0:12}"
   if [ "${KEEP}" != off ] && [ -d "${KEPT}" ]; then
     echo ">> ${ID}: ${SHORT} as it was built before"
     touch "${KEPT}"
-    cp -Rp "${KEPT}" "${OUT}/${ID}"
-    note_pin
+    ln -s "${KEPT}" "${OUT}/${ID}/build"
     continue
   fi
   echo ">> ${ID}: building ${SHORT}"
@@ -110,19 +106,18 @@ for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | gr
       ln -sfn "${CACHE}" "${G}/${CLIENT}/node_modules/.cache/yard-audio"
     fi
     # The commit every run this build records names (vite.config.ts): a copy out of git has no .git to ask.
-    VITE_YARD_COMMIT="${SHORT}" pnpm -s shelf:build --game "${ID}" --out "${OUT}/${ID}"
+    VITE_YARD_COMMIT="${SHORT}" pnpm -s shelf:build --game "${ID}" --out "${OUT}/${ID}/build"
   )
   if [ -n "${CLIENT}" ] && [ -f "${G}/${CLIENT}/src/audio/beds.ts" ]; then
-    node "${WORK}/site/scripts/roguelike/yard-beds-built.mjs" "${G}/${CLIENT}" "${YARD_MUSIC}"
+    node "${ROOT}/scripts/roguelike/yard-beds-built.mjs" "${G}/${CLIENT}" "${YARD_MUSIC}"
   fi
   if [ "${KEEP}" != off ]; then
-    rm -rf "${KEPT}.part"
-    cp -Rp "${OUT}/${ID}" "${KEPT}.part"
-    mv "${KEPT}.part" "${KEPT}"
+    # Named in one step, and only by the first of two that built it at once.
+    PART="$(mktemp -d "${KEEP}/.part-XXXXXX")"
+    cp -Rp "${OUT}/${ID}/build" "${PART}/build"
+    perl -e 'exit !rename($ARGV[0], $ARGV[1])' "${PART}/build" "${KEPT}" || [ -d "${KEPT}" ]
+    rm -rf "${PART}"
   fi
-  note_pin
   rm -rf "${G}"
 done
 [ "${KEEP}" = off ] || find "${KEEP}" -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +
-
-node "${WORK}/site/scripts/roguelike/games-json.mjs" "${OUT}" "${PINS}"
