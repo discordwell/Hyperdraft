@@ -367,3 +367,21 @@ def test_a_card_you_may_cast_from_the_top_of_your_library_lies_there_to_be_seen(
     do(match, "Cast Shock (from the top of your library) on them")
     assert match.board()["foe"]["life"] == 18
     assert names(match, "you", "top") == ["Island"]
+
+
+def test_the_board_says_how_fast_a_side_is_and_how_far_a_class_or_a_room_has_come():
+    match = table({"board": ["Mountain"] * 6 + ["Artist's Talent"], "hand": ["Burnout Bashtronaut", "Shock"]}, {})
+    assert match.board()["you"]["speed"] == 0
+    do(match, "Cast Burnout Bashtronaut")
+    assert match.board()["you"]["speed"] == 1
+    do(match, "Cast Shock on them")
+    assert match.board()["you"]["speed"] == 2
+    do(match, "Artist's Talent: {2}{R}: Level 2")
+    assert [c.get("level") for c in match.board()["cards"].values() if c["name"] == "Artist's Talent"] == [2]
+
+
+def test_a_copy_of_a_card_has_the_cards_picture():
+    match = table({"board": ["Island"] * 4 + ["Llanowar Elves"], "hand": ["Three Steps Ahead"]}, {})
+    do(match, "Cast Three Steps Ahead on your Llanowar Elves")
+    arts = [c["art"] for c in match.board()["cards"].values() if c["name"].startswith("Llanowar Elves")]
+    assert len(arts) == 2 and len(set(arts)) == 1

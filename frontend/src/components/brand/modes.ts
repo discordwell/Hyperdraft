@@ -39,7 +39,6 @@ export interface GameModeMeta {
     | '/mc'
     | '/depths'
     | '/scp'
-    | '/cats'
     | '/clankers';
 }
 
@@ -98,7 +97,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'CATS',
     name: 'Cats',
     title: 'Cats: A Day in the Life',
-    gameViewSuffix: '/cats',
+    gameViewSuffix: '',
   },
   {
     id: 'clankers',
