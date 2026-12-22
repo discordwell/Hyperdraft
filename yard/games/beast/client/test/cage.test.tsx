@@ -638,10 +638,10 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const out = turn(burst).cage.things.find((x) => x.out > 0)!;
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
-    expect(burstClause(1, false)).toContain(`out at ${said} its nerve`);
+    expect(burstClause(1)).toContain(`out at ${said} its nerve`);
     // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
-    expect(burstClause(1, false, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
-    expect(burstClause(2, false, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
+    expect(burstClause(1, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
+    expect(burstClause(2, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} its nerve`);
@@ -698,20 +698,6 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     }
     expect(told.filter((n) => n > 0).length).toBeGreaterThan(5);
     expect(cuts).toBeGreaterThan(0);
-  });
-
-  // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
-  // things out at three quarters of their nerve, still Cornered; the burst's words said it left them uncornered.
-  it("say what a burst leaves under The Padded Cage as it leaves it, still Cornered", () => {
-    const short = shortCage(["padded"]);
-    const t = turn(short);
-    expect(t.cage.padded).toBe(true);
-    const out = turn(stepped(short, { t: "endTurn", payload: "press" } as Action)).cage.things.find((x) => x.out > 0)!;
-    expect(out.fright / out.nerve).toBe(0.75);
-    const press = t.ends.find((o) => o.payload === "press")!;
-    const line = endLine(press, t.cage);
-    expect(line).toContain("out at three quarters of its nerve (The Padded Cage), Cornered");
-    expect(line).not.toContain("uncornered");
   });
 
   it("count the hits that reach him past his Block, as the press lands them", () => {

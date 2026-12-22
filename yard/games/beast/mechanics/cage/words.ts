@@ -1187,11 +1187,11 @@ const LEFT_SHARES: Readonly<Record<number, string>> = { 4: "a quarter of its ner
  * quarter of its nerve left", by name beside others. Null where the cage holds none, so the burst's own share is every
  * thing's.
  */
-export function wanedSaid(v: Pick<CageView, "things" | "door" | "padded">): string | null {
+export function wanedSaid(v: Pick<CageView, "things" | "door">): string | null {
   const inside = v.door.then?.inside ?? v.things.filter((x) => x.inCage).map((x) => x.uid);
   const x = v.things.find((t) => t.wanes === true && t.out > 0 && inside.includes(t.uid));
   if (x === undefined) return null;
-  const left = `with ${LEFT_SHARES[(v.padded ? 4 : 2) * 2 ** x.out] ?? "next to none of its nerve"} left`;
+  const left = `with ${LEFT_SHARES[2 * 2 ** x.out] ?? "next to none of its nerve"} left`;
   return inside.length === 1 ? left : `${x.name} ${left}`;
 }
 
@@ -1270,12 +1270,8 @@ export type CageView = {
   /** The powers down for the fight, and this turn's, each in a card's words. */
   readonly fight: readonly string[];
   readonly turn: readonly string[];
-  /**
-   * The Old Padlock held: every door leaves half the bars it did not need standing. The Padded Cage held: every burst lets
-   * things out at three quarters of their nerve, still Cornered (A3 r1: no first, so held is in force).
-   */
+  /** The Old Padlock held: every door leaves half the bars it did not need standing (A3 r1: no first, so held is in force). */
   readonly padlock: boolean;
-  readonly padded: boolean;
   /** The Stick of Chalk's Fright waiting for his next card (T5 r6), 0 with none. */
   readonly chalk: number;
   /**
@@ -1469,7 +1465,6 @@ export function cageView(
     fight,
     turn,
     padlock: ctx.r.padlock && spareShare(s, ctx) < 100,
-    padded: ctx.r.padded,
     chalk: s.chalk.ready + s.chalk.pending,
     picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheRoom") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: fighters(false) } : {}), ...(hand.has("brawlOn") ? { brawlOn: fighters(true) } : {}) },
     cells: s.cells.length,
@@ -1628,8 +1623,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     // T5 r8, looker-first-timer F1: what the burst does to the bars, said before it as the door's line says what a cell
     // takes. A4 r3 (LN704, LN717): no longer every bar, but what the things that get out break with their hits.
     const gone = up === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${up} ${barsNoun(up)} before it reaches you`;
-    // A3 r1 (the fixer's F10): The Padded Cage lets them out nearer their nerve, still Cornered.
-    const at = v.padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (The Padded Cage)` : `half ${one ? "its" : "their"} nerve`;
+    const at = `half ${one ? "its" : "their"} nerve`;
     const waned = wanedSaid(v);
     const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, Cornered${gone}`;
     const off = v.door.keepsNobody === true ? "; holding the door would keep nobody in" : v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
@@ -1747,9 +1741,9 @@ export function enemyOpText(ev: string, n: number): string {
 
 // ---- the probe's trophies, worded from their data (A3 r1, TT-0.3) ----------------------------------------------------
 
-/** The probe's trophies the cage reads (the dare's two are the dare's to word). */
-export type CageTrophyKey = Exclude<BuiltTrophyKey, "stunt_mat" | "double">;
-export const CAGE_TROPHY_KEYS: readonly CageTrophyKey[] = ["indoor", "bullhorn", "earplugs", "padlock", "spare_key", "padded", "chalk", "popper", "biscuit", "ring_light", "confetti", "pleaser", "mixed_bag"];
+/** The probe's trophies the cage words here: the Stunt Mat is the dare's, and The Padded Cage and Double or Nothing are the trophies' family's (trophies.ts, 2026-12-22). */
+export type CageTrophyKey = Exclude<BuiltTrophyKey, "stunt_mat" | "double" | "padded">;
+export const CAGE_TROPHY_KEYS: readonly CageTrophyKey[] = ["indoor", "bullhorn", "earplugs", "padlock", "spare_key", "chalk", "popper", "biscuit", "ring_light", "confetti", "pleaser", "mixed_bag"];
 
 /**
  * A probe trophy's words, from the numbers its rule reads (core `Mechanic.relicText`; TT-0.3): the pack's tuning and the
@@ -1771,9 +1765,6 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return `Each door leaves standing ${shareOf(50, "the bars it did not need")}.`;
     case "spare_key":
       return `Holding the door costs ${t.spareKey} health for each bar short.`;
-    case "padded":
-      // The fixer's F10.
-      return `A burst lets things out at ${shareOf(CAGE_POOL.paddedBps / 100, "their nerve")}, not ${t.burstBps === 5000 ? "half" : shareOf(t.burstBps / 100, "it")}.`;
     case "chalk":
       // The fixer's F1.
       return `When a door shuts, your next card also gives every loose thing ${t.chalk} Fright for each head past the first.`;

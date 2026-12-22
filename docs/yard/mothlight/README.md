@@ -6,7 +6,7 @@ From `yard/`: `pnpm yard play --game mothlight --port 4876` in a browser, `pnpm 
 
 ## The rule the game is about
 
-End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this fight. Win a fight with exactly 1 energy left and the lantern stays lit: the next fight starts with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out, and each light in it heals you 3 (`warm` in `WICK_TUNING`): a safe win asks which you would rather have. From Act 2 on every foe starts with Flame while the lantern is dark (`DARK` in `content/coasts.ts`): before that rule a run won as often with no lantern at all. (`mechanics/wick.ts`; `grit` is Flame's id in the rules.)
+End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this fight. Win a fight with exactly 1 energy left and the lantern stays lit: the next fight starts with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out, and each light in it heals you 3 (`warm` in `WICK_TUNING`): a safe win asks which you would rather have. From Act 2 on a dark lantern costs a card of the first hand (`dark` in `WICK_TUNING`), and every foe starts with Flame (`DARK` in `content/coasts.ts`): before that rule a run won as often with no lantern at all. (`mechanics/wick.ts`; `grit` is Flame's id in the rules.)
 
 ## Where things are
 
@@ -47,7 +47,7 @@ An act is a chart of nine rows and then its beacon. Every way on is seen from th
 | --- | --- |
 | Fight | Gold and a card. |
 | Hard fight | More gold, and one of two relics. An act has two or three; a way meets one or two. |
-| Cove | Rest, pay for a warm bed (2 gold for each health, as far as the gold goes), or upgrade a card. One of the three. |
+| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 3 gold a health, once (`BED`). |
 | Shop | Five cards, three relics, and a fire that takes a card for a price it says once asked. |
 | Wreck | One of two relics, or gold. |
 | Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with more Flame. You may always sail on past a choice; that gives nothing. |

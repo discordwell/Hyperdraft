@@ -13,6 +13,7 @@ import type { Clock, DesignBox, GameClient, GameShape, Rect, StatusChip } from "
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
+import { fight, play } from "../../test/table.ts";
 import client from "../index.tsx";
 import { noteFrom, phoneSpots } from "../phone/chart.tsx";
 import { makeCalm } from "../phone/calm.ts";
@@ -224,4 +225,9 @@ it("has every action of the road under a finger, each read before it is made", (
     }
   }
   expect([...seen].sort()).toEqual(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]);
+});
+
+it("shows the place of the card the dark has taken from the first hand, until a card is played", () => {
+  const dark = fight(Array.from({ length: 12 }, () => "fold"), { room: "2_pier", lit: 0 });
+  expect([dark, play(dark, "play:1")].map((state) => drawn(state).includes('data-region="lost-to-dark"'))).toEqual([true, false]);
 });
