@@ -1,0 +1,14 @@
+# Decisions, one line each
+
+- One scale for everything: a unit is 20 m, a cell is 1 km, she is 6.9 km. The whole of a foe is 260 to 480 m, one of her turrets is 900 m.
+- Each kind is one sign seen from above: a wall with an engine (corvette), a ball in a fork (bomber), two bars with light between (carrier), a claw (tow ship), an arrow (rammer), a comb (layer), a needle (torpedo), a flock (fighters).
+- Friend and foe differ twice: amber and a whole ring, blue and a broken ring.
+- Windows too far to be told apart run together into fewer points of light, never into a glow. That is what makes her large from the board's height.
+- The small are at full speed in a tenth of a second and settle long. She lights her engines first and moves more than a second later.
+- What dies goes dark, breaks and falls towards the world. What breaks on her side is flat in a sixth of a second, and nothing of hers moves.
+- An anchor needs nothing to hold on to: it opens its flukes, a ring closes round its cell, and that cell is what she swings round.
+- No parachute: there is no air.
+- `shape.js` marks every corner as hull, hollow, lamp, engine or band, so a look replaces one material and nothing else.
+- A stranger who was told nothing named the job of seven kinds of nine at 30 pixels and guessed the lengths within a third. What they mixed up was changed: the bomb has horns, the ram a head with flat faces, and one tug became six.
+- A turret is a dome with a slot, as over a great telescope: a box with barrels looked like a model kit and like another company's game.
+- The slice of her side is cut like a cake: 41 decks and three halls on the cut, towers of thirty floors on her roof.
