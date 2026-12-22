@@ -5,6 +5,8 @@ import type { BossDef, LeadId } from "@yard/core";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
 import type { Fight, FightLead } from "../fight.ts";
+import { breakwaterLight } from "./breakwater-light.ts";
+import { electionNight } from "./election-night.ts";
 import { goingUp } from "./going-up.ts";
 import { mayorsSpecial } from "./mayors-special.ts";
 import { nobodyMove } from "./nobody-move.ts";
@@ -12,8 +14,10 @@ import { onTheBook } from "./on-the-book.ts";
 import { oneOfEach } from "./one-of-each.ts";
 import { otherDetective } from "./other-detective.ts";
 import { powderShed } from "./powder-shed.ts";
+import { soldierDace } from "./soldier-dace.ts";
+import { womenAtTheGate } from "./women-at-the-gate.ts";
 
-export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed];
+export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed, electionNight, soldierDace, womenAtTheGate, breakwaterLight];
 
 const leads: readonly FightLead[] = act2Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>

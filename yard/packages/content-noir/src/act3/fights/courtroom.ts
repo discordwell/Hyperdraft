@@ -70,7 +70,7 @@ export const courtroom: Fight = {
     people: [],
     enemies: [slot(ASHWORTH)],
     waves: [],
-    scene: { name: "The Windows", pattern: always("the_windows_mend_him", "The Lit Windows", [{ op: "mend", amount: { base: 0, per: A_WINDOW, of: { count: "litWindows" } }, target: { sel: "named", enemy: ASHWORTH } }]), at: { x: 0.76, lift: 0.52 } },
+    scene: { name: "The Windows", pattern: always("the_windows_mend_him", "The Lit Windows", [{ op: "mend", amount: { base: 0, per: A_WINDOW, of: { count: "litWindows" } }, target: { sel: "named", enemy: ASHWORTH } }]), at: { x: 0.5, lift: 0.52 } },
     windows: WITNESSES.map((w) => swears(w.id)) as unknown as NonEmpty<StepKey>,
     beats: [
       together(first!, ...rest),

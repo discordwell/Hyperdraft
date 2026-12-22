@@ -286,8 +286,9 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
-    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed")))) expect(signOver(markup, "e1").glyph, on).toBe("unread");
-    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed"), [["under_bed", 1]]))) expect(signOver(markup, "e1").glyph, on).toBe("hit");
+    // The Office Chair, third among the crates, hides as they come in.
+    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed")))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
+    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]]))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
   });
 
   it("the intent's page: two bars with a cross are a cut of so many bars", () => {
