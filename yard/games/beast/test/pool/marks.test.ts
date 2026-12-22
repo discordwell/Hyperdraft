@@ -11,7 +11,7 @@ import { fateWords, openingsOf } from "../../../../harness/checks/page/look-alik
 import type { CardUid, EnemyUid, Game, StatusDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
+import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { ANSWERS, STATUSES, answersTo, statusTable } from "../../content/statuses.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
@@ -355,6 +355,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
       [CORNERED, "never", undefined],
       [STARSTRUCK, "never", undefined],
       [COUNTED, "never", undefined],
+      [BAG, "never", undefined],
     ]);
     expect(game.statuses).toBe(STATUSES);
   });
