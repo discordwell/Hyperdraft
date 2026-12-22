@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from src.table import store
-from src.table.game import GAME_IDS, LEVELS, Setup, table_game
+from src.table.game import GAME_IDS, LEVELS, Setup, TableGame, table_game
 from src.table.match import Match, Stale
 
 log = logging.getLogger(__name__)
@@ -166,12 +166,17 @@ async def open_match(ask: Open) -> dict[str, Any]:
     for deck in (you, foe):
         if deck not in known:
             raise HTTPException(status_code=400, detail=f"There is no deck called {deck}.")
-    mine, theirs = rules.seat_for(you), rules.seat_for(foe)
-    if mine is not None and mine == theirs:
+    if rules.seat_for(you) is not None and rules.seat_for(you) == rules.seat_for(foe):
         raise HTTPException(status_code=400, detail="Both decks play the same side.")
-    seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
+    return await _deal(rules, you, foe, ask.level, ask.options, ask.seed)
+
+
+async def _deal(rules: TableGame, you: str, foe: str, level: str, options: dict[str, Any], seed: Optional[int] = None) -> dict[str, Any]:
+    """Open a match: the person in the seat their deck needs, or in either by the toss."""
+    mine, theirs = rules.seat_for(you), rules.seat_for(foe)
+    seed = seed if seed is not None else random.SystemRandom().getrandbits(31)
     seat = mine if mine is not None else (1 - theirs if theirs is not None else seed % 2)
-    setup = Setup(ask.game, (you, foe) if seat == 0 else (foe, you), seat, ask.level, seed, ask.options)
+    setup = Setup(rules.id, (you, foe) if seat == 0 else (foe, you), seat, level, seed, options)
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
     seated = _seated[match.id] = Seated(match)
@@ -236,6 +241,14 @@ async def undo(match_id: str, ask: At) -> dict[str, Any]:
         refused = "Not now" if seated.thinking else await asyncio.to_thread(seated.match.undo)
         await asyncio.to_thread(store.save, seated.match)
         return {**await _page(seated, ask.at), "refused": refused}
+
+
+@router.post("/{match_id}/again")
+async def again(match_id: str) -> dict[str, Any]:
+    """A rematch: the same decks, level and options, dealt anew."""
+    was = (await _at(match_id)).match
+    you = was.setup.you or 0
+    return await _deal(was.rules, was.setup.decks[you], was.setup.decks[1 - you], was.setup.level, was.setup.options)
 
 
 @router.post("/{match_id}/concede")
