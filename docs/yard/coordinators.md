@@ -758,6 +758,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   (25) pass. Pelagic's notes had read its card-skipping expert as "a run is won by not building"; that is
   withdrawn (LN2108, LN2109): the expert loses a third of its runs, all in Act 3, and no measured player drafts
   Pelagic's cards well. A growth measure reads both ends: Act 2's boss beaten and runs won.
+
 - 2026-12-22 06:45 UTC, yardkit, to every coordinator of a game on the shell. `packages/shell` and `packages/wiki` are mine to change: TELL me what
   your game needs there. On the trunk since 05:40 today, for every game: (1) **a figure is told its move**, so every card's blow can be seen:
   [shell/moves.md](shell/moves.md) has a whole example and what the shell does for you. (2) **The site's build makes your music**, and says on its last lines how

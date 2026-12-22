@@ -9,11 +9,15 @@ import { caseId, defeatEnemies, endTurnThroughEnemyTurn, finishEncounter } from 
 import { DUES, bailiffSize, faceHit } from "../mechanics/debt/bailiff.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
-import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
+import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { DEBT, KINDS } from "../mechanics/types.ts";
 import { debtIn, endTurn, fightOf, flat, lineIn, nextFight, play, read } from "./helpers/fight.ts";
-import { FOE, FX, failsAsExample, fixture, foesOn, handUid, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
+import { FOE, FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
+
+// Each line here is sized to leave a foe standing with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7,
+// LN665): with them the landing that pays the debt fells the fight's foes, and the fight ends before the Bailiff is read.
+const fixture = withTuning(NO_ADDS, packFixture);
 
 // ---- the debts, the board and the turns ------------------------------------------------------------------------------------
 
@@ -46,7 +50,7 @@ const withDebt = (change: Partial<Mechanic<DebtState, DebtRun>>, g: Game = fixtu
 };
 
 /** The fixture with no closing-in hit, so a turn she does not land shows the Bailiffs' hits alone. */
-const quiet: Game = withTuning({ closing: { first: 0, times: 2 } });
+const quiet: Game = withTuning({ closing: { first: 0, times: 2 } }, fixture);
 
 /** A planted state: the Bailiffs left on the board, the case's foes gone. */
 const onlyBailiffs = (g: Game, s: GameState): GameState => {
@@ -145,10 +149,10 @@ describe("a Bailiff's size (promise 45)", () => {
 
   it("promise 45: he is sized by the act of the fight, and the Last Park is Act 4", () => {
     const at = (act: 1 | 2 | 3) => bailiffsOn(fixture, fightOf(fixture, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act, debt: owing("grind") }))[0]!;
-    expect([1, 2, 3].map((a) => at(a as 1 | 2 | 3).hp)).toEqual(DEBT_TUNING.bailiff.hp.slice(0, 3));
-    expect([1, 2, 3].map((a) => hitOf(fixture, at(a as 1 | 2 | 3)))).toEqual(DEBT_TUNING.bailiff.hit.slice(0, 3));
-    const park = fightOf(fixture, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("grind") });
-    expect(bailiffOf(fixture, park, "grind")!.hp).toBe(DEBT_TUNING.bailiff.hp[3]);
+    expect([1, 2, 3].map((a) => at(a as 1 | 2 | 3).hp)).toEqual(debtTuning(fixture).bailiff.hp.slice(0, 3));
+    expect([1, 2, 3].map((a) => hitOf(fixture, at(a as 1 | 2 | 3)))).toEqual(debtTuning(fixture).bailiff.hit.slice(0, 3));
+    const park = fightOf(fixture, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 4, debt: owing("grind") });
+    expect(bailiffOf(fixture, park, "grind")!.hp).toBe(debtTuning(fixture).bailiff.hp[3]);
   });
 
   it("promise 45: his hit doubles each turn he stands", () => {
@@ -294,7 +298,7 @@ describe("no debt outlives the run (promise 28)", () => {
   });
 
   it("promise 28: at the Last Park the rails' Bailiffs sit on the rails beside hers, and under `own` only hers come", () => {
-    const rails = (g: Game) => read(g, fightOf(g, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("grind") })).enc.enemies.filter((e) => e.enemy === FOE.rails);
+    const rails = (g: Game) => read(g, fightOf(g, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 4, debt: owing("grind") })).enc.enemies.filter((e) => e.enemy === FOE.rails);
     expect(rails(fixture).map((e) => e.hp)).toEqual([20, 20]);
     expect(rails(fixture).map((e) => hitOf(fixture, e))).toEqual([3, 3]);
     expect(rails(withTuning({}, fixture, { park: { ...DEBT_TUNING.park, bailiffs: "own" } }))).toEqual([]);

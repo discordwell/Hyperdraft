@@ -2,6 +2,7 @@
 // region inside the screen, no two presses on each other, every press at least 44 on its smaller side, the hand a row
 // (or two) of tabs whose names have room, END TURN at the bottom right, and the figures with room to be seen.
 
+import { tabLines } from "../../src/encounter/PhoneHand.tsx";
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
 import { encounterLayout, STAGE } from "../../src/shared/layout/encounter.ts";
@@ -188,5 +189,18 @@ describe("the phone's encounter", () => {
     expect(desk.ok && desk.frame.form).toBe("desk");
     if (!desk.ok) return;
     expect(encounterLayout(desk.frame, { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX }).phone).toBeUndefined();
+  });
+});
+
+// Regression (the owner's phone, 844 by 390): with six cards or more a tab showed no symbol, so what a card is spent for
+// could be read only by raising each.
+describe("a tab's lines", () => {
+  it("draw every symbol of a card, inside the tab, at a size that reads", () => {
+    for (let w = 44; w <= 132; w++)
+      for (const n of [1, 2, 3]) {
+        const l = tabLines(w, n);
+        expect(l.size, `${n} symbols in ${w}`).toBeGreaterThanOrEqual(9);
+        expect(n * l.size + (n - 1), `${n} symbols in ${w}`).toBeLessThanOrEqual(w - (l.symbols === "beside" ? 20 : 11));
+      }
   });
 });

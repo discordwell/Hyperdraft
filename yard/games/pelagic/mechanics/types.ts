@@ -392,7 +392,8 @@ export const FALL_EV = {
 } as const;
 export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `about.own` of each: whom it is about, the other side of it, what set it off, and a gone creature as it last stood. */
-export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was };
+/** `colour`: of a cloud, told once for each colour a card gives the ink. `was` also on a join: the size of what joined. */
+export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour };
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 

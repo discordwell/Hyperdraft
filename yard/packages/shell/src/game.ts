@@ -550,8 +550,11 @@ export type Beat =
   | { readonly beat: "turn"; readonly who: FigureId | null }
   /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. */
   | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight }
-  /** A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null }
+  /**
+   * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
+   * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
+   */
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
@@ -576,8 +579,11 @@ export type Beat =
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
-  /** The game's own moment, with no motion of the shell's: time for its view to show something. */
-  | { readonly beat: "hold"; readonly ms: number }
+  /**
+   * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
+   * holds goes straight to its end, and what follows it is still seen.
+   */
+  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends" }
   /**
    * A move only the game's own stage (`StageTable.renderer`) knows, by its name: who makes it, at whom, with what number,
    * and how long the replay gives it. The shell's stage, its numbers and its sounds do nothing with it.
@@ -777,7 +783,16 @@ export type CardFace = {
   readonly id?: string;
   /** Its tier where the game has several (0 the card as dealt), for `GameClient.upgradesOf` to read back. */
   readonly tier?: number;
+  /**
+   * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
+   * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
+   * its `glyph` alone stands there.
+   */
+  readonly marks?: readonly (readonly CardMark[])[];
 };
+
+/** One icon with its number, an icon alone, or a number or sign alone. */
+export type CardMark = { readonly glyph?: string; readonly text?: string };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
@@ -1048,6 +1063,8 @@ export type GameWords = {
    * game whose rests heal the same on both). Absent: "Harder fights and less healing."
    */
   readonly hard?: string;
+  /** What the regular setting is beside it, said on the page's REGULAR. Absent: "Play at normal difficulty." */
+  readonly regular?: string;
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
@@ -1253,6 +1270,13 @@ export type GameClient<G extends GameShape> = {
    */
   readonly cover?: { readonly ground: string; readonly figure?: string };
   /**
+   * The addresses (`ArtTable`) of the pictures the player meets next, nearest first, by what the run shows now (null
+   * before one): the scene after this one, the cards of the starter, then of the offers, then the foes of this act, and
+   * at the end every other picture of the game. The shell fetches them behind the page, one at a time (art/ahead.ts);
+   * one that is here, and a null, is passed over. Absent: `plainOrder`'s, by the game's wiki.
+   */
+  readonly nextPictures?: (obs: ObsOf<G> | null) => readonly (string | null)[];
+  /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be
    * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
@@ -1326,6 +1350,8 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
 export type TutorialStep<G extends GameShape = GameShape> = {
   readonly id: string;
   says(seen: TutorialSeen<G>): string;
+  /** Who says it, for a game whose guide is spoken by someone in it: the name stands before the words. Absent, no one. */
+  readonly by?: string;
   readonly at: string;
   readonly clear?: string;
   when?(seen: TutorialSeen<G>): boolean;

@@ -134,7 +134,7 @@ const table = joined();
 // ------------------------------------------------------------------------------------------------ Words VOICE.md bans
 
 /** The act a string stands in: its census row's, or a new string's section (the seams' by the panel its key names). */
-function actOf(e: Joined): 1 | 2 | 3 | null {
+function actOf(e: Joined): 1 | 2 | 3 | 4 | null {
   const row = byKey.get(e.key);
   if (row !== undefined) return row.act;
   if (e.section === "act1" || /^new:(intro|act1)/.test(e.key)) return 1;

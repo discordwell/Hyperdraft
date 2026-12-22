@@ -12,7 +12,7 @@
 
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
-import { FIRE_UNANSWERED, LETTER_BURNED, RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
+import { FIRE_UNANSWERED, LETTER_BURNED, RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
 import { WINE_CELLAR } from "./wine-cellar.ts";
 import { A1_4, A1_5, ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "./cases.ts";
 import { THE_JUNGLE_UNDER_THE_VIADUCT } from "./spine.ts";
