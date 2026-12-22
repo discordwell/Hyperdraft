@@ -8,7 +8,7 @@ import { Connect, Said } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, forget, introSeen, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, forget, introSeen, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
 import { useOpening } from './opening';
 import { usePlay } from './here';
@@ -40,7 +40,9 @@ function Match({ id }: { id: string }) {
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
   useEffect(() => {
-    if (page && !page.watch) remember(page, turn);
+    if (!page || page.watch) return;
+    remember(page, turn);
+    if (!page.guest) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
   }, [page, turn]);
   const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
   useEffect(() => {

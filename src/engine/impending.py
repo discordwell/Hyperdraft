@@ -33,8 +33,7 @@ strip):
 
 Architecture:
 - ``parse_impending_cost(text)`` extracts ``(N, ManaCost)`` from card text.
-- ``card_has_impending(card)`` / ``has_impending_been_used(card_def)`` /
-  ``mark_impending_used`` mirror the warp tracking pattern.
+- ``card_has_impending(card)`` tells whether it has one.
 - ``mark_impending_cast(obj)`` / ``is_impending_pending(obj)`` /
   ``clear_impending_pending(obj)`` mark an in-flight cast for the
   setup-interceptor side to read on ETB.
@@ -46,6 +45,7 @@ The actual cast integration lives in ``src/engine/priority.py`` (a single
 
 from __future__ import annotations
 
+import functools
 import re
 from typing import Optional, Tuple, TYPE_CHECKING
 
@@ -74,6 +74,7 @@ _IMPENDING_COST_RE = re.compile(
 )
 
 
+@functools.lru_cache(maxsize=None)
 def parse_impending_cost(text: Optional[str]) -> Optional[Tuple[int, ManaCost]]:
     """Return ``(time_counters, mana_cost)`` parsed from rules text, or None.
 
@@ -133,36 +134,6 @@ def _parse_from_card(card: object) -> Optional[Tuple[int, ManaCost]]:
 
 
 # =============================================================================
-# Per-card impending-cast tracking
-# =============================================================================
-#
-# Each CardDefinition can be impending-cast at most once per game (matches
-# Warp). The flag lives on the shared CardDefinition; new games should call
-# ``reset_impending_used`` if they reuse definitions across games.
-
-_IMPENDING_USED_FLAG = "_impending_cast_used"
-
-
-def has_impending_been_used(card_def: "CardDefinition") -> bool:
-    return bool(getattr(card_def, _IMPENDING_USED_FLAG, False))
-
-
-def mark_impending_used(card_def: "CardDefinition") -> None:
-    try:
-        setattr(card_def, _IMPENDING_USED_FLAG, True)
-    except Exception:  # pragma: no cover - extremely defensive
-        pass
-
-
-def reset_impending_used(card_def: "CardDefinition") -> None:
-    try:
-        if hasattr(card_def, _IMPENDING_USED_FLAG):
-            delattr(card_def, _IMPENDING_USED_FLAG)
-    except Exception:  # pragma: no cover
-        pass
-
-
-# =============================================================================
 # Per-object cast-time marker
 # =============================================================================
 #
@@ -212,7 +183,6 @@ def is_impending_castable_from_hand(
     Checks:
       1. ``card`` has a parseable Impending cost.
       2. ``card`` is in ``player_id``'s hand.
-      3. The card definition has not already been impending-cast this game.
 
     Mana payability and timing checks are handled by the standard cast
     machinery in ``priority.py``.
@@ -225,12 +195,7 @@ def is_impending_castable_from_hand(
         return False
     if not card_has_impending(card):
         return False
-    card_def = getattr(card, "card_def", None)
-    if card_def is None:
-        return False
-    if has_impending_been_used(card_def):
-        return False
-    return True
+    return getattr(card, "card_def", None) is not None
 
 
 # =============================================================================
@@ -242,9 +207,6 @@ __all__ = [
     "card_has_impending",
     "get_impending_cost",
     "get_impending_counter_count",
-    "has_impending_been_used",
-    "mark_impending_used",
-    "reset_impending_used",
     "mark_impending_cast",
     "is_impending_pending",
     "clear_impending_pending",

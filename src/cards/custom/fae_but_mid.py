@@ -10195,8 +10195,6 @@ FAE_BUT_MID_CARDS = {
     "Treefolk-bough Spear": TREEFOLK_BOUGH_SPEAR,
 }
 
-print(f"Loaded {len(FAE_BUT_MID_CARDS)} Fae but Mid Custom cards")
-
 
 # =============================================================================
 # CARDS EXPORT

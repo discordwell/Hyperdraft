@@ -44,6 +44,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping, Optional, Sequence, Union
 
 from src.ai.core.seeds import seed_for
+from src.engine.faults import raising
 from src.ai.core.uncollected import uncollected
 
 if TYPE_CHECKING:
@@ -198,9 +199,10 @@ def _play_one(registry: Any, run_seed: int, x: str, y: str, index: int, which: i
         "casts": None, "in_play": None, "digest": None, "error": None,
     }
     try:
-        bots = [make(bot_seeds[s], deck) for s, ((_, make), deck) in enumerate(zip(seated, (x, y)))]
-        game = registry.build_match(seed, x, y, bots[0], bots[1])
-        played = registry.play(game, registry.CAPS, Meter(labels, ms))
+        with raising():  # a card that breaks makes the game an error, not a quiet miscount
+            bots = [make(bot_seeds[s], deck) for s, ((_, make), deck) in enumerate(zip(seated, (x, y)))]
+            game = registry.build_match(seed, x, y, bots[0], bots[1])
+            played = registry.play(game, registry.CAPS, Meter(labels, ms))
         record.update(
             cause=played.cause, winner=played.winner, turns=played.turns, calls=list(played.calls),
             casts=registry.casts(game), in_play=registry.in_play(game), digest=registry.digest(game),
