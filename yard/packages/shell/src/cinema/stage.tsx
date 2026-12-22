@@ -115,7 +115,7 @@ export function makeStage(style:Cinema) {
       const stamp = driver.time.now();
       return director.placed(stamp) && (levelOf(latest.current.motion()) === "off" || told.shown(director.present(stamp)));
     });
-    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); drawn(); });
+    const unsubscribe = replay.subscribe(cue => driver.onCue(cue),drawn);
     update.current();
     latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
     clock.loop(() => {

@@ -536,7 +536,8 @@ export type Replayer<G extends GameShape> = {
   /** A new session: presented is this view, nothing plays. */
   reset(view: ViewOf<G>): void;
   setSpeed(speed: Speed): void;
-  subscribe(fn: (d: Delivered<EventOf<G>>) => void): () => void;
+  /** `after`: once the cues that land together have all been told, which on a skip is every one left. A stage draws there. */
+  subscribe(fn: (d: Delivered<EventOf<G>>) => void, after?: () => void): () => void;
   onSettle(fn: (s: Settled) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
@@ -890,9 +891,9 @@ export type StageProps = {
   readonly clock: Clock;
   /**
    * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
-   * says how far a blow must travel.
+   * says how far a blow must travel. A picture is drawn in `subscribe`'s `after`, never for each cue.
    */
-  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void, after?: () => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;
