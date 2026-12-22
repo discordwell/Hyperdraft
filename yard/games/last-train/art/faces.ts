@@ -30,7 +30,7 @@ export const FACES_FILE = join(import.meta.dirname, "..", "client", "test", "fac
  * The keywords the client's words mark in small caps (client/words.tsx `KEYWORDS`; Node reads no .tsx, so they are
  * listed here, and the test holds the list to the client's).
  */
-export const KEYWORD_WORDS = ["Block", "Heat", "Drag", "Cinder", "Strength", "flatcar", "couple", "highball", "whistle"] as const;
+export const KEYWORD_WORDS = ["Block", "Heat", "Drag", "Cinder", "Strength", "carriage", "repeat", "couple", "highball", "whistle"] as const;
 
 /** The face widths measured: the client's (hand, drawer, crate, reward, shed) at the grid's sizes, and the template's old ones. */
 export const WIDTHS = [96, 104, 111, 120, 126, 128, 134, 141, 149, 150, 167, 188] as const;

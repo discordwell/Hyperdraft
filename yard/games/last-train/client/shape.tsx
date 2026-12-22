@@ -76,7 +76,11 @@ export type LtAction =
 export type LayEvent = { readonly e: "laid"; readonly card: number; readonly flatcar: number } | { readonly e: "lifted"; readonly card: number; readonly flatcar: number };
 /** What a foe says as it falls, told just before its fall (said.ts `lastWordsOf`): the page says it, and the fall waits. */
 export type WordsEvent = { readonly e: "words"; readonly enemy: number; readonly by: string; readonly text: string };
-export type LtEvent = GameEvent | LayEvent | WordsEvent;
+/** What a carriage takes of a foe's hit, past Block: told after Block is spent and before the carriage goes (engine.tsx `soaks`). */
+export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly n: number };
+/** What is left of that hit for Daisy, told last. */
+export type ThroughEvent = { readonly e: "through"; readonly n: number };
+export type LtEvent = GameEvent | LayEvent | WordsEvent | SoakEvent | ThroughEvent;
 
 /**
  * The blocks the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events

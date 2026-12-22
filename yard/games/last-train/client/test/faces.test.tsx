@@ -28,7 +28,7 @@ import type { FaceMetrics } from "../../art/faces.ts";
 import { KEYWORD_WORDS, LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, padOf } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { FACE_LEAST, FACE_RATIO, SHOP_CARD, drawerFace } from "../faces.ts";
-import { BERTH_FACE, berthLayout } from "../chart.tsx";
+import { BERTH_FACE, deckRow } from "../chart.tsx";
 import { REWARD_CARD, crateOf, deckRows, rewardCard, shedRows } from "../pages.tsx";
 import { SLOT } from "../layout.tsx";
 import { KEYWORDS } from "../words.tsx";
@@ -107,7 +107,7 @@ function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w:
     { where: "the deck drawer", ...drawerFace(box) },
     { where: "the Cash Cow's crate", ...crateOf(box, FENCE.cards, FENCE.relics).card },
     { where: "the reward", ...rewardCard(box, 0) },
-    { where: "the reward over a Berth's row", ...rewardCard(box, berthLayout(1).h) },
+    { where: "the reward over a Berth's row", ...rewardCard(box, deckRow(1, box.size).h) },
     { where: "a Berth's row", ...BERTH_FACE },
     { where: "the Cash Cow's pick of the deck", ...deckRows(box, STARTER).face },
     { where: "the engine shed", ...shedRows(box, STARTER).face },

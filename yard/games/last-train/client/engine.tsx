@@ -293,6 +293,55 @@ function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
   return out;
 }
 
+/** Daisy's own Block or health moving. */
+const onDaisy = (x: LogEntry): boolean => !("block" in x) && (x.e === "block" || x.e === "hp") && x.unit.unit === "player";
+
+/**
+ * A foe's hit on a carriage in the order it is taken: her Block spent first, then what the carriage takes of it (a
+ * `soak`), the carriage knocked loose, and what is left for Daisy (a `through`). Core tells the carriage's leaving before
+ * the hit. Regression (two players' looks, 2026-12-21): the carriage was gone, one number stood over Daisy, and nothing
+ * showed that Block had been spent or that the carriage had taken anything. Where the carriage's leaving sets others off
+ * and they change her Block, the leaving stays first, as it was, its `soak` before it.
+ */
+function soaks(entries: readonly LogEntry[]): LogEntry[] {
+  const out: LogEntry[] = [];
+  // Where the carriage a hit knocks loose begins to leave: its card's move, then the train's `loose`.
+  let leaving: { readonly at: number; readonly flatcar: number } | null = null;
+  for (let i = 0; i < entries.length; i++) {
+    const x = entries[i]!;
+    if ("block" in x) {
+      out.push({ ...x, children: soaks(x.children) });
+      continue;
+    }
+    if (trainEvent(x) && x.ev === "loose") {
+      const prev = out.at(-1);
+      const flatcar = flatcarOf(x);
+      const moved = prev !== undefined && !("block" in prev) && prev.e === "cardMoved" && prev.card === x.about?.card;
+      if (flatcar !== null) leaving = { at: out.length - (moved ? 1 : 0), flatcar };
+    }
+    if (x.e !== "hit" || x.target.unit !== "player") {
+      out.push(x);
+      continue;
+    }
+    const took = x.taken ?? 0;
+    if (took === 0 || leaving === null) {
+      out.push(x);
+      leaving = null;
+      continue;
+    }
+    const left = out.splice(leaving.at);
+    const soak = { e: "soak", flatcar: leaving.flatcar, n: took } as unknown as GameEvent;
+    const next = entries[i + 1];
+    const spent = next !== undefined && !("block" in next) && next.e === "block" && next.unit.unit === "player" ? [next] : [];
+    out.push(...(left.some(onDaisy) ? [soak, ...left, x, ...spent] : [x, ...spent, soak, ...left]));
+    i += spent.length;
+    const through = x.amount - x.absorbed - took;
+    if (through > 0) out.push({ e: "through", n: through } as unknown as GameEvent);
+    leaving = null;
+  }
+  return out;
+}
+
 /**
  * What the last boss says as he falls, told just before his fall (shape.tsx `WordsEvent`), wherever in the step it comes.
  * Regression (a player's look, 2026-12-21): he smiled, tipped his hat and was gone, and the end page stood there within
@@ -473,7 +522,7 @@ export const engine: Engine<Shape> = {
   fold: (v, e) => {
     if (e.e === "laid") return { ...v, lays: byFlatcar([...v.lays.filter((l) => l.card !== e.card), { card: e.card, flatcar: e.flatcar }]) };
     if (e.e === "lifted") return { ...v, lays: v.lays.filter((l) => l.card !== e.card) };
-    if (e.e === "words") return v;
+    if (e.e === "words" || e.e === "soak" || e.e === "through") return v;
     const g = e as GameEvent;
     return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g) };
   },
@@ -482,7 +531,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => withLastWords(carBlocks([...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isLay)]), before.inner) as unknown as Log<LtEvent>,
+  shown: (log, before, after) => withLastWords(soaks(carBlocks([...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isLay)])), before.inner) as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),

@@ -75,7 +75,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
             )}
             {m.berthed !== undefined && parts.berth.length === 0 && (
               <span data-region="berth-set" style={{ fontSize: 14, minWidth: 0 }}>
-                {m.berthed.name} rides on flatcar {m.berthed.flatcar}
+                {m.berthed.name} rides on carriage {m.berthed.flatcar}
               </span>
             )}
           </>
@@ -200,7 +200,7 @@ function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <BerthHead fitting={props.first.fitting} title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
-        <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>Pick a card for flatcar {props.first.flatcar}</span>
+        <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>Pick a card for carriage {props.first.flatcar}</span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
         {props.berth.map((b) => {
