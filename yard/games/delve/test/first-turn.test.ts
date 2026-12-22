@@ -17,8 +17,9 @@ const words = (s: string): string[] => s.split(" ").filter((x) => x !== "");
 
 /**
  * The seed of a room's first hand, the next hands' after it: 1 where none is named. Out of the Lake (1), Crawlers and the
- * Scaffold stand where they break the rule without their mends of 2026-12-22 (3, 3 and 5 hands of the ten). The other rooms named have the first seed at
- * which this brief search finds an answer to nine hands of the ten: it needs far more rows to find every one there is.
+ * Scaffold stand where they break the rule without their mends of 2026-12-22 (3, 3 and 5 hands of the ten). The other
+ * rooms named have the first seed at which this brief search finds an answer to nine hands of the ten: it needs far more
+ * rows to find every one there is.
  */
 const FROM: Readonly<Record<string, number>> = {
   delve_fight_10: 71,
