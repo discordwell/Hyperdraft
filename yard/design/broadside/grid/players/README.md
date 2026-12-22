@@ -42,5 +42,19 @@ export function now(state)                      // -> the same state, but from h
 { t: 'side', side: 'port', hits: 2 }                      // a full side of hers fired, and hit so many ships; 0 when it hit nothing
 ```
 
+Optional: `export const NAMES = { fulltank: 'Full Tank' }`, every card, part and small ship of hers, so that the table can say which never did
+anything; `size: [w, h]` in what `see` returns, for the drawn board.
+
 Three things that make the players honest: **no log in the state** (two ways to the same position must be the same state); **the delay is a number
 in the state**, so that `now` is one line; and `step` at 10,000 a second or faster, because THREE plays some thousand turns for each it makes.
+
+## The players
+
+- **THREE** looks three turns ahead, and then as long as its last orders need. It should win most Hard fights.
+- **HIM**: a person. Eight plans a turn, and no look past the next one.
+- **HIDE** takes the square that is hit least, and of those the one that hits most. **TAIL** gets behind somebody and stays there. **PARK** stays where
+  it is behind its shields. **RUN** flees and leaves its small ships and torpedoes in the way. They see as far as their own order reaches, so that they play a dull plan well.
+- **NOW** picks the best plan as if orders took effect at once, and then has to live with when they do.
+
+Choices of a card or part are the same for all: what there is most of already, and never nothing. Every player gets the same fights.
+`tiny/` is a made-up fight that proves the tool, and `tiny/hide.mjs` the same fight made bad on purpose; `node test.mjs` checks that the table tells them apart.
