@@ -129,6 +129,8 @@ export type EndTurnPlan = {
    * when none took any.
    */
   readonly taken?: number;
+  /** The hits on you as your turn ends, before any enemy comes to act (a module's own: the beast's Third Chair, ramming him as a door shuts), which `total` and `afterBlock` leave out. Absent when there are none. */
+  readonly early?: { readonly total: number; readonly afterBlock: number };
   readonly unknown: readonly PlanUnknown[];
   /** The hand cards that stay in your hand (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
@@ -301,10 +303,15 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const mech: MechEvent[] = [];
+  const early = { total: 0, afterBlock: 0 };
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
+      if (e.e === "hit" && e.target.unit === "player") {
+        early.total += e.amount;
+        early.afterBlock += e.amount - (e.taken ?? 0) - e.absorbed;
+      }
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
       if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
@@ -330,7 +337,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...(fc.taken === 0 ? {} : { taken: fc.taken }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(early.total === 0 ? {} : { early }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

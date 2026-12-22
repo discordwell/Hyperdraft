@@ -29,6 +29,9 @@ export type SignsProps = {
   readonly endsNow: readonly FoeSign[];
   /** The bars up and which of them count at the door (`CageView.counted`), the card held played or not; `then`: only the card held makes them so. */
   readonly bars: Pick<CageView, "bars" | "counted"> & { readonly then: boolean };
+  /** His figure's box, and his Block now and as the turn would end. */
+  readonly him: Rect;
+  readonly block: { readonly now: number; readonly end: number };
   /** The Fright a Typewriter's noise gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
   readonly typed: Readonly<Record<string, number>>;
   /** A card of his by uid, small, for the net that holds it. */
@@ -269,6 +272,25 @@ function NewBars(props: { readonly n: number; readonly old: number; readonly who
   );
 }
 
+/** What a door that shuts without the Third Chair costs him (mechanics/cage/foes/third_chair.ts): its ram, at his side, with what his Block leaves of it. */
+function Rams(props: { readonly n: number; readonly block: number; readonly who: string; readonly faint: boolean; readonly him: Rect; readonly u: number }) {
+  const { n, block, who, faint, him, u } = props;
+  const left = Math.max(0, n - block);
+  const [w, h] = [96 * u, 54 * u];
+  const tip = { title: `${who} rams you for ${n}`, line: block > 0 ? `A door shuts without it. Your Block takes ${Math.min(block, n)}, and ${left} reaches you.` : "A door shuts without it, so it hits you at once. Block stops it." };
+  return (
+    <Said tip={tip} attrs={{ "data-rams": String(n), "data-rams-left": String(left), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: him.x + him.w * 0.62, y: him.y + him.h * 0.62, w, h }}>
+      <svg width={w} height={h} viewBox="0 0 96 54" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <path d="M2 27L30 3V15H92V39H30V51Z" fill={PALETTE.lemon} stroke={faint ? PALETTE.pink : INK} strokeWidth={faint ? 3 : 3.5} strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
+      </svg>
+      <span className="display" style={{ position: "absolute", left: 24 * u, right: 5 * u, top: 0, bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 3 * u, color: INK, fontSize: 24 * u, lineHeight: 1 }}>
+        <Glyph name={left === 0 ? "block" : "hit"} size={20 * u} />
+        {left}
+      </span>
+    </Said>
+  );
+}
+
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
   const u = props.u ?? 1;
@@ -288,6 +310,9 @@ export function Signs(props: SignsProps) {
   const ate = (uid: number): number | null => does.find((s) => s.foe === uid && (s.kind === "eatsInside" || s.kind === "eatsOutside"))?.n ?? null;
   // The signs of a kind as the turn ends, pale where only the card held would bring them.
   const ending = (kind: FoeSign["kind"]) => props.ends.filter((s) => s.kind === kind).map((s) => ({ s, faint: !props.endsNow.some((x) => x.kind === kind && x.foe === s.foe && x.n === s.n) }));
+  // A ram of the card held itself, one that shuts a door in the middle of the turn, else the turn's end's.
+  const midRams = does.filter((s) => s.kind === "rams").map((s) => ({ s, faint: true }));
+  const rams = midRams.length > 0 ? midRams : ending("rams");
   const { counted } = props.bars;
   const nameOf = (uid: number): string => props.things.find((t) => t.x.uid === uid)?.x.name ?? "It";
   // Everyone who waited goes in behind the one it waited for. Only a play aimed for good says so, never the least of several.
@@ -313,6 +338,7 @@ export function Signs(props: SignsProps) {
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
+      {rams.length > 0 && <Rams n={rams.reduce((n, { s }) => n + (s.n ?? 0), 0)} block={midRams.length > 0 ? props.block.now : props.block.end} who={nameOf(rams[0]!.s.foe)} faint={rams.every((r) => r.faint)} him={props.him} u={u} />}
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} cage={props.cage} stage={props.stage} u={u} />}
       {props.things.flatMap((t) => {
         const n = props.typed[String(t.x.uid)];

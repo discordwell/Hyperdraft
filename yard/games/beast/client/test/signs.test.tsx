@@ -269,6 +269,17 @@ describe("the end of the turn, by Act 1's own rules", () => {
     const h = playIn(g, 1, 0);
     expect([drawn(page(h), "data-too-new"), plate(page(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
   });
+
+  it("the Third Chair's ram stands at his side with what his Block leaves, where a door would shut without it", () => {
+    const rams = (markup: string) => tagged(markup, "data-rams").map(({ v, then, tag }) => ({ n: v, left: / data-rams-left="(\d+)"/.exec(tag)![1], then }));
+    const f = foeFight(["third_chair", { key: "moth", fright: 6 }], ["hello", "duck"], { bars: 10, hard: true });
+    expect([rams(page(f)), rams(page(f, 1)), rams(page(f, 0))]).toEqual([[], [], [{ n: "12", left: "12", then: true }]]);
+    const g = playIn(f, 0);
+    expect([rams(page(g)), rams(page(g, 1))]).toEqual([[{ n: "12", left: "12", then: false }], [{ n: "12", left: "7", then: false }]]);
+    // The offer's own numbers hold the ram, and so does the press.
+    const o = turnOf(g.game, g.s)!.ends[0]!.hits;
+    expect([o.total, press(g).lost]).toEqual([12 + 8, 12 + 8]);
+  });
 });
 
 describe("the Extra Dog on the stage", () => {

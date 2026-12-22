@@ -30,6 +30,7 @@ import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
 import { tapper } from "./tapper.ts";
+import { thirdChair } from "./third_chair.ts";
 import { twin } from "./twin.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
@@ -59,6 +60,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   pole,
   storm_arm: stormArm,
   runner,
+  third_chair: thirdChair,
   tapper,
   twin,
   old_wing: oldWing,

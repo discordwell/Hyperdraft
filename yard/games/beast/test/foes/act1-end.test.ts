@@ -1,4 +1,4 @@
-// Act 1's things that ask about the end of his turn (mechanics/cage/foes: twin, tapper, old_wing; 2026-12-22).
+// Act 1's things that ask about the end of his turn (mechanics/cage/foes: twin, tapper, old_wing, third_chair; 2026-12-22).
 
 import { describe, expect, it } from "vitest";
 import type { CageView } from "../../mechanics/cage/words.ts";
@@ -97,5 +97,34 @@ describe("the Thing in the Old Wing", () => {
     const f = foeFight(["old_wing", { key: "moth", in: true }], ["put_up_bars"], { bars: 0 });
     const g = playIn(f, 0);
     expect(viewOf(g).door).toMatchObject({ short: 0, press: "shut" });
+  });
+});
+
+describe("the Third Chair", () => {
+  for (const hard of [false, true]) {
+    const n = hard ? 12 : 8;
+    it(`rams him for ${n} at once as a door shuts without it, on ${hard ? "Hard" : "Regular"}, Cornered or Starstruck or not`, () => {
+      const f = foeFight(["third_chair", { key: "moth", in: true }], ["duck"], { bars: 4, hard });
+      const night = asShown(f);
+      expect(night.signs).toEqual([{ foe: f.things[0], kind: "rams", on: { thing: f.things[0] }, n }]);
+      // Wheel Round is 4 twice.
+      expect(night.lost).toBe(n + 8);
+      expect(asShown(playIn(f, 0)).lost).toBe(n + 8 - 5);
+    });
+  }
+
+  it("rams for a door he held and for A Hundred Days, and not from inside the cage nor with no door", () => {
+    const f = foeFight(["third_chair", { key: "moth", in: true }], ["hundred_days"], { bars: 0 });
+    expect(asShown(f, "hold").signs.map((s) => s.kind)).toEqual(["rams"]);
+    const g = playIn(f, 0);
+    expect([g.signs.map((s) => s.kind), f.s.run.hp - g.s.run.hp]).toEqual([["rams"], 8]);
+    expect(asShown(g).signs).toEqual([]);
+    const both = foeFight([{ key: "third_chair", in: true }, { key: "moth", in: true }], [], { bars: 9 });
+    expect(asShown(both)).toMatchObject({ does: "shut", heads: 2, signs: [] });
+  });
+
+  it("no ram for a door that shuts nobody in", () => {
+    const f = foeFight(["third_chair", { key: "twin", in: true }, "twin"], [], { bars: 7 });
+    expect(asShown(f).signs.map((s) => s.kind)).toEqual(["stepsOut"]);
   });
 });
