@@ -15,5 +15,5 @@ export const smokeRule: RoomRule<Json> = {
   stepFilled: (es, _s, step) => {
     if (step === roomOf(es).rule?.["opens"]) keep(es, OUT);
   },
-  observe: (_es, s) => (s === OUT ? { short: "Her door is open: you draw as you did" } : {}),
+  observe: (_es, s) => (s === OUT ? { short: "The smoke is out" } : {}),
 };

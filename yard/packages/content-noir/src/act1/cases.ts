@@ -113,7 +113,7 @@ export const tarStreet: CaseDef = {
   place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
   // Whoever else is in the hall, the house is what he fights: nobody's fall gets Lottie out.
   shut: true,
-  mech: says(`Each turn the smoke takes 1 more card off your draw, till her door is open. The fire hits for ${SMOKE}, or ${FLAMES} once it is.`, "Each turn you draw 1 card fewer, till her door is open", { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
+  mech: says(`Each turn the smoke takes 1 more card off your draw, till her door is open. The fire hits for ${SMOKE}, or ${FLAMES} once it is.`, "Each turn you draw 1 fewer", { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
   // From behind the door: who is left in there if he goes.
   opening: { who: { by: "person", person: LOTTIE }, says: "Who's out there? I can't see my own hands!" },
   people: [],
@@ -343,7 +343,7 @@ export const waterTower: CaseDef = {
   people: [{ who: BRAKEMAN, at: 0.05 }],
   // Nobody watches the clock here: the mark read, the yard boss comes out of the office.
   grows: GROWS,
-  mech: says(`Buy him a drink, ${A_DRINK} gold, and he remembers 1 of the mark. He sings on it, too, and a yard man comes running.`, "A drink: 1 on the mark, and one more man", {
+  mech: says(`Buy him a drink, ${A_DRINK} gold, and he remembers 1 of the mark. He sings on it, too, and a yard man comes running.`, "A drink brings one more man", {
     gold: { price: A_DRINK, steps: [stepKey("the_mark_by_matchlight")], onceATurn: true }, rule: { id: "he_sings", brings: GOON, upTo: YARD_MEN },
   }),
   enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), { enemy: GOON, cast: { cast: "fixed", name: "the yard man" }, ownStep: null }],

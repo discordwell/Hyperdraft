@@ -967,7 +967,7 @@ describe("Coffee in the Jungle", () => {
   it("one you have hit wants none of it, that turn or later", () => {
     let s = second(["jab", "sweet_talk"]);
     s = play(noir, s, uidOf(s, "jab"), enc(s).enemies[KID]!.uid);
-    expect(foe(s, "The Road Kid")!.intent).toMatchObject({ text: "Jostle 8" });
+    expect(foe(s, "The Road Kid")!.intent).toMatchObject({ text: "Jostle 12" });
     expect(foe(s, "The Road Kid")!.intent!.answer ?? null).toBeNull();
     const next = end(noir, edit(s, (c) => { c.run.hp = 60; }), []);
     expect(foe(next, "The Road Kid")!.intent!.answer ?? null).toBeNull();
@@ -986,7 +986,7 @@ describe("Coffee in the Jungle", () => {
   });
 
   it("the new man put down, his bindle is yours", () => {
-    const s = edit(second(["jab", "case_file", "sweet_talk"]), (c) => { enc(c).enemies[NEW_MAN]!.hp = 1; progressSteps(enc(c).progress)[0]!.placed = 2; });
+    const s = edit(second(["jab", "case_file", "sweet_talk"]), (c) => { enc(c).enemies[NEW_MAN]!.hp = 1; progressSteps(enc(c).progress)[0]!.placed = 3; });
     const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[NEW_MAN]!.uid);
     const after = end(noir, down, [uidOf(down, "case_file"), uidOf(down, "sweet_talk")]);
     expect(after.run.lastEncounter?.way).toBe("cracked");

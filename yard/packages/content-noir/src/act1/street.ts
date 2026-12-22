@@ -294,7 +294,7 @@ const A_CUP = 3;
  * Coffee in the Jungle (fights.md 6): Old Tuesday's fire by the pier, his coffee on it, and four men who came off a
  * freight. The new man has been taking the coffee and passes you his bottle; the other three want a cup, and one lips
  * card sits a man down with it. The same card would ask Tuesday, or warm you. Ask Tuesday, then off the new man's
- * bindle, which is the reverse shot onto the lean-tos. Whoever you have hit fights on, and each cup angers the new man
+ * bindle, which is the reverse shot onto the lean-tos. Whoever you have hit fights on, and harder, and each cup angers the new man
  * until nobody is left standing by him: pour for all three, or for none.
  */
 export const jungleCoffee: CaseDef = {
@@ -305,7 +305,7 @@ export const jungleCoffee: CaseDef = {
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: TUESDAY, at: 0.07 }],
   grows: GROWS,
-  mech: says(`Spend a lips on a man you haven't hit, and he sits down with a cup. For each, the new man gains ${A_CUP} Grit.`, `A cup: he sits down. The new man gains ${A_CUP} Grit`, {
+  mech: says(`Spend a lips on a man you haven't hit, and he sits down with a cup. For each, the new man gains ${A_CUP} Grit.`, "A lips sits a man down", {
     rule: { id: "the_coffee", host: NEW_MAN, grit: A_CUP, pours: SWIG, clean: COMES_CLEAN, men: [ROAD_KID, PARTNER, BINDLE_STIFF], swings: HITS_BACK },
   }),
   enemies: [slot(NEW_MAN), slot(ROAD_KID), slot(PARTNER), slot(BINDLE_STIFF)],
@@ -315,8 +315,8 @@ export const jungleCoffee: CaseDef = {
   beats: [
     // In the room: by Tuesday's fire, Augie asks after the new man while he and his kid square up.
     // Tuesday is at his fire, at his left.
-    // tune-attrition (2026-12-05): 4 (was 3), so a one-step case still lasts three turns.
-    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
+    // 5, so that a deck cannot ask him and put the new man down before anybody has wanted his coffee.
+    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(5, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
     // In the room: the camera turns round to the lean-tos, and Augie goes through the new man's bindle for the coffee.
     { steps: [step("off_his_bindle", "Off his bindle", [defeat(NEW_MAN), symbols(5, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
   ],

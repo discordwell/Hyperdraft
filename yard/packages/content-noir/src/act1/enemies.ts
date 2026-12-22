@@ -49,11 +49,12 @@ const swig = action(SWIG, "Swig", [apply("grit", 2, self), { op: "addCard", card
 const bottle = action("bottle", "Bottle", [attack(8)], "bottle");
 /** What the new man does once nobody stands by him (mechanics rooms/act1/coffee.ts): what he says fills this much. */
 export const COMES_CLEAN = actionId("comes_clean");
-/** What a man of the jungle does once you have hit him: no cup of yours will stop it. */
+/** What a man of the jungle does once you have hit him: this much harder, and no cup of yours will stop it. */
 export const HITS_BACK = actionId("hits_back");
+const HARDER = 4;
 /** One who wants his coffee: a lips spent on him, and he sits down with a cup. */
 const wantsHis = (id: EnemyId, name: string, hits: number, as: string, how: HowDone): EnemyDef => {
-  const hitsBack = action(HITS_BACK, as, [attack(hits)], how);
+  const hitsBack = action(HITS_BACK, as, [attack(hits + HARDER)], how);
   const wants = stoppedBy({ symbol: "lips", does: { name: "Pour him a cup", says: "He sits down with it, and stays there." } }, until("hit", hitsBack, action("wants_his_coffee", "Wants His Coffee", [attack(hits)], how)));
   return { id, name, acts: [1], role: "bruiser", hp: 18, pattern: also(cycle([], [wants]), hitsBack), triggers: [] };
 };
