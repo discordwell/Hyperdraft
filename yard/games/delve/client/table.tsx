@@ -729,11 +729,11 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   return king === null ? l : { ...l, figures: l.figures.map((f) => (f.id === king.who ? { ...f, intent: { ...f.intent, y: f.intent.y - Math.round(kingOver(king.body, slabsUnder(king.rise)) * f.height) } } : f)) };
 }
 
-/** The King as the page has him now; null where he does not stand. */
+/** The King as the page has him now; null where he does not stand. The blow that fells him breaks his Guard too, and lights no lamp: he falls in the dark he stood in. */
 export function kingSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): KingSeen | null {
   const uid = standing(m).find((e) => e.enemy === VILLAIN)?.uid;
   const now = m.view?.inner.encounter?.enemies.find((e) => e.uid === uid);
-  return uid === undefined || now === undefined ? null : { who: foeFigure(uid as unknown as number), body: KING_STANDS.body[form ?? "desk"], rise: now.statuses[RISE] ?? 0, guarded: now.block > 0 };
+  return uid === undefined || now === undefined ? null : { who: foeFigure(uid as unknown as number), body: KING_STANDS.body[form ?? "desk"], rise: now.statuses[RISE] ?? 0, guarded: now.block > 0 || now.hp <= 0 };
 }
 
 /** The most foes a fight stands at once as written: the room's foes and every wave it brings in. */

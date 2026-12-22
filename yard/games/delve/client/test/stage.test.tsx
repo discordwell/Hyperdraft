@@ -219,4 +219,15 @@ describe("The King's fight", () => {
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });
+
+  // Regression (2026-12-22, seen in the film): the Miner that fell onto him broke his Guard as it felled him, and the lamps
+  // came on for half a second and went out again for his fall.
+  it("falls in the dark he stood in, and the lamps come on once", () => {
+    const f = foeFight([{ key: "hallminer", hp: 2 }, { key: "stowe", hp: 2 }], [null, null, null, null, "pick"], { lit: true, len: 5, before: (es) => void (es.enc.enemies[1]!.block = 5) });
+    const dark: number[] = [];
+    played(lay(f), (stage) => void dark.push(stage.king.dims(stage.driver.time.now())));
+    expect(dark[0]).toBe(3);
+    expect(dark.at(-1)).toBe(0);
+    for (const [i, d] of dark.entries()) if (i > 0) expect(d).toBeLessThanOrEqual(dark[i - 1]!);
+  });
 });
