@@ -197,7 +197,7 @@ export const facts: FactsTable<Shape> = {
         Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
       }
     }
-    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
+    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
     // Each end of the turn offered now: the health it takes and the things it lets out; and the hits after the press.
     for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars });
     const pressed = o.turn?.ends.find((x) => x.payload === "press");

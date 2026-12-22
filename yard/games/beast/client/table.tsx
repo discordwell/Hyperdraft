@@ -959,6 +959,15 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsOnRun: { glyph: "power", bare: true },
   barsUp: { glyph: "power", bare: true },
   giveaway: { glyph: "power", bare: true },
+  // The clean break's (2026-12-22).
+  soothe: { glyph: "calm", bare: true },
+  sootheHalf: { glyph: "calm", bare: true },
+  barsByClean: { glyph: "bars", per: "cage" },
+  barsByRun: { glyph: "bars", per: "runs" },
+  blockByCalm: { glyph: "block", per: "panic" },
+  edge: { glyph: "oneShort", bare: true },
+  hauntTwo: { glyph: "power", bare: true },
+  scareByCreep: { glyph: "scare", bare: true },
 };
 
 /**
@@ -974,7 +983,8 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
     const made = now.find((a) => a.op === i);
     if (made !== undefined && op.op === "mech" && WORD_GLYPH[op.ev] !== undefined) return [{ glyph: WORD_GLYPH[op.ev]!.glyph, n: made.n, now: true }];
     if (op.op === "block") return [{ glyph: "block", n: (op as { readonly amount: number }).amount }];
-    if (op.op === "mech" && op.id === DARE) return typeof op.n === "number" ? [{ glyph: "dare", n: op.n }] : [];
+    // A dare on a clean break names no head count: its number is money.
+    if (op.op === "mech" && op.id === DARE) return typeof op.n === "number" ? [{ glyph: "dare", n: op.ev === "bet" ? op.n : null }] : [];
     if (op.op !== "mech") return [];
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];
@@ -1044,16 +1054,16 @@ export function chipNumber(x: CardNumber): string {
   return x.scaled === true ? `${x.n}×` : String(x.n);
 }
 
-/** A dare card's bet: the head count its dare operation bets on, or null for a card that takes no dare. */
+/** A dare card's bet: the head count its dare operation bets on, or null for a card that takes no dare on heads. */
 export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
   const face = faceDef(o, c);
-  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE) as { readonly n?: unknown } | undefined;
+  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE && op.ev === "bet") as { readonly n?: unknown } | undefined;
   return bet !== undefined && typeof bet.n === "number" ? bet.n : null;
 }
 
 /**
  * Which of the cage's picks a card in hand makes when played (T3-noise-count (3)): Last One In runs a loose thing in now,
- * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, Cage Match sets the
+ * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, There, There calms it, Cage Match sets the
  * hardest pushers in it on each other. The cage's view says which things each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
  * `picksOn`).
  */
@@ -1061,6 +1071,7 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView,
   const face = faceDef(o, c);
   if (face === null) return null;
   const ops = cageOps(face.effect);
+  if (ops.some((x) => x.ev === "soothe" || x.ev === "sootheHalf")) return "soothe";
   const run = ops.find((x) => x.ev === "runNow");
   const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
   if (fight !== undefined) return fight.ev as CardPick;

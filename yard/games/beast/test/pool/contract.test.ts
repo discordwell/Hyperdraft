@@ -74,7 +74,7 @@ describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 
       for (const k of sp.trophies) expect([r, k, k in TROPHIES]).toEqual([r, k, true]);
     }
     expect(Object.keys(SPIKES).sort()).toEqual([...ROUTES].sort());
-    const core = ["block", "topdeck", "scry", "giveAway", "bet"];
+    const core = ["block", "topdeck", "scry", "giveAway", "bet", "betClean"];
     for (const k of cardKeys) for (const w of [...CARDS[k].base, ...CARDS[k].better]) expect([k, w, core.includes(w) || familyOf(w) !== undefined || !POOL_CARD_EVS.includes(w as never)]).toEqual([k, w, true]);
     for (const [k, m] of Object.entries(MARKS)) for (const w of m.words) expect([k, w, cardKeys.some((c) => [...CARDS[c].base, ...CARDS[c].better].includes(w as never))]).toEqual([k, w, true]);
   });
