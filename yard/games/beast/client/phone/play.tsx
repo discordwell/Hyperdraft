@@ -887,18 +887,19 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly free:
 
 /**
  * What an end does, as marks on its control (cage.tsx `EndUnder`): the door shut or the cage burst, the bars that break
- * under the hits (in place of the count that stays, which has no room beside it), the hits after it, a hold's health.
- * `wide`: room for the health it costs beside the hits too; elsewhere the control's own hold says it.
+ * under the hits (in place of the count that stays, which has no room beside it), the hits after it, the health it costs.
+ * `wide`: room for a fourth mark; on a narrow control the hits give way to the health, for the foes' own marks say them.
  * Regression (2026-12-22): a phone's END TURN said "10" beside SCP-079 where five of it broke bars and 5 reached him.
  */
 function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly wide: boolean }) {
   const o = props.o;
   const h = o.hits;
   const breaks = !o.clears && h.bars > 0;
-  const hits = !o.clears && (h.total > 0 || h.unknown);
   const lost = o.payload === "press" && !o.clears ? o.lost : 0;
   /** The hits are the whole of what it costs, so one figure says both. */
   const one = lost === h.total;
+  const room = props.wide || !breaks;
+  const hits = !o.clears && (h.total > 0 || h.unknown) && (room || lost <= 0);
   const parts: ReactNode[] = [];
   if (o.payload === "hold")
     parts.push(
@@ -938,10 +939,10 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly wide: 
         <Glyph name="hit" size={12} />
         <span {...(o.payload === "press" ? { "data-value-of": one ? VALUE.lost("press") : VALUE.hits } : {})}>{h.total}</span>
         {h.unknown ? "+?" : ""}
-        {props.wide && h.total > 0 && h.afterBlock === 0 && <Glyph name={h.bars === h.total ? "bars" : "block"} size={11} />}
+        {room && h.total > 0 && h.afterBlock === 0 && <Glyph name={h.bars === h.total ? "bars" : "block"} size={11} />}
       </span>,
     );
-  if (lost > 0 && !one && (props.wide || !hits))
+  if (lost > 0 && !(one && hits))
     parts.push(
       <span key="lost" style={{ display: "inline-flex", alignItems: "center" }}>
         <Glyph name="health" size={12} />−<span data-value-of={VALUE.lost("press")}>{lost}</span>

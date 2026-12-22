@@ -304,13 +304,13 @@ describe("END TURN beside SCP-079, whose hits break his bars first", () => {
     const from = markup.indexOf('data-end-under="press"');
     const under = markup.slice(from, from + 6000).split("</button>")[0]!;
     const says = (v: string) => Number(new RegExp(`data-value-of="${v}"[^>]*>(\\d+)<`).exec(under)?.[1] ?? Number.NaN);
-    return { broken: says("breaks:press"), hits: says("hits"), past: says("hits-past"), blocked: under.includes('data-glyph="block"') };
+    return { broken: says("breaks:press"), hits: says("hits"), lost: says("lost:press"), blocked: under.includes('data-glyph="block"') };
   };
 
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says the bars it breaks, the hits and what reaches him, on %s", (_, w, h) => {
-    expect(row(4, w, h)).toEqual({ broken: 4, hits: 13, past: 9, blocked: false });
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says the bars it breaks, the hits and the health it costs, on %s", (_, w, h) => {
+    expect(row(4, w, h)).toEqual({ broken: 4, hits: 13, lost: 9, blocked: false });
     // The bars take all of it, and his Block has no part in that.
-    expect(row(20, w, h)).toEqual({ broken: 13, hits: 13, past: Number.NaN, blocked: false });
+    expect(row(20, w, h)).toEqual({ broken: 13, hits: 13, lost: Number.NaN, blocked: false });
   });
 });
 
