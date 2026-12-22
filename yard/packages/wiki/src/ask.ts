@@ -14,8 +14,8 @@ import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
 import type { AskFile, AskPage, GameTerm, GameTerms, Ref } from "./registry.ts";
-import { OTHER_WORDS, compileTerms, pageOf, questionLine } from "./registry.ts";
-import { cardTiers, foeMoves, unmetRows, wikiVoice } from "./said.ts";
+import { OTHER_WORDS, compileTerms, moveNames, pageOf, questionLine } from "./registry.ts";
+import { cardTiers, foeMoves, moveDoes, unmetRows, wikiVoice } from "./said.ts";
 
 // The file's shape is the registry's (registry.ts), which a game's page reads it with.
 export type { AskFile, AskKind, AskPage } from "./registry.ts";
@@ -36,16 +36,14 @@ export function spoilerFoe(game: Game, def: EnemyDef): boolean {
 
 /**
  * A foe's page: its health, how it picks its next move (behaviour.ts `foeOrder`), a move a line, with Hard's of each where
- * they are others, and its own rules (`foeRules`). Regression (2026-12-22): the page in the game and the ask file gave the
- * moves alone, so nothing there said why the Grey Man has a card discarded; his hover and the hosted page did.
+ * they are others, its own rules (`foeRules`), and the game's own lines on it (`own`). Regression (2026-12-22): the page in
+ * the game and the ask file gave the moves alone, so nothing there said why the Grey Man has a card discarded, how hard a
+ * thing pushes in the cage or where a foe of Last Train stands; the hosted page did.
  */
-function foeText(game: Game, d: EnemyDef, health: string): string {
+function foeText(game: Game, d: EnemyDef, health: string, own: readonly string[]): string {
   const hardHp = enemyMaxHp(game, initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} }), d);
-  const move = (m: ReturnType<typeof foeMoves>[number]): string => {
-    const said = m.text.startsWith(m.name) ? m.text : `${m.name}: ${m.text}`;
-    return m.hard === null ? said : `${said} (on Hard: ${m.hard})`;
-  };
-  return [`${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}.`, foeOrder(game, d), ...foeMoves(game, d).map(move), ...foeRules(game, d)].join("\n");
+  const move = (m: ReturnType<typeof foeMoves>[number]): string => `${m.name}: ${moveDoes(m.name, m.text)}.${m.hard === null ? "" : ` On Hard: ${moveDoes(m.name, m.hard)}.`}`;
+  return [`${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}.`, foeOrder(game, d), ...foeMoves(game, d).map(move), ...foeRules(game, d), ...own].join("\n");
 }
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -67,8 +65,11 @@ export function askBuild(s: string): string {
   return h.toString(16).padStart(16, "0");
 }
 
-/** The file from a game, its whole registry (`termsOf` already applied) and its rules. */
-export function askFile(input: { readonly game: Game; readonly id: string; readonly title: string; readonly terms: GameTerms; readonly rules: readonly AskRule[] }): AskFile {
+/** A game's own lines on a foe, by its id (own.ts `enemyParts`: what its module's data says of it). */
+export type FoeLines = (enemyId: string) => readonly string[];
+
+/** The file from a game, its whole registry (`termsOf` already applied), its rules and its own lines on its foes. */
+export function askFile(input: { readonly game: Game; readonly id: string; readonly title: string; readonly terms: GameTerms; readonly rules: readonly AskRule[]; readonly foeLines?: FoeLines }): AskFile {
   const { game, title } = input;
   const c = game.content;
   const tc = wikiVoice(game);
@@ -79,8 +80,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map((t) => `${t.name}: ${t.text}`).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
-    // A move's words name it already ("Howl: gains 2 Rise", "Bite 8"); one that does not is named first.
-    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health), extra: [] })),
+    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health, input.foeLines?.(d.id) ?? []), extra: [] })),
     ...input.rules.map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
@@ -89,7 +89,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   for (const page of Object.keys(questions)) if (!has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);
-  const terms = compileTerms(input.terms, title);
+  const terms = compileTerms(input.terms, title, [...(input.terms.names ?? []), ...moveNames(game)]);
   // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
   const named = [
     ...Object.values(c.cards).map((d) => ({ id: pageOf({ kind: "card", id: d.id }), matchers: nameMatchers(d.name, title) })),
@@ -97,10 +97,10 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...foes.map((d) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: nameMatchers(d.name, title) })),
   ];
   // What a page's words say: its terms and the things it names, read in one pass (match.ts), so a term's word inside a
-  // thing's name is the name's (the YARD kit, 2026-12-19: names are not terms). The terms come first: a thing named as a
-  // term is that term.
-  const items = [...terms.terms.map((t) => ({ id: `t:${t.id}`, matchers: t.matchers })), ...named];
-  const said = (text: string): string[] => findHits(items, text).map((h) => h.term.id);
+  // name is the name's (the YARD kit, 2026-12-19: names are not terms), and a card's inside a foe's move is the move's
+  // ("Duck Away" is no Duck). The terms come first: a thing named as a term is that term.
+  const items: { readonly id: string | null; readonly matchers: readonly RegExp[] }[] = [...terms.terms.map((t) => ({ id: `t:${t.id}`, matchers: t.matchers })), ...named, ...terms.names.map((n) => ({ id: null, matchers: n.matchers }))];
+  const said = (text: string): string[] => findHits(items, text).flatMap((h) => h.term.id ?? []);
   const ids = (refs: readonly Ref[]): string[] => [...new Set(refs.map(pageOf))].filter(has);
   const listed = (refs: readonly string[]): string => refs.map((r) => titles.get(r)!).join(", ");
   const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
@@ -129,11 +129,11 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages };
 }
 
-/** The file of a game the shell draws: its terms over its status rows (but the rows nobody meets in it), its modules' rules. */
-export function shellAskFile(game: Game, id: string, title: string, terms: GameTerms): AskFile {
+/** The file of a game the shell draws: its terms over its status rows (but the rows nobody meets in it), its modules' rules and its own lines on its foes. */
+export function shellAskFile(game: Game, id: string, title: string, terms: GameTerms, foeLines?: FoeLines): AskFile {
   const all = termsOf(game, terms);
   const unmet = new Set(unmetRows(game, terms, title));
-  return askFile({ game, id, title, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, rules: moduleRules(game) });
+  return askFile({ game, id, title, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, rules: moduleRules(game), ...(foeLines === undefined ? {} : { foeLines }) });
 }
 
 /**
