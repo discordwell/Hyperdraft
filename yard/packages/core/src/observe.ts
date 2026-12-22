@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -756,8 +756,9 @@ export const passPaid = (before: Pick<Observation, "screen">, action: Action): P
   action.t === "skipCard" && before.screen.view === "reward" && before.screen.choice.choice === "card" ? (before.screen.choice.pass ?? null) : null;
 
 /** A card for sale at the Fence, on either shelf. */
-/** `full`: what it would cost, where it is sold at half price. */
-export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly full?: number; readonly sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. `with`: the card on its tray, which comes with it (content `FenceDef.trays`). */
+export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly full?: number; readonly with?: CardFaceView; readonly sold: boolean };
+export type FenceRelicView = { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly full?: number; readonly with?: CardFaceView; readonly sold: boolean };
 
 export type FenceView = {
   readonly view: "fence";
@@ -773,7 +774,7 @@ export type FenceView = {
    * where that shelf is sold for money.
    */
   readonly trade?: { readonly starter: number };
-  readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
+  readonly relics: readonly FenceRelicView[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
   /** This shop takes no card out (content `FenceDef.removal`): the page then lists no removal at all. Absent where it does. */
@@ -1628,7 +1629,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, state) };
     }
     case "fence": {
-      const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), price: c.price, ...(c.full === undefined ? {} : { full: c.full }), sold: c.sold });
+      const tag = (c: FenceCard | FenceRelic) => ({ price: c.price, ...(c.full === undefined ? {} : { full: c.full }), ...(c.with === undefined ? {} : { with: offerView(game, c.with, wilds, run) }), sold: c.sold });
+      const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), ...tag(c) });
       const second = screen.stock.secondShelf;
       const trade = game.content.economy.fence.trade;
       return {
@@ -1636,7 +1638,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         cards: (trade === undefined ? screen.stock.cards : screen.stock.cards.map((c) => asTraded(game, c))).map(forSale),
         ...(trade === undefined ? {} : { trade }),
         ...(second === undefined ? {} : { secondShelf: second.map(forSale) }),
-        relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
+        relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), ...tag(r) })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
         ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),

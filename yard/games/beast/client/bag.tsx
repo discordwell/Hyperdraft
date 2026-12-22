@@ -24,14 +24,15 @@ export function bagOf(o: RunSeen | null, g: Game = gameAt(o)): Bag | null {
   return o === null || free === null ? null : { cards: o.run.deck.length, free, over: bagOver(o.run.deck.length, free) };
 }
 
-/** What one card more (`by` 1) or less (-1) does: the free ones it uses or gives back, and past them his hits. */
-export function bagStep(b: Bag, by: 1 | -1): string {
+/** What so many cards more (`by` 1, or a tray's 2) or one less (-1) do, or how it stands (0): the free ones it uses or gives back, and past them his hits. */
+export function bagStep(b: Bag, by: number): string {
   const to = b.cards + by;
+  if (by === 0) return b.over === 0 ? `${b.cards} of ${b.free} free` : `Doorman's hits +${b.over}`;
   return Math.max(b.cards, to) <= b.free ? `${b.cards} → ${to} of ${b.free} free` : `Doorman's hits +${b.over} → +${bagOver(to, b.free)}`;
 }
 
 /** The same where the page has the room for how many cards that is. */
-export const bagStepLong = (b: Bag, by: 1 | -1): string => (Math.max(b.cards, b.cards + by) <= b.free ? bagStep(b, by) : `${b.cards} cards, ${b.free} free. ${bagStep(b, by)}`);
+export const bagStepLong = (b: Bag, by: number): string => (Math.max(b.cards, b.cards + by) <= b.free ? bagStep(b, by) : `${b.cards} cards, ${b.free} free. ${bagStep(b, by)}`);
 
 /** The deck's own count: "22/25" while the free ones last, then "28 +3". */
 export const bagCount = (b: Bag): string => (b.over === 0 ? `${b.cards}/${b.free}` : `${b.cards} +${b.over}`);
@@ -69,14 +70,14 @@ export function DeckItem(props: { readonly o: RunSeen; readonly open: () => void
 }
 
 /** The words of a `BagLine`, for the phone's layouts too, which keep them their room: at the first stop, his sentence before them. */
-export function bagWords(o: RunSeen | null, by: 1 | -1, said = false): string | null {
+export function bagWords(o: RunSeen | null, by: number, said = false): string | null {
   const b = bagOf(o);
   const says = said ? bagSaid(o) : null;
   return b === null ? null : `${says === null ? "" : `${says} `}${bagStepLong(b, by)}`;
 }
 
 /** What a card taken, bought or taken out does to the bag, written once beside the cards; `said`: with his sentence at the first stop. */
-export function BagLine(props: { readonly o: RunSeen; readonly by: 1 | -1; readonly said?: boolean; readonly style?: CSSProperties }) {
+export function BagLine(props: { readonly o: RunSeen; readonly by: number; readonly said?: boolean; readonly style?: CSSProperties }) {
   const b = bagOf(props.o);
   const words = bagWords(props.o, props.by, props.said);
   const tip = useTip(b === null ? { title: "", line: "" } : bagTip(b), { focusable: false });
@@ -90,7 +91,7 @@ export function BagLine(props: { readonly o: RunSeen; readonly by: 1 | -1; reado
 }
 
 /** The same in the button that takes the card on a phone, whose sheet covers the page. */
-export function BagInButton(props: { readonly o: RunSeen }) {
+export function BagInButton(props: { readonly o: RunSeen; readonly by?: number }) {
   const b = bagOf(props.o);
-  return b === null ? null : <span data-bag-line="" style={{ fontSize: 12, lineHeight: 1.2, letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" }}>{bagStep(b, 1)}</span>;
+  return b === null ? null : <span data-bag-line="" style={{ fontSize: 12, lineHeight: 1.2, letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" }}>{bagStep(b, props.by ?? 1)}</span>;
 }

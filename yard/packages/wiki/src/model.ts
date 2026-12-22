@@ -21,6 +21,7 @@ import { actionChips } from "./intents.ts";
 import type { LeftOut } from "./left-out.ts";
 import { leftOutOf, shownGame } from "./left-out.ts";
 import type { WikiOwn } from "./own.ts";
+import type { ComesBack } from "./pack.ts";
 import { moveNames } from "./registry.ts";
 import type { NoExample, RuleBook } from "./rules.ts";
 import type { Entity } from "./site/html.ts";
@@ -100,6 +101,8 @@ export type Model = {
   readonly leftOut: LeftOut | null;
   /** The first act the site folds away until asked (ask.ts `foldsFrom`); Infinity for none. */
   readonly foldsFrom: number;
+  /** By a foe's id, the foes it comes back as when it falls (pack.ts `PackWikiData.comesBack`); null where the game names none. */
+  readonly comesBack: ComesBack | null;
   readonly wiki: WikiData;
   readonly art: GameArt;
   /** What the game's wiki says in its own words: its manual and the lines of its pages (own.ts). */
@@ -306,7 +309,7 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number; readonly comesBack?: ComesBack }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { wiki, art } = source;
   const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
   const game = leftOut === null ? source.game : shownGame(source.game, leftOut);
@@ -355,6 +358,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     game,
     leftOut,
     foldsFrom: from,
+    comesBack: source.comesBack ?? null,
     wiki,
     art,
     own,

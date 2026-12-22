@@ -20,6 +20,7 @@ import { cues } from "../beats.tsx";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { intoFirstFight } from "./first-fight.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -194,6 +195,24 @@ describe("delve's cue table", () => {
       const first = laid.find((c) => c.at >= act.at && c !== act && c.cue.t === "event" && c.cue.within.includes(block) && beatsOf(c, "hit").length > 0);
       if (hits > 0) expect(first!.at).toBeGreaterThan(act.at);
     }
+  });
+
+  // 2026-12-22: the rock struck its wall with no hit in the log, so the wall lost its health as the rock was still coming.
+  it("a Fieldstone that rolls into a wall lands its one blow, and then the wall gives", () => {
+    const f = foeFight([{ key: "pebble", move: "Roll" }], [null, null, null, "wall"], { meadow: true });
+    const o = observe(game, f.s);
+    const r = step(game, f.s, { t: "endTurn", payload: f.payload });
+    if (!r.ok) throw new Error("the row was refused");
+    const after = observe(game, r.state);
+    const row: Laid[] = f.payload.split(",").map((x) => ({ uid: Number(x.split("@")[0]) as Laid["uid"], at: Number(x.split("@")[1]) }));
+    const laid = layOut({ inner: playerView(f.s), row, fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
+    const rock = foeFigure(f.foes[0]!);
+    const attacks = laid.filter((c) => beatsOf(c, "attack").some((b) => b.who === rock));
+    expect(attacks.flatMap((c) => beatsOf(c, "attack"))).toMatchObject([{ at: [HERO], hits: 1 }]);
+    const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
+    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, amount: 8, blocked: true }]);
+    const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
+    expect([attacks[0]!.at < hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole
