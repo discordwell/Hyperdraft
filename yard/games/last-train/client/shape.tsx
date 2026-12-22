@@ -19,7 +19,7 @@
 // before it fires. The stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -174,6 +174,8 @@ export type Local = {
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
+  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  readonly brief?: readonly EnemyView[];
   /**
    * The shop's deck open to take a card off Daisy's hands (LN539, the owner, 2026-12-19: the removal is one control with
    * its price, the deck opens only on a press of it, and BACK leaves it without removing a card or paying); absent shut.
@@ -262,6 +264,8 @@ export type Model = {
   readonly berthed?: BerthSet;
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
+  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  readonly brief?: readonly EnemyView[];
   readonly removing?: true;
   readonly ending?: Ending;
   readonly saying?: { readonly by: string; readonly text: string };

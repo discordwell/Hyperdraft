@@ -5,10 +5,11 @@
 // up. A step clears the pick and the pictures gone through; a pick whose card left the hand goes; Escape lets go. The
 // run's map is the engine's own (core `MapView`), so nothing of the route is kept here.
 
-import type { Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Action, EnemyView, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { BerthSet, Fallen, Local, Lost, LtEvent, Shape, Won } from "./shape.tsx";
+import { game } from "../content/index.ts";
 import { berthOfPayload, troubleOf } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
@@ -98,17 +99,33 @@ export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | nu
 }
 
 /**
+ * The foes a step both brought in and felled (the first pass of a train with cards on its Berths can fell one before the
+ * player's first turn): the page's observation never holds them, and they are drawn from this while the step plays out.
+ * Regression (found in a played run, 2026-12-21): a Coyote felled by the opening pass was never drawn, so the fight
+ * waited for him with an empty board.
+ */
+export function briefBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>): readonly EnemyView[] {
+  if (after.inner.screen.view !== "encounter") return [];
+  const known = new Set([before, after].flatMap((o) => (o.inner.screen.view === "encounter" ? o.inner.screen.enemies.map((e) => e.uid) : [])));
+  return events(shown).flatMap((e): EnemyView[] => {
+    if (e.e !== "arrived") return [];
+    const { enemy: uid, def, hp } = e as Extract<GameEvent, { e: "arrived" }>;
+    return known.has(uid) ? [] : [{ uid, enemy: def, name: game.content.enemies[def]?.name ?? "", cast: null, hp, maxHp: hp, block: 0, statuses: {} as EnemyView["statuses"], intent: null, justIn: false, exposedFresh: false }];
+  });
+}
+
+/**
  * The foes felled this fight whose places the layout keeps: those kept before, while the fight goes on, and each a step
  * felled that never stands aboard (shape.tsx `Fallen`); none off a fight or when a fight starts.
  */
-export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>, kept: readonly Fallen[]): readonly Fallen[] {
+export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>, kept: readonly Fallen[], brief: readonly EnemyView[] = []): readonly Fallen[] {
   if (after.inner.screen.view !== "encounter") return [];
   const was = before.inner.screen.view === "encounter" ? before.inner.screen : null;
   const out = was === null || was.case.id !== after.inner.screen.case.id ? [] : [...kept];
   for (const e of events(shown)) {
     if (e.e !== "defeated") continue;
     const uid = (e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number;
-    const foe = was?.enemies.find((x) => (x.uid as unknown as number) === uid);
+    const foe = [...(was?.enemies ?? []), ...brief].find((x) => (x.uid as unknown as number) === uid);
     if (foe === undefined || out.some((f) => f.uid === uid) || troubleOf(String(foe.enemy)) === "aboard") continue;
     out.push({ uid, kind: String(foe.enemy) });
   }
@@ -117,7 +134,7 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.removing === true ? { removing: true as const } : {}), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.saying === undefined ? {} : { saying: i.local.saying }), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.removing === true ? { removing: true as const } : {}), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.saying === undefined ? {} : { saying: i.local.saying }), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -160,8 +177,9 @@ export const slice: Slice<Shape> = {
     const lost = step.after.inner.screen.view !== "encounter" ? [] : fresh.length > 0 || whistle ? fresh : (local.lost ?? []);
     const berthed = berthSetBy(a, step.after);
     const picked = step.after.inner.screen.view === "board" ? pickedBy(step.shown) : null;
-    const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? []);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.details === true ? { details: true } : {}) };
+    const brief = briefBy(step.before, step.after, step.shown);
+    const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? [], brief);
+    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.details === true ? { details: true } : {}) };
   },
   onCue: (d, local) => (d.cue.t === "event" && d.cue.event.e === "words" ? { ...local, saying: { by: d.cue.event.by, text: d.cue.event.text } } : local),
   onSettle: (obs, local) => {

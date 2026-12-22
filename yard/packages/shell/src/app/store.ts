@@ -140,6 +140,8 @@ export class Store<G extends GameShape> {
   private wait: { readonly for: "panel" | "scene"; readonly since: number } | null = null;
   /** Whether the player has pressed to go on from a scene this replay waited for: it holds to the replay's end. */
   private hurried = false;
+  /** Whether this replay has waited for its scene as long as it may: it waits for it no more. */
+  private waited = false;
   /** When each figure that stands in its place came to stand there (`setPresent`), on the page's clock. */
   private readonly stoodAt = new Map<FigureId, number>();
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
@@ -253,10 +255,13 @@ export class Store<G extends GameShape> {
     if (this.game.views.over(m)?.holds === true) return "panel";
     // A held clock moves no figure to its place, and nothing is waited for.
     const waits = this.game.views.waits;
-    if (waits === undefined || this.deps.clock.frozen()) return null;
+    if (waits === undefined || this.waited || this.deps.clock.frozen()) return null;
     const now = this.deps.clock.now();
     const w = this.wait?.for === "scene" ? this.wait : null;
-    if (w !== null && now - w.since > WAIT_MOST_MS) return null;
+    if (w !== null && now - w.since > WAIT_MOST_MS) {
+      this.waited = true;
+      return null;
+    }
     const stood = (id: FigureId): number | null => {
       if (!this.hasStage) return Number.POSITIVE_INFINITY;
       const at = this.stoodAt.get(id);
@@ -434,6 +439,7 @@ export class Store<G extends GameShape> {
     this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
     this.saveKept();
     this.hurried = false;
+    this.waited = false;
     this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before });
     this.emit();
   }

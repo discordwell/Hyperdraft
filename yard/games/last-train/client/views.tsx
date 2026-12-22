@@ -14,7 +14,7 @@ import { stageScene } from "./scene.tsx";
 import { lineHold } from "./said.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
-import { encounterOf } from "./table.tsx";
+import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
 import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
 
@@ -37,7 +37,7 @@ function byForm(desk: View<Shape>, phone: View<Shape>): View<Shape> {
 function fightWaits(m: Model, at: Waiting): boolean {
   const v = m.view?.inner.encounter ?? null;
   const enc = encounterOf(pageObs(m));
-  if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < enc.enemies.length) return false;
+  if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < foesOf(enc, m.brief).length) return false;
   const stood = v.enemies.map((e) => at.stood(FIG.foe(e.uid as number)));
   if (stood.some((ms) => ms === null)) return true;
   return !at.hurried && Math.min(...stood.map((ms) => ms!)) < lineHold(enc.case.id as string);
