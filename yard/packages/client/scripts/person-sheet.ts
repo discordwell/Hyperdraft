@@ -4,7 +4,8 @@
 //
 //   <id>.png       his paintings at rest, striking and hurt, and under them his body in the same three moments, the same size,
 //                  in the fight's own light
-//   film-<id>.png  every change of pose, frame by frame: into each blow, home from it, into a blow he takes and home again
+//   film-<id>.png  every change of pose, frame by frame: into each blow, home from it, into a blow he takes and home again,
+//                  and a stride of his walk where his legs are cut (film-<id>-2.png and on, eight rows to a sheet)
 //   turn-<id>.png  him as far round as the fight ever turns him
 //
 // ONLY=film- draws only the sheets whose names begin so. The client must have been built once, for the art in public/art.
@@ -40,14 +41,18 @@ await page.goto(`${url}sheet`);
 await page.waitForFunction(() => document.title === "ready", null, { timeout: 120_000 });
 for (const id of ids) {
   const poses = artManifest()?.characters[id]?.poses ?? ["idle", "attack", "hit"];
-  const attack = poses.find((p) => /^attack1?$/.test(p)) ?? "idle";
-  const three = ["idle", attack, "hit"];
+  const attack = poses.find((p) => /^(attack1?|boot)$/.test(p)) ?? "idle";
+  const hurt = poses.find((p) => /^(hit|hurt)$/.test(p)) ?? "idle";
+  const three = ["idle", attack, hurt];
   // A change into a pose, at 30 frames a second and then held; and the way home, by how much of it is left.
-  const into = (pose: string): Shot[] => [{ pose: "idle", since: 9, was: pose, left: 0, lean: pose === "hit" || pose === "defeat" ? 0 : 0.12 }, ...[0, 0.033, 0.067, 0.1, 0.2, 0.6].map((since) => ({ pose, since, was: "idle" }))];
+  const into = (pose: string): Shot[] => [{ pose: "idle", since: 9, was: pose, left: 0, lean: /^(attack|contact|boot|force)/.test(pose) ? (id === "augie" ? -0.12 : 0.12) : 0 }, ...[0, 0.033, 0.067, 0.1, 0.2, 0.6].map((since) => ({ pose, since, was: "idle" }))];
   const home = (pose: string): Shot[] => [{ pose, since: 9, was: "idle" }, ...[1, 0.8, 0.6, 0.4, 0.2, 0].map((left) => ({ pose: "idle", since: 0.2, was: pose, left }))];
+  const walk: Shot[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75].map((stride) => ({ pose: "idle", since: 9, stride: stride + 1 }));
+  const film = [walk, ...poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [into(pose), home(pose)]))];
+  const films = Array.from({ length: Math.ceil(film.length / 8) }, (_, i) => film.slice(i * 8, i * 8 + 8));
   const sheets: Record<string, readonly [Shot[][], Cells]> = {
-    [id]: [[three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.45 }, { pose: "hit", since: 0.5 }]], { high: 700, wide: 560 }],
-    [`film-${id}`]: [poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [into(pose), home(pose)])), { high: 440, wide: 300 }],
+    [id]: [[three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.45 }, { pose: hurt, since: 0.5 }]], { high: 700, wide: 560 }],
+    ...Object.fromEntries(films.map((rows, i) => [`film-${id}${i === 0 ? "" : `-${i + 1}`}`, [rows, { high: 440, wide: 300 }]] as const)),
     [`turn-${id}`]: [three.map((pose) => [-0.32, -0.16, 0, 0.16, 0.32].map((turn) => ({ pose, since: 9, turn }))), { high: 560, wide: 380 }],
   };
   for (const [name, [rows, cells]] of Object.entries(sheets)) {
