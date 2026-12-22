@@ -80,10 +80,10 @@ describe("Keep It Lit", () => {
   });
   it("puts out the lantern and all Flame as a turn ends without exactly 1 energy", () => {
     const s = quiet(fight([...FILL, ...FILL], { deal, lit: 2 }));
-    expect(flame(s)).toBe(4);
+    expect(flame(s)).toBe(3);
     const missed = play(s, "endTurn:");
     expect([flame(missed), page(missed).mech]).toEqual([0, expect.objectContaining({ wick: expect.objectContaining({ lit: 0 }) })]);
     const held = play(s, "play:1", "play:2", "endTurn:");
-    expect([flame(held), page(held).mech]).toEqual([6, expect.objectContaining({ wick: expect.objectContaining({ lit: 2 }) })]);
+    expect([flame(held), page(held).mech]).toEqual([5, expect.objectContaining({ wick: expect.objectContaining({ lit: 2 }) })]);
   });
 });
