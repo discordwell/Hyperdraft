@@ -182,8 +182,9 @@ export type BlockView = KinBlock & { readonly kinName: string; readonly strikerN
 export type HandView = {
   readonly card: number;
   readonly name: string;
-  readonly kind: CardKind;
-  /** What it costs now, and as printed; null for a source, which is laid. */
+  /** Null for a Silt: nothing plays it, and it goes into the ink like any other card. */
+  readonly kind: CardKind | null;
+  /** What it costs now, and as printed; null for a source, which is laid, and for a Silt. */
   readonly cost: { readonly now: ManaCost; readonly printed: ManaCost } | null;
   /** A follower's body as it would join now, with all it has grown off the floor, and as printed; null for any other card. */
   readonly body: { readonly now: Body; readonly printed: Body } | null;
@@ -431,8 +432,10 @@ function arrivalsOf(es: EncSim): FallView["arrivals"] {
 function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const { game } = es;
   const inst = es.run.deck[uid];
-  const fc = inst === undefined ? null : cardOf(game, inst.card);
-  if (inst === undefined || fc === null) return null;
+  if (inst === undefined) return null;
+  const name = game.content.cards[inst.card]?.name ?? inst.card;
+  const fc = cardOf(game, inst.card);
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), room: null, counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -443,7 +446,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const goes = printed === null ? null : whoGoes(es, s, { key: inst.card, size: printed.power + printed.toughness + 2 * grown });
   return {
     card: Number(uid),
-    name: game.content.cards[inst.card]?.name ?? inst.card,
+    name,
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
     body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
