@@ -51,11 +51,12 @@ Whole voyages, a card of one plan after each fight:
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|
-| THREE | 46 of 100 (192 voyages) | 85 won, 9.5 lights left | 86, 7.5 left | 63, 5.4 left | 98 (48) |
-| THREE, and takes no card and no part | 15 (96) | 88, 9.7 left | 85, 8.0 left | 20, 5.1 left | |
-| TWO | 4 (96) | 58 | 43 | 17 | |
-| NEXT | 1 (96) | 44 | 64 | 4 | 33 (48) |
-| PLAIN | 0 (96) | 32 | 35 | 0 | 40 (48) |
+| THREE | 48 of 100 (192 voyages) | 83 won, 9.5 lights left | 89, 7.5 left | 64, 5.7 left | 98 (48) |
+| THREE, and takes any card and part | 40 (96) | 84, 9.5 left | 85, 8.1 left | 55, 5.0 left | |
+| THREE, and takes no card and no part | 15 (96) | 84, 9.5 left | 88, 7.5 left | 20, 4.6 left | |
+| TWO | 2 (96) | 55 | 30 | 13 | |
+| NEXT | 1 (96) | 48 | 52 | 4 | 33 (48) |
+| PLAIN | 0 (96) | 29 | 21 | 0 | 40 (48) |
 
 - The second and third fights are counted of those who came to them.
 - The bolder cards (below) made Regular easier: before them THREE came home in 88, NEXT in 13 and PLAIN in 2. Hard was set again for them, Regular was not.
@@ -69,23 +70,35 @@ Whole voyages, a card of one plan after each fight:
 
 A fresh player of another toy won a voyage and said: "The starting cards did the work." So it was counted here too, with `count/taken.mjs`: the same voyages on Hard, once with nothing taken and once with each card or part, played by THREE. A use means that its own words happen: a Hard Over counts 3 or is laid free, a Held Breath has waited, a Tug takes a hit.
 
-Before, only one of eleven cards was worth taking (89 voyages, home in 40 of 100 with nothing taken):
+Before, only one of eleven cards was worth taking. The table gives how often a card is used for its own words in the very next fight, for each copy in the deck, and in how many of 100 fights at least once. "It gave" is the voyages of 100 that come home with it, less those with no card: 40 before (89 voyages), 35 now (108). Each such number can be 5 off.
 
-| Card | Used in the next fight, each copy | Voyages of 100 it gave | What was changed | Used now | It gives now |
+| Card | Used, before | It gave | What was changed | Used now | It gives now |
 |---|---|---|---|---|---|
-@@CARDS@@
+| Fighters | 0.9 (99) | +22 | nothing, but not at a Freighter | 1.0 (99) | +30 |
+| Grit | 0.5 (36) | -7 | nothing; the counted player | 0.7 (49) | +21 |
+| Tug | 1.1 (63) | -5 | costs no order | 1.3 (78) | +15 |
+| Shutter | 0.6 (71) | +3 | nothing | 0.5 (71) | +12 |
+| Roll Call | 0.5 (51) | -12 | nothing | 0.5 (48) | +11 |
+| Hard Over | 0.4 (63) | -4 | costs no order while the wheel is over | 2.2 (98) | +9 |
+| Torpedo | 0.4 (34) | -4 | 1 more than the number of its side | 1.0 (75) | +9 |
+| Held Breath | 0.1 (18) | -5 | grows by 2 a turn, not 1 | 0.7 (78) | +5 |
+| Trapdoor | 0.9 (87) | -1 | nothing | 0.9 (85) | +4 |
+| Bombers | 0.0 (2) | -27 | hit for 4, not 2 | 0.9 (92) | -2 |
+| a second Winch | 0.5 (58) | -23 | costs no order; no longer offered, one is in the first deck | | |
 
 - **Orders are scarce here, cards are not.** That is why "costs no order" makes a card bold, and a larger number often does not.
-- Part of it was the counted player: it laid a Grit that counted nothing, and a Hard Over whether she was about to swing or not. It looks at that now (`nextTurn` in `minds.mjs`). Grit alone went from -7 to +18 by it.
+- Part of it was the counted player: it laid a Grit that counted nothing, and a Hard Over whether she was about to swing or not. It looks at that now (`nextTurn` in `minds.mjs`). Grit went from -7 to +18 by that alone.
 - Tried and left: Grit with 1 more (+26 to +29, the best card of all), Fighters for two orders (+5), a Held Breath that grows by 1.
 
-The parts, in the last fight, that fight won of 100:
+The parts are counted in the last fight. "Won" is that fight won of 100, less the same fights with no part.
 
-| Part | Used in the next fight, before | Won, before (35 without) | What was changed | Used now | Won now |
+| Part | Used, before | Won, before | What was changed | Used now | Won now |
 |---|---|---|---|---|---|
 @@PARTS@@
 
-Whole voyages on Hard before it was set harder again: with cards of a plan 64 of 100, with any card 59, with none 45 (96 voyages each).
+- **What is still under one use.** A Shutter stops a hit in every second fight for each copy, but there are three of them then. Roll Call can be used once a fight, and in half of the fights it calls nobody. A Held Breath waits in two of three fights for each copy, and there are two then. Grit counts 2 or more in every second fight; it pays in the last one.
+- The use of a part or a card says that it happens, not that it helps. That is why both are counted.
+- The Boats, the built deck, is won by PLAIN in 83 of 100 fights with a Flight Deck and in 40 without. It is no deck one can have on a voyage.
 
 ## The last one alone
 
@@ -94,6 +107,7 @@ Somebody waited two turns for one Freighter that could do nothing. Counted on Ha
 - **Not from astern.** Without this the first fight on Regular was won in 3 turns by everybody, and nobody touched the wheel. The Chaser is always astern, so it has to be turned to.
 - **Not while one hit of it could sink her** (`most` in `FOES`: 2 for a Toll Boat, 4 for a Fire Boat, 5 for a Chaser, 6 for the other two). So the last fight keeps its end when she is nearly dark. The page says so beside the foe: "could sink her", "turn a side to it".
 - The rule gave the strongest player about 10 voyages in 100 on Hard. The second Chaser in the first fight takes them back.
+- **The end of a fight, after that** (96 voyages by THREE on Hard). For the last 0.8, 0.9 and 1.1 turns of the three fights nothing can go wrong: even CARELESS, who lays cards anywhere, wins and loses no light more, in four shuffles out of four. It is more than two turns in 0, 0 and 3 of 100 fights. For the last 2.1, 1.7 and 2.5 turns nothing goes wrong for somebody who plays each turn well (PLAIN). In most of those turns two to five foes are still there and want an answer, so no rule was added.
 - A board in the lessons always has somebody who is still to come, so nobody turns away there.
 
 ## The first deck: six Charges and the Winch
@@ -202,7 +216,7 @@ One card moves a deck by a few points, and each such number can be 3 or 4 off ei
 
 What stands: five fights, four decks, eleven rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
 
-- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does, `count/sail.mjs` for whole voyages. Each says how at its top. Compare on the same seeds, and count a dull person with PLAIN.
+- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does, `count/sail.mjs` for whole voyages, `count/taken.mjs` for whether a card or part is used and what it gives, and for the end of a fight. Each says how at its top. Compare on the same seeds, and count a dull person with PLAIN.
 - To try a rule, copy `fullside`, `names` and `board/*.js` to another folder, change `core.mjs` there, and run `count/count.mjs` in the copy.
 - `mouse.check.mjs` runs alone. Beside a long count it is too slow and fails for no reason.
 - The names are the lead's, in `../names/fullside.json`. Where a rule here says something else, `words.mjs` says so, with a date.
@@ -211,7 +225,7 @@ What is open:
 
 - Grit is the best single card for The Boats half way through a run, and it belongs to another plan.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
-- The cards were counted before Hard changed. Shutters, Tugs and Fighters are worth more now, and nobody has counted how much.
+- Fighters are the best card of all by some way (+30), and the Bombers and the Trapdoor give next to nothing. No person has said yet whether that is felt.
 - On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
 
 ## Tried and left out
