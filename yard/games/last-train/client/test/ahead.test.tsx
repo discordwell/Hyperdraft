@@ -15,10 +15,12 @@ import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { countAfter, shownAhead } from "../ahead.tsx";
+import { SIGHT, countAfter, shownAhead } from "../ahead.tsx";
+import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import type { LtState, Shape } from "../shape.tsx";
+import { layoutOfModel } from "../table.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -101,6 +103,29 @@ describe("the turn the page shows", () => {
     const held = shownAhead(m, null, lay, () => false)!;
     expect(held).toEqual(client.engine.observe(press(s, `lay:${lay.card}@${lay.flatcar}`)).fight!.end);
     expect(held).not.toEqual(f.end);
+  });
+
+  // Regression (played, 2026-12-21): the sight stood on a Rustler about to jump off the train, and the dog took the hit.
+  it("stands the sight on the foe the turn's first hit lands on, who may not be the one aimed at now", () => {
+    let s = start("a1_rustlers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    let apart = 0;
+    for (let turn = 0; turn < 6 && s.inner.screen.screen === "encounter"; turn++) {
+      // A Headbutt on the first carriage and a card behind it for him to climb onto, and nothing after.
+      if (turn === 0) for (const n of [1, 2]) s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith(`@${n}`))!);
+      const store = storeOf(s);
+      const m = store.getSnapshot().model;
+      const f = m.obs!.fight!;
+      const first = f.end!.cars.find((w) => w.deals.length > 0)?.deals[0]!.foe ?? f.aim;
+      const plate = layoutOfModel(m, box, aspectOf)!.foes.find((x) => x.uid === first)?.plate;
+      const sight = page(store).find((e) => e.attrs["data-sight"] !== undefined);
+      if (plate !== undefined && m.obs!.inner.screen.view === "encounter" && m.obs!.inner.screen.enemies.length > 1) {
+        const left = Number(/left:([\d.]+)px/.exec(sight!.attrs["style"]!)![1]);
+        expect(left, `turn ${turn}`).toBeCloseTo(plate.x + plate.w - SIGHT - 6, 1);
+        if (first !== f.aim) apart++;
+      }
+      s = press(s, keysOf(s).find((k) => k.startsWith("endTurn:") && !k.endsWith(":hb"))!);
+    }
+    expect(apart).toBeGreaterThan(0);
   });
 
   it("says what the turn leaves with a card played from the moment it is played", () => {
