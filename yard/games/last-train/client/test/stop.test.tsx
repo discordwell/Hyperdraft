@@ -15,6 +15,7 @@ import { BILLED } from "../../content/flags.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { game } from "../../content/index.ts";
 import type { RiderKey } from "../../content/riders.ts";
+import { stopNow } from "../../mechanics/road/index.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { runTrain, take, walkTo, winFight } from "../../test/helpers/chart-walk.ts";
 import type { Run } from "../../test/helpers/road-stops.ts";
@@ -25,7 +26,7 @@ import { SELL_OPEN } from "../pages.tsx";
 import { BILL } from "../road.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { askedMark, givenMarks, linesAt, wayKey, waysOf } from "../stop.tsx";
+import { askedMark, givenMarks, linesAt, wayKey, waysOf, whichWords } from "../stop.tsx";
 import { PHONES, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
@@ -252,6 +253,21 @@ describe("which one", () => {
       for (const w of choices) expect(controls(markup, wayKey(w))).toBe(0);
       expect(controls(markup, wayKey(past))).toBe(1);
     }
+  });
+
+  it("asks with the word its choices are named by, and its button says the same", () => {
+    const said = new Map<string, { readonly ask: string; readonly take: string }>();
+    for (const [name, s] of stops({ ...PLAY, money: 400 }))
+      for (const w of waysOf(asks(s)).choices) {
+        const after = choose(s, w.payload.slice("road:".length)).state;
+        const stop = after.screen.screen === "board" ? stopNow(game, after.run) : null;
+        if (stop === null || !stop.ways[0]!.payload.includes("it/")) continue;
+        const words = whichWords(stop);
+        const verb = words.take.replace(/ it( up| to him)?$/, "$1").replace(" to", "");
+        for (const x of waysOf(stop).choices) expect(x.name.startsWith(`${verb} `), `${name}: ${x.name}, ${words.take}`).toBe(true);
+        said.set(verb, words);
+      }
+    expect([...said.keys()].sort()).toEqual(["Give him", "Give up", "Leave", "Sell"]);
   });
 
   // The fittings were numbered by their place in the list, so with one sold the next stood picked in its place, one press from sold.
