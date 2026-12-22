@@ -544,15 +544,13 @@ export function Fight(props: Props) {
         })}
         ring={RING}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
-        {...(phone
-          ? {
-              ghost: { w: 80, h: 104 },
-              draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || t?.spend?.marked.includes(c.uid) === true} kindWord={false} brief tips={false} says={c.says} />,
-              look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} up={on.up} close={close} />,
-            }
-          : spending
-            ? { draw: (c, s, on) => (s.narrow ? <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone={ZONE.hand} playable={on.playable} selected={t.spend!.marked.includes(c.uid)} /> : <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={t.spend!.marked.includes(c.uid)} kindWord={false} />) }
-            : {})}
+        draw={(c, s, on) => {
+          const own = { face: c.face, w: s.w, h: s.h, zone: ZONE.hand, playable: on.playable, selected: on.up || t?.spend?.marked.includes(c.uid) === true, says: c.says };
+          // The words shrink to leave room for its picture: at the shared hand's least of 14 px Beaked Whale has none, and in a
+          // window 800 high half the cards have none.
+          return s.narrow && !phone ? <NarrowFace {...own} inSight={s.inSight} /> : <Card {...own} kindWord={false} brief={phone} tips={!phone} />;
+        }}
+        {...(phone ? { ghost: { w: 80, h: 104 }, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} up={on.up} close={close} /> } : {})}
       />
       </div>
       {/* What the play she holds would draw or look at. */}
