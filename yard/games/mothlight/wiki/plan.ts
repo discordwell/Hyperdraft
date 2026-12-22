@@ -52,7 +52,7 @@ function says(change: Change): string {
     case "lantern":
       return `Your lantern is lit, and your next fight starts with ${flameOf(change.n, game)} more Flame`;
     case "lanternOut":
-      return `Your lantern goes out${change.goldEach === undefined ? "" : `. Gain ${change.goldEach} ${money} for each fight in a row it has burned`}`;
+      return `${change.least === undefined ? "Your lantern goes out" : `Put out a lantern with ${change.least} lights`}${change.goldEach === undefined ? "" : `. Gain ${change.goldEach} ${money} for each light it had`}`;
     case "card":
       return `Get ${change.rarity === "uncommon" ? "an uncommon" : "a rare"} card of ${DECK_KINDS.find((k) => k.id === KIND[change.plan])!.name}${change.better === true ? ", upgraded" : ""}`;
     case "relic":
@@ -60,7 +60,7 @@ function says(change: Change): string {
     case "soot":
       return change.n === 1 ? "A Soot joins your deck" : `${change.n} Soot join your deck`;
     case "burn":
-      return `Burn ${change.good === true ? "an uncommon or rare card" : "a card of your choice"} for good`;
+      return `Remove ${change.good === true ? "an uncommon or rare card" : "a card of your choice"} from your deck`;
     case "better":
       return change.n === 1 ? "Upgrade a card" : `Upgrade ${change.n} cards`;
     case "everyBetter":
@@ -116,6 +116,7 @@ const { offersCard: _card, offersRelic: _relic, ...everyLantern } = game.rules.m
 const lit: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: everyLantern } } };
 
 export const own: OwnPlan = {
+  page: () => ({ note: "The first card leans to the kind your deck holds most of." }),
   from: { moth_firefly: "Other cards put it in your hand, for the fight." },
   stops: {
     wreck: { instead: true, gives: [`Or ${wreckGold} ${money} in place of a relic.`], offers: [{ how: "choose", draws: [{ pool: "found", times: 2 }] }] },

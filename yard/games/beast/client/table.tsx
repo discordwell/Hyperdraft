@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -606,9 +607,9 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
   );
 }
 
-/** How much bigger than it was the One from the Vents, the Rat Swarm or a Lab Specimen stands, by the push its rule has given it (2026-12-22). */
+/** How much bigger than it was the Rat Swarm stands, by the push its rule has given it (2026-12-22). */
 const grown = (x: CageThing | null, enemy: string, g: Game): number =>
-  x === null || !["vents", "specimen", "rats"].includes(keyOf(enemy)) ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
+  x === null || keyOf(enemy) !== "rats" ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
@@ -684,7 +685,13 @@ export function sceneWith(dress: Dress | null): SceneOf {
         case "patient":
           return x.inCage ? "lies" : null;
         case "head":
-          return x.waits === true ? "waits" : null;
+          return x.foe?.shutsAim === true ? "order" : null;
+        case "vents":
+          return x.foe?.misses === true ? "hides" : null;
+        case "scp_914": {
+          const move = enc.enemies.find((e) => e.uid === uid)?.intent;
+          return move == null || move.hesitate ? null : move.name === EVEN ? "ajar" : move.name === COPIES ? "gapes" : null;
+        }
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;

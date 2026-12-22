@@ -32,7 +32,7 @@ import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foeKeeps, foeMisses, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
@@ -709,7 +709,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each burst it got out in, until it is caged.` },
   // cage/foes (2026-12-22): rules.ts `getOut`.
-  { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most, and one that is squeezed out is not counted." },
+  { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most." },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
@@ -1155,7 +1155,7 @@ export type CageThing = {
   /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
   readonly parts?: number;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true };
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true };
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
   readonly worn?: true;
   /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
@@ -1339,7 +1339,7 @@ export function cageView(
       marks,
       family: family.get(th.uid) ?? [],
       ...(th.parts === undefined ? {} : { parts: th.parts }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),

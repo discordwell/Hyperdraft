@@ -34,6 +34,7 @@ import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { runSaid } from "./ran.tsx";
+import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { stills } from "./skin/site.tsx";
@@ -206,6 +207,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.

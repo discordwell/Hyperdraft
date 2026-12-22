@@ -109,8 +109,7 @@ export function ruleOf(enemy: string): readonly string[] {
 const patternOf = (es: EncSim, e: EnemyState) => enemyDef(es.game.content, e.enemy).pattern;
 
 /** The name of the move a foe makes in the foes' turn to come; null when it makes none, as one that came in this turn. */
-function moveOf(es: EncSim, foe: FoeRef): string | null {
-  const e = enemyByUid(es, foe as EnemyUid);
+function moveOf(es: EncSim, e: EnemyState | null): string | null {
   if (e === null || e.justIn || e.intent === null || e.intent.hesitate || es.enc.outcome !== null) return null;
   return actionDef(patternOf(es, e), e.intent.action).name;
 }
@@ -159,11 +158,12 @@ export function saysSnap(es: EncSim, foe: FoeRef, card: number, amount: number):
   say(es, { foe, kind: "snaps", on: { card }, n: Math.max(0, lands - block) });
 }
 
-function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
+/** What a hook is given; `was` is the foe as it stood, for one that has just fallen and is off the board. */
+function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: EnemyState | null = null): FoeCtx {
   const line = es.enc.enemies;
-  const e = enemyByUid(es, foe as EnemyUid);
+  const e = enemyByUid(es, foe as EnemyUid) ?? was;
   const by: EffectCtx = { source: { src: "enemy", enemy: foe as EnemyUid }, target: null, subject: null, paired: false };
-  const lands = (amount: number): number => (e === null ? 0 : computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
+  const lands = (amount: number): number => (e === null ? 0 : computeHit(amount, was === null ? e.statuses : null, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
   /** The attacks of the move it shows, before its statuses. */
   const blows = (): { readonly amount: number; readonly times: number }[] => {
     if (e === null || e.intent === null) return [];
@@ -181,7 +181,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     foe,
     me,
     hard: es.run.difficulty === "hard",
-    move: moveOf(es, foe),
+    move: moveOf(es, e),
     order: e === null ? "" : orderOf(es, e),
     // Core's origins: `s` a slot of the fight's list, `w` one of a wave's.
     written: e !== null && /^[sw]\d/.test(e.origin),
@@ -190,7 +190,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
     sign,
     strike: (amount, flags) => {
-      if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+      if (amount > 0 && (was !== null || enemyByUid(es, foe as EnemyUid) !== null)) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
     },
     strikeWall: (uid) => {
       const stands = () => c.built.find((b) => b.uid === uid && !b.flat && b.health > 0);
@@ -239,10 +239,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
 type Asked = { readonly foe: Foe; readonly x: FoeCtx };
 
 /** The foe's question with what its hooks are given; null for a foe that asks none. */
-function asked(es: EncSim, c: CourseState, uid: FoeRef): Asked | null {
+function asked(es: EncSim, c: CourseState, uid: FoeRef, was?: EnemyState): Asked | null {
   const me = c.foes?.[uid];
   const foe = me === undefined ? undefined : FOES[me.ask];
-  return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me) };
+  return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me, was) };
 }
 
 /** Every foe standing that asks a question and has the hook `k`, front to back, each read as its turn in the line comes. */
@@ -292,7 +292,7 @@ export const FOE_RULES: FoeRules = {
   came: (es, s, foe) => enter(es, stateOf(s), foe),
   gone: (es, s, foe, was) => {
     const c = stateOf(s);
-    const a = asked(es, c, foe);
+    const a = asked(es, c, foe, was.was);
     if (a !== null) {
       a.foe.falls?.(a.x);
       delete c.foes![foe];
@@ -344,6 +344,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
         const a = asked(es, c, uid);
         return a?.foe.line === undefined ? line : a.foe.line(a.x, line, who, from, to);
       }, all);
+    },
+    starts: (laid) => {
+      const c = state();
+      if (c !== null) each(es, c, "starts", (hook, x) => (x.move === null ? undefined : hook(x, laid)));
     },
     before: (at) => atBlock("before", at),
     fired: (at) => atBlock("fired", at),

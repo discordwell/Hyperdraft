@@ -137,10 +137,13 @@ export type GateState = { stage: GateStage; since: number };
  * stand at the end of the line. Each is `written` from the start. `waited` (the Hard tuning, 2026-12-22): the percent of
  * its nerve a thing the run walked past has lost by the time it comes in, for having waited (index.ts `letThrough`).
  *
+ * `again` (2026-12-22): its calls bring one in every time they are made, and may never be: by SCP-914's rule he brings the
+ * copy or he doesn't. None is counted among the fight's things until it is in.
+ *
  * `plain` (2026-12-22): the enemy ids of its room that ask no question of their own there (cage/foes): O-5's guards bring
  * no net.
  */
-export type CaseData = { readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
@@ -637,14 +640,15 @@ export type CageState = {
    * The card being played, taken whole for the things that read one (cage/foes; 2026-12-22): who was in the cage before
    * it, and the Fright it has given each thing by its act, its hits, what its aim sets off and its noise. Not Fright that
    * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. `missed`: whom it would have
-   * reached and missed whole, by uid (cage/foes `misses`). Kept until the card is done.
+   * reached and missed whole, by uid (cage/foes `misses`). `unbuilt`: the bars it would have put up and a thing kept down
+   * (cage/foes `barsPut`). Kept until the card is done.
    */
-  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[] };
+  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[]; unbuilt?: number };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
   last?: string;
-  /** How often a thing's rule has let each thing out of the cage in this fight, one squeezed out not counted, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
+  /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
   gotOut?: { [uid: string]: number };
   /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
   opening?: true;
@@ -904,7 +908,6 @@ export const OUT_KINDS = [
   "slips",
   "stepsOver",
   "pulled",
-  "squeezed",
   "stepsOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
@@ -913,6 +916,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export const ACT_KINDS = [
   "follows",
   "cutsBars",
+  "noBars",
   "walksIn",
   "rams",
   "cuts",
