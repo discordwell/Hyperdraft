@@ -9,6 +9,7 @@ from typing import Callable, Optional
 import os
 import random
 
+from .. import agents
 from ..session import session_manager, GameSession
 from ..models import (
     StartBotGameRequest, BotGameResponse, BotGameStatus, BotGameListResponse,
@@ -214,6 +215,9 @@ async def start_bot_game(
 
     The game runs in the background and can be spectated in real-time.
     """
+    if "claude_code" in (request.bot1_brain.value, request.bot2_brain.value):
+        agents.refuse_unless_allowed()
+
     # Create session
     session = await session_manager.create_session(
         mode="bot_vs_bot",
