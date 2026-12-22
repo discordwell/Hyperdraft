@@ -1,7 +1,8 @@
 // The exam of a test player: does it win where a person played at least as often as the person did, and does it find the
 // decks the person won with. Rows and facts in, numbers out; nothing here plays or reads a file (bin/exam.ts does).
 
-import { fisher, groupBy, room } from "./reading.ts";
+import { mix, unit } from "./model.ts";
+import { groupBy, room } from "./reading.ts";
 import type { KitRow } from "./kit-row.ts";
 import type { RunFacts } from "./run-facts.ts";
 
@@ -62,9 +63,7 @@ export function winsOf(person: readonly PersonRun[], rows: readonly KitRow[]): W
   });
   const count = { won: met.filter((p) => p.won).length, runs: met.length };
   const [won, runs] = [shares.reduce((s, x) => s + x.won, 0), shares.reduce((s, x) => s + x.runs, 0)];
-  const rate = met.length === 0 ? 0 : shares.reduce((s, x) => s + x.won / x.runs, 0) / met.length;
-  // Starts played more often than others tell less than their number of runs: this many runs, spread evenly, tell as much.
-  const worth = met.length === 0 ? 0 : met.length ** 2 / shares.reduce((s, x) => s + 1 / x.runs, 0);
+  const { rate, worth } = byStart(shares);
   const a = rateOf(count.won, count.runs);
   const b = rateOf(rate * worth, worth);
   const sure = met.length === 0 ? 0.5 : atLeast({ won: rate * worth, runs: worth }, count);
@@ -86,6 +85,27 @@ function rateOf(won: number, runs: number): Rate {
 }
 
 type Count = { readonly won: number; readonly runs: number };
+
+/**
+ * The share won, each start counted once, and what the runs are WORTH: how many runs, each from a start of its own, would
+ * tell as much. Where every roll of a start goes as its first did, four rolls of it are worth one run; where a start says
+ * nothing of how its rolls go, they are worth four. Which it is, the runs themselves show: by how much more the starts
+ * differ from each other than the rolls of one start do (the intraclass correlation, by its analysis of variance).
+ */
+export function byStart(starts: readonly Count[]): { readonly rate: number; readonly worth: number } {
+  const [k, n] = [starts.length, starts.reduce((s, x) => s + x.runs, 0)];
+  if (k === 0) return { rate: 0, worth: 0 };
+  const rate = starts.reduce((s, x) => s + x.won / x.runs, 0) / k;
+  if (k === 1 || n === k) return { rate, worth: k };
+  const all = starts.reduce((s, x) => s + x.won, 0) / n;
+  const between = starts.reduce((s, x) => s + x.runs * (x.won / x.runs - all) ** 2, 0) / (k - 1);
+  const within = starts.reduce((s, x) => s + (x.won * (x.runs - x.won)) / x.runs, 0) / (n - k);
+  const each = (n - starts.reduce((s, x) => s + x.runs ** 2, 0) / n) / (k - 1);
+  const spread = between + (each - 1) * within;
+  // All won or all lost: nothing shows how much a start decides, so it is taken to decide everything.
+  const alike = spread === 0 ? 1 : Math.min(1, Math.max(0, (between - within) / spread));
+  return { rate, worth: k ** 2 / starts.reduce((s, x) => s + alike + (1 - alike) / x.runs, 0) };
+}
 
 /** The chance that the share behind `a` is at least the one behind `b`, each known only by its runs (Jeffreys' prior). */
 export function atLeast(a: Count, b: Count): number {
@@ -199,10 +219,15 @@ export type Found = {
   readonly likeWon: number;
   /** Runs whose offers held enough for such a deck. */
   readonly could: number;
+  readonly starts: ReadonlyMap<string, Tally>;
 };
+
+/** The runs of one start. */
+type Tally = { readonly runs: number; readonly won: number; readonly like: number };
 
 export function foundOf(decks: readonly WonDeck[], rows: readonly KitRow[]): Found {
   let [won, like, likeWon, could] = [0, 0, 0, 0];
+  const starts = new Map<string, Tally>();
   for (const r of rows) {
     const its = decks.map((d) => likeness(d, r.cards));
     const [w, l] = [r.result === "won", its.some(isLike)];
@@ -210,13 +235,40 @@ export function foundOf(decks: readonly WonDeck[], rows: readonly KitRow[]): Fou
     like += Number(l);
     likeWon += Number(w && l);
     could += Number(its.some((x) => x.most >= LEAST));
+    const start = r.start ?? String(r.seed);
+    const t = starts.get(start) ?? { runs: 0, won: 0, like: 0 };
+    starts.set(start, { runs: t.runs + 1, won: t.won + Number(w), like: t.like + Number(l) });
   }
-  return { runs: rows.length, won, like, likeWon, could };
+  return { runs: rows.length, won, like, likeWon, could, starts };
 }
 
 /** Adds up what was found on several builds, each against its own decks. */
 export const sumOf = (xs: readonly Found[]): Found =>
-  xs.reduce((a, b) => ({ runs: a.runs + b.runs, won: a.won + b.won, like: a.like + b.like, likeWon: a.likeWon + b.likeWon, could: a.could + b.could }), { runs: 0, won: 0, like: 0, likeWon: 0, could: 0 });
+  xs.reduce((a, b) => ({ runs: a.runs + b.runs, won: a.won + b.won, like: a.like + b.like, likeWon: a.likeWon + b.likeWon, could: a.could + b.could, starts: new Map([...a.starts, ...b.starts]) }), { runs: 0, won: 0, like: 0, likeWon: 0, could: 0, starts: new Map() });
+
+/** How far apart two sets of runs from the same starts are, and the chance that luck alone sets them so far. */
+export type Apart = { readonly more: number; readonly p: number; readonly starts: number };
+
+const FLIPS = 20_000;
+
+/**
+ * Two sets of runs set against each other start by start. A start decides much of how a run of it goes, so ten starts
+ * played four times each say hardly more than ten runs: what counts is on how many STARTS the one did better. Were the
+ * two alike, each start's difference could as well have fallen the other way: `p` is how often such flips give a
+ * difference as large as this one.
+ */
+export function apart(a: Found, b: Found, what: "won" | "like"): Apart {
+  const by = [...a.starts].flatMap(([start, x]) => {
+    const y = b.starts.get(start);
+    return y === undefined ? [] : [x[what] / x.runs - y[what] / y.runs];
+  });
+  if (by.length === 0) return { more: 0, p: 1, starts: 0 };
+  const sum = by.reduce((s, d) => s + d, 0);
+  const far = Math.abs(sum) - 1e-9;
+  let as = 0;
+  for (let i = 0; i < FLIPS; i++) if (Math.abs(by.reduce((s, d, k) => s + (unit(mix(i, k)) < 0.5 ? -d : d), 0)) >= far) as++;
+  return { more: sum / by.length, p: (as + 1) / (FLIPS + 1), starts: by.length };
+}
 
 /**
  * Whether the measure tells a player that goes for the deck from one that does not: runs set on the deck must come out
@@ -224,8 +276,8 @@ export const sumOf = (xs: readonly Found[]): Found =>
  */
 export function tells(set: Found, random: Found): { readonly yes: boolean; readonly p: number } | null {
   if (set.runs === 0 || random.runs === 0) return null;
-  const p = fisher({ won: set.like, runs: set.runs }, { won: random.like, runs: random.runs });
-  return { yes: p < 0.05 && set.like / set.runs > random.like / random.runs, p };
+  const { more, p } = apart(set, random, "like");
+  return { yes: p < 0.05 && more > 0, p };
 }
 
 /** A card of the person's decks, and what a player did with it. */
@@ -261,22 +313,25 @@ export function rivals(runs: readonly Pick<PersonRun, "cards">[], decks: readonl
 
 export type Why = {
   readonly fault: "choosing" | "playing" | "unclear";
-  readonly plain: Count;
-  readonly set: Count;
+  readonly plain: Found;
+  readonly set: Found;
   /** The chance that luck alone sets the two this far apart. */
   readonly p: number;
 };
 
+/** The starts a set of runs won from, at least once. */
+export const wonFrom = (f: Found): number => [...f.starts.values()].filter((t) => t.won > 0).length;
+
 /**
  * What is at fault where a player falls short of a person, from the same starts played as it chooses and played with the
  * person's cards pressed on it. It wins more with them: it can play the deck and does not find it, so its choosing is at
- * fault. It wins no more, and less often than the person: its playing is. `person`: the share the person won.
+ * fault. It wins no more with them, and clearly less often than the person: its playing is. `person`: the person's runs,
+ * of which it takes as many as for question 1 to be behind.
  */
-export function whyOf(plain: Found, set: Found, person: number): Why | null {
+export function whyOf(plain: Found, set: Found, person: Count): Why | null {
   if (plain.runs === 0 || set.runs === 0) return null;
-  const p = fisher(set, plain);
-  const more = set.won / set.runs - plain.won / plain.runs;
-  const [, high] = room({ won: set.won, runs: set.runs });
-  const fault = p < 0.05 && more > 0 ? "choosing" : high < person ? "playing" : "unclear";
-  return { fault, plain: { won: plain.won, runs: plain.runs }, set: { won: set.won, runs: set.runs }, p };
+  const { more, p } = apart(set, plain, "won");
+  const { rate, worth } = byStart([...set.starts.values()]);
+  const behind = person.runs >= ENOUGH && atLeast({ won: rate * worth, runs: worth }, person) <= 1 - SURE;
+  return { fault: p < 0.05 && more > 0 ? "choosing" : behind ? "playing" : "unclear", plain, set, p };
 }

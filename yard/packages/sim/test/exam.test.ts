@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { KitRow } from "../src/kit-row.ts";
 import type { PersonRun, WonDeck } from "../src/exam.ts";
-import { atLeast, deckOf, foundOf, holds, isLike, likeness, passedOver, rivals, tells, whyOf, winsOf } from "../src/exam.ts";
+import { apart, atLeast, byStart, deckOf, foundOf, holds, isLike, likeness, passedOver, rivals, tells, whyOf, winsOf } from "../src/exam.ts";
 import type { Sat } from "../src/exam-plan.ts";
 import { planOf, startId } from "../src/exam-plan.ts";
 import { page } from "../src/exam-page.ts";
@@ -35,6 +35,22 @@ describe("does it win at least as often", () => {
     expect(w.verdict).toBe("open");
     expect(w.sure).toBeGreaterThan(0.2);
     expect(w.sure).toBeLessThan(0.8);
+  });
+
+  it("takes the rolls of a start for as much as they tell: for one run where they all go alike, for each its own where the start decides nothing", () => {
+    const alike = byStart(many(10, (i) => ({ won: i < 4 ? 4 : 0, runs: 4 })));
+    expect(alike).toEqual({ rate: 0.4, worth: 10 });
+    const loose = byStart(many(10, () => ({ won: 2, runs: 4 })));
+    expect(loose).toEqual({ rate: 0.5, worth: 40 });
+    const some = byStart(many(10, (i) => ({ won: i % 5, runs: 4 })));
+    expect(some.worth).toBeGreaterThan(10);
+    expect(some.worth).toBeLessThan(40);
+    // A start played nine times among others played once is still one start.
+    expect(byStart([{ won: 0, runs: 9 }, ...many(5, () => ({ won: 1, runs: 1 }))]).worth).toBe(6);
+    // The same share of wins settles less where whole starts are won or lost.
+    const their = starts.map((s, i) => person(s, i < 6));
+    const sure = (won: (i: number, salt: number) => boolean) => winsOf(their, starts.flatMap((s, i) => many(4, (salt) => row(s, won(i, salt), salt)))).sure;
+    expect(sure((i) => i < 3)).toBeGreaterThan(sure((i, salt) => (i + salt) % 4 === 0));
   });
 
   it("never passes on two runs of a person, however the player did", () => {
@@ -101,7 +117,7 @@ describe("a deck like it", () => {
   it("is had by a player that goes for it, seldom by one that draws at random, and never by one that was offered nothing of it", () => {
     const cards = ["big", "small", ...many(18, (i) => `c${i}`)];
     const offers = (run: number) => many(20, (i) => many(3, (k) => cards[Math.floor(unit(mix(mix(run, i), k)) * cards.length)]!));
-    const runs = (pick: (offered: readonly string[], run: number, i: number) => string | null) => many(200, (run) => row("s", true, run, offers(run).map((o, i) => offer(o, pick(o, run, i)))));
+    const runs = (pick: (offered: readonly string[], run: number, i: number) => string | null) => many(200, (run) => row(`s${run}`, true, 0, offers(run).map((o, i) => offer(o, pick(o, run, i)))));
     const drawn = foundOf([deck], runs((o, run, i) => o[Math.floor(unit(mix(mix(run + 7, i), 99)) * o.length)]!));
     const set = foundOf([deck], runs((o) => o.find((c) => deck.cards.has(c)) ?? o[0]!));
     const shuns = foundOf([deck], runs((o) => o.find((c) => !deck.cards.has(c)) ?? null));
@@ -110,23 +126,32 @@ describe("a deck like it", () => {
     expect(shuns.like).toBe(0);
     expect(tells(set, drawn)!.yes).toBe(true);
     expect(tells(drawn, drawn)!.yes).toBe(false);
-    expect(foundOf([deck], [row("s", true, 0, [offer(["x", "y"], "x")])])).toEqual({ runs: 1, won: 1, like: 0, likeWon: 0, could: 0 });
+    expect(foundOf([deck], [row("s", true, 0, [offer(["x", "y"], "x")])])).toMatchObject({ runs: 1, won: 1, like: 0, likeWon: 0, could: 0 });
   });
 
   it("counts a run lost with such a deck apart from one won", () => {
     const its = [offer(["big", "x"], "big"), offer(["big", "x"], "big")];
-    expect(foundOf([deck], [row("a", true, 0, its), row("b", false, 0, its)])).toEqual({ runs: 2, won: 1, like: 2, likeWon: 1, could: 2 });
+    expect(foundOf([deck], [row("a", true, 0, its), row("b", false, 0, its)])).toMatchObject({ runs: 2, won: 1, like: 2, likeWon: 1, could: 2 });
   });
 });
 
 describe("why it falls short", () => {
-  const found = (won: number, runs: number) => ({ won, runs, like: 0, likeWon: 0, could: 0 });
+  /** Ten starts played four times each, every time won from the first `won` of them. */
+  const from = (won: number) => foundOf([], many(40, (i) => row(`s${i % 10}`, i % 10 < won, Math.floor(i / 10))));
 
   it("blames the choosing where the person's cards win it more, and the playing where they do not and it stays behind the person", () => {
-    expect(whyOf(found(4, 40), found(24, 40), 0.5)!.fault).toBe("choosing");
-    expect(whyOf(found(0, 40), found(1, 40), 0.5)!.fault).toBe("playing");
-    expect(whyOf(found(16, 40), found(18, 40), 0.5)!.fault).toBe("unclear");
-    expect(whyOf(found(0, 0), found(1, 40), 0.5)).toBeNull();
+    const person = { won: 10, runs: 20 };
+    expect(whyOf(from(1), from(8), person)!.fault).toBe("choosing");
+    expect(whyOf(from(0), from(1), person)!.fault).toBe("playing");
+    expect(whyOf(from(4), from(5), person)!.fault).toBe("unclear");
+    expect(whyOf(foundOf([], []), from(1), person)).toBeNull();
+  });
+
+  it("blames nothing on eight wins of forty that all came from two starts, or beside a person who won once in one run", () => {
+    expect(whyOf(from(0), from(2), { won: 1, runs: 1 })!.fault).toBe("unclear");
+    expect(apart(from(2), from(0), "won")).toMatchObject({ more: 0.2, starts: 10 });
+    expect(apart(from(2), from(0), "won").p).toBeGreaterThan(0.4);
+    expect(apart(from(9), from(0), "won").p).toBeLessThan(0.01);
   });
 
   it("names the weightiest card it passes over first", () => {
@@ -205,10 +230,10 @@ describe("the page", () => {
 
   it("says of a player that loses and never holds the deck that its choosing is at fault, where the deck wins in its hands", () => {
     const { short, more } = of(played((arm) => arm === "set"));
-    expect(short).toContain("**A Made-up Game, Hard: FAILED.** The person won 4 of 8. The strongest player 0 of 32 ");
-    expect(short).toContain("won 0 of 40, 0 of them with one like it, and held one in 0 (it NEVER wins with one)");
+    expect(short).toContain("**A Made-up Game, Hard: FAILED.** The person won 4 of 8; the strongest player 0 of 32 ");
+    expect(short).toContain("held one like it in 0 of 40 runs and won 0 of those (it NEVER wins with one)");
     expect(short).toContain("CHOOSING is at fault, it can play the deck and does not find it.");
-    expect(short).toContain("the first passes over The Big One (took 0 of 80)");
+    expect(short).toContain("It passes over The Big One (took 0 of 80)");
     expect(more).toContain("| The Big One | 100% | 0 of 80 |");
   });
 
