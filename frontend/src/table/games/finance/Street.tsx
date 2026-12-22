@@ -21,7 +21,7 @@ export function Tape() {
         const you = pays('you', d.your_rate), foe = pays('foe', d.their_rate);
         return (
           <div key={i} className="fi-flag" data-today={i === 0 ? '' : undefined} title={`${['Today', 'Tomorrow', 'In 2 days', 'In 3 days'][i]}: each Debt costs ${rate} Capital`}>
-            <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} /><b>{rate}</b>{printed !== rate && <s>{printed}</s>}</span>
+            <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
               {you > 0 && <span className="fi-pays" data-who="you" title={`You pay ${you}`}><Slip>{minus(-you)}</Slip>{other(d.your_rate)}{you >= board.you.capital && <Star />}</span>}
               {foe > 0 && <span className="fi-pays" data-who="foe" title={`They pay ${foe}`}><Slip>{minus(-foe)}</Slip>{other(d.their_rate)}{foe >= board.foe.capital && <Star />}</span>}
@@ -39,10 +39,10 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { phone, u } = lay;
   const then = preview?.board as FinanceBoard | undefined;
   const cap = num(then?.[who]?.capital) ?? board[who].capital;
-  const bill = num(then?.[who]?.bill) ?? board[who].bill;
+  const bill = cap > 0 ? num(then?.[who]?.bill) ?? board[who].bill : 0;
   const attack = !then || !('attack' in then) || isUnsure(then.attack) ? board.attack : then.attack;
   const after = num(attack?.as_it_stands?.[who === 'you' ? 'your_capital' : 'their_capital']);
-  const hit = after === null ? 0 : Math.max(0, cap - after);
+  const hit = after === null || cap <= 0 ? 0 : Math.max(0, cap - after);
   const left = cap - hit - bill;
   const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : who === 'you' ? [150, 8.6] : [120, 6];
   const label = (phone ? 24 : 50) * u;

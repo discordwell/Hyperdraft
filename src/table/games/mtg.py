@@ -48,7 +48,7 @@ from src.ai.core.uncollected import uncollected
 from src.ai.mtg import port as P
 from src.ai.mtg import quick
 from src.ai.mtg import registry
-from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
+from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
@@ -198,7 +198,7 @@ class MagicTable(TableGame):
             made.append(("several" if several else d.kind, bot.decide(world, d, self.port)))
             if made[-1][1].chance or not self.port.apply(world, made[-1][1]).ok:
                 break
-        found = [_by_hand(made, dict(person(game, seat)["placed"]))]
+        found = [_by_hand(made, dict(placed(game, seat)))]
         d = P.PORT.decision(game)
         if d is not None and d.kind in ("main", "attack"):
             if d.kind == "main":
