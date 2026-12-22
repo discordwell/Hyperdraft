@@ -162,6 +162,15 @@ describe("who came up with her", () => {
     expect(lineIn(game, spent).company.fresh).not.toContain(fresh);
   });
 
+  it("the Stamp of Approval in a run an earlier build kept between two fights has nothing to beat yet, and stamps the first landing", () => {
+    // Found 2026-12-22 on the page's own numbers: that build kept a best landing and no last one, and his sign would have read "Beat undefined".
+    const won = wins(at(["stamp_of_approval"], ["ollie", "five_forty"]), ["ollie", "five_forty"]);
+    const { company, ...line } = lineRunOf(won.run)!;
+    const { before: _, ...old } = { ...company!, best: 836 };
+    const next = goesOn({ ...won, run: { ...won.run, mech: { ...won.run.mech, line: { ...line, company: old } } } } as unknown as GameState);
+    expect(lineIn(game, next).company.before).toBe(0);
+  });
+
   it("a landing bigger than the one before with nothing but the one trick has it back free, and the deck stays as it is", () => {
     let s = edit(game, at(["stamp_of_approval"], ["five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
     const dear = one(s, "five_forty");
