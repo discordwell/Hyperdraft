@@ -12,6 +12,7 @@ import { TURN_BANDS, cardStat, encounterStat, leadStat, newStats, relicStat, tur
 import { publicModel } from "./model.ts";
 import { WatchedBot } from "./player-cause.ts";
 import { HabitBot } from "./habits.ts";
+import { PricedRoute } from "./route-price.ts";
 import { runGrowthOf } from "./growth.ts";
 import { watchStep } from "./step-watch.ts";
 
@@ -300,7 +301,8 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
   }
 
   const seconds = (now() - t0) / 1e6;
-  const under = bot instanceof HabitBot ? bot.inner : bot;
+  let under = bot;
+  while (under instanceof HabitBot || under instanceof PricedRoute) under = under.inner;
   const watched = under instanceof WatchedBot ? { watch: under.watch() } : {};
   const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, bossDecks, botSeconds: botMicros / 1e6, seconds, growth: runGrowthOf(between), ...watched };
   addRun(stats, row, held, offeredAhead);

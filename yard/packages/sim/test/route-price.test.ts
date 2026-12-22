@@ -1,0 +1,343 @@
+// The priced route (`--route priced`; src/route-price.ts), on small maps and boards whose right answer is worked by hand.
+// What is checked is which ways the rule leaves the player under it, never how it counted them.
+//
+// The hand numbers: 80 health at most, a rest heals 24, a bad hard fight costs 30, a plain one 10, the boss 25, and the
+// reserve is a quarter, 20. No health comes back after a fight unless a test says so.
+
+import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import type { Game, GameState, LeadId, MapRules, MapState, MapStop, Observation } from "@yard/core";
+import { LAST_STOP, caseDef, leadDef, legalAction, newRun, observe, seed, step } from "@yard/core";
+import type { ActNumbers, Bot, FightsRow, RouteNumbers } from "../src/index.ts";
+import { ENOUGH, HabitBot, PricedRoute, RUN_DEFAULTS, describeSpec, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, readRouteNumbers, routeNumbers, runTaskWith, splitFlags, steerAt } from "../src/index.ts";
+import { game as stubMap } from "../../../games/stub-map/content/index.ts";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const act = (hard: number | null, plain: number | null, boss: number | null): ActNumbers => ({ hard, plain, boss, from: { hard: 50, plain: 50, boss: 50 } });
+const numbersOf = (a: ActNumbers, game = "stub-map"): RouteNumbers => ({ v: 1, game, commit: "made-up", player: "made-up", difficulty: "hard", runs: 50, acts: { 1: a } });
+const HAND = numbersOf(act(30, 10, 25));
+
+/** A game with these changes to its economy. */
+const withEconomy = (game: Game, over: Partial<Game["content"]["economy"]>): Game => ({ ...game, content: { ...game.content, economy: { ...game.content.economy, ...over } } });
+const NO_HEAL = { healAfterCase: { regular: 0, hard: 0 } };
+const field = withEconomy(stubMap, NO_HEAL);
+
+/** The ways a player under the rule may choose among here. */
+function open(game: Game, state: GameState, numbers = HAND, reserve?: number): string[] {
+  let seen: string[] = [];
+  const under: Bot = {
+    name: "looks",
+    reset: () => {},
+    decide: (obs) => {
+      seen = obs.legal.map((l) => l.key);
+      return { key: obs.legal[0]!.key, steps: 0, search: null };
+    },
+  };
+  new PricedRoute(game, under, numbers, reserve).decide(observe(game, state), publicModel(game, state));
+  return seen.sort();
+}
+
+// ---------------------------------------------------------------------------
+// Maps
+
+type Drawn = Readonly<Record<string, readonly [kind: string, ...to: string[]]>>;
+
+/** A run on a small map, drawn as stop: [kind, where it leads]. A stop's id is its row from 1 and a letter; "end" is the boss. */
+function onMap(game: Game, drawn: Drawn, hp: number, taken: readonly string[] = []): GameState {
+  const base = newRun(game, { seed: seed(1), difficulty: "regular" });
+  const does = (kind: string) => game.content.map!.kinds[kind]?.does;
+  const caseOf = (kind: string) => {
+    const d = does(kind);
+    return d?.does === "fight" ? Object.values(game.content.cases).find((c) => c.tier === d.tier)!.id : null;
+  };
+  const last = Math.max(...Object.keys(drawn).map((id) => parseInt(id, 10))) + 1;
+  const end = `${last}a`;
+  const stops: MapStop[] = Object.entries(drawn).map(([id, [kind, ...to]]) => ({ id, row: parseInt(id, 10) - 1, col: id.charCodeAt(id.length - 1) - 97, kind, case: caseOf(kind), to: to.map((t) => (t === "end" ? end : t)) }));
+  stops.push({ id: end, row: last - 1, col: 0, kind: LAST_STOP, case: null, to: [] });
+  stops.sort((a, b) => a.row - b.row || a.col - b.col);
+  const at = taken.at(-1) ?? null;
+  const map: MapState = { act: 1, stops, at, taken: [...taken], passed: [] };
+  return { ...base, screen: { screen: "board" }, run: { ...base.run, maxHp: 80, hp, day: taken.length + 1, map } };
+}
+
+describe("at a hard fight's door on a map", () => {
+  // Hard, then one plain fight, then a rest: 30 + 10 + 20 in hand.
+  const near: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2a"], "2a": ["fight", "3a"], "3a": ["rest", "end"] };
+
+  it("goes in with the health for it, the plain fight before the rest and the reserve; with one less it goes round", () => {
+    expect(open(field, onMap(field, near, 60))).toEqual(["travel:1a"]);
+    expect(open(field, onMap(field, near, 59))).toEqual(["travel:1b"]);
+  });
+
+  it("counts the fewest plain fights to a rest: of two ways on, the shorter", () => {
+    const long: Drawn = { "1a": ["elite", "2a", "2b"], "1b": ["shop", "2a"], "2a": ["fight", "3a"], "2b": ["shop", "3b"], "3a": ["fight", "4a"], "3b": ["fight", "4a"], "4a": ["rest", "end"] };
+    expect(open(field, onMap(field, long, 60))).toEqual(["travel:1a"]);
+    const onlyLong: Drawn = { ...long, "1a": ["elite", "2a"] };
+    expect(open(field, onMap(field, onlyLong, 69))).toEqual(["travel:1b"]);
+    expect(open(field, onMap(field, onlyLong, 70))).toEqual(["travel:1a"]);
+  });
+
+  it("keeps the reserve as a share of full health", () => {
+    expect(open(field, onMap(field, near, 40), HAND, 0)).toEqual(["travel:1a"]);
+    expect(open(field, onMap(field, near, 39), HAND, 0)).toEqual(["travel:1b"]);
+    expect(open(field, onMap(field, near, 79), HAND, 0.5)).toEqual(["travel:1b"]);
+    expect(open(field, onMap(field, near, 80), HAND, 0.5)).toEqual(["travel:1a"]);
+  });
+
+  it("counts what a game heals after a fight, and holds the reserve before that heal comes", () => {
+    // 6 back after each fight: 30 - 6 + 10, 34. 40 back: the hard fight alone is the low point, 30, whatever follows.
+    const some = withEconomy(stubMap, { healAfterCase: { regular: 6, hard: 6 } });
+    expect(open(some, onMap(some, near, 54))).toEqual(["travel:1a"]);
+    expect(open(some, onMap(some, near, 53))).toEqual(["travel:1b"]);
+    const much = withEconomy(stubMap, { healAfterCase: { regular: 40, hard: 40 } });
+    expect(open(much, onMap(much, near, 50))).toEqual(["travel:1a"]);
+    expect(open(much, onMap(much, near, 49))).toEqual(["travel:1b"]);
+  });
+
+  it("counts the boss where the act ends before a rest; a boss the numbers do not know, as a bad hard fight", () => {
+    const noRest: Drawn = { "1a": ["elite", "end"], "1b": ["shop", "end"] };
+    expect([open(field, onMap(field, noRest, 75)), open(field, onMap(field, noRest, 74))]).toEqual([["travel:1a"], ["travel:1b"]]);
+    const unknown = numbersOf(act(30, 10, null));
+    expect([open(field, onMap(field, noRest, 80), unknown), open(field, onMap(field, noRest, 79), unknown)]).toEqual([["travel:1a"], ["travel:1b"]]);
+  });
+});
+
+describe("between doors on a map", () => {
+  it("goes toward a hard fight whose door would pass with the health it would have there", () => {
+    // By 1a the door is met 10 lower: 70 - 10 = 60 passes, 69 - 10 does not.
+    const ahead: Drawn = { "1a": ["fight", "2a"], "1b": ["shop", "2b"], "2a": ["elite", "3a"], "2b": ["shop", "3a"], "3a": ["fight", "4a"], "4a": ["rest", "end"] };
+    expect(open(field, onMap(field, ahead, 70))).toEqual(["travel:1a"]);
+    expect(open(field, onMap(field, ahead, 69))).toEqual(["travel:1b"]);
+  });
+
+  it("goes by a rest where the rest is what makes the door pass", () => {
+    const byRest: Drawn = { "1a": ["shop", "2a"], "1b": ["rest", "2a"], "2a": ["elite", "3a"], "3a": ["fight", "4a"], "4a": ["rest", "end"] };
+    expect(open(field, onMap(field, byRest, 36))).toEqual(["travel:1b"]);
+    // Rested, 35 + 24 is still short: every way on meets the door, and the player goes as it would.
+    expect(open(field, onMap(field, byRest, 35))).toEqual(["travel:1a", "travel:1b"]);
+    // At 60 either way passes, as near.
+    expect(open(field, onMap(field, byRest, 60))).toEqual(["travel:1a", "travel:1b"]);
+  });
+
+  it("goes to the nearer of two doors that pass", () => {
+    const two: Drawn = { "1a": ["shop", "2a"], "1b": ["shop", "2b"], "2a": ["shop", "3a"], "2b": ["elite", "3b"], "3a": ["elite", "4a"], "3b": ["rest", "4a"], "4a": ["rest", "end"] };
+    expect(open(field, onMap(field, two, 80))).toEqual(["travel:1b"]);
+  });
+
+  it("with no door that passes keeps off a way that must meet one, and at the last goes in where it must", () => {
+    const forced: Drawn = { "1a": ["shop", "2a"], "1b": ["shop", "2b"], "2a": ["elite", "3a"], "2b": ["fight", "3a"], "3a": ["rest", "end"] };
+    expect(open(field, onMap(field, forced, 45))).toEqual(["travel:1b"]);
+    const all: Drawn = { "1a": ["elite", "2a"], "1b": ["elite", "2a"], "2a": ["rest", "end"] };
+    expect(open(field, onMap(field, all, 45))).toEqual(["travel:1a", "travel:1b"]);
+    const later: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2a"], "2a": ["elite", "3a"], "3a": ["rest", "end"] };
+    expect(open(field, onMap(field, later, 45))).toEqual(["travel:1b"]);
+  });
+
+  it("after a hard fight goes the way with the fewest fights to a rest, and past the rest goes on as before", () => {
+    const back: Drawn = { "1a": ["elite", "2a", "2b"], "2a": ["fight", "3a"], "2b": ["shop", "3a"], "3a": ["rest", "4a", "4b"], "4a": ["elite", "5a"], "4b": ["shop", "5a"], "5a": ["rest", "end"] };
+    expect(open(field, onMap(field, back, 80, ["1a"]))).toEqual(["travel:2b"]);
+    expect(open(field, onMap(field, back, 80, ["1a", "2b", "3a"]))).toEqual(["travel:4a"]);
+  });
+
+  it("takes a hidden stop for the mean of what it may be", () => {
+    // Behind the hidden stop: as likely a plain fight as a shop, so half of 10 on the way to the door.
+    const kinds: MapRules["kinds"] = { ...stubMap.content.map!.kinds, odd: { does: { does: "fight", tier: "normal" }, word: "?", weight: 1, hidden: true }, stall: { does: { does: "fence" }, word: "?", weight: 1, hidden: true } };
+    const hides = withEconomy({ ...stubMap, content: { ...stubMap.content, map: { ...stubMap.content.map!, kinds, unknown: "?" } } }, NO_HEAL);
+    const drawn: Drawn = { "1a": ["odd", "2a"], "1b": ["shop", "2b"], "2a": ["elite", "3a"], "2b": ["shop", "3a"], "3a": ["rest", "end"] };
+    // The door needs 50. A shop leaves 50 of 50; a plain fight, 40: the mean way in is no way in.
+    expect(open(hides, onMap(hides, drawn, 59))).toEqual(["travel:1b"]);
+    expect(open(hides, onMap(hides, drawn, 60))).toEqual(["travel:1a"]);
+    // On the way to a rest it counts 5.
+    const after: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2b"], "2a": ["odd", "3a"], "2b": ["shop", "3a"], "3a": ["rest", "end"] };
+    expect(open(hides, onMap(hides, after, 55))).toEqual(["travel:1a"]);
+    expect(open(hides, onMap(hides, after, 54))).toEqual(["travel:1b"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A lead board
+
+const board = withEconomy(noir, NO_HEAL);
+const leadOf = (tier: "normal" | "elite"): LeadId => {
+  const a = noir.content.acts[0];
+  // The act's first harder lead must be followed on Hard; the others are the player's to take or leave.
+  const ids = tier === "elite" ? a.elites.slice(1) : a.pool;
+  return ids.find((l) => {
+    const t = leadDef(noir.content, l).target;
+    return t.kind === "case" && caseDef(noir.content, t.case).tier === tier;
+  })!;
+};
+const PLAIN = `follow:${leadOf("normal")}`;
+const HARD = `follow:${leadOf("elite")}`;
+const DAYS_OFF = ["offDuty:fence", "offDuty:rest", "offDuty:study"];
+
+/** Day `day` of a 12-day act, a plain lead and a harder one open to `lastDay`, `off` days off left; the boss is on day 12. */
+function onBoard(hp: number, off: number, day: number, lastDay = day, lastOffDuty = 0): GameState {
+  const base = newRun(board, { seed: seed(1), difficulty: "regular" });
+  const leads = [leadOf("normal"), leadOf("elite")].map((lead) => ({ lead, lastDay, soured: false }));
+  return { ...base, screen: { screen: "board" }, run: { ...base.run, maxHp: 80, hp, day, leads, offDutyLeft: off, actLog: { followed: 1, lastOffDuty } } };
+}
+
+describe("on a lead board", () => {
+  const n = numbersOf(act(30, 10, 25), "four-dollars");
+
+  it("follows the harder lead while a day off is left to rest after it, and not with one health less", () => {
+    expect(open(board, onBoard(50, 2, 5), n)).toEqual([HARD]);
+    expect(open(board, onBoard(49, 2, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
+  });
+
+  it("with no day off left counts every day to the boss, and the boss", () => {
+    // Day 10: the hard fight, day 11's plain one, the boss on 12: 30 + 10 + 25 + 20.
+    expect(open(board, onBoard(80, 0, 10), numbersOf(act(30, 10, 20), "four-dollars"))).toEqual([HARD]);
+    expect(open(board, onBoard(79, 0, 10), numbersOf(act(30, 10, 20), "four-dollars"))).toEqual([PLAIN]);
+    expect(open(board, onBoard(80, 0, 10), n)).toEqual([PLAIN]);
+  });
+
+  it("rests first where the lead waits and the rest is what makes it pass", () => {
+    expect(open(board, onBoard(26, 2, 5, 7), n)).toEqual(["offDuty:rest"]);
+    expect(open(board, onBoard(25, 2, 5, 7), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
+    // Gone cold by tomorrow, it is not worth a rest today; nor can it be reached with the only day off spent on it.
+    expect(open(board, onBoard(26, 2, 5, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
+    expect(open(board, onBoard(26, 1, 5, 7), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
+  });
+
+  it("after a day off, when none may be taken, goes by a plain lead to the rest that makes the door pass", () => {
+    // 36: a plain fight today leaves 26, tomorrow's rest 50, and the harder lead is open to the day after.
+    expect(open(board, onBoard(36, 2, 5, 7, 4), n)).toEqual([PLAIN]);
+    expect(open(board, onBoard(36, 2, 5, 6, 4), n)).toEqual([PLAIN]);
+    const s = steerAt(board, observe(board, onBoard(36, 2, 5, 6, 4)), n);
+    expect(s?.why).toBe("round");
+    expect(steerAt(board, observe(board, onBoard(36, 2, 5, 7, 4)), n)?.why).toBe("toward");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Where the rule has nothing to say
+
+const flagsOf = (s: string) => parseFlags(splitFlags(s));
+
+/** Every state of a whole run by `bot`, with what it chose there. */
+function states(game: Game, bot: Bot, runSeed: number): { obs: Observation; state: GameState; key: string }[] {
+  const out: { obs: Observation; state: GameState; key: string }[] = [];
+  let state = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
+  bot.reset();
+  for (let i = 0; i < 3000 && state.screen.screen !== "over"; i++) {
+    const obs = observe(game, state);
+    const { key } = bot.decide(obs, publicModel(game, state));
+    out.push({ obs, state, key });
+    const r = step(game, state, legalAction(game, state, key)!.action, { events: false });
+    if (!r.ok) throw new Error("rejected");
+    state = r.state;
+  }
+  return out;
+}
+
+describe("where the rule has nothing to say, the player's choice stands", () => {
+  const greedy = () => makeBot(stubMap, flagsOf("--bot greedy").spec);
+
+  it("with no hard fight ahead", () => {
+    const none: Drawn = { "1a": ["fight", "2a"], "1b": ["shop", "2a"], "1c": ["rest", "2a"], "2a": ["rest", "end"] };
+    for (const hp of [5, 40, 80]) expect(open(field, onMap(field, none, hp))).toEqual(["travel:1a", "travel:1b", "travel:1c"]);
+  });
+
+  it("in an act whose numbers do not price a hard fight, or that no run reached: the whole run is the player's", () => {
+    for (const n of [numbersOf(act(null, 10, 25)), numbersOf(act(30, null, 25)), { ...HAND, acts: {} }])
+      for (const s of [1, 2]) expect(states(stubMap, new PricedRoute(stubMap, greedy(), n), s).map((x) => x.key)).toEqual(states(stubMap, greedy(), s).map((x) => x.key));
+  });
+
+  it("at a stop that offers a rest or better cards, and at every decision that is not a way", () => {
+    const map = stubMap.content.map!;
+    const either: Game = { ...stubMap, content: { ...stubMap.content, map: { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest", "study"] } } } } } };
+    const under = makeBot(either, flagsOf("--bot greedy").spec);
+    let ways = 0;
+    let choices = 0;
+    let steered = 0;
+    for (const s of [1, 2, 3, 4, 5, 6]) {
+      for (const { obs, state, key } of states(either, new PricedRoute(either, makeBot(either, flagsOf("--bot greedy").spec), HAND), s)) {
+        const own = under.decide(obs, publicModel(either, state)).key;
+        if (obs.legal.some((l) => l.action.t === "travel")) {
+          ways++;
+          if (key !== own) steered++;
+          continue;
+        }
+        if (obs.legal.some((l) => l.action.t === "offDuty")) choices++;
+        expect(key).toBe(own);
+      }
+    }
+    expect(ways).toBeGreaterThan(20);
+    expect(choices).toBeGreaterThan(0);
+    expect(steered).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The numbers
+
+type Fought = FightsRow["fights"][number];
+const fought = (tier: string, hpIn: number, hpOut: number, won = hpOut > 0, inAct = 1): Fought => ({ act: inAct, tier, hpIn, hpOut, won });
+const rowOf = (runSeed: number, fights: readonly Fought[], over: Partial<FightsRow> = {}): FightsRow => ({ game: "g", commit: "c", player: "p", difficulty: "hard", seed: runSeed, salt: 0, fights, ...over });
+
+describe("the numbers, read from runs", () => {
+  it("are the 90th percentile in a hard fight with a lost one counting all it had, and the means of won plain and boss fights", () => {
+    // Twenty hard fights cost 1 to 18, and two were lost from 40 and 50: nine in ten cost 18 or less.
+    const hard = [...Array.from({ length: 18 }, (_, i) => fought("elite", 60, 59 - i)), fought("elite", 40, 0), fought("elite", 50, 0)];
+    const plain = [...Array.from({ length: 20 }, (_, i) => fought("normal", 50, i % 2 === 0 ? 46 : 40)), fought("normal", 9, 0)];
+    const boss = [...Array.from({ length: 20 }, () => fought("boss", 60, 38)), fought("boss", 60, 0)];
+    const n = routeNumbers([rowOf(1, [...hard, ...plain]), rowOf(2, boss)]);
+    expect(n.acts).toEqual({ 1: { hard: 18, plain: 7, boss: 22, from: { hard: 20, plain: 20, boss: 20 } } });
+    expect(n).toMatchObject({ v: 1, game: "g", commit: "c", player: "p", difficulty: "hard", runs: 2 });
+    // One more lost, and it is one in ten that is lost.
+    expect(routeNumbers([rowOf(1, [...hard, fought("elite", 40, 0)])]).acts["1"]!.hard).toBe(40);
+  });
+
+  it("say nothing of what was met too seldom, act by act, and leave out a fight cut off with no end", () => {
+    const few = Array.from({ length: ENOUGH - 1 }, () => fought("elite", 60, 50));
+    const enough = Array.from({ length: ENOUGH }, () => fought("elite", 60, 40, true, 2));
+    const n = routeNumbers([rowOf(1, [...few, fought("elite", 60, 55, false), ...enough])]);
+    expect(n.acts["1"]).toEqual({ hard: null, plain: null, boss: null, from: { hard: ENOUGH - 1, plain: 0, boss: 0 } });
+    expect(n.acts["2"]!.hard).toBe(20);
+  });
+
+  it("refuse runs of two players, builds, games or difficulties, and one run twice", () => {
+    for (const k of ["game", "commit", "player", "difficulty"] as const) expect(() => routeNumbers([rowOf(1, []), rowOf(2, [], { [k]: "other" })])).toThrow(k);
+    expect(() => routeNumbers([rowOf(1, []), rowOf(1, [])])).toThrow(/twice/);
+    expect(() => routeNumbers([rowOf(1, []), rowOf(1, [], { salt: 1 }), rowOf(1, [], { start: "a" })])).not.toThrow();
+    expect(() => routeNumbers([])).toThrow(/no runs/);
+  });
+});
+
+describe("--route priced", () => {
+  const dir = mkdtempSync(join(tmpdir(), "route-price-"));
+  const file = join(dir, "numbers.json");
+  writeFileSync(file, JSON.stringify(HAND));
+
+  it("lays the rule on the player the other flags name, under any habits, from the file of numbers", () => {
+    const f = flagsOf(`--game stub-map --bot greedy --route priced --route-numbers ${file}`);
+    const plain = flagsOf("--game stub-map --bot greedy");
+    expect(f.spec).toEqual({ ...plain.spec, priced: HAND });
+    expect(describeSpec(f)).toBe(`${describeSpec(plain)} route=priced:made-up/50`);
+    expect(makeBot(stubMap, f.spec)).toBeInstanceOf(PricedRoute);
+    expect(makeBot(stubMap, plain.spec)).not.toBeInstanceOf(PricedRoute);
+    const both = makeBot(stubMap, flagsOf(`--game stub-map --bot greedy --habits bold --route priced --route-numbers ${file}`).spec);
+    expect((both as HabitBot).inner).toBeInstanceOf(PricedRoute);
+  });
+
+  it("needs its numbers, and those of the game it plays", () => {
+    expect(() => flagsOf("--game stub-map --route priced")).toThrow(/route-numbers/);
+    expect(() => flagsOf(`--game stub-map --route-numbers ${file}`)).toThrow(/route priced/);
+    expect(() => flagsOf(`--game stub --route priced --route-numbers ${file}`)).toThrow(/stub-map/);
+    expect(() => readRouteNumbers("{}")).toThrow(/route numbers/);
+    rmSync(dir, { recursive: true });
+  });
+
+  it("plays a seed the same way every time, on a worker's copy of the spec too", () => {
+    const spec = JSON.parse(JSON.stringify({ bot: "greedy", priced: HAND }));
+    const task = { game: { module: "", export: "" }, spec, seeds: [5, 6], difficulty: "hard" as const, overrides: { tuning: [], content: [] } };
+    const read = () => runTaskWith(stubMap, task).rows.map(({ result, hpCurve, fightHp }) => ({ result, hpCurve, fightHp }));
+    expect(read()).toEqual(read());
+    const row = playMeasuredRun(stubMap, 5, makeBot(stubMap, spec), newStats(), { ...RUN_DEFAULTS, difficulty: "hard" });
+    expect(read()[0]).toMatchObject({ result: row.result, hpCurve: row.hpCurve });
+  });
+});

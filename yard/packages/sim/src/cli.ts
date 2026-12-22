@@ -21,6 +21,8 @@
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
+//   --route priced --route-numbers FILE   its way to the hard fights chosen by their price, on a map or a lead board
+//                               (route-price.ts); FILE holds the player's own numbers on the build (bin/route-numbers.ts)
 //   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
 //                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
@@ -58,6 +60,9 @@ import { defaultWorkers } from "./pool.ts";
 import { BENCH } from "./bench.ts";
 import type { HabitsName } from "./habits.ts";
 import { HABITS, isHabits } from "./habits.ts";
+import type { RouteNumbers } from "./route-price.ts";
+import { readRouteNumbers } from "./route-price.ts";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DraftSpec } from "./drafter.ts";
 import type { RunKind } from "./lookahead.ts";
@@ -172,7 +177,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let line: string | undefined;
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
-  let route: "random" | undefined;
+  let route: "random" | "priced" | undefined;
+  let routeNumbers: RouteNumbers | undefined;
   let habits: HabitsName | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
@@ -274,10 +280,13 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       }
       case "--route": {
         const v = next();
-        if (v !== "random") throw new Error("--route takes random");
+        if (v !== "random" && v !== "priced") throw new Error("--route takes random or priced");
         route = v;
         break;
       }
+      case "--route-numbers":
+        routeNumbers = readRouteNumbers(readFileSync(resolve(next()), "utf8"));
+        break;
       case "--habits": {
         const v = next();
         if (!isHabits(v)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}`);
@@ -407,6 +416,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     }
   }
   if (line !== undefined && archetype !== undefined) throw new Error("--line and --archetype each set the arm a run drafts by: give one");
+  if ((route === "priced") !== (routeNumbers !== undefined)) throw new Error("--route priced and --route-numbers FILE go together (bin/route-numbers.ts writes the file)");
   const spec: BotSpec = {
     bot,
     ...(archetype === undefined ? {} : { archetype }),
@@ -416,7 +426,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
-    ...(route === undefined ? {} : { route: { salt } }),
+    ...(route === "random" ? { route: { salt } } : {}),
+    ...(routeNumbers === undefined ? {} : { priced: routeNumbers }),
     ...(habits === undefined ? {} : { habits }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
@@ -429,6 +440,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(draft === undefined ? {} : { draft: draft.kind === "random" ? { ...draft, salt } : draft }),
   };
   const game = manifestOf(gameId ?? DEFAULT_GAME);
+  if (routeNumbers !== undefined && routeNumbers.game !== game.id) throw new Error(`the route's numbers are ${routeNumbers.game}'s, and the game is ${game.id}`);
   return { game: gameRefOf(game), gameId: game.id, spec, overrides: { ...(named === undefined ? {} : { named }), tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
 }
 
@@ -492,6 +504,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   if (s.route !== undefined) parts.push("route=random");
+  if (s.priced !== undefined) parts.push(`route=priced:${s.priced.commit.slice(0, 8)}/${s.priced.runs}`);
   if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
   const salt = s.fallible?.salt ?? s.spread?.salt;
