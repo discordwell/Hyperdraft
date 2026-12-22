@@ -47,7 +47,7 @@ import { CUT_WORDS, GodsAnswer, Offer, blessingCloser, deckTricks, godsAnswer, g
 import type { Answer, Beaten, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, Size } from "./shop.tsx";
-import { PartForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
+import { PartsForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { StashThings, WORK } from "./stash.tsx";
@@ -527,17 +527,17 @@ export function FightWon(props: { readonly coin: number; readonly cut: number | 
 
 // ---- Wheels's cart: the Shop ------------------------------------------------------------------------------------------------
 
-/** The room between the Shop's shelves, between the groups on one, and the rows of parts for sale. */
-const SHELF = { gap: 14, between: 40, parts: 8, label: 24, price: 26, leave: 44 } as const;
-/** The Shop's cards as large as two shelves of them, their words and prices, and Leave fit in the page's room. */
+/** The room between the Shop's shelves and between the groups on one, the height of the parts' shelf, of a group's word, a card's price and Leave. */
+const SHELF = { gap: 14, between: 40, parts: 162, label: 24, price: 26, leave: 44 } as const;
+/** The Shop's cards as large as two shelves of them, their words and prices, the parts' shelf and Leave fit in the page's room. */
 export function shopCard(r: Size): Size {
-  const fits = (c: Size) => 7 * (c.w + 12) + SHELF.between <= r.w && 2 * (c.h + SHELF.label + SHELF.price) + 2 * SHELF.gap + SHELF.leave <= r.h;
+  const fits = (c: Size) => 7 * (c.w + 12) + SHELF.between <= r.w && 2 * (c.h + SHELF.label + SHELF.price) + SHELF.parts + 3 * SHELF.gap + SHELF.leave <= r.h;
   return fits(CARD) ? CARD : SHOP_CARD;
 }
 
 /**
- * Wheels's cart, on two shelves: the cards a fight could offer with the ones sold only here, then the ones she has fixed,
- * the parts, and the tile that takes a card out of the deck. More, and other things, than after a fight (the owner, 2026-12-19:
+ * Wheels's cart, on three shelves: the parts; the cards a fight could offer with the ones sold only here; then the ones she
+ * has fixed and the tile that takes a card out of the deck. More, and other things, than after a fight (the owner, 2026-12-19:
  * "the card selection is just the same 3 cards you'd get after a fight but you're also paying money"). The cart stays open
  * until she leaves it.
  */
@@ -546,7 +546,6 @@ function Shop(props: Props) {
   const shop = shopOf(m);
   const r = under(props);
   const size = shopCard(r);
-  const partH = Math.floor((size.h - 2 * SHELF.parts) / 3);
   const named = (cards: readonly ShelfCard[]) => cards.map((c) => ({ ...c, at: shelfName.card(c.face) }));
   return (
     <>
@@ -559,6 +558,7 @@ function Shop(props: Props) {
           top={BAR_H}
           page={(open, look) => (
             <Body region="fence" rect={r} style={{ gap: SHELF.gap }}>
+              <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
               <Shelf>
                 <ShelfGroup>
                   <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.offered)} />
@@ -571,15 +571,6 @@ function Shop(props: Props) {
                 <ShelfGroup word={SHELF_WORDS.fixed}>
                   <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.fixed)} />
                 </ShelfGroup>
-                {shop.parts.length > 0 && (
-                  <ShelfGroup>
-                    <div data-region="parts-for-sale" className="col" style={{ gap: SHELF.parts }}>
-                      {shop.parts.map((p) => (
-                        <PartForSale key={p.relic} part={p} w={PART_TILE.w} h={partH} art={48} name={partNamePx(p.name)} onLook={look} />
-                      ))}
-                    </div>
-                  </ShelfGroup>
-                )}
                 <ShelfGroup>
                   <TakeOutTile takeOut={shop.takeOut} size={size} onOpen={open} />
                 </ShelfGroup>
@@ -610,25 +601,6 @@ function ShelfGroup(props: { readonly word?: string; readonly children: ReactNod
       {props.children}
     </div>
   );
-}
-
-/** A part for sale's tile: its width, and the room its name has beside its picture (its width less padding, picture and gap). */
-export const PART_TILE = { w: 190, text: 190 - 20 - 48 - 8 } as const;
-/**
- * The widest a capital of the display face runs, in ems with its tracking: Arial Narrow's about 0.58 (the cut name's
- * eight letters filled 92 px at 20), the Arial it falls back to about 0.72.
- */
-export const DISPLAY_EM = 0.74;
-/** A part's name at its size in the tile, in px. */
-const PART_NAME_PX = 16;
-
-/**
- * A part's name size in its tile: its longest word whole on one line (T7 r1 p1 fixer, 2026-12-15; L140, the lookers'
- * found 3 and 1: PATCHWORK DECK read "PATCHWOR" at the cart, a word too long for the tile cut at its edge).
- */
-export function partNamePx(name: string): number {
-  const longest = Math.max(1, ...name.split(/\s+/).map((x) => x.length));
-  return Math.min(PART_NAME_PX, Math.floor(PART_TILE.text / (longest * DISPLAY_EM)));
 }
 
 // ---- the fix (the template's Study) -----------------------------------------------------------------------------------------
