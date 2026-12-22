@@ -12,7 +12,7 @@
 // actions); the page keeps none of its own (B5.29-page-says).
 
 import type { CSSProperties, PointerEvent as Press, ReactNode } from "react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -61,7 +61,7 @@ import { LaidGhost, LaidRing, laysThen, liftLaid, useLaidHeld } from "./laid.tsx
 import type { NotchFace } from "./lever.tsx";
 import { Lever } from "./lever.tsx";
 import { GroundCount, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, Tab, tabSpots } from "./phone/band.tsx";
-import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneHandTabs, plateGrows } from "./phone/fight.tsx";
+import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneHandTabs, plateOver } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
@@ -363,6 +363,27 @@ export const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key
 /** The control in it is a finger's size by itself: with the plate's own padding round it the plate grew over the hand. */
 const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, padding: 0 };
 
+/** Tells how tall what it holds is drawn, as it changes: a phone's plate takes a second line when its first is full. */
+function Measured(props: { readonly onHeight: (h: number) => void; readonly children: ReactNode }) {
+  const at = useRef<HTMLSpanElement | null>(null);
+  const tell = useRef(props.onHeight);
+  tell.current = props.onHeight;
+  useLayoutEffect(() => {
+    const el = at.current?.firstElementChild;
+    if (!(el instanceof HTMLElement)) return;
+    const read = () => tell.current(el.offsetHeight);
+    read();
+    const o = new ResizeObserver(read);
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  return (
+    <span ref={at} style={{ display: "contents" }}>
+      {props.children}
+    </span>
+  );
+}
+
 // ---- the train's parts ---------------------------------------------------------------------------------------------
 
 /** A card's small face over its car: its picture framed in its paint, its flatcar's number, the ring of the next to fire. */
@@ -619,6 +640,8 @@ export function Fight(props: Props) {
   const heldKey = useHandNow((n) => n?.key ?? null);
   const laidHeld = useLaidHeld();
   const [rest, setRest] = useState<Rest | null>(null);
+  /** How tall each foe's plate is drawn, by its uid. */
+  const [tall, setTall] = useState<Readonly<Record<number, number>>>({});
   const [reads, setReads] = useState<Notch | null>(null);
   const sayingAt = useRef<{ readonly text: string; readonly at: Rect & { readonly px?: number; readonly lines?: readonly Said[] } } | null>(null);
   const present = useContext(PresenceContext);
@@ -835,6 +858,7 @@ export function Fight(props: Props) {
         const falls = turn?.foes[String(f.uid)]?.falls != null;
         const struck = meant.get(f.uid)!;
         const struckNow = now?.foes[String(f.uid)];
+        const plateAt = phone === null ? f.plate : plateOver(f.plate, phone.phone.band, tall[f.uid] ?? f.plate.h);
         return (
           <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
@@ -843,15 +867,17 @@ export function Fight(props: Props) {
               <Meant name={e.name} figure={plate.figure} intent={plate.intent} at={f.intent} u={phone === null ? 1 : PHONE.u} />
             </span>
             {never && <span aria-hidden="true" style={{ position: "absolute", left: struck.x - 4, top: struck.y + struck.h / 2 - 1, width: struck.w + 8, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
-            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} x={sightX(f.plate, [...meant.values()], WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
-            {WAY.has(String(e.enemy)) && <InTheWay plate={f.plate} line={WAY_RULE} press={phone === null ? SIGHT : PHONE.tap} />}
-            {!m.shell.busy && <BurntAfter uid={f.uid} plate={f.plate} a={turn} u={phone === null ? 1 : PHONE.u} />}
+            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={plateAt} x={sightX(plateAt, [...meant.values()], WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
+            {WAY.has(String(e.enemy)) && <InTheWay plate={plateAt} line={WAY_RULE} press={phone === null ? SIGHT : PHONE.tap} />}
+            {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={falls} over={f.box} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
             <span style={{ display: "contents" }} {...(sightKey === null ? {} : { onPointerEnter: () => setRest({ on: "foe", uid: f.uid, sight: true }), onPointerLeave: () => setRest({ on: "foe", uid: f.uid }), onClick: () => taught.tell("sight") })}>
-              <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={f.plate} actionKey={key ?? sightKey} style={phone === null ? PLATE_LAYER : { ...(key !== null ? PLATE_HELD_AT : PLATE_LAYER), ...plateGrows(f.plate, phone.phone.band) }} {...(phone === null ? {} : { u: PHONE.u })} />
+              <Measured onHeight={(h) => setTall((t) => (t[f.uid] === h ? t : { ...t, [f.uid]: h }))}>
+                <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={plateAt} actionKey={key ?? sightKey} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+              </Measured>
             </span>
-            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length, phone === null ? undefined : PHONE.tap)} />}
+            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(plateAt, hook.length, phone === null ? undefined : PHONE.tap)} />}
           </div>
         );
       })}

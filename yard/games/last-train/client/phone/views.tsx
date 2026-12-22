@@ -63,7 +63,7 @@ const SCROLLS_DOWN: CSSProperties = { overflowY: "auto", overflowX: "hidden", ov
 const SCROLLS_ALONG: CSSProperties = { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain", touchAction: "pan-x pan-y", flexWrap: "nowrap" };
 
 /**
- * A row that scrolls sideways by finger. While things stand past its right edge a mark there says how many, and a press
+ * A row that scrolls sideways by finger. While things stand past its right edge, or are cut by it, a mark there says how many, and a press
  * of it goes on to them; `past`: how many at first. Regression (a player's look,
  * 2026-12-22): the shop's two fittings stood off the edge at 844 by 390 with nothing to say so.
  */
@@ -75,7 +75,7 @@ function Along(props: { readonly past: number; readonly zone?: string; readonly 
     const el = row.current;
     if (el === null) return;
     const edge = el.getBoundingClientRect().right;
-    setPast([...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.left + r.width / 2 > edge).length);
+    setPast([...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.right > edge + 8).length);
   };
   useEffect(count);
   return (
