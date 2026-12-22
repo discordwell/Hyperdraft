@@ -83,6 +83,7 @@ class Match:
         self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "fault:..." and "concede:<seat>"
         self.faults: list[dict[str, str]] = []
         self.ended: Optional[Outcome] = None
+        self.turned_up = False  # whether the last move showed its mover something hidden
         self._past: list[_Past] = []
         self._undo_refusal = "Nothing to undo"
         self._barred: set[tuple[tuple[str, ...], str]] = set()  # (moves so far, move id) that broke there
@@ -173,11 +174,9 @@ class Match:
             if move is None or move.disabled_reason:
                 reason = move.disabled_reason if move else f"{move_id} is not a move there"
                 break
-            if move.chance and len(worlds) == 1:
-                worlds += self._other_deals(me, moves)
             before = [(fork(game), ids.copy()) for game, ids in worlds]
             made = [self._make(world, me, move_id) for world in worlds]
-            if len(worlds) == 1 and not made[0][0] and self.rules.shows(before[0][0], worlds[0][0], me):
+            if len(worlds) == 1 and not made[0][0] and self.rules.shows(before[0][0], worlds[0][0], me, move):
                 others = self._other_deals(me, moves)  # it turned something up: see what the other deals say
                 before += [(fork(game), ids.copy()) for game, ids in others]
                 made += [self._make(world, me, move_id) for world in others]
@@ -301,7 +300,7 @@ class Match:
         for who in self._seen:
             self._show(who, seat, move, before, quiet)
         eyes = self._past[-1].seat if quiet and self._past else seat
-        shown = self._settle() or move.chance or self.rules.shows(before, self.game, eyes)
+        shown = self.turned_up = self._settle() or self.rules.shows(before, self.game, eyes, move)
         for who, steps in self._seen.items():
             steps[-1].board = self.board(seat=who)
         if shown:

@@ -72,6 +72,7 @@ class TableGame:
     name: str
     port: GamePort  # the bots' port
     hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
+    asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):
@@ -113,10 +114,10 @@ class TableGame:
         the person may still take back what they did before it."""
         return False
 
-    def shows(self, before: Any, after: Any, seat: str) -> bool:
-        """Something hidden from ``seat`` was turned up between the two: the move cannot be taken back, and its preview
-        is made in several deals. ``Action.chance`` says the same of a move beforehand; this looks."""
-        return False
+    def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
+        """Whether ``action`` turned up something hidden from ``seat``: then it cannot be taken back, and its preview is
+        made in several deals. By default what ``Action.chance`` said beforehand; a game may look at the two instead."""
+        return action.chance
 
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
         """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may
