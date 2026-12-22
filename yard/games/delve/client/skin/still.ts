@@ -164,6 +164,11 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
     ctx.globalAlpha = alpha;
     ctx.drawImage(img, x, y, a, b);
   };
+  const foe = BODY.exec(card)?.[1];
+  if (foe !== undefined) {
+    yield* lying(foe, w, h, stamp);
+    return canvas;
+  }
   const { high = 28, foot = 4, mid = 10 } = take(card, 1).shot, k = h/high, s = take(card, k);
   const x = Math.round(w/2-mid*k), floor = h+Math.round(foot*k), move = s.actor.played[0]!.move;
   const head = headOf(s.body, 0), lamp = s.job === "light" ? { x: x+(head.x+3)*k, y: floor-(head.y+(s.shot.big ?? 1)*6)*k } : null;
@@ -202,6 +207,18 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
     for (const [a, b] of [[-5,-5],[5,-5],[-5,5],[5,5],[0,-7],[7,0]] as const) on(solid(a === 0 || b === 0 ? I.lamp : I.gold), Math.round(px+a*k-c/2), Math.round(py+b*k-c/2), c, c);
   }
   return canvas;
+}
+
+/** The card of a foe she felled (content/bodies.ts), at any noise level. No act of hers tells it: it lies where it fell. */
+const BODY = /^(delve_\w+?)_body(_\d+)?$/;
+function* lying(foe: string, w: number, h: number, stamp: Stamp): Generator<void, void> {
+  const low = Math.round(h*.12);
+  stamp(surface(yield* ground("guard", w, h, low, null, I.gold)), 0, 0, w, h);
+  yield;
+  const one = (yield* modelOf(`enemy/${foe}`, "defeat").standing(false, 1)).raster;
+  yield;
+  const { raster } = yield* modelOf(`enemy/${foe}`, "defeat").standing(false, Math.min(w*.84/one.w, h*.7/one.h));
+  stamp(surface(raster), Math.round((w-raster.w)/2), h-low-raster.h, raster.w, raster.h);
 }
 
 /** Where a wall's near end is, from her place, and how far over the floor it stands, for its courses to be seen. */

@@ -31,7 +31,7 @@ export const DOUBLE_OR_NOTHING: DealFile = {
   leaves: [
     ...STAYS.map(kindId),
     // What only counts, throws or mends such things; and Read the Grain, which is Temper by another name on a row this long.
-    ...(["drive", "foot", "landslide", "behindstones", "counting", "topple", "rebuild", "raisecourse", "behindwall", "staggered", "penin", "getbehind", "longshift", "cairnhammer", "walling", "grain"] as const).map(kindId),
+    ...(["drive", "foot", "landslide", "behindstones", "counting", "topple", "rebuild", "raisecourse", "behindwall", "staggered", "penin", "getbehind", "longshift", "cairnhammer", "walling", "niche", "grain"] as const).map(kindId),
     // Keepsakes that set one down, count one or serve one.
     ...(["crook", "mallet", "mossy", "masongloves", "dovetail", "masonplumb", "bellows"] as const).map(keepsakeId),
   ],
