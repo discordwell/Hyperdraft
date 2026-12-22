@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, RunState } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, economyFaults, fenceOnlyCards, gameForRun, newRun, rewardCards, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, cardsBeside, economyFaults, fenceOnlyCards, gameForRun, newRun, rewardCards, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARDS } from "../../content/pool/skeleton.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
@@ -42,7 +42,7 @@ describe("Nan's own cards", () => {
       for (const visit of [1, 2, 3]) {
         const run = runAt(n, visit);
         const stock = rollFenceStock(gameForRun(game, run), run);
-        expect(stock.cards.filter((c) => ownIds.has(c.offer.card as string)), `seed ${n}, visit ${visit}`).toEqual([]);
+        expect([...stock.cards.map((c) => c.offer), ...cardsBeside(stock)].filter((c) => ownIds.has(c.card as string)), `seed ${n}, visit ${visit}`).toEqual([]);
       }
   });
 
@@ -58,8 +58,9 @@ describe("Nan's own cards", () => {
         expect(new Set(shelf.map((c) => c.offer.card)).size).toBe(2);
         for (const c of shelf) {
           expect(ownIds.has(c.offer.card as string), c.offer.card).toBe(true);
-          const rarity = g.content.cards[c.offer.card as CardId]!.rarity as "common" | "uncommon" | "rare";
-          expect([c.offer.card, c.price]).toEqual([c.offer.card, prices[rarity] + prices[rarity] / 5]);
+          const price = (card: CardId): number => prices[g.content.cards[card]!.rarity as "common" | "uncommon" | "rare"];
+          // Its tray costs what the dearer of the two on it would, before a tray at half price is halved.
+          expect([c.offer.card, c.full ?? c.price]).toEqual([c.offer.card, Math.max((price(c.offer.card) * 6) / 5, price(c.with!.card))]);
         }
         pairs.add(shelf.map((c) => c.offer.card).sort().join(" "));
       }

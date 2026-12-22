@@ -10,6 +10,9 @@ import type { Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
@@ -18,8 +21,12 @@ import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
-import { makeCast } from "../skin/cast.ts";
-import { ANSWERS, FOE_ACTS, FOE_LEAD, foeActOf } from "../skin/foe-acts.ts";
+import client from "../index.tsx";
+import { castKind, makeCast } from "../skin/cast.ts";
+import { paled } from "../skin/kit.ts";
+import type { Stance } from "../skin/foe-acts.ts";
+import { ANSWERS, FOE_ACTS, FOE_LEAD, STANCES, foeActOf, stanced, unstanced } from "../skin/foe-acts.ts";
+import { sceneOf } from "../table.tsx";
 
 const NAMES = [...Object.keys(FOE_ACTS), ANSWERS];
 /** Him, four of its own heights off to the left, twice as tall. */
@@ -62,6 +69,63 @@ describe("a thing's own acts", () => {
     for (const name of ["rams", "cuts"]) {
       const [x] = stands(name, FOE_LEAD);
       expect(x! < -2.8 && x! > -4, `${name} ${x}`).toBe(true);
+    }
+  });
+});
+
+describe("a blow on him", () => {
+  it("lights him for under a tenth of a second and never turns him to paper, however hard it was", () => {
+    for (const force of [0, 0.5, 1]) {
+      // What a blow's light runs down over (packages/shell/src/stage/director.ts, the impact).
+      const ms = 200 + 240 * force;
+      expect(paled(1, true)).toBeLessThanOrEqual(0.25);
+      expect(paled(1 - 100 / ms, true)).toBe(0);
+    }
+    expect(paled(1, false)).toBeGreaterThan(0.5);
+  });
+});
+
+describe("how a thing stands while its rule holds it so", () => {
+  const drawn = (f: FoeFight) => {
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(f.s as Shape["state"]);
+    store.settleNow();
+    const { figures } = sceneOf(store.getSnapshot().model, b.box)!;
+    return f.things.map((uid) => figures.find((x) => x.id === thingFigure(uid))!);
+  };
+  const stance = (f: FoeFight) => drawn(f).map((x) => unstanced(x.art)[1]);
+
+  it("is what the fight says of it now", () => {
+    expect(stance(foeFight(["patient", { key: "patient", in: true }], ["duck"]))).toEqual([null, "lies"]);
+    expect(stance(foeFight(["big_moth", "clerk"], ["duck"]))).toEqual([null, null]);
+    expect(stance(foeFight(["big_moth", { key: "clerk", in: true }], ["duck"]))).toEqual(["leans", null]);
+    expect(stance(foeFight(["head", "clerk"], ["duck"]))).toEqual(["waits", null]);
+    expect(stance(foeFight(["head"], ["duck"]))).toEqual([null]);
+    expect(stance(foeFight(["hands", "clerk"], ["duck"]))).toEqual(["holds", null]);
+    expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
+    expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
+    expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
+  });
+
+  it("is as big as the push its rule has given it", () => {
+    const f = foeFight(["vents"], ["surprise", "surprise"], { bars: 14 });
+    const [one, two] = [playIn(f, 0, 0), playIn(playIn(f, 0, 0), 1, 0)];
+    const [h0, h1, h2] = [f, one, two].map((g) => drawn(g)[0]!.height);
+    expect([h1! > h0!, h2! > h1!]).toEqual([true, true]);
+  });
+
+  it("starts where the figure stood, and is the figure's own in every other way", () => {
+    for (const name of Object.keys(STANCES) as Stance[]) {
+      const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));
+      expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
+      held!.animate(8, 0, 0);
+      expect(held!.root.rotation.z, name).toBeCloseTo(0, 5);
+      held!.animate(0, 0, 0);
+      expect(Math.abs(held!.root.rotation.z) + Math.abs(held!.root.scale.y - 1), name).toBeGreaterThan(0.03);
+      expect(castKind(stanced("enemy/beast_a2_patient", name))).toBe("a2_patient");
     }
   });
 });
@@ -132,6 +196,14 @@ describe("the rules as they are played", () => {
     expect(acts(laid, "burns")).toEqual([{ who: thingFigure(f.things[0]!), at: [cell], answers: [cell], waits: true }]);
     const at = (test: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.findIndex((c) => c.beats.some(test));
     expect(at((b) => b.beat === "arrive")).toBeGreaterThan(at((b) => b.beat === "pose" && b.pose === "burns"));
+  });
+
+  it("send the Night Guard to the cage as something runs in, and the Rat Swarm in there swells with it", () => {
+    const f = foeFight([{ key: "clerk", fright: 9 }, "guard", { key: "rats", in: true }], ["jump_scare"], { bars: 24 });
+    const laid = cuesOf(f, playKey(f, 0, 0));
+    const [ran, guard, rats] = f.things.map(thingFigure);
+    expect(acts(laid, "cutsBars")).toEqual([{ who: guard, at: [ran], answers: [ran], waits: true }]);
+    expect(acts(laid, "swells")).toEqual([{ who: rats, at: [], answers: [], waits: true }]);
   });
 
   it("have the Gate Guard step before the one he aims at, and everything that hears the Kennel Dog start at its bark", () => {
