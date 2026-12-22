@@ -11,7 +11,7 @@
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
 import { mechFoeBody, modulesOf, pluralOf, relicText, relicWord, rulesOf, wordsOf } from "@yard/core";
-import { BY_DAY, foeHealth, foeOrder, foeRules } from "./behaviour.ts";
+import { foeHealth, foeOrder, foeRules, healthBy } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
@@ -64,7 +64,7 @@ function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
   const { regular, hard, byDay } = foeHealth(game, d);
   return [
     `${body ?? `${health} ${regular}${hard === null ? "" : `, ${hard} on Hard`}`}.`,
-    ...(body === null && byDay ? [BY_DAY] : []),
+    ...(body === null && byDay ? [healthBy(game, d)] : []),
     ...lines(first),
     ...(moves.length > 0 ? lines(moves) : [foeOrder(game, d, own.called), ...foeMoves(game, d).map(move)]),
     ...foeRules(game, d),
