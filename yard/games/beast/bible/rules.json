@@ -151,7 +151,7 @@
     {
       "id": "cage.count",
       "by": "cage",
-      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too. Each of its hits lands harder by its count.",
+      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too, unless its own rule says which moves count. Each of its hits lands harder by its count.",
       "kind": "exact",
       "examples": [
         "count-prize"
