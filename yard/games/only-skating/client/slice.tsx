@@ -9,6 +9,7 @@
 // stage (T7 r2; since T4 r4 the line is never lost, so nothing of it is drawn lost: LN501).
 
 import type { Action, EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
+import { passPaid } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
@@ -157,6 +158,12 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
   return heal > 0 ? heal : null;
 }
 
+/** What a rest healed in a step from the page between fights: what passing a card paid stood on its button, so it is no rest. */
+function restBefore(step: { readonly shown: Log<GameEvent>; readonly before: Parameters<typeof passPaid>[0]; readonly action: Parameters<typeof passPaid>[1] }): number | null {
+  const heal = (healedBefore(step.shown) ?? 0) - (passPaid(step.before, step.action)?.health ?? 0);
+  return heal > 0 ? heal : null;
+}
+
 /** A seam as a save keeps it, or null: pictures of an art key or none, each with lines of words. */
 function seamRead(raw: unknown): readonly SeamPicture[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
@@ -276,7 +283,7 @@ export const slice: Slice<Shape> = {
   // A rest taken opens the rest page with what it healed.
   onStep: (step, local) => {
     // A rest taken: a day off's, or a stop's whose step went straight on into what came next.
-    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
+    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : restBefore(step);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const { won, cut } = wonOf(step, local);
     return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string, step.before.gods?.arm), seam: seamOf(step.shown), won, cut, told: toldOf(step, local), ending: endingOf(step) };
