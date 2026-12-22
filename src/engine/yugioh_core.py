@@ -33,6 +33,7 @@ from src.engine.types import new_id
 START_LP, START_HAND, HAND_LIMIT, SLOTS, FIELD_SPELL = 8000, 5, 6, 5, 5
 ATK, DEF, SET = "atk", "def", "set"  # how a monster stands; SET is face-down in defence
 MONSTER, SPELL, TRAP = "monster", "spell", "trap"
+FOREVER = 1 << 20  # a turn that does not come
 STAYS = ("continuous", "equip", "field")  # spells and traps that stay on the field after they are played
 MASK = (1 << 64) - 1
 
@@ -719,7 +720,7 @@ def give(d: Duel, cid: str, seat: int) -> bool:
 def turn_down(d: Duel, m: Mon) -> None:
     """Face-down in defence: it forgets what was done to it, and what holds it falls off."""
     m.pos, m.plus, m.temp, m.mark, m.base = SET, 0, 0, 0, None
-    m.used, m.seen = 0, ()
+    m.used, m.seen, m.tired = 0, (), 0
     d.known |= {m.id}
     _unstand(d, m.id)
     _drop_held(d, m.id)

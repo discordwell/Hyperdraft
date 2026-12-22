@@ -179,6 +179,8 @@ def why_not(d: Duel, seat: int, cid: str) -> str:
             return no
         if m.moved == d.turn or m.hits:
             return "It has moved this turn"
+        if m.tired == Y.FOREVER:
+            return "Something holds it in place"
         if m.tired >= d.turn:
             return "It is worn out until your next turn"
         return "Something on the field holds it in place"
