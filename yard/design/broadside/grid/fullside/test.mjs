@@ -37,7 +37,7 @@ test('the number on a side is the strength of its shot', () => { // 22 December:
   everyFight((s, key) => { if (!key.startsWith('fire:')) return; const { shot } = rules.step(s, key).events.find((e) => e.t === 'side'); assert.equal(rules.see(s).me.power[key.slice(5)], shot, key) })
 })
 test('the rows at the wheel name the guns that look at a foe', () => { // 22 December: "I could not see before the swing in which row they would arrive"
-  everyFight((s) => { const side = rules.before(s), at = rules.stands(s); for (const p of s.pieces) if (/^guns? /.test(at[name(p)]?.gun)) { const S = side[name(p)][0] === 'port' ? 'L' : 'R'; const see = [1, 2, 3, 4, 5].filter((g) => inLane(s, S, g - 1).includes(p)); assert.equal(at[name(p)].gun.split(',')[0], see.length > 1 ? `guns ${see[0]} to ${see.at(-1)}` : `gun ${see[0]}`) } })
+  everyFight((s) => { const side = rules.before(s), at = rules.stands(s); for (const p of s.pieces) if (at[name(p)]?.gun) { const S = side[name(p)][0] === 'port' ? 'L' : 'R'; const see = [1, 2, 3, 4, 5].filter((g) => inLane(s, S, g - 1).includes(p)); assert.equal(at[name(p)].gun, see.length > 1 ? `guns ${see[0]} to ${see.at(-1)}` : `gun ${see[0]}`) } })
 })
 test('nobody stands on somebody, nobody leaves the board, and everything has its word', () => {
   everyFight((s) => {
@@ -97,11 +97,11 @@ test('a Freighter keeps the turn it names, and says when somebody stands in its 
   assert.ok(told > 50 && off > 0, `${told} ${off}`)
 })
 
-test('a foe costs at the wheel what it takes when it fires, and a Torpedo meets whom it was said to meet', () => { // 22 December: somebody read "stern: Freighter 5" as "out of the way"; and the only Torpedo they sent ran into a Freighter that moved into its way
+test('a foe that no gun faces costs at the wheel what it takes from her loaded guns, and a Torpedo meets whom it was said to meet', () => { // 22 December: somebody read "stern: Freighter 5" as "out of the way"; and the only Torpedo they sent ran into a Freighter that moved into its way
   let shot = 0, met = 0
   const alone = (s, p) => { const t = structuredClone(s); t.pieces = t.pieces.filter((q) => q.id === p.id); t.late = []; t.hull = 90; return t }
   everyFight((s) => {
-    for (const p of s.pieces) if (p.side === 'foe' && p.wait === 0 && ['toll', 'fireboat', 'pilot'].includes(p.kind) && !p.fighters) { const t = alone(s, p); assert.equal(rules.stands(t)[name(p)].costs, 90 - rules.step(t, 'end').state.hull); shot++ }
+    for (const p of s.pieces) if (p.side === 'foe' && p.wait === 0 && ['toll', 'fireboat', 'pilot'].includes(p.kind) && !p.fighters) { const t = alone(s, p), { gun, costs } = rules.stands(t)[name(p)]; if (gun) { assert.equal(costs, 0); continue } for (const S of 'LR') t.guns[S] = t.guns[S].map((c) => c ?? { card: 'shell', ready: true, holds: 1, waited: 1 }); assert.equal(costs, 90 - rules.step(t, 'end').state.hull); shot++ }
     const key = rules.legal({ ...s, orders: 3, hand: [{ uid: 'x', id: 'torpedo' }] }).find((k) => k.card === 'x')?.key; if (s.over || !key) return
     const on = { ...structuredClone(s), orders: 3, hand: [{ uid: 'x', id: 'torpedo' }] }, m = rules.meets(on, key).at(-1); if (!m.kind) return
     let t = rules.step(on, key).state, last; for (let k = 0; k <= m.in; k++) last = rules.step(t, 'end'), t = last.state

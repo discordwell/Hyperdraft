@@ -122,7 +122,8 @@ Somebody waited two turns for one Freighter that could do nothing. Counted on Ha
 
 A person who had not seen the game won the Hard voyage with 1 light of 12 on 22 December, and found it fair. What cost them most was not known before it was too late, so the page now says it. Leave the difficulty as it is.
 
-- **The rows at the wheel** (`stands` in `rules.mjs`): the gun each foe will face, or that none does, and in red the lights it takes there. They had read a Fire Boat and a Freighter astern as "out of the way".
+- **The rows at the wheel** (`stands` in `rules.mjs`): who will lie before her bow or her stern, that no gun faces them there, and in red what they take with every gun of hers loaded. They had read a Fire Boat and a Freighter astern as "out of the way".
+  In 132 fourth turns of last fights in which a swing puts those two astern, the red number is 9.8 for that swing and 1.2 for straight on; THREE then loses 9.2 and 7.1 lights in five turns. On turn 1 of the first fight it is 5, 0 and 5, and THREE loses 3.5, 1.2 and 3.6: both Fire Boats come to bow and stern and shoot at once.
 - **A Freighter's turn.** It had no timer while a friend stood in its way, and when the friend left it hit in 1. Its number is now played ahead (`hitsIn`), so that it holds as long as nothing is ordered. Where a friend keeps it away for good it says "held off", and its box says who.
 - **A side that wrecks somebody behind somebody** says "flies on through".
 - **A Torpedo** says before it is sent, at every gun, whom it will meet and whether it is enough (`meets`). Theirs moved into its way.
