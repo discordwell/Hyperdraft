@@ -4,17 +4,20 @@
 // then how to make it the way the question asks (or the cards and trophies that make it), or for a question of what
 // reads it, those that read it, or for one of how it is lost, the sentences that say what takes it; any other page's is
 // its first line; the pages it rests on come with it.
+// A question the game's own pages answer in so many words (`questionAsked`) has that answer before any of this.
 // Pure: the panel and the tests read it alike.
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
-import { pageOf } from "../../../wiki/src/registry.ts";
+import { pageOf, questionLine } from "../../../wiki/src/registry.ts";
+import { questionAsked } from "./questions.ts";
 
 /**
  * An answer: plain words, and the pages it rests on (most useful first). `term` is the name of the term a question asks
- * only the meaning of (`meaningAsked`): it heads the answer, whose words are its page's own and all that was asked.
+ * only the meaning of (`meaningAsked`), and `asked` the game's own question that it asks (`questionAsked`): either heads
+ * the answer, whose words are its page's own and all that was asked, so no model is asked for another. `named`: the question says its page's name, or a player's word for it, and does not only share words with its text.
  */
-export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string };
+export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly named?: boolean };
 
 /**
  * Words a question is made of that say nothing of what it asks about, and the words of asking itself ("say only the
@@ -40,6 +43,8 @@ export function termPages(terms: GameTerms): AskPage[] {
     // A foe a term names is left out with no file: the file's writer leaves out the foes a player has not met yet.
     makes: t.makes.filter((r) => r.kind !== "foe").map(pageOf),
     reads: t.reads.filter((r) => r.kind !== "foe").map(pageOf),
+    ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }),
+    ...(terms.questions?.[`t:${t.id}`] === undefined ? {} : { questions: terms.questions[`t:${t.id}`]! }),
   }));
 }
 
@@ -70,25 +75,48 @@ function namedSpans(q: string, pages: readonly AskPage[], terms: CompiledTerms |
 }
 
 /**
+ * What a question adds to a page's score by saying a term, a title whole, a player's one word for the page, or a word of
+ * its title. `asked` is also the least score of a page the question names, by its own name or a player's word for it.
+ */
+const WORTH = { term: 10_000, title: 1_000, asked: 500, titleWord: 20 } as const;
+
+/**
+ * What the words a player brings for a page (`AskPage.asks`) add to its score where the question says them outside every
+ * name, phrases ("got out") apart from single words ("shield"): each its letters, and each of its words as a title's.
+ * Regression (2026-12-21): of 45 questions in a player's own words ("Why did the monster hit harder after it got out?",
+ * "How do I heal?", "How do I get a shield?") the right page came first for 5.
+ */
+function askedBy(q: string, p: AskPage, outside: (m: RegExpExecArray) => boolean): { readonly phrases: number; readonly words: number } {
+  const said = (p.asks ?? []).filter((w) => [...q.matchAll(anyCase(whole(w), "giu"))].some(outside));
+  const worth = (xs: readonly string[]) => xs.reduce((n, x) => n + x.length + WORTH.titleWord * x.split(" ").length, 0);
+  return { phrases: worth(said.filter((w) => w.includes(" "))), words: worth(said.filter((w) => !w.includes(" "))) };
+}
+
+/**
  * The score of one page for a question; 0 is no match. A term counts where the question says it outside every name in
- * `named` (namedSpans).
+ * `named` (namedSpans). A phrase a player brings for a page names it as a term's own name does; a single word of theirs
+ * ranks under any name the question says, and over the words of the pages' text.
  * Regression (shell-mend, 2026-12-20): "what does Break Guard do" was answered with the term Guard, "Behind the Wall"
  * with wall, bench-wiki's "Scaffold Guard" with the guard term: a term's word inside a name scored over the name.
  */
 export function scorePage(q: string, qTokens: readonly string[], p: AskPage, terms: CompiledTerms | null, named: readonly Span[] = []): number {
   let score = 0;
-  if (p.kind === "term") {
-    const outside = (m: RegExpExecArray) => named.every((s) => m.index + m[0].length <= s.start || m.index >= s.end);
-    const hit = termFinders(p, terms)
-      .flatMap((re) => [...q.matchAll(anyCase(re, "giu"))].filter(outside).map((m) => m[0].length))
-      .reduce((a, b) => Math.max(a, b), 0);
-    if (hit > 0) score += 10_000 + hit;
-  }
-  if (p.title.trim() !== "" && whole(p.title).test(q)) score += 1_000 + p.title.length;
+  const outside = (m: RegExpExecArray) => named.every((s) => m.index + m[0].length <= s.start || m.index >= s.end);
+  const asked = askedBy(q, p, outside);
+  const hit =
+    p.kind !== "term"
+      ? 0
+      : termFinders(p, terms)
+          .flatMap((re) => [...q.matchAll(anyCase(re, "giu"))].filter(outside).map((m) => m[0].length))
+          .reduce((a, b) => Math.max(a, b), 0);
+  if (hit > 0) score += WORTH.term + hit;
+  if (p.title.trim() !== "" && whole(p.title).test(q)) score += WORTH.title + p.title.length;
+  if (asked.phrases > 0) score += WORTH.term + WORTH.title + asked.phrases;
+  if (asked.words > 0) score += WORTH.asked + asked.words;
   const title = new Set(tokensOf(p.title));
-  const text = new Set(tokensOf(p.text));
+  const text = new Set(tokensOf([p.text, ...(p.questions ?? []).map(questionLine)].join("\n")));
   for (const w of qTokens) {
-    if (title.has(w)) score += 20;
+    if (title.has(w)) score += WORTH.titleWord;
     if (text.has(w)) score += 1;
   }
   return score;
@@ -119,17 +147,19 @@ function withoutWorks(q: string, named: readonly Span[]): string {
   return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
 }
 
-/** The pages ranked for a question, best first; none that match nothing. */
-export function rankPages(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] {
+/** The pages ranked for a question, best first, each with its score; none that match nothing. */
+function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly p: AskPage; readonly s: number }[] {
   const named = namedSpans(question, pages, terms);
   const q = withoutWorks(question, named);
   const qTokens = tokensOf(q);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
     .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s || a.i - b.i)
-    .map((x) => x.p);
+    .sort((a, b) => b.s - a.s || a.i - b.i);
 }
+
+/** The pages ranked for a question, best first; none that match nothing. */
+export const rankPages = (question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] => ranked(question, pages, terms).map((x) => x.p);
 
 /** "A", "A and B", "A, B and C". */
 export function listed(words: readonly string[]): string {
@@ -161,7 +191,7 @@ export function meaningAsked(question: string, pages: readonly AskPage[], terms:
   const best = rankPages(question, pages, terms)[0];
   if (best === undefined || best.kind !== "term") return null;
   const q = withoutWorks(question, namedSpans(question, pages, terms));
-  const rest = [whole(best.title), ...termFinders(best, terms)].reduce((s, re) => s.replace(anyCase(re, "giu"), " "), q);
+  const rest = [whole(best.title), ...termFinders(best, terms), ...(best.asks ?? []).map(whole)].reduce((s, re) => s.replace(anyCase(re, "giu"), " "), q);
   const words = rest.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   return words.every((w) => MEANING_WORDS.has(w)) ? best : null;
 }
@@ -362,8 +392,18 @@ export function answerLinks(answer: Answer, pages: readonly AskPage[], terms: Co
 /** What the wiki says to a question, with no model: its best page's words and the pages they rest on. */
 export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
   const pages = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
-  const best = rankPages(q, pages, terms)[0];
+  if (meaningAsked(q, pages, terms) === null) {
+    const own = questionAsked(q, pages, terms);
+    if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
+  }
+  const best = ranked(q, pages, terms)[0];
   if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
+  const said = answerOf(q, best.p, pages, terms);
+  return best.s < WORTH.asked ? said : { ...said, named: true };
+}
+
+/** What a page of the wiki says to a question. */
+function answerOf(q: string, best: AskPage, pages: readonly AskPage[], terms: CompiledTerms | null): Answer {
   const byId = new Map(pages.map((p) => [p.id, p]));
   if (best.kind === "term") {
     const things = (ids: readonly string[] | undefined) => (ids ?? []).map((id) => byId.get(id)).filter((p): p is AskPage => p !== undefined && (p.kind === "card" || p.kind === "trophy"));

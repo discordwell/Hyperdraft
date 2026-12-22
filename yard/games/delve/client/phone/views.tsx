@@ -239,9 +239,7 @@ export function PhoneReward(props: Props) {
       )}
       {kind === "opening" && (
         <div data-opening-lines="" style={{ ...at(rectOf(l, "opening lines")!), fontSize: 13, lineHeight: 1.3, overflowY: "auto" }}>
-          <span data-words="story">
-            <Words text={OPENING_STORY} />
-          </span>{" "}
+          <span data-words="story">{OPENING_STORY}</span>{" "}
           <span data-words="rules">
             <Words text={OPENING_RULE} />
           </span>
@@ -562,7 +560,7 @@ export function PhoneEvent(props: Props) {
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
       <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
-        <Words text={text} />
+        {text}
       </p>
       {room !== null && (
         <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>

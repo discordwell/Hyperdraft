@@ -99,7 +99,7 @@ function promise3(apply: ApplyFn): void {
   expect(r.fright(1)).toBe(before + 1);
 }
 
-/** Promise 4: panic is push in the cage; Duck calms the cage to its nerve. A moth of nerve 8 and push 4. */
+/** Promise 4: panic is push in the cage; Duck halves it, and a calm he finds takes it all. A moth of nerve 8 and push 4. */
 function promise4(apply: ApplyFn): void {
   const r = fakeRoom([at(MOTH)], { inside: [1], s: { bars: 4 } });
   // At Fright 8 it is held by 4 bars.
@@ -109,12 +109,16 @@ function promise4(apply: ApplyFn): void {
   expect(r.fright(1)).toBe(11);
   expect(cagePush(r.s, r.port, r.ctx)).toBe(7);
   expect(short(r.s, r.port, r.ctx)).toBe(3);
-  // Duck: Block 5, and the cage falls back to its nerve: held by 4 again.
+  // Duck: Block 5, and half of 3 stays, rounded down: one short.
   playKind(r, "duck", null, apply);
+  expect(r.fright(1)).toBe(9);
+  expect(short(r.s, r.port, r.ctx)).toBe(1);
+  expect(r.hero.block).toBe(5);
+  // A found calm takes the rest: held by 4 again.
+  apply(r.s, r.port, "calm", 0, null, r.ctx);
   expect(r.fright(1)).toBe(8);
   expect(r.s.panic).toEqual({});
   expect(short(r.s, r.port, r.ctx)).toBe(0);
-  expect(r.hero.block).toBe(5);
 }
 
 /** Promise 5: the bars cover the push, so the door shuts on everything in the cage as one cell that takes every bar; an empty cage keeps its bars. */
@@ -368,7 +372,7 @@ function promise9count(start: TurnStartFn, apply: ApplyFn): void {
 describe("the cage's promises on a fake room", () => {
   it("promise 2: the noise lands on everything not shut in, the card's own target too", () => promise2(applyCardEv));
   it("promise 3: a thing runs in after the card that takes it to its nerve, and no card aims at it in the cage", () => promise3(applyCardEv));
-  it("promise 4: panic is push in the cage, and Duck calms it", () => promise4(applyCardEv));
+  it("promise 4: panic is push in the cage, Duck halves it, and a found calm takes it all", () => promise4(applyCardEv));
   it("promise 5: covered bars shut the door on one cell that takes every bar; an empty cage keeps them", () => promise5(endOfTurn));
   it("promise 6: a held door costs health past Block, and is not offered when it would end the run", () => promise6(canHold, endOfTurn));
   it("promise 7: a burst lets everything out at half its nerve, Cornered, with nothing back in, and leaves the bars for what got out to break", () => promise7(endOfTurn, applyCardEv));

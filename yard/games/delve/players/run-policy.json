@@ -12,7 +12,7 @@
    "restLow"
   ],
   "drafter": "each card's own weight has added 8 times its worth a copy in HP left, read by the lab at seeds 1 (act 1, hard; packages/discover/bin/draft.ts)",
-  "a6": "A6 r1 builder (2026-12-21): Light the Room 60 and Temper 55, set by hand over the fit (LN575, LN90): A3's fit priced them before A4 r2 rewrote them, and the reference took neither at any offer. Taken, they win more on paired seeds: confirm[0..300) +15.7 points [+10.1, +21.2] (run/results/A6/r1/p0/builder.md). The census cards' weights follow each card's pay alone over a starter taking nothing (census.no-dud's measure): about 12.6 (the take's own cost) plus 12.8 a fight it adds, the rate Hail's weight and pay give."
+  "a6": "A6 r1 builder (2026-12-21): Light the Room 60 and Temper 55, set by hand over the fit (LN575, LN90): A3's fit priced them before A4 r2 rewrote them, and the reference took neither at any offer. Taken, they win more on paired seeds: confirm[0..300) +15.7 points [+10.1, +21.2] (run/results/A6/r1/p0/builder.md). The census cards' weights follow each card's pay alone over a starter taking nothing (census.no-dud's measure): about 12.6 (the take's own cost) plus 12.8 a fight it adds, the rate Hail's weight and pay give. 2026-12-21, the Hard tuning: Freeze and Thaw 65 (was -3.83, taken at 1 of 110 offers); it pays +4.53 fights a run [+3.94, +5.12] over Rubble by the same measure, and taken it ends 2.0 points fewer runs in Act 1 [-3.6, -0.4] on confirm[300..600)."
  },
  "weights": {
   "dmg": 0.875,
@@ -187,7 +187,7 @@
   "card.delve_drillline": -0.33,
   "card.delve_cairnhammer": 10,
   "card.delve_wedgecairn": -3.83,
-  "card.delve_freezethaw": -3.83
+  "card.delve_freezethaw": 65
  },
  "rates": {
   "turns": 6.612,

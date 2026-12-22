@@ -3,8 +3,10 @@
 // card held's forecast), as data, so the phone's line draws them over its top edge and its column lists their words.
 // Regression (the beast-phone verifier, r1): the phone's line drew only Fright and, where wide, the push, so Spooked,
 // Starstruck and a narrow line's push were nowhere on the page and in no column's list.
+// And a card's marks on its tab: what it does, as the desk's narrow face writes it.
 
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { BLOCK_TIP } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { game } from "../../content/index.ts";
@@ -12,7 +14,10 @@ import { CORNERED } from "../../content/keys.ts";
 import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, pickWords, pushOfLine, statusWords } from "../cage.tsx";
 import type { CageThing, GlyphName, PlayPreview } from "../shape.tsx";
 import { CLASS_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
+import type { CardNumber } from "../table.tsx";
+import { chipNumber } from "../table.tsx";
 import type { Listed } from "./parts.tsx";
+import { textW } from "./rect.tsx";
 
 /** One chip of a thing's line: its glyph, its number (null: none), its words, and the page's attributes the desk's carries. */
 export type LineChip = {
@@ -63,3 +68,50 @@ export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses">
 
 /** The rows a thing's column lists for its chips: each chip's words. */
 export const chipRows = (chips: readonly LineChip[]): readonly Listed[] => chips.map((c) => ({ title: c.tip.title, line: c.tip.line }));
+
+// ---- a card's marks on its tab ------------------------------------------------------------------------------------
+
+/** The size of a tab's marks and the gap between two, in px. */
+const MARK_PX = 11;
+const MARK_GAP = 4;
+
+/** How wide a tab's mark stands: its glyph, what it writes, and what a scaler counts. */
+const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW(chipNumber(x).length, MARK_PX)) + (x.per === undefined ? 0 : 1 + MARK_PX);
+
+/**
+ * What a card does, as its tab shows it in `w` px beside its Loud: its first `most` acts, a scaler's with what it counts
+ * (table.tsx `chipNumber`). Where they do not all stand, one with no number goes first, then the last. Regression (the
+ * coordinator's look, 2026-12-21): a tab wrote a scaler's number alone, so Mic Drop, a card for every 8 panic, read as
+ * "draw 8", and Mosh Pit's Fright, once the panic, as 100.
+ */
+export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number): readonly CardNumber[] {
+  const kept = numbers.slice(0, most);
+  const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud).length, MARK_PX));
+  while (kept.length > 1 && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room) {
+    const bare = kept.findLastIndex((x) => x.n === null);
+    kept.splice(bare < 0 ? kept.length - 1 : bare, 1);
+  }
+  return kept;
+}
+
+/** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none). */
+export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly w: number; readonly most: number }) {
+  const loud = props.loud ?? null;
+  return (
+    <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
+      {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
+        <span key={i} data-card-number={x.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+          <Glyph name={x.glyph} size={MARK_PX} />
+          {chipNumber(x)}
+          {x.per !== undefined && <Glyph name={x.per} size={MARK_PX} />}
+        </span>
+      ))}
+      {loud !== null && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto" }}>
+          <Glyph name="loud" size={MARK_PX} />
+          {loud}
+        </span>
+      )}
+    </span>
+  );
+}

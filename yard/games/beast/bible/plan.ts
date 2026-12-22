@@ -49,7 +49,7 @@ export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
   "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
   "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
-  "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+  "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it, and pays for what it takes.",
   "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
   "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
   // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
@@ -93,7 +93,8 @@ const SCALES_SAID = {
   "the push in the cage": "the push in the cage",
   "things in the cage": "for each thing in the cage",
   "classes in the cage": "for each different class in the cage",
-  "panic in the cage": "the panic in the cage",
+  // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
+  "panic in the cage": /\bthe panic in the cage\b|\bpanic calmed\b/i,
   // T5 r8, looker-first-timer F8: the card names the four, for no screen calls them statuses.
   // A3 r1's integrator (P-rules' report): the list after it grows as the families' marks join (TT-0.4).
   "statuses on it": "for each of these on it",
@@ -143,11 +144,12 @@ export const WAITING = {
  * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (35
  * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 62 trophies (17 common, 19 uncommon, 12 rare, 12 boss,
  * 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds Feedback Loop, judge-bold B19, and Everything Must Go, its
- * referee's G2); 57 scalers (A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
+ * referee's G2); 61 scalers (2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop
+ * pay by the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
  * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250). A5
  * (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 57 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 61 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

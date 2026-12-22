@@ -133,7 +133,7 @@ export function cageCounts(): readonly CountDef[] {
       },
       // A3 r1 (synthesis 9.1, judge-true-text): Creeped Out's tick lands Fright with his first card each turn too.
       says: "My scares and my noise fill it, and Creeped Out adds to it with my first card each turn. Full, it runs into my cage, and the door shuts it in at the end of my turn.",
-      // A burst lets it out at half its nerve (the turn); Duck calms the panic out of it (a card). Taken away, what is in
+      // A burst lets it out at half its nerve (the turn); a calm takes the panic out of it, or half (a card). Taken away, what is in
       // the cage is under its nerve and out of it, and the door does not shut on it.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }] },
       mechanic: "the cage",
@@ -151,7 +151,7 @@ export function cageCounts(): readonly CountDef[] {
       },
       // TT-0.2 (A3 r1, a built defect): it named noise alone, while a scare bigger than the nerve left panics too (Jump
       // Scare 12 on a Hall Moth of nerve 8).
-      says: "Fright past its nerve: a scare bigger than the nerve it has left, or noise once it is full. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes it off.",
+      says: "Fright past its nerve: a scare bigger than the nerve it has left, or noise once it is full. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
       // Raised by a card's noise or scare; lowered by Duck, Hold Still and Reaction Shot (cards) and by the turn's end,
       // which empties the cage. Taken away, a short cage holds: the door costs nothing and nothing bursts out.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },

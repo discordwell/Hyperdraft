@@ -25,7 +25,7 @@ import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { CageThing, CageView, DoorForecast, ThingMark } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import type { DoorPayload, ThingClass } from "../mechanics/types.ts";
+import type { DoorPayload, GateStage, ThingClass } from "../mechanics/types.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, ThingClass, ThingMark };
 
@@ -468,7 +468,7 @@ export const GLYPHS = [
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
   "loud", "quiet", "block", "bars", "scare",
   // the cage: the cage, the push, the bars short, Hype, the big noise, the Stick of Chalk, the powers down, the ends, and
-  // the calm (Duck, Hold Still: everything in the cage falls back to its nerve; LN153's answer, asked by the look unit)
+  // the calm (Hold Still takes the panic off everything in the cage, Duck half of it; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
   "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick",
@@ -684,8 +684,8 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 export type Look = {
   /** `StageFigure.art` of a thing by its content id (`beast_moth`): `enemy/<THING_ART id>`. */
   figureArt(enemy: string): string;
-  /** `StageScene.backdrop` of a fight by its case id. */
-  backdrop(caseId: string): string;
+  /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
+  backdrop(caseId: string, stage?: GateStage): string;
   /** `CardFace.art` of a card by its content id, or null when the art run has no picture for it. */
   cardArt(card: string): string | null;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */

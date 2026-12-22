@@ -6,8 +6,10 @@
 // By card word: `scareByHype`, `barsByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
 // `scareByNoise`, `barsByNoise`: "the big noise this turn". `amp`: "loud cards of 3 or more". `double`, `rattle`,
 // `behind`, `drawByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
-// the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage". `hypeByPanic`: "panic in the cage". `scareByStatuses`: "statuses
-// on it". `doubleFright`: "its Fright". `drawByDrawn`: "cards drawn this turn". Every other word: none.
+// the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage".
+// `hypeByPanic`, `barsByCalm`, `drawByCalm`: "panic in the cage" (a calm's pay is counted by the panic it takes off).
+// `scareByStatuses`: "statuses on it". `doubleFright`: "its Fright". `drawByDrawn`: "cards drawn this turn". Every other
+// word: none.
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
 import type { ScalesCount } from "../types.ts";
@@ -35,6 +37,8 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   drawByHeads: "heads in the cage",
   barsByClasses: "classes in the cage",
   hypeByPanic: "panic in the cage",
+  barsByCalm: "panic in the cage",
+  drawByCalm: "panic in the cage",
   scareByStatuses: "statuses on it",
   doubleFright: "its Fright",
   drawByDrawn: "cards drawn this turn",

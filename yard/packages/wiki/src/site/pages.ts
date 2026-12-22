@@ -5,6 +5,7 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
+import type { EnemyDef } from "@yard/core";
 import { andList, caseSlots, hasEnergyPool, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
@@ -102,6 +103,12 @@ function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string 
   return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
 }
 
+/** A foe's traits as a part of its page, each its name and what it says, as its hover in a fight has them; none for a foe with none. */
+function traitsPart(d: EnemyDef): readonly OwnPart[] {
+  const traits = d.traits ?? [];
+  return traits.length === 0 ? [] : [{ title: "Traits", lines: traits.map((t) => `${t.name}: ${t.says}${/[.!?]$/.test(t.says) ? "" : "."}`) }];
+}
+
 /** A foe's health as the game names it, as a heading: "HP", or the game's word with a capital (cases.ts `healthSaid`). */
 function healthHead(model: Model): string {
   const w = healthSaid(model.game);
@@ -188,7 +195,9 @@ function glossaryPage(model: Model): string {
     // The mechanic's page, where the game's terms give one (own.ts `termPages`): its lines past the popout's own line.
     const page = (model.own.termPages?.[t.id] ?? []).filter((l) => l !== t.short);
     const lines = page.length === 0 ? "" : `<ul class="gl-page">${page.map((l) => `<li>${rich(l, ro(model, from, t.id))}</li>`).join("")}</ul>`;
-    return `<div class="gl-entry" id="${termAnchor(t)}"><dt>${t.glyph === undefined ? "" : glyph(t.glyph, "g gl-g")}<span class="gl-name">${esc(t.name)}</span> <span class="gl-kind">${KIND_ONE[t.kind]}</span></dt><dd><p>${rich(t.short, ro(model, from, t.id))}</p>${lines}<p class="gl-meta">${fam}${more.length === 0 ? "" : ` <span class="gl-more">${more.join(" · ")}</span>`}</p></dd></div>`;
+    const answered = model.own.termQuestions?.[t.id] ?? [];
+    const asked = answered.length === 0 ? "" : `<dl class="gl-asked">${answered.map((x) => `<dt>${rich(x.q, ro(model, from, t.id))}</dt><dd>${rich(x.a, ro(model, from, t.id))}</dd>`).join("")}</dl>`;
+    return `<div class="gl-entry" id="${termAnchor(t)}"><dt>${t.glyph === undefined ? "" : glyph(t.glyph, "g gl-g")}<span class="gl-name">${esc(t.name)}</span> <span class="gl-kind">${KIND_ONE[t.kind]}</span></dt><dd><p>${rich(t.short, ro(model, from, t.id))}</p>${lines}${asked}<p class="gl-meta">${fam}${more.length === 0 ? "" : ` <span class="gl-more">${more.join(" · ")}</span>`}</p></dd></div>`;
   };
   // A kind with no term is no group and no jump (W1 r1, looker-screen 14: "Symbols" headed nothing).
   const kinds: Term["kind"][] = (["status", "symbol", "keyword", "term"] as const).filter((k) => model.terms.some((t) => t.kind === k));
@@ -537,7 +546,7 @@ ${intentRows(model, from, e)}
 ${drawnAs(model, from, e)}
 </div></div>
 <h2>What it does</h2>
-${sentencesHtml(model, from, e.behaviour.sentences)}${partsOf(model, from, model.own.enemyParts?.(d.id) ?? [])}
+${sentencesHtml(model, from, e.behaviour.sentences)}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, model.own.enemyParts?.(d.id) ?? [])}
 ${metIn(model, from, e)}${basedOnLine(from, d.id)}`;
   return page({
     path: from,
@@ -1043,7 +1052,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   add("enemies/index.html", enemiesIndex(model));
   for (const e of model.enemies) {
     add(enemyPath(e), enemyPage(model, e));
-    if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}` });
+    if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}${(e.def.traits ?? []).map((t) => ` ${t.name}: ${t.says}`).join("")}` });
   }
   add("glossary.html", glossaryPage(model));
   for (const t of model.terms) search.push({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short });

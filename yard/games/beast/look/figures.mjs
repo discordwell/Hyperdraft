@@ -10,9 +10,9 @@
 //       player sees it, at rest, at the top of its attack, and struck. Writes dir/sheet.jpg and each page as a png.
 //       `--row <enemy>=<url>=<whose hand>`; a row's figure may be one the fight's script brings in (`GATE` below).
 //
-//   node games/beast/look/figures.mjs lineup --url http://localhost:5201 --out lineup.png [--dark]
+//   node games/beast/look/figures.mjs lineup --url http://localhost:5201 --out lineup.png [--dark] [<enemy id> ...]
 //       every foe of the game at its own size beside the Beast, an act a band, so two that look alike are seen at once;
-//       `--dark` draws their shapes alone.
+//       with ids, only those, larger; `--dark` draws their shapes alone.
 //
 // `BROWSER` names a Chromium when Playwright's own is not installed. No GPU is needed: Chromium draws in software.
 
@@ -95,10 +95,10 @@ async function lineup() {
   // Each foe in the first act a fight of which stands it; those only a fight's script brings in, last.
   const acts = new Map();
   for (const c of Object.values(game.content.cases)) for (const { enemy } of c.enemies) acts.set(enemy, Math.min(c.act, acts.get(enemy) ?? c.act));
-  const all = Object.keys(game.content.enemies).map((id) => ({ id, act: acts.get(id) ?? 4, name: art.cast?.[id]?.name ?? id }));
-  const rows = [];
-  for (const act of [1, 2, 3, 4]) {
-    const of = all.filter((x) => x.act === act), n = Math.ceil(of.length / Math.ceil(of.length / 15));
+  const all = Object.keys(game.content.enemies).filter((id) => rest.length === 0 || rest.includes(id)).map((id) => ({ id, act: acts.get(id) ?? 4, name: art.cast?.[id]?.name ?? id }));
+  const rows = [], across = rest.length === 0 ? 15 : 5;
+  for (const act of rest.length === 0 ? [1, 2, 3, 4] : [0]) {
+    const of = all.filter((x) => act === 0 || x.act === act), n = Math.ceil(of.length / Math.ceil(of.length / across));
     for (let i = 0; i < of.length; i += n) rows.push(of.slice(i, i + n));
   }
   const browser = await launch();

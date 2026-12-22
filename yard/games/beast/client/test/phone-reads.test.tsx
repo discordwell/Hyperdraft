@@ -19,11 +19,12 @@ import { engine } from "../engine.tsx";
 import { frames, script } from "../facts.tsx";
 import { PILE_TIPS } from "../fight.tsx";
 import client from "../index.tsx";
+import { TabMarks } from "../phone/marks.tsx";
 import { PHONE_CSS, PhoneSheet } from "../phone/parts.tsx";
 import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
-import { cageOf, encounterOf, presentedHand } from "../table.tsx";
+import { cageOf, cardNumbers, encounterOf, presentedHand } from "../table.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -109,6 +110,26 @@ describe("a keyword's meaning under a finger", () => {
       if (keywords(band).length > 0 && keywords(face).length > 0 && keywords(words).length > 0) read++;
     }
     expect(read, "a hand card with a keyword in its band, its sheet's face and its sheet's words").toBeGreaterThan(0);
+  });
+});
+
+describe("a card's marks on its tab", () => {
+  /** What each mark in `markup` writes, by its glyph. */
+  const marksOf = (markup: string) => [...markup.matchAll(/data-card-number="(\w+)"[^>]*>(.*?)<\/span>(?=<span|<\/span>|$)/g)].map((m) => [m[1], m[2]!.replace(/<[^>]*>/g, "")]);
+  const tab = (card: string, w: number, loud: number | null = null, tier = 0) =>
+    marksOf(drawn(framed("fight"), PHONE, () => createElement(TabMarks, { numbers: cardNumbers(null, { card, tier } as never), loud, w, most: 2 })));
+
+  // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8", Mosh
+  // Pit's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
+  it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
+    expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "2"], ["scare", "1×"]]);
+    expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "2"], ["scare", "1½×"]]);
+    expect(marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n)).toEqual(["½×"]);
+  });
+
+  it("drops a mark with no number first where they do not all stand beside its Loud", () => {
+    expect(tab("beast_mic_drop", 120, 6)).toEqual([["calm", ""], ["draw", "1/8"]]);
+    expect(tab("beast_mic_drop", 60, 6)).toEqual([["draw", "1/8"]]);
   });
 });
 
