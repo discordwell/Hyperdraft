@@ -232,13 +232,14 @@ export const slice: Slice<Shape> = {
     const offers = forgeOffers(step.before, step.before.legal);
     const offer = offers.find((f) => f.key === step.key);
     const forged = offer?.card ?? null;
+    const places = forged === null ? [] : forgePlaces(forgeStands(step.before, forgeTiles(step.before, step.before.legal), local.raised?.places));
     const opened = openingOf(step);
     const night = nightOf(step);
     // A raise paid for on the page after a night leaves that page standing.
     const stays = forged !== null && step.after.inner.screen.view === "board";
     return {
       aim: null,
-      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: offer!.to, places: forgePlaces(forgeStands(step.before, forgeTiles(step.before, step.before.legal), local.raised?.places)) },
+      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: offer!.to, places, opened: local.raised?.opened ?? places.length },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       // A4 carry (2026-12-19; ADDENDUM 10 item 6a): a line the stage held as the player acted is passed, a lay among the
       // acts, so it goes at the first action and stays gone (fight.tsx `StageLine` lets it go after a few seconds too).

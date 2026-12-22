@@ -442,7 +442,7 @@ export type ForgeGrid = { readonly box: TileBox; readonly stands: readonly Forge
  */
 export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, cols: number, maxH: number, kept = 0, box: TileBox = TILE): ForgeGrid {
   const stands = forgeStands(o, tiles, raised?.places);
-  const first = Math.max(raised?.places.length ?? stands.length, kept);
+  const first = Math.max(raised?.opened ?? stands.length, kept);
   const room = Math.max(stands.length, first);
   const wide = Math.max(1, Math.min(first, cols));
   const tall = (n: number): number => Math.ceil(n / wide) * (box.h + 10) - 10 + 4;

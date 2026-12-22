@@ -129,8 +129,9 @@ describe("a raised card that changes the cards after it lifts the next one more,
   it("nor does a count: a stone Waymark and a Moonstone lifted by a Cairn count as they do at stone; what adds to every dig counts at the tier it fired at (2026-12-22), and what grows with M grows", () => {
     expect(press(["cairn", "waymark", "drive"]).hurt).toBe(press(["cairn", "waymark", "brace", "drive"]).hurt);
     expect(press(["cairn", "moonstone"]).lights).toBe(2);
-    expect(press(["cairn", "cart", "brace", ["pick", 2]]).course.extra).toBe(press(["brace", ["cart", 2], "brace", ["pick", 2]]).course.extra);
-    expect(press(["cairn", "cart", "brace", ["pick", 2]]).course.extra).toBeGreaterThan(press(["brace", "cart", "brace", ["pick", 2]]).course.extra!);
+    /** What the Cart finds beside each ore the Pick digs. */
+    const found = (first: Entry, cart: Entry): number => ((c) => c.extra! / c.dug)(press([first, cart, "brace", ["pick", 2]]).course);
+    expect([found("cairn", "cart"), found("brace", ["cart", 2]), found("brace", "cart")]).toEqual([2, 2, 1]);
     expect(press(["cairn", "topple"], [["wall", 3, { health: 10 }]]).hurt).toBe(M(2));
   });
 });
