@@ -5,6 +5,7 @@
 
 import type { ActCard as Card, BeatPanel } from "../shared/app/store.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { STAGE } from "../shared/layout/stand.ts";
 import { WholePicture } from "./parts.tsx";
 import "./style.ts";
 
@@ -13,9 +14,9 @@ const ORDINAL = ["", "ONE", "TWO", "THREE"] as const;
 export function ActCard(props: { readonly card: Card }) {
   const c = props.card;
   return (
-    <div data-region="act-card" data-act-card={c.act} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", overflow: "hidden", background: "var(--ink)", pointerEvents: "none" }}>
-      {/* Full bleed: the painting the screen's height, centred, its sides cut on a screen narrower than 16:9. */}
-      <WholePicture bg={`bg/act/${c.act}`} act={c.act} figures={[{ who: "augie", pose: "idle", x: 0.66 }]} style={{ width: "auto", height: "100%", minWidth: "100%", left: "50%", transform: "translateX(-50%)" }}>
+    <div data-region="act-card" data-act-card={c.act} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", overflow: "hidden", background: "var(--ink)", pointerEvents: "none", containerType: "size" }}>
+      {/* Full bleed at its own shape: its sides cut on a screen narrower than 16:9, its top and foot on a wider one. */}
+      <WholePicture bg={`bg/act/${c.act}`} act={c.act} figures={[{ who: "augie", pose: "idle", x: 0.66 }]} style={{ width: `max(100cqw, ${100 / STAGE.aspect}cqh)`, left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}>
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "26%", background: "linear-gradient(to bottom, transparent, var(--ink))" }} />
       </WholePicture>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "clamp(400px, 40%, 560px)", padding: "72px 48px", gap: 12, justifyContent: "center", background: "linear-gradient(to right, var(--ink) 70%, transparent)" }}>
