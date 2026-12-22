@@ -132,6 +132,36 @@ function tollBox(m: Model, leg: number, s: Stance) {
   b(I.furPale, x,leg+4.4,-4.4, 2,2.8,1.6, "hide");
 }
 
+/** The Mason in his own fight (mason.ts): his great maul with so many cut stones bound to it, its head on the floor while he is about nothing; or his long bar in its stead. */
+const MASONS = /^m(\d)(-bar)?$/;
+/** That maul, from its grip up. */
+export function maul(m: Model, stones: number) {
+  const b = m.add.bind(m);
+  b(I.oak, 0,-6,0, 2.4,20,2.4, "grain");
+  b(I.hair, -.2,-4,-.2, 2.8,5,2.8, "hide");
+  b(I.brass, -1.2,8.6,-1.2, 4.8,2.4,4.8, "steel");
+  b(I.slateDeep, -6,11,-3, 14,8,8, "steel");
+  for (const x of [-6.6,6]) b(I.iron, x,10.6,-3.6, 2.6,8.8,9.2, "steel");
+  const cut = (x: number, y: number, z: number, w: number, h: number, d: number, i: number) => {
+    b(i%2 ? I.stone : I.slateLight, x,y,z, w,h,d, "bed", i%2);
+    b(I.brass, x+w*.4,y-.4,z-.4, 1.6,h+.8,d+.8, "steel");
+  };
+  if (stones > 0) cut(-5,19,-3.4, 12,5,9, 0);
+  if (stones > 1) cut(-13,11,-3.4, 6.4,9,9, 1);
+  if (stones > 2) cut(8.6,11,-3.4, 6.4,9,9, 2);
+  if (stones > 3) cut(-8,24,-4, 18,5,10, 3);
+}
+/** How far up the maul is taken as its head stands on the floor: a stone under it lifts it. */
+const mauled = (stones: number) => 6+(stones > 0 ? 5 : 0)+(stones > 3 ? 5 : 0);
+/** His long bar, held by its middle. */
+function longBar(m: Model) {
+  m.add(I.iron, 0,-15,0, 2.2,40,2.2, "steel");
+  m.add(I.ash, -.3,-3,-.3, 2.8,7,2.8, "weave");
+  m.add(I.brass, -.6,20,-.6, 3.4,2,3.4, "steel");
+  m.add(I.rime, -.5,25,0, 3.2,5,2.2, "steel");
+  m.add(I.rime, .4,30,.4, 1.4,3,1.4, "steel");
+}
+
 /** The King's crown: on his head, and off it (king.ts). */
 export function crown(m: Model) {
   m.add(I.crown, 0,0,0, 16,3,12, "steel");
@@ -142,6 +172,7 @@ export function crown(m: Model) {
 function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) {
   const b = m.add.bind(m);
   const hero = id === "hero", king = id === "stowe", smith = id === "maren", elder = id === "tender2";
+  const his = smith ? MASONS.exec(s.doing) : null, stones = Number(his?.[1] ?? 0), hauls = his !== null && his[2] === undefined;
   const blind = id === "noonman" || id === "delver";
   const toll = id === "toll", wide = king || smith || toll || id === "foreman" || id === "delver";
   const mask = !blind && p.face === I.mask;
@@ -234,14 +265,14 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.oak, size+1,neck-5,2, 15,19,2, "grain");
     b(I.key, size+2,neck-4,1, 13,17,1);
     (DIGITS[called] ?? "").split(" ").forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") b(I.lamp, size+4+x*3,neck+9-y*3,0, 3,3,1, "hide", 2); }));
-  } else about(m, size+arm/2,neck-1, s.arm*(king ? 1 : .6), () => {
+  } else about(m, size+arm/2,neck-1, s.arm*(king || his !== null ? 1 : .6), () => {
     b(p.coat, size,leg+5,1, arm,neck-leg-5,5, "weave");
     b(I.peat, size,leg+1,0, arm,4,5, "hide");
     b(king ? I.gold : I.ash, size,leg+5,0, arm,1,5, "steel");
     // The King's staff stands in this hand, so that it is seen whatever he has in his arm.
     if (king && !emptyHands) m.joint(size+arm-1,leg+2,-2, () => about(m, 1,0, s.wrist, () => tool(m, "royal")));
   });
-  const gripX = (hero ? -6 : toll ? -10 : -3) + s.reach + s.hand, gripY = leg + (p.item === "horn" ? 5 : toll ? 0 : 1) + s.rise;
+  const gripX = (hero ? -6 : toll ? -10 : hauls ? -8 : -3) + s.reach + s.hand, gripY = leg + (p.item === "horn" ? 5 : toll ? 0 : 1) + s.rise;
   swung(() => {
     // An arm swung over the head is straight, and a little longer than one that hangs bent.
     const long = s.arm === 0 ? 0 : Math.min(0, s.rise);
@@ -352,7 +383,10 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.furDeep, -9,leg+3,-9, 5,4,4, "hide");
   }
   swung(() => {
-    if (!emptyHands && !king) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : I.iron)));
+    // The maul's head is down on the floor: its angle is told from there, and it slides up through his hand as it is.
+    if (hauls && !emptyHands) m.joint(gripX, gripY+mauled(stones)*Math.max(0, 1-Math.abs(s.arm+s.wrist)/50), -3, () => about(m, 1,2, s.wrist-180, () => maul(m, stones)));
+    else if (his !== null && !emptyHands) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => longBar(m)));
+    else if (!emptyHands && !king) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : I.iron)));
     b(I.furDeep, gripX-1,gripY-1,-5, 4,4,4, "hide");
   });
   });

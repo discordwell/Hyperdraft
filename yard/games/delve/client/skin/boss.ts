@@ -8,8 +8,8 @@ import type { BossSeen } from "../plan.ts";
 import type { Lighting } from "../skin.tsx";
 import type { Blow } from "./foes.ts";
 import { surface } from "./paint.ts";
-import type { View } from "./pieces.ts";
-import type { Model } from "./voxels.ts";
+import { chance, chip, type View } from "./pieces.ts";
+import { Model } from "./voxels.ts";
 
 export const clamp = (x: number) => Math.min(1, Math.max(0, x));
 export const part = (t: number, a: number, b: number) => clamp((t-a)/(b-a));
@@ -27,6 +27,17 @@ export type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; read
 export const sprite = (m: Model, k = 1): Sprite => { const s = m.stand(false, k); return { img: surface(s.raster), x: s.x, y: s.raster.h-s.y }; };
 export const put = (v: View, s: Sprite, x: number, y: number, alpha = 1) =>
   v.stamp(s.img, (Math.round(x/v.unit)-s.x)*v.unit, (Math.round(y/v.unit)-s.y)*v.unit, s.img.width*v.unit, s.img.height*v.unit, alpha);
+
+/** A thing turned so many degrees about its joint, in the plane of the stage. */
+export const turned = (degrees: number, build: (m: Model) => void): Model => {
+  const m = new Model(), a = degrees*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
+  m.turn({ o: [0,0,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => build(m));
+  return m;
+};
+/** Chips thrown up from (`x`, `y`) and down again, `s` of the way (0 to 1): so many, over so much of the floor, and so high (px). */
+export function burst(v: View, s: number, seed: number, many: number, x: number, y: number, wide: number, high: number, inks: readonly string[]) {
+  if (s > 0 && s < 1) for (let i = 0; i < many; i++) chip(v, inks[i%inks.length]!, [x+(chance(seed, i)-.5)*wide*(1+s), y-high*(.3+.7*chance(seed, i+40))*4*s*(1-s)], 1+Math.round(chance(seed, i+80)), 1);
+}
 
 /** The stage under a boss's things: where it is drawn, and Wren's place on it. */
 export type Hall = View & { readonly her: { readonly x: number; readonly y: number } };

@@ -17,6 +17,7 @@ import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts
 import { BEHIND, BOSS_BLOWS, Foes, NEARER, OWN_MOVES, REELS, RING, passes, type Blow } from "./foes.ts";
 import { Boss, type Hall, type Stands } from "./boss.ts";
 import { King } from "./king.ts";
+import { Mason } from "./mason.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
 import { clods, coldBreath, cracksOn, drawPieces, looseOre, type Clods, type Cold, type RunsOn, type Spilt, type View } from "./pieces.ts";
@@ -25,7 +26,7 @@ import { Model, cached } from "./voxels.ts";
 import { wren, type Body, type Hands } from "./wren.ts";
 
 /** Each boss's own things (boss.ts). */
-const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Boss(), maren: () => new Boss(), stowe: () => new King() };
+const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Boss(), maren: () => new Mason(), stowe: () => new King() };
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
@@ -189,7 +190,7 @@ export class FightStage {
     for (const b of d.beats) {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
       const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
-      if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, dur/own.held, b.n === undefined ? undefined : this.wayTo(b.who, b.n, own));
+      if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, own.ms ?? dur/own.held, b.n === undefined ? undefined : this.wayTo(b.who, b.n, own));
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
       if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
       if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);

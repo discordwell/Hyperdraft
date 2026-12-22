@@ -7,7 +7,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
-import { Boss, at, both, clamp, fall, goes, onWay, out, part, put, sprite, still, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
+import { Boss, at, both, clamp, fall, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
 import { crown, plain } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
@@ -49,15 +49,10 @@ const slabs = cached(24, key => {
   }
   return stood(m);
 });
-const turned = (degrees: number, build: (m: Model) => void) => {
-  const m = new Model(), a = degrees*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
-  m.turn({ o: [0,0,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => build(m));
-  return m;
-};
 /** His crown and his staff by themselves, each about its own middle, turned by so many degrees. */
 const loose = cached(40, key => {
-  const [what, degrees, k] = key.split(":"), m = turned(Number(degrees), b => what === "crown" ? b.joint(-8,-4,-6, () => crown(b)) : b.joint(-1,-8,0, () => tool(b, "royal"))), s = m.stand(false, Number(k));
-  return { img: surface(s.raster), x: s.x, y: s.raster.h-s.y };
+  const [what, degrees, k] = key.split(":"), m = turned(Number(degrees), b => what === "crown" ? b.joint(-8,-4,-6, () => crown(b)) : b.joint(-1,-8,0, () => tool(b, "royal")));
+  return sprite(m, Number(k));
 });
 const paver = cached(6, key => {
   const [ink, k] = key.split(":"), m = new Model(), w = Math.max(3, Math.round(9*Number(k)));

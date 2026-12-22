@@ -602,8 +602,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
-      const calls = cue.within.findLast((x) => x.block === "enemyAct"), caller = calls === undefined || ("level" in at && at.level === "off") ? null : actorOf(calls, cue.within.slice(0, cue.within.indexOf(calls)), at);
-      return [...(caller !== null && actDef(caller, calls!, at)?.id === MASON ? [{ beat: "own", move: MASON_RINGS, who: foeFigure(caller), ms: 0 } as const] : []), { beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
+      const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
+      const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
+      return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
     case "defeated": {
       const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);
       if (last !== null) return [lastBeat(last), { beat: "sound", sound: "case.floor" }];
