@@ -292,7 +292,9 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     if stage == "done":
         return out
     after, strikes = _played_out(game, seat, attacks, blocks)
-    dead = [i for i in game.state.zones["battlefield"].objects if i not in after.state.zones["battlefield"].objects]
+    stayed, now, then = after.state.zones["battlefield"].objects, game.state.objects, after.state.objects
+    dead = [i for i in game.state.zones["battlefield"].objects    # one that has come back since then died as well
+            if i not in stayed or then[i].entered_zone_at != now[i].entered_zone_at]
     foe = P._other(game, seat)
     out["result"] = {"you": after.state.players[seat].life, "foe": after.state.players[foe].life, "dies": dead}
     out["strikes"] = strikes
