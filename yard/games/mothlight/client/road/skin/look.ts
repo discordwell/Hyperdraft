@@ -23,6 +23,7 @@ export const roadStyle = `
 .road-stop[data-open]:focus-visible .road-ring{border-width:4px}
 .road-lamp{position:absolute;width:92px;height:92px;left:50%;top:50%;margin:-46px;border-radius:50%;background:radial-gradient(circle,${warm(0.42)},${warm(0.12)} 42%,transparent 70%);pointer-events:none}
 .road-word{position:absolute;top:100%;left:50%;transform:translate(-50%,8px);white-space:nowrap;font-size:16px;line-height:1.1;text-shadow:${shadowText}}
+.road-answer,.road-pick{font-family:var(--font-body);font-weight:500}
 .road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:16px 20px;border:1px solid ${CHART.contour};border-radius:10px;background:${night(0.72)};color:${CHART.pale};min-height:0;transition:border-color .15s,background .15s,transform .15s}
 .road-answer:hover:not(:disabled),.road-answer:focus-visible{border-color:${CHART.warm};background:${night(0.9)};transform:translateX(-6px);outline:none}
 .road-answer:disabled{opacity:.55}
@@ -34,7 +35,7 @@ export const roadStyle = `
 .road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
 .road-pick .road-thing{transition:transform .18s,filter .18s}
 .road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{transform:translateY(-8px);filter:drop-shadow(0 0 20px ${warm(0.55)})}
-.road-pick:focus-visible{outline:none}
+.road-pick:hover,.road-pick:focus-visible{outline:none;border:0;background:none;box-shadow:none}
 .road-fan{transition:transform .16s}
 .road-fan:hover{transform:translateY(-26px);z-index:2}
 @media (prefers-reduced-motion: no-preference){
