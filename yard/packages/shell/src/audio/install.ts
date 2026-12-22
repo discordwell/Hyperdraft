@@ -6,7 +6,7 @@ import { pageKindOf } from "../app/App.tsx";
 import type { Store } from "../app/store.ts";
 import type { GameShape, PageKind } from "../game.ts";
 import { playable } from "../game.ts";
-import { bedsWanted, soundsOf } from "./pick.ts";
+import { bedsSoon, bedsWanted, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
 import { AudioPlayer } from "./player.ts";
 
@@ -62,7 +62,8 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     const s = store.getSnapshot();
     const page = pageNow(store);
     player.setSettings(s.shell.settings);
-    player.setBeds(bedsWanted(audio, page, s.shell.screen === "game" ? s.obs : null));
+    const obs = s.shell.screen === "game" ? s.obs : null;
+    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     const turned = on === null || on === page ? null : (audio.page?.(on, page) ?? null);
     on = page;
     if (turned !== null) player.onPage(turned);

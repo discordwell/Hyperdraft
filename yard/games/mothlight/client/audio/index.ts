@@ -13,7 +13,8 @@ function keeperPart(obs: MothObs): number | null {
   return keeper === undefined ? null : keeper.hp * 2 > keeper.maxHp ? 1 : 2;
 }
 
-const seaOf = (act: number | null) => `sea.${act === 2 ? 2 : act === 3 ? 3 : 1}` as const;
+const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
+const seaOf = (act: number | null) => `sea.${actOf(act)}` as const;
 
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
@@ -27,10 +28,12 @@ export const audio: GameAudio<Shape> = {
     const sea = seaOf(at.act);
     if (page === "title" || page === "newRun" || page === "ending") return [sea, "ferry"];
     if (page === "fight" && at.boss) {
-      const act = at.act === 2 ? 2 : at.act === 3 ? 3 : 1;
-      return at.part === 2 ? [sea, `keeper.${act}`, `keeper.${act}.late`] : [sea, `keeper.${act}`];
+      const tune = `keeper.${actOf(at.act)}` as const;
+      return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];
     }
     return page === "rest" ? [sea, "cove"] : [sea];
   },
+  // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
+  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
   page: (from, to) => (to === "fight" || from === "title" || to === "ending" ? null : { sound: "page" }),
 };

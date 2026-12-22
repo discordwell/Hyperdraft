@@ -1,6 +1,6 @@
 // What a game may ask of the shell's sound beyond a name for an event (game.ts `SoundAsk`, `AudioBed`, `GameAudio`): a
 // sound beat of its cue table, played at its own pitch, level and moment; several beds at once;
-// a drawn loop kept, joined in step and heard under until the next is drawn; a tail laid over a loop's start; a sound as
+// a drawn loop kept, drawn ahead, joined in step and heard under until the next is drawn; a tail laid over a loop's start; a sound as
 // the page turns; and sounds that ring out when the next action overtakes their replay.
 
 import { describe, expect, it } from "vitest";
@@ -108,6 +108,29 @@ describe("the beds a page plays", () => {
     expect(beds(p.world, BEDS.sea)).toHaveLength(1);
     expect(beds(p.world, BEDS.music)).toHaveLength(2);
     expect(drawn).toEqual([BEDS.sea, BEDS.music]);
+  });
+
+  it("are drawn before their page where the table says they are coming, one at a time and after the page's own", async () => {
+    const drawn: DrawnBed[] = [];
+    const done: (() => void)[] = [];
+    class Slow extends RecordingWorld {
+      override loop(bed: DrawnBed, rate: number) {
+        drawn.push(bed);
+        return new Promise<void>((r) => done.push(r)).then(() => super.loop(bed, rate));
+      }
+    }
+    const p = page(table({ at: () => ({ act: 1, boss: false }), bed: () => "sea", soon: () => ["sea", "music", "drums"] }), tiny.cues, new Slow());
+    p.press();
+    p.store.newRun("regular");
+    await flush();
+    expect(drawn).toEqual([BEDS.sea]);
+    done[0]!();
+    await flush();
+    expect(drawn).toEqual([BEDS.sea, BEDS.music]);
+    done[1]!();
+    await flush();
+    expect(drawn).toEqual([BEDS.sea, BEDS.music, BEDS.drums]);
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
   });
 
   it("go on under a loop still being drawn", async () => {

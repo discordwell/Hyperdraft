@@ -42,6 +42,11 @@ export function bedsWanted<G extends GameShape>(audio: GameAudio<G>, page: PageK
   return bed === null ? [] : typeof bed === "string" ? [bed] : bed;
 }
 
+/** The drawn beds to have ready from here (`GameAudio.soon`): none before a run. */
+export function bedsSoon<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): readonly string[] {
+  return obs === null || audio.at === undefined ? [] : (audio.soon?.(page, audio.at(obs)) ?? []);
+}
+
 /** The mix a game plays with: its own parts over the first game's (packages/client skin-a.ts `audio`). */
 export type Mix = {
   readonly busPeak: Readonly<Record<SoundBus, number>>;

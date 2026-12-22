@@ -222,7 +222,7 @@ export function midnight(ctx: BaseAudioContext): void {
     const w = d.wander(4 + (side > 0 ? 1 : 0));
     d.curve(f.frequency, (r) => 240 + 260 * w(r));
     d.curve(g.gain, (r) => 0.12 + 0.88 * w(r) ** 2.4);
-    d.hiss(9 + side).connect(f).connect(g).connect(d.hold(d.place({ gain: -15, pan: side * 0.85 })));
+    d.hiss(9 + side).connect(f).connect(g).connect(d.hold(d.place({ gain: -11, pan: side * 0.85 })));
   }
   drone(d, [[hz("D2"), 0], [hz("A1"), -6], [hz("A2"), -4], [hz("D3"), -9]], { low: 240, swells: 2, gain: -30 });
   // Stars: a note far up, come and gone before you are sure of it.

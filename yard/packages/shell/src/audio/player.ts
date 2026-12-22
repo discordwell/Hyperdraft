@@ -132,6 +132,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly started = new Map<string, number>();
   private readonly sounding = new Set<AudioBufferSourceNode>();
   private wanted: readonly string[] = [];
+  private soon: readonly string[] = [];
+  /** Whether a loop is being drawn ahead of its page. */
+  private ahead = false;
   private readonly beds = new Map<string, BedNow>();
   private readonly loops = new Map<string, Loop>();
   private readonly media = new Map<string, Media | null>();
@@ -225,9 +228,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   // -------------------------------------------------------------------------
   // Beds
 
-  /** The beds the page wants (pick.ts `bedsWanted`). Before the first press they wait. */
-  setBeds(ids: readonly string[]): void {
-    if (ids.length === this.wanted.length && ids.every((id, i) => id === this.wanted[i])) return;
+  /** The beds the page wants (pick.ts `bedsWanted`), and those to have ready. Before the first press they wait. */
+  setBeds(ids: readonly string[], soon: readonly string[] = []): void {
+    this.soon = soon;
+    if (ids.length === this.wanted.length && ids.every((id, i) => id === this.wanted[i])) return this.drawAhead();
     this.wanted = ids;
     this.layBeds();
   }
@@ -254,6 +258,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       this.startBed(id, bed);
     }
     if (waiting) return;
+    this.drawAhead();
     const out = ctx.currentTime + this.mix.crossfadeMs / 1000;
     for (const [id, old] of this.beds) {
       if (this.wanted.includes(id)) continue;
@@ -262,6 +267,21 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       old.gain.gain.setValueAtTime(old.gain.gain.value, ctx.currentTime);
       old.gain.gain.linearRampToValueAtTime(0, out);
       old.stop(out);
+    }
+  }
+
+  /** Once the page's own beds play, draws the next loop that will be wanted (`GameAudio.soon`), then the one after it. */
+  private drawAhead(): void {
+    if (this.ctx === null || this.ahead || !this.wanted.every((id) => this.beds.has(id))) return;
+    for (const id of this.soon) {
+      const bed: AudioBed | undefined = this.audio.beds[id];
+      if (bed === undefined || "files" in bed || this.loops.has(id)) continue;
+      this.ahead = true;
+      void this.loopOf(id, bed).done.then(() => {
+        this.ahead = false;
+        this.drawAhead();
+      });
+      return;
     }
   }
 
@@ -282,7 +302,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       ),
     };
     this.loops.set(id, loop);
-    for (const old of [...this.loops.keys()]) if (this.loops.size > LOOPS_KEPT && !this.wanted.includes(old) && !this.beds.has(old)) this.loops.delete(old);
+    for (const old of [...this.loops.keys()]) if (this.loops.size > LOOPS_KEPT && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
     return loop;
   }
 

@@ -1171,6 +1171,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * music over it). A drawn loop as long as one already playing joins it in step.
    */
   bed(page: PageKind, at: BedAt): string | readonly string[] | null;
+  /**
+   * The drawn beds the pages ahead will want from here: drawn beforehand, one at a time, once the page's own play, so a
+   * boss's music is there as he is. Absent: each is drawn as it is wanted.
+   */
+  soon?(page: PageKind, at: BedAt): readonly string[];
   /** The sound the page makes as it turns from one kind to another; null for none. */
   page?(from: PageKind, to: PageKind): SoundAsk | null;
   /**
