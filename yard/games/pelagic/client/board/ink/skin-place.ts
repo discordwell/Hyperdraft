@@ -8,7 +8,7 @@ import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { p as C } from "../../../skin/palette.ts";
 import { sign } from "../skin-paint.ts";
-import { EYES, IN_INK, PAD, ghostly } from "../cloud.ts";
+import { EYES, IN_INK, PAD, ghostly } from "../skin-cloud.ts";
 
 type G = CanvasRenderingContext2D;
 type Box = Pt & { readonly w: number; readonly h: number; readonly rot: number };

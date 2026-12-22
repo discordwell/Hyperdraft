@@ -201,6 +201,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   favor: "silent",
   answered: "silent",
   stoodUp: "silent",
+  moved: "silent",
 };
 
 /** The cue of an event by its own values, or null for none. Never throws: an event not in the tables is not heard. */

@@ -16,6 +16,7 @@ import { actText } from "../mechanics/how.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { THING } from "./shape.tsx";
+import { PLATE } from "./board/skin-paint.ts";
 
 export const stonesKey = (colours: readonly Colour[]): ActionKey => `mech:${FALL}:${actText({ act: "stones", colours })}` as ActionKey;
 
@@ -23,7 +24,7 @@ export const stonesKey = (colours: readonly Colour[]): ActionKey => `mech:${FALL
 export function Stone(props: { readonly colour: Colour | null; readonly size: number; readonly over?: boolean }) {
   const { colour, size } = props;
   // As a source's token is: dark, ringed in its colour, its mark in the middle; a stone's edge is cut, not round.
-  const line = props.over === true ? "#c9f565" : colour === null ? "var(--paper)" : `var(--game-${colour})`;
+  const line = props.over === true ? PLATE.marked : colour === null ? "var(--paper)" : `var(--game-${colour})`;
   return (
     <span aria-hidden="true" data-stone={colour ?? "empty"} style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: size, height: size, flex: "none" }}>
       <svg viewBox="0 0 24 24" width={size} height={size} style={{ position: "absolute", inset: 0, overflow: "visible" }}>

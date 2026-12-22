@@ -4,7 +4,7 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, TypedAt, Words } from "@yard/core";
+import type { Action, CardFaceView, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, TypedAt, Words } from "@yard/core";
 import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, enemyUid, facesTaken, moneyWord, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
@@ -48,6 +48,9 @@ function lookupOf(obs: Observation): Lookup {
 
 /** What a play names besides its card and its foe, in the module's words, after them (core Observation.playNames). */
 const wayOf = (obs: Observation, legal: LegalAction): string => ((way) => (way === undefined ? "" : ` ${way}`))(obs.playNames?.[legal.key]);
+
+/** The card on the same tray, which comes with what is bought (content `FenceDef.trays`). */
+const beside = (item: { readonly with?: CardFaceView }): string => (item.with === undefined ? "" : ` with ${cardLabel(item.with)}`);
 
 function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): string {
   const screen = obs.screen;
@@ -107,11 +110,11 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "buyCard": {
       // Either shelf's card (core `cardsForSale`, LN538): no card is on both.
       const item = screen.view === "fence" ? cardsForSale(screen).find((c) => c.slot.card.card === a.card && !c.slot.sold)?.slot : undefined;
-      return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)} for ${item.price}`;
+      return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)}${beside(item)} for ${item.price}`;
     }
     case "buyRelic": {
       const item = screen.view === "fence" ? screen.relics.find((r) => r.relic === a.relic) : undefined;
-      return item === undefined ? `buy ${a.relic}` : `buy ${item.name} for ${item.price}`;
+      return item === undefined ? `buy ${a.relic}` : `buy ${item.name}${beside(item)} for ${item.price}`;
     }
     case "tradeCard": {
       // The card comes at the tier of the one given (core run/fence.ts), so it is named without one here.
@@ -556,8 +559,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const hub = hubShort(s, named);
   if (hub !== null) return hub;
-  // "end" where every end listed says more than that is the first of them: the orders the screen shows she would end on.
-  if (/^end( turn)?$/i.test(s)) {
+  // "end" where every end listed says more than that is the first of them, where the module says the screen has it ready.
+  if (game?.rules.mechanics.defining.endTurn?.ready === true && /^end( turn)?$/i.test(s)) {
     const shown = named.find((n) => n.legal.action.t === "endTurn");
     if (shown !== undefined) return { ok: true, legal: shown.legal };
   }

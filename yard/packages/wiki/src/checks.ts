@@ -24,11 +24,14 @@ import type { LeftOut } from "./left-out.ts";
 import { nameSpotter } from "./left-out.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
+import { placed } from "./own.ts";
 import { openText } from "./plan/page.ts";
 import type { RuleBook } from "./rules.ts";
 import { BIBLE_PATH, extractFromBible, numberingProblems } from "./rules.ts";
+import { moveDoes } from "./said.ts";
 import type { ClaimResult, Track, Tracks } from "./simulate.ts";
 import { checkClaim } from "./simulate.ts";
+import { esc, visibleText } from "./site/html.ts";
 
 export type CheckResult = {
   readonly id: string;
@@ -242,32 +245,78 @@ export function sectionText(html: string, heading: RegExp): string | null {
     .trim();
 }
 
+/** A page's heading of a title, as a page draws one. */
+const headed = (title: string): RegExp => new RegExp(`<h2>${esc(title).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</h2>`);
+
+/** What a page shows with nothing pressed, and what stands behind its press; `behind` null for a page with no press. */
+function pressed(html: string): { readonly open: string; readonly behind: string | null } {
+  const at = html.indexOf('<details class="spoiler">');
+  return at < 0 ? { open: html, behind: null } : { open: html.slice(0, at), behind: html.slice(at) };
+}
+
 /**
  * Every enemy in the content has a page whose "What it does" names every move of its pattern, and every case whose
  * Scene acts names every move of the Scene's on its page (the owner's late notes, 2026-12-06, item 10: "only some
  * enemies have the Wiki and the mouseover showing their attack patterns"). The client's tooltip has its own check
  * (packages/client test/encounter/patterns.test.ts).
+ *
+ * An enemy whose game writes its moves itself (own.ts `OwnPart.place` "moves": no order of moves holds for one that
+ * answers the player) has every one of those lines on its page, one of them at least saying when it makes its moves, and
+ * each move as its plate prints it or as a page says it (said.ts `moveDoes`: "Dive: 17 damage" for the plate's "Dive 17").
+ *
+ * An enemy held back until asked names its moves behind the press and nowhere before it, and so does each one that
+ * another comes back as when it falls (pack.ts `ComesBack`), whose page must be held back.
  */
 export function checkPatterns(model: Model, files: ReadonlyMap<string, string>): CheckResult {
   const details: string[] = [];
   const itc = withVoice({ game: model.game, combat: null }, "it");
   // Each move that does something, as the screen prints it; an enemy's every move by name too. A Scene's move that does
   // nothing is its quiet turn, which its page says as "it does nothing" (section 7.2 prints a room by what it does).
-  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null): void => {
+  const printed = (a: PatternDef["actions"][number], actor: "enemy" | "scene"): string | null => (a.effect.length === 0 ? (actor === "enemy" ? a.name : null) : actionText(itc, a, actor));
+  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null, asPage = false): void => {
     if (text === null || text === "") {
       details.push(`${who}: no pattern on its page`);
       return;
     }
     for (const a of pattern.actions) {
-      const said = a.effect.length === 0 ? (actor === "enemy" ? a.name : null) : actionText(itc, a, actor);
-      if (said !== null && !text.includes(said)) details.push(`${who}: its page does not print “${said}”`);
+      const said = printed(a, actor);
+      if (said !== null && !text.includes(said) && !(asPage && text.includes(`${a.name}: ${moveDoes(a.name, said)}`))) details.push(`${who}: its page does not print “${said}”`);
     }
   };
   const enemies = Object.values(model.game.content.enemies);
   for (const e of enemies) {
-    const html = files.get(`enemies/${model.enemies.find((x) => x.def.id === e.id)?.slug}.html`);
-    if (html === undefined) details.push(`${e.name}: no page`);
-    else missing(e.name, e.pattern, "enemy", sectionText(html, /<h2>What it does<\/h2>/));
+    const facts = model.enemies.find((x) => x.def.id === e.id);
+    const html = files.get(`enemies/${facts?.slug}.html`);
+    if (html === undefined) {
+      details.push(`${e.name}: no page`);
+      continue;
+    }
+    const { open, behind } = pressed(html);
+    const held = facts?.spoiler === true;
+    if (held && behind === null) details.push(`${e.name}: its page is to be held back until asked, and stands open`);
+    if (held && behind !== null) {
+      const shown = visibleText(open);
+      for (const said of e.pattern.actions.map((a) => printed(a, "enemy")!)) if (shown.includes(said)) details.push(`${e.name}: its page prints “${said}” before the press`);
+    }
+    const told = held ? (behind ?? html) : html;
+    const { moves } = placed(model.own.enemyParts?.(e.id) ?? []);
+    if (moves.length === 0) {
+      missing(e.name, e.pattern, "enemy", sectionText(told, /<h2>What it does<\/h2>/));
+      continue;
+    }
+    const text = moves.map((p) => sectionText(told, headed(p.title)) ?? "").join(" ").trim();
+    missing(e.name, e.pattern, "enemy", text, true);
+    const lines = moves.flatMap((p) => p.lines);
+    for (const line of lines) if (!text.includes(line)) details.push(`${e.name}: its page does not print its own line “${line}”`);
+    if (lines.every((line) => e.pattern.actions.some((a) => line.startsWith(`${a.name}: `)))) details.push(`${e.name}: its page lists its moves and says nothing of when it makes them`);
+  }
+  for (const [from, as] of Object.entries(model.comesBack ?? {})) {
+    for (const id of new Set(as)) {
+      const facts = model.enemies.find((x) => x.def.id === id);
+      const who = model.enemies.find((x) => x.def.id === from)?.def.name ?? from;
+      if (facts === undefined) details.push(`${who}: it comes back as ${id}, which has no page`);
+      else if (!facts.spoiler) details.push(`${who}: it comes back as ${facts.def.name}, whose page is not held back until asked`);
+    }
   }
   let scenes = 0;
   for (const c of model.cases) {

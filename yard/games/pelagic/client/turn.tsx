@@ -368,10 +368,10 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
   };
 }
 
-/** The figures' numbers with the dark strike's doubt on each it may change: a Beckon pulls an untapped follower whatever it was put to do, so each one left standing untapped (`awake`) wears it, a guard too. */
+/** The figures' numbers with the dark strike's doubt on each it may change: a Beckon pulls an untapped follower whatever it was put to do, so each one left standing untapped (`awake`) wears it, a guard too; and so does one that sinks in the hunt's turn, which guarded: pulled before another strike it may live. */
 function withDoubt(a: Omit<After, "hidden">, hidden: boolean, awake: ReadonlySet<number>): After {
   if (!hidden) return { ...a, hidden };
-  return { ...a, hidden, followers: Object.fromEntries(Object.entries(a.followers).map(([id, x]) => [id, { ...x, doubt: x.dies === null && awake.has(Number(id)) }])) };
+  return { ...a, hidden, followers: Object.fromEntries(Object.entries(a.followers).map(([id, x]) => [id, { ...x, doubt: x.dies === "hunt" || awake.has(Number(id)) }])) };
 }
 
 const fishOf = (who: Who | undefined): number | null => (who !== undefined && "f" in who ? who.f : null);

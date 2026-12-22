@@ -6,7 +6,7 @@ import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFacto
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
-import { foesInWork, getsIn } from "./foes/index.ts";
+import { foesInWork, getsIn, saysSnap, snapsPast } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -122,11 +122,13 @@ export function coursePort(es: EncSim): WorkPort {
     },
     // A snap is its number and no more (rule course.snaps): no attacker, so the foe's Rise does not add to it (T5 r3
     // looker-rules R7), and the word "snap" on the hit, so it meets Guard even from the meadow's dark (R5).
-    snap: (foe, full) => {
+    snap: (foe, full, card) => {
       // Keepsake point `snap` (Leather Apron: half).
       const amount = atPoint("snap", { es, c: courseState(es), n: full });
       if (amount <= 0) return;
-      emitAbout(es, "snapped", amount, { foe });
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (e !== null && snapsPast(e.enemy)) saysSnap(es, foe, card, amount);
+      else emitAbout(es, "snapped", amount, { foe });
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
     },
     hit: (card, foe, dealt, most) => {
