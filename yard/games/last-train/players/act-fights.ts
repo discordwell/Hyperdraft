@@ -15,7 +15,7 @@ import { appendFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Game, Json, Op } from "../../../packages/core/src/index.ts";
+import type { Amount, Game, Json, Op } from "../../../packages/core/src/index.ts";
 import { C3_DEFAULTS, EncounterSearchBot, defaultsFor, makeBot, mix, mixString } from "../../../packages/sim/src/index.ts";
 import { EAR_TAG } from "../content/words.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
@@ -43,7 +43,8 @@ function scaled(game: Game, how: string): Game {
   if (how === "") return game;
   const by = { hp: 100, hits: 100, grow: 100, ...Object.fromEntries(how.split(",").map((x) => [x.split("=")[0]!, Number(x.split("=")[1])])) };
   const share = (n: number, pct: number): number => Math.round((n * pct) / 100);
-  const effect = (ops: readonly Op[]): Op[] => ops.map((x) => (x.op === "attack" ? { ...x, amount: share(x.amount as number, by.hits) } : x.op === "applyStatus" ? { ...x, stacks: share(x.stacks as number, by.grow) } : x) as Op).filter((x) => x.op !== "applyStatus" || x.stacks !== 0);
+  const less = (n: Amount): Amount => (typeof n === "number" ? share(n, by.grow) : { ...n, base: share(n.base, by.grow), per: by.grow === 0 ? 0 : n.per });
+  const effect = (ops: readonly Op[]): Op[] => ops.map((x) => (x.op === "attack" ? { ...x, amount: share(x.amount as number, by.hits) } : x.op === "applyStatus" ? { ...x, stacks: less(x.stacks) } : x) as Op);
   const enemies = Object.fromEntries(Object.entries(game.content.enemies).map(([id, e]) => [id, {
     ...e, hp: share(e.hp, by.hp), hardBaseHp: share(e.hardBaseHp ?? e.hp, by.hp),
     pattern: { ...e.pattern, actions: e.pattern.actions.map((a) => ({ ...a, effect: effect(a.effect), ...(a.hardEffect === undefined ? {} : { hardEffect: effect(a.hardEffect) }) })) },

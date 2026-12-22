@@ -90,8 +90,8 @@ describe("a lead's goesCold", () => {
     const s = board(3, [{ lead: A1_7, lastDay: 3 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
     const v = shown(s, A1_7);
     // Act 3's Stop Press reads fire_unanswered too (run-whole.md 2.1).
-    expect(v.goesCold).toEqual({ cold: "consequence", says: "The Jungle Under the Viaduct gets one more enemy.", cases: [G.content.cases[THE_JUNGLE_UNDER_THE_VIADUCT]!.name, "Stop the Presses"] });
-    expect(v.cold).toBe("The Jungle Under the Viaduct gets one more enemy.");
+    expect(v.goesCold).toEqual({ cold: "consequence", says: "One of the men who set it turns up at a big case later.", cases: [G.content.cases[THE_JUNGLE_UNDER_THE_VIADUCT]!.name, "Stop the Presses"] });
+    expect(v.cold).toBe("One of the men who set it turns up at a big case later.");
     const r = step(G, s, { t: "offDuty", what: "rest" });
     if (!r.ok) throw new Error("rest rejected");
     expect(r.state.run.flags.length).toBeGreaterThan(s.run.flags.length);

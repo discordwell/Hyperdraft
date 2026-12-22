@@ -23,6 +23,7 @@ import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { runSaid } from "./end.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
@@ -98,7 +99,7 @@ export function keywordsOf(g: Game): Readonly<Record<string, string>> {
 /** What a trick is, on its face's kind tag (table.tsx `faceOf`: a card that prints a symbol). */
 const TRICK = "A trick: it puts its symbols on the bar and its points in your line. Nothing hits until the line lands.";
 /** What a plain card is, on its face's kind tag: a card that prints no symbol. */
-const PLAIN = "A plain card: it puts no symbol on the bar. Its points add after spin.";
+const PLAIN = "A plain card, not a trick: it puts no symbol on the bar. Its points add after the multiplier.";
 
 /** What a card that stays in play is, on its face's kind tag. */
 const STAYS = "A Style: it stays in play until the fight ends.";
@@ -167,6 +168,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   audio,
   // What she meets next is fetched behind the page (next.ts).
   nextPictures,
+  // Where a run stands and what beat her, for the runs the shell remembers (end.tsx).
+  runSaid,
   sent,
   hooks: null,
 };
