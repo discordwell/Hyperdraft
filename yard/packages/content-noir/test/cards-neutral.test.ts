@@ -121,7 +121,6 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Fire Escape", "Gain 5 Block. Next turn, gain 5 Block.", "Gain 7 Block. Next turn, gain 7 Block."],
     ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink. Exhaust.", "Gain 2 energy. Fill 2. Drink. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
-    ["Burned Bridges", "Deal 4 damage, plus 4 for each card Exhausted this encounter.", "Deal 5 damage, plus 5 for each card Exhausted this encounter."],
     [
       "Clear Your Head",
       "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
@@ -131,7 +130,6 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "Take 3 boxes off the rival's meter. Draw 2 cards."],
     ["Closing In", "Deal 5 damage, plus 5 for each filled step.", "Deal 6 damage, plus 6 for each filled step."],
     ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
-    ["Crowd Control", "Gain 3 Block for each enemy on the board.", "Gain 4 Block for each enemy on the board."],
     ["Double Shift", "Your spend limit is 2 higher this turn. Exhaust.", "Costs 0. Your spend limit is 2 higher this turn. Exhaust."],
     ["Snap Judgment", "Gain energy equal to the number of cards you played this turn. Exhaust.", "Costs 0. Gain energy equal to the number of cards you played this turn. Exhaust."],
     ["Old Partner", "At the end of your turn, if you have 1 or more energy, Fill 1.", "Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1."],
@@ -150,7 +148,6 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
     ["Run For It", "Gain 12 Block. Exhaust.", "Gain 12 Block. Next turn, gain 6 Block. Exhaust."],
     ["Dig In", "Gain Block equal to your Block.", "Gain 5 Block. Gain Block equal to your Block."],
-    ["The Hard Way", "Deal 8 damage. If this defeats the target, Exhaust up to 2 cards from your hand.", "Exhaust up to 2 cards from your hand. Deal 9 damage, plus 3 for each card Exhausted this encounter."],
     [
       "Settle the Score",
       "Exhaust up to 2 cards from your hand. Apply Bleeding equal to the number of cards Exhausted this encounter.",
@@ -377,14 +374,6 @@ describe("uncommons", () => {
     expect(handSize(play(game, begin("n_post", [up("absinthe")]), 1))).toBe(4 + 4);
     expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 9), { t: "play", card: cardUid(1), target: null })).toBe(true);
     expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
-  });
-
-  it("Burned Bridges deals 4 with nothing Exhausted, 4 + 4 each after Exhaust cards (5 + 5 upgraded)", () => {
-    expect(enemyHp(play(game, begin("n_post", ["burned_bridges"]), 1, 1), 1)).toBe(200 - 4);
-    const after = play(game, play(game, begin("n_post", ["off_the_books", "burned_bridges"]), 1), 2, 1);
-    expect(enemyHp(after, 1)).toBe(200 - 8);
-    const u = play(game, play(game, begin("n_post", ["off_the_books", up("burned_bridges")]), 1), 2, 1);
-    expect(enemyHp(u, 1)).toBe(200 - 10);
   });
 
   it("Clear Your Head Exhausts up to 2 chosen cards, Junk included, then gains energy for every card Exhausted this encounter, the two just chosen counted", () => {
@@ -722,29 +711,6 @@ describe("the doubled pool's other neutral cards", () => {
   it("Dig In doubles your Block; upgraded, it gains 5 first and then doubles", () => {
     expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", ["dig_in"]), b), 1)).block)).toEqual([0, 14]);
     expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", [up("dig_in")]), b), 1)).block)).toEqual([10, 24]);
-  });
-
-  it("The Hard Way: a kill pauses for up to 2 cards to Exhaust, and the play finishes once they are chosen (a pause inside 'If this defeats the target')", () => {
-    let s = play(game, begin("n_dummy", ["the_hard_way", "n_lips", "n_key", "snap_judgment"]), 1, 1);
-    expect([e(s).enemies.map((x) => x.uid as number), e(s).pending?.choice]).toEqual([[2], { choice: "exhaustFromHand", remaining: 2 }]);
-    s = choose(s, 2, 3);
-    expect([e(s).pending, e(s).piles.resolving, e(s).piles.exhausted, e(s).piles.discard, me(s).energy]).toEqual([null, null, [2, 3], [1], 2]);
-    // The play has finished (V2): Snap Judgment counts it.
-    expect(me(play(game, s, 4)).energy).toBe(2 - 1 + 1);
-  });
-
-  it("The Hard Way: ended early with nothing chosen, the play still finishes; a target that lives asks for nothing", () => {
-    const early = done(play(game, begin("n_dummy", ["the_hard_way", "n_lips"]), 1, 1));
-    expect([e(early).pending, e(early).piles.resolving, e(early).piles.exhausted, e(early).piles.discard]).toEqual([null, null, [], [1]]);
-    const lives = play(game, begin("n_dummy", ["the_hard_way", "n_lips"]), 1, 2);
-    expect([enemyHp(lives, 2), e(lives).pending, e(lives).piles.discard]).toEqual([192, null, [1]]);
-  });
-
-  it("The Hard Way upgraded Exhausts up to 2 first, then deals 9 plus 3 for each card Exhausted this encounter, earlier ones counted", () => {
-    const u = choose(play(game, begin("n_post", [up("the_hard_way"), "n_lips", "n_key"]), 1, 1), 2, 3);
-    expect([enemyHp(u, 1), e(u).piles.exhausted]).toEqual([200 - 15, [2, 3]]);
-    const earlier = play(game, begin("n_post", ["run_for_it", up("the_hard_way"), "n_lips"]), 1);
-    expect(enemyHp(done(play(game, earlier, 2, 1)), 1)).toBe(200 - 12);
   });
 
   it("Settle the Score Exhausts up to 2, then applies Bleeding equal to the cards Exhausted this encounter to the target; upgraded, to every enemy", () => {

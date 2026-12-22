@@ -38,6 +38,8 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject"> }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
+  /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
+  | { readonly count: "aboutToAttack" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
@@ -110,6 +112,8 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly exactly: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
+  /** The chosen target will attack you at the end of this turn (the `aboutToAttack` count, for one enemy). `is: false`: he is there and will not. */
+  | { readonly cond: "targetAboutToAttack"; readonly is: boolean }
   /**
    * Form F2 of the doubled pool: the trigger's subject is a card that shows the symbol, a wild counting as any one
    * (rules 2, 151), or (`drink`) a card with a Drink operation. Only where a card is the subject: Working Stiff's

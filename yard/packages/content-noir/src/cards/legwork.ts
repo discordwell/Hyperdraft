@@ -8,7 +8,7 @@
 
 import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, face, gainEnergy, scry } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, face, gainEnergy, ifAttacking, ifQuiet, perAttacker, scry } from "../dsl.ts";
 
 const window: Count = { count: "windowSize" };
 const windowHolds = (n: number): Condition => ({ cond: "compare", of: window, atLeast: n });
@@ -27,7 +27,7 @@ const habit = (cost: number, passives: Passives, effect: Effect = []): HabitFace
 const ifWindow = (n: number, then: Effect): Effect => [{ op: "if", cond: windowHolds(n), then, else: [] }];
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 const onScry = (...effect: Effect): Passives => ({ triggers: [{ on: "scried", when: null, effect }], statics: [] });
-const keepAnEyeOut = onScry(block(3));
+const keepAnEyeOut = (n: number): Passives => ({ triggers: [{ on: "turnStart", when: null, effect: [block(perAttacker(n))] }], statics: [] });
 const everyMoveHeMakes = onScry(apply("exposed", 1, allEnemies));
 const casingTheJoint: Passives = { triggers: [{ on: "turnEnd", when: null, effect: [damage({ base: 0, per: 3, of: window }, { target: allEnemies })] }], statics: [] };
 const scried: Count = { count: "scriedThisEncounter" };
@@ -42,13 +42,13 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("shoe_leather"), name: "Shoe Leather", rarity: "common", archetype: "legwork", type: "attack", symbols: ["lens"],
-    base: face(1, [damage(7), scry(2)]),
-    upgraded: face(1, [damage(9), scry(3)]),
+    base: { ...face(1, [damage(8)]), spent: [damage(4, { target: allEnemies })] },
+    upgraded: { ...face(1, [damage(10)]), spent: [damage(8, { target: allEnemies })] },
   },
   {
     id: cardId("peephole"), name: "Peephole", rarity: "common", archetype: "legwork", type: "skill", symbols: ["wild"],
-    base: face(0, [scry(2)]),
-    upgraded: face(0, [scry(3)]),
+    base: { ...face(0, [scry(2)]), spent: [block(perAttacker(3))] },
+    upgraded: { ...face(0, [scry(2)]), spent: [block(perAttacker(6))] },
   },
   {
     id: cardId("stakeout"), name: "Stakeout", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
@@ -69,8 +69,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("tip_off"), name: "Tip-Off", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [draw(2), { op: "topdeck", n: 2 }]),
-    upgraded: face(0, [draw(3), { op: "topdeck", n: 2 }]),
+    base: face(0, [draw(perAttacker(1))]),
+    upgraded: face(0, [draw(perAttacker(1, 1))]),
   },
   {
     id: cardId("dragnet"), name: "Dragnet", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens"],
@@ -84,10 +84,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("eyes_open"), name: "Eyes Open", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lips"],
-    // The upgrade asked a window of 5 and so was worse than the base in a window of 4 (act1-rulings 15: the upgraded face
-    // is never worse at any state); both ask the same (2026-12-06, BRIEF 5.10 on narrow conditions): 2, as Case Board's.
-    base: face(1, [scry(3), { op: "if", cond: windowHolds(2), then: [gainEnergy(1)], else: [] }]),
-    upgraded: face(1, [scry(4), { op: "if", cond: windowHolds(2), then: [gainEnergy(1)], else: [] }]),
+    base: face(0, [scry(3), gainEnergy(perAttacker(1))], ["exhaust"]),
+    upgraded: face(0, [scry(3), gainEnergy(perAttacker(1, 1))], ["exhaust"]),
   },
   {
     id: cardId("dead_to_rights"), name: "Dead to Rights", rarity: "uncommon", archetype: "legwork", type: "habit", symbols: ["lens"],
@@ -107,8 +105,8 @@ export const legworkCards: readonly CardDef[] = [
   // The doubled pool (plan 2026-12-19, section 4, Legwork): 13 more, in the plan's order.
   {
     id: cardId("keep_an_eye_out"), name: "Keep an Eye Out", rarity: "common", archetype: "legwork", type: "habit", symbols: ["wild"],
-    base: habit(1, keepAnEyeOut),
-    upgraded: habit(1, keepAnEyeOut, [scry(2)]),
+    base: habit(1, keepAnEyeOut(3)),
+    upgraded: habit(1, keepAnEyeOut(5)),
   },
   {
     id: cardId("police_whistle"), name: "Police Whistle", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
@@ -121,10 +119,9 @@ export const legworkCards: readonly CardDef[] = [
     upgraded: { ...face(1, [scry(2), ...nextTurn(draw(2))]), spent: nextTurn(draw(1)) },
   },
   {
-    // The upgrade's kill clause comes before its scry, so "this" is still the hit when the scry stops for its choice.
     id: cardId("tail_him"), name: "Tail Him", rarity: "common", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
-    base: face(1, [damage(9), { op: "if", cond: { cond: "targetDefeated" }, then: [scry(4)], else: [] }]),
-    upgraded: face(1, [damage(12), { op: "if", cond: { cond: "targetDefeated" }, then: [gainEnergy(1)], else: [] }, scry(4)]),
+    base: face(1, [damage(7), ifQuiet([draw(2)])]),
+    upgraded: face(1, [damage(11), ifQuiet([draw(2)])]),
   },
   {
     // Legwork's second power (economy.powers).
@@ -168,10 +165,9 @@ export const legworkCards: readonly CardDef[] = [
     upgraded: face(1, [scry(3), ...ifWindow(3, [{ op: "changeIntent", target: chosen, to: "hesitate" }, apply("shaken", 3)])], ["exhaust"]),
   },
   {
-    // Form F0: a hit aimed at an enemy that is gone lands on the next one, so every card scried is a hit.
     id: cardId("caught_red_handed"), name: "Caught Red-Handed", rarity: "rare", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
-    base: face(2, [damage(3, { times: { base: 0, per: 1, of: scried } })], ["exhaust"]),
-    upgraded: face(2, [damage(3, { times: { base: 0, per: 1, of: scried } })]),
+    base: face(2, [ifAttacking([{ op: "changeIntent", target: chosen, to: "hesitate" }, damage(24)], [damage(12)])], ["exhaust"]),
+    upgraded: face(2, [ifAttacking([{ op: "changeIntent", target: chosen, to: "hesitate" }, damage(36)], [damage(12)])], ["exhaust"]),
   },
   {
     // V31's whole hand to the draw pile, built and unused until now.

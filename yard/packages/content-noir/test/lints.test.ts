@@ -565,7 +565,7 @@ describe("rule 70 (LN447): a card's later hits at its target are never lost", ()
   });
   it("catches the cards of a game that does not re-aim", () => {
     const planted: Content = { ...content, tuning: { ...content.tuning, repeatHitsRetarget: false } };
-    expect(lostRepeats(planted)).toEqual(expect.arrayContaining(["Flurry", "Telegraphed", "Double Cross", "Sucker Punch"]));
+    expect(lostRepeats(planted)).toEqual(expect.arrayContaining(["Flurry", "Double Cross", "Sucker Punch"]));
   });
 });
 

@@ -8,7 +8,7 @@
 
 import type { CardDef, Count, Effect, HabitFace, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifPaired } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifPaired, perAttacker } from "../dsl.ts";
 
 const rainyDayFund: Passives = {
   triggers: [{ on: "turnEnd", when: null, effect: [block({ base: 0, per: 3, of: { count: "energy" } })] }],
@@ -51,8 +51,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("sleeve_card"), name: "Sleeve Card", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key", "book"],
-    base: face(1, [ifPaired([block(8)], [block(5)])], ["pocket"]),
-    upgraded: face(1, [ifPaired([block(11)], [block(7)])], ["pocket"]),
+    base: face(1, [block(perAttacker(6))], ["pocket"]),
+    upgraded: face(1, [block(perAttacker(9))], ["pocket"]),
   },
   {
     // 2026-12-06, BRIEF 5.10 (scaling, in every deck): the Fixer's first Attack, paid for the Paired hand it holds and then

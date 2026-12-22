@@ -83,7 +83,6 @@ const byName = (name: string): PlayableCardDef => {
 
 describe("bible part 4 sections 5 and 6: printed card lines", () => {
   it.each<[string, string, number, string, string[], string, string]>([
-    ["Index Cards", "common", 1, "skill", ["boot", "lips", "book"], "Gain 6 Block. Spent: gain 2 Block.", "Gain 9 Block. Spent: gain 3 Block."],
     ["Make the Connection", "common", 1, "skill", ["lips"], "Draw 1 card, plus 1 for each filled step.", "Draw 2 cards, plus 1 for each filled step."],
     [
       "Lateral Thinking", "uncommon", 1, "skill", ["book", "wild"],
@@ -107,10 +106,6 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
       "At the start of your turn, deal 3 damage to all enemies, plus 3 for each filled step.", "Costs 1. At the start of your turn, deal 3 damage to all enemies, plus 3 for each filled step.",
     ],
     ["Mind Palace", "rare", 2, "habit", ["book", "wild"], "Hunch needs 3 different symbols, not 4.", "Costs 1. Hunch needs 3 different symbols, not 4."],
-    [
-      "Telegraphed", "uncommon", 2, "attack", ["boot", "lens"],
-      "Deal 5 damage twice. If your window holds 2 or more cards, deal 5 damage twice.", "Deal 6 damage twice. If your window holds 2 or more cards, deal 6 damage twice.",
-    ],
     [
       "Dig Up Dirt", "uncommon", 1, "skill", ["lens", "lips"],
       "Scry 2. Apply Shaken equal to the number of cards in your window.", "Scry 3. Apply Shaken equal to the number of cards in your window.",
@@ -163,13 +158,6 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
 // ---------------------------------------------------------------------------
 
 describe("Scholar (book)", () => {
-  it.each([[false, 6, 2], [true, 9, 3]])("Index Cards (upgraded %s): played, %i Block for 1 energy; spent, %i Block at the end of the turn", (up, played, spent) => {
-    const p = play(G, begin(["index_cards"], { up }), 1);
-    expect([enc(p).player.block, energy(p)]).toEqual([played, 2]);
-    expect(blockGained(endTurn(begin(["index_cards"], { up }), [1]).events)).toEqual([spent]);
-    // Not spent and not played, it does nothing.
-    expect(blockGained(endTurn(begin(["index_cards"], { up }), []).events)).toEqual([]);
-  });
 
   it("Make the Connection draws 1 with no filled step, 1 plus 1 for each filled step after the case moves", () => {
     const none = play(G, begin(["make_the_connection"], { case: "sb_steps" }), 1);
@@ -308,20 +296,6 @@ describe("Scholar (book)", () => {
 // ---------------------------------------------------------------------------
 
 describe("bridges", () => {
-  it.each([[false, 5], [true, 6]])("Telegraphed (upgraded %s): %i twice; with 2 or more cards in the window, twice more", (up, n) => {
-    const s = begin(["telegraphed"], { up });
-    const short = act(G, withWindow(s, [6]), { t: "play", card: cardUid(1), target: 1 as never });
-    expect(hits(short.events)).toEqual([n, n]);
-    expect([hp(short.state, 1), energy(short.state)]).toEqual([200 - 2 * n, 1]);
-    const long = act(G, withWindow(s, [6, 7]), { t: "play", card: cardUid(1), target: 1 as never });
-    expect(hits(long.events)).toEqual([n, n, n, n]);
-    expect(hp(long.state, 2)).toBe(200);
-  });
-
-  it("Telegraphed: Grit adds to every hit (28 damage with a window of 3 and 2 Grit)", () => {
-    const s = edit(withWindow(begin(["telegraphed"]), [6, 7, 8]), (c) => void (enc(c).player.statuses.grit = 2));
-    expect(hp(play(G, s, 1, 1), 1)).toBe(200 - 28);
-  });
 
   it.each([[false, 2], [true, 3]])("Dig Up Dirt (upgraded %s) scries %i, then applies Shaken equal to the window to the chosen enemy", (up, n) => {
     let s = play(G, begin(["dig_up_dirt"], { up }), 1, 2);
