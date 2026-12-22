@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -100,7 +101,7 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as con
 /**
  * A card read whole on a phone (`phoneCardSheet`): its face at the left, its words beside it at 13 px (12 where 13 does
  * not hold them), the card made better beside them where it has one, the close mark at the top right where a right thumb
- * reaches, and the page's action on it (`act`: TAKE, BUY, MAKE BETTER) under its words. A tap on the made-better face puts
+ * reaches, the way to its wiki page under it, and the page's action on it (`act`: TAKE, BUY, MAKE BETTER) under its words. A tap on the made-better face puts
  * its words beside the face; a tap on the face puts back the card's own; a tap on the sheet's ground or the close mark
  * shuts it. Its words and both faces mark the game's keywords, a tap on one opens what it means (rule 1). Regression
  * (the beast-phone verifier, r1): the sheet drew its words plain and its face without its keywords' words, so no
@@ -172,6 +173,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
       >
         ×
       </button>
+      <CardPage face={face} style={rel(s.page)} />
     </div>
   );
 }

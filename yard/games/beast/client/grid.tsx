@@ -54,8 +54,7 @@ import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { stills } from "./skin/theatre.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { PAGE_MORE, foePage } from "./wiki.tsx";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { foePage } from "./wiki.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 
 /** A stop of the run's plan with its pay as the core gives it (`LeadPay`: with the tier's range, where its gold is one). */
@@ -1034,9 +1033,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
   // Its wiki page where its kind is one of the game's terms (LN496: a Rest room, the Shop); `data-thing`, shell-things'.
   // The act's last stop: the page of who waits there (`page`, its boss's), where the wiki holds one. A finger's hold on
-  // the stop opens its words, whose More opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
+  // the stop opens its words, whose WIKI opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
   const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? null);
-  const tip = useSaid({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line, ...(thing === null ? {} : { more: { label: PAGE_MORE, go: () => openWiki(thing) } }) });
+  const tip = useSaid({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line });
   const b = props.room.box;
   const look: CSSProperties = {
     position: "absolute",
