@@ -232,8 +232,11 @@ function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey): Ahead |
   // A light she only holds has shown her nothing yet. Regression (the player of 2026-12-22): Lanternfish held over the
   // floor gave her exact life after a dark hunter's turn, and back in the hand it cost nothing to have looked.
   const outcome = next === null ? null : outcomeOf(a.after, next, unreadBy(inner));
-  // Nothing of the turn is known for sure past a card nobody has seen, where it does something as it comes or is still to be picked.
-  const doubt = now.fall.look !== null || (now.unknown.from !== null && now.unknown.from < now.told.length);
+  // Nothing of the turn is known for sure past a card nobody has seen, where it does something itself or is still to be
+  // picked. What a play goes on to do whichever card came is known. Regression (the player of 2026-12-22): Down They Go,
+  // which draws and then burns food, put a "−?" on her life with nothing hidden.
+  const known = seenBefore(quiet(inner).enc.piles, now.unknown.draws);
+  const doubt = now.fall.look !== null || (now.unknown.from !== null && now.told.slice(now.unknown.from).some((t) => (t.who !== undefined && "c" in t.who && !known(t.who.c)) || (t.was?.card != null && !known(t.was.card))));
   const verdict = now.won ? "wins" : verdictOf(outcome, theHunter(quiet(a.after)));
   return next === null ? { draft, blocks: [], outcome: null, now, doubt, verdict } : { draft: next, blocks: blocksOf(a.after, next), outcome, now, doubt, verdict };
 }

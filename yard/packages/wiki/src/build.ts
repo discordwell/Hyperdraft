@@ -50,6 +50,8 @@ export type WikiGame = {
 export type BuildOptions = {
   /** Seeds per case for the behaviour check (default 400). */
   readonly seeds?: number;
+  /** Whether the foes' sentences are held against fights played here (default true): it reads no page and writes none, and takes a minute of a big game. */
+  readonly fights?: boolean;
   /** Record today's coverage as the new floor before checking. */
   readonly raiseBaseline?: boolean;
   /** What a run of the game gives (plan/load.ts `loadPlan`), for its page "Plan a run"; none, and the wiki has no such page. */
@@ -81,8 +83,8 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   const baseline = game.baseline === null ? [] : opts.raiseBaseline === true ? raiseBaseline(cov, game.baseline) : readBaseline(game.baseline);
 
   const checks: CheckResult[] = [checkRulesCurrent(book, game.bible), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
-  const claims = claimResults(model, simulateFights(source.game, seeds, undefined, model.own.readings));
-  checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model), checkFlagClauses(model));
+  if (opts.fights !== false) checks.push(checkBehaviour(model, claimResults(model, simulateFights(source.game, seeds, undefined, model.own.readings)), seeds));
+  checks.push(checkTextCollisions(model), checkFlagClauses(model));
 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);

@@ -266,10 +266,16 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     const now = clock.now();
     t += (now - lastNow) * rate;
     lastNow = now;
+    const had = next;
     deliverUntil(t, false);
     // Every cue has run: the page rests once every figure stands in its place (ask T7-rest-walk), never later than
     // REST_HOLD_MS of stage time after the last cue. Where the page waits, cues are left though their hour has come.
-    if (next >= cues.length && t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
+    // Whom the cue that landed in this very frame brought in, the page has yet to draw, and the stage to place: it is
+    // asked on the next one (at off nobody walks in, and nothing waits). Regression (gfx/input/rest.spec.ts,
+    // 2026-12-22): on a slow machine one frame outlasted a newcomer's whole walk in, and the page rested with that foe's
+    // plate and intent unseen.
+    const drawn = next === had || levelOf(motion()) === "off";
+    if (next >= cues.length && t >= total && (placed === null || (drawn && (placed() || t >= total + REST_HOLD_MS * factor)))) {
       settle();
       return false;
     }

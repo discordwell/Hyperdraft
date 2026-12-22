@@ -206,14 +206,17 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([hitsBy(up.f.calls, 1), cracksOn(up.f, 100)]).toEqual([[M(BLUESILVER)], M(BLUESILVER)]);
   });
 
-  it("Spalling Hammer: a hit that fells the front foe leaves its Cracks on the new front foe, as its words read (LN447)", () => {
-    const { f } = packWork([lay(1, "spalling", 0)], { foes: [{ hp: 2 }, { hp: 99 }] });
-    expect([hitsBy(f.calls, 1), cracksOn(f, 101)]).toEqual([[M()], M()]);
+  it("Spalling Hammer hits for every Crack the front foe holds, its own with them, and takes none away", () => {
+    const { f } = packWork([lay(1, "spalling", 0), lay(2, "spalling", 1)], { foes: [{ hp: 99 }, { hp: 99 }], stacks: { [stackKey(100, "cracks")]: 7 } });
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 2), cracksOn(f, 100)]).toEqual([[7 + M()], [7 + 2 * M()], 7 + 2 * M()]);
   });
 
   it("Spalling Hammer cracks the foe for Quarryman's Bar to its right: the Bar's edge hits for that many more in the same Work (LN465)", () => {
     const { f } = packWork([lay(1, "spalling", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
     expect(hitsBy(f.calls, 3)).toEqual([2 * M() + 2]);
+    // The other way round the Hammer is the Bar's edge, and strikes for the Cracks twice.
+    const after = packWork([lay(1, "bar", 0), lay(2, "spalling", 1)], { foes: [{ hp: 999 }] });
+    expect(hitsBy(after.f.calls, 2)).toEqual([2 * (M() + 2)]);
   });
 
   // A6 r1 (2026-12-21; LN749): the front foe gains Cracks M (5) first, so it loses 14 where it held 9.
@@ -268,13 +271,13 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     expect(text("split")).toBe(`The front foe gains ${M()} Cracks. Every foe loses health equal to its Cracks now, as it does when its turn starts.`);
     expect(text("shatter")).toBe("Hit the front foe once for 3 times its Cracks. It loses them all.");
     expect(text("runcrack")).toBe("The front foe gains 2 Cracks, then every other foe gains as many as it holds.");
-    expect(text("faultline")).toContain("When your Work fells a foe that holds Cracks, the front foe gains them");
+    expect(text("faultline")).toContain("When a foe that holds Cracks falls, the front foe gains them, or the next to come if none stands");
     // A4 r2 (LN452): the starters of Cracks.
     expect(text("scoring")).toBe(`Edge. Hit the front foe for ${M()}. The next card's first hit gives the foe as many Cracks as it deals.`);
     expect(text("drillline")).toBe("Every foe gains 2 Cracks for each edge you lay this Work.");
     expect(text("freezethaw")).toBe(`Stays on its block. Every foe gains ${M()} Cracks.`);
     // A4 r3 (LN465): the common that hits and cracks.
-    expect(text("spalling")).toBe(`Edge. Hit the front foe for ${M()}. The front foe gains ${M()} Cracks.`);
+    expect(text("spalling")).toBe(`Edge. The front foe gains ${M()} Cracks. Hit it for as many as it holds.`);
   });
 });
 
@@ -304,7 +307,7 @@ describe("LN452: the pool's starters of Cracks", () => {
     expect(commons.length).toBeGreaterThanOrEqual(3);
     const hitsWhatItCracks = commons.filter((k) => {
       const ops = KINDS[k as keyof typeof KINDS].course.ops;
-      return anywhere(KINDS[k as keyof typeof KINDS].course).some((who) => ops.some((o) => o.op === "hit" && o.who === who));
+      return anywhere(KINDS[k as keyof typeof KINDS].course).some((who) => ops.some((o) => (o.op === "hit" || o.op === "hitStatus") && o.who === who));
     });
     expect(hitsWhatItCracks).toContain("spalling");
     expect(hitsWhatItCracks.length).toBeGreaterThanOrEqual(1);

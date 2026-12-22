@@ -23,7 +23,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
-import { fallLine, foeLine, followerLine, heroLine, reachLine, withLine } from "../after.tsx";
+import { fallLine, foeLine, followerLine, heroLine, reachLine, strikesLine, together, withLine } from "../after.tsx";
 import { bodyLine, kinLine } from "../body.tsx";
 import type { FollowerView, GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
@@ -513,6 +513,9 @@ export function Water(props: Props) {
         </span>
       )}
 
+      {/* The way her strikes take, which the stage paints: what keeps clear of it reads it here (guide.tsx). */}
+      {b.fish.some((f) => f.strike !== null) && <div data-strikes-way="" aria-hidden="true" style={{ ...at(scaled({ x: u.zone.r, y: u.zone.t + 60, w: u.hunter.x - u.zone.r, h: u.zone.b - u.zone.t - 80 }, k)), pointerEvents: "none" }} />}
+
       {/* The working: MATH on, or the one fish in the hand. */}
       {!b.playing && b.fish.map((f) => (math || heldId === f.id) && <FishMath key={f.id} f={f} nth={math && ordered.length > 1 ? ordered.indexOf(f.id) + 1 : 0} at={pin} k={k} size={small} />)}
       <MarenLife m={m} board={b} u={u} />
@@ -789,7 +792,7 @@ function KinAnchor(props: AnchorProps & { readonly kin: Kin; readonly name: (id:
   const next = x.does === "hidden" ? " Its next move is hidden." : x.foe.intent === null ? "" : ` Next: ${x.foe.intent.text}.`;
   const line = withLine(
     `A kin, ${bodyLine(x.view)} ${x.view.threads > 0 ? `Threads: ${termShort(TERM.threads)} ` : ""}${kinLine({ ...x.view, blocks: x.holds === null ? null : { striker: x.holds.fish, why: x.holds.why } }, props.name)}${x.dazzled ? said("dazzled") : ""}${x.stings === null ? "" : ` ${stungLine(x.stings, "the hunt's turn")}`}${next}`,
-    after === null ? null : [reachLine(after, x.uid, (id) => props.name(id)), foeLine(after, x.uid, false)].filter((q) => q !== null).join(" ") || null,
+    after === null ? null : together([reachLine(after, x.uid, (id) => props.name(id)), foeLine(after, x.uid, false)]),
   ) + eatLine(x.eats, b.hunter?.uid ?? null);
   // One that lies turned is as wide as it was high: what lights it round a held card, and takes the press, stands as it
   // does (Pelagic's screen, 2026-12-22: the rings lay flat across upright squid, over one another).
@@ -804,8 +807,7 @@ function HunterAnchor(props: AnchorProps) {
   const h = b.hunter!;
   const after = b.outcome?.after ?? null;
   const next = h.does === "hidden" ? " Its next move is hidden." : h.foe.intent === null ? "" : ` Next: ${h.foe.intent.text}.`;
-  const names = new Map(b.fish.map((f) => [f.id, f.name]));
-  const line = withLine(`${termShort(TERM.hunter)} Health ${h.hp} of ${h.max}.${next}`, after === null ? null : [...b.lanes.filter((l) => l.foe === h.uid).map((l) => reachLine(after, l.ref, (id) => names.get(id) ?? "A follower")), foeLine(after, h.uid, true)].filter((q) => q !== null).join(" ") || null) + eatLine(h.eats, h.uid);
+  const line = withLine(`${termShort(TERM.hunter)} Health ${h.hp} of ${h.max}.${next}`, after === null ? null : together([strikesLine(after, b.lanes.filter((l) => l.foe === h.uid).map((l) => l.ref)), foeLine(after, h.uid, true)])) + eatLine(h.eats, h.uid);
   const size = hunterSize(b);
   return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={line} w={size.w * 0.9 * u.k} h={size.h * 0.9 * u.k} pin={props.pin} k={u.k} aimed={props.aimed.has(h.uid)} on={props.over === DROP.foe(h.uid)} aim={aimOn(props, h.uid)} />;
 }

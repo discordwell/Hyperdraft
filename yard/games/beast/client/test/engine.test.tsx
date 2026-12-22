@@ -359,6 +359,37 @@ describe("a card's preview", () => {
   });
 });
 
+describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)", () => {
+  // It loses its next move at each card aimed at it, and the lost move's event counted as a move he had not seen.
+  it("can be taken back when it showed nothing, the move the statue loses among it", () => {
+    const s = fightOf("room_173", STARTER, ["surprise", "surprise", "put_up_bars"]);
+    const statue = encOf(s).enemies.find((e) => (e.enemy as string) === `${PREFIX}scp_173`)!.uid as number;
+    const a = act(s, playKey(s, "surprise", statue));
+    expect(events(a.log).filter((e) => e.e === "intent").map((e) => e.e === "intent" && e.hesitate)).toEqual([true]);
+    expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
+    const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
+    expect(engine.undoable({ t: "play" } as never, shown), "a new move shown").toBe(false);
+  });
+
+  // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.
+  it("calls the two moths Hall Moth 1 and Hall Moth 2, on the page and in the log, and the statue by its name alone", () => {
+    const s = fightOf("room_173", STARTER, ["surprise", "surprise", "surprise", "hello"]);
+    const named = (o: BeastObs): readonly string[] => (o.screen.view === "encounter" ? (o.screen.mech![CAGE] as unknown as CageView).things.map((t) => t.name) : []);
+    expect(named(engine.observe(s))).toEqual(["SCP-173", "Hall Moth 1", "Hall Moth 2"]);
+    const moth = thing(s, "moth", 1);
+    let at: BeastState = s;
+    const lines: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const a = act(at, playKey(at, "surprise", moth));
+      lines.push(...engine.narrate(a.log, a.before, a.after));
+      at = a.state;
+      if (cageOf(at).inCage.includes(moth)) break;
+    }
+    expect(lines.join("\n")).toContain("Hall Moth 2");
+    expect(lines.join("\n")).not.toContain("Hall Moth 3");
+  });
+});
+
 describe("a choice from the hand (Give It Away's topdeck)", () => {
   it("leaves no turn while it waits, and a draw card's preview shows nothing of what it would draw", () => {
     const s0 = fightOf("chairs", [...STARTER, "give_away"], ["give_away", "surprise", "duck", "put_up_bars", "hello"]);

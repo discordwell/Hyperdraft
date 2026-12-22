@@ -655,3 +655,22 @@ describe("the hunt's turn, before END TURN is pressed (the player of 2026-12-22)
     expect(htmlOf(store.getSnapshot().model, store)).toContain("data-strike-of");
   });
 });
+
+describe("what goes on through the fight (the player of 2026-12-22)", () => {
+  it("shows a trick that stays with her, with its words as they stand, and what the deeds pay as things stand", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["krill"], hand: ["false-bottom"], food: 0 });
+    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
+    const before = storeOf(s);
+    expect(htmlOf(before.getSnapshot().model, before)).not.toContain("data-kept-trick");
+    const card = mechOf(engine.observe(s))!.fall.hand[0]!.card;
+    const r = engine.step(s, `play:${card}` as never);
+    if (!r.ok) throw new Error(r.reason);
+    const store = storeOf(r.state);
+    for (const box of [DESK, boxOf(844, 390, "phone")]) {
+      const html = htmlOf(store.getSnapshot().model, store, box);
+      expect(html).toMatch(/aria-label="False Bottom" data-kept-trick="false_bottom"/);
+      const pays = mechOf(engine.observe(r.state))!.fall.deeds.reduce((n, d) => n + (d.now ? d.pays : 0), 0);
+      expect(html).toMatch(new RegExp(`data-region="deeds"[^>]*>\\+(?:<!-- -->)?${pays}<`));
+    }
+  });
+});
