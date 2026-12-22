@@ -3,7 +3,7 @@
 
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { RARITY_WORDS, marked } from "../../../../packages/shell/src/ui/card/rarity.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useCardPart } from "../../../../packages/shell/src/ui/Words.tsx";
 
 const SHAPE = {
   uncommon: "M10 1L19 10L10 19L1 10Z",
@@ -12,7 +12,7 @@ const SHAPE = {
 
 export function Gem({ face }: { readonly face: CardFace }) {
   const m = marked(face.rarity);
-  const tip = useTip(m === null ? { title: "", line: "" } : RARITY_WORDS[m], { focusable: false });
+  const tip = useCardPart(m === null ? { title: "", line: "" } : RARITY_WORDS[m]);
   if (m === null) return null;
   return (
     <span {...tip} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} className="gem">

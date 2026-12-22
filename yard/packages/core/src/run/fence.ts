@@ -15,7 +15,7 @@ import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
-import type { RewardCard } from "./rewards.ts";
+import type { RewardCard, RewardRarity } from "./rewards.ts";
 import { fenceOnlyCards, foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
@@ -74,6 +74,14 @@ export function secondShelfPrice(game: Game, card: RewardCard): number {
 
 /** What a slot of the first shelf holds: a card a fight could offer, one a tier up, or one sold only here. */
 export type ShelfPart = "offered" | "fixed" | "shopOnly";
+
+/**
+ * A first shelf's card as a trade shelf holds it: at the found tier, as it stands until a card is given for it, and with
+ * no price. The view reads it so too, for a save written while the shelf was sold for money.
+ */
+export function asTraded(game: Game, c: FenceCard): FenceCard {
+  return { offer: { card: c.offer.card, tier: foundTier(game) }, price: 0, sold: c.sold };
+}
 
 /** What each slot of the first shelf holds, the offered first, then the fixed, then the shop's own: the stock's and the page's. */
 export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">): (slot: number) => ShelfPart {
@@ -138,7 +146,8 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
   const removal = { removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
   const trays = eco.fence.trays;
-  if (trays === undefined) return { cards: halved(firstShelf((_, pool) => pool, eco.fence.cards)), ...(secondShelf === null ? {} : { secondShelf }), relics, ...removal };
+  const alone = (): FenceCard[] => firstShelf((_, pool) => pool, eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
+  if (trays === undefined) return { cards: halved(alone()), ...(secondShelf === null ? {} : { secondShelf }), relics, ...removal };
   // One of the first shelf's beside each relic, then beside each of the shop's own, never one of that card's kind.
   const hers = secondShelf ?? [];
   const beside = firstShelf((i, pool) => {
@@ -202,6 +211,32 @@ export function keptNames(game: Game, run: RunState): string[] {
   return out;
 }
 
+/** What a card of the deck is worth on a trade shelf: the rarity it pays for, and the money on top. */
+export type TradeWorth = { readonly rarity: RewardRarity; readonly gold: number };
+
+/**
+ * What a card of the deck pays for on a trade shelf (content `FenceDef.trade`): a card of its own rarity, or, for a
+ * starting card, a common with money on top. Null for a card that pays for nothing (a Junk, a card of no rarity) and
+ * where the shop does not trade. The one rule the actions, the pages and the players read.
+ */
+export function tradeWorth(game: Game, card: string): TradeWorth | null {
+  const trade = game.content.economy.fence.trade;
+  const def = (game.content.cards as Readonly<Record<string, CardDef | undefined>>)[card];
+  if (trade === undefined || def === undefined || def.type === "junk" || def.rarity === "special") return null;
+  return def.rarity === "starter" ? { rarity: "common", gold: trade.starter } : { rarity: def.rarity, gold: 0 };
+}
+
+/** Every trade the deck and the gold can make now: a card the shop may take (`removable`) for another, unsold, that it pays for. */
+function trades(game: Game, run: RunState, stock: FenceStock): Extract<Action, { t: "tradeCard" }>[] {
+  if (game.content.economy.fence.trade === undefined) return [];
+  const shelf = stock.cards.filter((c) => !c.sold).map((c) => ({ card: c.offer.card, rarity: cardDef(game.content, c.offer.card).rarity }));
+  return removable(game, run).flatMap((give) => {
+    const worth = tradeWorth(game, give.card);
+    if (worth === null || worth.gold > run.gold) return [];
+    return shelf.filter((c) => c.rarity === worth.rarity && c.card !== give.card).map((c) => ({ t: "tradeCard" as const, give: give.uid, card: c.card }));
+  });
+}
+
 /** Which shelf of the Fence a card is on: the first, every game's; the second, a game's own cards (LN538). */
 export type Shelf = "first" | "second";
 
@@ -227,8 +262,14 @@ export function cardsBeside<C>(fence: { readonly secondShelf?: readonly { readon
   return [...(fence.secondShelf ?? []), ...fence.relics].flatMap((s) => (s.with === undefined ? [] : [s.with]));
 }
 
+/** The cards of the stock that money buys: all of them, or the second shelf's alone where the first is traded for. */
+function cardsForMoney(game: Game, stock: FenceStock): OnSale<FenceCard>[] {
+  const all = cardsForSale(stock);
+  return game.content.economy.fence.trade === undefined ? all : all.filter((c) => c.shelf === "second");
+}
+
 /**
- * Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and
+ * The trades the deck can make, affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and
  * leaveFence; then the acts of the modules that are listed at the Fence (mechanic.ts `HubActs.atFence`), none ending it.
  */
 export function fenceActions(game: Game, state: GameState): Action[] {
@@ -236,7 +277,8 @@ export function fenceActions(game: Game, state: GameState): Action[] {
   if (screen.screen !== "fence") return [];
   const run = state.run;
   const out: Action[] = [];
-  for (const { slot } of cardsForSale(screen.stock)) if (!slot.sold && slot.price <= run.gold) out.push({ t: "buyCard", card: slot.offer.card });
+  out.push(...trades(game, run, screen.stock));
+  for (const { slot } of cardsForMoney(game, screen.stock)) if (!slot.sold && slot.price <= run.gold) out.push({ t: "buyCard", card: slot.offer.card });
   for (const r of screen.stock.relics) if (!r.sold && r.price <= run.gold) out.push({ t: "buyRelic", relic: r.relic });
   if (!screen.stock.removalUsed && screen.stock.removalPrice <= run.gold) {
     for (const c of removable(game, run)) out.push({ t: "removeCard", card: c.uid });
@@ -262,7 +304,7 @@ function leaveIfOneWay(sim: Sim): void {
   if (left.length === 1 && left[0]!.t === "leaveFence") endDay(sim);
 }
 
-/** Buys, removes (rule 127 price, run.removals + 1), takes a module's act (mechanic.ts `applyHub`) or leaves (the day ends). */
+/** Trades, buys, removes (rule 127 price, run.removals + 1), takes a module's act (mechanic.ts `applyHub`) or leaves (the day ends). */
 export function fenceAction(sim: Sim, action: Action): void {
   const { game, state } = sim;
   const screen = state.screen;
@@ -280,12 +322,27 @@ export function fenceAction(sim: Sim, action: Action): void {
     sim.log.emit({ e: "cardGained", card: uid, def: slot.with.card, tier: slot.with.tier, lifetime: "run" });
   };
   switch (action.t) {
+    case "tradeCard": {
+      const at = stock.cards.findIndex((c) => !c.sold && c.offer.card === action.card);
+      const slot = stock.cards[at];
+      if (slot === undefined || !trades(game, run, stock).some((t) => t.give === action.give && t.card === action.card)) throw new Error(`card ${action.give} does not pay for ${action.card}`);
+      const given = cardOf(run, action.give);
+      const { gold } = tradeWorth(game, given.card)!;
+      if (gold > 0) pay(gold);
+      slot.sold = true;
+      const { tier } = given;
+      dropFromRun(sim, given.uid);
+      const uid = createCard(run, slot.offer.card, tier, "run", gainPlace(state, at));
+      sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, tier, lifetime: "run" });
+      settleRun(sim, "card");
+      return leaveIfOneWay(sim);
+    }
     case "buyCard": {
       // Both shelves in one row of slots, the second's after the first's: no card is on both (CardDef `fenceOnly`).
       const shelves = cardsForSale(stock);
       const at = shelves.findIndex((c) => !c.slot.sold && c.slot.offer.card === action.card);
       const slot = shelves[at]?.slot;
-      if (slot === undefined) throw new Error(`card ${action.card} is not for sale`);
+      if (slot === undefined || (shelves[at]!.shelf === "first" && game.content.economy.fence.trade !== undefined)) throw new Error(`card ${action.card} is not for sale`);
       pay(slot.price);
       slot.sold = true;
       const uid = createCard(run, slot.offer.card, slot.offer.tier, "run", gainPlace(state, at));

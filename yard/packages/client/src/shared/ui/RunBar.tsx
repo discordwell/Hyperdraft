@@ -192,7 +192,10 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
               ran the fight bar's Menu past the window and its Relics under the case band; 2026-12-22, at 750 by 340: the
               last act's pages, with a kit, did the same, their relics drawn 4 px wide). */}
           {(phone ? run.relics.slice(0, 1) : run.relics).map((r) => (
-            <RelicEmblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} size={24} focusable={false} />
+            <span key={r.relic} data-off={r.off} style={{ position: "relative", width: 24, height: 24 }}>
+              <RelicEmblem relic={r.relic} name={r.off === true ? `${r.name}: tagged, and off for this fight` : r.name} text={r.text} act={run.act} size={24} focusable={false} />
+              {r.off === true && <Sym name="tag" size={18} style={{ position: "absolute", right: -5, bottom: -5, color: "var(--spot-on-ink)" }} />}
+            </span>
           ))}
           {phone && run.relics.length > 1 && <span data-relic-count={run.relics.length}>{run.relics.length}</span>}
         </button>

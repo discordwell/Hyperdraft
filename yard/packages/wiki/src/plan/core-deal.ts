@@ -2,7 +2,7 @@
 // core starts it, goes from stop to stop, closes each fight as won and answers each choice through the functions a
 // player's step calls. Only the road is laid here, one stop a row in place of a map, so that it is the way asked for.
 
-import type { Action, ActNo, CaseId, Game, GameState, MapState, MapStop, RelicDef, Sim, StopKind } from "@yard/core";
+import type { Action, ActNo, CaseDef, CaseId, Game, GameState, MapState, MapStop, PayWay, RelicDef, Sim, StopKind } from "@yard/core";
 import {
   LAST_STOP,
   SCHEMA,
@@ -56,11 +56,37 @@ function evenPages(game: Game): Game {
   return { ...game, content: { ...game.content, relics: Object.fromEntries(relics.map(([id, r]) => [id, plain(r)])) as typeof game.content.relics } };
 }
 
+/**
+ * The game with each fight that pays by how it ended (core's `PayWay`) ended the way that pays its page of cards, where one
+ * does. A fight dealt here is won with the room as it opened, so Two Undertakers paid as with both of them standing, and no
+ * run was dealt its cards (Harrow, 2026-12-22): he ends it for what he wants of it, as he takes what he may.
+ */
+function endedForCards(game: Game): Game {
+  const cases = Object.entries(game.content.cases);
+  const best = (c: CaseDef): PayWay | undefined => (c.pays === undefined || c.pays.length < 2 ? undefined : c.pays.find((w) => w.card));
+  if (!cases.some(([, c]) => best(c) !== undefined)) return game;
+  const ended = (c: CaseDef): CaseDef => {
+    const way = best(c);
+    return way === undefined ? c : { ...c, pays: [{ ...way, when: [] }] };
+  };
+  return { ...game, content: { ...game.content, cases: Object.fromEntries(cases.map(([id, c]) => [id, ended(c)])) as typeof game.content.cases } };
+}
+
+/**
+ * The game with every fight's page of cards the size its plan counts, which the page says (core.ts `earned`), where the
+ * game's module counts them by how the fight was fought (core's `Mechanic.offer`). A fight dealt here is won with the room
+ * as it opened, so each paid the least (Everybody Back In, 2026-12-22: two cards for an empty cage, where the plan counts three).
+ */
+function pagesAsCounted(game: Game): Game {
+  const { offer, ...defining } = game.rules.mechanics.defining;
+  return offer === undefined ? game : { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
+}
+
 /** More steps than any run takes: a run that takes more is caught in a circle. */
 const STEPS = 2000;
 
 export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}): Deal {
-  const game = evenPages(own.deal?.game ?? source.game);
+  const game = pagesAsCounted(endedForCards(evenPages(own.deal?.game ?? source.game)));
   const mapped = onMap(game);
   const roads = roadsOf(game);
   const log = createLog(false);

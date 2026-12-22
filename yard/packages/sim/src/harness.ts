@@ -198,7 +198,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
       }
     }
     if (action.t === "takeCard") for (const c of facesTaken(obs, action.card)) cardStat(stats, c.card).picked++;
-    if (action.t === "buyCard") cardStat(stats, action.card).bought++;
+    if (action.t === "buyCard" || action.t === "tradeCard") cardStat(stats, action.card).bought++;
     if ((action.t === "buyCard" || action.t === "buyRelic") && obs.screen.view === "fence") {
       const beside = action.t === "buyCard" ? cardsForSale(obs.screen).find((c) => c.slot.card.card === action.card)?.slot.with : obs.screen.relics.find((r) => r.relic === action.relic)?.with;
       if (beside !== undefined) cardStat(stats, beside.card).bought++;
