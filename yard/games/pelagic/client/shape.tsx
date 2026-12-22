@@ -560,8 +560,8 @@ export const GLYPHS = [
   "call", "grow", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
-  // the map's stops
-  ...STOP_KINDS.map((k) => `stop-${k}` as const),
+  // the map's stops, and a Rest's practice
+  ...STOP_KINDS.map((k) => `stop-${k}` as const), "practise",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

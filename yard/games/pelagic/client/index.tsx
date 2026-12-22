@@ -6,8 +6,9 @@
 // from the manifest itself, so both say the same.
 //
 // 2026-12-19, LN2064d: the title says the hook alone, "You are an octopus fighting your way down to a dead whale."
-// (game.json `hook`), with no second sentence listing the gang, the hunters and the eggs. The shell's title page draws
-// the title and this one sentence; the intro's screens (intro.ts) say the rest.
+// (the first sentence of game.json's `hook`; the shelf shows the manifest's line whole, which goes on to say how it is
+// played), with no second sentence listing the gang, the hunters and the eggs. The shell's title page draws the title
+// and this one sentence; the intro's screens (intro.ts) say the rest.
 //
 // Drawn for the desk and for a phone held on its side (`forms`; LN2009): every view, the stage and the layouts branch on
 // `box.form`. No dress (dress.tsx), no game hooks. Its sound is
@@ -55,7 +56,7 @@ const id = env["VITE_YARD_GAME"] ?? manifest.id;
 export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? manifest.title,
-  hook: env["VITE_YARD_HOOK"] ?? manifest.hook,
+  hook: (env["VITE_YARD_HOOK"] ?? manifest.hook).split(/(?<=[.!?]) /)[0]!,
   ...GAME_WORDS,
   credits: CREDITS,
   terms: { ...terms, names: thingNames(game) },
