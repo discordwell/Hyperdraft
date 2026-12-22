@@ -205,6 +205,16 @@ describe("a room's lines", () => {
     expect(wrong).toEqual([]);
   });
 
+  // Regression (a first-time player and the coordinator, 2026-12-22): clerks "in the filing cabinets" stood in the open, a
+  // guard "riding" a chair stood beside it, a clerk "under the one desk" had no desk, and a merge brought two of them back
+  // the same day. The stage stands every thing of a fight in one row on the floor, so a way in puts none of them in, on or
+  // under something. What stands behind another in that row may be said to.
+  it("put none of their things in, on or under something no picture draws", () => {
+    const PLACED = /\b(riding|hiding (in|under)|on the glass|in (both|the) doorways?|in the rafters|holding on to|at its desk|at the head of|over its head)\b/i;
+    const wrong = story.scenes.filter((s) => s.fight).flatMap((s) => (PLACED.exec(s.opening?.text ?? "") ?? []).slice(0, 1).map((w) => `${s.key}: ${w}`));
+    expect(wrong).toEqual([]);
+  });
+
   // The rooms a reader found naming someone else, and since A4 every room but the middle one, whose things crowd round
   // a locker and are named by no kind.
   it("name a thing their room deals, in every room but the middle one", () => {

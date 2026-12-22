@@ -395,7 +395,7 @@ const SCENE_SOURCES: readonly (readonly [string, Scene, readonly StoryLine[], nu
     .map((s) => [`${s.key}.after`, s, afterTheFight(s), rowOf(s) + 1] as const),
 ];
 
-const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([id, s, lines, row]): RowScene => ({ id, act: 3, row, panels: panelsOf(s.key, lines) })).sort((a, b) => a.row - b.row);
+const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([id, s, lines, row]): RowScene => ({ id, act: 3, row, panels: panelsOf(id, lines) })).sort((a, b) => a.row - b.row);
 
 /** The act's opening cutscene (story 8, `a3-open`): the yard at night, the gate held open; after the act's card. */
 const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];
