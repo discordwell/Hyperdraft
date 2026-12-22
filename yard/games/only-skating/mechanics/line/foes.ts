@@ -167,6 +167,8 @@ const linePoints = (s: LineState): number => s.trickPoints + s.plainPoints;
 export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string } = {
   apply(es, s, ev, n, by) {
     if (!isFoeEv(ev)) throw new Error(`the line takes no foe's word "${ev}"`);
+    // A foe felled in the middle of its own move, by a landing that answers its hit (Kick Out), does none of what is left of it.
+    if (by !== null && !es.enc.enemies.some((e) => e.uid === by)) return;
     const k = Math.max(0, n);
     switch (ev) {
       case "polish":
