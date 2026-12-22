@@ -36,7 +36,7 @@ export const act3Look: ActLook = {
     strand_at_my_door: s("flats", "room", "bed", "Sloane's landing on Cable Street"),
     the_undertaker: s("narrows", "room", "slab", "the back room of Crale and Sons, undertakers"),
     pruitt_against_the_ashworth_trust: s("flats", "room", "bench", "Courtroom One at night, five windows lit behind the bench"),
-    the_midnight_incline: s("crown_hill", "room", null, "inside the cable car on Crown Hill, five people asleep along the windows"),
+    the_midnight_incline: s("crown_hill", "room", null, "inside the cable car on Crown Hill, five people asleep on their feet along the windows"),
     the_quiet_house: s("crown_hill", "room", "bed", "a ward of the League's rest home after lights out"),
     the_croupier: s("crown_hill", "room", "bar", "the members' room of the Athenaeum Club after midnight"),
     the_other_mr_sloane: s("flats", "room", "desk", "your own office turned about as in a mirror, somebody else in your coat"),
