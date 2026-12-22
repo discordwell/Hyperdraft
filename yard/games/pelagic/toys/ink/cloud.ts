@@ -34,20 +34,27 @@ function blot(col: string, seed: number): HTMLCanvasElement {
   const key = `${col}/${seed}`;
   let c = blots.get(key);
   if (c !== undefined) return c;
-  const S = 220;
+  const S = 256;
   const [made, g] = canvas(S, S);
-  for (let i = 0; i < 26; i++) {
-    const a = dice(seed, i) * TAU;
-    const d = S * 0.31 * Math.sqrt(dice(seed + 7, i));
-    const r = S * lerp(0.17, 0.08, d / (S * 0.31)) * (0.7 + 0.6 * dice(seed + 3, i));
-    const x = S / 2 + Math.cos(a) * d;
-    const y = S / 2 + Math.sin(a) * d;
+  const dab = (x: number, y: number, r: number, a: number): void => {
     const f = g.createRadialGradient(x, y, 0, x, y, r);
-    f.addColorStop(0, `rgba(${col},.5)`);
-    f.addColorStop(0.7, `rgba(${col},.4)`);
-    f.addColorStop(1, `rgba(${col},0)`);
+    for (const [k, q] of [[0, 1], [0.35, 0.82], [0.65, 0.4], [0.85, 0.12], [1, 0]] as const) f.addColorStop(k, `rgba(${col},${a * q})`);
     g.fillStyle = f;
-    g.fillRect(0, 0, S, S);
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  dab(S / 2, S / 2, S * 0.4, 0.42);
+  // Curls, each a string of dabs that turns in on itself.
+  for (let i = 0; i < 9; i++) {
+    let a = (i / 9) * TAU + dice(seed, i);
+    let x = S / 2 + Math.cos(a) * S * 0.12;
+    let y = S / 2 + Math.sin(a) * S * 0.12;
+    const turn = (dice(seed + 5, i) < 0.5 ? -1 : 1) * lerp(0.08, 0.2, dice(seed + 9, i));
+    for (let k = 0; k < 16; k++) {
+      dab(x, y, S * lerp(0.1, 0.035, k / 16), 0.3);
+      x += Math.cos(a) * S * 0.0185;
+      y += Math.sin(a) * S * 0.0185;
+      a += turn * (0.5 + k * 0.13);
+    }
   }
   blots.set(key, (c = made));
   return c;
@@ -83,33 +90,45 @@ export function pooled(g: G, m: Measure, clock: number, full: number, cols: read
     const d = R * (0.42 + 0.62 * dice(i, 2)) * (1 + 0.06 * Math.sin(clock * 1.3 + i));
     const at = { x: x + Math.cos(a) * d * 1.2, y: y + 34 + Math.sin(a) * d * 0.66 };
     const r = R * (0.5 + 0.34 * dice(i, 3));
-    if (cols.length > 0) puff(g, rgb(cols[i % cols.length]!), i, at.x + Math.cos(a) * 9, at.y + Math.sin(a) * 9 - 3, r * 1.1, a, 0.42 * full);
-    puff(g, DARK, i + 1, at.x, at.y, r, -a, 0.8 * full);
+    if (cols.length > 0) puff(g, rgb(cols[i % cols.length]!), i, at.x + Math.cos(a) * 14, at.y + Math.sin(a) * 14 - 4, r * 1.3, a, 0.7 * full);
+    puff(g, DARK, i + 1, at.x, at.y, r * 1.25, -a, 0.95 * full);
   }
   g.restore();
 }
 
-/** The cloud going out over the whole board from her, `t` seconds after it left her. */
-export function out(g: G, m: Measure, t: number, cols: readonly string[]): void {
-  if (t < 0 || t > 1.7) return;
+/**
+ * The cloud going out from her, `t` seconds after it left her: over the whole board, but for what is Drift's in it, which
+ * stays near and draws together where its ghosts are (`into`).
+ */
+export function out(g: G, m: Measure, t: number, cols: readonly string[], into: readonly Pt[]): void {
+  if (t < 0 || t > 1.3) return;
   g.save();
   const from = { x: m.maren.x + 40, y: m.maren.y + 24 };
   const N = 54;
   const each = (fn: (i: number, x: number, y: number, r: number, rot: number, alpha: number) => void): void => {
     for (let i = 0; i < N; i++) {
-      const to = { x: lerp(m.maren.x - 190, m.W - 60, ((i * 0.618034) % 1) ** 0.9), y: lerp(m.y(70), m.y(560), dice(i, 5)) };
+      const stays = into.length > 0 && cols[i % cols.length] === IN_INK.drift;
+      const wide = (i * 0.618034) % 1;
+      const to = stays ? { x: from.x + Math.cos(wide * TAU) * 270 * Math.sqrt(dice(i, 5)), y: from.y + Math.sin(wide * TAU) * 190 * Math.sqrt(dice(i, 5)) } : { x: lerp(m.maren.x - 190, m.W - 60, wide ** 0.9), y: lerp(m.y(70), m.y(560), dice(i, 5)) };
       const far = Math.hypot(to.x - from.x, to.y - from.y) / m.W;
       const u = t - far * 0.12;
       if (u <= 0) continue;
       const e = 1 - Math.exp(-u * 6.4);
       const swirl = 46 * Math.sin(u * 2.1 + i);
       const r = lerp(34, 150 + 90 * dice(i, 6), 1 - Math.exp(-u * 4.2));
-      fn(i, lerp(from.x, to.x, e) + swirl * 0.4, lerp(from.y, to.y, e) - 70 * e * (1 - e) + swirl * 0.3 - 16 * u, r, i + u * 0.7 * (i % 2 === 0 ? 1 : -1), smooth(0, 0.07, u) * (1 - smooth(0.42, 1.25 + 0.3 * dice(i, 8), u)));
+      if (stays) {
+        const k = smooth(0.2, 0.62, u + 0.1 * dice(i, 9));
+        const g0 = into[i % into.length]!;
+        const at = { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) };
+        const a = i + u * 5;
+        fn(i, lerp(at.x, g0.x, k) + 60 * Math.cos(a) * k * (1 - k), lerp(at.y, g0.y, k) + 60 * Math.sin(a) * k * (1 - k), lerp(r * 0.8, 26, k), i + u, smooth(0, 0.07, u) * (1 - smooth(0.82, 1, k)));
+        continue;
+      }
+      fn(i, lerp(from.x, to.x, e) + swirl * 0.4, lerp(from.y, to.y, e) - 70 * e * (1 - e) + swirl * 0.3 - 16 * u, r, i + u * 0.7 * (i % 2 === 0 ? 1 : -1), smooth(0, 0.07, u) * (1 - smooth(0.24, 0.72 + 0.4 * dice(i, 8), u)));
     }
   };
-  if (cols.length > 0) each((i, x, y, r, rot, a) => puff(g, rgb(cols[i % cols.length]!), i, x + 8, y - 13, r * 1.09, rot, a * 0.62));
-  each((i, x, y, r, rot, a) => puff(g, DARK, i + 2, x, y, r, -rot, a * 0.9));
-  if (cols.length > 0) each((i, x, y, r, rot, a) => i % 3 === 0 && puff(g, rgb(cols[(i / 3) % cols.length]!), i + 1, x - 12, y - 16, r * 0.5, rot * 1.4, a * 0.5));
+  if (cols.length > 0) each((i, x, y, r, rot, a) => puff(g, rgb(cols[i % cols.length]!), i, x + 6, y - 16, r * 1.2, rot, a * 0.9));
+  each((i, x, y, r, rot, a) => puff(g, DARK, i + 2, x, y, r * 1.12, -rot, a));
   g.restore();
 }
 
@@ -118,8 +137,8 @@ export function flash(g: G, m: Measure, t: number): void {
   if (t < -0.05 || t > 0.9) return;
   const a = t < 0 ? 1 + t / 0.05 : Math.exp(-t / 0.17);
   g.save();
-  const x = m.maren.x + 220;
-  const y = m.maren.y - 60;
+  const x = m.maren.x + 40;
+  const y = m.maren.y - 10;
   const f = g.createRadialGradient(x, y, 30, x, y, m.W * 0.95);
   f.addColorStop(0, `rgba(255,255,248,${0.96 * a})`);
   f.addColorStop(0.45, `rgba(255,250,222,${0.82 * a})`);
@@ -128,16 +147,24 @@ export function flash(g: G, m: Measure, t: number): void {
   g.fillRect(-20, -20, m.W + 40, m.H + 40);
   g.translate(x, y);
   g.fillStyle = "#fffdf0";
-  for (let i = 0; i < 18; i++) {
-    const th = (i / 18) * TAU + 0.2 * dice(i, 9);
-    const w = 0.022 + 0.03 * dice(i, 10);
-    g.globalAlpha = 0.5 * a;
+  for (let i = 0; i < 26; i++) {
+    const th = (i / 26) * TAU + 0.3 * dice(i, 9);
+    const w = 0.008 + 0.036 * dice(i, 10) ** 2;
+    g.globalAlpha = a * (0.25 + 0.4 * dice(i, 11));
     g.beginPath();
     g.moveTo(0, 0);
-    g.arc(0, 0, m.W * (0.5 + 0.5 * dice(i, 11)), th - w, th + w);
+    g.arc(0, 0, m.W * 1.2, th - w, th + w);
     g.fill();
   }
   g.restore();
+}
+
+/** Where an animal's near eye is in the water; its middle, where the drawing has none to see. */
+export function eyeOn(a: { readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly rot: number; readonly f: number }): Pt {
+  const e = eyeAt(a.art);
+  if (e === null) return a;
+  const [x, y] = [a.f * e.x * a.w, e.y * a.h];
+  return { x: a.x + x * Math.cos(a.rot) - y * Math.sin(a.rot), y: a.y + x * Math.sin(a.rot) + y * Math.cos(a.rot) };
 }
 
 /** The light that is on a foe it will blind: a bloom over its eyes, with its rays. */
@@ -220,8 +247,8 @@ function ghostly(act: Act): HTMLCanvasElement | null {
     drawFlat(g, { art: "maren", x: w / 2, y: h / 2, h: z.h * k, rot: 0, f: 1, sy: 1 }, act, 1, ink);
     return c;
   };
-  const dark = cut("#33204a");
-  const pale = cut("#d9c6f7");
+  const dark = cut("#5c4386");
+  const pale = cut("#efe4ff");
   const has = (c: HTMLCanvasElement): boolean => c.getContext("2d")!.getImageData(w >> 1, h >> 1, 1, 1).data[3]! > 0;
   if (!has(dark) || !has(pale)) return null;
   const [c, g] = canvas(w, h);
@@ -238,16 +265,16 @@ function ghostly(act: Act): HTMLCanvasElement | null {
   q.drawImage(dark, 0, 0);
   q.globalCompositeOperation = "source-in";
   const f = q.createLinearGradient(0, PAD, 0, h - PAD);
-  f.addColorStop(0, "rgba(206,182,246,.72)");
-  f.addColorStop(0.5, "rgba(140,108,188,.32)");
-  f.addColorStop(1, "rgba(90,60,130,.1)");
+  f.addColorStop(0, "rgba(222,202,255,.9)");
+  f.addColorStop(0.45, "rgba(164,134,214,.62)");
+  f.addColorStop(1, "rgba(74,46,112,.55)");
   q.fillStyle = f;
   q.fillRect(0, 0, w, h);
   q.globalCompositeOperation = "source-atop";
   for (let i = 0; i < 9; i++) {
     const r = 34 + 40 * dice(i, 21);
-    q.globalAlpha = 0.5;
-    q.drawImage(blot(i % 2 === 0 ? "150,118,204" : DARK, i % 4), PAD + 300 * dice(i, 22) - r, PAD + (h - 2 * PAD) * dice(i, 23) - r, 2 * r, 2 * r);
+    q.globalAlpha = 0.4;
+    q.drawImage(blot(i % 2 === 0 ? "214,192,255" : DARK, i % 4), PAD + 300 * dice(i, 22) - r, PAD + (h - 2 * PAD) * dice(i, 23) - r, 2 * r, 2 * r);
   }
   g.drawImage(s, 0, 0);
   return (shape = c);

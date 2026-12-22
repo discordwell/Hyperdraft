@@ -17,7 +17,7 @@ import { mount } from "../base/page.tsx";
 import type { G, Pose, Table, Toy, Way } from "../base/table.ts";
 import type { Slot } from "./arms.ts";
 import { FRONT, limb, near, reach, slotsAt } from "./arms.ts";
-import { IN_INK, blinded, faint, flash, ghost, orb, out, pooled, scald, veil } from "./cloud.ts";
+import { IN_INK, blinded, eyeOn, faint, flash, ghost, orb, out, pooled, scald, veil } from "./cloud.ts";
 import { start } from "./fight.ts";
 import type { Ink, InkFight } from "./rule.ts";
 import { back, closing, fills, free, give, gives, isGhost, need, opening } from "./rule.ts";
@@ -42,7 +42,7 @@ const now = {
   /** Who has which card, the one in the hand too where it would go. */
   cards: [] as readonly InHand[],
   /** The ink that is going out. */
-  pour: null as { readonly at: number; readonly cards: readonly InHand[]; readonly n: number } | null,
+  pour: null as { readonly at: number; readonly cards: readonly InHand[]; readonly n: number; /** Whom she had already. */ readonly had: ReadonlySet<number> } | null,
   /** How plainly each colour shows what it will do. */
   show: { glow: 0, drift: 0, heat: 0 } as Record<Colour, number>,
   count: { glow: 0, drift: 0, heat: 0 } as Record<Colour, number>,
@@ -54,6 +54,9 @@ const now = {
   born: new Map<string, number>(),
   did: null as Table<Ink>["did"],
 };
+
+/** Her own shape, a little over a follower's size: it is mostly arms. */
+const GHOST = { w: 128, h: 112 } as const;
 
 const ease = (x: number, to: number, w: number, dt: number): number => x + (to - x) * (1 - Math.exp(-w * dt));
 const colourless = (c: Held): boolean => cardDef(c.key).colours.length === 0;
@@ -103,7 +106,7 @@ function tick(t: Table<Ink>, s: Scene, dt: number): void {
   const { fight: f, clock } = t;
   const { m } = s;
   if (t.did !== now.did) {
-    if (t.did?.key.startsWith("pour:") === true) now.pour = { at: t.did.at, cards: now.cards, n: now.arms.length };
+    if (t.did?.key.startsWith("pour:") === true) now.pour = { at: t.did.at, cards: now.cards, n: now.arms.length, had: new Set(t.playing?.from.fish.map((x) => x.id)) };
     else if (t.did?.key === "undo" || t.did === null) now.pour = null;
     now.did = t.did;
   }
@@ -174,6 +177,7 @@ function tick(t: Table<Ink>, s: Scene, dt: number): void {
     const a = s.actor(x.fig);
     if (a === undefined) continue;
     a.fresh = 0;
+    a.size = GHOST;
     const here = f.fish.some((y) => y.id === x.id) && !going;
     now.born.set(x.fig, ease(now.born.get(x.fig) ?? 0, here ? 1 : since < REACHED ? 0.62 : since < Infinity ? 1 : 0.62, 6, dt));
     stir(t, s, a, x.id);
@@ -254,7 +258,7 @@ function under(g: G, s: Scene, t: Table<Ink>): void {
     const waits = s.board.fish.filter((x) => x.order.kind === "w").length;
     for (let i = 0; i < now.count.drift; i++) {
       const q = shelter(waits + i, waits + now.count.drift, m);
-      ghost(g, act, { ...q, w: 91, h: 79, rot: 0, f: 1 }, clock, 0.8 * k, 0.55 + 0.12 * Math.sin(clock * 2), 0);
+      ghost(g, act, { ...q, w: GHOST.w * 0.88, h: GHOST.h * 0.88, rot: 0, f: 1 }, clock, 0.8 * k, 0.55 + 0.12 * Math.sin(clock * 2), 0);
     }
   }
 }
@@ -274,8 +278,7 @@ function over_(g: G, s: Scene, t: Table<Ink>): void {
   for (const x of foes) {
     const a = s.actor(x.fig);
     if (a === undefined || a.gone || a.fade < 0.1) continue;
-    const eyes = { x: a.x + a.f * a.w * 0.24, y: a.y - a.h * (x.big ? 0.02 : 0.06) };
-    blinded(g, eyes, x.big ? 118 : 62, clock, now.show.glow);
+    blinded(g, eyeOn(a), x.big ? 118 : 60, clock, now.show.glow);
     if (x.big && (x.dazzled || now.show.glow > 0.1)) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 58, clock, x.dazzled ? 1 : now.show.glow);
     else if (!x.dazzled && now.show.glow > 0.1) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, now.show.glow);
     scald(g, a, a.w * (x.big ? 0.6 : 0.92), a.h * (x.big ? 0.7 : 1), clock, now.show.heat * (x.big ? 0.62 : 1));
@@ -286,7 +289,8 @@ function over_(g: G, s: Scene, t: Table<Ink>): void {
   if (now.pour !== null) {
     const cols = [...new Set(now.pour.cards.flatMap((c) => c.as))];
     const since = t.clock - now.pour.at;
-    out(g, m, since - LEFT, cols.map((c) => IN_INK[c]));
+    const ghosts = board.fish.filter((x) => x.view.kind === "ghost" && !now.pour!.had.has(x.id)).flatMap((x) => s.actor(x.fig) ?? []);
+    out(g, m, since - LEFT, cols.map((c) => IN_INK[c]), ghosts);
     if (cols.includes("glow")) flash(g, m, since - REACHED);
   }
 }
