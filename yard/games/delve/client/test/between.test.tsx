@@ -15,6 +15,7 @@ import type { RelicId } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -49,6 +50,10 @@ vi.mock("../peek.tsx", async (actual) => {
   const react = await import("react");
   return { ...real, Peekable: (p: { readonly uid: number; readonly children: ReactNode }) => react.createElement("span", { "data-peek-of": String(p.uid) }, p.children) };
 });
+
+// Told as what a press opened is drawn: its effect, which no page drawn to markup runs, keeps the press's second off it.
+const openedByPress = vi.hoisted(() => vi.fn());
+vi.mock("../../../../packages/shell/src/ui/click.ts", async (actual) => ({ ...(await actual<typeof import("../../../../packages/shell/src/ui/click.ts")>()), useOpenedByPress: openedByPress }));
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -282,6 +287,24 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     expect(store.getSnapshot().model.rested).toBe(nights.heals);
   });
 
+  // Regression (the kit's proof of a control behind a click, 2026-12-22): a double click on Keld's night, or two quick
+  // taps, raised whichever card of her list came to stand where the choice had been, and the night was spent.
+  it("opens each list as what a press opened, so the press's second takes no card of it, on the desk and on a phone", () => {
+    const phone = boxFor({ w: 750, h: 340 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box])
+      for (const work of ["sit", "burn"] as const) {
+        const store = bunk();
+        const page = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+        openedByPress.mockClear();
+        page();
+        expect(openedByPress, `${box.form} ${work} shut`).not.toHaveBeenCalled();
+        store.send({ kind: "local", msg: { t: "night", open: work } });
+        page();
+        expect(openedByPress, `${box.form} ${work} open`).toHaveBeenCalledTimes(1);
+      }
+  });
+
   it("opens each list over the page, every card of it a control, and shuts it with the night unspent", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
@@ -296,7 +319,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
         expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(work === "sit");
         expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(work === "burn");
       }
-      expect(open).toContain(`data-control="${work === "sit" ? CONTROL.nightBack : WAY_BACK}"`);
+      expect(open).toContain(`data-control="${WAY_BACK}"`);
       expect(open.includes("data-pane-tier=")).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
