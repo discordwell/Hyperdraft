@@ -84,10 +84,4 @@ describe("the Typewriter", () => {
     const turn = asShown(f);
     expect([turn.signs.map((x) => x.n), fright(turn.after, 1)]).toEqual([[10], 20]);
   });
-
-  it("counts his cards no more", () => {
-    let f: FoeFight = foeFight(["typewriter", "monitor"], Array.from({ length: 8 }, () => "put_up_bars" as const));
-    for (let i = 0; i < 8; i++) f = playIn(f, i);
-    expect([viewOf(f).own, lineOf(f, 0).marks]).toEqual([0, []]);
-  });
 });

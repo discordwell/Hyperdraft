@@ -22,7 +22,7 @@ const turn = (row: Row, opts: Parameters<typeof foeFight>[2] = {}, foes: readonl
   const t = asShown(f);
   return { spears: t.signs.filter((s) => s.kind === "spear").map((s) => ("card" in s.on ? [f.uids.indexOf(s.on.card as never) + 1, s.n] : s)), lamps: t.signs.flatMap((s) => (s.kind === "lamp" && "block" in s.on ? [s.on.block + 1] : [])), lost: t.lost, next: t.next, foes: f.foes };
 };
-const STRIKE = 20;
+const STRIKE = 25;
 
 describe("the Stair Watch's spear", () => {
   it("answers the card laid on the lit block once it has fired, 12 past walls on Hard and 8 on Regular, and Guard gained by then meets it", () => {
@@ -83,7 +83,7 @@ describe("the Stair Watch's lamp", () => {
     const beside: readonly FoePut[] = [{ ...WATCH, hp: 9 }, { key: "eel", move: "Bite" }];
     expect(ravenous(turn(["brace"], {}, beside).next)).toEqual([0, 0]);
     const felled = turn([{ kind: "pick", tier: 4 }], {}, beside);
-    expect(felled.lost, "17, and 3 more in the dark").toBe(20);
+    expect(felled.lost, "21, and 3 more in the dark").toBe(24);
     expect(ravenous(felled.next)).toEqual([3]);
   });
 

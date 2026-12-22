@@ -69,7 +69,8 @@ test("a chip's words open on hover, on keyboard focus and on a long-press, and a
   await status.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveAttribute("data-pinned", "true");
   await expect(tip(page)).toContainText(/Drops by 1|Lasts the whole fight|as its turn starts|until the case ends/);
-  await page.locator("[data-region=player-plate]").dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+  // Where nothing is: the player's plate has words of its own, which a tap there opens in their place.
+  await page.locator("body").dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -193,8 +193,8 @@ export type Points = {
   readonly hush?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
   /** What a noise frightens one thing by, `n` as every thing hears it (once more for each Spooked on it): a thing's own ears (cage/foes). Returns the Fright. */
   readonly hears?: (p: FoldCtx & { readonly th: ThingView; readonly n: number }) => number;
-  /** A card's noise has landed (before the run-in): Whistle, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `big` whether it is the big noise's size. */
-  readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly big: boolean }) => void;
+  /** A card's noise has landed (before the run-in): Whistle, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `heard` who heard it, by uid, `big` whether it is the big noise's size. */
+  readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly heard: readonly number[]; readonly big: boolean }) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number }) => void;
   /**
@@ -273,10 +273,10 @@ export type Points = {
  * What a word reads its count from, for the number its card says now (`Family.now`; the cards round, 2026-12-22). `fight`
  * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
  * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
- * fight's says no number there. `run` and `cells` (every cell of the run, the fight's under way among them) stand on
- * every page of the run.
+ * fight's says no number there. `run`, `cells` (every cell of the run, the fight's under way among them) and `shut` (how
+ * many of them are this fight's) stand on every page of the run.
  */
-export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly fight: PointCtx | null };
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null };
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 

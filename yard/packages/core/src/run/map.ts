@@ -18,7 +18,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CaseId, FlagId } from "../ids.ts";
-import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef } from "../content.ts";
+import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
@@ -423,12 +423,19 @@ function countZones(n: KindCount, rows: number): readonly { readonly from: numbe
 /** The stops of a row, left to right. */
 export const rowOf = (map: Pick<MapState, "stops">, row: number): MapStop[] => map.stops.filter((s) => s.row === row).sort((a, b) => a.col - b.col);
 
-/** The stops the player may go to from where it stands: the first row's before any, else the paths on from its stop. */
-export function nextStops(map: Pick<MapState, "stops" | "at">): MapStop[] {
+/** The stops the player may go to from where it stands: the first row's before any, else the paths on from its stop, or with `any` the whole of the next row. */
+export function nextStops(map: Pick<MapState, "stops" | "at">, any = false): MapStop[] {
   if (map.at === null) return rowOf(map, 0);
   const here = map.stops.find((s) => s.id === map.at);
-  return here === undefined ? [] : here.to.map((id) => map.stops.find((s) => s.id === id)!);
+  if (here === undefined) return [];
+  return any ? rowOf(map, here.row + 1) : here.to.map((id) => map.stops.find((s) => s.id === id)!);
 }
+
+/** Whether a relic opens the whole of the next row (`Economy` "anyStop"). */
+const anyStop = (game: Game, run: RunState): boolean => economyValue(game, run, "anyStop") > 0;
+
+/** The stops this run may go to now (`nextStops`, with what its relics open); none for a run with no map. */
+export const openStops = (game: Game, run: RunState): MapStop[] => (run.map === undefined ? [] : nextStops(run.map, anyStop(game, run)));
 
 /** How the map's routes go: how many there are, the fewest forks and kind forks one meets. A route is a way from the start to the last fight. */
 export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: number; readonly forks: number; readonly kindForks: number } {
@@ -584,7 +591,13 @@ export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | n
   const here = stopAt(map);
   if (here === null || here.kind === LAST_STOP) return null;
   const d = rules.kinds[here.kind]?.does;
-  return d?.does === "either" && run.day === here.row + 1 ? d.of : null;
+  return d?.does === "either" && run.day === here.row + 1 ? eitherOf(game, run, d.of) : null;
+}
+
+/** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest") takes the rest out, where the stop has anything else. */
+function eitherOf(game: Game, run: RunState, of: readonly EitherDoes[]): readonly EitherDoes[] {
+  const left = economyValue(game, run, "noRest") > 0 ? of.filter((x) => x !== "rest") : of;
+  return left.length > 0 ? left : of;
 }
 
 /** A prize stop that pays nothing: no gold, no relic, no card (content `StopDoes` prize). It is an event stop (`eventAt`). */
@@ -630,7 +643,7 @@ export function settleEvent(sim: Sim): boolean {
 export function travelActions(game: Game, state: GameState): Action[] {
   const map = state.run.map;
   if (!onMap(game) || map === undefined || choosingAt(game, state.run) !== null || eventAt(game, state.run) !== null) return [];
-  return nextStops(map).map((s) => ({ t: "travel", stop: s.id }));
+  return openStops(game, state.run).map((s) => ({ t: "travel", stop: s.id }));
 }
 
 /**
@@ -733,6 +746,13 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
 /** The case at a stop: bound as the map was made, or dealt as it was entered. */
 export const caseAt = (map: Pick<MapState, "dealt">, s: MapStop): CaseId | null => s.case ?? map.dealt?.[s.id] ?? null;
 
+/** What the fight at the stop the player stands on pays in its tier's place (content `StopPay`); undefined at any other. */
+export function stopPay(game: Game, run: RunState): StopPay | undefined {
+  const here = run.map === undefined ? null : stopAt(run.map);
+  const does = here === null ? undefined : mapRulesOf(game)?.kinds[here.kind]?.does;
+  return does?.does === "fight" ? does.pays : undefined;
+}
+
 /** Goes to a stop of the next row: the rest of its row is walked past (its flags set), then what is there starts. */
 export function travel(sim: Sim, stop: StopId): void {
   const { game, state } = sim;
@@ -740,7 +760,7 @@ export function travel(sim: Sim, stop: StopId): void {
   const map = run.map;
   const rules = mapRulesOf(game);
   if (map === undefined || rules === null) throw new Error("the run has no map");
-  const s = nextStops(map).find((x) => x.id === stop);
+  const s = openStops(game, run).find((x) => x.id === stop);
   if (s === undefined) throw new Error(`no path to ${stop}`);
   map.at = s.id;
   map.taken.push(s.id);
@@ -870,7 +890,7 @@ export type MapStopView = {
   readonly col: number;
   /** Taken: stood on. Passed: walked past. Absent: not yet behind the player. */
   readonly been?: "taken" | "passed";
-  /** The case behind it, by name, where its kind names it (`StopKindDef.named`) or it is behind the player. */
+  /** The case behind it, by name, where its kind names it (`StopKindDef.named`), a module sees it (`Mechanic.sees`) or it is behind the player; what a module says stands at an event stop (`HubActs.stands`). */
   readonly name?: string;
   /** What a fight there pays, as data (rules 100, 118): the last fight's by the boss its flags choose now. */
   readonly pays?: LeadPay;
@@ -967,7 +987,7 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
       const c = kase === null ? (d.dealt === "entered" ? { tier: d.does.tier, onClose: [] } : null) : caseDef(game.content, kase);
       if (c === null) return { says: "" };
       const modules = stopModulePays(game, rules, run.map?.act ?? run.act, s, kase);
-      return { says: rewardText(game, run, c, false, modules.map((m) => m.words)), pays: rewardOf(game, run, c, false), ...(modules.length === 0 ? {} : { modules }) };
+      return { says: rewardText(game, run, c, false, modules.map((m) => m.words), d.does.pays), pays: rewardOf(game, run, c, false, d.does.pays), ...(modules.length === 0 ? {} : { modules }) };
     }
     case "rest":
       // What a rest heals from empty: what it heals is no more than is missing when it is reached (rule 110).
@@ -980,7 +1000,7 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
     case "event":
       return { says: d.does.says };
     case "either":
-      return { says: [...d.does.of.map((x) => doesSays(game, run, x)), ...(d.does.acts === undefined ? [] : [d.does.acts])].join(", or ") };
+      return { says: [...eitherOf(game, run, d.does.of).map((x) => doesSays(game, run, x)), ...(d.does.acts === undefined ? [] : [d.does.acts])].join(", or ") };
     case "mech": {
       // What its module says such a stop holds (HubActs.says), and, until it is reached, what it offers now.
       const says = stopSays(game, run, d.does.id, d.does.act);
@@ -1002,7 +1022,11 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
-function reachable(map: Pick<MapState, "stops" | "at">): Set<StopId> {
+function reachable(map: Pick<MapState, "stops" | "at">, any: boolean): Set<StopId> {
+  if (any) {
+    const from = stopAt(map)?.row ?? -1;
+    return new Set(map.stops.filter((s) => s.row > from).map((s) => s.id));
+  }
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const seen = new Set<StopId>();
   const todo = [...nextStops(map)];
@@ -1018,6 +1042,25 @@ function reachable(map: Pick<MapState, "stops" | "at">): Set<StopId> {
   return seen;
 }
 
+/** The map's paths, with the ways walked and the ways open now that no path makes (a relic that opens the whole row). */
+function pathsOf(map: MapState, next: readonly StopId[]): (readonly [StopId, StopId])[] {
+  const made = map.stops.flatMap((s) => s.to.map((t) => [s.id, t] as const));
+  const known = new Set(made.map(([a, b]) => `${a}>${b}`));
+  const walked = map.taken.slice(1).map((b, i) => [map.taken[i]!, b] as const);
+  const open = map.at === null ? [] : next.map((b) => [map.at!, b] as const);
+  return [...made, ...[...walked, ...open].filter(([a, b]) => !known.has(`${a}>${b}`))];
+}
+
+/** What a module says stands at a stop (`HubActs.stands`): at an event in place of the kind's own words, at a fight after `says`, what it pays. */
+function stoodAt(game: Game, run: RunState, does: StopDoes | undefined, s: MapStop, says: string): Partial<Pick<MapStopView, "name" | "says">> {
+  if (does?.does !== "event" && does?.does !== "fight") return {};
+  for (const m of modulesOf(game)) {
+    const it = m.hub?.stands?.(game, run, run.mech?.[m.id] ?? null, s);
+    if (it !== undefined && it !== null) return does.does === "event" ? it : { says: [says, it.says].filter((x) => x !== "").join("; ") };
+  }
+  return {};
+}
+
 /** The run's map as the player sees it, or null for a run with none. */
 export function mapView(game: Game, run: RunState): MapView | null {
   const map = run.map;
@@ -1025,25 +1068,31 @@ export function mapView(game: Game, run: RunState): MapView | null {
   if (map === undefined || rules === null) return null;
   const taken = new Set(map.taken);
   const passed = new Set(map.passed);
-  const ahead = reachable(map);
+  const any = anyStop(game, run);
+  const ahead = reachable(map, any);
+  const next = choosingAt(game, run) !== null || eventAt(game, run) !== null ? [] : openStops(game, run).map((s) => s.id);
+  const modules = modulesOf(game);
   const kinds: Record<StopKind, string> = {};
   let hidden = 0;
   const stops = map.stops.map((s): MapStopView => {
     const been = taken.has(s.id) ? ("taken" as const) : passed.has(s.id) ? ("passed" as const) : undefined;
     const d = rules.kinds[s.kind];
     const secret = d?.hidden === true && been !== "taken";
-    const kind = secret ? UNKNOWN_STOP : s.kind;
+    const seen = modules.some((m) => m.sees?.(game, run, run.mech?.[m.id] ?? null, s) === true);
+    const kind = secret && !seen ? UNKNOWN_STOP : s.kind;
     kinds[kind] = kind === LAST_STOP ? rules.last.word : kind === UNKNOWN_STOP ? (rules.unknown ?? "Unknown") : d!.word;
-    if (secret) {
+    if (secret && !seen) {
       if (been === undefined && ahead.has(s.id)) hidden += 1;
-      return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
+      const said = saysOf(game, run, s, rules);
+    return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);
     // A fight dealt onto a stop still ahead (a module's tip: beast A4 r1, synthesis 12) is named as a stop behind is.
     const told = been === undefined && map.dealt?.[s.id] !== undefined;
-    const named = kase !== null && (d?.named === true || been !== undefined || told) ? { name: caseDef(game.content, kase).name } : {};
+    const named = kase !== null && (d?.named === true || been !== undefined || told || seen) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
-    return { id: s.id, kind, row: s.row, col: s.col, ...(s.detour === true ? { detour: true as const } : {}), ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...saysOf(game, run, s, rules) };
+    const said = saysOf(game, run, s, rules);
+    return { id: s.id, kind, row: s.row, col: s.col, ...(s.detour === true ? { detour: true as const } : {}), ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
   });
   const scenes = (map.scenes ?? []).flatMap((id) => {
     const x = (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act);
@@ -1051,10 +1100,10 @@ export function mapView(game: Game, run: RunState): MapView | null {
   });
   return {
     stops,
-    paths: map.stops.flatMap((s) => s.to.map((t) => [s.id, t] as const)),
+    paths: pathsOf(map, next),
     kinds,
     at: map.at,
-    next: choosingAt(game, run) !== null || eventAt(game, run) !== null ? [] : nextStops(map).map((s) => s.id),
+    next,
     rows: rules.rows,
     hidden,
     ...(scenes.length === 0 ? {} : { scenes }),

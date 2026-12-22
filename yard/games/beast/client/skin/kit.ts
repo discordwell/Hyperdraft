@@ -7,6 +7,8 @@ import * as THREE from 'three';
 // when it attacks (`charge`). `Kit` is what a figure's builder is handed; `Build` is a builder.
 
 export type Motion = (time: number, attack: number, hit: number) => void;
+/** Where a figure has gone from its place by itself, across and up in its own heights: the stage's shadow and glow go with it. */
+export type Goes = (time: number) => readonly [across: number, up: number];
 export type Point = [number, number, number];
 export const sides = [-1, 1];
 export const ink = 0x102538, slate = 0x3c5685, steel = 0xb7d4df, white = 0xfffdf0, cream = 0xffedbf;
@@ -137,6 +139,8 @@ export type Kit = {
   hand(parent: Piece, at: Point, size: number, color: number, side: number, count?: number, dust?: boolean): Piece;
   /** Runs `motion` every frame with the time in seconds, the attack (0 to 1) and the hit (0 to 1). */
   move(motion: Motion): void;
+  /** Where it goes from its place by itself, every frame, from the time in seconds (0 on a stage held still). */
+  goes(way: Goes): void;
   /** How far the body turns toward the Beast, in radians (0.4 if never set). */
   turn(value: number): void;
   /** -1: the figure faces screen-left, as every figure but the Beast does. */

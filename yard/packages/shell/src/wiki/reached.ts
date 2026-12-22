@@ -21,7 +21,7 @@ export function readReached(store: KeyValueStore | null, ns: Namespace): number 
   }
 }
 
-function writeReached(store: KeyValueStore | null, ns: Namespace, act: number): void {
+export function writeReached(store: KeyValueStore | null, ns: Namespace, act: number): void {
   try {
     store?.setItem(storageKey(ns, KEY.reached), String(act));
   } catch {

@@ -97,12 +97,12 @@ describe("where the Crawler hangs", () => {
 
   it("over block 1 it Drops in place of its move and goes back over the last block, and its order goes on after", () => {
     const on = turn([null], [{ ...CRAWLER, move: "Skitter" }], { before: over(2) });
-    expect([on.lost, at(on)]).toEqual([21, [1]]);
+    expect([on.lost, at(on)]).toEqual([27, [1]]);
     const shows = (s: typeof on.next) => game.content.enemies["delve_crawler" as never]!.pattern.actions.find((a: { readonly id: string }) => a.id === read(s).enc.enemies[0]!.intent!.action)!.name;
     expect(shows(on.next)).toBe("Drop");
     const drops = foeFight([{ ...CRAWLER, move: "Drop" }], [null], { hard: true, lit: true, before: over(1) });
     const t = asShown(drops);
-    expect([t.lost, stateOfFoe(t.next, drops.foes[0]!)!.at]).toEqual([24, 4]);
+    expect([t.lost, stateOfFoe(t.next, drops.foes[0]!)!.at]).toEqual([30, 4]);
     expect(["Bite", "Skitter"]).toContain(shows(t.next));
   });
 
@@ -114,7 +114,7 @@ describe("where the Crawler hangs", () => {
 
   it("has the design's numbers and words", () => {
     const skitter = (hard: boolean) => turn([null], [{ ...CRAWLER, move: "Skitter" }], { hard }).lost;
-    expect([turn([null], [CRAWLER], { hard: false }).lost, turn([null]).lost, skitter(false), skitter(true)]).toEqual([10, 15, 15, 21]);
+    expect([turn([null], [CRAWLER], { hard: false }).lost, turn([null]).lost, skitter(false), skitter(true)]).toEqual([10, 19, 15, 27]);
     expect([game.content.enemies["delve_crawler" as never]!.hp, game.content.enemies["delve_crawler" as never]!.hardBaseHp]).toEqual([33, 65]);
     expect(saysOf("delve_crawler", true)).toBe("Only a card under it reaches it, or one that hits every foe. It crawls nearer each turn.");
   });
