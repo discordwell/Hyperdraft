@@ -63,7 +63,11 @@ if (!relative(REPO, state).startsWith("..")) {
 }
 mkdirSync(state, { recursive: true });
 
+/** What it said last: a remote that is away all night is one line, not one for every look. */
+let before = "";
 const say = (line: string): void => {
+  if (line === before) return;
+  before = line;
   const text = `${new Date().toISOString().slice(0, 19)}Z ${line}`;
   console.log(text);
   appendFileSync(join(state, "watch.log"), `${text}\n`);

@@ -11,7 +11,7 @@
 //   --last FILE     the facts of the build read before this one (default: DIR/ID.json as it was, if of another build)
 
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
@@ -52,7 +52,11 @@ if (!(minutes >= 0) || !(workers >= 1)) throw new Error("--minutes and --workers
 mkdirSync(rowsDir, { recursive: true });
 
 // Started by another command (readings-watch.ts), it ends with it: a reading left behind would play beside the next.
-if (process.send !== undefined) process.on("disconnect", () => process.exit(1));
+if (process.send !== undefined) {
+  process.on("disconnect", () => process.exit(1));
+  // Listening for that alone would keep this process up for ever.
+  process.channel?.unref();
+}
 
 // ---- the build -----------------------------------------------------------------------------------------------------
 
@@ -167,7 +171,8 @@ function patience(c: Chunk): number {
 
 const children = new Set<ReturnType<typeof spawn>>();
 atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
-let longest = 20_000;
+/** What the longest chunk took, for judging whether another still fits: a guess until one is done. */
+let longest = Math.min(20_000, limit / 4);
 
 function run(c: Chunk): Promise<void> {
   const from = Date.now();
@@ -232,6 +237,13 @@ async function play(): Promise<void> {
 if (limit > spent()) await play();
 
 // ---- writing -------------------------------------------------------------------------------------------------------
+
+if (allPlayed().length + allFailed().length + refused.size === 0) {
+  // The machine was full, or the time too short. That is not a reading, and the next try has the whole time again.
+  rmSync(file("spent.json"), { force: true });
+  console.error("no run was played in the time: nothing is written");
+  process.exit(1);
+}
 
 const factsFile = join(to, `${game}.json`);
 const lastFile = args.get("last") ?? factsFile;
