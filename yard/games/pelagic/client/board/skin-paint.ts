@@ -833,12 +833,39 @@ export function dazzle(g: G, x: number, y: number, r: number, clock: number, alp
   g.restore();
 }
 
+/** A fish as a mark: a body and a tail, looking right. `r`: half its length. */
+function littleFish(g: G, x: number, y: number, r: number, rot: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x, y);
+  g.rotate(rot);
+  g.fillStyle = C.ink;
+  g.beginPath();
+  g.ellipse(r * 0.16, 0, r * 0.8, r * 0.52, 0, 0, TAU);
+  g.fill();
+  g.beginPath();
+  g.moveTo(-r * 0.42, 0);
+  g.lineTo(-r * 1.02, -r * 0.5);
+  g.lineTo(-r * 0.86, 0);
+  g.lineTo(-r * 1.02, r * 0.5);
+  g.closePath();
+  g.fill();
+  g.fillStyle = C.paper;
+  g.beginPath();
+  g.arc(r * 0.52, -r * 0.12, r * 0.13, 0, TAU);
+  g.fill();
+  g.restore();
+}
+
+/** What an Act does, as its button shows it: it sinks another and grows, splits in two, or gives a stone. */
+export type Deed = "sink" | "split" | "stone";
 /**
  * The green buttons that rise from the seabed for a fish with two things to do there (the owner, 2026-12-21: "when you drag
  * your fish down you see two green buttons, e.g. one for "eat" and one for the food-creation ability"): jaws that take
- * food, or food that falls and makes a heap grow. `on`: the fish is over it.
+ * food, or what its Act does. `on`: the fish is over it.
  */
-export function greenButton(g: G, x: number, y: number, r: number, kind: "eat" | "tend", on: number, clock: number, alpha: number): void {
+export function greenButton(g: G, x: number, y: number, r: number, kind: "eat" | Deed, on: number, clock: number, alpha: number): void {
   if (alpha < 0.02) return;
   const k = 1 + 0.14 * on;
   const t = (clock * 0.62) % 1;
@@ -872,20 +899,30 @@ export function greenButton(g: G, x: number, y: number, r: number, kind: "eat" |
     g.beginPath(); g.moveTo(hx - R * 0.12, 0); g.arc(hx, 0, R, gape, TAU - gape); g.closePath(); g.fill();
     g.fillStyle = C.paper;
     g.beginPath(); g.arc(hx + R * 0.02, -R * 0.52, R * 0.15, 0, TAU); g.fill();
+  } else if (kind === "sink") {
+    // One goes down, and the other is the bigger for it.
+    const down = smooth(0.05, 0.6, t);
+    littleFish(g, r * 0.3, lerp(-r * 0.3, r * 0.72, down), r * 0.27, 0.5 * down, 1 - smooth(0.4, 0.62, t));
+    littleFish(g, -r * 0.2, -r * 0.02, r * lerp(0.32, 0.5, smooth(0.55, 0.72, t) - smooth(0.94, 1, t)), 0, 1);
+  } else if (kind === "split") {
+    const u = smooth(0.15, 0.6, t) - smooth(0.9, 1, t);
+    for (const side of [-1, 1]) littleFish(g, 0, side * r * 0.36 * u, r * lerp(0.5, 0.36, u), 0, 1);
   } else {
-    const heap = [[-0.36, 0], [0, 0], [0.36, 0], [-0.18, -0.3], [0.18, -0.3]] as const;
-    const base = r * 0.46;
-    heap.slice(0, 3).forEach(([hx, hy], i) => pearl(g, r * hx, base + r * hy, pr, i));
-    heap.slice(3).forEach(([hx, hy], i) => {
-      const u = smooth(0.02 + i * 0.22, 0.34 + i * 0.22, t);
-      const py = lerp(-r * 0.86, base + r * hy, u * u);
-      pearl(g, r * hx, py, pr, i + 1, 1 - smooth(0.93, 1, t));
-      if (u <= 0 || u >= 0.98) return;
-      g.strokeStyle = "rgba(27,65,53,.45)";
-      g.lineWidth = 2.4;
-      g.lineCap = "round";
-      g.beginPath(); g.moveTo(r * hx, py - pr - 4); g.lineTo(r * hx, py - pr - 4 - 16 * u); g.stroke();
-    });
+    // It gives a stone: that comes up out of it, and shines.
+    const up = smooth(0.1, 0.55, t);
+    littleFish(g, 0, r * 0.34, r * 0.42, 0, 1);
+    const y = lerp(r * 0.2, -r * 0.42, up);
+    const w = r * 0.24;
+    g.globalAlpha *= smooth(0.08, 0.2, t) * (1 - smooth(0.9, 1, t));
+    g.beginPath();
+    for (let i = 0; i < 6; i++) g.lineTo(w * Math.cos((i / 6) * TAU + Math.PI / 6), y + w * Math.sin((i / 6) * TAU + Math.PI / 6));
+    g.closePath();
+    g.fillStyle = C.paper;
+    g.fill();
+    g.strokeStyle = C.ink;
+    g.lineWidth = 4;
+    g.lineJoin = "round";
+    g.stroke();
   }
   g.restore();
 }
