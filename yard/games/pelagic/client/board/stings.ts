@@ -71,7 +71,8 @@ function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
   };
   return [
     life(m.marenBar, true, true, 1),
-    ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m, hangs(b.hunter))]),
+    // As wide as it comes to be written, so that no mark changes corners as her plan changes that.
+    ...(b.hunter === null ? [] : [life(m.hunterBar, false, true, Math.max(1, statusesOn(b.hunter.foe))), stagesAt(m, hangs(b.hunter))]),
     ...[ruleAt(b, m)].filter((x) => x !== null),
     ...[...rest.ways.values()].filter((w) => byHunter(w.lane.ref)).map((w): Box => {
       const p = along(w.way, hunterTag(b, m, w.lane));
