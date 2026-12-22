@@ -27,6 +27,8 @@ TRAP_SET, GLOWING = 2.2, 1.6
 STONES = 1.0
 INVEST = 0.12  # each mana of a stone's printed cost: it gets cheaper there and can come back
 RIPE = 0.12  # each mana it has got cheaper there
+WEAPON = 0.75  # each point of its Attack, each time it can still strike
+UNSWUNG = 0.65  # each point of a weapon's Attack that was not used this turn
 MANA_LEFT = 0.55  # mana still to be spent after something was turned up
 STONE = (4.6, 4.5, 4.2, 3.8, 3.3, 2.8, 2.3, 1.8, 1.4, 1.0)  # the first stone, the second, ...
 
@@ -136,7 +138,7 @@ def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
     if len(hand) > HAND_MAX - 2:
         v -= 1.8 * (len(hand) - HAND_MAX + 2)
     if s.weapon is not None:
-        v += 0.75 * s.blade[0] * min(s.blade[1], 3)
+        v += WEAPON * s.blade[0] * min(s.blade[1], 3)
     if s.dim:
         v -= 1.15 * min(s.dim, n)
     if len(s.deck) < 4:
@@ -157,6 +159,12 @@ def reach(g: Game, seat: int) -> int:
     return n + (s.blade[0] if s.weapon is not None else 0)
 
 
+def unswung(g: Game, me: int) -> float:
+    """What it costs to end the turn with a weapon that could have struck."""
+    s = g.sides[me]
+    return 0.0 if s.weapon is None or g.hero_ready(me) is not None else UNSWUNG * s.blade[0]
+
+
 def value(g: Game, me: int, known: Optional[frozenset] = None) -> float:
     """How good the position is for ``me``."""
     if g.over:
@@ -166,6 +174,7 @@ def value(g: Game, me: int, known: Optional[frozenset] = None) -> float:
     # Whoever is about to be hit feels it now.
     hit = reach(g, foe if g.active == me else me)
     if g.active == me:
+        v -= unswung(g, me)
         left = g.sides[me].life + g.sides[me].armor - hit
         if left <= 0:
             v -= 26
@@ -312,6 +321,7 @@ def _finish(g: Game, me: int, level: Level, known: Optional[frozenset], rng: ran
     bonus = MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand)) if g.blind and g.active == me else 0.0
     g = g.clone()
     if g.active == me and g.phase == "main":
+        bonus -= unswung(g, me)
         g.end_turn()
     if g.over:
         return value(g, me, known)
