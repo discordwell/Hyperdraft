@@ -18,8 +18,11 @@ export const DEBT_TUNING: DebtTuning = {
   // LN569: the gods have seen it, in Act 1 (2.6).
   seen: "act1",
   // Synthesis 3, the session arm: 30, 60, 120, 180 health by act; a first hit of 4, 6, 8, 16, 35% more for each blessing
-  // she held when she took his, doubling each turn he stands.
-  bailiff: { hp: [30, 60, 120, 180], hit: [4, 6, 8, 16], perBlessing: 0.35, times: 2 },
+  // she held when she took his, doubling each turn he stands. Act 4's hit is 4, not that attempt's 16 (2026-12-22): the
+  // last two blessings, which the secret ending needs, are taken at the pump room and their Bailiffs stand at the park
+  // from its first turn. At 16 they hit 50 and 55 before she had two hands of tricks, and no line of any deck lived to
+  // the 8x4. At 4 they hit 12 and 14 and still double: the owner's "kind of weak, but they scale very quickly" (LN621).
+  bailiff: { hp: [30, 60, 120, 180], hit: [4, 6, 8, 4], perBlessing: 0.35, times: 2 },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // Synthesis 3, the session arm: 4 most health for each debt a won fight leaves unpaid, never under 30.

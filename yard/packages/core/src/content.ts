@@ -1063,6 +1063,13 @@ export type MapRules = {
    */
   readonly once?: true;
   /**
+   * No fight stands beside one with the same foes on its row, or right after one with the same foes on a road, whatever
+   * stands between them that is no fight. The foes are the case's own as the room opens, so two cases of one room are
+   * the same fight here. A stop dealt as it is entered keeps to it too; `mapFaults` names a map that does not. Absent:
+   * cases are told apart by their id alone.
+   */
+  readonly apart?: true;
+  /**
    * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
    * it with it the one stop to take; "idle", a rest that would mend nothing, shown as a stop the player passes by choice.
