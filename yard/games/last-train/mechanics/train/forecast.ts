@@ -533,7 +533,7 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string): boolean 
     const def = c === undefined ? undefined : game.content.cards[c.card];
     return (def === undefined ? undefined : cardData(def)?.coupled[tierOf(c!.tier)]) ?? [];
   });
-  const acts = flatActs([...sides, ...boltedOf(game, state.run).flatMap((b) => b.rules)]);
+  const acts = flatActs([...sides, ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
   if (acts.some(readsTheHand)) return true;
   return acts.some(readsCinders) && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
 }

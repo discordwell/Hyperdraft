@@ -200,6 +200,7 @@ export function fireCar(
   s.turn.acted[k] = times;
   const repeat = times > 1 ? tallied(ctx, "repeat") : null;
   s.run.fired[k] = (s.run.fired[k] ?? 0) + 1;
+  s.fight.worked[k] = (s.fight.worked[k] ?? 0) + 1;
   chain.pass.cars.add(uid);
   // Told before its acts, so each hit after it is that card's.
   port.emit("firing", fire.by === FIRE ? 1 : 0, { card: uid, flatcar });

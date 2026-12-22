@@ -37,6 +37,9 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
  *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
+ * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
+ *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
+ * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
  * - `firing` (a carriage starting to activate) and `aim` (the sight moved) are the screen's marks and say no line.
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
@@ -97,6 +100,12 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   // What each costs her is the chassis's next line.
   prick: () => "It pricks you as you hit it.",
   stampede: () => "It stampedes over you as it falls.",
+  standsUp: (ev) => `Daisy gets up again, with ${ev.n} health.`,
+  answered: () => "He calls number 904. \"Here,\" says Mabel, and he takes nothing.",
+  sitsOnIt: () => "He goes to throw the brake, and there's a cow sitting on it.",
+  noOne: () => "Nobody builds the Company Town a model.",
+  collected: (ev) => `${ev.n === 1 ? "The carriage with his bill on it lets" : `The ${ev.n} carriages with his bills on them let`} go and ${ev.n === 1 ? "rolls" : "roll"} away down the line.`,
+  billed: (_ev, _w, card) => `He nails a bill of sale to ${card ?? "a card of yours"}.`,
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

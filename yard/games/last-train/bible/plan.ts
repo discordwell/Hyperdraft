@@ -46,9 +46,9 @@ export const PROMISES = [
   "A hidden intent shows once its foe is hit this turn.",
   "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
   "A Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1.",
-  "A Pick-up brings one carriage, to the cap of eight; at the cap its riders pay money instead.",
+  "A Pick-up brings one of two riders and one carriage, to the cap of eight; at the cap money comes with her instead.",
   "From the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short.",
-  "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run.",
+  "The Devil's offer says which card his bill of sale goes on, and what it takes as Act 3 starts, before it is answered.",
 ] as const;
 
 /**
