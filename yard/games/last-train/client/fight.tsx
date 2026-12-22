@@ -49,7 +49,7 @@ import { rulesAt } from "../mechanics/train/words.ts";
 import type { Act } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CarriageWork, Comes, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, SIGHT, Sight, WorkLines, chipsAt, sightX, burntLine, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CarriageWork, Comes, GoneMark, InTheWay, NextTurn, NowBlock, NowHit, CHIP_W, SIGHT, Sight, WorkLines, chipsAt, sightX, burntLine, comesHeight, comesOf, comesWidth, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
@@ -65,7 +65,7 @@ import { pressed } from "./phone/rect.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
 import { answerOf, metBefore, openingOf } from "./said.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
-import type { FightObs, FoePlace, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
+import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Lesson, Points } from "./taught.tsx";
 import { Ticket, useTaught } from "./taught.tsx";
 import { AIM_HERE, END_TURN_LINE, HEAT_LINE, HIGHBALL_LINE, LEVER_LESSON, LEVER_REMINDER, SIGHT_LESSON, WIDE_LINE, burnsLine, throwsLine } from "./words.tsx";
@@ -829,6 +829,14 @@ export function Fight(props: Props) {
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${burntLine(turn, uid)}${why === undefined ? "" : ` ${why}`}` };
   };
+  /** Where what each foe means to do is drawn, by foe. */
+  const meant = new Map(
+    l.foes.flatMap((f) => {
+      const e = foes.get(f.uid);
+      if (e === undefined) return [];
+      return [[f.uid, f.intent.w === undefined ? chipsAt(f.intent, plateOf(e, f.place).intent?.chips.length ?? 1, phone === null ? CHIP_W : PHONE.tap) : chipsAt(f.intent, 1, f.intent.w)] as const];
+    }),
+  );
   // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
@@ -917,19 +925,23 @@ export function Fight(props: Props) {
         const eyed = rests?.on === "foe" && rests.uid === f.uid && rests.sight === true;
         const never = neverActs(turn, f.uid);
         const falls = turn?.foes[String(f.uid)]?.falls != null;
+        const struck = meant.get(f.uid)!;
         return (
           <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {falls && !m.shell.busy && stands(f.uid) && <FallsMark uid={f.uid} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
-              <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+              <Meant name={e.name} figure={plate.figure} intent={plate.intent} at={f.intent} u={phone === null ? 1 : PHONE.u} />
             </span>
-            {never && <span aria-hidden="true" style={{ position: "absolute", left: f.intent.x - INTENT.w / 2, top: f.intent.y - INTENT.h / 2 + 2, width: INTENT.w, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
-            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} x={sightX(f.plate, chipsAt(f.intent, plate.intent?.chips.length ?? 1, phone === null ? 52 : PHONE.tap), WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
+            {never && <span aria-hidden="true" style={{ position: "absolute", left: struck.x - 4, top: struck.y + struck.h / 2 - 1, width: struck.w + 8, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
+            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} x={sightX(f.plate, [...meant.values()], WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
             {WAY.has(String(e.enemy)) && <InTheWay plate={f.plate} line={WAY_RULE} press={phone === null ? SIGHT : PHONE.tap} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={f.plate} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {now?.foes[String(f.uid)] !== undefined && <NowHit n={now.foes[String(f.uid)]!.took} sure={now.foes[String(f.uid)]!.sure} over={f.box} />}
-            <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={f.plate} actionKey={key ?? sightKey} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+            {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
+            <span style={{ display: "contents" }} {...(sightKey === null ? {} : { onPointerEnter: () => setRest({ on: "foe", uid: f.uid, sight: true }), onPointerLeave: () => setRest({ on: "foe", uid: f.uid }), onClick: () => taught.tell("sight") })}>
+              <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={f.plate} actionKey={key ?? sightKey} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+            </span>
             {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length, phone === null ? undefined : PHONE.tap)} />}
           </div>
         );
@@ -1147,6 +1159,18 @@ const AIM_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.aim")?.t
 /** The foes that stand in the way of the rest (their data's `inWay`), and the rule their badge says. */
 const WAY: ReadonlySet<string> = new Set(Object.keys(game.content.enemies).filter((k) => foeDataOf(game, k as never)?.inWay === true));
 const WAY_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.in-the-way")?.text ?? "";
+
+type EnemyPlate = ReturnType<typeof enemyPlate>;
+/** What a foe means to do: its chips over their point; or, where the layout gives it a room of its own, one joined plate, a press on it saying them all. */
+function Meant(props: { readonly name: string; readonly figure: EnemyPlate["figure"]; readonly intent: EnemyPlate["intent"]; readonly at: FoeSpot["intent"]; readonly u: number }) {
+  const { intent, at: point } = props;
+  const tip = useTip({ title: props.name, line: (intent?.chips ?? []).map((c) => c.tip).join(" ") }, { focusable: false });
+  return (
+    <div style={{ position: "absolute", left: point.x, top: point.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+      <IntentRow figure={props.figure} intent={intent} u={props.u} {...(point.w === undefined ? {} : { joined: tip })} />
+    </div>
+  );
+}
 
 /** A foe's figure while no card is held: a press sets the train's sight on it. */
 function AimSight(props: { readonly foe: EnemyView; readonly line: string; readonly actionKey: ActionKey; readonly rect: Rect; readonly onRest: (on: boolean) => void; readonly onAim: () => void }) {

@@ -300,7 +300,7 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   if (b === null || props.a?.foes[String(props.uid)]?.falls != null) return null;
   const { plate, u } = props;
   return (
-    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w - 6, top: plate.y + plate.h, transform: "translate(-100%, -60%)", display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 5, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w - 6, top: plate.y + plate.h, transform: "translate(-100%, -60%)", display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 5, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={14 * u} />
       {b.falls ? <Glyph name={FALLS} size={16 * u} /> : <span>{`${b.sure ? "" : "≤"}${b.n}`}</span>}
     </span>
@@ -408,27 +408,34 @@ export function InTheWay(props: { readonly plate: Rect; readonly line: string; r
 
 /** The sight on the foe the carriages hit first, where there is more than one to hit. */
 export const SIGHT = 26;
-/** About what a foe's `n` intent chips fill over their point, as they are drawn, `w` px each. */
+/** A chip's own edge is this far or more inside the room it is given. */
+const CHIP_IN = 3;
+/** The room of a chip with two digits on a desk; on a phone each has a finger's. */
+export const CHIP_W = 56;
+/** About what a foe's `n` intent chips fill over their point, as they are drawn, in a room `w` px wide each. */
 export const chipsAt = (at: { readonly x: number; readonly y: number }, n: number, w: number): Rect => {
-  const all = n * w + (n - 1) * 5;
+  const all = n * w + (n - 1) * 5 - 2 * CHIP_IN;
   return { x: at.x - all / 2, y: at.y - 28, w: all, h: 28 };
 };
 
 /**
- * Where on its plate's top edge the sight stands, clear of what the foe means to do (`intent`, as it is drawn) where that
- * stands over the plate: at its right end, else its left (which the badge of a foe `inWay` has), else just past its right.
+ * Where on its plate's top edge the sight stands, clear of what every foe means to do (`intents`, as they are drawn; on a
+ * phone one stands by its neighbour's plate): at its right end, else its left (which the badge of a foe `inWay` has), else
+ * over a corner, and last just past its right, where it may stand by a neighbour's plate.
  */
-export function sightX(plate: Rect, intent: Rect, inWay: boolean): number {
+export function sightX(plate: Rect, intents: readonly Rect[], inWay: boolean): number {
   const right = plate.x + plate.w;
-  const clear = (x: number): boolean => x + SIGHT / 2 <= intent.x || x - SIGHT / 2 >= intent.x + intent.w || plate.y - EDGE_UP - SIGHT / 2 >= intent.y + intent.h || plate.y - EDGE_UP + SIGHT / 2 <= intent.y;
-  return [right - EDGE_IN, ...(inWay ? [] : [plate.x + EDGE_IN]), right + SIGHT / 2].find(clear) ?? right - EDGE_IN;
+  const y = plate.y - EDGE_UP;
+  const clear = (x: number): boolean => x >= SIGHT / 2 && intents.every((i) => x + SIGHT / 2 <= i.x || x - SIGHT / 2 >= i.x + i.w || y - SIGHT / 2 >= i.y + i.h || y + SIGHT / 2 <= i.y);
+  const [half, own] = [SIGHT / 2, !inWay];
+  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
 }
 /** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {
   const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
   const { ghost } = props;
   return (
-    <span {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
+    <span {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
       <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: `2px ${ghost === "to" ? "dashed" : "solid"} var(--game-ring)` }}>
         <Glyph name="aim" size={18} />
       </span>
