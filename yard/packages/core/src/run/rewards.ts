@@ -1,11 +1,11 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, RelicDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
 import type { CardId, CaseId, RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState } from "../state.ts";
+import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState, ThingOffer } from "../state.ts";
 import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -26,7 +26,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOffersRelic, mechOfferTier, mechOfferWeight, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { workable } from "./off-duty.ts";
@@ -285,10 +285,23 @@ function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, 
 /** A place's rolls on a relic choice's stream, apart from the ordinary draws'. */
 const OWN_RELIC_ROLLS = 50;
 
-/** `count` relics of a choice: the place's own first (`own`, `ownCount` of them), then the ordinary `pool`'s. */
-function rollWithOwn(run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: RelicId[], count: number): RelicId[] {
-  const first = rollRelics(run, key, own, Math.min(ownCount, count), OWN_RELIC_ROLLS);
-  return [...first, ...rollRelics(run, key, pool.filter((r) => !first.includes(r)), count - first.length, 0)];
+const SUITED_RELIC_ROLL = 60;
+/** The rarities any place but a boss draws its relics from. */
+const ORDINARY: readonly RelicRarity[] = ["common", "uncommon", "rare"];
+
+/**
+ * `count` relics of a choice: the place's own first (`own`, `ownCount` of them), then one that suits what the run holds
+ * unless one of those does (`suits`, null where the game looks for none; of the `pool`, or where none of it does, of the
+ * game's `others`), then the ordinary `pool`'s.
+ */
+function rollWithOwn(run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: RelicId[], count: number, suits: ((relic: RelicId) => boolean) | null = null, others: readonly RelicId[] = []): RelicId[] {
+  const out = rollRelics(run, key, own, Math.min(ownCount, count), OWN_RELIC_ROLLS);
+  const left = (from: readonly RelicId[]): RelicId[] => from.filter((r) => !out.includes(r));
+  if (suits !== null && out.length < count && !out.some(suits)) {
+    const [here, elsewhere] = [left(pool).filter(suits), left(others).filter(suits)];
+    out.push(...rollRelics(run, key, here.length > 0 ? here : elsewhere, 1, SUITED_RELIC_ROLL));
+  }
+  return [...out, ...rollRelics(run, key, left(pool), count - out.length, 0)];
 }
 
 // ---------------------------------------------------------------------------
@@ -422,7 +435,7 @@ export function closeCase(es: EncSim): void {
     if (joins) joined = true;
     if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}), ...(joins ? { joins: def.tier, ...counted } : {}) });
     if (grant.grant === "relic" && grant.tier === "normal") {
-      for (const relic of rollRelics(run, key, relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
+      for (const relic of rollRelics(run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic);
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
@@ -507,6 +520,17 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
   return listed.filter((c) => drawn.has(c));
 }
 
+/** What a prize stop holds: `shows` different things of its list, none that would do nothing for the deck, its card dealt. */
+function rollThings(game: Game, run: RunState, roll: Extract<RewardRoll, { choice: "thing" }>): ThingOffer[] {
+  const useful = roll.of.filter((t) => t.gives !== "deck" || workable(game, run, t.does).length > 0);
+  const name = (t: PrizeThing): string => (t.gives === "deck" ? t.does : t.gives);
+  return drawnOf(run, useful.map(name), roll.shows, roll.key).flatMap((n): ThingOffer[] => {
+    const thing = useful.find((t) => name(t) === n)!;
+    if (thing.gives !== "card") return [thing];
+    return rollOffer(game, run, roll.key, [thing.rarity], "rare").map((card) => ({ gives: "card", card }));
+  });
+}
+
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
@@ -516,12 +540,13 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
     const whole = economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }
-  const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ["common", "uncommon", "rare"]);
+  if (roll.choice === "thing") return { choice: "thing", options: rollThings(game, run, roll) };
+  const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ORDINARY);
   // One of a stash's comes from its own list; a fight's own is always there.
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };
   const own = roll.of === undefined ? [] : relicsOf(game, run, { case: roll.of });
   const count = roll.choice === "eliteRelic" ? game.content.economy.eliteRelicOffer + (roll.more ?? 0) : game.content.economy.offerSize;
-  return { choice: roll.choice, options: rollWithOwn(run, roll.key, own, own.length, dealt, count) };
+  return { choice: roll.choice, options: rollWithOwn(run, roll.key, own, own.length, dealt, count, mechRelicSuits(game, run), relicPool(game, run, ORDINARY)) };
 }
 
 /**
@@ -559,6 +584,7 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   if ((prize.gold ?? 0) > 0) gainGold(sim, prize.gold!);
   const later: RewardRoll[] = [];
   if ((prize.relics ?? 0) > 0) later.push({ choice: "prizeRelic", key: rngKeys.prize(run.act, stop, "relics"), count: prize.relics! });
+  if (prize.oneOf !== undefined) later.push({ choice: "thing", key: rngKeys.prize(run.act, stop, "thing"), ...prize.oneOf });
   if (prize.card !== undefined) later.push({ choice: "card", key: rngKeys.prize(run.act, stop, "card"), tier: prize.card });
   if (prize.cards !== undefined) later.push({ choice: "prizeCards", cards: prize.cards, key: rngKeys.prize(run.act, stop, "cards") });
   const screen = { screen: "reward" as const, queue: [], later, followUps: [], bossClosed: false };
@@ -633,7 +659,12 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   if (screen.screen !== "reward") return [];
   const head = screen.queue[0];
   if (head === undefined) return [];
-  const out: Action[] = head.choice !== "card" ? head.options.map((relic): Action => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
+  const out: Action[] =
+    head.choice === "card"
+      ? [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }]
+      : head.choice === "thing"
+        ? head.options.map((_, at): Action => ({ t: "takeThing", at }))
+        : head.options.map((relic): Action => ({ t: "takeRelic", relic }));
   if (mayLeave(game, head.choice)) out.push({ t: "leaveRelic" });
   for (const h of hubOffers(game, state.run, hubAtOf(state) ?? undefined)) out.push(h.action);
   return out;
@@ -644,7 +675,7 @@ export function rewardActions(game: Game, state: GameState): Action[] {
  * says every relic choice can be left (`leaveRelics` "any"; asks delve G2-keepsake-leave, beast T5-trophy-leave).
  */
 function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
-  return choice === "prizeRelic" || (choice !== "card" && game.content.leaveRelics === "any");
+  return choice === "prizeRelic" || (choice !== "card" && choice !== "thing" && game.content.leaveRelics === "any");
 }
 
 /**
@@ -659,6 +690,12 @@ export function passPay(game: Game, run: RunState, choice: RewardChoice): PassPa
   return pay.health > 0 || pay.gold > 0 ? pay : null;
 }
 
+/** A card offered goes into the deck, with `left` choices still to come. */
+function putIn(sim: Sim, got: CardOffer, left: number): void {
+  const uid = createCard(sim.state.run, got.card, got.tier, "run", gainPlace(sim.state, left));
+  sim.log.emit({ e: "cardGained", card: uid, def: got.card, tier: got.tier, lifetime: "run" });
+}
+
 /** Answers the open choice and opens the next; when none is left, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
 export function rewardAction(sim: Sim, action: Action): void {
   const screen = sim.state.screen;
@@ -671,8 +708,7 @@ export function rewardAction(sim: Sim, action: Action): void {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
     for (const got of (head.all === true ? head.options : [offer]).flatMap((o) => cardsTaken<CardOffer>(o))) {
-      const uid = createCard(sim.state.run, got.card, got.tier, "run", gainPlace(sim.state, screen.later.length));
-      sim.log.emit({ e: "cardGained", card: uid, def: got.card, tier: got.tier, lifetime: "run" });
+      putIn(sim, got, screen.later.length);
     }
     settleRun(sim, "card");
     // Two picks: the rest are still on the table.
@@ -681,6 +717,16 @@ export function rewardAction(sim: Sim, action: Action): void {
       const { picks, ...one } = head;
       screen.queue = [{ ...one, options: rest, ...(picks! > 2 ? { picks: picks! - 1 } : {}) }];
       return;
+    }
+  } else if (head.choice === "thing") {
+    const thing = action.t === "takeThing" ? head.options[action.at] : undefined;
+    if (thing === undefined) throw new Error(`${action.t} does not answer a choice of things`);
+    if (thing.gives === "gold") gainGold(sim, thing.n);
+    // Work on the deck is done on the study screen, which comes back to the choices after this one.
+    if (thing.gives === "deck") screen.later = [{ choice: "deck", does: thing.does, n: thing.n }, ...screen.later];
+    if (thing.gives === "card") {
+      putIn(sim, thing.card, screen.later.length);
+      settleRun(sim, "card");
     }
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);

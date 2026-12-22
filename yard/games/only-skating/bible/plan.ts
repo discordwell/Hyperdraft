@@ -66,11 +66,11 @@ export const PROMISES = [
   "No rule forbids a first-turn kill, a boss's included.",
   "Nothing is hidden but the Forewarned's intent while her line rides, and landing shows it.",
   // `bargain: "session"`.
-  "A blessing is asleep until its debt is let go, and awake for good after.",
-  "A debt's Bailiff is in her next fight and every fight after until the debt goes. Landing the feat led by his god's kind while he stands lets it go: he leaves and the blessing wakes.",
+  "A blessing works from the moment she takes it, for good.",
+  "A debt's Bailiff comes to her next fight and every fight after until the debt goes, one a turn, the oldest debt's first. Landing the feat led by his god's kind while he stands lets it go: he leaves for good.",
   "His first hit is larger for each blessing she held when she took his, and doubles each turn he stands. Knocked out, he is gone for that fight and the debt stands.",
-  "Each fight she wins that he leaves unpaid takes 4 of her most health, never under 30.",
-  "At a Rest she may hand back a blessing still asleep, with its debt.",
+  "A fight she wins takes nothing of her most health for a debt left unpaid.",
+  "A blessing once taken cannot be handed back.",
   "A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight.",
   // `bargain: "codex"`.
   "A blessing works from the moment it is taken. Taking it costs 6 health and 6 of her most health, and at a Rest in Acts 1 to 3 that Rest's heal or fix.",

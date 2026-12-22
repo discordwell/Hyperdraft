@@ -99,49 +99,49 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Show Off** | Hands | common | 1, a hand trick, +3 | +3 to the line, plus 2 for each card left in your hand. | and 2 Block for each | The cards you cannot pay for are points. | `inHand` |
+| **Show Off** | Hands | common | 1, a hand trick, +3 | +3 to the line, plus 4 for each card left in your hand. | and 2 Block for each | The cards you cannot pay for are points. | `inHand` |
 | **Energy Drink** | none | common | 0, joins no line | Pay 10 coin to gain 2 energy and draw 1 card. | Pocket | Coin buys a bigger turn. | the price in coin |
 | **Hospital Flip** | flip | common | 0, two flips, +12 | Wipe out. | Land: this is back in your hand next turn. | A big free trick that the next turn pays for. | `wipe` |
 | **Drop In** | none | common | 0, joins no line | Draw 3 cards. Wipe out. | and gain 1 energy | Cards now for a fall now. | `wipe` |
-| **Let It Ride** | Hands | common | 1, a hand trick, +4 | Ride: add 1 to the multiplier. | two hand tricks | Every turn she stays up is worth more. | `mult` |
-| **Tough Crowd** | spin | common | 1, a spin, +3 | +3 to the line, plus 3 for each foe standing. | a spin for each foe standing, not one | Reads the room. Good against four, poor against a boss. | `foes` |
+| **Let It Ride** | Hands | common | 1, a hand trick, +8 | Ride: add 1 to the multiplier for each ride on this line. | two hand tricks | Every turn she stays up is worth more. | `mult` |
+| **Tough Crowd** | spin | common | 1, a spin | Put a spin on the bar and add 5 to the line for each foe standing. | 9 for each | Reads the room. Three of them are a 720 on one card. | `foes` |
 | **Hung Up** | grind | common | 1, a grind, +4, Block 4 | This stays in the line when you land. | this and the trick before it stay | A landing no longer starts you from nothing. | `stays` |
 | **Slam Section** | none | uncommon | Style, 1 | When you wipe out, draw 2 cards and gain 1 energy. | and the fall takes no health | Falling is how the deck draws. | `wipeOut` |
 | **Stomp** | none | uncommon | 0, joins no line | Land the line now. Your turn goes on. | and draw 2 cards | A landing in the middle of a turn. | `land` |
-| **Put Money on It** | none | uncommon | 0, joins no line | Pay 15 coin to add 1 to the multiplier. | Pay all your coin to add 1 for every 15. | The next shop against this landing. | `mult`, the price in coin |
+| **Put Money on It** | none | uncommon | 0, joins no line | Pay all your coin to add 1 to the multiplier for every 10. | for every 5 | Every shop to come against this landing. | `mult`, the price in coin |
 | **Come At Me** | flip | uncommon | 1, a flip, +0 | Add what is coming at you this turn to the line. | Pocket | Makes their best turn yours. | `coming` |
-| **Cannonball** | Hands | rare | 2, two hand tricks, +6 | Land the line on every foe. Your turn goes on. | and draw 1 card for each foe it hits | The one landing that hits everyone in full. | `land` |
+| **Cannonball** | Hands | rare | 2, three hand tricks | Land the line on every foe. Your turn goes on. | and draw 1 card for each foe it hits | The one landing that hits everyone in full. | `land` |
 
 ### Landing 2
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Primo** | flip | uncommon | 0, a flip, +2 | Lose 2 health for each other flip on the bar. This is back in your hand. | Lose 1 health | One more? |  |
+| **Primo** | flip | uncommon | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. | two flips | One more? |  |
 | **Getting Warmer** | none | common | Style, 1 | When you land, your next line starts with 3 points for each landing this fight. | 5 points | Each landing makes the next one bigger. |  |
-| **Barricade** | grind | common | 1, a grind, +3 | Gain 4 Block for each foe standing. | Ride: gain it again. | A wall as wide as the room. | `foes` |
-| **Call It a Night** | none | common | 0, joins no line | Discard your hand to draw that many more cards next turn. | and gain 1 more energy next turn | Gives up this turn for the next. | the price in hand |
+| **Barricade** | grind | common | 1, a grind, +3 | Gain 6 Block for each foe standing. | Ride: gain it again. | A wall as wide as the room. | `foes` |
+| **Call It a Night** | none | common | 0, joins no line | Discard your hand to draw that many more cards and gain 1 more energy next turn. | 1 more card and 1 more energy for each card | Gives up this turn for the next. | the price in hand |
 | **Blindside** | spin | uncommon | 1, a spin, +3 | Discard your hand to put a spin on the bar for each card. | costs 0 | Throws the rest of the hand at a 720. | the price in hand |
-| **Victory Lap** | none | uncommon | Style, 1 | When you shuffle your deck, gain 2 energy. | and draw 2 cards | Every card you take makes the lap longer. | `shuffle` |
-| **Noise Complaint** | none | uncommon | Style, 1 | When you ride on, every foe loses 2 health for each trick in the line. | 3 health | A long line hurts them while it is still up. |  |
+| **Victory Lap** | none | uncommon | Style, 1 | The first time you shuffle your deck each turn, gain 2 energy. | and draw 2 cards | Every card you take makes the lap longer. | `shuffle` |
+| **Noise Complaint** | none | uncommon | Style, 1 | When you ride on, every foe loses health equal to half the points in your line. | all of them | A long line hurts them while it is still up. | `linePoints` |
 | **Do a Kickflip!** | flip | common | 0, joins no line | Put a Kickflip in your hand for this fight. | two Kickflips | What everybody shouts at a skater. The deck fills with Kickflips as the fight goes on. |  |
-| **Hush Money** | none | uncommon | 0, joins no line | Pay 20 coin to halve what every foe deals until your next turn. | Pocket | Coin gets you out of one bad turn. | the price in coin |
-| **Hair Trigger** | flip | rare | Style, 1 | Every third trick you play in a turn lands the line. Your turn goes on. | and adds 1 to the multiplier first | A turn becomes a burst of landings. | `land` |
+| **Hush Money** | none | uncommon | 0, joins no line | Pay 10 coin to halve what every foe deals until your next turn. | Pocket | Coin gets you out of one bad turn. | the price in coin |
+| **Hair Trigger** | flip | rare | Style, 1 | Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on. | costs 0 | A turn becomes a burst of landings. | `land` |
 
 ### Landing 3
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Curl Up** | Hands | common | 0, a hand trick, +1 | Discard your hand to gain 4 Block for each card. | and your Block does not fall next turn | Gives up the turn and lives. | the price in hand |
-| **Loose Board** | none | uncommon | Style, 1 | When you wipe out, the foe with the least health takes 6 for each trick in the line. | every foe does | The board goes flying, and it hits somebody. | `wipeOut` |
-| **Lunch Money** | flip | common | 1, a flip, +6 | When this fells a foe, gain 10 coin. | and this is back in your hand next turn | Lands for the last blow, not the biggest. | `coin` |
+| **Curl Up** | Hands | common | 0, a hand trick | Discard your hand to gain 6 Block for each card. | and your Block lasts through your next turn | Gives up the turn and lives. | the price in hand |
+| **Loose Board** | none | uncommon | Style, 1 | When you wipe out, the foe with the least health takes 8 for each trick in the line. | every foe does | The board goes flying, and it hits somebody. | `wipeOut` |
+| **Lunch Money** | flip | common | 1, a flip, +6 | When this fells a foe, gain 20 coin. | and this is back in hand next turn | Lands for the last blow, not the biggest. | `coin` |
 | **Crowd Surf** | Hands | rare | Style, 1 | At the start of your turn, put a hand trick on the bar for each foe standing. | and add 3 to the line for each | Being outnumbered is the engine. | `foes` |
 | **Rail Burn** | grind | common | 1, a grind, +4, Block 4 | Ride: lose 2 health and put two grinds on the bar. | and a hand trick | The rail gets longer while she stands on it. |  |
 | **Look, No Hands** | flip | common | 0, a flip, +3 | Spend 1 Grip to gain 1 energy. | Spend all your Grip, 1 energy for each. | Safety for speed. |  |
-| **Layback** | grind | common | 1, a grind and a hand trick, +3, Block 4 | While this is in the line, when you spend a Grip, gain 6 Block. | two hand tricks | Spending Grip stops costing safety. |  |
-| **Tre Flip** | flip | common | 1, a flip, +5 | While this is in the line, every third trick you play in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
+| **Layback** | grind | common | 1, a grind and a hand trick, +3, Block 4 | In the line: when you spend a Grip, gain 6 Block. | two hand tricks | Spending Grip stops costing safety. |  |
+| **Tre Flip** | flip | common | 1, a flip, +5 | In the line: every third trick in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
 | **Run It Back** | Hands | rare | 2, a hand trick, +4 | Land: everything but this stays in the line. | costs 1 | Lands the same line twice. | `stays` |
-| **Muscle Memory** | none | rare | Style, 1 | When you shuffle your deck, double everything on the bar. | costs 0 | A deck of twelve goes round twice in a turn. | `shuffle` |
-| **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 6 coin for each kind on the bar. | 5 coin for each symbol | A sponsor pays for a mixed line. | `coin` |
+| **Muscle Memory** | none | rare | Style, 1 | The first time you shuffle your deck each turn, double everything on the bar. | costs 0 | A deck of twelve goes round twice in a turn. | `shuffle` |
+| **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 8 coin for each kind on the bar. | 7 coin for each symbol | A sponsor pays for a mixed line. | `coin` |
 
 ### Landing 4: the long ride, the grinds and the hands
 
@@ -149,19 +149,19 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Hurricane** | grind | uncommon | 2, two grinds and a spin, +5, Block 8 | Ride: put a spin on the bar for each grind on it. | three grinds | Sitting on the rail winds up the spin. |  |
-| **Axle Stall** | grind | common | 1, a grind, +3, Block 5 | Gain 6 Block for each ride on this line. | and a grind for each | Block that keeps up with closing in. | `ridden` |
+| **Hurricane** | grind | uncommon | 2, two grinds and a spin, Block 10 | Ride: put a spin on the bar for each grind on it. | three grinds | Sitting on the rail winds up the spin. |  |
+| **Axle Stall** | grind | common | 1, a grind, +3, Block 5 | Ride: gain 6 Block for each ride on this line. | two grinds | Block that keeps up with closing in. | `ridden` |
 | **Caveman** | grind | uncommon | 1, a grind, +4, Block 4 | Spend all your Block to add 1 to the multiplier for every 6. | costs 0 | The wall becomes the multiplier. This is the grinds' own. | the price in Block |
 | **Timber** | grind | uncommon | 1, a grind, +3, Block 6 | Spend all your Block. Every foe loses that much health. | 1.5 times that much | Drops the wall on everyone and keeps the line. | the price in Block |
-| **Everything Is a Ledge** | grind | uncommon | Style, 1 | When you gain Block, put a grind on the bar. | costs 0 | Makes a trick of every Brace. |  |
+| **It's All a Ledge** | grind | uncommon | Style, 1 | When you gain Block, put a grind on the bar. | costs 0 | Makes a trick of every Brace. |  |
 | **Jersey Barrier** | grind | uncommon | 1, a grind, +2, Block 3 | Double your Block. | and your Block does not fall next turn | Pays more the more you hold. |  |
 | **Method** | Hands | uncommon | 1, a hand trick, +0 | Spend all your Grip to put a spin on the bar for each one. | and add 3 to the line for each | Grip becomes a 720. |  |
-| **Break a Leg** | Hands | uncommon | 0, a hand trick, +3 | Lose 6 health. Add 1 to the multiplier for each hand trick on the bar. | two hand tricks | A bet on this line, better with every hand trick in it. | `mult` |
+| **Break a Leg** | Hands | uncommon | 0, a hand trick | Lose 3 health. Add 1 to the multiplier for each hand trick on the bar. | two hand tricks | A bet on this line, better with every hand trick in it. | `mult` |
 | **Roast Beef** | Hands | common | 1, a hand trick, +5 | Gain 1 Grip for each hand trick on the bar. | for each symbol on the bar | Grip that grows with the hands. |  |
-| **Kick Out** | Hands | uncommon | 1, a hand trick, +5 | While this is in the line, when a foe hits you, land the line on it. | Land: this is back in your hand next turn. | Riding on is an attack too. | `land` |
-| **Chicken** | Hands | rare | 1, a hand trick, +4 | While this is in the line, when a foe hits you, it loses its next turn. | two hand tricks | One hit buys a quiet turn. They blink first. | `flinch` |
+| **Kick Out** | Hands | uncommon | 1, two hand tricks | Ride: when a foe hits you, land on it. | Land: this is back in hand next turn. | Riding on is an attack too. | `land` |
+| **Chicken** | Hands | rare | 1, a hand trick, +4 | Ride: spend 3 Grip to make every foe lose its turn. | two hand tricks, and 2 Grip | They blink first, for as long as the Grip lasts. | `flinch` |
 | **Stunt Double** | none | rare | Style, 1 | When a foe hits you, the last trick in your line happens again. | costs 0 | They play your best trick for you. |  |
-| **No Comply** | flip | uncommon | 1, a flip, +3 | While this is in the line, nothing comes off the bar. | and you can't wipe out, nor spend a Grip on a ride | A ride costs health and nothing else. | `holdBar`, `noFall` |
+| **No Comply** | flip | uncommon | 1, a flip, +3 | In the line: you can't wipe out. | and nothing comes off the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
 | **Bomb the Hill** | none | uncommon | 1, plain, +5 | Ride: gain 1 energy next turn for each ride on this line. | and draw 1 card for each | The longer she rides, the bigger the turn after. | `ridden` |
 
 ### Landing 5, the end of the first shelf
@@ -169,18 +169,18 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Push** | none | uncommon | 0, joins no line | Gain 1 energy for each kind on the bar and empty the bar. | lose one of each, not all | The bar is money. |  |
-| **Shrapnel** | grind | uncommon | Style, 1 | When you lose a symbol from the bar, the foe with the least health takes 5. | every foe does | The bar is ammunition. | `shed` |
+| **Shrapnel** | grind | uncommon | Style, 1 | When you lose a symbol from the bar, the foe with the least health takes 8. | every foe does | The bar is ammunition. | `shed` |
 | **Easy Come** | flip | uncommon | Style, 1 | When you lose a symbol from the bar, draw 1 more card next turn. | costs 0 | What the bar loses, the hand gets. | `shed` |
 | **Pop Out** | flip | common | 1, a flip, +4 | Draw 1 card for every 5 Block you hold. | every 3 Block | A wall turns into a hand of cards. |  |
-| **Seeing Stars** | spin | rare | Style, 1 | When you lose health, put a spin on the bar. | two spins | Every separate wound is a spin. |  |
-| **No Pads** | grind | rare | Style, 1 | Block you would gain goes into the line as points instead. | twice over | Gives up defence for the fight. |  |
+| **Seeing Stars** | spin | rare | Style, 1 | When you lose health, put two spins on the bar. | costs 0 | Every separate wound is a spin. |  |
+| **No Pads** | grind | rare | Style, 1 | Block you would gain goes into the line as points instead, twice over. | costs 0 | Gives up defence for the fight. |  |
 | **Sweep the Spot** | grind | common | 1, a grind, +3, Block 5 | Snap a card from your hand. | Snap up to three | A thinner deck for this fight. |  |
-| **Dominoes** | flip | uncommon | 1, a flip, +5 | Land: every foe loses 3 health for each foe standing. | as you play it, not as you land | Clears a crowd that one landing cannot reach. | `foes` |
-| **Hold My Drink** | Hands | uncommon | 1, a hand trick, +3 | Land: gain 1 energy next turn for each card left in your hand. | Ride or land | A quiet turn now, a huge one next. | `inHand` |
-| **Say Yes** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight. | each yes brings another Bailiff (it does not Snap) | More now, and a hit that doubles every turn he stands. |  |
-| **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 1 energy. | and draw 1 card | Health buys every turn a little more. |  |
+| **Dominoes** | flip | uncommon | 1, a flip, +5 | When this fells a foe, the others lose the health it started with. | twice that health | The first to fall takes the rest with it. | `felled` |
+| **Hold My Drink** | Hands | uncommon | 1, a hand trick, +3 | In the line: each card left in hand adds 1 to the multiplier. | adds 2 | Every card you play is one less to hold. | `handTimes` |
+| **Say Yes** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight. | each yes brings two more (it does not Snap) | A boss alone is a crowd now, and their hits double every turn they stand. |  |
+| **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 2 energy. | and draw 1 card | Health buys every turn a little more. |  |
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
-| **Full Send** | spin | uncommon | 0, a spin, +4 | Spend all your energy to put a spin on the bar for each one. | and add 4 to the line for each | What spare energy is for. | the price in energy |
+| **Full Send** | spin | uncommon | 0, a spin | Spend all your energy to put a spin on the bar and add 6 to the line for each. | 12 for each | What spare energy is for. | the price in energy |
 
 ### Landing 6, the second shelf, with 7 and 8
 
@@ -190,12 +190,12 @@ The last three tables went in as one landing.
 |---|---|---|---|---|---|---|---|
 | **Disaster** | spin | common | 1, two spins, +8 | Ride: wipe out. | Ride: wipe out and add 15 to the line. | A dare to land now. | `wipe` |
 | **Juggling Act** | flip | rare | 1, a flip, +6 | Put a flip on the bar for each card left in your hand. | two flips for each | A full hand is a full bar. | `inHand` |
-| **Duck!** | none | common | 1, joins no line | Gain Block equal to half of what is coming at you. Draw 1 card. | costs 0 | A small card on a small turn, a wall on a bad one. | `coming` |
-| **Steeze** | flip | uncommon | Style, 1 | At the start of your turn, put a flip on the bar for each Style you have in play. | costs 0 | A reason for the third Style. | `styles` |
-| **Encore** | flip | rare | 2, a flip, +2 | Do the trick before it again for each Style you have in play. | costs 1 | What all those Styles were for. | `styles` |
+| **Duck!** | none | common | 1, joins no line | Snap. Gain Block equal to what is coming at you this turn. Draw 1 card. | no Snap | A small card on a small turn, a wall on a bad one. | `coming` |
+| **Steeze** | flip | uncommon | Style, 1 | Each Style in play adds 1 to the multiplier. | adds 2 | A reason for the third Style. | `styleTimes` |
+| **Encore** | flip | rare | 1, a flip, +2 | Do the trick before it again for each Style you have in play. | costs 1 | What all those Styles were for. | `styles` |
 | **Fingerflip** | flip | uncommon | 0, a flip, +0 | Spend 2 Grip to do the trick before it again. | Spend all your Grip, again for every 2. | Grip buys a second go. |  |
-| **Cover Shot** | spin | uncommon | 1, a spin, +5 | When you land a 720, gain 15 coin. | 5 coin for each spin on the bar | A small quest that pays. | `coin` |
-| **Too Cool** | none | common | Style, 1 | When you land, gain 2 Block for each card left in your hand. | when you land or ride on | The cards she did not need keep her safe. | `inHand` |
+| **Cover Shot** | spin | uncommon | 1, a spin, +5 | When you land a 720, gain 30 coin. | 10 coin for each spin on the bar | A small quest that pays. | `coin` |
+| **Too Cool** | none | common | Style, 1 | When you land, gain 3 Block for each card left in your hand. | when you land or ride on | The cards she did not need keep her safe. | `inHand` |
 | **Bank It** | none | common | 0, joins no line | +5 to the line for each symbol on the bar, and empty the bar. | 7 points | Points never decay. It wants another turn. |  |
 
 ### Landing 7
@@ -203,40 +203,48 @@ The last three tables went in as one landing.
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Where Am I?** | spin | uncommon | 1, a spin, +2 | Draw 1 card for every two spins on the bar. | for each spin | The more she turns, the more she draws. |  |
-| **On a Roll** | spin | uncommon | 1, a spin, +4 | Put one more spin on the bar for each landing this fight. | Land: this is back in your hand next turn. | Small landings add up to a 720. |  |
+| **On a Roll** | spin | uncommon | 0, a spin | Put one more spin on the bar for each landing this fight. | two spins for each | Small landings add up to a 720. |  |
 | **Broken Record** | spin | rare | 1, a spin, +3 | This stays in the line when you land. Land: double its points. | Land: triple its points. | Every landing leaves it bigger. | `stays` |
-| **Ledge Hog** | grind | uncommon | 1, a grind, +2, Block 4 | Turn everything on the bar into grinds. | and gain 2 Block for each grind on it | One kind on the bar loses one symbol a ride, not four. |  |
-| **Eat It** | Hands | common | 1, a hand trick, +4 | While this is in the line, when you lose health, draw 1 more card next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
+| **Ledge Hog** | grind | uncommon | 1, a grind, Block 6 | Turn the bar into grinds and add 1 to the multiplier for each. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
+| **Eat It** | Hands | common | 1, a hand trick, +4 | In the line: when you lose health, draw 2 more cards next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
 | **Gazelle Flip** | flip | uncommon | 4, two flips and a spin, +14 | Costs 1 less for each kind on the bar. | for each symbol on the bar | A big trick that mixing pays for. |  |
-| **Impossible** | flip | rare | 5, two flips, +20 | Costs 1 less for each trick you have played this turn. | for each trick in the line | The trick that comes last in a long turn. |  |
+| **Impossible** | flip | rare | 4, two flips, +20 | Costs 1 less for each trick in the line. | costs 3 | The trick that comes last in a long turn. |  |
 
 ### Landing 8
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Did You See That?** | spin | uncommon | Style, 1 | When you land a 720, halve what every foe deals until your next turn. | costs 0 | Spin's own shield. |  |
-| **Whiplash Claim** | none | uncommon | Style, 1 | When you lose health, gain that much coin. | twice that much | Somebody is paying for this. | `coin` |
+| **Whiplash Claim** | none | uncommon | Style, 1 | When you lose health, gain three times that much coin. | five times | Somebody is paying for this. | `coin` |
+| **Money Talks** | none | uncommon | Style, 1 | When you spend coin, +1 to the line for each. | 2 for each | What a drink costs is points now, and the last bet is the whole line. | `paid` |
 | **Salad Grind** | grind | uncommon | 1, a grind, +3, Block 4, Snap | Heal 4 health. | 3 health for each kind on the bar | The one card that mends. Salad is good for you. |  |
 | **Bluntslide** | grind | uncommon | 1, a grind, +2, Block 3 | Gain Block equal to the points of the trick before it. | twice the points | A flip's points become a wall. |  |
 | **Nightmare Flip** | flip | common | 1, two flips, +12 | A Pebble goes on top of your draw pile for this fight. | in your discard pile | Power now for a stone in the next hand. |  |
 | **Manual** | none | common | 0, joins no line | Draw 1 card for each kind on the bar. | scry 2 for each kind first | A mixed bar into cards. |  |
 | **Say Your Prayers** | Hands | uncommon | 3, a spin, a grind, a hand trick and a flip, +10, Block 4 | Costs 1 less for each blessing awake. | two of each kind | The gods pay for it. |  |
 | **When in Rome** | none | common | 1, plain, +5 | Put one of each kind this spot favours on the bar. | two of each | Does what the place does. |  |
-| **Not Yet** | none | common | 0, joins no line | Put a card from your hand on top of your draw pile to gain 1 energy. | up to two cards, 1 energy for each | A card for later is energy now. |  |
+| **Not Yet** | none | common | 0, joins no line | Put a card from your hand on top of your draw pile to gain 2 energy. | up to two cards, 2 energy apiece | A card for later is energy now. |  |
 
 ## The parts
 
+A part is an event. A run gives about nine: one after the first fight, one from every hard fight and every boss, and what the shops sell. Each comes as a choice of three, one taken. Under each stands what it would do for the deck she holds: her deck as a strip of small cards with the ones it works with lit and counted ("12 of 18"), or what it would do now for a part that goes by coin, debts or how small the deck is. One of a hard fight's three, a boss's three and a shop's three always suits her deck (`mechanics/line/fit.ts`), and the rest are whatever comes.
+
+A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, two cards taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
+
+Every part is for somebody. It does nothing, or next to nothing, in most decks, and its number is big enough to win fights in the deck it suits: a kind of trick, dear cards, few cards, long rides, Styles, no Block, falling, debt, coin. A part that helps every deck alike is the one design that is wrong here. How well a part suits a deck is read by one function, which the offer shows, the shop's and the bosses' dealing uses and the test player prices by.
+
 Where a part comes from is half of what it does.
 
-- **The run list** is Wood Chipper, Dumpster Key, Locals Only, Long Ride Home, Training Wheels, Bald Grip Tape, Heavy Wheels and Worn-In Deck. The first stash draws its three from this list, so it takes the place of `FIRST_PARTS` in `content/index.ts`. They are still three at random, as the owner asked on 2026-12-19. Every later stash has one of them among its two.
-- **The shop's list** is Bail Money, Sponsor's Sticker, Shopping Cart, Stencil and Hat on the Ground. One of a shop's three parts is always from it, at 150 coin each, and nothing else in the run gives them. Core's part rarity `fence` is sold only at a shop.
-- **A hard foe's own part** is always one of the two he offers. The Provost has the Whistle, the Unbending Captain the Unbending Plate, the Huntsman the Notched Deck, the Oathless Knight the Crossed Ledger, and Old No the No Skating Sign. The Walking Cathedral gets a part the game has already, Organ Trucks.
+- **The run list** is Wood Chipper, Dumpster Key, Locals Only, Long Ride Home, Training Wheels, Bald Grip Tape, Heavy Wheels and Worn-In Deck. The first stash draws its three from this list, so it takes the place of `FIRST_PARTS` in `content/index.ts`. They are still three at random, as the owner asked on 2026-12-19. Those she is not given can turn up later like any other part.
+- **The shop's list** is Bail Money, Sponsor's Sticker, Shopping Cart, Stencil and Hat on the Ground. One of a shop's three parts is always from it, and nothing else in the run gives them. Core's part rarity `fence` is sold only at a shop.
+- **A hard foe's own part** is always one of the three he offers. The Provost has the Whistle, the Unbending Captain the Unbending Plate, the Huntsman the Notched Deck, and Old No the No Skating Sign. The Walking Cathedral gets a part the game has already, Organ Trucks.
 - **A boss's own part** is always one of the three offered. The Pay Wagon has The Strongbox and the Cook has The Cleaver. The other boss parts can come from any boss.
-- **The rest** can turn up at any stash, shop or hard fight.
+- **The rest** can turn up at any shop or hard fight. A shop asks 200 coin for a common part, 300 for an uncommon and 400 for a rare.
+- **A boss** also takes a card out of her deck, one she picks.
 
 A list with nothing left to give deals an ordinary part.
 
-A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Crossed Ledger for a debt you owe, Best Trick Medal for a card that says "the trick before it", and Cracked Deck and the Dark God's Wheels for a blessing. Dealt to anybody, the Medal did something in 5% of the fights it was held in and the last two in none.
+A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, Crossed Ledger for a debt you owe, and Cracked Deck and the Dark God's Wheels for a blessing.
 
 ### Landing 1: the eight a player notices most
 
@@ -244,11 +252,11 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Flat Bar** | boss | Every card costs 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. | any boss | The three Ollies go away by being played. |  |
-| **The Strongbox** | boss | Every landing deals 1 more for each 5 coin you hold. | the Pay Wagon's own | Coin kept is damage. Coin spent is not. |  |
+| **The Strongbox** | boss | Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. At 150 coin it does nothing, at 300 it is 75 a landing. |  |
 | **Wood Chipper** | rare | The first card you play each fight leaves your deck for good. | the run list | Ten fights take the starter out, one card at a time, and she picks which. |  |
-| **The Provost's Whistle** | common | The first time you ride on in a fight, the foes lose their turn. | the Provost's own | One free ride. They still close in. | `flinch` |
+| **The Provost's Whistle** | common | When a line rides on a second time, the foes lose their turn. | the Provost's own | A line held for two rides gets a turn in which nobody hits back. | `flinch` |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
-| **Bail Money** | uncommon | When you would die, pay 75 coin and stay at 1 health. Nothing hurts you again until your next turn. | the shop's list | A reason not to spend the last 75. Without the second sentence the next foe in the same turn killed her at once. |  |
+| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
 
 ### Landing 2
@@ -258,50 +266,69 @@ A part that only does something beside something else you have is not offered to
 | **Double Set** | boss | Your first landing each turn does not end it. | any boss | Two landings a turn, for the whole run. | `land` |
 | **Locals Only** | common | Your plain cards are tricks of this spot's kind. | the run list | An Ollie at a rail is a grind, and the multiplier takes it. |  |
 | **Long Ride Home** | rare | The bar you win a fight with starts the next one. | the run list | The last landing of a fight pays twice. A landing empties the line, so a line left over at the end of a fight almost never happened, and the part did nothing. |  |
-| **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 2 fewer each turn. | any boss | The hand is a pocket. |  |
-| **Blood Tape** | boss | Out of energy, you can still play cards, for 4 health for each energy you are short. | any boss | Health is the fourth energy. |  |
-| **Bolts** | rare | When you land, your last trick stays in the line. | dealt anywhere | Every landing leaves a start for the next. | `stays` |
+| **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 1 fewer each turn. | any boss | The hand is a pocket, and it fills. |  |
+| **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
+| **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
 | **Training Wheels** | rare | You can't wipe out. Your multiplier stops at 4. | the run list | Safety with a ceiling. A deck that wins some other way does not care. |  |
 | **Dumpster Key** | uncommon | When you skip a card, throw one of yours away. | the run list | For this run a page with nothing on it is still worth walking to. |  |
-| **Sponsor's Sticker** | uncommon | Each fight takes 15 coin from you and gives 1 more energy every turn. | the shop's list | Fifteen coin a fight for a fourth energy. | the price in coin |
-| **Knee Pads** | common | When you lose health, gain that much Block. | dealt anywhere | The second hit of a turn finds the Block the first one made. |  |
+| **Sponsor's Sticker** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
+| **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |
 
 ### Landing 3
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **The Cleaver** | boss | Each landing in a fight deals 10 more than the one before it. | the Cook's own | Small landings first. |  |
+| **The Cleaver** | boss | Each landing in a fight deals 15 more than the one before it. | the Cook's own | Small landings first. |  |
 | **Grip Tape Halo** | boss | Each kind on the bar counts as one more than you have. | any boss | Three spins are a 720, and two kinds are worth having. |  |
 | **Thin Soles** | boss | Draw 2 more cards every turn. Lose 25 of your most health. | any boss | A third of her health for a hand that is always full. |  |
-| **Bald Grip Tape** | uncommon | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 1 card. | the run list | Turns Grip into cards, and riding into a cost. |  |
-| **Best Trick Medal** | uncommon | “The trick before it” means the biggest trick in the line. | dealt anywhere | Backspin, Bluntslide and Fingerflip stop caring about order. |  |
-| **Pit Pass** | uncommon | When they close in, every foe takes twice the hit. | dealt anywhere | The ride's clock runs for them too. |  |
-| **Swellbow** | common | When you wipe out, gain 10 Block. | dealt anywhere | A fall is a place to hide. | `wipeOut` |
-| **No Skating Sign** | common | You are never offered the kind you hold fewest of. | Old No's own | Every page is about what you already do. |  |
-| **Heavy Wheels** | common | Your tricks have 3 more points. Draw 1 fewer card each turn. | the run list | Fewer, bigger tricks. |  |
-| **Kicker** | common | What carries on past a foe you fell is doubled. | dealt anywhere | Aim at the smallest first. |  |
+| **Bald Grip Tape** | uncommon | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 2 cards. | the run list | Turns Grip into cards, and riding into a cost. |  |
+| **Best Trick Medal** | uncommon | When you land, your biggest trick counts twice. “The trick before it” means your biggest trick. | dealt anywhere | One enormous trick is a deck. Backspin, Bluntslide and Fingerflip stop caring about order. |  |
+| **Pit Pass** | uncommon | When they close in, every foe takes four times the hit. | dealt anywhere | The ride's clock runs for them too, and much faster. |  |
+| **Swellbow** | common | When you wipe out, gain 20 Block. | dealt anywhere | Falling on purpose is a wall. | `wipeOut` |
+| **No Skating Sign** | common | You are only offered the kind you hold most of, and cards of no kind. | Old No's own | Every page is about what you already do most. |  |
+| **Heavy Wheels** | common | Your tricks that cost 2 or more have 15 more points. | the run list | Fewer, bigger tricks: the 540, the Madonna, the Laser Flip. |  |
+| **Kicker** | common | What carries on past a foe you fell is multiplied by 3. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 4
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
-| **Twin Tail** | boss | Every third trick you play in a turn happens twice. | any boss | The order of a long turn matters. |  |
-| **Sawdust** | common | When you lose a symbol from the bar, +5 to the line. | dealt anywhere | Decay pays. | `shed` |
-| **Pro Model** | rare | Each fight starts with one of your Styles in play. | dealt anywhere | One Style is enough to build on. |  |
-| **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | the Oathless Knight's own | Owe more, on purpose. |  |
-| **Worn-In Deck** | rare | When you shuffle your deck, put one of each kind you are missing on the bar. | the run list | The lap starts the mix. | `shuffle` |
-| **Two-Tone Deck** | rare | A bar of exactly two kinds adds 1.5 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
-| **Notched Deck** | rare | The last trick of a landing that fells a foe has 1 more point, for good. | the Huntsman's own | One trick grows all run long. |  |
+| **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
+| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. | dealt anywhere | Decay pays. | `shed` |
+| **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
+| **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | dealt anywhere, while a debt is owed | Owe more, on purpose. |  |
+| **Worn-In Deck** | rare | The first time you shuffle your deck each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |
+| **Two-Tone Deck** | rare | A bar of exactly two kinds adds 2 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
+| **Notched Deck** | rare | The last trick of a landing that fells a foe has 3 more points, for good. | the Huntsman's own | One trick grows all run long. |  |
 
 ### Landing 5
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 1 coin for every 4 it had to spare. | the shop's list | Showing off is the wage. |  |
-| **Unbending Plate** | rare | At the start of your turn you lose only half your Block. | the Unbending Captain's own | A wall that lasts. |  |
+| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 1 coin for every 2 it had to spare. | the shop's list | Showing off is the wage. |  |
+| **Unbending Plate** | rare | Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, for a deck that builds one. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
+
+### The parts from before
+
+| Part | | Says | For |
+|---|---|---|---|
+| **Bell-Metal Bearings** | boss | The second trick of a kind you play in a turn puts one more symbol of that kind on the bar. | A deck of one kind, two tricks a turn: 540s and 720s. |
+| **Folded Deck** | uncommon | When you ride on, nothing comes off the bar, and what you have most of gets one more. | A deck that rides on. |
+| **Slate Tape** | common | Start each fight with 1 Grip for every three hand tricks in your deck. | Hand tricks: six of them are 2 Grip a fight. |
+| **Organ Trucks** | common | Gain 4 Block for each grind you put on the bar. | Grinds. |
+| **The Dark God's Wheels** | boss | Every landing deals a quarter more for each blessing awake. | Whoever serves many gods. |
+| **Cracked Deck** | rare | Every trick adds 2 more to the line for each blessing awake. | Whoever serves many gods and plays many small tricks. |
+| **Wire Pads** | common | If you end your turn with no Block, gain 10. | A deck with no Block in it. |
+| **Shrine Nose** | common | Your first trick each turn adds 6 more to the line for each energy it costs. | Dear tricks, played first. |
+| **Brass Kicktail** | uncommon | Gain 3 Block for each spin you put on the bar. | Spins. |
+| **Toe Caps** | common | Each turn, gain 1 Block for every card your deck is short of 20. | A small deck: 12 cards are 8 Block a turn. |
+| **Night Wheels** | uncommon | After you ride on, draw 3 more cards next turn. | A deck that rides on. |
+| **Marble Bearings** | uncommon | Gain 20 Block for each Ultimate you land. | Ultimates. |
+| **Patchwork Deck** | rare | Gain 15 Block when you land three kinds, and 40 when you land all four. | A deck of all four kinds. |
+| **Trench Wheels** | boss | Every landing deals 20 more for each ride on this line. | A line held for three or four rides. |
 
 ## Made, spent, heard
 
@@ -310,9 +337,9 @@ Each thing a deck can run on has cards that make it, cards that spend it, and ca
 | | Made by | Spent by | Heard or counted by |
 |---|---|---|---|
 | Grip | Hang On, Death Grip, Roast Beef, Crowd Surf | White Knuckles, Let Go, Method, Fingerflip, and Look, No Hands | Grudge, Layback, Bald Grip Tape |
-| Block | every grind, Curl Up, Jersey Barrier, Bluntslide | Timber, Caveman | Gravel Rash, Everything Is a Ledge, No Pads, Pop Out, Dead Weight |
+| Block | every grind, Curl Up, Jersey Barrier, Bluntslide | Timber, Caveman | Gravel Rash, It's All a Ledge, No Pads, Pop Out, Dead Weight |
 | The bar | every trick, Kitchen Sink, Too Easy | every ride, Powerslide, Push, Bank It | Shrapnel, Easy Come, Sawdust |
-| Coin | Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim | Energy Drink, Put Money on It, Hush Money, Sponsor's Sticker, Bail Money | The Strongbox |
+| Coin | Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim | Energy Drink, Put Money on It, Hush Money, Sponsor's Sticker, Bail Money | Money Talks, The Strongbox |
 | The hand | Easy Come, Eat It, Cargo Shorts, Thin Soles | Blindside, Curl Up, Call It a Night, Not Yet | Show Off, Hold My Drink, Juggling Act, Too Cool |
 | Health | Salad Grind | Primo, Break a Leg, Rail Burn, Sleep When You're Dead, Blood Tape | Seeing Stars, Take the Hit, Crash Test, Eat It, Whiplash Claim, Knee Pads |
 | Falls | Hospital Flip, Drop In, Disaster, a ride with no Grip | | Slam Section, Loose Board, Swellbow |
@@ -331,28 +358,28 @@ Each thing a deck can run on has cards that make it, cards that spend it, and ca
 
 None is named for a kind of trick. The sums are the game's own, at a spot that favours neither spin nor grind.
 
-**The slam deck.** "I fall on purpose. Slam Section and Loose Board are out. Hospital Flip is 12 points and a fall, and the fall hands me two cards and an energy. Drop In is three cards and another fall. Then a second Hospital Flip and two Kickflips. That's three falls for 12 health. I drew nine cards, Loose Board did 24, the Swellbow gave me 30 Block, and I landed 105 with 4 energy left. I start the next turn with none, so there had better not be one."
+**The slam deck.** "I fall on purpose. Slam Section and Loose Board are out. Hospital Flip is 12 points and a fall, and the fall hands me two cards and an energy. Drop In is three cards and another fall. Then a second Hospital Flip and two Kickflips. That's three falls for 12 health. I drew nine cards, Loose Board did 32, the Swellbow gave me 30 Block, and I landed 105 with 4 energy left. I start the next turn with none, so there had better not be one."
 Cards: Slam Section, Loose Board, Hospital Flip, Drop In, Disaster, Crash Test, Take the Hit, Handplant. Parts: Swellbow, Knee Pads, Loose Trucks.
 
-**The purse.** "I had 150 coin and three flips that land for 60. An Energy Drink pays for them and leaves me two energy over. Put Money on It once and they land for 90. Mine was fixed, so I put down everything I had, 140, and landed 330. Then I walked straight past the shop."
+**The purse.** "I had 150 coin and three flips that land for 60. An Energy Drink pays for them and leaves me two energy over. Put Money on It once and they land for 120. Mine was fixed, so I put down everything I had, 140, and landed 480. Then I walked straight past the shop."
 Cards: Energy Drink, Put Money on It, Hush Money, Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim. Parts: Bail Money, Sponsor's Sticker, Hat on the Ground, and The Strongbox, which wants you to keep it. The same 140 is 28 on every landing.
 
-**The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 19 points. Juggling Act with seven left is eight flips. Hold My Drink with six left, and I land 112. Next turn I have 9 energy, and with Cargo Shorts the six are still there."
+**The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 35 points. Juggling Act with seven left is eight flips. Hold My Drink with six left, and I land 176. Next turn I have 9 energy, and with Cargo Shorts the six are still there."
 Cards: Show Off, Juggling Act, Hold My Drink, Blindside, Call It a Night, Curl Up, Too Cool, Easy Come, Eat It. Parts: Cargo Shorts, Thin Soles, Shopping Cart.
 
 **The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Stalefish, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
 Cards: Victory Lap, Muscle Memory, Scout, Stalefish, White Knuckles, Switch Up, Sweep the Spot, Manual. Parts: Wood Chipper, Dumpster Key, Razor Tail, Worn-In Deck.
 
-**Quickfire.** "Hair Trigger and Getting Warmer. Pop Shove-It, Frontside 180, Blur, and the third one lands them for 30. Big Spin is cheaper now. One Foot, Kickflip, and that lands for 94 with The Cleaver. Then a Rail Ride on its own, and that's 30 too. Three foes, one turn."
+**Quickfire.** "Hair Trigger and Getting Warmer. Pop Shove-It, Frontside 180, Blur, and the third one lands them for 52. Big Spin is cheaper now. One Foot, Kickflip, and that lands for 142 with The Cleaver. Then a Rail Ride on its own, and that's 30 more. Three foes, one turn."
 Cards: Hair Trigger, Getting Warmer, Stomp, Cannonball, Big Spin, On a Roll, Broken Record, Kinetic, Kick Out. Parts: The Cleaver, Double Set, The Strongbox.
 
-**The trick that never ends.** "No Comply, Slow Grind, and I sit on it for two turns. Third turn I play a fixed Hung Up and land 96, and the Slow Grind is still there, worth 36. I ride once more and it's 108. Fifth turn, a Kickflip, then Backspin, which adds the trick before it. With the Best Trick Medal that's the 108 again. I land 687."
+**The trick that never ends.** "A fixed No Comply, Slow Grind, and I sit on it for two turns. Third turn I play a fixed Hung Up and land 96, and the Slow Grind is still there, worth 36. I ride once more and it's 108. Fifth turn, a Kickflip, then Backspin, which adds the trick before it. With the Best Trick Medal that's the 108 again. I land 687."
 Cards: Slow Grind, Hung Up, No Comply, Backspin, Run It Back, Broken Record, Bluntslide, Stunt Double. Parts: Best Trick Medal, Bolts, Long Ride Home, Notched Deck.
 
-**The burner.** "The bar is there to be burnt. Shrapnel and Easy Come are out. Kitchen Sink puts up all four kinds and Push turns them into 4 energy. That's 20 damage. Overrotate, Hang On, Rail Ride, and Powerslide burns those five for Block. I did 45 damage and never landed. I hold 28 Block and 4 energy, and I draw nine more cards next turn."
-Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, Everything Is a Ledge. Part: Sawdust.
+**The burner.** "The bar is there to be burnt. Shrapnel and Easy Come are out. Kitchen Sink puts up all four kinds and Push turns them into 4 energy. That's 32 damage. Overrotate, Hang On, Rail Ride, and Powerslide burns those five for Block. I did 72 damage and never landed. I hold 28 Block and 4 energy, and I draw nine more cards next turn."
+Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, It's All a Ledge. Part: Sawdust.
 
-**The one that never lands.** "Six tricks up, five grinds on the bar, three foes. I ride. Noise Complaint is 12 to each of them, Rot is 15, and they close in for 8, so Pit Pass gives each of them 16. That's 129, and I still have the line."
+**The one that never lands.** "Six tricks up, five grinds on the bar, three foes. I ride. Noise Complaint is 24 to each of them, Rot is 30, and they close in for 8, so Pit Pass gives each of them 16. That's 210, and I still have the line."
 Cards: Noise Complaint, Rot, Rail Burn, Axle Stall, Hurricane, Shrapnel, Ledge Hog, Let It Ride, Hangtime. Parts: Pit Pass, The Provost's Whistle, Training Wheels, Long Ride Home.
 
 Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, and the Crossed Ledger, which turns the Bailiffs you owe on everyone else. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
@@ -361,7 +388,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 
 **In general**
 
-- A Style or a part never answers itself. The grind that Everything Is a Ledge puts up can earn Block from Organ Trucks or a grind spot, and that Block puts up no further grind.
+- A Style or a part never answers itself. The grind that It's All a Ledge puts up can earn Block from Organ Trucks or a grind spot, and that Block puts up no further grind.
 - A price you cannot pay skips its clause, and the card still plays. White Knuckles works this way today.
 - The line speaks first, then the parts, then the Styles in the order played. Worn-In Deck fills the bar before Muscle Memory doubles it.
 - What a Style gives the line goes to the last trick in it. With no trick there, it goes to the line itself.
@@ -369,14 +396,14 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - A copy counts as a trick played this turn. A copy made in the foes' turn holds its cards and its energy until yours. Today a copy adds the trick's points as printed, however far they have grown. Keep that.
 - Anything that hears symbols hears every symbol put on the bar. Today Brass Kicktail misses Vertigo's spins, because `putMore` in `effects.ts` never gives their Block. That is a bug. Fix it with the first card that puts symbols on the bar, and write the regression test.
 - A card added for the fight is gone after it: Do a Kickflip!'s Kickflips and Nightmare Flip's Pebble.
-- `tricksInLine` adds one for a card that is not in the line yet. For a Style that is one too many. Noise Complaint and Loose Board count the tricks that are there.
+- `tricksInLine` adds one for a card that is not in the line yet. For a Style that is one too many. Loose Board counts the tricks that are there.
 
 **Falls**
 
 - A fall that a card causes takes its energy through `next.energy`, since the start of a turn clears `wipedOut`. Two falls cost two. Energy never goes under 0.
 - A fall's 4 health counts as health lost, so Seeing Stars, Take the Hit and Crash Test hear it.
 - Grip does not stop a card that says "Wipe out."
-- Handplant's free fall is still a fall, and `wipeOut` fires. Under Training Wheels or a fixed No Comply nobody falls and nothing fires. The rest of the card still works.
+- Handplant's free fall is still a fall, and `wipeOut` fires. Under Training Wheels or No Comply nobody falls and nothing fires. The rest of the card still works.
 - What a fall gives comes at once in your own turn. When a ride causes the fall, it comes with the next draw.
 
 **Landing inside a turn**
@@ -384,7 +411,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - It is a landing in full. Land clauses, a 720, the gods' feats and the golden hand all count, and closing in starts again.
 - Your hand, your energy and your Block stay. The count of tricks played this turn goes on.
 - If you then end the turn on an empty line, that is a ride, as today.
-- It lands on the foe you aim at. A foe who has grabbed you is the only one Stomp can land on. Cannonball hits everyone anyway.
+- It lands on the foe you aim at. A foe who has grabbed you is the only one Stomp can land on. Cannonball hits everyone anyway. To ride on out of a grab you tear loose, for 2 Grip or a wipe-out.
 - Cannonball gives each foe the whole landing, against that foe's own Block. Nothing carries on. It is one landing, and each foe it fells counts.
 - Hair Trigger lands once the third trick has done all it says. `third` fires before a card's own words today, so the landing has to wait for them.
 - Kick Out lands in the foes' turn. The line is gone, so the rest of that turn takes no Grip and causes no fall.
@@ -395,7 +422,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - Its Land words happen first. Broken Record doubles, then stays.
 - The golden hand counts only tricks that joined since the last landing, or Run It Back would earn coin for nothing.
 - Run It Back keeps everything: points, symbols and what was added to the multiplier. Hung Up, Bolts and Broken Record keep their own points and symbols only.
-- No Comply also stops a card that empties the bar. Push, Powerslide and Bank It still pay, and the bar stays full. This is wanted. Nothing is lost, so `shed` does not fire. A landing takes No Comply off with the rest of the line.
+- A fixed No Comply also stops a card that empties the bar. Push, Powerslide and Bank It still pay, and the bar stays full. This is wanted. Nothing is lost, so `shed` does not fire. A landing takes No Comply off with the rest of the line.
 
 **The multiplier**
 
@@ -407,14 +434,14 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 **What is coming, and who is standing**
 
 - `coming` is the Incoming number the screen shows, before your Block and without the closing-in hit. Use the one function for both. A hidden move counts as nothing. The forecast plays the turn ahead, so it needs a guard against asking itself.
-- Dominoes counts the foes left after the landing. Once fixed, it counts them as you play it.
-- Chicken's foe loses the move it would show next. The hit comes while its present move still runs, so set it when the next move is shown. A move it loses is only put off. A Bailiff's hit goes on doubling.
-- Say Yes brings the Bailiff that Sign Here brings, at the act's size. He is no debt and pays nothing. With six foes standing there is no room for one more, and the card cannot be played.
+- Dominoes takes the most health the fallen foe had, not what was left of it. A foe who gets back up has not fallen yet. A foe felled by the dominoes sets them off again.
+- Chicken's foes lose the move they show, and it is only put off. They still close in. A Bailiff's hit goes on doubling.
+- Say Yes brings the Bailiffs that Sign Here brings, at the act's size. They are no debt and pay nothing. There is room for six, and past that the card cannot be played.
 
 **Coin**
 
 - Coin earned by the landing that wins the fight must be paid. Clauses stop once a fight has its outcome, so Lunch Money and Cover Shot need the way the golden hand's coin takes.
-- "All your coin" is all of it. 140 is nine fifteens, and the last 5 go too.
+- "All your coin" is all of it. Put Money on It counts tens: 147 is fourteen of them, and the last 7 go too. Money Talks counts every one.
 
 **Cards, one at a time**
 
@@ -448,7 +475,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
 - **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
-- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes.
+- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. At 1 coin for every 4 it paid about 9 coin in two fights of three, less than the pay it takes away. At 1 for every 2 it pays 28 to 41 in more than four fights of five.
 - **Unbending Plate** rounds up, so 1 Block stays 1.
 - **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.
 - **All-Nighter**: with nothing to choose, a Rest opens on the cards to fix.
@@ -465,7 +492,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **1080** is Big Spin again, **Coin Flip** is Double Take, **Walk It Off** is Salad Grind, **Wall Stall** is a bigger Duck!, and **Shinner** is Drop In at another price.
 - **Take the Bag** and **Bribe.** Hush Money is the one a person would say aloud.
 - **Swear on It.** No card opens a debt.
-- The riding **Chicken** that added what is coming on every ride. Come At Me has that job, so Chicken became the hit that makes a foe blink.
+- The riding **Chicken** that added what is coming on every ride. Come At Me has that job, so Chicken became the ride that makes them blink.
 
 **Parts that were close**
 
@@ -480,7 +507,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **Does choosing pay?** Over 424 runs before this pool, a card added blindly did nothing, and choosing well won 8 of 80 against 9 of 73 at random. Take both numbers again after landings 3 and 5. The pool has worked when choosing wins clearly more often and a blind card costs something.
 - **Come At Me** may be the best uncommon, since a Bailiff's hit doubles. If it is picked every time, let it count only what gets past your Block.
 - **Energy Drink** and **Let It Ride** are commons that any deck could want. If they go in every deck, the drink costs 15, and Let It Ride becomes uncommon.
-- **No Comply with Push** pays 4 energy a play and keeps the bar. The limit of 30 plays a turn ends it. It should feel like a find.
+- **A fixed No Comply with Push** pays 4 energy a play and keeps the bar. The limit of 30 plays a turn ends it. It should feel like a find.
 - **Broken Record,** fixed, is worth 3, 9, 27 and then 81. With Double Set the fourth landing comes on the second turn.
 - **Lunch Money** against a foe that calls Crawlers is a coin farm. The Gorged Crawler's bite grows, so it should end by itself.
 - **Grind** never made me build it. Spin carried one of my runs and Hands the other. Compare the four kinds at the first boss.

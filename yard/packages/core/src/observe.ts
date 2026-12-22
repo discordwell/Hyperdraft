@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -748,8 +748,14 @@ export type RewardView = {
      * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
      * (content `StopDoes` prize), which may be left (`leaveRelic`).
      */
-    | { readonly choice: "eliteRelic" | "bossRelic" | "prizeRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
+    | { readonly choice: "eliteRelic" | "bossRelic" | "prizeRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] }
+    /** What a prize stop holds, one of which is taken (content `StopDoes` prize `oneOf`), the `at`-th by `takeThing`. */
+    | { readonly choice: "thing"; readonly options: readonly ThingView[] };
 };
+export type ThingView = Exclude<ThingOffer, { gives: "card" }> | { readonly gives: "card"; readonly card: OfferedFaceView };
+
+/** The relics a reward page offers; none where it offers cards or a prize stop's things. */
+export const relicsOffered = (c: RewardView["choice"]): readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] => (c.choice === "card" || c.choice === "thing" ? [] : c.options);
 
 /** What an action pays by passing a card on the page it was taken from: that page's own `pass`, or null for any other action. */
 export const passPaid = (before: Pick<Observation, "screen">, action: Action): PassPay | null =>
@@ -1625,6 +1631,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const opening = choice?.opening === true ? { opening: true as const } : {};
         const pass = choice === undefined ? null : passPay(game, run, choice);
         return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(choice?.all === true ? { all: true as const } : {}), ...(pass === null ? {} : { pass }) }, ...hubView(game, state) };
+      }
+      if (choice.choice === "thing") {
+        const options = choice.options.map((o): ThingView => (o.gives === "card" ? { gives: "card", card: pairView(game, o.card, wilds, run) } : o));
+        return { view: "reward", choice: { choice: "thing", options }, ...hubView(game, state) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, state) };

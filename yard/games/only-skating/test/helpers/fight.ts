@@ -5,6 +5,7 @@
 
 import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { caseLineOf } from "../../mechanics/line/data.ts";
 import type { DebtRun, DebtState, LineState } from "../../mechanics/types.ts";
 import { DEBT, LINE } from "../../mechanics/types.ts";
 
@@ -21,6 +22,8 @@ export type FightOpts = {
   readonly difficulty?: "regular" | "hard";
   /** Played as the run's act this fight is in (a Bailiff's size, the weighing). */
   readonly act?: ActNo;
+  /** The Last Park with its crowd still waiting for her call; else it has had one for flips. */
+  readonly asks?: true;
 };
 
 /** A fresh fight of `game`: its case by key, the deck by card key, as the sim's encounter setup builds one. */
@@ -42,6 +45,8 @@ export function fightOf(game: Game, key: string, deck: readonly string[], opts: 
   const sim = { game, state, log: createLog(false) };
   startEncounter(sim, { caseId: caseId(key), soured: false, street: null });
   if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
+  const line = state.screen.screen === "encounter" ? (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) : undefined;
+  if (opts.asks !== true && line !== undefined && caseLineOf(game, caseId(key))?.park === true) line.called = "flip";
   return state;
 }
 

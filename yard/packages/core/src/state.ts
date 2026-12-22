@@ -6,7 +6,7 @@
 // fields below are mutable; a returned state is never mutated again.
 
 import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
-import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, StepDef, StopKind } from "./content.ts";
+import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, PrizeThing, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, DeckWork, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
@@ -666,7 +666,12 @@ export type RewardChoice =
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
   /** A prize stop's relics (content `StopDoes` prize): one may be taken, or the choice left (`leaveRelic`). */
-  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true };
+  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true }
+  /** The things a prize stop holds (content `StopDoes` prize `oneOf`), one of which is taken (`takeThing`). */
+  | { readonly choice: "thing"; readonly options: readonly ThingOffer[] };
+
+/** A thing a prize stop holds (content `PrizeThing`), its card dealt. */
+export type ThingOffer = Exclude<PrizeThing, { gives: "card" }> | { readonly gives: "card"; readonly card: CardOffer };
 
 /**
  * A choice still to come after closing a case, rolled only when it comes up,
@@ -683,6 +688,7 @@ export type RewardRoll =
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
+  | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }
   /**
    * A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them. `key`: the
    * roll of each card's tier under `Economy.offerTierByAct` (A4 r2 fixer, 2026-12-19; the second game's LN439); a roll

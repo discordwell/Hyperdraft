@@ -15,6 +15,8 @@ import client from "../index.tsx";
 
 type C = typeof client;
 const PLANT = "plant:wrong-claim";
+/** The sweep's own pages, of a few cards: the frames are what is asked here, and every card three times over took six minutes. */
+const FEW = { kinds: ["kickflip", "rail_ride", "vertigo"] } as const;
 
 /** The client, its fight page drawing one more claim once a frame tagged PLANT is placed: the turn's end costs 9. */
 function planted(): C {
@@ -49,14 +51,14 @@ function planted(): C {
 
 describe("the claims on this client's scripted frames", () => {
   it("are read and held, beside the sweep's own pages", () => {
-    const all = sweep(client, game);
-    const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game);
+    const all = sweep(client, game, FEW);
+    const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game, FEW);
     expect(all.says).toEqual([]);
     expect(all.claims.read).toBeGreaterThan(none.claims.read);
   });
 
   it("find a wrong claim a frame's own placing draws, on that frame", () => {
-    const out = sweep(planted(), game);
+    const out = sweep(planted(), game, FEW);
     const wrong = out.says.filter((f) => f.how === "scripted");
     expect(wrong.length).toBe(1);
     expect(wrong[0]!.kind).toMatch(/\+planted$/);

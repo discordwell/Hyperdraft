@@ -7,7 +7,10 @@ import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
 
-/** A figure of the stage. */
+/**
+ * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
+ * materials: their `color`, or, on a shader of the game's, a uniform by the name of `light`, 1 as it is drawn.
+ */
 export interface Cast {
   root:THREE.Object3D;
   /**
@@ -136,6 +139,22 @@ export function mover(model: Cast) {
   return { bob, body, animate, plays: (name:string) => model.plays?.(name) ?? false };
 }
 
+/** Sets how much light a figure stands in, 1 as it was built (`Cast`). */
+export function dimmer(root: THREE.Object3D): (light:number) => void {
+  const colours = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
+  const uniforms = new Set<THREE.IUniform<number>>();
+  root.traverse(node => {
+    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
+      if (material.color instanceof THREE.Color) colours.set(material,material.color.clone());
+      if (material instanceof THREE.ShaderMaterial && material.uniforms["light"]) uniforms.add(material.uniforms["light"]);
+    }
+  });
+  return light => {
+    for (const [surface,colour] of colours) surface.color.copy(colour).multiplyScalar(light);
+    for (const uniform of uniforms) uniform.value = light;
+  };
+}
+
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
   const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
@@ -167,17 +186,12 @@ function actor(key: string, style: Cinema) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
-  const surfaces = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
-  model.root.traverse(node => {
-    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
-      if (material.color instanceof THREE.Color) surfaces.set(material,material.color.clone());
-    }
-  });
+  const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number) {
     if (light !== lastLight) {
-      for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
+      darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;

@@ -173,16 +173,16 @@ const SESSION_SAVES: readonly Kind[] = ["spin", "grind", "hands"];
  * What decay would take now (promises 10, 15, 48, 53): one symbol of each kind held, less what flips save by the arm's
  * rule (session: a flip spent in place, spin saved first, then grind, then Hands), plus a flip spot's and Folded Deck's
  * saves and Afterglow's, none under the Kick's Bailiff (`noSaves`), nothing under Four Under, no spin under Edge.
- * Nothing comes off while a card says so (`holdBar`).
- * Session: a flip spent saves one symbol, and one more for each of a flip spot, Folded Deck and Afterglow. Codex: every
- * kind decays, flips too, and each flip held saves one kind (one more for each of a flip spot and Folded Deck) and stays.
+ * Nothing comes off while a card says so (`holdBar`), or with the Folded Deck.
+ * Session: a flip spent saves one symbol, and one more for each of a flip spot and Afterglow. Codex: every
+ * kind decays, flips too, and each flip held saves one kind (one more at a flip spot) and stays.
  */
 export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readonly flipsSpent: number } {
   const t = lineTuning(es.game);
   const takes = emptyBar();
-  if (s.riding === "fourUnder" || standing(es, s, "holdBar") > 0) return { takes, flipsSpent: 0 };
+  if (s.riding === "fourUnder" || standing(es, s, "holdBar") > 0 || holds(es, "folded_deck")) return { takes, flipsSpent: 0 };
   const edge = blessingWorks(es, "edge");
-  const more = (spotPays(s, "flip") ? t.spot.flipSaves : 0) + (holds(es, "folded_deck") ? t.parts.foldedDeck : 0);
+  const more = spotPays(s, "flip") ? t.spot.flipSaves : 0;
   if (t.bargain === "codex") {
     let saves = s.noSaves ? 0 : s.bar.flip * (1 + more);
     for (const k of KINDS) {
