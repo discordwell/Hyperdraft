@@ -76,6 +76,18 @@ export function cardsAt(book: Book, s: RunState, rarity: Sold, n: number): CardO
   return show(book, s, d, ids);
 }
 
+/** Different cards that were left on the road, tuned up; rares in their place where too few were. */
+export function leftBehind(book: Book, s: RunState, n: number): CardOffer[] {
+  const d = die(s.dice, "rewards");
+  const ids = some(d, [...new Set(s.left.map((c) => c.id))], n);
+  while (ids.length < n) {
+    const id = cardOf(book, d, "rare", ids);
+    if (id === null) break;
+    ids.push(id);
+  }
+  return ids.map((id) => ({ id, level: Math.min(1, book.cards[id]?.up.length ?? 0) }));
+}
+
 /** Artifacts of a tier that are not held, those this run has not shown before any other. */
 export function artifactsOf(book: Book, s: RunState, tier: Tier, n: number): string[] {
   const d = die(s.dice, "artifacts");

@@ -34,7 +34,16 @@ export const ARTIFACTS = {
   finger: { tier: "plain", always: [{ v: "parade", n: 2 }] },
   dice: { tier: "plain", always: [{ v: "bell", n: 1 }] },
 
-  smith: { tier: "event", dock: [{ id: "temper", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 2 }] }] },
+  // What the roadside hands over. The Old Horn, the Little Tug and the Toaster can also be found.
+  chair: { tier: "event", when: [{ on: "event", does: [{ v: "heal", n: 10 }] }] },
+  dog: { tier: "event", when: [{ on: "turnBegun", every: 3, does: [{ v: "loud", n: 1 }] }] },
+  cone: { tier: "event", when: [{ on: "fightBegun", does: [{ v: "coneEach", hit: 8 }] }] },
+  otherBag: { tier: "event", when: [{ on: "fightBegun", does: [{ v: "strange", of: ["loader", "slow", "back", "tip", "drill", "cross", "long", "flash", "prow", "answer"] }] }] },
+  toy: { tier: "event", when: [{ on: "turnBegun", every: 3, does: [{ v: "bumpers", n: 6 }] }] },
+  ornament: { tier: "event", always: [{ v: "bull", times: 2 }] },
+  papers: { tier: "event", when: [{ on: "cardRemoved", does: [{ v: "upgrade", n: 1 }] }, { on: "gained", does: [{ v: "remove", n: 1 }] }] },
+  microphone: { tier: "event", always: [{ v: "quiet" }] },
+  cups: { tier: "event", when: [{ on: "turnBegun", does: [{ v: "cups", n: 1, id: "cups" }] }] },
 
   furnace: { tier: "boss", always: [{ v: "sides", n: 1 }, { v: "repairs", by: -1 }] },
   press: { tier: "boss", always: [{ v: "hand", n: 2 }, { v: "offer", n: -1 }] },

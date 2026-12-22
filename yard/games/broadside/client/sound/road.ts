@@ -64,6 +64,20 @@ function creak(b: Bench, at: number, secs: number, freq: number, loud: number, t
   }
 }
 
+/** A thing that slips and catches: held, then let go to somewhere else, up to `far` cents off either way. */
+function slips(b: Bench, at: number, end: number, short: number, long: number, far: number): [number, number][] {
+  const out: [number, number][] = [[at, 0]];
+  let v = 0;
+  for (let t = at; t < end; ) {
+    const hold = b.between(short, long);
+    out.push([t + hold, v + b.between(-0.15, 0.15) * far]);
+    v = b.between(-far, far);
+    out.push([t + hold + 0.012, v]);
+    t += hold + 0.012;
+  }
+  return out;
+}
+
 /** Steel under strain, singing low: `path` is its pitch. */
 function groan(b: Bench, path: readonly (readonly [number, number])[], loud: number, to: AudioNode = b.out): void {
   const [at] = path[0]!;
@@ -73,25 +87,26 @@ function groan(b: Bench, path: readonly (readonly [number, number])[], loud: num
   for (const [f, q] of [[190, 9], [330, 11], [610, 12], [1150, 9]] as const) {
     const o = b.osc("sawtooth", 80, at, end, b.filter("bandpass", b.vary(f, 0.1), q, g));
     line(o.frequency, path);
-    const wobble = b.gain(3.5, g);
-    wobble.disconnect();
-    wobble.connect(o.frequency);
-    b.osc("triangle", b.between(5, 11), at, end, wobble);
+    line(o.detune, slips(b, at, end, 0.05, 0.19, 130));
   }
 }
 
 /** Rubber the size of a house, sliding. */
 function squeal(b: Bench, at: number, secs: number, note: number, loud: number, to: AudioNode = b.out): void {
   const g = b.gain(0, to);
-  line(g.gain, [[at, 0], [at + 0.07, loud], [at + secs * 0.6, loud * 0.85], [at + secs, 0]]);
-  const body = b.filter("peaking", 1250, 1.6, g, 9);
-  const soft = b.filter("lowpass", 2600, 0.7, body);
-  for (const [up, l] of [[0, 1], [3.86, 0.6], [12.1, 0.35]] as const) {
-    const o = b.osc("sawtooth", hz(note + up), at, at + secs, b.gain(l * 0.4, soft));
-    // It never holds a note: it slips, catches and slips, a little lower as the ship slows.
-    const slip: [number, number][] = [];
-    for (let t = 0; t <= secs; t += b.between(0.02, 0.05)) slip.push([at + t, b.between(-55, 55) + 90 * Math.sin((Math.PI * t) / secs) - 160 * (t / secs) ** 2]);
-    line(o.detune, slip);
+  // It never holds: loud where it catches, a breath where it slips.
+  const grip: [number, number][] = [[at, 0], [at + 0.06, loud]];
+  for (let t = 0.09; t < secs * 0.85; t += b.between(0.03, 0.09)) grip.push([at + t, loud * b.between(0.45, 1) * (1 - 0.4 * (t / secs))]);
+  line(g.gain, [...grip, [at + secs, 0]]);
+  const body = b.filter("peaking", 1250, 1.6, g, 7);
+  const path = slips(b, at, at + secs, 0.04, 0.16, 70).map(([t, v]) => [t, v + 110 * Math.sin((Math.PI * (t - at)) / secs) - 260 * Math.max(0, (t - at) / secs) ** 2] as const);
+  for (const [up, l] of [[0, 1], [3.86, 0.6], [12.1, 0.5], [19.3, 0.3]] as const) {
+    // Mostly rubber: noise pressed into a narrow note. A little of a true note under it.
+    const f = hz(note + up);
+    const rub = b.filter("bandpass", f, 26, b.gain(l * 4.2, body));
+    line(rub.detune, path);
+    b.noise(at, at + secs, rub);
+    line(b.osc("sawtooth", f, at, at + secs, b.gain(l * 0.13, b.filter("lowpass", 2400, 0.7, body))).detune, path);
   }
   breath(b, [[at, 0], [at + 0.08, loud * 0.9], [at + secs, 0]], "bandpass", 620, 0.8, to);
 }
@@ -182,7 +197,7 @@ const hurt =
     thud(b, 0.002, [150, 125, 100][much]!, [60, 46, 40][much]!, [0.25, 0.45, 0.8][much]!, 0.42, out);
     strike(b, 0.002, 1.3, { freq: b.vary([175, 131, 98][much]!, 0.05), ratios: PLATE, ring: [0.5, 0.9, 1.5][much]!, secs: [0.6, 1, 1.6][much]!, hard: 0.7 }, inside);
     crockery(b, 0.03, [0.3, 0.6, 1.1][much]!, [5, 11, 22][much]!, [0.2, 0.24, 0.28][much]!, out);
-    if (much === 2) groan(b, [[0.2, 90], [0.8, 74], [1.5, 48]], 0.9, out);
+    if (much === 2) groan(b, [[0.2, 90], [0.8, 74], [1.5, 48]], 0.45, out);
   };
 
 /** The bumper takes it: chrome on a spring. */
@@ -223,10 +238,10 @@ const scrape: Draw = (b) => {
   line(catches.gain, [...pts.sort((x, y) => x[0] - y[0]), [secs + 0.02, 0]]);
   for (const [f, q, l] of [[180, 5, 1.6], [430, 10, 1.7], [910, 14, 1.6], [1630, 18, 2.4], [2850, 22, 2.2]] as const) {
     const r = b.filter("bandpass", f, q, b.gain(l, catches));
-    line(r.frequency, [[0, f * b.between(0.85, 1)], [secs * 0.5, f * b.between(1.05, 1.3)], [secs, f * b.between(0.7, 0.85)]]);
+    line(r.detune, slips(b, 0, secs, 0.04, 0.21, 330));
     b.noise(0, secs + 0.02, r);
   }
-  groan(b, [[0, 70], [0.7, 104], [secs + 0.1, 66]], 1.2, out);
+  groan(b, [[0, 92], [0.35, 84], [0.9, 98], [secs + 0.1, 61]], 0.8, out);
   breath(b, [[0, 0], [0.5, 0.7], [secs, 0]], "lowpass", 130, 0.9, out);
 };
 
@@ -281,7 +296,7 @@ const load =
     thud(b, 0.1, 150, 62, 0.16, 0.8, out);
     strike(b, 0.1, 0.55, { freq: b.vary(196, 0.04), ratios: PLATE, ring: 0.22, secs: 0.3, hard: 0.5 }, out);
     strike(b, 0.19, 0.3, { freq: b.vary(520, 0.04), ratios: PLATE, ring: 0.1, secs: 0.15, hard: 0.6 }, out);
-    pip(b, 0.2, 0.09, [[53], [57], [60]][n]!, 0.5, 0.3, out);
+    pip(b, 0.2, 0.15, [[65], [69], [72]][n]!, 0.34, 0.08, out);
   };
 
 /** To the wheel: spokes past a pawl, slower and slower. */

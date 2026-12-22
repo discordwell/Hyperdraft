@@ -40,10 +40,19 @@ export const CARDS = {
 
   hook: { rarity: "common", build: "guard", job: "puts a ship where you end: into a burn, or before its friends' guns", cost: 1, wheel: "thrust", does: [{ v: "tow" }], up: [{ does: [{ v: "tow", all: true }] }] },
   chain: { rarity: "common", build: "guard", job: "silences guns by where they are struck", cost: 1, wheel: "turn", does: [{ v: "hit", n: 2 }, { v: "mute" }], up: [{ does: [{ v: "hit", n: 2 }, { v: "mute", all: true }] }] },
-  lookout: { rarity: "common", build: "guard", job: "cards for a card, and still a turn of the wheel", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "draw", n: 2 }] }], up: [{ does: [{ v: "wheel", does: [{ v: "draw", n: 3 }] }] }] },
+  lookout: { rarity: "common", build: "helm", job: "cards for a card, and still a turn of the wheel", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "draw", n: 2 }] }], up: [{ does: [{ v: "wheel", does: [{ v: "draw", n: 3 }] }] }] },
+  sledge: { rarity: "common", build: "guard", job: "the long shove: into something, or out of the way with its whole plan", cost: 2, wheel: "thrust", does: [{ v: "hit", n: 2 }, { v: "push", n: 6 }], up: [{ cost: 1 }] },
+  spin: { rarity: "common", build: "guard", job: "sends a driver's course and its honks the other way, at its friends", cost: 1, wheel: "turn", does: [{ v: "hit", n: 2 }, { v: "spin" }], up: [{ does: [{ v: "hit", n: 2 }, { v: "spin", all: true }] }] },
+  stare: { rarity: "common", build: "guard", job: "pays for stopping where they aim", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "stare", n: 1 }] }], up: [{ does: [{ v: "wheel", does: [{ v: "stare", n: 2 }] }] }] },
+  pile: { rarity: "uncommon", build: "guard", job: "grows every crash for good, by crashes", cost: 1, wheel: "thrust", does: [{ v: "push", n: 2 }, { v: "pile", n: 1 }], up: [{ does: [{ v: "push", n: 2 }, { v: "pile", n: 2 }] }] },
+  save: { rarity: "uncommon", build: "guard", job: "turns what a bumper takes into the next honk", cost: 1, wheel: "thrust", does: [{ v: "save" }], up: [{ does: [{ v: "save", times: 2 }] }] },
+  burst: { rarity: "uncommon", build: "guard", job: "makes the middle of a crowd the place to end", cost: 1, wheel: "turn", does: [{ v: "burst", n: 4 }], up: [{ does: [{ v: "burst", n: 7 }] }] },
+  heavy: { rarity: "rare", build: "guard", job: "makes every shove in the deck a crash", cost: 1, wheel: "thrust", does: [{ v: "heavy", n: 3 }], up: [{ does: [{ v: "heavy", n: 5 }] }] },
   answer: { rarity: "uncommon", build: "guard", job: "makes being hit a way to honk", cost: 1, wheel: "thrust", does: [{ v: "answer" }], up: [{ does: [{ v: "answer", times: 2 }] }] },
-  tip: { rarity: "rare", build: "guard", job: "a honk that earns, for the whole test", cost: 1, wheel: "thrust", does: [{ v: "hit", n: 8 }, { v: "gold", n: 6 }, { v: "once" }], up: [{ does: [{ v: "hit", n: 8 }, { v: "gold", n: 12 }, { v: "once" }] }] },
+  tip: { rarity: "rare", build: "guns", job: "a honk that earns, for the whole test", cost: 1, wheel: "thrust", does: [{ v: "hit", n: 8 }, { v: "gold", n: 6 }, { v: "once" }], up: [{ does: [{ v: "hit", n: 8 }, { v: "gold", n: 12 }, { v: "once" }] }] },
 
   leak: { rarity: "curse", build: "curse", job: "hurts while it is in hand", cost: null, does: [{ v: "leak", n: 2 }], up: [] },
   ballast: { rarity: "curse", build: "curse", job: "takes a place in the hand", cost: null, does: [], up: [] },
+  bag: { rarity: "curse", build: "curse", job: "is kept for somebody who comes back for it", cost: null, does: [], up: [], bound: true },
+  yellow: { rarity: "curse", build: "curse", job: "is made out to Gloria, and waits for her", cost: null, does: [], up: [], bound: true },
 } as const satisfies Record<string, C>;

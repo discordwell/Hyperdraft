@@ -193,7 +193,8 @@ describe("a shop", () => {
       expect(page.odd).toHaveLength(1);
       const wares = [...page.cards, ...page.artifacts, ...page.odd];
       expect(wares.filter((w) => w.sale)).toHaveLength(1);
-      for (const w of wares) expect(w.open).toBe(w.price <= s.gold);
+      // What only mends is of no use to a whole ship, whatever is in the purse.
+      for (const w of wares) expect(w.open).toBe(w.price <= s.gold && !("id" in w && w.id === "patching" && s.hull === s.hullMax));
       if (wares.reduce((sum, w) => sum + w.price, 0) > 2 * s.gold) more++;
     }
     expect(more).toBeGreaterThan(27);
@@ -239,6 +240,7 @@ describe("a dock", () => {
     const page = pageOf(s) as { berths: readonly { id: string; mends: number }[] };
     const mended = press(s, "dock:repair");
     expect(mended.hull - s.hull).toBe(page.berths.find((b) => b.id === "repair")?.mends);
+    expect(quick.legal({ ...s, hull: s.hullMax }).map((a) => a.key)).not.toContain("dock:repair");
     expect(pageOf(mended)).toEqual({ at: "chart" });
 
     const card = s.deck.find((c) => c.level === 0 && c.id === "gun") as { uid: string };
@@ -248,12 +250,18 @@ describe("a dock", () => {
   });
 });
 
-describe("events", () => {
-  /** A ship in the middle of a run, standing in the event. */
-  const at = (id: string): RunState => ({ ...find((s) => s.place.at === "chart" && s.path.length === 4 && s.asks.length === 0), act: 2, hull: 40, hullMax: 70, gold: 200, place: { at: "event", id } });
+describe("roadside stops", () => {
+  /** A ship in the middle of a run, standing at the stop with whatever its promise would have given it. */
+  const at = (id: string): RunState => {
+    const s = find((x) => x.place.at === "chart" && x.path.length === 4 && x.asks.length === 0);
+    const extra = ["bag", "yellow"].map((card, i) => ({ uid: `x${i}`, id: card, level: 0 }));
+    return { ...s, act: book.events[id]?.acts?.[0] ?? 2, hull: 40, hullMax: 70, gold: 200, artifacts: [], begins: [], deck: [...s.deck, ...extra], place: { at: "event", id } };
+  };
+  const all = Object.entries(book.events);
 
   test("every choice takes the price it names and gives the gain it names, and none is a gift", () => {
-    for (const [id, event] of Object.entries(book.events)) {
+    expect(all).toHaveLength(35);
+    for (const [id, event] of all) {
       expect(event.choices.length).toBeGreaterThanOrEqual(2);
       expect(event.choices.length).toBeLessThanOrEqual(3);
       const page = pageOf(at(id));
@@ -261,44 +269,78 @@ describe("events", () => {
       for (const c of page.choices) {
         expect(c.price).not.toBe("");
         expect(c.gain).not.toBe("");
+        expect(c.open, `${id} ${c.id}`).toBe(true);
         const said = `${c.price} ${c.gain}`;
         const n = (re: RegExp): number => Number(re.exec(said)?.[1] ?? 0);
-        const before = { ...at(id), artifacts: [] };
+        const before = at(id);
         let s = press(before, `choose:${c.id}`);
-        if (/Win a/.test(said)) {
+        const fought = /Win a/.test(said);
+        if (fought) {
           s = press(s, "f:win");
           s = press(s, (quick.legal(s)[0] as { key: string }).key);
         }
-        const won = /Win a/.test(said) ? s.tally.goldEarned - before.tally.goldEarned - n(/Gain (\d+) gold/) : 0;
-        expect(s.gold - before.gold, said).toBe(n(/Gain (\d+) gold/) - n(/Pay (\d+) gold/) + won);
+        const won = fought ? s.tally.goldEarned - before.tally.goldEarned - n(/Get (\d+) coins/) : 0;
+        expect(s.gold - before.gold, said).toBe(n(/Get (\d+) coins/) - n(/Pay (\d+) coins/) + won);
         // A hard fight's own artifact may be the one that strengthens the hull.
         const keel = s.artifacts.some((a) => a.id === "keel") ? 10 : 0;
         expect(s.hullMax - before.hullMax, said).toBe(keel - n(/Lose (\d+) max hull/));
-        expect(s.hull - before.hull, said).toBe(keel + Math.min(30, n(/Mend (\d+) hull/)) - n(/Lose (\d+) hull/));
+        expect(s.hull - before.hull, said).toBe(keel + (/Repair all/.test(said) ? 30 : Math.min(30, n(/Repair (\d+)/))) - n(/Lose (\d+) hull/));
+        expect(s.begins.length > 0, said).toBe(/in the (next|last) fight/i.test(said));
+        expect(s.promises.length > 0, said).toBe(/You'll/.test(said));
+        const deck = (x: RunState): number => x.deck.length;
+        if (!fought) expect(deck(s) - deck(before), said).toBe((said.match(/goes into your deck/g) ?? []).length - (said.match(/leaves your deck/g) ?? []).length);
         const [ask] = s.asks;
-        const asks = /artifact/.test(said) ? { ask: "offer", cards: null } : /Take one/.test(said) ? { ask: "offer", artifacts: null } : /(Remove|Upgrade|Copy)/.test(said) ? { ask: "pick" } : undefined;
+        const asks = /one of three/.test(said) ? { ask: "offer", artifacts: null } : /(Throw out|Tune up)/.test(said) ? { ask: "pick" } : undefined;
         if (asks) expect(ask, said).toMatchObject(asks);
-        else expect(ask, said).toBeUndefined();
+        else if (!said.includes("Papers")) expect(ask, said).toBeUndefined();
       }
       expect(pageOf(press(at(id), "leave"))).toEqual({ at: "chart" });
     }
   });
 
-  test("a price that cannot be paid is shown and cannot be chosen", () => {
-    const poor = { ...at("broker"), gold: 10 };
-    const page = pageOf(poor) as { choices: readonly { id: string; open: boolean }[] };
-    expect(page.choices.map((c) => c.open)).toEqual([false, false, true]);
-    expect(quick.legal(poor).map((a) => a.key)).toEqual(["choose:sell", "leave"]);
+  test("at every stop something can be done without a coin", () => {
+    for (const [id] of all) expect(quick.legal({ ...at(id), gold: 0 }).length, id).toBeGreaterThanOrEqual(2);
   });
 
-  test("none comes twice in a run", () => {
+  test("a price that cannot be paid is shown and cannot be chosen", () => {
+    const poor = { ...at("lemonade"), gold: 10 };
+    const page = pageOf(poor) as { choices: readonly { id: string; open: boolean }[] };
+    expect(page.choices.map((c) => c.open)).toEqual([true, false, true]);
+    expect(quick.legal(poor).map((a) => a.key)).toEqual(["choose:cup", "choose:wash", "leave"]);
+  });
+
+  test("none comes twice in a run, and one that was promised is the first stop of the next road and of no other", () => {
+    let kept = 0;
     for (const seed of seeds(40)) {
-      const met: string[] = [];
+      const met: { id: string; act: number }[] = [];
+      let owed: { id: string; act: number }[] = [];
       wander(seed, (s, events) => {
-        if (events.some((e) => e.e === "stop" && e.met === "event") && s.place.at === "event") met.push(s.place.id);
+        if (events.some((e) => e.e === "stop" && e.kind === "unknown" && s.path.length > 0)) {
+          const due = owed.filter((p) => p.act < s.act);
+          expect(due.length).toBeLessThanOrEqual(1);
+          if (due.length > 0) {
+            expect(s.place).toEqual({ at: "event", id: due[0]?.id });
+            kept++;
+          }
+        }
+        if (events.some((e) => e.e === "stop" && e.met === "event") && s.place.at === "event") {
+          const { id } = s.place;
+          if (book.events[id]?.after) expect(owed.map((p) => p.id)).toContain(id);
+          met.push({ id, act: s.act });
+        }
+        owed = [...s.promises];
       });
-      expect(new Set(met).size).toBe(met.length);
+      expect(new Set(met.map((m) => m.id)).size).toBe(met.length);
+      for (const m of met) expect(book.events[m.id]?.acts ?? [m.act]).toContain(m.act);
     }
+    expect(kept).toBeGreaterThan(5);
+  });
+
+  test("somebody's bag cannot be thrown out before they come back for it", () => {
+    const s = press(at("yardSale"), "choose:sell");
+    const uids = quick.legal(s).flatMap((a) => (a.do === "pick" ? [a.uid] : []));
+    expect(uids).toHaveLength(s.deck.length - 2);
+    expect(uids).not.toContain("x0");
   });
 });
 

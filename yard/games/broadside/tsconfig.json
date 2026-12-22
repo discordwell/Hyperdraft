@@ -12,6 +12,7 @@
     "test/**/*.ts"
   ],
   "exclude": [
-    "test/page.test.ts"
+    "test/page.test.ts",
+    "players/at.ts"
   ]
 }

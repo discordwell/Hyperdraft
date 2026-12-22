@@ -177,7 +177,7 @@ export function Badge(props: { readonly id: string; readonly size: number; reado
 export const namedIn = (uses: readonly Use[]): string[] => [...new Set(uses.flatMap((u) => ((u.v === "card" || u.v === "gain") && typeof u["id"] === "string" ? [u["id"]] : [])))];
 
 /** Named cards as they look, for an explanation. */
-export const Named = (props: { readonly ids: readonly string[] }) => <div style={{ display: "flex", gap: 8, marginTop: 6 }}>{props.ids.filter((id) => id in CARDS).map((id) => <CardFace key={id} id={id} level={0} w={140} />)}</div>;
+export const Named = (props: { readonly ids: readonly string[] }) => <div style={{ display: "flex", gap: 8, marginTop: 6 }}>{props.ids.filter((id) => id in CARDS).map((id) => <CardFace key={id} id={id} level={0} w={108} />)}</div>;
 
 export function useArtifactTip(id: string): TipProps {
   const cards = namedIn(((ARTIFACTS as Readonly<Record<string, Artifact>>)[id]?.when ?? []).flatMap((h) => h.does));

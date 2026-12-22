@@ -43,6 +43,8 @@ export type Card<U extends Use = Use> = Face<U> & {
   readonly build: string;
   /** What this card does that no other card does: for whoever adds the next one. */
   readonly job: string;
+  /** It cannot be thrown out: somebody is coming back for it. */
+  readonly bound?: true;
   /** Each upgrade in turn: what it changes of the face before it. */
   readonly up: readonly Partial<Face<U>>[];
 };
@@ -81,9 +83,14 @@ export type Group = {
 
 export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[] };
 
+/** How the next fight begins, because of what was done at a stop. The first five are prices, the last two are gains. */
+export type Begin = "tailed" | "wrongWay" | "cold" | "noBrakes" | "seen" | "deaf" | "late";
+
 export type Happening<U extends Use = Use> = {
   /** The acts it comes in; absent, all. */
   readonly acts?: readonly number[];
+  /** The event that promised it: it comes for that promise and never by itself. */
+  readonly after?: string;
   readonly choices: readonly Choice<U>[];
 };
 
@@ -226,6 +233,14 @@ export type RunState = {
   rare: number;
   /** Cards taken out at shops so far: each makes the next dearer. */
   removals: number;
+  /** What the next fight begins with. `late` waits for the last boss. */
+  begins: Begin[];
+  /** Events still to come because a choice promised them, and the act it was made in: each is the first event of the next act. */
+  promises: { readonly id: string; readonly act: number }[];
+  /** Cards that were offered after a fight and not taken, the last first. */
+  left: CardOffer[];
+  /** What was chosen at each event, in order; null: driven past. */
+  chosen: { readonly event: string; readonly choice: string | null }[];
   /** What this run has shown already: events and artifacts never repeat, groups not within an act. */
   shown: { events: string[]; artifacts: string[]; groups: string[] };
   /** The number of the next card to join the deck. */

@@ -30,6 +30,12 @@ export type Kit = {
   push: number;
   /** What a crash of the ship it shoved does. */
   crash: number;
+  pile: number;
+  spin: 0 | 1 | 2;
+  /** How far it shoves what is near where the drive ends. */
+  burst: number;
+  heavy: number;
+  save: number;
   burn: number; kindle: number; spread: number; bellows: number; flash: number;
   guard: number; grow: number;
   loader: 0 | 1 | 2;
@@ -47,12 +53,12 @@ export type Kit = {
 };
 
 export const newKit = (room: number, wheel: "turn" | "thrust"): Kit => ({
-  room, wheel, sides: ["port", "starboard", "bow", "stern"], helm: [], stays: false, once: false, hit: 0, times: 1, close: 2, tally: 0, wait: 0, spill: 0, run: 0, drill: 0, again: 0, push: 0, crash: 1,
+  room, wheel, sides: ["port", "starboard", "bow", "stern"], helm: [], stays: false, once: false, hit: 0, times: 1, close: 2, tally: 0, wait: 0, spill: 0, run: 0, drill: 0, again: 0, push: 0, crash: 1, pile: 0, spin: 0, burst: 0, heavy: 0, save: 0,
   burn: 0, kindle: 0, spread: 0, bellows: 0, flash: 0, guard: 0, grow: 0, loader: 0, far: 1, mines: 0, every: 2, tar: 0, keep: 0, smoke: false, prow: 0, tow: 0, mute: 0, answer: 0, then: [],
 });
 
 /** What a fight verb acts with when it acts at once. */
-export type AtFight = Hands & { readonly s: Fight; deal(n: number): void };
+export type AtFight = Hands & { readonly s: Fight; deal(n: number): void; /** How many drivers aim at where the drive ends now. */ aims(): number };
 
 type FightVerb<P> = Verb<P, AtFight> & { kit?(k: Kit, p: P): void };
 const verb = <P extends object>(v: FightVerb<P>): FightVerb<P> => v;
@@ -68,6 +74,12 @@ export type FightWords = {
   again(always: boolean): string;
   push(n: number): string;
   crash(times: number): string;
+  pile(n: number): string;
+  spin(all: boolean): string;
+  burst(n: number): string;
+  heavy(n: number): string;
+  save(times: number): string;
+  stare(n: number): string;
   bumper(n: number): string;
   grow(n: number): string;
   burn(n: number): string;
@@ -124,6 +136,12 @@ export const fightVerbs = (say: FightWords) => ({
   again: verb<{ readonly always?: true }>({ kit: (k, p) => { k.again = p.always ? 2 : 1; }, words: (p) => say.again(p.always === true), worth: (p) => (p.always ? 8 : 4), reads: ["passes"] }),
   push: verb<N>({ kit: (k, p) => { k.push = p.n; }, words: (p) => say.push(p.n), worth: (p) => p.n * 1.6, makes: ["shove"] }),
   crash: verb<{ readonly times: number }>({ kit: (k, p) => { k.crash = p.times; }, words: (p) => say.crash(p.times), worth: (p) => p.times * 2, reads: ["shove"] }),
+  pile: verb<N>({ kit: (k, p) => { k.pile = p.n; }, words: (p) => say.pile(p.n), worth: (p) => p.n * 7, reads: ["shove"] }),
+  spin: verb<{ readonly all?: true }>({ kit: (k, p) => { k.spin = p.all ? 2 : 1; }, words: (p) => say.spin(p.all === true), worth: (p) => (p.all ? 16 : 11) }),
+  burst: verb<N>({ kit: (k, p) => { k.burst = p.n; }, words: (p) => say.burst(p.n), worth: (p) => p.n * 3.2, makes: ["shove"] }),
+  heavy: verb<N>({ kit: (k, p) => { k.stays = true; k.heavy = p.n; }, words: (p) => say.heavy(p.n), worth: (p) => p.n * 8, reads: ["shove"] }),
+  save: verb<X>({ kit: (k, p) => { k.stays = true; k.save = p.times ?? 1; }, words: (p) => say.save(p.times ?? 1), worth: (p) => 13 * (p.times ?? 1) }),
+  stare: verb<N>({ run: (c, p) => c.deal(p.n * c.aims()), words: (p) => say.stare(p.n), worth: (p) => p.n * 8, makes: ["cards"] }),
   bumper: verb<N>({ kit: (k, p) => { k.stays = true; k.guard = p.n; }, words: (p) => say.bumper(p.n), worth: (p) => p.n * 1.4 }),
   grow: verb<N>({ kit: (k, p) => { k.grow = p.n; }, words: (p) => say.grow(p.n), worth: (p) => p.n * 1.6 }),
   burn: verb<N>({ kit: (k, p) => { k.burn = p.n; }, words: (p) => say.burn(p.n), worth: (p) => (p.n * (p.n + 1)) / 2 + 1, makes: ["fire"] }),

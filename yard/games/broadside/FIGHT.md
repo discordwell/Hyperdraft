@@ -21,3 +21,9 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - `s.item`: `kind` (`spot`, `cones`, `line`, `pass`), `x, y, h` (the way through it), `done` (`open`, `yes`, `no`), `last`. Paint it from the first turn: a spot is a circle of `K.SPOT`; `endsOf(item, K.CONES)` are the two cones and `endsOf(item, K.LINE)` the ends of the line; a `pass` is on the driver `item.who`, on your side `item.side`.
 - `fight.asks(s)`: `{ what, by, pays }`, the three lines for the clipboard.
 - The event `test` with `done: true` when it is done (at its place in your drive) or `false` when it can no longer be. A forecast holds it too, so the clipboard can tick before END is pressed.
+
+## Shoves and crashes
+
+- `crash`: `to` is what slid (or `me`), `from` what it hit (none at the rim), `n` the spaces that were left, `x, y` where. One shove can give several, each after the `push` of the ship before it: play them in their order, one knock after the other.
+- `spin`: `to` faces `h` now, and its course with it.
+- `s.pile` is what every crash does more for each space, `s.saved` what the bumpers kept for the next honk: both worth a small sign when they are not 0.
