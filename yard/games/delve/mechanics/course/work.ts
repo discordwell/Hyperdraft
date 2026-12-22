@@ -718,7 +718,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       port.foesAsk?.broke(stones, s.uid, spent);
       if (spent) continue;
     }
-    let fires = 0;
+    let firings = 0;
     for (let k = 1; k <= 1 + extra[b]!; k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
       const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
@@ -727,13 +727,13 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         if (k === 1 && by !== null) port.foesAsk?.stilled(by, s.uid);
         break;
       }
-      fires++;
+      firings++;
       port.fired(b, s.uid, tier, k);
       w.firedAt[b] = tier;
       fire(s, b, tier, k);
       honeAfter(x, s, b);
     }
-    if (fires === 0) continue;
+    if (firings === 0) continue;
     if (s.laid && !port.over()) port.foesAsk?.fired(atBlock(b, s));
     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
     // 2026-12-22 (Keld's Heirloom): dug on the face or not, it comes back to the hand next turn.

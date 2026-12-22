@@ -43,15 +43,16 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect(moves(false)).toEqual(["Snatch", "Cosh", "Slip Away", "Snatch", "Cosh", "Slip Away", "Snatch"]);
   });
 
-  it.each([[false, 570, [24, 22, 8]], [true, 1349, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it.each([[false, 570, [24, 22, 8]], [true, 1349, [36, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     expect(read(fight([], { hard }).s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Snatch", "Cosh", "Slip Away"].map((move) => asShown(fight(["lamp"], { hard, move, before: (_es, c) => void Object.assign(c, { litAlways: true }) })).lost)).toEqual(blows);
   });
 
-  it("his Snatch strikes past walls once for each light in the sack, four times at most, and shows its number in the dark", () => {
-    const lost = (n: number, row: Row = []) => asShown(fight(row, { before: holding(n) })).lost;
-    expect([0, 1, 3, 4, 6].map((n) => lost(n, ["lamp"]))).toEqual([0, 9, 27, 36, 36]);
-    expect(lost(3, ["lamp", "wall"]), "past the wall").toBe(27);
+  it("his Snatch strikes past walls once for each light in the sack, three times at most on Hard and four on Regular, and shows its number in the dark", () => {
+    const lost = (n: number, row: Row = [], hard = true) => asShown(fight(row, { hard, before: holding(n) })).lost;
+    expect([0, 1, 3, 4, 6].map((n) => lost(n, ["lamp"]))).toEqual([0, 12, 36, 36, 36]);
+    expect([3, 4, 6].map((n) => lost(n, ["lamp"], false))).toEqual([24, 32, 32]);
+    expect(lost(3, ["lamp", "wall"]), "past the wall").toBe(36);
     expect(headOf(fight([]))).not.toBeNull();
   });
 
@@ -62,7 +63,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect([sack(turn.next, f), lights(turn.next)]).toEqual([4, 1]);
     const alike = fight(["lamp", "lamp"]);
     const took = asShown(alike);
-    expect([took.signs.map((x) => x.on), took.lost], "three blows, not four").toEqual([[{ light: uid(alike, 1) }], 27]);
+    expect([took.signs.map((x) => x.on), took.lost], "the light he took is not in it").toEqual([[{ light: uid(alike, 1) }], 36]);
     expect(signs(fight(["pick"])), "no light of hers").toEqual([]);
     expect(signs(fight(["lamp"], { foes: [{ key: "thief", stilled: true }] })), "no move").toEqual([]);
   });
@@ -72,7 +73,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     const turn = asShown(f);
     // It falls out in the Work, so his Snatch strikes twice; he takes it again after.
     expect(turn.signs.map((x) => x.kind)).toEqual(["shakes", "gives", "takes"]);
-    expect([turn.lost, sack(turn.next, f), courseIn(turn.next, game).built]).toEqual([18, 3, []]);
+    expect([turn.lost, sack(turn.next, f), courseIn(turn.next, game).built]).toEqual([24, 3, []]);
     const shaken = (row: Row, hard = true) => asShown(fight(row, { hard })).signs.filter((x) => x.kind === "shakes").length;
     const pick36: Row = [{ kind: "pick", tier: 5 }];
     expect([shaken(pick36), shaken(pick36, false)]).toEqual([0, 1]);

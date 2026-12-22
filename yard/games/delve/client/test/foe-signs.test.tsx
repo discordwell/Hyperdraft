@@ -14,11 +14,13 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { game } from "../../content/index.ts";
+import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import client from "../index.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { signsListed } from "../signs.tsx";
 import { intentOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1280, h: 800 }, phone: { w: 750, h: 340 } } as const;
@@ -33,8 +35,8 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
 }
 
 /** A Hard fight with the foes `puts` and the row of the hand's cards laid. */
-function laid(puts: readonly FoePut[], row: Row): DelveState {
-  const f = foeFight(puts, row, { hard: true, lit: true });
+function laid(puts: readonly FoePut[], row: Row, more: Parameters<typeof foeFight>[2] = {}): DelveState {
+  const f = foeFight(puts, row, { hard: true, lit: true, ...more });
   let s: DelveState = { inner: f.s, row: [] };
   for (const pair of f.payload.split(",").filter(Boolean)) {
     const [uid, at] = pair.split("@").map(Number) as [number, number];
@@ -134,16 +136,24 @@ describe("the Mender on the page", () => {
 
 describe("the Shield-bearer on the page", () => {
   it("dims what lies under his shield and does nothing, laid or standing, with its 0, and a card that digs there not", () => {
-    const s = laid([{ key: "bearer" }], ["pick", null, null, "wall", { stands: "cairn" }, { kind: "pick", tier: 3 }]);
+    const s = laid([{ key: "bearer" }], ["pick", null, null, "wall", { stands: "cairn" }, { kind: "pick", tier: 3 }], {
+      before: (es, c) => {
+        Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { from: 3, to: 5 });
+        shade(c);
+      },
+    });
     const [, wall, cairn] = Object.keys(s.inner.run.deck).map(Number);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])).sort(), box).toEqual([wall, cairn].sort());
       expect([...page.matchAll(/data-sign="stops" data-sign-n="0"/g)], box).toHaveLength(2);
-      expect(page, box).toContain("Nothing here does anything but dig.");
+      expect(page, box).toContain('data-sign-ground="covers"');
       expect(page, box).toContain("While the shield is over it, it does nothing.");
       expect(page, box).toContain("His shield is over blocks 4 to 6.");
     }
+    // What an empty block under it says of itself, on its hover and in a phone's list.
+    const named = { thing: () => "", foe: () => "Shield-bearer" };
+    expect(signsListed([{ foe: 1, kind: "covers", on: { block: 3, to: 5 } }], named).map((x) => x.line)).toEqual(["Shield-bearer's shield is over this block. Nothing here does anything but dig."]);
   });
 });
 

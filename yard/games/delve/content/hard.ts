@@ -6,8 +6,9 @@
 // no health. Regular keeps its foes: they were the same on both, and a player who plays every card as the hand lays it
 // wins 38% of Regular runs, so a growth both shared would have made Regular the hard one.
 //
-// The foes of Acts 2 and 3 have a question each since the foes' round (2026-12-22), and they grow in health alone: six
-// fights in ten were over within two turns, before the question was asked twice. Core plays a
+// The foes of Acts 2 and 3 have a question each since the foes' round (2026-12-22). They grow in health, since six fights
+// in ten were over within two turns, before the question was asked twice; those of act two in what they hit for as well,
+// and four of act three hit for less, where two or three strike together (`hits`). Core plays a
 // move's `hardEffect` on Hard in place of its `effect`, and a foe's `hardBaseHp` in place of its `hp` (an elite's and a
 // boss's then take `economy.hard.eliteBossHp` too). The measures behind each number are beside its act below.
 
@@ -84,15 +85,16 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   foreman: { health: 1.6 },
   maren: { health: 1.6 },
 
-  // ---- act three, and the King's Miner, whom the horn calls into act two as well. The Lamp-thief grows least for his
-  // question, the Hound for being what the noise wakes.
-  household: { health: 2.5 },
-  tender: { health: 2.2 },
-  tender2: { health: 2.5 },
+  // ---- act three, and the King's Miner, whom the horn calls into act two as well. Where two or three strike at once
+  // (the Miners, a Mender behind one, the Shield-bearer and his) they hit for about what they do on Regular. The
+  // Lamp-thief grows least for his question, the Shield-bearer for his rule, the Hound for being what the noise wakes.
+  household: { health: 2.5, hits: 0.8 },
+  tender: { health: 2.2, hits: 0.67 },
+  tender2: { health: 1.6, hits: 0.67 },
   hungry: { health: 2 },
   hound: { health: 2 },
   thief: { health: 1.8 },
-  bearer: { health: 2.5 },
+  bearer: { health: 1.6, hits: 0.7 },
   hallminer: { health: 1.9 },
   stowe: { health: 2.2 },
 };

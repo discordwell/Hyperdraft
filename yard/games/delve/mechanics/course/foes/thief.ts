@@ -24,7 +24,7 @@ function pack(me: FoeState, sack: readonly InSack[]): void {
 }
 
 /** How many blows his Snatch is with the lights he has. */
-const blows = (me: FoeState): number => Math.min(THIEF.most, me.n ?? 0);
+const blows = (me: FoeState, hard: boolean): number => Math.min(THIEF.most[hard ? 1 : 0], me.n ?? 0);
 
 /** What one card must take from him before any light is shaken loose; on Hard each one shaken loose adds `THIEF.step`. */
 const asksFirst = (hard: boolean): number => THIEF.shakes[hard ? 1 : 0];
@@ -53,7 +53,7 @@ function loseOne(x: FoeCtx): void {
 export const thief: Foe = {
   says: (hard) => `He takes your brightest light each turn. The first card each Work to do ${asksFirst(hard)} shakes one loose.${hard ? ` Each one shaken loose makes the next take ${THIEF.step[1]} more.` : ""}`,
   more: [
-    `His sack holds ${THIEF.opens} lights as he comes in. His Snatch strikes past your walls once for each light in it, ${THIEF.most} times at most, and not at all with an empty sack.`,
+    `His sack holds ${THIEF.opens} lights as he comes in. His Snatch strikes past your walls once for each light in it, ${THIEF.most[1]} times at most (${THIEF.most[0]} on Regular), and not at all with an empty sack.`,
     "He makes his move first. Then he takes the light that counts as most lights, on the course or beside it, and of two alike the one you set last. With no light of yours lit he only makes his move.",
     `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. On Hard each light shaken loose this fight makes the next take ${THIEF.step[1]} more from one card: ${[0, 1, 2].map((k) => THIEF.shakes[1] + k * THIEF.step[1]).join(", ")}. The number he asks now is on his sack. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
     "A light that is part of a wall goes dark while he has it, and burns again on that wall. The light a fight is lit by he cannot take.",
@@ -76,7 +76,7 @@ export const thief: Foe = {
     x.sign("shakes", { card });
     loseOne(x);
   },
-  blow: ({ me, move }, as) => (move === "Snatch" ? { amount: as.amount, times: blows(me) } : null),
+  blow: ({ me, move, hard }, as) => (move === "Snatch" ? { amount: as.amount, times: blows(me, hard) } : null),
   after: (x) => {
     const light = brightest(x);
     if (light === undefined) return;
@@ -87,5 +87,5 @@ export const thief: Foe = {
     while (sackOf(x.me).length > 0) loseOne(x);
   },
   // One move of his three is the Snatch, on Hard every other.
-  blows: ({ me, hard }) => (THIEF.snatch[hard ? 1 : 0] * blows(me)) / (hard ? 2 : 3),
+  blows: ({ me, hard }) => (THIEF.snatch[hard ? 1 : 0] * blows(me, hard)) / (hard ? 2 : 3),
 };
