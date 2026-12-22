@@ -318,7 +318,6 @@ function drawPage(t: FallTuning): readonly string[] {
       "If the draw would leave you with no source, the next source in your deck comes in place of its last card.",
       "If the draw would leave you with no follower or trick, the next one in your deck comes in place of its last card.",
       "A card the draw passes over stays on top of your deck for the next turn.",
-      "If the draw is a single card and you hold neither, it brings the source.",
       "The draw cannot bring what your deck has run out of.",
       "The draw is the one your turn starts with: a card that tells you to draw or to look reads the next cards as they lie.",
     ];
@@ -407,7 +406,7 @@ export function termsOf(g: Game): GameTerms {
       `An eater taps and takes up to ${t.eat} from the fall.`,
       "Eaters eat in the order they joined, before anything dies that round.",
       "Each food an eater eats is +1/+1 until the fight ends.",
-      "An eater does not strike, so its Gulp adds nothing to what it eats.",
+      "An eater's Gulp adds nothing to what it eats, since it does not strike, unless a keepsake says so.",
       "A follower that gulps has eaten too: a card that says \"when it eats\" means both.",
       "A new follower cannot eat.",
     ], [f("eat"), f("eat-order"), f("grown"), f("gulp"), f("new")]),
@@ -468,8 +467,8 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulps?"], "Eats up to N food from the fall as it strikes, before any damage is dealt. It does not tap for it.", [
       "Gulp eats up to its number of food from the fall as the follower strikes, before a kin blocks it and before any damage.",
       "Each food a Gulp eats is +1/+1 until the fight ends.",
-      "Gulp does nothing for a follower that eats, guards, tends or waits: the strike sets it off.",
-      "Gulp and the eat order do not add up: a follower ordered to eat takes only what an eater takes.",
+      "Gulp does nothing for a follower that guards, eats, tends or waits, so one ordered to eat takes only what an eater takes.",
+      "A keepsake can make Gulp work for a follower that guards, eats or tends too.",
       "Eaters eat first, and then each Gulp in the order the strikers joined, while food is left.",
       "A follower that gulps by a card's words eats up to that much then and there, and does not tap for it.",
       "A follower given Gulp by a keepsake keeps the larger Gulp.",
@@ -491,7 +490,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.ink, "Ink", "term", ["ink", "inks", "inked", "inking"], firstStops ? "Maren's cloud: the first ink of a fight stops the hunt's next strikes, on her and her followers, and costs nothing; after each later ink they are halved, and it costs health." : `Maren's cloud: ${later.stop ? "the hunt's next strikes do nothing to her or her followers" : later.side ? "the hunt's next strikes are halved, on her and her followers" : "strikes that reach her this round are halved"}, and the bill comes at her next turn's start.${it.first === "given" ? " The first ink of a fight is given." : ""}`, [
       "Maren may ink once a turn, as she ends it.",
       ...(firstStops ? [`After the first ink of a fight, ${cutSaid(cutFor(it, 1))}.`, `After each later ink, ${cutSaid(later)}.`] : [`After an ink, ${cutSaid(later)}.`]),
-      ...(later.side ? ["An ink meets a strike before your guards do.", "An ink takes nothing from what the hunt eats, Grows or Calls.", "A kin whose strike meets the ink has still struck: it is tapped, and a guard before it still strikes back."] : []),
+      ...(later.side ? ["An ink meets a strike before your guards do.", "An ink stops strikes alone: the hunt still eats, Grows and Calls.", "A kin whose strike meets the ink has still struck: it is tapped, and a guard before it still strikes back."] : []),
       ...(later.side && !later.stop ? ["Each hit of a Twice strike is halved by itself after a later ink."] : []),
       ...(it.first === "given" ? ["The first ink of each fight is given as her first turn ends."] : []),
       ...(it.first === "free" ? ["The first ink of each fight has no bill."] : []),
