@@ -393,7 +393,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.strike:
       return `${who} strikes the hunter for ${n}`;
     case FALL_EV.blow:
-      return `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t, t.foe)} for ${n}`;
+      // A guard bites what struck it: a kin, or a hunter whose rule lets it (`buried`).
+      return t.foe !== undefined && foeFrom(es, t, t.foe) === "The hunter" ? `${who} hits the hunter back for ${n}` : `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t, t.foe)} for ${n}`;
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
     case FALL_EV.missed:
