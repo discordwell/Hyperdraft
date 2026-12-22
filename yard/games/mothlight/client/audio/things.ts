@@ -40,7 +40,7 @@ export const THINGS = {
     s.tone({ type: "sine", freq: 150, to: 90, at: 0, dur: 0.2, attack: 0.02, peak: 0.16 });
   }),
   // The turn handed over: the tiller let go against its rest, and the water taking the boat.
-  "turn.over": fx("ui", 520, 1, 2, (s) => {
+  "turn.over": fx("ui", 520, 0, 2, (s) => {
     s.modal(0, [{ f: s.vary(392, 0.03), decay: 0.07, amp: 0.5 }, { f: 1010, decay: 0.035, amp: 0.26 }, { f: 1730, decay: 0.02, amp: 0.14 }]);
     s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 1500, q: 0.8, attack: 0.0008, peak: 0.6 });
     s.burst({ at: 0.03, dur: 0.42, type: "bandpass", freq: 1100, to: 420, q: 0.8, attack: 0.07, peak: 0.42 });
