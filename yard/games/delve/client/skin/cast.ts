@@ -241,6 +241,39 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   });
 }
 
+/** A beast's head, about the joint where its neck meets it. */
+function muzzle(m: Model, id: string, p: Creature, s: Stance) {
+  const b = m.add.bind(m);
+  const bear = id === "bear", thaw = id === "thaw", dam = id === "dam", stone = id === "hound", rat = id === "gnawer", maw = id === "hungry";
+  const grain = stone ? "rock" : "hide";
+  const tall = maw ? 13 : bear ? 10 : 8;
+  b(p.hide, 0,0,0, 10,tall,9, grain);
+  for (const x of [0,7]) {
+    b(p.hide, x,tall,1, 4,bear ? 2 : rat ? 1 : 3,4, grain);
+    b(dam ? I.copper : I.mane, x+1,tall,0, 1,bear ? 1 : 2,1);
+  }
+  b(stone ? I.iron : p.accent, stone ? -8 : -4,0,-1, stone ? 12 : 8,4,6, grain);
+  if (thaw) for (const x of [-4,2]) b(I.rime,x,-3,-2,2,7,2,"steel");
+  if (rat) b(I.mane,5,7,0,5,5,5,"hide");
+  if (maw) b(I.slateDeep,-6,-4,-1,14,3,10,"rock");
+  b(I.coal, stone ? -9 : -5,3,-2, 3,2,5, grain);
+  b(I.coal, -4,maw ? -2 : 1,-2, 9,maw ? 8 : s.lift ? 3 : 1,2);
+  for (const x of [0,6]) {
+    b(I.key, x, tall-4,-1, 3,3,2);
+    if (!bear && !rat) b(I.mane, x-1,tall-1,-1, 5,1,2, grain);
+    if (!s.hit && !s.down) b(dam || stone ? I.gold : I.eye, x,tall-4,-2, 2,1,1, "glass");
+  }
+  if (rat || maw || thaw || dam || s.lift) for (const x of [-3,2])
+    b(I.rime, x,maw ? 1 : -1,-2, 2,maw ? 4 : 3,1);
+  if (maw) b(I.lamp, -1,-1,-3, 2,4,2, "glass");
+  if (s.jaw > 0) {
+    // The gape: its dark, the lower jaw below it and the teeth that stand in that.
+    b(I.coal, -4,-s.jaw,0, 9,s.jaw+1,5);
+    b(p.accent, -4,-s.jaw-2,-1, 9,2,6, grain);
+    for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2,1);
+  }
+}
+
 function beast(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
   const bear = id === "bear", thaw = id === "thaw", dam = id === "dam", stone = id === "hound";
@@ -292,34 +325,7 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   if (thaw || stone) for (let i = 0; i < 4; i++)
     b(p.accent, 1+i*4,leg+high,2, 3,3+i%2*3,5, "glass");
   if (sack) b(I.ash, 11,leg+18,0, 4,3,5, "grain");
-  m.joint((bear ? -9 : -7)+s.reach, leg+high-6+s.rise, 0, () => about(m, 7,3, s.nod, () => {
-    const tall = maw ? 13 : bear ? 10 : 8;
-    b(p.hide, 0,0,0, 10,tall,9, grain);
-    for (const x of [0,7]) {
-      b(p.hide, x,tall,1, 4,bear ? 2 : rat ? 1 : 3,4, grain);
-      b(dam ? I.copper : I.mane, x+1,tall,0, 1,bear ? 1 : 2,1);
-    }
-    b(stone ? I.iron : p.accent, stone ? -8 : -4,0,-1, stone ? 12 : 8,4,6, grain);
-    if (thaw) for (const x of [-4,2]) b(I.rime,x,-3,-2,2,7,2,"steel");
-    if (rat) b(I.mane,5,7,0,5,5,5,"hide");
-    if (maw) b(I.slateDeep,-6,-4,-1,14,3,10,"rock");
-    b(I.coal, stone ? -9 : -5,3,-2, 3,2,5, grain);
-    b(I.coal, -4,maw ? -2 : 1,-2, 9,maw ? 8 : s.lift ? 3 : 1,2);
-    for (const x of [0,6]) {
-      b(I.key, x, tall-4,-1, 3,3,2);
-      if (!bear && !rat) b(I.mane, x-1,tall-1,-1, 5,1,2, grain);
-      if (!s.hit && !s.down) b(dam || stone ? I.gold : I.eye, x,tall-4,-2, 2,1,1, "glass");
-    }
-    if (rat || maw || thaw || dam || s.lift) for (const x of [-3,2])
-      b(I.rime, x,maw ? 1 : -1,-2, 2,maw ? 4 : 3,1);
-    if (maw) b(I.lamp, -1,-1,-3, 2,4,2, "glass");
-    if (s.jaw > 0) {
-      // The gape: its dark, the lower jaw below it and the teeth that stand in that.
-      b(I.coal, -4,-s.jaw,0, 9,s.jaw+1,5);
-      b(p.accent, -4,-s.jaw-2,-1, 9,2,6, grain);
-      for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2,1);
-    }
-  }));
+  m.joint((bear ? -9 : -7)+s.reach, leg+high-6+s.rise, 0, () => about(m, 7,3, s.nod, () => muzzle(m, id, p, s)));
   });
 }
 
@@ -434,6 +440,16 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     }
     b(I.beard, 0,-1,0, 2,2,2);
   }));
+  });
+}
+
+/** A beast's head by itself, on a neck that ends where its shoulders would begin: what it holds over a block of the course. */
+export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
+  const id = nameOf(key), p = look(key) as Creature, s = stance("idle", { ...STILL, ...blow });
+  about(m, 7,3, s.nod, () => {
+    m.add(id === "hound" ? I.slateDeep : I.mane, 5,-6,0, 7,13,10, id === "hound" ? "rock" : "hide");
+    m.add(p.hide, 7,-9,1, 7,9,8, id === "hound" ? "rock" : "hide", -2);
+    muzzle(m, id, p, s);
   });
 }
 
