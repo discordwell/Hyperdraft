@@ -12,7 +12,7 @@ const CASE = caseId("the_midnight_reading");
 const MERRILL = enemyId("guy_merrill");
 
 const people: readonly EnemyDef[] = [
-  { id: MERRILL, name: "Guy Merrill", named: true, acts: [3], role: "support", hp: 50, triggers: [], pattern: cycle([], [action("reads_the_next_name", "Reads the Next Name", [])]) },
+  { id: MERRILL, name: "Guy Merrill", named: true, acts: [3], role: "support", hp: 75, triggers: [], pattern: cycle([], [action("reads_the_next_name", "Reads the Next Name", [])]) },
 ];
 
 export const midnightReading: Fight = {
@@ -26,8 +26,8 @@ export const midnightReading: Fight = {
     waves: [wave([slot(LAMPLIGHTER)], 4)],
     scene: { name: "Station WHRW", pattern: null },
     beats: inOrder(
-      step("read_them_something_else", "Read them something else", [symbols(3, "book", "lips")], { at: 0.2, pose: "book" }),
-      step("cut_the_tower", "Cut the tower", [symbols(3, "key", "boot")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the mast", at: 0.03 } }),
+      step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),
+      step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the mast", at: 0.03 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     find: { kind: "chant", name: "The last hymn on the air" },

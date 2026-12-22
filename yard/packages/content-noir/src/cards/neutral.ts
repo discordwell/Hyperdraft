@@ -244,8 +244,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("moonshine"), name: "Moonshine", rarity: "rare", archetype: "drink", type: "skill", symbols: ["wild"],
     base: face(0, [gainEnergy(per(drunk)), draw(2), drink(2)], ["exhaust"]),
-    // The doubled pool's review (2026-12-20): as Firewater, the upgrade keeps its Drink 2 and draws one more.
-    upgraded: face(0, [gainEnergy(per(drunk)), draw(per(drunk)), drink(2)], ["exhaust"]),
+    // Studied, the drink goes down first and counts.
+    upgraded: face(0, [drink(2), gainEnergy(per(drunk)), draw(per(drunk))], ["exhaust"]),
   },
   // The doubled pool's 17 others (U12).
   {
@@ -267,8 +267,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     // The other common that adds to the count of cards Exhausted by being played.
     id: cardId("run_for_it"), name: "Run For It", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],
-    base: face(1, [block(12)], ["exhaust"]),
-    upgraded: face(1, [block(12), delay(block(6))], ["exhaust"]),
+    base: face(1, [block(15), delay(gainEnergy(-1))]),
+    upgraded: face(0, [block(15), delay(gainEnergy(-1))]),
   },
   {
     id: cardId("dig_in"), name: "Dig In", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
