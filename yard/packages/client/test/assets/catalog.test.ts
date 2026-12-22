@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { noir, noirCity, noirStory } from "@yard/content-noir";
 import { buildCatalog, ownPainting } from "../../src/shared/assets/catalog.ts";
-import { BODIES } from "../../src/assets/arrived.gen.ts";
+import { BODIES, PEOPLE as PAINTED_PEOPLE } from "../../src/assets/arrived.gen.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
@@ -42,11 +42,13 @@ function castNames(): Set<string> {
 }
 
 describe("content names no character the catalog lacks", () => {
-  it("has every pose and a drawn figure for every enemy", () => {
+  it("has every pose for every enemy, and a drawn figure or a body", () => {
     for (const def of Object.values(content.enemies)) {
       const poses = def.role === "boss" ? ["idle", "attack1", "attack2", "hit", "defeat"] : ["idle", "attack", "hit"];
       for (const pose of poses) expect(keys.has(`char/${def.id}/${pose}`), `${def.id} ${pose}`).toBe(true);
-      expect(DRAWN_CHARACTERS, def.id).toContain(def.id);
+      // Drawn, or in a body made from a painting (the drawn cast stands in for nobody who has one).
+      const file = rows.find((r) => r.key === `char/${def.id}/idle`)?.file ?? "";
+      expect(DRAWN_CHARACTERS.includes(def.id as never) || BODIES.includes(file), `${def.id} is neither drawn nor in a body`).toBe(true);
     }
   });
 
@@ -75,7 +77,7 @@ describe("content names no character the catalog lacks", () => {
       }
     const onlyPosed = [...posed].filter((p) => !plain.has(p));
     expect(onlyPosed).toEqual(expect.arrayContaining(["ashworth", "chairman"]));
-    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
+    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS), ...PAINTED_IN, ...PAINTED_PEOPLE, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
     for (const f of ALT_FIGURES) expect(keys.has(`person/${f}`), f).toBe(true);
     // In the enemy's until he has a body made from his own painting.
     for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(BODIES.includes(ownPainting(p) ?? "") ? null : `char/${enemy}/idle`);

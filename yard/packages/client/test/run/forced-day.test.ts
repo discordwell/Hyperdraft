@@ -133,6 +133,7 @@ describe("a forced day offers no chooser with one choice", () => {
     run.leads = [{ lead: lone, lastDay: 6, soured: false }];
     run.offered = [lone];
     run.actLog = { ...run.actLog, followed: 0, lastOffDuty: 0 };
+    nobodyCalls(noir, run);
     const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
     store.setSettings({ speed: "instant" });
     store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } }));
