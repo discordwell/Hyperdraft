@@ -12,7 +12,7 @@ import { PRESS_MS, dataset, useReading } from './reading';
 import type { Move } from './types';
 import type { Table } from './useTable';
 import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { NONE, TABLE, answer, place, question, refusalOf, standingOf, thing, waysOf, type Hold, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, place, question, refusalOf, standingOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
@@ -119,7 +119,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setNowhere((was) => (gone.length === 0 ? NONE : gone.every((p) => was.has(p)) && new Set(gone).size === was.size ? was : new Set(gone)));
   }, [moves, source, stands]);
 
-  const asked = useMemo(() => question(moves, hold ?? NOTHING, nowhere), [moves, hold, nowhere]);
+  /** What a hold asks for; the open board does not stand for a place that must be hit itself. */
+  const questionOf = useCallback((held: Hold): Question => {
+    const q = question(moves, held, nowhere);
+    const only = q.whole.length ? undefined : [...q.spots.keys()].find((s) => s !== TABLE);
+    if (only && el(only)?.dataset.exact !== undefined) q.spots.delete(TABLE);
+    return q;
+  }, [moves, nowhere, el]);
+  const asked = useMemo(() => questionOf(hold ?? NOTHING), [questionOf, hold]);
   const lying = useMemo(() => (hold && by !== 'drag' && !sent ? waysOf(moves, hold, asked) : null), [moves, hold, by, sent, asked]);
   const ways = chosen ?? (lying?.aimless ? lying.ways : null);
   const beside = ways || !lying ? null : lying.ways;
@@ -178,7 +185,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const seen = preview && aimed && preview.move === aimed && !sent ? preview : null;
 
   // ------------------------------------------------------------------------------------------- pointer and keys
-  const now = { table, moves, hold, by, aim, asked, sent, ways, board, raised, looking };
+  const now = { table, moves, questionOf, hold, by, aim, asked, sent, ways, board, raised, looking };
   const live = useRef(now);
   live.current = now;
 
@@ -189,7 +196,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setWays(null);
     setLooking(null);
     setNotes(null);
-    setAim(how !== 'drag' && question(live.current.moves, next).spots.has(TABLE) ? TABLE : null);
+    setAim(how !== 'drag' && live.current.questionOf(next).spots.has(TABLE) ? TABLE : null);
   }, []);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. */
