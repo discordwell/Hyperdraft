@@ -53,6 +53,8 @@ export type Going = {
   /** The Heat in the boiler, and how that burns: 0 cold to 1, half way at 8. */
   readonly heat: number;
   readonly fire: number;
+  /** How much deeper the night is drawn round what burns, 0 to 1 (fire.ts): a lamp shows more in it. */
+  readonly night: number;
   readonly engine: Standing;
   /** Every figure on the stage, the engine among them. */
   readonly standing: readonly Standing[];

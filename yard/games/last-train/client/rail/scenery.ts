@@ -82,6 +82,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const rail = new Eased();
   const scale = new Eased();
   let heat = 0;
+  let night = 0;
   let opening: { readonly at: number; readonly zoom: number; readonly ms: number } | null = null;
   let camera: Camera | null = null;
 
@@ -196,13 +197,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         act: running.act as 1 | 2 | 3,
         heat,
         fire: 1 - Math.exp(-heat / 11.5),
+        night,
         engine: all.find((s) => s.id === FIG.engine) ?? { id: FIG.engine, art: "engine", x: view.left + running.engine / 2, y: running.rail, w: running.engine, h: running.engine / 3.1, turn: 0 },
         standing: all,
       };
       land.draw(going);
       under.draw(going, (id) => place(id) !== null);
       pass.draw(going);
-      const night = fires.draw(going, light);
+      night = fires.draw(going, light);
       light.draw(going, night);
       smoke.draw(going);
     },

@@ -283,7 +283,7 @@ export function makeSmoke(t: SmokeAtlas): Smoke {
       const unit = e.w / ENGINE_WIDTH;
       const headX = e.x - 580 * unit;
       const headY = e.y - 312 * unit;
-      front.put(t.beam, headX - 150 * k, headY + 25 * k, 315 * k, 72 * k, 0.055 + 0.15 * g.rush, 0);
+      front.put(t.beam, headX - 150 * k, headY + 25 * k, 315 * k, 72 * k, 0.055 + 0.15 * g.rush + 0.3 * g.night, 0);
       const caboose = g.standing.find((s) => s.id === "caboose");
       if (caboose !== undefined) front.put(t.glow, caboose.x + caboose.w * 0.47, caboose.y - caboose.h * 0.58, 24 * k, 24 * k, 0.26);
       // The stage anchors a figure at the mean of its feet (x 711), not the file centre.

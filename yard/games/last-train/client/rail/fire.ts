@@ -24,7 +24,8 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 const CATCH_MS = 420;
 const WORSE_MS = 700;
 /** How long a carriage's going lasts: the burst, the pieces in the air, and the smoke after them. */
-const FLY_MS = 640;
+const GUST_MS = 300;
+const FLY_MS = 700;
 const WRECK_MS = 1150;
 /** How long the eye takes to find the night again once the last fire is gone. */
 const DARK_MS = 1500;
@@ -60,7 +61,7 @@ uniform sampler2D uNoise;
 uniform vec4 uWorldColorAlpha;
 // Its clock, its own seed, how much of it burns, how far gone it is.
 uniform vec4 uFire;
-// How many tongues there are along it, how much of each end is bare, how soon it thins out under its line.
+// How many tongues there are along it, how much of each end is bare, how soon it thins out under its line, how far it is blown off its deck.
 uniform vec4 uTongues;
 float peak(float n) { return 1.0 - abs(2.0 * n - 1.0); }
 void main() {
@@ -79,6 +80,8 @@ void main() {
   float full = mix(-0.2, 0.1, uFire.w);
   float h = (1.3 * pow(n, 1.8) + full) * ends * uFire.z - up;
   h += min(v, 0.0) * uTongues.z;
+  // Blown off its deck: it empties from its foot up, and what is left of it is in the air.
+  h -= uTongues.w * (1.25 - up) * (0.75 + 0.7 * b);
   float w = fwidth(h) * 0.8 + 0.002;
   float line = 0.05;
   float edge = 0.17;
@@ -139,7 +142,7 @@ void main() {
   c = mix(c, mix(${vec3(INK.raspberry)}, ${vec3(INK.lemon)}, smoothstep(0.3, 0.9, ember)), ember);
   float eaten = uBurn.z * 1.25 - n;
   float a = car.a * (1.0 - smoothstep(0.0, 0.03, eaten));
-  c = mix(c, ${vec3(INK.white)}, smoothstep(-0.12, -0.02, eaten) * step(0.001, uBurn.z));
+  c = mix(c, mix(${vec3(INK.raspberry)}, ${vec3(INK.lemon)}, smoothstep(-0.09, -0.02, eaten)), smoothstep(-0.14, -0.08, eaten) * step(0.001, uBurn.z));
   finalColor = vec4(min(c, 1.0) * a, a) * uWorldColorAlpha.a;
 }`;
 
@@ -238,10 +241,10 @@ class Flames {
     if (this.mesh.parent !== parent) parent.addChild(this.mesh);
   }
 
-  set(t: number, own: number, on: number, hot: number, high: number, lean: number, many: number, bare: number, sinks: number): void {
+  set(t: number, own: number, on: number, hot: number, high: number, lean: number, many: number, bare: number, sinks: number, blown = 0): void {
     this.fire.set([t, own, on, hot]);
     this.shape.set([high, lean, 0, 0]);
-    this.tongues.set([many, bare, sinks, 0]);
+    this.tongues.set([many, bare, sinks, blown]);
     this.group.update();
   }
 
@@ -338,8 +341,8 @@ class Wreck {
     this.bed = kit.bed(o);
     const { width: w, height: h, feetX, bottom } = o.art;
     const high = Math.max(...o.tops);
-    const cols = 6;
-    const rows = high > 1.7 * o.deck ? 3 : 2;
+    const cols = 5;
+    const rows = high > 2.4 * o.deck ? 3 : 2;
     const foot = 0.62 * o.deck;
     // A net over all it carries, its knots pulled about, so no two pieces are cut alike.
     const knot = (c: number, r: number): readonly [number, number] => {
@@ -410,21 +413,26 @@ class Wreck {
         }
       }
       this.geometry.getBuffer("aPosition").update();
-      this.scorch.set(o, 1.5 * (1 - smooth(life * 2.4)), 0.55 + 0.5 * smooth(life * 1.6), smooth((life - 0.38) / 0.62) * 0.9, this.own, 1);
+      this.scorch.set(o, 1.2 * (1 - smooth(life * 2.4)), 0.72 + 0.3 * smooth(life * 1.6), smooth((life - 0.45) / 0.55) * 0.95, this.own, 1);
     }
-    // The fire it had goes up all at once, and is blown off the deck.
-    const blown = t / 330;
+    // The fire it had goes up all at once, and is blown off the deck and back.
+    const blown = t / GUST_MS;
     this.fire.mesh!.visible = blown < 1;
-    if (blown < 1) this.fire.set(u * 1.6 + this.own, this.own, (1.35 - blown) * (blown < 0.12 ? blown / 0.12 : 1), 1, o.long * (0.5 + 0.55 * smooth(blown * 2.6)), 0.9 + 2.2 * blown, 0.7, 0.1, 0);
+    if (blown < 1) this.fire.set(u * 1.5 + this.own * 31, this.own, 1.25, 1, o.long * (0.36 + 0.5 * smooth(blown * 3.4)), 0.8 + 1.7 * blown, 1.1, 0.13, 0, 1.15 * smooth((blown - 0.2) / 0.8) ** 1.3);
   }
 
-  /** Where each piece is now, for the sparks it trails. */
-  bit(i: number, t: number): { readonly x: number; readonly y: number } | null {
-    const b = this.bits[i % this.bits.length];
-    if (b === undefined) return null;
+  /** How many pieces it went in. */
+  get pieces(): number {
+    return this.bits.length;
+  }
+
+  /** Where piece `i` is `t` ms on, and which way it goes, for the fire it trails. */
+  bit(i: number, t: number, rush: number): { readonly x: number; readonly y: number; readonly way: number } {
+    const b = this.bits[i]!;
     const u = t / 1000;
     const { place: p, o } = this;
-    return { x: p.x + p.k * (b.x + b.vx * u * (1 - 0.18 * u)), y: p.y + p.k * (b.y + b.vy * u + 2.8 * o.long * u * u) };
+    const vx = b.vx * (1 + 0.4 * rush);
+    return { x: p.x + p.k * (b.x + vx * u * (1 - 0.18 * u)), y: p.y + p.k * (b.y + b.vy * u + 2.8 * o.long * u * u), way: Math.atan2(b.vy + 5.6 * o.long * u, vx * (1 - 0.36 * u)) };
   }
 
   destroy(): void {
@@ -566,9 +574,15 @@ export class Fires {
     this.rolls.end();
     this.sparks.end();
     // The night is deeper round a fire; as the last one goes the eye is still full of it, and then finds the land again.
-    const after = g.moving && lit === 0 ? 1 - smooth((g.clock - this.wentAt - 180) / DARK_MS) : 0;
-    const goal = lit > 0 ? 0.3 + 0.026 * lit : 0.62 * after;
-    this.night = g.moving && lit > 0 ? this.night + (goal - this.night) * (1 - Math.exp(-g.dt / 180)) : goal;
+    const since = g.clock - this.wentAt;
+    if (!g.moving) this.night = lit > 0 ? 0.3 + 0.026 * lit : 0;
+    else if (lit > 0) {
+      const goal = Math.max(0.3 + 0.026 * lit, since < 900 ? this.night : 0);
+      this.night += (goal - this.night) * (1 - Math.exp(-g.dt / 180));
+    } else {
+      const goal = 0.68 * (1 - smooth((since - 700) / DARK_MS));
+      this.night += (goal - this.night) * (1 - Math.exp(-g.dt / (goal > this.night ? 90 : 160)));
+    }
     return this.night;
   }
 
@@ -638,26 +652,31 @@ export class Fires {
   private wrecked(w: Wreck, age: number, g: Going, light: Light): void {
     const { x, y, k } = w.place;
     const long = w.o.long * k;
-    const flash = age < 50 ? age / 50 : 1 - smooth((age - 50) / 330);
+    const flash = 1 - smooth((age - 40) / 320);
     light.shine(x, 0.4 * long, 2.6 * flash, long * (1.1 + 0.9 * flash));
     const size = 0.4 + 0.6 * Math.min(1, long / 230);
-    for (let j = 0; j < 14; j++) {
-      const u = age / FLY_MS - (j % 7) * 0.06;
-      if (u < 0 || u >= 1) continue;
-      const at = w.bit(j * 3, u * FLY_MS);
-      if (at === null) continue;
-      this.sparks.put(this.atlas.spark, at.x, at.y, 20 * size, 6 * size, 1 - u * u, Math.atan2(-0.6 + 2 * u, 1));
+    // Every piece burns as it goes: a tail of fire behind it, and a spark it drops.
+    for (let i = 0; i < w.pieces; i++) {
+      const life = age / FLY_MS;
+      if (life >= 1) break;
+      const at = w.bit(i, age, g.rush);
+      const tail = (30 + 46 * seed(i * 7 + 2)) * size * (1 - 0.7 * life);
+      const c = Math.cos(at.way);
+      const s = Math.sin(at.way);
+      this.sparks.put(this.atlas.spark, at.x - c * tail * 0.45, at.y - s * tail * 0.45, tail, 13 * size * (1 - 0.6 * life), 1 - life ** 3, at.way + Math.PI);
+      const then = w.bit(i, age * 0.7, g.rush);
+      this.sparks.put(this.atlas.spark, then.x, then.y + 40 * size * life * life, 11 * size, 4 * size, 1 - life, at.way);
     }
-    for (let j = 0; j < 8; j++) {
-      const u = (age - 40 - j * 14) / (WRECK_MS - 160);
+    for (let j = 0; j < 9; j++) {
+      const u = (age - 30 - j * 13) / (WRECK_MS - 150);
       if (u <= 0 || u >= 1) continue;
       const a = seed(j * 19 + w.own * 771);
       const out = 1 - (1 - u) ** 3;
-      const puff = long * (0.24 + 0.5 * out) * (0.7 + 0.5 * a);
-      const dx = w.way * g.scale * 0.55 + long * ((a - 0.5) * 0.9 * out);
-      const dy = long * (0.2 + (0.2 + 0.5 * seed(j * 7 + 3)) * out);
-      const dark = j % 3 === 0 ? this.atlas.soot : this.atlas.smoke[g.act][j % 3]!;
-      this.rolls.put(dark, x + dx, y - dy, puff, puff * 0.7, 0.85 * (1 - u) ** 1.4 * clamp(u * 9), -0.4 + 0.6 * a);
+      const puff = long * (0.22 + 0.5 * out) * (0.7 + 0.5 * a);
+      const dx = w.way * g.scale * 0.55 + long * ((a - 0.5) * 0.95 * out);
+      const dy = long * (0.16 + (0.16 + 0.5 * seed(j * 7 + 3)) * out);
+      const dark = j % 3 !== 1 ? this.atlas.soot : this.atlas.smoke[g.act][j % 3]!;
+      this.rolls.put(dark, x + dx, y - dy, puff, puff * 0.7, 0.9 * (1 - u) ** 1.3 * clamp(u * 9), -0.4 + 0.6 * a);
     }
   }
 
