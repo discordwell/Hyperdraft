@@ -62,13 +62,13 @@ export function siteOf(def: Pick<DigDef, "hears" | "wakes" | "finds" | "arrow">,
   return { w, h, kinds, finds, sleepers: all.filter((at) => kinds[at] === "sleeper").map((at, i) => ({ at, hears: hears(at), wakes: def.wakes + (def.hears === "turns" ? i : 0) })) };
 }
 
-/** The site at a stop: its face, the blocks broken so far, in order, and who drew its arrow once she knows. */
-export type Dig = { readonly key: DigKey; readonly def: DigDef; readonly site: Site; readonly stop: string; readonly dug: readonly number[]; readonly drew?: Drew };
+/** The site at a stop: its face, the seed its face and gold are drawn by, the blocks broken so far, in order, and who drew its arrow once she knows. */
+export type Dig = { readonly key: DigKey; readonly def: DigDef; readonly site: Site; readonly drawn: Seed; readonly stop: string; readonly dug: readonly number[]; readonly drew?: Drew };
 
 export function digAt(run: Pick<RunState, "act">, drawn: Seed, stop: string, key: DigKey, dug: readonly number[], drew?: Drew): Dig {
   const def: DigDef = DIGS[key];
   const face = drawFrom(drawn, rngKeys.event(run.act, stop, "face"), 0, def.faces, (f) => f.join("/"))!;
-  return { key, def, site: siteOf(def, face), stop, dug, ...(drew === undefined ? {} : { drew }) };
+  return { key, def, site: siteOf(def, face), drawn, stop, dug, ...(drew === undefined ? {} : { drew }) };
 }
 
 /** Open space: what stood open, a block broken, a loose stone come down, and the hollow left by one that woke and went on ahead. */
@@ -110,7 +110,7 @@ export function holds(game: Game, run: RunState, d: Dig, at: number): Change | n
   const kind = d.site.kinds[at];
   if (kind === "gold" && d.def.gold !== undefined) {
     const [from, to] = d.def.gold(deepAt(d.site, at), run.act);
-    return { k: "gold", n: from + rollBelow(run.seed, rngKeys.event(run.act, d.stop, "gold"), at, to - from + 1) };
+    return { k: "gold", n: from + rollBelow(d.drawn, rngKeys.event(run.act, d.stop, "gold"), at, to - from + 1) };
   }
   if (kind === "arrow") return arrowIs(run, d) === "true" ? d.def.arrow!.gives : null;
   const gives = d.site.finds.get(at)?.gives ?? null;
@@ -156,7 +156,7 @@ export function eitherWay(game: Game, run: RunState, d: Dig, at: number): { read
 }
 
 /** Who goes to the next room for each one that wakes here, where what wakes goes on ahead, and how much heavier each after the first makes him. */
-export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } | null => (d.def.woken.k === "waits" ? { wait: { kind: foeId(d.def.woken.foe), level: 1 }, grows: d.def.woken.grows } : null);
+export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } | null => (d.def.woken.k === "waits" ? { wait: { kind: foeId(d.def.woken.foe), level: d.def.woken.level }, grows: d.def.woken.grows } : null);
 
 /** Who would stand in the next room once one more wakes here, or null where what wakes stays. */
 export function nextRoom(game: Game, run: RunState, d: Dig): ArrivalView | null {

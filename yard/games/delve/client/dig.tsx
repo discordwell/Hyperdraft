@@ -15,7 +15,6 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { look } from "./art.tsx";
 import { OreCount } from "./bar.tsx";
 import type { Find } from "../content/digs.ts";
@@ -83,7 +82,7 @@ export function swingWords(v: DigView, b: DigBlock): { readonly title: string; r
   const s = b.swing!;
   const name = v.woken.k === "waits" ? v.woken.who.name : null;
   // Who goes on to the next fight, and how heavy he is there.
-  const goes = v.woken.k !== "waits" ? "" : v.next === null ? `comes into your next fight on turn ${NOISE_TUNING.waitTurn} with ${v.woken.who.hp} health` : `makes the ${v.next.name} in your next fight heavier: ${v.woken.who.hp} health, not ${v.next.hp}`;
+  const goes = v.woken.k !== "waits" ? "" : v.next === null ? `stands in your next fight from its first turn, with ${v.woken.who.hp} health` : `makes the ${v.next.name} in your next fight heavier: ${v.woken.who.hp} health, not ${v.next.hp}`;
   const heard = `The swing makes ${s.noise} noise.`;
   if (b.either !== null) return { title: "The arrow", line: `As likely as not it is true, and ${b.either.words} lies under it. If not, it is a den: it bites for ${b.either.hp}, and what lives there ${goes}. ${heard}` };
   if (s.den) return { title: "A den", line: `It bites for ${s.hp}, and the ${name} in it ${goes}. ${heard}` };

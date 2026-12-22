@@ -60,7 +60,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   burst: [
     { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
     { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
-    { card: "muffle", says: "Dig without a sound, then let the vein burst." },
+    { card: "shake", says: "The ore it shakes loose counts in every burst after it." },
   ],
   featherplug: [
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
@@ -69,9 +69,9 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   // Roads only a deal's first morning lays out (deals/; 2026-12-22).
   edgeonedge: [
-    { card: "hammer", says: "The Hammer hits twice, once more for each edge you lay." },
-    { card: "crowbar", says: "Every extra fire of the Crowbar runs on to the next foe." },
-    { card: "drawedge", says: "Any card fires again and again once it is an edge." },
+    { card: "hammer", says: "Lay the Hammer beside it, and an edge in your hand swings too." },
+    { card: "crowbar", says: "The widest goes first, so a Crowbar with no room in the row still strikes." },
+    { card: "sledge", says: "A Sledge is two edges, so two of your hand strike after it." },
   ],
   doubleshift: [
     { card: "hail", says: "Twice at every foe, and then twice more." },

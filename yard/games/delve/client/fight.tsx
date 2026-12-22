@@ -43,9 +43,10 @@ import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import type { LeftChip } from "./left.tsx";
-import { LeftChips, handChips, leftShown, saidLeft, signChips } from "./left.tsx";
+import { LIT_RISE, LeftChips, LitRing, handChips, leftShown, litDelay, orderIn, saidLeft, signChips } from "./left.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import { wholeSentence } from "./turn.tsx";
+import { ShakesBack } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
@@ -891,7 +892,7 @@ const OVER_FAN = 100;
  * its name and its numbers, and a hover did not bring it forward). A card under the pointer does not rise, so it never
  * slides out from under the pointer.
  */
-export function handCardBox(r: Rect, z: number, aimed: boolean, over: boolean, full: { readonly w: number; readonly h: number } = r): CSSProperties {
+export function handCardBox(r: Rect, z: number, aimed: boolean, over: boolean, full: { readonly w: number; readonly h: number } = r, order: number | null = null): CSSProperties {
   // A card a crowded fan draws smaller is laid out at its full size and scaled down, so its name and its numbers fit as
   // they do on a card at full size (T7 r2 fixer, 2026-12-09: drawn 84 px wide, "Swing Through" and "Read the Grain" were
   // cut and "Lampstone" broke inside the word). Under the pointer it stands at its full size.
@@ -899,7 +900,7 @@ export function handCardBox(r: Rect, z: number, aimed: boolean, over: boolean, f
   const scaled: CSSProperties = full.w === r.w ? {} : { transform: `scale(${Math.round(k * 1000) / 1000})`, transformOrigin: "50% 100%" };
   const dx = (r.w - full.w) / 2;
   const dy = r.h - full.h;
-  return { position: "absolute", left: r.x + dx, top: r.y + dy - (aimed ? LIFT : 0), width: full.w, height: full.h, zIndex: over || aimed ? OVER_FAN + z : z, transition: "top var(--t-fast), transform var(--t-fast)", ...scaled };
+  return { position: "absolute", left: r.x + dx, top: r.y + dy - (aimed ? LIFT : order === null ? 0 : LIT_RISE), width: full.w, height: full.h, zIndex: over || aimed ? OVER_FAN + z : z, transition: `top var(--t-fast) ${litDelay(order ?? 0)}, transform var(--t-fast)`, ...scaled };
 }
 
 /** A hand card: dragged onto a block to lay it, or pressed to pick it up for a block's press. Its sentence is its tooltip. */
@@ -924,7 +925,7 @@ export function costSays(o: DelveObs, uid: number): Says | null {
  * A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised, above it,
  * clear of the hand's other cards; the card stays the control it was, and nothing on the course moves (L143).
  */
-function HandCard(props: { readonly faced: Faced; readonly ahead?: string | undefined; readonly chips: readonly LeftChip[]; readonly firing: boolean; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
+function HandCard(props: { readonly faced: Faced; readonly ahead?: string | undefined; readonly chips: readonly LeftChip[]; /** Its place among the cards the row as laid fires from the hand, from 0; null for one that stays. */ readonly order: number | null; readonly firing: boolean; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.faced.said);
   const [over, setOver] = useState(false);
   return (
@@ -953,8 +954,9 @@ function HandCard(props: { readonly faced: Faced; readonly ahead?: string | unde
       }}
       data-hand-fires={props.firing ? "" : undefined}
       data-tip-clear=""
-      style={handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full)}
+      style={handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order)}
     >
+      {props.order !== null && <LitRing order={props.order} radius={9} />}
       {props.chips.length > 0 && (
         <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
           <LeftChips chips={props.chips} u={0.8} />
@@ -1383,6 +1385,7 @@ export function Fight(props: Props) {
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
       </UnderSheet>
       <Course m={m} real={real} l={l} act={act} say={say} hands={{ onDown: turn !== null ? dragLaid : undefined, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} />
+      {refusal !== null && <ShakesBack key={refusal.n} n={refusal.n} />}
       {refusal !== null && (
         <div role="status" data-refusal={refusal.point === undefined ? refusal.at : "away"} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const }))(phoneRefusal(phone, refusal.at, refusal.point)) : refusalBox(l, refusal)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-live)", pointerEvents: "none" }}>
           {refusal.why}
@@ -1395,7 +1398,7 @@ export function Fight(props: Props) {
       {phone !== null ? (
         <>
           <PhonePiles r={phone.phone.piles} draw={dealt ? v.unseen.length : null} discard={dealt ? v.discard.length : null} exhausted={dealt ? v.exhausted.length : null} openDraw={() => send({ kind: "drawer", open: "draw" })} openDiscard={() => send({ kind: "drawer", open: "discard" })} />
-          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced, chips: h.chips, firing: throwing === h.uid }))} aim={m.aim} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => lifted(uid, ZONE.hand, e, ghost) : undefined} onPick={(uid) => {
+          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced, chips: h.chips, order: orderIn(left, h.uid), firing: throwing === h.uid }))} aim={m.aim} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => lifted(uid, ZONE.hand, e, ghost) : undefined} onPick={(uid) => {
               // A card no block takes now (or no turn to lay it in) is read in its sheet all the same: a phone has no hover.
               const p = turn === null ? null : pressCard(turn, m.aim, uid);
               if (p !== null && "msg" in p) send({ kind: "local", msg: p.msg });
@@ -1415,7 +1418,7 @@ export function Fight(props: Props) {
         <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
         <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
           {hand.map((h, i) => (
-            <HandCard key={h.uid} faced={h.faced} ahead={i === 0 ? inDeck : undefined} chips={h.chips} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+            <HandCard key={h.uid} faced={h.faced} ahead={i === 0 ? inDeck : undefined} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
           ))}
         </div>
         </>

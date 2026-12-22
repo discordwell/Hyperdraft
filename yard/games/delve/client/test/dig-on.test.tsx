@@ -19,8 +19,9 @@ import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { script } from "./scripted.ts";
 
-/** What each dig at the first fight adds: the wolf's own 16 health and the first step, then the steps. */
-const [A, B, C] = COURSE_TUNING.digOnHealth[0]!.map((n, i) => n + (i === 0 ? 16 : 0)) as [number, number, number];
+/** What each dig at the first fight adds: the wolf's own 16 health, then twice the act's step and three times. */
+const STEP = COURSE_TUNING.digOnHealth[0]!;
+const [A, B, C] = [16, STEP * 2, STEP * 3];
 
 const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 const frames = script(null).frames;

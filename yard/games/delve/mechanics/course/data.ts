@@ -434,7 +434,7 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   list("digOnOre", 3);
   if (Array.isArray(t.digOnOre) && t.digOnOre.some((n) => !Number.isInteger(n) || n < 0)) at("digOnOre", "digOnOre is whole ore, 0 or more, for each place");
   list("digOnHealth", 3);
-  if (Array.isArray(t.digOnHealth) && t.digOnHealth.some((all) => !Array.isArray(all) || all.length !== t.digOnMost || all.some((n) => !Number.isInteger(n) || n < 0))) at("digOnHealth", "digOnHealth is, for each place, the whole health each of a fight's digs on gives him who waits, one for each of `digOnMost`");
+  if (Array.isArray(t.digOnHealth) && t.digOnHealth.some((n) => !Number.isInteger(n) || n < 0)) at("digOnHealth", "digOnHealth is whole health, 0 or more, for each place: what a dig on adds for each dig the act has seen");
   if (!Number.isInteger(t.digOnMost) || t.digOnMost < 0) at("digOnMost", "digOnMost is a whole number, 0 or more: how many times she may dig on after a fight");
   if (Array.isArray(t.harderOre) && t.harderOre.some((n) => !Number.isInteger(n) || n < 0)) at("harderOre", "harderOre is whole ore, 0 or more, for each place");
   // A3 r1 cap 1 (bold B8): `cap` 0 is no top.

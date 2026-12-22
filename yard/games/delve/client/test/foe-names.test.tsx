@@ -112,6 +112,13 @@ class Fight {
   holds(lines: readonly string[]): void {
     const all = [...this.names.values()];
     expect(new Set(all).size, `${this.where}: two foes share a name (${all.join(", ")})`).toBe(all.length);
+    // A foe's number is its place among those of its name (a first-time player, 2026-12-22, met a Crawler 2 and no first).
+    const came = new Map<string, number>();
+    for (const [, name] of [...this.names].sort(([a], [b]) => a - b)) {
+      const [, kind = name, n] = /^(.*) (\d+)$/.exec(name) ?? [];
+      came.set(kind, (came.get(kind) ?? 0) + 1);
+      if (n !== undefined) expect(Number(n), `${this.where}: the numbers of ${kind} (${all.join(", ")})`).toBe(came.get(kind));
+    }
     for (const l of lines) for (const m of l.matchAll(MENTION)) expect(all, `${this.where}: "${l}" names "${m[0]}"`).toContain(m[0]);
   }
 }
@@ -221,7 +228,7 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
 
   // Every sign of a foe, on each thing it can be on: what the sweep's fights do not come to is held to the same words.
   it("each line of what a foe does names it first, or says what comes of a thing of hers", () => {
-    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { frost: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, drops: true, runs: true, lowers: true };
+    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { frost: true, loosens: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, drops: true, runs: true, lowers: true };
     const ONS: readonly FoeSign["on"][] = [{ block: 0 }, { block: 0, to: 2 }, { card: 5 }, { light: 6 }, { foe: 1 }, { foe: 2 }];
     for (const kind of Object.keys(KINDS) as FoeSign["kind"][])
       for (const on of ONS)
@@ -251,8 +258,8 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
     expect(evs.filter((e) => e.e === "arrived").map((e) => e.enemy as number), "the second Lake Eel comes in").toEqual([3]);
     expect(evs.some((e) => e.e === "defeated" && (e.enemy as number) === 3), "and falls in the same Work").toBe(true);
     const lines = engine.narrate(r.events as never, before, after);
-    expect(lines.filter((l) => /\bLake Eel\b/.test(l) && !/\bLake Eel [13]\b/.test(l)), lines.join("\n")).toEqual([]);
-    expect(lines.some((l) => l.startsWith("Lake Eel 3 arrives (")), lines.join("\n")).toBe(true);
-    expect(lines).toContain("Lake Eel 3 is defeated.");
+    expect(lines.filter((l) => /\bLake Eel\b/.test(l) && !/\bLake Eel [12]\b/.test(l)), lines.join("\n")).toEqual([]);
+    expect(lines.some((l) => l.startsWith("Lake Eel 2 arrives (")), lines.join("\n")).toBe(true);
+    expect(lines).toContain("Lake Eel 2 is defeated.");
   });
 });
