@@ -44,9 +44,10 @@ describe("fights.harder-pays", () => {
   });
 
   it("reads the first game's elites as paying more than every plain fight of their act", async () => {
-    const first = await harderPays.run(await loadGame("four-dollars"), ctxOf("four-dollars"));
+    const game = await loadGame("four-dollars");
+    const first = await harderPays.run(game, ctxOf("four-dollars"));
     expect(first.state).toBe("pass");
-    expect(first.examined).toBe(9);
+    expect(first.examined).toBe(game.content.acts.flatMap((a) => a.elites).length);
   });
 
   // Regression (the first game's last story wave, 2026-12-11): its nine exhibits got names, and four elites then
