@@ -185,8 +185,8 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], people: [RUTH_BEHIND] },
 
   // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on a guard, then on
-  // another, each called in once.
-  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
+  // another, and on a third since 2026-12-22, each called in once.
+  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
 
   // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two crawlers with it.
   { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
