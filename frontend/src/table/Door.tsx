@@ -66,6 +66,10 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
   };
+  const choose = (next: Level) => { // the way in on top and the ready decks below ask for one and the same
+    setLevel(next);
+    keepPicked(game.id, { you, foe, level: next });
+  };
   const { Picture, DoorTop } = game;
   const [ready, setReady] = useState(!DoorTop || guest !== null);
   const seats = useRef<HTMLElement>(null);
@@ -90,7 +94,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       </header>
       {DoorTop && (
         <div className="t-door-top">
-          <DoorTop />
+          <DoorTop level={level} onLevel={choose} />
           <div className="t-door-ready">
             <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
             {!ready && goOn}
@@ -106,7 +110,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         {goOn}
         <div className="t-level" role="radiogroup" aria-label="How well it plays">
           {served.levels.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { setLevel(l); if (guest === 'foe') setGuest(null); }}>{LEVEL_WORDS[l]}</button>
+            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { choose(l); if (guest === 'foe') setGuest(null); }}>{LEVEL_WORDS[l]}</button>
           ))}
           <button type="button" role="radio" aria-checked={guest === 'foe'} className="t-button" title="Claude or another AI, on your own account" onClick={() => setGuest(guest === 'foe' ? null : 'foe')}>Your own AI</button>
         </div>
