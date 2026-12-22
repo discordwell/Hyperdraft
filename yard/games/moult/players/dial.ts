@@ -1,0 +1,35 @@
+// A number changed for one measure, without touching the content: `--dial corpse_carrier.hp=22,corpse_carrier.bodies.n=3,all.hits*0.9`.
+// `foe.hp`, `foe.hits` (every blow), `foe.<move>` (that move's blow), `foe.<rule>.<number>`, `foe.grows.<move>`; `all`, `normal`, `elite`,
+// `boss` for every foe of that kind; `=` sets, `*` multiplies. Cards and rules: `card.<id>.cost=1`, `rule.per=4`.
+
+import type { EnemyDef, Game } from "../../../packages/core/src/index.ts";
+import { opsIn } from "../../../packages/core/src/index.ts";
+import { MOULT } from "../mechanics/kinds.ts";
+import { TUNING } from "../mechanics/moult.ts";
+
+type Loose = Record<string, any>;
+export function dial(game: Game, said: string): void {
+  for (const one of said.split(",").filter(Boolean)) {
+    const m = /^([\w.-]+)([=*])([\d.]+)$/.exec(one);
+    if (m === null) throw new Error(`no dial reads ${one}`);
+    const [who, ...path] = m[1]!.split("."), by = Number(m[3]);
+    const to = (n: number): number => (m[2] === "*" ? Math.round(n * by) : by);
+    if (who === "rule") { (TUNING as Loose)[path[0]!] = to((TUNING as Loose)[path[0]!]); continue; }
+    if (who === "card") {
+      const def = game.content.cards[path[0] as never] as Loose;
+      for (const face of path[1] === "up" ? [def["upgraded"]] : [def["base"], def["upgraded"]]) face.cost = to(face.cost);
+      continue;
+    }
+    const foes = (Object.values(game.content.enemies) as EnemyDef[]).filter((e) => who === "all" || e.id === who || (who === "normal" ? e.role === "regular" : e.role === who));
+    if (foes.length === 0) throw new Error(`nobody is called ${who}`);
+    for (const e of foes as unknown as Loose[]) {
+      const [what, field] = path;
+      if (what === "hp") { e["hardBaseHp"] = to(e["hardBaseHp"]); e["hp"] = Math.round(e["hardBaseHp"] * 0.85); continue; }
+      const data = e["mech"][MOULT] as Loose;
+      if (what === "grows") { data["grows"][field!] = to(data["grows"][field!] ?? 0); continue; }
+      const rule = (data["rules"] as Loose[]).find((r) => r["is"] === what);
+      if (rule !== undefined && field !== undefined) { rule[field] = to(rule[field]); continue; }
+      for (const a of e["pattern"].actions) if (what === "hits" || a.id === what) for (const op of opsIn(a.effect) as Loose[]) if (op["op"] === "attack" || op["op"] === "gainBlock") if (op["op"] === "attack" ? what !== "digs" : what !== "hits") op["amount"] = to(op["amount"]);
+    }
+  }
+}
