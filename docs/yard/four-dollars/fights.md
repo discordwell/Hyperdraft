@@ -123,13 +123,13 @@ A boarding house, suppertime · plate `case/rosa_hears_things`, the one room wit
 *Nobody fights at Ma's table, and Ma says when it's supper.*
 
 - **Says:** "Every other turn is supper: they sit, and mend 8. Hit one then, and all three get up with 2 Grit."
-- **Who:** her three boys, from the left: Francis, 24: 4 and 2 Exposed. Little Pat, 32: 5 twice. Big Pat, 44: 10. They swing on T2, sit down on T3, and so on; hit one at supper and nobody mends. Francis goes first, so his brothers hit half as hard again: 32 on T2, or 20 with Francis on the floor. A hard case's boys, all three: half ready on day 5, all of them by day 9. Ma stands by the sideboard with her hands folded. Nobody hits Ma.
-- **Asks:** *Ask Ma about the girl*, lips or lens 6: she sends the two younger boys to bed. Beat Big Pat.
+- **Who:** her three boys, from the left: Francis, 26: 4 and 2 Exposed. Little Pat, 42: 5 twice. Big Pat, 52: 10. They swing on T2, sit down on T3, and so on; hit one at supper and nobody mends. Francis goes first, so his brothers hit half as hard again: 32 on T2, or 20 with Francis on the floor. A hard case's boys, all three: half ready on day 5, all of them by day 9. Ma stands by the sideboard with her hands folded. Nobody hits Ma.
+- **Asks:** *Ask Ma about the girl*, lips or lens 6, or put Little Pat on the floor: either way she sends the two younger boys to bed. Beat Big Pat.
 - **Pays:** an elite's prize and 4 max health. You ate.
 - **Breaks:** swinging every turn.
 - **Best:** put Francis down before he trips you, pitch and Block at supper, hit on the even turns. Or spoil one supper on purpose, when three of them have 8 to mend. **Wrong:** a small hit every supper: at 6 Grit Little Pat is 22 a swing.
 - **Cost** 12 · Built
-- **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 13 played blind, 6 with the owner's habits, 6 played carefully, in four to five turns, much the same early and late; nobody lost. The spread is the supper: whoever pitches through it pays half.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 14 played blind, 7 played carefully (5, 7 and 8 by days 2 to 3, 4 to 7 and 8 to 11), in four to five turns; nobody lost. The owner's habits printed the careful row again. The spread is the supper: whoever pitches through it pays half. Nobody comes in late here, so with only the asking to do after a brawl the room stood empty: Little Pat on the floor does it too.
 
 #### 5. Fingers Farrow Wants Your Best
 The trolley barn · plate `case/dips_on_the_trolley_act1`
@@ -151,12 +151,12 @@ The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`
 
 - **Says:** "Hit one and not the other, and the other gets mad: 3 Grit. The last one standing swings twice."
 - **Who:** Ray and Roy, 46 each. T1 they roll up their sleeves. From T2 each hits for 9. The Grit comes the moment you land the blow, so his number grows as you look at it, and it goes again if you hit him too before the turn is out.
-- **Asks:** in any order, *Tell Ray what Roy said*, lips or book 6, and *Tell Roy what Ray did*, lips or lens 6. Whoever you have told swings at his brother, Grit and all, and never at you. With both told you can walk out and leave them to it.
+- **Asks:** in any order, *Tell Ray what Roy said*, lips or book 6, and *Tell Roy what Ray did*, lips or lens 6. Whoever you have told swings at his brother, Grit and all, and never at you. A man you have beaten needs no telling. With each of them told or beaten it is over: walk out and leave them to it.
 - **Pays:** an elite's prize.
 - **Breaks:** one man at a time.
 - **Best:** two good lines, and the second is the one to tell people about. Bring them down level and drop both on one turn. Or hit Ray alone on purpose, let Roy work himself up, and then turn him loose on his brother. **Wrong:** Roy down on T2, and Ray at 6 Grit: 15, twice a turn.
 - **Cost** 14 · Built
-- **Built** 2026-12-22. On Hard (45 a row): 23, 15 and 7 played blind by days 2 to 3, 4 to 7 and 8 to 11; 13, 10 and 7 with the owner's habits, and the same played carefully, in five to six turns; nobody lost, and all of them closed it by telling both. At 6 a swing and 5 a step it cost 4. Telling the two is the way out by itself: with "beat both" under it as well the last turns were an empty room.
+- **Built** 2026-12-22. On Hard (45 a row), by days 2 to 3, 4 to 7 and 8 to 11: 20, 14 and 7 played blind, 18, 12 and 5 played carefully, in three to four turns; nobody lost. The owner's habits printed the careful row again. With no way to close it by beating them a careful player paid 13, 10 and 7 and took two turns more, and a brawler ended in an empty room. At 6 a swing it cost 4.
 
 #### 7. Three Minutes with Victor
 The carnival's winter quarters · plate `case/the_ragmans_cart_act1`

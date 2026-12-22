@@ -12,10 +12,10 @@ export const act1Bodies: Readonly<Record<string, Body>> = {
   duchess: { like: "mastiff", beast: true },
   gate_bull: { like: "yard_bull" },
   gravedigger: { like: "sandhog" },
-  // Three sizes of the same man (assets/acts/act1.ts `tall`).
+  // Three sizes of brother (assets/acts/act1.ts `tall`), and three faces, since two of them stand on the case's steps.
   big_pat: { like: "goon" },
-  little_pat: { like: "goon" },
-  francis_mulcahy: { like: "goon" },
+  little_pat: { like: "mugger" },
+  francis_mulcahy: { like: "bootlegger" },
   // One apron clean, and one not.
   ray_dolan: { like: "gus", cut: [0xd9d2c4, 0xf6efe0, 1.5, "bald", 0.1] },
   roy_dolan: { like: "gus", cut: [0x9b2f2c, 0xd9938a, 1.5, "bald", 0.1] },

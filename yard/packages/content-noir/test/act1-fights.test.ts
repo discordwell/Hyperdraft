@@ -348,3 +348,12 @@ describe("The Dolan Brothers", () => {
     expect(see(alone).incoming.total).toBe(18);
   });
 });
+
+// Nobody comes in late at either, so a room with everybody down in it had nothing left but a hand of symbols.
+describe("a hard case nobody comes in late to is over with its last man down", () => {
+  it.each(["ma_mulcahys_table", "the_dolan_brothers"])("%s", (id) => {
+    let s = edit(end(noir, at(id, Array<string>(12).fill("jab")), []), (c) => { enc(c).player.energy = 9; for (const e of enc(c).enemies) e.hp = 1; });
+    while (s.screen.screen === "encounter" && enc(s).outcome === null && enc(s).enemies.length > 0) s = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
+    expect(s.run.lastEncounter?.way).toBe("cracked");
+  });
+});

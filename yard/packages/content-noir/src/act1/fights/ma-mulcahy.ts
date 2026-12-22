@@ -1,6 +1,6 @@
 // Ma Mulcahy's Table (fights.md 4): three brothers who swing at you one turn and sit down to supper the next. At supper
-// they mend; hit anybody then and they all get up angrier. Ask Ma about the girl upstairs, and the two
-// younger ones go to bed.
+// they mend; hit anybody then and they all get up angrier. Ask Ma about the girl upstairs, or put Little Pat on the
+// floor, and the two younger ones go to bed.
 
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
 import { action, also, apply, attack, cycle, defeat, fleeAll, player, says, self, step, symbols, together, until } from "../../dsl.ts";
@@ -23,9 +23,9 @@ const boy = (blow: ReturnType<typeof action>) => also(cycle([], [blow, supper]),
 
 export const maMulcahy: Fight = {
   enemies: [
-    { id: BIG_PAT, name: "Big Pat", named: true, acts: [1], role: "elite", hp: 44, triggers: [], pattern: boy(action("big_pats_fist", "Elbows Off the Table", [attack(10)], "fist")) },
-    { id: LITTLE_PAT, name: "Little Pat", named: true, acts: [1], role: "elite", hp: 32, triggers: [], pattern: boy(action("little_pats_fists", "Both Fists", [attack(5, 2)], "fist")) },
-    { id: FRANCIS, name: "Francis", named: true, acts: [1], role: "elite", hp: 24, triggers: [], pattern: boy(action("francis_trips_you", "Under the Table", [attack(4), apply("exposed", 2, player)], "club")) },
+    { id: BIG_PAT, name: "Big Pat", named: true, acts: [1], role: "elite", hp: 52, triggers: [], pattern: boy(action("big_pats_fist", "Elbows Off the Table", [attack(10)], "fist")) },
+    { id: LITTLE_PAT, name: "Little Pat", named: true, acts: [1], role: "elite", hp: 42, triggers: [], pattern: boy(action("little_pats_fists", "Both Fists", [attack(5, 2)], "fist")) },
+    { id: FRANCIS, name: "Francis", named: true, acts: [1], role: "elite", hp: 26, triggers: [], pattern: boy(action("francis_trips_you", "Under the Table", [attack(4), apply("exposed", 2, player)], "club")) },
   ],
   people: [{ id: MA, name: "Ma Mulcahy" }],
   case: {
@@ -40,7 +40,7 @@ export const maMulcahy: Fight = {
     scene: { name: "Ma Mulcahy's Boarding House", pattern: null },
     beats: [
       together(
-        step("the_girl_upstairs", "Ask Ma about the girl", [symbols(6, "lips", "lens")], { at: 0.2, pose: "lips", subject: { person: MA }, onFill: [fleeAll(LITTLE_PAT), fleeAll(FRANCIS)] }),
+        step("the_girl_upstairs", "Ask Ma about the girl", [symbols(6, "lips", "lens"), defeat(LITTLE_PAT)], { at: 0.2, pose: "lips", subject: { person: MA }, onFill: [fleeAll(LITTLE_PAT), fleeAll(FRANCIS)] }),
         step("beat_big_pat", "Beat Big Pat", [defeat(BIG_PAT)], { at: 0.34 }),
       ),
     ],

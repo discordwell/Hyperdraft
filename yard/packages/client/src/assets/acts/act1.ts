@@ -77,7 +77,7 @@ export const act1Look: ActLook = {
     Dominic: null,
     Cap: null,
   },
-  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat", captain_royce: "flatfoot", royces_patrolman: "yard_bull", major_farrell: "usher", duchess: "sewer_rat", gate_bull: "yard_bull", gravedigger: "sandhog", big_pat: "goon", little_pat: "goon", francis_mulcahy: "goon", ray_dolan: "gus", roy_dolan: "gus" },
+  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat", captain_royce: "flatfoot", royces_patrolman: "yard_bull", major_farrell: "usher", duchess: "sewer_rat", gate_bull: "yard_bull", gravedigger: "sandhog", big_pat: "goon", little_pat: "mugger", francis_mulcahy: "bootlegger", ray_dolan: "gus", roy_dolan: "gus" },
   tall: { duchess: 0.42, victor: 1.12, big_pat: 1.14, little_pat: 0.96, francis_mulcahy: 0.8 },
   standsAs: { colonel_bixby: "debtor", sid_pomeroy: "bookkeeper", eddie_marsh: "debtor" },
   wears: { ma_mulcahy: "housekeeper" },

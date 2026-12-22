@@ -3,7 +3,7 @@
 
 import type { ActionDef, Condition, EnemyId, Sym } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { action, also, attack, cycle, damage, says, step, symbols, together } from "../../dsl.ts";
+import { action, also, attack, cycle, damage, defeat, says, step, symbols, together } from "../../dsl.ts";
 import { GETS_READY, eliteTake } from "../cases.ts";
 import type { Fight } from "./fight.ts";
 import { slot } from "./fight.ts";
@@ -30,8 +30,9 @@ const dolan = (id: EnemyId, name: string, brother: EnemyId, what: string) => {
 };
 const ray = dolan(RAY, "Ray", ROY, "Flat of the Cleaver"), roy = dolan(ROY, "Roy", RAY, "The Mallet");
 
-const tell = (key: string, name: string, n: number, takes: readonly [Sym, Sym], told: typeof ray.told | typeof roy.told, at: number) =>
-  step(key, name, [symbols(n, ...takes)], { at, pose: "lips", onFill: [told] });
+/** Each of the two is told, or beaten. */
+const tell = (key: string, name: string, who: EnemyId, takes: readonly [Sym, Sym], told: typeof ray.told | typeof roy.told, at: number) =>
+  step(key, name, [symbols(6, ...takes), defeat(who)], { at, pose: "lips", names: who, onFill: [told] });
 
 export const dolans: Fight = {
   enemies: [ray.def, roy.def],
@@ -47,8 +48,8 @@ export const dolans: Fight = {
     scene: { name: "The Cutting Floor", pattern: null },
     beats: [
       together(
-        tell("tell_ray", "Tell Ray what Roy said", 6, ["lips", "book"], ray.told, 0.3),
-        tell("tell_roy", "Tell Roy what Ray did", 6, ["lips", "lens"], roy.told, 0.36),
+        tell("tell_ray", "Tell Ray what Roy said", RAY, ["lips", "book"], ray.told, 0.3),
+        tell("tell_roy", "Tell Roy what Ray did", ROY, ["lips", "lens"], roy.told, 0.36),
       ),
     ],
     optional: null, rival: null, onClose: [eliteTake], followUps: [],
