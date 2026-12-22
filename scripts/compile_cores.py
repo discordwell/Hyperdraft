@@ -28,6 +28,7 @@ CORES = {
     "clankers": ["src/engine/clankers_core.py", "src/ai/clankers/judge.py", "src/ai/clankers/win.py", "src/ai/clankers/bot.py"],
     "scp": ["src/engine/scp_core.py", *(f"src/ai/scp/{part}.py" for part in ("value", "quick", "win", "bot", "read"))],
     "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think", "win"))],
+    "mtg": ["src/ai/mtg/combat.py"],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
 LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",

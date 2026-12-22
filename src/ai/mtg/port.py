@@ -605,7 +605,11 @@ def _window_step(game: Any) -> None:
         return
     holder = ps.priority_player
     if rushed is not None and game.stack.is_empty():
-        _decide(cur, holder, _priority_kind(game, holder))
+        kind = _priority_kind(game, holder)
+        if not rushed and kind == "respond":  # nobody's rush: the quick players do nothing outside their main phases
+            _close_window(cur)
+        else:
+            _decide(cur, holder, kind)
         return
     if script is not None or rushed is not None:
         _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), [])
@@ -1113,13 +1117,14 @@ def encode(action: Optional[PlayerAction]) -> str:
                                   ("t", _groups_text(groups))])
 
 
-def _apply_priority(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
+def _apply_priority(game: Any, d: Decision, action_id: str, listed: Optional[list] = None) -> tuple[bool, str]:
+    """``listed``: the engine's legal list, from a caller that has just asked for it."""
     ps = game.priority_system
     if ps.priority_player != d.seat:
         return False, "Not your priority"
     # A Pass is always offered and _take reads no list for it, so it skips the engine's legal list, the most
     # costly call of a playout's pass (MTG-11 round 2).
-    legal = [] if action_id == "pass" else ps.get_legal_actions(d.seat)
+    legal = [] if action_id == "pass" else listed or ps.get_legal_actions(d.seat)
     try:
         action = player_action(game, d.seat, action_id, legal)
     except ValueError as refused:
@@ -1363,7 +1368,8 @@ class MTGPort:
             return [Action("keep", "Keep", "keep", chance=True), Action("mulligan", "Mulligan", "mulligan", chance=True)]
         return []
 
-    def apply(self, game: Any, a: Action) -> Result:
+    def apply(self, game: Any, a: Action, listed: Optional[list] = None) -> Result:
+        """``listed``: what ``get_legal_actions`` has just said of this priority, where the caller holds it."""
         d = MTGPort.decision(self, game)  # what the rules wait for, whatever ``HandPort`` calls it to the person
         if d is None:
             return Result(False, "The game is over")
@@ -1371,7 +1377,7 @@ class MTGPort:
         apply = {"main": _apply_priority, "respond": _apply_priority, "attack": _apply_attack,
                  "block": _apply_block, "choice": _apply_choice, "target": _apply_choice,
                  "mulligan": _apply_mulligan}[d.kind]
-        ok, reason = apply(game, d, a.id)
+        ok, reason = apply(game, d, a.id, listed) if apply is _apply_priority else apply(game, d, a.id)
         if not ok:
             return Result(False, reason or "refused")
         if d.kind in ("main", "respond"):

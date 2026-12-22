@@ -65,8 +65,8 @@ def lay(you: dict[str, Any], foe: dict[str, Any], *, turn: int = 9, active: str 
     return game, seats[0], seats[1]
 
 
-def table(you: dict[str, Any], foe: dict[str, Any], *, bot: Optional[Callable[[], Any]] = None, **how: Any) -> Match:
-    """The match from that position, with a person as ``you``."""
+def table(you: dict[str, Any], foe: dict[str, Any], *, bot: Optional[Callable[[], Any]] = None, guest: bool = False, **how: Any) -> Match:
+    """The match from that position, with a person as ``you``, or a visiting AI (``guest``)."""
 
     class Laid(MagicTable):
         def deal(self, setup: Setup) -> Dealt:
@@ -74,7 +74,7 @@ def table(you: dict[str, Any], foe: dict[str, Any], *, bot: Optional[Callable[[]
             sit(game, me)
             return Dealt(game, (me, other), {other: (bot or Passer)()})
 
-    match = Match("laid", Setup("mtg", ("", ""), 0, "hard", 1), Laid())
+    match = Match("laid", Setup("mtg", ("", ""), None if guest else 0, "hard", 1, guest=0 if guest else None), Laid())
     foe_moves(match)
     return match
 

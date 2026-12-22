@@ -282,8 +282,8 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
             return False
         if not is_creature(target, st):
             return False
-        return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
-                   and o.controller == obj.controller and CardType.LAND in o.characteristics.types) >= 10
+        table = (st.objects[i] for i in st.zones['battlefield'].objects)
+        return sum(1 for o in table if o.controller == obj.controller and CardType.LAND in o.characteristics.types) >= 10
 
     return [make_etb_trigger(obj, look, etb_filter)] + make_static_pt_boost(obj, 2, 2, ten_lands)
 

@@ -43,20 +43,20 @@ from __future__ import annotations
 import json
 import random
 import re
-import time
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
 from src.ai.core.uncollected import uncollected
+from src.ai.mtg import advice, quick
 from src.ai.mtg import port as P
-from src.ai.mtg import quick
 from src.ai.mtg import registry
 from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.cards.mtg import CARDS
 from src.engine.types import EventLog
+from src.table import telling
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
@@ -66,7 +66,10 @@ from src.table.games._mtg_tell import tell
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
 _TOLD = "_table_told"
 _OWN_AFFAIR = (*PLACING, "mark", "first", "mana")  # what a person does with their own things before it is a move
-LINES = 8           # ways to play a turn it offers an AI to weigh
+LINES = 7           # ways to play a turn it offers an AI to weigh
+AHEAD = 0.75        # wins that Hard's own line starts with when the lines are weighed (``trust``)
+KEEPS = 6.0         # and its rule for an opening hand, which knows what the quick player cannot: a counterspell, a sweeper
+_UNSAID = frozenset({*"WUBRGC", "pool", "land_drop", "tapped", "library", "sick", "cost", "printed"})  # of what a move changes
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
 
@@ -184,6 +187,9 @@ def _readers(game: Any) -> list[str]:
 class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
     asides = frozenset({"stop", "hold", "mana"})
+    waves = frozenset({"pass", "block:"})   # it lets a spell happen, and blocks nothing
+    glance = 2.0        # a match played on takes a tenth of a second
+    replies = 0         # what they do on their turn is in the matches played on
     #: Nothing in the rules reads what has happened longer ago than the move it happened in.
     passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
@@ -210,48 +216,53 @@ class MagicTable(TableGame):
     def tell(self, board: dict[str, Any]) -> str:
         return tell(board)
 
-    def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        """The bot's line first, as a person makes it; then other ways to begin the turn, everybody attacking, and
-        nothing at all."""
-        with uncollected():
-            return self._lines(game, seat, deck, seconds, seed)
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return [said for said in telling.changes(before, after, _UNSAID) if not said.endswith("may leave your hand")]
 
-    def _lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+    def line(self, moves: Sequence[Action]) -> list[str]:
+        """Who attacks and who blocks is said once, when it is declared."""
+        declared = any(a.id in ("go:attack", "go:block") for a in moves)
+        return [a.label for a in moves if not declared or a.kind not in ("send", "home", "guard", "unguard")]
+
+    def trust(self, game: Any, seat: str) -> float:
+        d = P.PORT.decision(game)
+        return KEEPS if d is not None and d.kind == "mulligan" else AHEAD
+
+    def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        """What Hard would do first, then the best other ways to go about it (``advice.ways``), as a person makes them."""
         me = person(game, seat)
         if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
             return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
-        bot, world = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed))
-        until, made = time.monotonic() + seconds / 2, []
-        while time.monotonic() < until and (d := self.port.decision(world)) is not None and d.seat == seat:
-            several = d.kind in ("choice", "target") and open_choice(world, seat)[2] > 1
-            made.append(("several" if several else d.kind, bot.decide(world, d, self.port)))
-            if made[-1][1].chance or not self.port.apply(world, made[-1][1]).ok:
-                break
-        found = [_by_hand(made, dict(placed(game, seat)))]
-        d = P.PORT.decision(game)
-        if d is not None and d.kind in ("main", "attack"):
-            if d.kind == "main":
-                bot = self.bot(seat, deck, "hard", seed)
-                bot.until = time.monotonic() + seconds / 2
-                found += bot.ways(game, LINES)
-            found += [(Action("send_all", "", "send_all"), _GO), (_GO,), (_END,)]
-        lines: dict[frozenset, tuple[Action, ...]] = {}
-        for line in found:
-            said = self._offered(game, seat, line, seed)
-            if said:
-                lines.setdefault(frozenset(a.id for a in said), said)
-        return list(lines.values())[:LINES]
+        with uncollected():
+            at = dict(placed(game, seat))
+            lines: dict[frozenset, tuple[Action, ...]] = {}
+            for way in advice.ways(game, seat, deck, seconds, seed, LINES):
+                said = self._offered(game, seat, _by_hand(way, at), seed)
+                if said:
+                    lines.setdefault(frozenset(a.id for a in said), said)
+            return list(lines.values())
 
-    def _offered(self, game: Any, seat: str, line: tuple[Action, ...], seed: int) -> tuple[Action, ...]:
-        """The line as the person at ``seat`` is offered it, move by move, as far as they are."""
+    def _offered(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> tuple[Action, ...]:
+        """The line as the person at ``seat`` is offered it, move by move, as far as they are; what of it needs an answer of the
+        other side is played as if that let it all happen."""
         world, said = fork_for_seat(game, seat, self.port, random.Random(seed)), []
-        for a in line:
-            d = self.hand.decision(world)
-            here = None if d is None or d.seat != seat else next((o for o in self.hand.legal(world, d) if o.id == a.id), None)
-            if here is None or not self.hand.apply(world, here).ok:
-                break
-            said.append(here)
+        for wanted in line:
+            _waved_on(world, seat)
+            for a in _marked(world, seat, wanted):
+                d = self.hand.decision(world)
+                here = None if d is None or d.seat != seat else next((o for o in self.hand.legal(world, d) if o.id == a.id), None)
+                if here is None or here.disabled_reason or not self.hand.apply(world, here).ok:
+                    return tuple(said)
+                said.append(here)
         return tuple(said)
+
+    def play_line(self, game: Any, seat: str, line: Sequence[Action]) -> bool:
+        for a in line:
+            _waved_on(game, seat)
+            d = self.hand.decision(game)
+            if d is None or d.seat != seat or not self.hand.apply(game, a).ok:
+                return False
+        return True
 
     def play_out(self, game: Any, seat: str, seed: int) -> float:
         with uncollected():
@@ -295,10 +306,26 @@ class MagicTable(TableGame):
         return result, sure and (now == moment or (not armed and now[0] == moment[0]))
 
 
-def _by_hand(made: list[tuple[str, Action]], placed: dict[str, str]) -> tuple[Action, ...]:
+def _waved_on(world: Any, seat: str) -> None:
+    """The other side answers nothing that ``seat`` does, and blocks as the quick player blocks."""
+    for _ in range(100):
+        d = P.PORT.decision(world)
+        if d is None or d.seat == seat or d.kind not in ("respond", "block"):
+            return
+        P.PORT.apply(world, quick.defends(world, d))
+
+
+def _marked(world: Any, seat: str, a: Action) -> list[Action]:
+    """A person chooses several things one by one."""
+    d = P.PORT.decision(world)
+    if a.kind != "choose" or d is None or d.seat != seat or d.kind not in ("choice", "target") or open_choice(world, seat)[2] <= 1:
+        return [a]
+    return [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "mark") for i in P.selection(a.id)] + [Action("done", "", "done")]
+
+
+def _by_hand(made: Sequence[tuple[str, Action]], placed: dict[str, str]) -> tuple[Action, ...]:
     """What the bot did at each kind of decision, as the person's port takes it: creatures are put forward one at a
-    time beside those already ``placed``, several things are chosen one by one, and an attack or the end of the turn
-    needs no pass before it."""
+    time beside those already ``placed``, and an attack or the end of the turn needs no pass before it."""
     line: list[Action] = []
     for i, (kind, a) in enumerate(made):
         later = [b for _, b in made[i + 1:]]
@@ -313,9 +340,6 @@ def _by_hand(made: list[tuple[str, Action]], placed: dict[str, str]) -> tuple[Ac
         elif kind == "block":
             line += _put(("guard", "unguard"), placed, dict(a.blocks))
             line.append(Action("go:block", "", "block"))
-        elif kind == "several":
-            line += [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "mark") for i in P.selection(a.id)]
-            line.append(Action("done", "", "done"))
         else:
             line.append(a)
     return tuple(line)

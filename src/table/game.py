@@ -82,6 +82,9 @@ class TableGame:
     enough: int = 0  # play-outs of all a turn's lines together after which more no longer make better choices (measured)
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
+    waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
+    glance: float = 1.0  # times as long as in other games are the lines told with every turn weighed
+    replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):
@@ -215,6 +218,11 @@ class TableGame:
         world = fork_for_seat(game, seat, self.port, random.Random(seed))
         self.play_line(world, seat, line)
         return self.play_out(world, seat, seed)
+
+    def trust(self, game: Any, seat: str) -> float:
+        """How many wins ahead the first of ``lines`` starts when they are weighed: a few tries that went well do not put another
+        before what our bot would do."""
+        return 0.0
 
     def at_risk(self, game: Any, seat: str) -> bool:
         """Whether the other side might win in its very next turn: then ``refuted`` is asked about the best lines."""
