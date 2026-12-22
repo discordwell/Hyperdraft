@@ -115,6 +115,9 @@ function WikiPanel() {
     // since the question was asked (a Why asks as the panel opens, before the file is read).
     void askModel(question, { kind, ...(why === undefined ? {} : { state: why }) }).then((m) => {
       if (m === null || seq.current !== n) return;
+      // Regression (2026-12-21): "Why did the monster hit harder after it got out?" had its page's words at once, and then
+      // the model, sent other pages, put "I can only answer questions about ..." in their place.
+      if (!m.held && (local.named === true || reason !== null)) return;
       setAnswer(modelDrawn(m, n, reason));
     });
   };
