@@ -25,13 +25,15 @@ export const LESSONS = given.lessons
 export const WORDS = {
   title: given.title, hull: 'lights', hullOne: 'light', size: true, first: given.first,
   // the timer stands beside a foe as `in 2`, `in 1`, `now`: its size is the only bare number it has
-  turn: turn.map((l) => l.replace('Every foe has a timer, and shows a pale place where it goes next. When you end the turn, those at 0 fire', 'Beside every foe stands its timer: in 2, in 1, now. A pale place shows where it goes next. When you end the turn, those at now fire').replace('A hit on an open gun costs 2 lights.', 'A hit on an open gun costs 2 lights. On Hard a hit on a loaded gun costs 1 as well.').replace('She has 12 lights.', 'She has 12 lights on Hard, 18 on Regular.')),
+  turn: turn.map((l) => l.replace('Every foe has a timer, and shows a pale place where it goes next. When you end the turn, those at 0 fire', 'Beside every foe stands its timer: in 2, in 1, now. A pale place shows where it goes next. When you end the turn, those at now fire').replace('A hit on an open gun costs 2 lights.', 'A hit on an open gun costs 2 lights. On Hard a hit on a loaded gun costs 1 as well.').replace('She has 12 lights.', 'She has 12 lights on Hard, 18 on Regular.').replace('Wreck them all to win.', 'Wreck them to win. When only one is left, it turns away, unless it is astern of her or one hit of it could sink her.')),
   hard: { regular: 'She has 18 lights, and a loaded gun stops a hit whole.', hard: 'She has 12 lights, more foes come, and a loaded gun stops 1 of a hit, not all of it.' },
   decks: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].name])),
   about: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])),
+  last: { astern: 'turn a side to it', sinks: 'could sink her' }, // on the last one alone: why it has not turned away
   free: 'Free this turn', // on a small ship that a Roll Call has brought home
   cards: {
-    shell: card('charge', RED), shutter: card('shutter', GREEN), barge: card('tug', BLUE),
+    shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
+    barge: card('tug', BLUE),
     // the rules of these six changed on 2026-12-22, so that a card can be passed: README.md
     double: card('hardOver', RED, { short: 'Over' }), // the lead named it, 2026-12-22: what a helmsman says when the wheel is as far as it goes
     breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1, and 1 more for each turn it waits, up to 6. It stops nothing of a hit.' }),

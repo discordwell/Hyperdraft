@@ -1,13 +1,13 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, gunCell, hides, lay, listen, newFight, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, gunCell, hides, inLane, last, lay, listen, newFight, shuffle, strength, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
 // Two hard ones and, for a strong deck, two long ones, 24 fights with each deck: THREE 182 of 192, NEXT 83, HIDE 53, TAIL 49, PARK 9.
 // hard: who comes as well on Hard. They stand on both sides in the same turn, or come to the side she loads less, so that not every shot can be answered. Counted on whole voyages: README.md.
 export const LINEUPS = [
-  { id: 'quay', name: 'Off the quay', about: 'One of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]], hard: [[0, 'fireboat', 0, 4, 2], [0, 'fireboat', 0, -4, 2], [3, 'torpedoer', 0, 6, 2]] },
+  { id: 'quay', name: 'Off the quay', about: 'One of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]], hard: [[0, 'fireboat', 0, 4, 2], [0, 'fireboat', 0, -4, 2], [3, 'torpedoer', 0, 6, 2], [3, 'pilot', -5, -1, 1]] },
   // The second Freighter lies behind the first: a side fired at once meets one, held a turn it goes through both (the lead, 2026-12-22). Counted: THREE takes both with one side in 88 of 100 fights and wins 98, PLAIN in 17 and wins 48; before, twelve plain Charges won 98 for PLAIN, now none.
   { id: 'ice', name: 'Two Freighters', about: 'They come one behind the other. Fire at once and meet one, or hold a turn and go through both?', foes: [[0, 'torpedoer', 0, 6], [1, 'breaker', 0, -6], [2, 'fireboat', 0, 4], [3, 'breaker', 0, -6], [3, 'pilot', -5, -1]], hard: [[5, 'fireboat', 0, 4, 1, 1]] },
   { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]], hard: [[2, 'fireboat', 0, 4, 1, 1]] },
@@ -108,9 +108,11 @@ function threat(s, p) {
   if (p.kind === 'torpedoer') return null
   return quiet(() => { end(t); return s.hull - Math.max(0, t.hull) })
 }
+/** The side of her it stands beside, if that side has a gun that would fire now and none of those faces it. */
+function bare(s, p) { const S = zone(p); return SIDE[S] && fires(s, S) && !GUNS.some((g) => s.guns[S][g]?.ready && CARDS[s.guns[S][g].card].shoots && inLane(s, S, g).includes(p)) ? SIDE[S] : null }
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: (p.kind === 'breaker' && p.wait === 9) || hides(s, p) ? null : p.wait, hides: hides(s, p), quiet: p.quiet, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: (p.kind === 'breaker' && p.wait === 9) || hides(s, p) ? null : p.wait, hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []

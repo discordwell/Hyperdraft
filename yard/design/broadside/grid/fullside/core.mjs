@@ -6,13 +6,13 @@ import { SQUARE } from '../board/cells.js'
 
 export const SIZE = 13, MID = 6, NEAR = 4, FAR = 6 // everybody stands off at four cells or more, because she sweeps three when she swings
 export const RULES = { orders: 3, hand: 5, hull: 12 }
-/** needs: the shot that wrecks it; a weaker one does nothing at all. load: turns between its shots. Where each goes: plan(). */
+/** needs: the shot that wrecks it; a weaker one does nothing at all. load: turns between its shots. most: the lights one hit of it can cost her, all guns open. Where each goes: plan(). */
 export const FOES = {
-  toll: { needs: 1, load: 2, shot: 'one' }, // to the nearest open gun
-  fireboat: { needs: 4, load: 3, shot: 'two' }, // keeps to its side and its row, whatever she does
-  pilot: { needs: 3, load: 3, shot: 'rake' }, // behind her fuller side; its shot runs up all five guns
-  breaker: { needs: 5, load: 0, shot: 'crash', wide: 1 }, // picks her emptier side and comes on, one cell a turn
-  torpedoer: { needs: 3, load: 3, shot: 'torpedo' }, // far out on her emptier side
+  toll: { needs: 1, load: 2, shot: 'one', most: 2 }, // to the nearest open gun
+  fireboat: { needs: 4, load: 3, shot: 'two', most: 4 }, // keeps to its side and its row, whatever she does
+  pilot: { needs: 3, load: 3, shot: 'rake', most: 5 }, // behind her fuller side; its shot runs up all five guns
+  breaker: { needs: 5, load: 0, shot: 'crash', most: 6, wide: 1 }, // picks her emptier side and comes on, one cell a turn
+  torpedoer: { needs: 3, load: 3, shot: 'torpedo', most: 6 }, // far out on her emptier side
 }
 /** count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. open: it stops no hit, so the hit costs lights too.
  *  Every reward is meant to be strong in its place and worse than a Charge out of it, so that a card can be passed (the owner, 2026-12-22: "adding a card that's kind of mid is a cost"). How far that holds, counted: README.md. */
@@ -221,7 +221,16 @@ export function wheel(s, by, how) {
   say({ t: 'order', is: 'given', what: how === 'fires' ? 'ahead' : 'wheel', by, in: how ? 1 : s.delay })
   return true
 }
-const won = (s) => { if (!s.over && !s.late.length && !foes(s).some((p) => p.kind !== 'torpedo')) s.over = 'won' }
+/** The last one alone turns away and the fight is won. It stays while it is astern of her, where she has no guns, and while one hit of it could sink her.
+ *  (The lead, 2026-12-22, when somebody waited two turns for a Freighter that could do nothing: "A fight is over when nothing can change any more". Counted: README.md.) */
+export const last = (s) => { const left = foes(s).filter((p) => p.kind !== 'torpedo'); return !s.over && !s.late.length && left.length === 1 ? left[0] : null }
+const stays = (s, p) => zone(p) === 'back' || s.hull <= FOES[p.kind].most
+function won(s) {
+  if (s.over || s.late.length) return
+  const p = last(s); if (p ? stays(s, p) : foes(s).some((q) => q.kind !== 'torpedo')) return
+  if (p) { const side = flank(p.f, p.l); say({ t: 'turn', id: name(p), at: at(s, p), face: (faceOf(s, p) + 2) % 4, by: 2, pivot: 0 }); say({ t: 'go', id: name(p), at: cell(s, side ? p.f : p.f + 2 * Math.sign(p.f), side ? p.l + 2 * Math.sign(p.l) : p.l) }); gone(s, p, 'left') }
+  s.over = 'won'
+}
 
 // ---------------------------------------------------------------- END: they shoot, bombs fall, they go, torpedoes run, she swings
 /** Who shoots at this END and at which guns. Whatever is in line with her shoots; S is null for the bridge, between the two sides. */
