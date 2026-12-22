@@ -68,7 +68,7 @@ function hurry() {
 // ---------------------------------------------------------------- where things stand
 const eye = new T.Vector3(), dir = new T.Vector3(), NEAR = { x: -47, d: 4.62, y: 4.62, yaw: 0.09, up: 0.045, fov: 58 }
 export const EYE = { back: -84, out: 41, high: 45, fov: 49, pitch: 19.2, yaw: -9 }
-let lite = false, mapDue = 0, W = 1, HH = 1, scale = 1, best = 1.5
+let shade = { x: 1e9, z: 0, h: 0, r: 0 }, lite = false, mapDue = 0, W = 1, HH = 1, scale = 1, best = 1.5
 const size = () => { W = innerWidth; HH = innerHeight; scale = Math.min(devicePixelRatio || 1, best); R.setSize(Math.round(W * scale), Math.round(HH * scale), false); fin.size(Math.round(W * scale), Math.round(HH * scale)); cam.aspect = W / HH }
 const mA = new T.Matrix4(), pose = (p, r) => mA.makeRotationY(-p.h).setPosition(p.x, 0, p.z).multiply(new T.Matrix4().makeRotationX(r)), AX = new T.Vector3(0, 1, 0), v3 = new T.Vector3(), one = new T.Vector3(1, 1, 1), qq = new T.Quaternion(), mx = new T.Matrix4()
 function place(p) {
@@ -107,7 +107,10 @@ function show(dt) {
   const near = Math.hypot(a.x - p.x, a.z - p.z) + Math.abs(a.h - p.h) * 60; U.uGhostK.value.x = toward(U.uGhostK.value.x, going ? 0.85 * clamp(near / 3) : 0, dt, 0.25); U.uGhostK.value.y = toward(U.uGhostK.value.y, going ? 0.62 : 0, dt, 0.35); U.uGrid.value = toward(U.uGrid.value, look || going ? 1 : 0, dt, 0.4)
   let row = side.findIndex((q) => q.order > -90 && t < q.order + FIRE.gun), when = row < 0 ? 0 : side[row].order + FIRE.gun - t; if (row < 0 && look === 'fire') { row = aim(); when = FIRE.gun } if (row >= 0) { const e = after(s, Math.max(0, Math.round(when / STEP))); U.uAim.value.set(e.x, e.z, Math.cos(e.h), Math.sin(e.h)); U.uAimK.value.y = SIGN[row] } U.uAimK.value.x = toward(U.uAimK.value.x, row >= 0 ? 0.55 : 0, dt, row >= 0 ? 0.35 : 0.08)
   const last = Math.max(...side.map((q) => q.order)), o = t - last, hush = last > -90 ? smooth(FIRE.dim, FIRE.gun - 0.6, o) * (1 - smooth(FIRE.gun + ROLL + 4, FIRE.gun + ROLL + 9, o)) : 0; S.run(s.steam, clamp(Math.abs(s.w) / 0.08), hush)
-  place(p); escort(p); foe.draw(t); mapDue += dt * (rush || 1); if (lite && mapDue < 0.5) return; map.draw(Math.min(0.6, mapDue), p); mapDue = 0; if (lite) return; sh.draw(R, H.shade, p); fin.draw(scene, cam)
+  place(p); escort(p); foe.draw(t); mapDue += dt * (rush || 1); if (mapDue >= (lite ? 0.5 : 1 / 45) || !dt) { map.draw(Math.min(0.6, mapDue), p); mapDue = 0 } if (lite) return
+  // the ice is painted at most forty-five times a second, and her shadow only when she has moved enough to see it
+  const m = Math.abs(p.h - shade.h) * 80 + Math.abs(roll - shade.r) * 20 + Math.hypot(p.x - shade.x, p.z - shade.z); if (m > 0.012 || !dt) { sh.draw(R, H.shade, p); shade = { x: p.x, z: p.z, h: p.h, r: roll } }
+  fin.draw(scene, cam)
 }
 
 // ---------------------------------------------------------------- the four stops, and what is said
@@ -148,6 +151,8 @@ function frame(t) {
   requestAnimationFrame(frame)
 }
 size(); const still = location.search.includes('still')
+/** everything that is hidden now is drawn once before the first frame, so that no shader is made at the first gun */
+{ const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true } }); place(s); map.draw(0, s); map.clear(); sh.draw(R, H.shade, s); fin.draw(scene, cam); for (const o of hid) o.visible = false }
 if (!still) requestAnimationFrame((t) => { then = t; frame(t) })
 globalThis.organ = { EYE, NEAR, near(v) { wantStep = step1 = v }, U, H, F, fin, side, give, hurry, foe, get s() { return s }, get now() { return now },
   /** for pictures: run the clock on by itself in steps of a twelfth of a second, then draw */

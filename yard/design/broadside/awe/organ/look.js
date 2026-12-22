@@ -52,13 +52,16 @@ export const COMMON = /* glsl */`
   float full(vec3 q, float reach){ float t = q.z > 0.0 ? uGuns.x : uGuns.y; if(t < -0.2 || t > 14.0) return 0.0; float z = max(0.0, abs(q.z) - halfw(q.x) - 4.0), s = 0.0;
     for(int i = -3; i <= 3; i++){ float dx = float(i)*reach*0.55, x = clamp(q.x + dx, ${STERNGUN.toFixed(1)}, ${BOWGUN.toFixed(1)}), age = t - ${ROLL.toFixed(2)}*(${BOWGUN.toFixed(1)} - x)/${(BOWGUN - STERNGUN).toFixed(1)}; float e = age < 0.0 ? 0.0 : (1.0 - exp(-age*40.0))*(exp(-age*4.6) + 0.10*exp(-age*0.75)); float far = q.x - x; s += e/(1.0 + (far*far + z*z + q.y*q.y*0.5)/(reach*reach)); }
     return s*0.34; }
-  vec3 haze(vec3 c, vec3 P){ vec3 d = P - uEye; float l = length(d); d /= l; float f = 1.0 - exp(-pow(l/238.0, 1.9)); return mix(c, air(vec3(d.x, 0.0, d.z)), f*0.96); }
+  vec3 haze(vec3 c, vec3 P){ vec3 d = P - uEye; float l = length(d); d /= l; float f = 1.0 - exp(-pow(l/216.0, 1.9)); return mix(c, air(vec3(d.x, 0.0, d.z)), f*0.96); }
   float aa(float d, float w){ return clamp(0.5 - d/max(w, 1e-5), 0.0, 1.0); }
 `
 
 const SHADOW = /* glsl */`
   float shadowAt(vec3 P, float wide){ vec4 s = uShadowM*vec4(P, 1.0); vec3 q = s.xyz; if(q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0) return 1.0; q.z -= 0.0012; float a = hash(gl_FragCoord.xy)*6.28; vec2 r = vec2(cos(a), sin(a))*wide; vec2 k = vec2(1.0, 4.0)/4096.0;
     return 0.25*(texture(uShadow, vec3(q.xy + k*r, q.z)) + texture(uShadow, vec3(q.xy - k*r, q.z)) + texture(uShadow, vec3(q.xy + k*vec2(-r.y, r.x), q.z)) + texture(uShadow, vec3(q.xy + k*vec2(r.y, -r.x), q.z))); }`
+
+const LONG = /* glsl */`
+  float longShadow(vec3 P, float wide){ vec4 s = uShadowM*vec4(P, 1.0); vec3 q = s.xyz; if(q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0) return 1.0; q.z -= 0.0012; float a = hash(gl_FragCoord.xy)*6.28, c = 0.0; vec2 k = vec2(1.0, 4.0)/4096.0; for(int i = 0; i < 12; i++){ float r = sqrt((float(i) + 0.5)/12.0)*wide, t = a + float(i)*2.39996; c += texture(uShadow, vec3(q.xy + k*r*vec2(cos(t), sin(t)), q.z)); } return c/12.0; }`
 
 // ---------------------------------------------------------------- her: ivory, gilt, dark lacquer, and rows of boxes with their lamps lit
 const BODY_V = /* glsl */`
@@ -157,7 +160,7 @@ const BODY_F = /* glsl */`
     #ifdef PIPE
       float H = vPipe.y, r = vPipe.z, y = vPipe.x, y0 = 0.205*H, gold = step(0.80, vTone); float px = vPipe.w/r; // px: across the mouth, which looks to both sides of her
       al = mix(vec3(0.88,0.84,0.79), vec3(1.0,0.73,0.37), gold)*(0.88 + 0.24*fract(vTone*5.0) + grain*0.10); metal = mix(0.72, 1.0, gold); gloss = 0.62; em = vec3(0.0);
-      vec2 pc = vec2(vUV.x/0.21, y/0.12), pw = fwidth(pc); pc.x += 0.5*mod(floor(pc.y), 2.0); float pk = clamp(1.4 - max(pw.x, pw.y)*1.5, 0.0, 1.0); al *= mix(1.0, 0.84 + 0.30*hash(floor(pc)), pk)*(0.90 + 0.20*hash(floor(vec2(vUV.x/0.62, y/0.72)) + vTone*9.0)); float seam = joint(y, 0.72, 0.03); al *= 1.0 - 0.25*seam; float ew = fwidth(y) + fwidth(px)*r;
+      vec2 pc = vec2(vUV.x/0.21, y/0.12), pw = fwidth(pc); pc.x += 0.5*mod(floor(pc.y), 2.0); float pk = clamp(1.4 - max(pw.x, pw.y)*1.5, 0.0, 1.0); al *= mix(1.0, 0.84 + 0.30*hash(floor(pc)), pk)*(0.90 + 0.20*hash(floor(vec2(vUV.x/0.62, y/0.72)) + vTone*9.0)); float seam = joint(y, 0.72, 0.03); al *= (1.0 - 0.25*seam)*(1.0 - 0.30*joint(y, 0.18, 0.035)); em += lamp*0.10*joint(y + 0.09, 0.36, 0.03)*step(0.4, hash(vec2(floor(y/0.36), vTone*50.0)))*house; float ew = fwidth(y) + fwidth(px)*r;
       float in0 = aa(abs(px) - 0.70, fwidth(px)), up = y0 + 0.75*r, lo = y0 - 0.55*r; // a flat slit across it, a broad plate over and under: never an arch
       float slot = in0*aa(abs(y - y0 - 0.16*r) - 0.16*r, ew), lip = in0*aa(max(y - up, lo - y), ew), ears = aa(abs(abs(px) - 0.74) - 0.045, fwidth(px))*aa(max(y - up - 0.2*r, lo - y), ew);
       al = mix(al, vec3(1.0,0.70,0.30), max(lip*0.8*(1.0 - gold), ears)); al = mix(al, vec3(0.86,0.83,0.80), lip*gold); metal = mix(metal, 1.0, lip);
@@ -195,7 +198,7 @@ export const shadeMat = (kind) => new T.ShaderMaterial({ uniforms: U, defines: {
 // ---------------------------------------------------------------- the ring: a floor of ice, a few hundred metres deep, in bands around a world
 export const WORLD = new T.Vector3(WX, 0, WZ) // the middle of the world she sails round
 const RING_F = /* glsl */`
-  varying vec3 vP; ${COMMON}${SHADOW}
+  varying vec3 vP; ${COMMON}${SHADOW}${LONG}
   vec2 own(vec2 p, vec4 g){ vec2 d = p - g.xy; return vec2(d.x*g.z + d.y*g.w, -d.x*g.w + d.y*g.z); }
   float outline(vec2 q){ float x = clamp(q.x, -79.9, 79.9), h = halfw(x), e = halfw(clamp(x + 0.5, -80.0, 80.0)) - halfw(clamp(x - 0.5, -80.0, 80.0)); float s = (abs(q.y) - h)/sqrt(1.0 + e*e); return max(s, abs(q.x) - 80.0); }
   void main(){
@@ -215,7 +218,7 @@ const RING_F = /* glsl */`
     float hum = sin(off*2.1 - uT*3.2)*exp(-max(off, 0.0)*0.11)*uHum; float t = q.z > 0.0 ? uGuns.x : uGuns.y, ring = 0.0;
     if(t > 0.0 && t < 14.0){ float s = 0.0; for(int i = 0; i < 5; i++){ float x = ${BOWGUN.toFixed(1)} - float(i)*${((BOWGUN - STERNGUN) / 4).toFixed(2)}, a = t - ${(ROLL / 4).toFixed(3)}*float(i), D = length(vec2(q.x - x, abs(q.z) - 12.0)); s += sin(D*(0.52 + 0.07*float(i)) - uT*2.2)*smoothstep(0.0, 1.0, a*34.0 - D)*exp(-D*0.010); } ring = s*exp(-t*0.24)*0.42; }
     float wave = hum + ring; dens *= 1.0 + wave*0.55;
-    float shade = shadowAt(vP, 2.0 + 5.0*smoothstep(0.0, 40.0, off)), sun = shade*moons(p); float toward = pow(max(dot(d, normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0), 3.0);
+    float shade = longShadow(vP, 2.0 + 0.24*clamp(off, 0.0, 95.0)), sun = shade*moons(p); float toward = pow(max(dot(d, normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0), 3.0);
     vec3 ice = mix(vec3(0.40,0.52,0.84), vec3(0.84,0.82,0.92), band); vec3 S = vec3(1.0,0.72,0.50)*(0.42 + 1.25*toward)*sun; vec3 col = ice*(S*(0.34 + 0.60*clamp(dens, 0.0, 1.3)) + vec3(0.055,0.115,0.350)*(0.55 + 0.6*b2)); // the hour is deep: the ice keeps its light for where the sun lies
     col += ice*heap*(S*1.1 + vec3(0.08,0.12,0.28)); col *= 1.0 + wave*0.55; col *= 1.0 + floe*0.42;
     { vec2 n1 = (fract(p/20.0 + 0.5) - 0.5)*20.0; col += vec3(0.75,0.90,1.0)*(0.55*exp(-dot(n1, n1)*0.9) + 0.07*exp(-dot(n1, n1)*0.07))*smoothstep(0.5, 0.9, left)*smoothstep(2.0, 5.0, off)*exp(-l*0.004); }
@@ -227,7 +230,7 @@ const RING_F = /* glsl */`
     float gx = 0.0; if(uGrid > 0.001){ vec2 cell = abs(fract(p/20.0) - 0.5)*20.0; vec2 w = fwidth(p); float dd = max(aa(10.0 - cell.x - 0.10, w.x*1.3), aa(10.0 - cell.y - 0.10, w.y*1.3)); gx = dd*uGrid*exp(-l*0.0022); col += vec3(0.62,0.80,1.0)*gx*0.42; a = max(a, gx*0.55); }
     for(int i = 0; i < 2; i++){ float k = i == 0 ? uGhostK.x : uGhostK.y; if(k > 0.002){ vec2 g = own(p, uGhost[i]); float o = outline(g), w = max(fwidth(o), 0.02), fore = smoothstep(-10.0, 74.0, g.x); float line = aa(abs(o) - 0.20 - 0.25*fore, w*1.4) + 0.26*exp(-abs(o)*0.35)*step(0.0, -o); vec2 bw = g - vec2(80.0, 0.0); float beam = aa(abs(g.y) - 0.10, w*1.3)*smoothstep(80.0, 82.0, g.x)*smoothstep(104.0, 82.0, g.x); float at = exp(-dot(bw, bw)*0.05)*1.2 + beam; vec3 gc = i == 0 ? vec3(1.0,0.80,0.44) : vec3(0.78,0.88,1.0); float v = (line*(0.10 + 1.15*fore) + at)*k; col += gc*v*1.5; a = max(a, min(1.0, v)); } }
     if(uAimK.x > 0.002){ vec2 g = own(p, uAim); float z = g.y*uAimK.y, e = max(max(z - 118.0, 15.0 - z), max(-67.0 - g.x, g.x - 61.0)), w = max(fwidth(e), 0.02); float rows = aa(abs(fract(g.x/6.1) - 0.5)*6.1 - 0.07, fwidth(g.x)*1.4)*step(e, 0.0)*(1.0 - 0.7*z/118.0); float v = (aa(abs(e) - 0.22, w*1.4) + 0.12*step(e, 0.0) + 0.55*rows)*uAimK.x; col += vec3(1.0,0.72,0.36)*v; a = max(a, min(1.0, v)); }
-    col = haze(col, vP); float lim = 1.0 - exp(-pow(l/238.0, 1.9)); a = max(a, lim*0.98); gl_FragColor = vec4(col, a);
+    col = haze(col, vP); float lim = 1.0 - exp(-pow(l/216.0, 1.9)); a = max(a, lim*0.98); gl_FragColor = vec4(col, a);
   }`
 export function ring() {
   const g = new T.PlaneGeometry(2, 2, 1, 1).rotateX(-Math.PI / 2), m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: RING_F }))
