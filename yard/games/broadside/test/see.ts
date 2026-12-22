@@ -22,7 +22,7 @@ function wayTo(s: RunState, id: string): string[] {
   const before = s.chart.stops.find((x) => x.next.includes(id));
   return before === undefined ? [id] : [...wayTo(s, before.id), id];
 }
-const offer = (from: string, more: object): Ask => ({ ask: "offer", from, gold: 0, gained: null, cards: null, pass: null, artifacts: null, ...more }) as Ask;
+const offer = (from: string, more: object): Ask => ({ ask: "offer", from, gold: 0, gained: null, cards: null, artifacts: null, ...more }) as Ask;
 const held = (ids: readonly string[]) => ids.map((id) => ({ id, counts: {} }));
 
 function stand(name: string): RunState | null {
@@ -34,12 +34,11 @@ function stand(name: string): RunState | null {
   const way = wayTo(at, (row[0] ?? at.chart.stops[0])!.id);
   const on: RunState = { ...at, path: way };
   const cards = [{ id: "tar", level: 0 }, { id: "prow", level: 1 }, { id: "twin", level: 0 }];
-  const pass = { gold: 8, hull: 2 };
   switch (what) {
     case "map": return which === "0" ? { ...on, path: [] } : on;
-    case "won": return { ...on, asks: [offer("fight", { gold: 15, cards, pass })] };
-    case "hard": return { ...on, asks: [offer("hard", { gold: 31, gained: "finger", cards, pass })] };
-    case "boss": return { ...on, asks: [offer("boss", { gold: 104, cards, pass, artifacts: ["furnace", "press", "overload"] })] };
+    case "won": return { ...on, asks: [offer("fight", { gold: 15, cards })] };
+    case "hard": return { ...on, asks: [offer("hard", { gold: 31, gained: "finger", cards })] };
+    case "boss": return { ...on, asks: [offer("boss", { gold: 104, cards, artifacts: ["furnace", "press", "overload"] })] };
     case "find": return { ...on, asks: [offer("find", { artifacts: ["decals"] })] };
     case "gas": case "garage": {
       const stop = at.chart.stops.find((x) => x.kind === (what === "gas" ? "shop" : "dock"))!;

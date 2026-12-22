@@ -37,7 +37,7 @@ export const PARTS = {
 } as const;
 
 /** Names of pages that have none in the game. */
-export const PAGE_NAMES = { difficulty: "Regular or Hard", none: "Take none", out: "Throw out", hullMax: "Max hull" } as const;
+export const PAGE_NAMES = { difficulty: "Regular or Hard", out: "Throw out", hullMax: "Max hull" } as const;
 
 export const SAYS = {
   begin: (hull: number, gold: number) => `A test begins with ${hull} hull and ${gold} coins.`,

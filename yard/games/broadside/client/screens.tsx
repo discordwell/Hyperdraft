@@ -124,7 +124,7 @@ export function OfferPage(props: Props) {
   const page = model.obs?.page;
   if (page === undefined || !("ask" in page) || page.ask !== "offer") return null;
   const phone = isPhone(box);
-  const { cards, artifacts, pass, gained, gold, mended } = page;
+  const { cards, artifacts, gained, gold, mended } = page;
   const both = cards !== null && artifacts !== null;
   const { w, h } = box.size;
   const n = cards?.length ?? 1;
@@ -149,9 +149,7 @@ export function OfferPage(props: Props) {
             {both && <h2 className="bs-unseen">{OFFER_WORDS.half.cards}</h2>}
             <div className="bs-row">{cards.map((c) => <OfferedCard key={c.id} card={c} actionKey={`card:${c.id}`} w={cardW} />)}</div>
             <ActionButton actionKey="pass" className="bs-plain bs-pass" control="pass">
-              {BUTTONS.pass(null)}
-              {pass !== null && pass.gold > 0 && <Coin n={pass.gold} plus />}
-              {pass !== null && pass.hull > 0 && <b className="bs-mend"><Picture name="hull" size={20} />+{pass.hull}</b>}
+              {BUTTONS.pass}
             </ActionButton>
           </section>
         )}

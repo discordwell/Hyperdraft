@@ -118,8 +118,7 @@ export function choose(s: RunState, acts: readonly Act[], habits: Habits): strin
   if (ask?.ask === "offer") {
     if (ask.cards) {
       const card = best(ask.cards, (c) => cardGain(s, c.id, c.level, habits));
-      const pays = ask.pass ? ask.pass.gold * GOLD + Math.min(ask.pass.hull, s.hullMax - s.hull) : 0;
-      return cardGain(s, card.id, card.level, habits) > pays ? `card:${card.id}` : "pass";
+      return cardGain(s, card.id, card.level, habits) > 0 ? `card:${card.id}` : "pass";
     }
     const id = best(ask.artifacts ?? [], (a) => souvenir(a));
     return owner || tongue.artifactWorth(id, at) > 0 ? `artifact:${id}` : "decline";

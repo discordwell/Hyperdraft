@@ -16,7 +16,7 @@ What holds whichever fight wins. Numbers are first guesses and are tuned on Hard
 ## What a stop pays
 
 - **Every fight won:** the crew repairs 10 hull, shown beside the gold. Souvenirs that repair after a fight add to it.
-- **Fight:** 11 to 19 gold, and one of three cards (or none: passing pays a little hull and a little gold, about 2 and 8, shown on the button). Rarity 60/34/6; the rare chance starts at 1 in 100, climbs by 0.8 with every card shown, and starts over when one comes. One card of the three is of a build the deck holds least of.
+- **Fight:** 11 to 19 gold, and one of three cards (or none, which pays nothing). Rarity 60/34/6; the rare chance starts at 1 in 100, climbs by 0.8 with every card shown, and starts over when one comes. One card of the three is of a build the deck holds least of.
 - **Hard fight:** 26 to 36 gold, an artifact, and one of three cards at better odds (45/44/11). A strong player should want two an act.
 - **Boss:** 90 to 110 gold, one of three rares, and one of three boss artifacts, each with a price that changes how you sail.
 - **Late cards arrive at the deck's level:** in Act 2 a quarter of offered cards come upgraded, in Act 3 half.

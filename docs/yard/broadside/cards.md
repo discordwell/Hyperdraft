@@ -10,7 +10,7 @@ Rules for the pool, held from the first list of cards on. They come from what th
 5. **Moving is never a card's only job**, and neither is being hit less. Position multiplies.
 6. **An upgrade changes what multiplies**: a count, a reach, a direction, a condition gone. Never a bump beside the point.
 7. **A keyword is one word for one thing** and is never also spelled out.
-8. **Passing pays a little**, hull and gold, so that a small deck is a choice and never an insult.
+8. **Passing pays nothing.** (The owner, 2026-12-22: "Skip is already a meaningful choice in a normal deck builder because adding a card that's kind of mid is a cost.") So a middling card has to cost something: the hand is small, the deck comes round, and a dead draw is felt. A part for the ship, offered beside the cards, is a different thing and stays.
 
 `python3 yard/tools/pool/check_pool.py <pool.json>` says where a list is flat: near copies, a number and a keyword, repeated jobs, wants that nothing supplies. Run it on every list of cards, the first one too. It advises.
 

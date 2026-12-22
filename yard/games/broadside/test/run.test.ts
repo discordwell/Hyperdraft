@@ -172,12 +172,11 @@ describe("fights", () => {
     expect(book.numbers.rules.crew).toBeGreaterThan(3);
   });
 
-  test("pay a little gold and hull for taking no card, as the page says", () => {
+  // The owner, 2026-12-22: "I want skip to be a meaningful choice ... adding a card that's kind of mid is a cost."
+  test("pay nothing for taking no card: what it saves is the deck", () => {
     const s = { ...find((_, page) => "ask" in page && page.ask === "offer" && page.from === "fight"), hull: 40, artifacts: [] };
-    const page = pageOf(s) as { pass: { gold: number; hull: number } };
     const after = press(s, "pass");
-    expect({ gold: after.gold - s.gold, hull: after.hull - s.hull }).toEqual(page.pass);
-    expect(page.pass.gold * page.pass.hull).toBeGreaterThan(0);
+    expect({ gold: after.gold, hull: after.hull }).toEqual({ gold: s.gold, hull: s.hull });
     expect(after.deck).toHaveLength(s.deck.length);
   });
 

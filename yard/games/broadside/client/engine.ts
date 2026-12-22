@@ -104,7 +104,7 @@ function said(obs: Observation, a: Act): string {
       return cardName(a.card, level);
     }
     case "pass":
-      return BUTTONS.pass("ask" in obs.page && obs.page.ask === "offer" ? obs.page.pass : null);
+      return BUTTONS.pass;
     case "hold":
       return tongue.name(a.artifact);
     case "decline":
