@@ -11,6 +11,7 @@ import { guardCards } from "../../content/cards/guard.ts";
 import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
 import type { MothObs, Shape } from "../engine.tsx";
+import { BEACON } from "../skin/light.ts";
 import { enemyId, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
@@ -131,15 +132,14 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   return [];
 }
 
-/** A fight won: a keeper's beacon first, then what became of the lantern. */
+/** A fight won, as the stage tells its end (beats.tsx `endOf`): a keeper's beacon first, then what became of the lantern. */
 function won(at: At): Ask[] {
   const boss = (fightOf(at.before)?.enemies ?? []).some((x) => weightOf(x.enemy) === "boss");
   const last = at.obs?.lantern.last;
   const lamp = last === "lit" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
-  if (!boss) return [{ sound: lamp, after: 250, dip: last === "lit" ? 6 : 3 }];
-  // The third keeper's beacon is in the sound of the night's end.
-  if (at.obs?.run.act === 3) return [];
-  return [{ sound: "beacon", after: 900, dip: 12, alone: 8500 }, ...(last === "dark" ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
+  if (!boss) return [{ sound: lamp, after: 160, dip: last === "lit" ? 6 : 3 }];
+  // After the third the night's end is heard, and nothing over it.
+  return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
 }
 
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
@@ -185,8 +185,6 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     }
     case "encounterStarted":
       return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
-    case "encounterEnded":
-      return e.result === "victory" ? won(at) : [];
     case "day":
       return [{ sound: "oar" }];
     case "actStarted":
@@ -218,6 +216,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1)] : [];
   }
   if (cue.block.block === "endTurn") return [{ sound: "turn.over" }];
+  if (cue.block.block === "encounterEnd") return flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? won(at) : [];
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);

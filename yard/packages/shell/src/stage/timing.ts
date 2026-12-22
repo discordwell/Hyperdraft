@@ -80,7 +80,11 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   arrive: (_b, c) => fixed(c.level === "off" ? READ_MS : 350),
   defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
-  pose: (b, c) => (c.level === "off" ? fixed(0) : { dur: (b.after ?? 0) + Math.min(500, b.ms ?? 500), gap: (b.after ?? 0) + 140 }),
+  pose: (b, c) => {
+    if (c.level === "off") return fixed(0);
+    const from = b.after ?? 0;
+    return b.quick === true ? { dur: from + 140, gap: from } : { dur: from + Math.min(500, b.ms ?? 500), gap: from + 140 };
+  },
   // It eases over beside whatever comes next.
   turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms.
