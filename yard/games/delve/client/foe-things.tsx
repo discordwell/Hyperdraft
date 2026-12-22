@@ -36,7 +36,7 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
       case "hound": {
         // It looks over what is there from behind it, and comes down over it with its teeth.
         const bites = done(f.uid, "bite");
-        const where = high(at) ? ({ from: "cell", y: bites ? .62 : .27 } as const) : ({ from: "face", y: bites ? .3 : .15 } as const);
+        const where = high(at) ? ({ from: "cell", y: bites ? .43 : .27 } as const) : ({ from: "face", y: bites ? .3 : .15 } as const);
         return [{ key, thing: bites ? "hound-bites" : "hound", block: at, layer: bites ? "front" : "behind", x: bites ? .66 : .74, ...where, ...(bites ? { over: true } : {}) }];
       }
       case "crawler": {
