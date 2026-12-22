@@ -1671,7 +1671,8 @@ export type Content = {
   readonly oneWay?: "on";
   /**
    * "any": every relic choice can be left with none taken, an elite's and a boss's as a prize stop's (asks delve
-   * G2-keepsake-leave, beast T5-trophy-leave). Absent: only a prize stop's can, the first game's play.
+   * G2-keepsake-leave, beast T5-trophy-leave), and so can the things of a stop (`StopDoes` prize `oneOf`). Absent: only a
+   * prize stop's relics can, the first game's play.
    */
   readonly leaveRelics?: "any";
   /**

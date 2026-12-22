@@ -20,7 +20,7 @@ import { parties, story } from "../bible/story.ts";
 import { SPOT_KINDS, act1, sceneOf, spotOf } from "../content/act1.ts";
 import { act2 } from "../content/act2.ts";
 import { act3 } from "../content/act3.ts";
-import { BAILIFF_OF, DOUBLES, MANNER, bailiffDefs } from "../content/gods.ts";
+import { BAILIFF_OF, DOUBLES, bailiffDefs } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
