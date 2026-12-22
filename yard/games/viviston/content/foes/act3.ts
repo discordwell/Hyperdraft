@@ -49,7 +49,7 @@ export const blockship = foe({
 /** What are you saving, if not for this? */
 export const ram = foe({
   act: 3, hull: 80, pull: 17, wreck: 10, parts: CARRIES.ram, n: { hit: 40, turns: 3 },
-  text: "Comes in every {turns:word} turns, for {hit} all at once. Put things in its way.",
+  text: "Comes in every {turns:word} turns, for {hit} all at once.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
 });
 
@@ -57,7 +57,7 @@ export const ram = foe({
 const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
 export const duellist = foe({
   act: 3, hull: 50, pull: 8, wreck: 8, parts: CARRIES.duellist, n: { hit: 11, graze: 2 },
-  text: "Lets one hand near it a turn, to take hold or to throw. Scrapes us for {graze} a turn, even caught.",
+  text: "Caught or not, it lets one hand near it a turn, to take hold or to throw, and scrapes us for {graze}.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -84,7 +84,8 @@ export const relief = foe({
     const id = f.memo["job"];
     if (id === undefined) return [{ t: "none" }];
     const job = JOBS[String(id)];
-    return job ? job.plan(f, turn, roll, job.n, c) : [{ t: "shot", rib: roll(5), n: n.hit }];
+    // Whatever that one did though it was caught, this one doesn't: its own line promises nothing of the kind.
+    return job ? job.plan(f, turn, roll, job.n, c).map((a) => ({ ...a, always: false })) : [{ t: "shot", rib: roll(5), n: n.hit }];
   },
   does: { ...GRAZES, nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
   on: {

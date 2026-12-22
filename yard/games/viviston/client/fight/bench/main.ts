@@ -1,7 +1,7 @@
 // The board alone: on the toy's rules, ?fight=pikes|mortar|comb|warden&deck=plain|strong|wild&seed=1, or on the fight's own (real.ts). &her=0: without her.
 
 import { PARTS } from "../../../content/cards.ts";
-import { UNDER, fold, whole } from "../ink.ts";
+import { NAMES, NAMES_PHONE, UNDER, fold, named, pitch, whole } from "../ink.ts";
 import type { Ev, Fight, Hand } from "../seam.ts";
 import { mount } from "../mount.ts";
 import { lasts } from "../play.ts";
@@ -40,19 +40,21 @@ const board = mount($("layers"), $("page"), {
 });
 const show = (at: Fight): void => board.show({ see: at, next: see, played, clock: () => (began === null ? null : performance.now() - began), legal: new Set(began === null ? game.legal() : []) });
 const size = (): void => board.size(innerWidth, innerHeight, phone() ? 40 : 54 * (innerWidth / 1728), phone());
-addEventListener("resize", size); size(); show(see);
+addEventListener("resize", () => { ship?.view({}); size(); }); size(); show(see);
 see.wounds.forEach((w, r) => ship?.wound(r, w.n === 0 ? 0 : Math.min(1, 0.28 + w.n / 22)));
 $("end").onclick = () => board.stage.end();
 $("undo").onclick = () => { if (began === null && game.back()) { see = game.see(); played = null; show(see); } };
 /** Every part grown every way, as its words stand under one of so many hands in this window: those not said whole, and those of which not one sentence has room. */
-function cut(hands: number): { readonly parts: number; readonly short: readonly string[]; readonly none: readonly string[] } {
-  const g = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D, z = Math.min(innerWidth / 1728, innerHeight / 934), wide = Math.min(178 * z, (innerWidth * 0.62) / hands - 12), short: string[] = [], none: string[] = [];
+function cut(hands: number): { readonly parts: number; readonly short: readonly string[]; readonly none: readonly string[]; /** Names too wide for their place. */ readonly wider: readonly string[] } {
+  const g = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D, z = Math.min(innerWidth / 1728, innerHeight / 934), small = phone(), room = pitch(innerWidth, small ? z * 1.42 : z, hands, small), wide = room.words, short: string[] = [], none: string[] = [], wider = new Set<string>();
   let parts = 0;
   for (const card of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"]) {
     const text = rules.words(see, { card, way } as unknown as Hand), it = whole(text, UNDER, (x, px) => fold(g, x, wide, px * z)), shown = it.lines.join(" ");
     parts++;
+    const name = rules.name({ card, way } as unknown as Hand);
+    if (!(small ? named(g, name, room.name, NAMES_PHONE, 1) : named(g, name, room.name, NAMES, z)).fits) wider.add(name);
     if (shown !== text) (shown === "…" ? none : short).push(`${card} ${way}: ${shown}`);
   }
-  return { parts, short, none };
+  return { parts, short, none, wider: [...wider] };
 }
 Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, stage: board.stage, get ship() { return ship; }, cut } });

@@ -179,7 +179,9 @@ export class Sculpt {
 
   /** A thread: a fine tube of its own, flared at the root so that it seems grown. */
   thread(points: readonly V3[], radii: readonly number[], o: Opt & { sides?: number } = {}): void {
-    const c = curve(points, radii, o.fine ?? 6), P = c.p, R = c.r, n = P.length, T = this.threads, k = o.sides ?? 7, m = STUFF[o.is ?? 'skin'], base = T.n;
+    const c = curve(points, radii, o.fine ?? 6), P = c.p, R = c.r, thick = Math.max(...R), blunt = R[R.length - 1]!, T = this.threads, k = Math.max(o.sides ?? 7, thick > 0.09 ? 14 : thick > 0.05 ? 11 : thick > 0.03 ? 9 : 0), m = STUFF[o.is ?? 'skin'], base = T.n;
+    if (blunt > 0.02) { const a = P[P.length - 1]!, d = unit(sub(a, P[P.length - 2]!)); for (const [out, r] of [[0.5, 0.86], [0.85, 0.52], [1, 0.1]] as const) { P.push(add(a, mul(d, blunt * out))); R.push(blunt * r); } } // a round end, not a cut one
+    const n = P.length;
     let e: V3 = [0, 0, 1], s = P[0]![0];
     for (let i = 0; i < n; i++) {
       const a = P[Math.max(0, i - 1)]!, b = P[Math.min(n - 1, i + 1)]!, d = unit(sub(b, a));

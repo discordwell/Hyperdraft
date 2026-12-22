@@ -7,7 +7,7 @@ import { graze, GRAZES } from "./common.ts";
 /** Can you be in two places? */
 export const boom = foe({
   act: 2, hull: 40, pull: 10, wreck: 8, parts: CARRIES.boom, n: { hit: 8, graze: 1 },
-  text: "Mends at once, unless its other half is hurt in the same turn. Scrapes us for {graze} a turn, even caught.",
+  text: "Caught or not, it scrapes us for {graze} a turn, and mends at once unless its other half is hurt in the same turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -63,8 +63,8 @@ export const kettle = foe({
 /** What gets worse if you hurry? */
 export const loft = foe({
   act: 2, hull: 36, pull: 9, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3 },
-  text: "Lets out a pigeon each turn. Broken, it lets out {rest:word} at once.",
-  plan: (_f, _turn, _roll, n) => [{ t: "call", of: "pigeon", most: n.most, always: true }],
+  text: "Lets out a pigeon each turn until it's caught. Broken, it lets out {rest:word} at once.",
+  plan: (_f, _turn, _roll, n) => [{ t: "call", of: "pigeon", most: n.most }],
   on: {
     broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); },
     owes: (_c, _f, n) => Array.from({ length: n.rest }, () => "pigeon"),
@@ -79,15 +79,15 @@ export const pigeon = foe({
 /** What can't be thrown at? */
 export const bouncer = foe({
   act: 2, hull: 44, pull: 10, wreck: 9, parts: CARRIES.bouncer, n: { hit: 10 },
-  text: "Sends back whatever we throw at it.",
+  text: "Sends back whatever we throw at it, until it's caught.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
-  on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) ? "back" : undefined) },
+  on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
 });
 
 /** Will you spend hands on yourself to hurt it? */
 export const tick = foe({
   act: 2, hull: 42, pull: 10, wreck: 8, parts: CARRIES.tick, n: { hit: 6, graze: 2 },
-  text: "Mends by as much as our open wounds bleed. Scrapes us for {graze} a turn, even caught.",
+  text: "Caught or not, it scrapes us for {graze} a turn, and mends by as much as our open wounds bleed.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: { after: (c, f) => { let red = 0; for (const r of c.openWounds()) red += c.s.wounds[r]?.n ?? 0; if (red > 0) c.mendFoe(f, Math.min(red, f.max - f.hull)); } },

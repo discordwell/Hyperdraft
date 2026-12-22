@@ -69,10 +69,10 @@ export const PEOPLE_SAY = {
   locked: (n: number, act: string): string => `Locked up in one of the ${n} named hard ships of ${act.replace(/^The/, "the")}. They come aboard when it is beaten.`, lockedBoss: (act: string): string => `Locked up in the ship at the end of ${act.replace(/^The/, "the")}. They come aboard when it is beaten.`,
   which: "This shows which ship it is",
   chances: "The chance to meet this one, if you have met nobody yet:",
-  armHand: "It is one more place, for whichever hand is in it.", meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown after the boss",
+  armPlace: "It is one more place.", meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown after the boss",
   at: { lifeboat: (n: number): string => `${n} ask, one at a time.`, port: (lo: number, hi: number): string => `One stands in each port, for ${cost(lo, hi)}.` },
   signal: "Only a signal brings them.",
-  arms: "Arms", armsLine: (kinds: number): string => `The first two bosses each pay one more arm: you choose one of ${kinds}.`,
+  arms: "Arms", armsOf: (act: number, kinds: readonly string[], shown: number): string => `The ${nth(act)} boss ${kinds.length <= shown ? "always shows" : `shows ${count(shown)} of these:`} ${list(kinds)}.`, armChoice: "You choose one of them.",
   start: "She sets out with these.",
 } as const;
 
@@ -108,7 +108,8 @@ export const SHIPS_SAY = {
   far: "Days from the way in", nearest: "nearest", farthest: "farthest",
   holds: "Whom it holds", pool: (n: number): string => `One of the ${n} people who are locked up in named hard ships. They come aboard when it is beaten.`, stranger: "Somebody nobody has met yet.", bossHolds: "Somebody is locked up in it, and comes aboard when it is beaten.", who: "This shows who is locked up in it",
   pays: "What it pays", arm: (n: number): string => `One more arm, one of ${n} kinds.`,
-  onChart: "On the chart", besideLast: "It stands beside the last ship.", soft: "It can stand next to the way in.", shut: "This shows how the last ship fights",
+  onChart: "On the chart", besideLast: "It stands beside the last ship.", soft: "It can stand next to the way in.", shut: { all: "This shows what it is and how it fights", turns: "This shows how it fights" },
+  holdsLast: (act: string): string => `What holds the way out of ${act.replace(/^The/, "the")}`, shipsOf: (act: string): string => `The ships of ${act.replace(/^The/, "the")}`, press: "Press to read what it is.",
 } as const;
 
 export const STOPS_SAY = {
@@ -119,7 +120,7 @@ export const STOPS_SAY = {
   made: (n: number): string => `Read off ${n} charts drawn by the game's own rules.`,
   costs: "Costs", gets: "Gives", nothing: "Nothing",
   signals: "Every signal", acts: (names: readonly string[]): string => `In ${list(names.map(inline), "or")}.`, anywhere: "In any act.",
-  later: "What comes of it later", shut: { later: "This shows how a choice turns out later. Show it", after: "This shows signals that only come after a choice at another. Show them", ends: "Show it" },
+  later: "What comes of it later", press: "A signal: press to read", shut: { all: "This shows every signal, and what each choice costs and gives", later: "This shows how a choice turns out later. Show it", after: "This shows signals that only come after a choice at another. Show them", ends: "Show it" },
   chance: "Chance",
   shares: "Of the parts shown there", everyAct: "In every act", who: "Who stands there", beside: (many: string): string => `One lane away from ${many}`,
   besideSay: (n: number, one: string): string => `The share of ${one} that has at least one of these a single lane away, on ${n} charts.`, one: { fight: "a fight", hard: "a hard fight", port: "a port", quiet: "quiet water", lifeboat: "a lifeboat", graveyard: "a graveyard", signal: "a signal", boss: "the way out" }, each: { fight: "fights", hard: "hard fights", port: "ports", quiet: "quiet waters", lifeboat: "lifeboats", graveyard: "graveyards", signal: "signals", boss: "ways out" },
@@ -220,8 +221,14 @@ export const STOP_LINES = {
 } as const;
 export const HANDS_BY = (c: number, u: number, r: number): string => `A common part wants ${s(c, "hand")}, an uncommon one ${u}, a rare one ${r}.`;
 
+/** How many kinds of arm a boss shows (`ARMS` in rules/run.ts). */
+export const ARMS_SHOWN = 3;
+/** Which hand an arm from a boss has in it: an answer below, and on the pages of the arms that do something for that hand. */
+export const WHICH_HAND = "Hands that come fill the arms she set out with first. Then you can choose: an empty hand that has not acted moves into it for nothing, and changes places with the one there, if that is empty and has not acted either.";
+
 /** What a player argues about, by the rule it stands with. test/wiki.test.ts plays each answer. */
 export const QUESTIONS = {
+  arm: [{ id: "which-hand", q: "Which hand is in an arm a boss left? Can I choose?", a: WHICH_HAND, also: ["seat move swap special davit"] }],
   blood: [{ id: "die-outside", q: "Can she die outside a fight?", a: "No. Whatever happens there, 1 blood is left.", also: ["event kill dark lights"] }, { id: "over-full", q: "Can she heal past her most?", a: "No. What is left over is lost.", also: ["overheal max"] }],
   rack: [{ id: "no-room", q: "A part joins and no rack is empty. What happens?", a: "You choose what goes overboard for it: a container, or a part that joined her before.", also: ["full racks replace swap"] }, { id: "all-parts", q: "What if every rack holds a part?", a: "Then one of them goes overboard for the new one, and you choose which. The parts she set out with cannot go.", also: ["full racks no containers"] }, { id: "starter-frees", q: "Does a part she set out with leave an empty rack when it goes home?", a: "No. It never had one.", also: ["remove starter"] }],
   container: [{ id: "lost-box", q: "I take on more containers than I have room for. Do they wait?", a: "No. What finds no empty rack is lost.", also: ["overflow"] }],

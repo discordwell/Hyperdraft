@@ -101,7 +101,13 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "lob": { const from = at(e.by ?? ""); s.fires(e.by ?? "", rib ?? s.middle, n); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
     case "loft": if (thing !== undefined && e.on !== undefined) { thing.land = e.on; thing.left = null; } break;
     case "land": { const to = rib ?? (e.to != null ? at(e.to) : null); if (to !== null) lunge(id, to, 6); break; }
-    case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f)); stands({ x: s.middle.x, y: -160 * z }, id); } break; }
+    case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f)); 
+        // Whoever is called comes from the ship that called; others from beyond the top.
+        const by = later.find((q) => q.e.t === "call" && q.e.id === id)?.e.by;
+        stands(by != null && s.pos.has(by) ? at(by) : { x: s.middle.x, y: -160 * z }, id);
+      }
+      break;
+    }
     case "leave": v.foes = v.foes.filter((f) => f.id !== id); break;
     case "seize": v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); lunge(e.by, at(id), 5); break;
     case "stick": setHand(v, e.arm, { stuck: e.by ?? null }); break;

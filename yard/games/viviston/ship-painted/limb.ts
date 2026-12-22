@@ -12,7 +12,7 @@ const OWN: Readonly<Record<string, (typeof HANDS)[number]>> = { seam: "seam", sl
 const handOf = (looks: string): string => { const k = OWN[looks] ?? ((HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"); return pictures.includes(`hand/${k}-open`) ? k : "plain"; };
 const POINTS = 28;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
-const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const SCREEN = `uniform vec2 field;vec4 onto(vec2 p){return vec4(p.x/field.x*2.-1.,1.-p.y/field.y*2.,0.,1.);}`;
 const ARM_V = `${SCREEN}
@@ -38,25 +38,25 @@ void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
  float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(.25+1.25*pow(clamp(gr,0.,1.),.55)),tired*.8);e+=lit1*(c.rgb*.5+COLD*(1.-edge)*.5);
  float base=1.-smoothstep(0.,root*2.2,along);e=mix(e,vec3(.32,.265,.30)*(.45+1.5*pow(max(gr,0.),.7)),base*.6*(1.-tired));e*=1.-.38*base;float a=rim*smoothstep(.12,.95,along/root+(fbm(uv*vec2(1.3,2.6)+seed)-.5)*.9);
  if(ring.z>0.){/* black plate, riveted, closed round the arm where it leaves her */float w=(along-ring.x)/(ring.y-ring.x),on=smoothstep(-.03,.03,w)*smoothstep(1.03,.97,w),lip=smoothstep(.20,.08,w)+smoothstep(.80,.92,w);
-  float th=asin(g)*2.9,near=fract(th+.5)-.5;vec2 b=vec2(near*.55,(w-.5)*.62);float bolt=smoothstep(.20,.16,length(b));vec3 pn=vec3((w-.5)*.35+(smoothstep(.20,.12,w)*-.7+smoothstep(.80,.88,w)*.7)*step(.0,1.)+(bolt>0.?b.y*3.4:0.),g*.92+(bolt>0.?b.x*3.4:0.),0.);
+  float th=asin(g)*1.7,near=fract(th+.5)-.5;vec2 b=vec2(near*.95,(w-.5)*.80);float bolt=smoothstep(.13,.10,length(b));vec3 pn=vec3((w-.5)*.35+(smoothstep(.20,.12,w)*-.7+smoothstep(.80,.88,w)*.7)*step(.0,1.)+(bolt>0.?b.y*3.4:0.),g*.92+(bolt>0.?b.x*3.4:0.),0.);
   pn.z=sqrt(max(.06,1.-min(.94,dot(pn.xy,pn.xy))));pn=vec3(d.x*pn.x-d.y*pn.y,d.y*pn.x+d.x*pn.y,pn.z);pn=normalize(pn);float wear=fbm(vec2(th*3.,w*4.)+seed*9.);
-  vec3 st=vec3(.052,.060,.066)*(.75+.7*wear)*(1.+.7*lip+.5*bolt)*(.35+.65*edge);st=mix(st,vec3(.16,.085,.05),smoothstep(.62,.80,wear)*.35);st=lit(st,vec3(0,0,1),pn,0.,.8,1.);st+=vec3(.50,.56,.60)*pow(max(dot(pn,normalize(KEY+vec3(0,0,1))),0.),26.)*.42+COLD*pow(1.-edge,2.2)*.18;
+  vec3 st=vec3(.026,.030,.034)*(.75+.7*wear)*(1.+.7*lip+.5*bolt)*(.35+.65*edge);st=mix(st,vec3(.16,.085,.05),smoothstep(.62,.80,wear)*.35);st=lit(st,vec3(0,0,1),pn,0.,.8,1.);st+=vec3(.50,.56,.60)*pow(max(dot(pn,normalize(KEY+vec3(0,0,1))),0.),26.)*.30+COLD*pow(1.-edge,2.2)*.08;
   e=mix(e,st,on);a=max(a,on*rim);e*=1.-.55*smoothstep(1.35,1.03,w)*step(1.03,w);}
  o=vec4(show(e)*a,a);}`;
-/** The shoulder: her own skin swollen over the joint. Places are in sizes of the hand: x along her outline, y out of her, 0 on it. Below, it has an edge; inside her it runs out into her skin. */
+/** The shoulder: her own skin swollen over the joint. Places are in sizes of the hand: x along her outline, y out of her, 0 on it. Below, it has an edge; inside her it runs out into her skin. It is never wider than two to each side: her wounds open between the arms. */
 const JOINT = 1.15;
 const HUMP_V = `${SCREEN}
-in vec2 at;uniform vec4 seat;/* where on her outline, pixels for one, unused */uniform vec2 out2;out vec2 p;void main(){p=vec2(at.x*7.6-3.8,at.y*5.8-4.2);vec2 t=vec2(out2.y,-out2.x);gl_Position=onto(seat.xy+(t*p.x+out2*p.y)*seat.z);}`;
+in vec2 at;uniform vec4 seat;/* where on her outline, pixels for one, unused */uniform vec2 out2;out vec2 p;void main(){p=vec2(at.x*4.8-2.4,at.y*4.7-3.3);vec2 t=vec2(out2.y,-out2.x);gl_Position=onto(seat.xy+(t*p.x+out2*p.y)*seat.z);}`;
 const HUMP_F = `${NOISE}${LIGHT}
-in vec2 p;out vec4 o;uniform sampler2D skin,relief;uniform vec4 seat;uniform vec2 out2;uniform float seed,metal,lit1,pull,now;uniform vec3 tint;const vec2 J=vec2(0.,-${JOINT});
-float rimAt(float x){return .95*exp(-x*x*.30)*(.88+.24*grain(vec2(x*1.3+seed*9.,2.)))-.045*x*x;}
-float hump(vec2 q){float e=rimAt(q.x)-q.y,k=1.-clamp(e/1.7,0.,1.);vec2 j=q-J;float r=length(j),f=atan(j.x,-j.y);
- float cord=abs(sin(f*3.5+seed*9.+fbm(q*.8+seed*5.)*2.4+pull*.15*sin(now*3.)));return sqrt(max(0.,1.-k*k))*1.05+1.05*exp(-r*r*.20)+cord*(.20+.10*pull)*smoothstep(.7,1.7,r)*smoothstep(3.6,1.4,r);}
-void main(){float e=rimAt(p.x)-p.y,near=length(p*vec2(1./3.5,p.y<0.?1./3.7:0.));float a=smoothstep(0.,2./seat.z,e)*(1.-smoothstep(.50,.98,near+(fbm(p*1.5+seed*3.)-.5)*.55));if(a<.004)discard;
- float d=.07,h=hump(p);vec2 s=vec2(hump(p+vec2(d,0.))-h,hump(p+vec2(0.,d))-h)/d;vec2 j=p-J;float r=length(j),f=atan(j.x,-j.y);vec2 er=j/max(r,.01),ef=vec2(-er.y,er.x);
- vec2 q=vec2(abs(mod(r*.30+seed*3.,2.)-1.),.03+.94*abs(mod(f/3.14159+.6+seed,2.)-1.));vec4 c=texture(skin,q),u=texture(relief,q);vec3 n0=unpack(u);
- vec3 n=normalize(vec3(-s*.85+(er*n0.x+ef*n0.y)*.55,1.));vec2 t=vec2(out2.y,-out2.x),m=t*n.x+out2*n.y;n=vec3(m.x,-m.y,n.z);
- float low=smoothstep(-1.4,.9,p.y),crease=exp(-pow((r-1.75)/.42,2.));vec3 k=mix(vec3(.23,.16,.17),c.rgb,smoothstep(.3,.8,c.a))*mix(vec3(.98,.80,.86),tint,.25+.45*exp(-r*r*.12));k*=(1.-.50*low)*(1.-.42*crease);
+in vec2 p;out vec4 o;uniform sampler2D skin,relief;uniform vec4 seat;uniform vec2 out2,way;/* the way the arm goes, in the same two directions */uniform float seed,lit1,pull,now;uniform vec3 tint;const vec2 J=vec2(0.,-${JOINT});
+float rimAt(float x){return .85*exp(-x*x*.75)*(.88+.24*grain(vec2(x*1.3+seed*9.,2.)))-.07*x*x;}
+float hump(vec2 q){float e=rimAt(q.x)-q.y,k=1.-clamp(e/1.25,0.,1.);vec2 j=q-J;float r=length(j),f=atan(j.x*way.y-j.y*way.x,-dot(j,way));
+ float cord=sin(f*4.2+seed*9.+fbm(q*.7+seed*5.)*2.);return sqrt(max(0.,1.-k*k))*1.05+1.0*exp(-r*r*.30)+cord*(.10+.06*pull)*smoothstep(.8,1.6,r)*smoothstep(2.9,1.5,r);}
+void main(){float e=rimAt(p.x)-p.y,near=length(p*vec2(1./2.15,p.y<0.?1./3.0:0.));float a=smoothstep(0.,2./seat.z,e)*(1.-smoothstep(.42,1.,near+(grain(p*.9+seed*30.)-.5)*.34));if(a<.004)discard;
+ float d=.07,h=hump(p);vec2 s=vec2(hump(p+vec2(d,0.))-h,hump(p+vec2(0.,d))-h)/d;vec2 j=p-J,side=vec2(way.y,-way.x);float r=length(j),al=dot(j,way),ac=dot(j,side);ac+=.30*sin(al*.9+seed*7.)+(fbm(p*.6+seed)-.5)*.5;
+ vec2 q=vec2(abs(mod(al*.115+seed*3.,2.)-1.),.20+.60*abs(mod(ac*.36+.5,2.)-1.));vec4 c=texture(skin,q),u=texture(relief,q);vec3 n0=unpack(u);
+ vec3 n=normalize(vec3(-s*.85+(way*n0.x+side*n0.y)*.60,1.));vec2 t=vec2(out2.y,-out2.x),m=t*n.x+out2*n.y;n=vec3(m.x,-m.y,n.z);
+ float low=smoothstep(-1.4,.9,p.y);vec3 k=mix(vec3(.23,.16,.17),c.rgb,smoothstep(.3,.8,c.a))*mix(vec3(.98,.80,.86),tint,.25+.45*exp(-r*r*.12));k*=1.-.50*low;
  vec3 l=lit(k,normalize(vec3(n0.xy*.6,n0.z)),n,.30,.9,1.);l+=lit1*c.rgb*.25;o=vec4(show(l)*a,a);}`;
 const HAND_V = `${SCREEN}
 in vec2 at;uniform vec4 seat;/* the wrist x, y, pixels for one picture, turn */uniform vec4 wrists;/* open x, y, shut x, y */uniform float shut,flip,grow;uniform vec2 curl;uniform float palmY;out vec2 a,b;out float reach;out vec2 loc;
@@ -92,9 +92,11 @@ export class Limbs {
   forget(): void { this.had.clear(); this.pics.trim(24); }
   draw(arms: readonly Reach[], now: number, calm: boolean, w: number, h: number): void { for (const a of arms) this.shoulder(a, now, calm, w, h); for (const a of arms) this.one(a, now, calm, w, h); for (const [id, m] of this.had) if (now - m.seen > 4) this.had.delete(id); }
 
+  /** The joint stands out of her where the arm leaves; the muscle over it runs the way the arm goes. */
   private shoulder(a: Reach, now: number, calm: boolean, w: number, h: number): void {
     const { gl } = this, p = this.hump, skin = this.pics.now("hand/arm-pale"); if (skin === null) return;
-    gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4f(p.at("seat"), a.root.x, a.root.y, a.size, 0); gl.uniform2f(p.at("out2"), a.out?.x ?? 0, a.out?.y ?? 1);
+    gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4f(p.at("seat"), a.root.x, a.root.y, a.size, 0); const ox = a.out?.x ?? 0, oy = a.out?.y ?? 1, m = this.had.get(a.id), jx = a.root.x - ox * JOINT * a.size, jy = a.root.y - oy * JOINT * a.size, gx = (m?.c1x ?? jx + ox) - jx, gy = (m?.c1y ?? jy + oy) - jy, l = Math.hypot(gx, gy) || 1;
+    gl.uniform2f(p.at("out2"), ox, oy); gl.uniform2f(p.at("way"), (gx * oy - gy * ox) / l, (gx * ox + gy * oy) / l);
     gl.uniform1f(p.at("seed"), hashed(a.id)); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("pull"), a.on === null ? 0 : 1); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform3f(p.at("tint"), 1.34, 1.08, 0.96);
     this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief); this.put(this.leaf);
   }
@@ -138,12 +140,12 @@ export class Limbs {
       const lag = mid * still * (a.size * 0.30 * Math.sin(now * 1.15 - u * 5 + seed * 20) + a.size * 0.14 * Math.sin(now * 2.05 - u * 9 + seed * 5)) + shake * 0.05 * Math.sin(now * 61 - u * 14) * mid;
       const x = b0 * root.x + b1 * c1x + b2 * k2x + b3 * ex - uy * lag, y = b0 * rootY + b1 * c1y + b2 * k2y + b3 * ey + ux * lag;
       run += Math.hypot(x - lx, y - ly); lx = x; ly = y;
-      const flare = 1 + 0.55 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
+      const flare = 1 + 0.2 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
       const r = wide * taper * (1 + (flare - 1) * (1 - u)) * (u > 0.97 ? 1 : muscle); bone.set([x, y, r, run / (wide * thick * 0.8)], i * 4);
     }
     const warm = a.metal ? 0.3 : 1, tint = (p: Program): void => { gl.uniform3f(p.at("tint"), (1 + 0.34 * warm) * (1 - a.limp * 0.66), (1 + 0.08 * warm) * (1 - a.limp * 0.56), (1 - 0.04 * warm) * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
-    gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.75) / Math.max(1, run), (a.size * 2.75) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
+    gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.15) / Math.max(1, run), (a.size * 2.05) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
     const q = this.hand; const seat = (): void => {
       gl.useProgram(q.it); gl.uniform2f(q.at("field"), w, h); gl.uniform4f(q.at("seat"), sx, sy, px, turn); gl.uniform4f(q.at("wrists"), g(0), g(1), other[0] as number, other[1] as number);
       this.bind(q, "skinA", 0, open.skin); this.bind(q, "reliefA", 1, open.relief); this.bind(q, "skinB", 2, shutPic.skin); this.bind(q, "reliefB", 3, shutPic.relief); this.bind(q, "armSkin", 4, skin.skin);

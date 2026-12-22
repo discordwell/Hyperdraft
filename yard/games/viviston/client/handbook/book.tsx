@@ -4,9 +4,9 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Entry, Stop } from "../../wiki/pages.ts";
-import { ENTRIES, entryAt, lookUp, rankOf } from "../../wiki/pages.ts";
+import { ACTS, ENTRIES, actsOf, entryAt, holdsBack, lookUp, rankOf } from "../../wiki/pages.ts";
 import type { Shelf } from "../../wiki/words.ts";
-import { BOOK, TIP_SAY } from "../../wiki/words.ts";
+import { BOOK, SHIPS_SAY, TIP_SAY } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
 import { Hovers, Picture, To, bare } from "./bits.tsx";
 import { HowShelf, RulePage } from "./how.tsx";
@@ -14,7 +14,7 @@ import { PartPage, PartsShelf } from "./parts.tsx";
 import { ArmPage, PeopleShelf, PersonPage } from "./people.tsx";
 import { RouteShelf } from "./route.tsx";
 import { ShipPage, ShipsShelf } from "./ships.tsx";
-import { SignalPage, StopPage, StopsShelf } from "./stops.tsx";
+import { Shut, SignalPage, StopPage, StopsShelf } from "./stops.tsx";
 
 const SHELVES = Object.keys(BOOK.shelves) as readonly Shelf[];
 const SHELF_OF: Readonly<Record<Shelf, () => ReactNode>> = { parts: PartsShelf, people: PeopleShelf, ships: ShipsShelf, stops: StopsShelf, odds: RouteShelf, how: HowShelf };
@@ -32,14 +32,19 @@ function PageOf({ e }: { readonly e: Entry }) {
   }
 }
 
+/** Whether a page names a ship met in the last act and nowhere before it: such names wait for a press. */
+const inLast = (e: Entry): boolean => e.kind === "foe" && holdsBack(bare(e.id)) === null && actsOf(bare(e.id)).every((a) => a === ACTS.length);
+
 /** The things of a shelf in one narrow list beside an open page, so that the next one is a press away. */
 function Index({ of }: { readonly of: Entry }) {
   const here = useRef<HTMLElement>(null);
   const list = useMemo(() => ENTRIES.filter((e) => e.kind === of.kind && !e.later).sort((a, b) => (of.kind === "foe" ? 0 : a.title.localeCompare(b.title))), [of.kind]);
   useEffect(() => { here.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [of]);
+  const line = (e: Entry): ReactNode => <span key={e.id} aria-current={e.id === of.id ? "page" : undefined} data-rank={e.kind === "foe" ? rankOf(bare(e.id)) : undefined}><To to={e.id} quiet>{e.title}</To></span>;
   return (
     <nav ref={here} className="hb-index" aria-label={BOOK.index}>
-      {list.map((e) => <span key={e.id} aria-current={e.id === of.id ? "page" : undefined} data-rank={e.kind === "foe" ? rankOf(bare(e.id)) : undefined}><To to={e.id} quiet>{e.title}</To></span>)}
+      {list.filter((e) => !inLast(e)).map(line)}
+      {of.kind === "foe" && <Shut keep says={SHIPS_SAY.shipsOf(ACTS.at(-1) ?? "")}>{list.filter(inLast).map(line)}</Shut>}
     </nav>
   );
 }

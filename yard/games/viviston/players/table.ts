@@ -89,6 +89,18 @@ export function learnt(played: readonly Played[]): Learnt {
   };
 }
 
+/** The usual way through an act played to its end: how many stops it makes with the boss, and which, in the order they mostly come. */
+function usualWay(played: readonly Played[], act: number): string {
+  const ways = played.map((p) => p.stops.filter((x) => x.act === act && x.kind !== "gate")).filter((xs) => xs.at(-1)?.kind === "boss" && !xs.at(-1)?.lost).map((xs) => xs.map((x) => x.kind));
+  const long = ways.map((w) => w.length).sort((a, b) => a - b);
+  const places = KINDS.flatMap((kind) => [0, 1, 2, 3, 4].map((nth) => {
+    const at = ways.flatMap((w) => w.flatMap((k, i) => (k === kind && w.slice(0, i).filter((x) => x === kind).length === nth ? [i / w.length] : [])));
+    return { kind, met: at.length, at: mean(at) };
+  }));
+  const usual = places.sort((a, b) => b.met - a.met).slice(0, Math.round(mean(long)) - 1).sort((a, b) => a.at - b.at);
+  return `  act ${act}: ${[...usual.map((x) => x.kind), "boss"].join(", ")}   ${long[Math.floor(long.length / 20)]} to ${long[Math.floor(long.length * 0.95)]} stops, ${f1(mean(long))} on average`;
+}
+
 export function tableOf(played: readonly Played[]) {
   const n = played.length;
   const acts = [1, 2, 3].map((act) => played.flatMap((p) => p.acts.filter((a) => a.act === act)));
@@ -176,6 +188,9 @@ export function tableOf(played: readonly Played[]) {
     "",
     "EACH GROUP",
     byGroup(played),
+    "",
+    "THE USUAL WAY   with the boss; the middle nine tenths of runs",
+    ...[1, 2, 3].map((act) => usualWay(played, act)),
     "",
     `THE LAST FIGHT, BY LIGHTS   ${byLights.map((b) => `${b.lo === b.hi ? b.lo : `${b.lo}-${b.hi}`}: ${pct(b.xs.filter((f) => f.won).length / b.xs.length)} won of ${b.xs.length}`).join("   ")}`,
     `RUNS WON   ${winners.length}: ${f1(won)} containers arrive, ${f1(mean(winners.map((p) => p.end.lights)))} lights, ${f1(mean(winners.map((p) => p.end.deck.length)))} cards, ${f1(mean(winners.map((p) => p.end.people.length)))} people, day ${f1(mean(winners.map((p) => p.end.day)))}`,

@@ -12,8 +12,10 @@ float shade(vec3 w, vec3 n){
   if (shadowOn < .5) return 1.;
   vec4 s = shadowMat*vec4(w + n*.05,1.); vec3 p = s.xyz/s.w*.5+.5;
   if (p.x<.0||p.x>1.||p.y<0.||p.y>1.) return 1.;
-  float o=0., a = 6.283*fract(52.9829*fract(dot(floor(gl_FragCoord.xy), vec2(.06711,.00584))));
-  for (int i=0;i<10;i++){ if (i >= reads) break; float r = sqrt((float(i)+.5)/float(reads))*.0032, t = a + float(i)*2.4; o += step(p.z-.0016, texture(shadowMap, p.xy+vec2(cos(t),sin(t))*r).r); }
+  float o=0., wide=.0032, a = 6.283*fract(52.9829*fract(dot(floor(gl_FragCoord.xy), vec2(.06711,.00584))));
+  // the further off what throws the shadow, the softer its edge
+  if (reads > 4) { float off = 0., m = 0.; for (int i=0;i<6;i++){ float r = sqrt((float(i)+.5)/6.)*.011, t = a*1.7 + float(i)*2.4, z = p.z-.002-texture(shadowMap, p.xy+vec2(cos(t),sin(t))*r).r; if (z > 0.) { off += z; m += 1.; } } if (m > 0.) wide = clamp(.0016 + off/m*.10, .0016, .011); }
+  for (int i=0;i<16;i++){ if (i >= reads) break; float r = sqrt((float(i)+.5)/float(reads))*wide, t = a + float(i)*2.4; o += step(p.z-.0010-wide*.35, texture(shadowMap, p.xy+vec2(cos(t),sin(t))*r).r); }
   return o/float(reads);
 }
 // a dark room with four long tubes of light in it: one over her, one behind, one low before her, and a sea-green one under
@@ -226,7 +228,9 @@ void main(){
 
   float sh = shade(vW, N0), kl = dot(N,keyDir), rl = dot(N,rimDir);
   vec3 wrap = mix(vec3(.10), vec3(.34,.24,.22), live);
-  vec3 kd = clamp((vec3(kl)+wrap)/(1.+wrap),0.,1.); kd *= kd*.35+.65;
+  // light goes some way under the skin before it comes out, red the furthest: so red knows least of the small folds
+  float kl0 = dot(N0,keyDir); vec3 under = mix(vec3(kl), vec3(mix(kl,kl0,.80), mix(kl,kl0,.40), mix(kl,kl0,.18)), live);
+  vec3 kd = clamp((under+wrap)/(1.+wrap),0.,1.); kd *= kd*.35+.65;
   vec3 shc = mix(vec3(sh), pow(vec3(sh), vec3(.72,.98,1.02)), live);
   vec3 aoc = pow(vec3(ao), mix(vec3(1.25), vec3(1.35,1.6,1.5), live));
   vec3 rd = clamp((vec3(rl)+wrap*.6)/(1.+wrap*.6),0.,1.);

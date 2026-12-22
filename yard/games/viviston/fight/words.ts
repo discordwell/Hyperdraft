@@ -26,7 +26,8 @@ export function textOf(p: Part, way: Face): string {
 
 const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Shell", plate: "Plate", gun: "Gun", scrap: "Scrap" };
 /** Ribs are counted from her bow. */
-const RIB = ["the first rib", "the second rib", "the middle rib", "the fourth rib", "the last rib"] as const;
+/** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
+const RIB = ["the rib nearest her head", "the second rib from her head", "the middle rib", "the second rib from her tail", "the rib nearest her tail"] as const;
 
 /** What anything is called, by its id. */
 export function nameOf(k: Known, s: State, id: string): string {
@@ -74,6 +75,14 @@ export function actText(k: Known, s: State, key: string): string {
 /** What there is to say of something. `now`: what its rule comes to at this moment; for a foe, what it does as this turn ends. `next`: what a foe does in the turn after, when she can know it. */
 export type Told = { readonly title: string; readonly words: string; readonly now?: string; readonly next?: string };
 
+/** "a Clerk", "an Oyster", "The Dreadnought". */
+const oneOf = (name: string): string => (name.startsWith("The ") ? name : `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`);
+/** As many are there already as this call brings, and will be when it is made: nobody comes. */
+function full(k: Known, s: State, x: Act): boolean {
+  if (x.of === undefined) return false;
+  const f = new Fight(k, s);
+  return s.foes.filter((g) => g.kind === x.of && g.hull > f.gripOn(g.id)).length >= (x.most ?? RULES.foes);
+}
 /** An act of a foe in words. */
 function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const at = x.rib === null || x.rib === undefined ? "nobody knows where" : `at ${RIB[x.rib]}`;
@@ -83,7 +92,10 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
     case "lob": return `Lobs a shell of ${x.n}, ${at}${later}.`;
     case "blast": return `Goes off for ${x.n}, ${at}${later}.`;
     case "load": return x.n === undefined ? "Loads." : `Loads. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it fires ${x.n}.`;
-    case "call": return x.of === undefined ? "Calls for help." : `Calls ${k.book.name(x.of)}.`;
+    case "call": {
+      const own = k.foes.get(f.kind);
+      return full(k, s, x) ? "" : own?.calls !== undefined ? fill(own.calls, own.n) : x.of === undefined ? "Calls for help." : `Calls ${oneOf(k.book.name(x.of))}.`;
+    }
     case "seize": return `Takes ${nameOf(k, s, x.id ?? "")}.`;
     case "stick": return `Gets hold of ${nameOf(k, s, x.id ?? "")}.`;
     case "cut": return `Takes ${x.n} grip from ${nameOf(k, s, x.id ?? "")}.`;

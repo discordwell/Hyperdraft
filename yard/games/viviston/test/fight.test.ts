@@ -7,7 +7,7 @@ import { door } from "../fight/door.ts";
 import { forecast, type FightBook, heldBy, keys, know, RULES, start, step } from "../fight/engine.ts";
 import { roller } from "../fight/players.ts";
 import type { Arm, FoeKind, Part, Rule, State } from "../fight/types.ts";
-import { actText, tellAll, textOf } from "../fight/words.ts";
+import { actText, tell, tellAll, textOf } from "../fight/words.ts";
 import type { Begin, Json } from "../rules/types.ts";
 import { BOOK, allowed, ask, board, end, night, press } from "./board.ts";
 
@@ -241,6 +241,17 @@ describe("how a fight begins", () => {
 });
 
 describe("found in play", () => {
+  // 2026-12-22: with as many Clerks there as it may have, the boss's sign still said that one comes.
+  it("says that it calls another only when another can come", () => {
+    const calls = { acts: [{ t: "call", of: "clerk", most: 1 }] } as const;
+    const said = (s: State): string | undefined => tell(K, s, "f1").now;
+    expect(said(board({ hand: ["palm"], foes: [calls] }))).toBe("Calls a clerk.");
+    const full = board({ hand: ["palm"], foes: [calls, { kind: "clerk", hull: 3 }] });
+    expect(said(full) ?? "").toBe("");
+    expect(night(full).foes.length).toBe(2);
+    // The one that is there breaks first, so the next one comes.
+    expect(said(press(full, "grab:a0:f2"))).toBe("Calls a clerk.");
+  });
   // 2026-12-22: a hand whose throw was put off slipped, and stayed in play with no grip.
   it("a hand that loses what it was to throw next turn is spent like any other", () => {
     const s = end(board({ hand: ["sling"], foes: ["usualChannels"], crates: 1, on: { a0: "c0" }, blood: 70 }));

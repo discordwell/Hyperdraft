@@ -33,7 +33,7 @@ describe("the pace of the pictures", () => {
     const p = new Pace(() => 1);
     expect([p.ratio(), p.finest]).toEqual([1, 2]);
     show(p, 330, 20);
-    expect([p.ratio(), p.finest, p.reads]).toEqual([1, 1, 10]);
+    expect([p.ratio(), p.finest, p.reads]).toEqual([1, 1, 14]);
   });
   it("asks no more of a screen than it can show", () => {
     const p = new Pace(() => 2);

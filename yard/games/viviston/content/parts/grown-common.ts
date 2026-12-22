@@ -386,8 +386,8 @@ export const handMeDown = part({
       c.draw(n.hands);
     },
   },
-  own: { name: "Grows Into It", grip: 4, n: { grows: 1 }, text: "What it takes grows by the giver's grip." },
-  metal: { name: "Hand and All", grip: 4, n: { takes: 1 }, text: "It takes the giver's grip as well." },
+  own: { name: "Grows Into It", grip: 5, n: { grows: 1 }, text: "What it takes grows by the giver's grip." },
+  metal: { name: "Hand and All", grip: 5, n: { takes: 1 }, text: "It takes the giver's grip as well." },
 });
 
 const GROWS = 5;

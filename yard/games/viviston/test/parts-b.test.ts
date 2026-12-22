@@ -101,9 +101,9 @@ describe("Second Breakfast", () => {
     expect(night(board({ hand: ["secondBreakfast:3"], foes: [{}], blood: 69, on: { a0: "f1" } })).blood).toBe(70);
   });
   it("Family Style: the other hands on it feed her too, on a thing also", () => {
-    expect(night(board({ hand: ["secondBreakfast+own:3", "palm", "palm"], foes: [{}, {}], blood: 50, on: { a0: "f1", a1: "f1", a2: "f2" } })).blood).toBe(50 + 3 + 2);
+    expect(night(board({ hand: ["secondBreakfast+own:3", "palm", "palm"], foes: [{}, {}], blood: 50, on: { a0: "f1", a1: "f1", a2: "f2" } })).blood).toBe(50 + 3 + 1);
     const s = night(board({ hand: ["secondBreakfast+own:3", "palm"], foes: [{}], crates: 1, blood: 50, on: { a0: "c0", a1: "c0" } }));
-    expect([s.blood, s.things[0]?.n]).toEqual([50 + 3 + 2, 7 - 5]);
+    expect([s.blood, s.things[0]?.n]).toEqual([50 + 3 + 1, 7 - 4]);
   });
   it("Fit to Burst: what does not fit hurts the weakest foe", () => {
     const s = night(board({ hand: ["secondBreakfast+metal"], foes: [{}, { hull: 10 }], blood: 69, on: { a0: "f1" } }));

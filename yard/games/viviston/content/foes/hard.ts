@@ -69,7 +69,7 @@ export const ifEveryoneDidThat = foe({
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
   act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 6, big: 10, small: 6, prick: 3, more: 1, graze: 1 },
-  text: "Hands on it when the turn ends come away with a wound of {prick} each, unless it's caught. Each time, its needles grow by {more}. Scrapes us for {graze} a turn.",
+  text: "Hands on it when the turn ends come away with a wound of {prick} each, unless it's caught. Each time, its needles grow by {more}. Scrapes us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     return [...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), { t: "needles", n: n.prick + Number(f.memo["longer"] ?? 0) }, graze(n.graze)];
@@ -103,7 +103,7 @@ const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: numb
     anyBroke: (c, f, _n, what) => { if (what.kind === "foe" && what.id !== f.id && what.of !== null && ROW.includes(what.of)) c.memo(f, "broke", Number(f.memo["broke"] ?? 0) + 1); },
   },
 });
-export const turretA = turret(0, 8, 3, 3, 2, undefined, "This one first.");
+export const turretA = turret(0, 8, 3, 3, 2, undefined, "While it stands, the larger ones can't be hurt.");
 export const turretB = turret(0, 12, 5, 4, 3);
 export const turretC = turret(0, 16, 7, 5, 4);
 export const turretD = turret(0, 22, 9, 6, 5);
@@ -132,7 +132,7 @@ const thickOn = (turn: number, n: { readonly most: number; readonly least: numbe
 /** What have you got that's small? And the longer it takes, the smaller it has to be. */
 export const leastSaid = foe({
   act: 2, hull: 52, pull: 14, wreck: 14, parts: CARRIES.leastSaid, frees: "lunt", n: { most: 6, least: 3, big: 14, small: 8, graze: 1 },
-  text: "Shrugs off anything over {most}: a throw, a blow, the grip of one hand. Every turn that's one less, down to {least}. Scrapes us for {graze} a turn, even caught.",
+  text: "Caught or not, it scrapes us for {graze} a turn, and shrugs off anything over {most}: a throw, a blow, the grip of one hand. Every turn that's one less, down to {least}.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn % 2 === 1 ? n.small : n.big }, { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Shrugs off anything over {n} this turn.", run: () => {} } },
   on: {
@@ -164,7 +164,7 @@ export const lightsOutAtNine = foe({
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, hull: 110, pull: 20, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 10, big: 16, small: 9, more: 2, graze: 2 },
-  text: "Every second turn, even caught, it tidies up: every hand lets go, and our containers go back. Each hand that did makes its next shot {more} larger. Scrapes us for {graze} a turn.",
+  text: "Caught or not, it scrapes us for {graze} a turn, and every second turn tidies up: every hand lets go, and our containers go back. Each hand that did makes its next shot {more} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }, graze(n.graze)];
@@ -187,7 +187,7 @@ export const wipeYourFeet = foe({
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
   act: 3, hull: 84, pull: 16, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 8, big: 14, small: 7, rules: 3, graze: 2 },
-  text: "Forbids one thing a turn, in this order: throwing, taking hold of it, squeezing it. Scrapes us for {graze} a turn, even caught.",
+  text: "Caught or not, it scrapes us for {graze} a turn and forbids one thing, in this order: throwing, taking hold of it, squeezing it.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     const notice: Act = { t: turn % n.rules === 1 ? "noThrowing" : turn % n.rules === 2 ? "noHolding" : "noSqueezing", always: true };

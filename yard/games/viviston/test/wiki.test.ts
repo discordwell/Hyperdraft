@@ -15,15 +15,17 @@ import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { buried, layGraveyard, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
-import { ENTRIES, PART_IDS, STOPS, entryAt, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
+import { ENTRIES, PART_IDS, STOPS, entryAt, holdsBack, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
+import { RIBS } from "../wiki/fight.ts";
+import { nameOf as inFight } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
-import { sheetOf, taleOf } from "../wiki/source.ts";
+import { nameOf, sheetOf, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
-import { QUESTIONS } from "../wiki/words.ts";
+import { ARMS_SHOWN, PEOPLE_SAY, QUESTIONS } from "../wiki/words.ts";
 import { begin } from "./quick.ts";
-import { board, end, press, allowed } from "./board.ts";
+import { K, board, end, press, allowed } from "./board.ts";
 
 const at = (id: string) => entryAt.get(id)!;
 const START = run.newRun({ seed: 1, difficulty: "hard" });
@@ -34,7 +36,6 @@ describe("the wiki", () => {
     for (const id of Object.keys(book.people)) expect(at(`r:${id}`).text, id).toContain(tongue.personWords(id));
     for (const id of Object.keys(book.arms)) if (id !== "plain") expect(at(`a:${id}`).text, id).toContain(tongue.personWords(id));
     for (const id of Object.keys(book.foes)) expect(at(`e:${id}`).title, id).not.toBe(id);
-    for (const [id, s] of Object.entries(book.signals)) for (const c of s.choices) for (const uses of [c.price, c.gain]) expect(at(`u:${id}`).text, id).toContain(tongue.words(uses));
     for (const k of STOPS) expect(linesOf[k].length, k).toBeGreaterThan(0);
     expect(new Set(ENTRIES.map((e) => e.id)).size).toBe(ENTRIES.length);
     for (const e of ENTRIES) {
@@ -43,14 +44,47 @@ describe("the wiki", () => {
     }
   });
 
-  it("shows each ship on both difficulties, and keeps the last one's ways shut", () => {
+  it("shows each ship on both difficulties", () => {
     for (const id of Object.keys(book.foes)) {
       const s = sheetOf(id);
       expect(s.hull * s.pull, id).toBeGreaterThan(0);
       for (const r of s.rounds) for (const m of r.moves) for (const d of ["hard", "regular"] as const) expect(m.words[d], id).not.toMatch(/^$|undefined|NaN|[{}]/);
       expect(s.rounds.length, id).toBeGreaterThan(0);
-      if (s.last) for (const line of [s.rule, ...s.always]) expect(at(`e:${id}`).text, id).not.toContain(line);
     }
+  });
+
+  it("keeps the last ship, the turns of the others that hold a way out, and every signal behind a press", () => {
+    const bosses = Object.keys(book.foes).filter((id) => holdsBack(id) !== null), last = bosses.filter((id) => holdsBack(id) === "all");
+    expect(last.map((id) => book.groups[Object.keys(book.groups).find((g) => book.groups[g]?.foes[0] === id) ?? ""]?.act)).toEqual([book.numbers.acts]);
+    for (const id of bosses) {
+      const s = sheetOf(id), { title, short, text } = at(`e:${id}`), open = `${title} ${short} ${text}`;
+      for (const line of [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]) expect(open, id).not.toContain(line);
+      if (!last.includes(id)) continue;
+      for (const line of [nameOf(id), s.looks ?? "", String(s.hull)]) for (const e of ENTRIES) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
+      expect(lookUp(nameOf(id))[0]?.id).toBe(`e:${id}`);
+      expect(lookUp("guns").map((e) => e.id)).not.toContain(`e:${id}`);
+    }
+    for (const [id, s] of Object.entries(book.signals)) {
+      const { title, short, text } = at(`u:${id}`), tale = taleOf(id);
+      for (const line of [tale.says, ...s.choices.flatMap((c) => [tale.choices[c.id] ?? "", tongue.words(c.price), tongue.words(c.gain)])]) if (line !== "" && line !== title) expect(`${short} ${text}`, id).not.toContain(line);
+    }
+  });
+
+  it("gives no order in a ship's line", () => {
+    for (const id of Object.keys(book.foes)) for (const line of sheetOf(id).rule.split(/(?<=[.:])\s+/)) expect(line, id).not.toMatch(/^(Hit|Put|Throw|Take|Catch|Grab|Hold|Keep|Break|Let|Use|Kill)\b|\bfirst\.$/);
+  });
+
+  it("says which arms each boss shows, and shows all of them", () => {
+    for (const act of [1, 2]) {
+      const kinds = Object.keys(book.arms).filter((id) => book.arms[id]?.boss === act);
+      expect(kinds.length, `act ${act}`).toBe(ARMS_SHOWN);
+      expect(PEOPLE_SAY.armsOf(act, kinds.map(nameOf), ARMS_SHOWN)).toMatch(/always shows/);
+    }
+  });
+
+  it("calls the ribs what the fight calls them", () => {
+    const s = board({ hand: [] });
+    RIBS.forEach((rib, i) => expect(inFight(K, s, `r${i}`)).toBe(rib));
   });
 
   it("says the siege adds to a ship's numbers where it does, and nowhere else", () => {
@@ -228,7 +262,22 @@ const before = (kind: StopKind, s = start()): { s: RunState; id: string } => {
 const shoots = (n: number) => ({ t: "shot", rib: 1, n });
 const quiet = (s: RunState): RunState => ({ ...s, place: { at: "quiet", done: 0 } });
 
+const HAND_ARMS = Object.keys(book.arms).filter((id) => /\bhand in it\b/.test(tongue.personWords(id)));
 const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number]["id"]]: () => void } = {
+  "which-hand": () => {
+    expect(HAND_ARMS.length).toBeGreaterThan(0);
+    for (const arm of HAND_ARMS) {
+      const s = board({ hand: ["palm", "sling", "seam"], foes: [{}], places: ["plain", "plain", arm] });
+      const seats = (x: typeof s) => x.arms.map((a) => a.at);
+      expect(seats(s), arm).toEqual([0, 1, 2]);
+      const moved = press(s, "sit:a0:2");
+      expect(seats(moved), arm).toEqual([2, 1, 0]);
+      expect(allowed(moved, "grab:a0:f1") && allowed(moved, "grab:a2:f1"), arm).toBe(true);
+      // Neither a hand that has acted nor one whose place is held by such a hand.
+      expect(allowed(press(s, "grab:a0:f1"), "sit:a0:2"), arm).toBe(false);
+      expect(allowed(press(s, "grab:a2:f1"), "sit:a0:2"), arm).toBe(false);
+    }
+  },
   "die-outside": () => {
     const { s, id } = before("quiet", start({ blood: 2, lights: 0 }));
     expect(go(s, `go:${id}`).blood).toBe(1);

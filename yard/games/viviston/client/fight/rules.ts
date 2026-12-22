@@ -21,8 +21,8 @@ const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) as
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, string>();
 /** Acts that only say what holds this turn, or who is coming. */
 const NOTICES: ReadonlySet<string> = new Set(["call", "needles", "queue", "shrug", "noThrowing", "noHolding", "noSqueezing"]);
-/** One act of a foe in the words of the fight, whatever holds the foe. */
-const actOf = (f: Fight, x: Foe, a: Act): string => door.ask({ ...state(f), arms: [], foes: state(f).foes.map((q) => (q.id === x.id ? { ...q, acts: [a], still: 0, kept: 0, thin: null } : q)) } as unknown as State).tell(x.id).now ?? "";
+/** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
+const actOf = (f: Fight, x: Foe, a: Act, arms = false): string => door.ask({ ...state(f), ...(arms ? {} : { arms: [] }), foes: state(f).foes.map((q) => (q.id === x.id ? { ...q, acts: [a], still: 0, kept: 0, thin: null } : q)) } as unknown as State).tell(x.id).now ?? "";
 
 /** The hands an act drew are not shown, and a rib nobody had seen is not seen. */
 function hidden(before: State, after: State): State {
@@ -55,7 +55,7 @@ export const rules: Rules = {
   who: (kind) => tongue.name(kind),
   notice(f, foe) {
     let it = noticed.get(foe);
-    if (it === undefined) noticed.set(foe, (it = foe.acts.flatMap((a) => (NOTICES.has(a.t) ? (actOf(f, foe, a).split(/(?<=[.!?])\s+/)[0] ?? []) : [])).join(" ")));
+    if (it === undefined) noticed.set(foe, (it = foe.acts.flatMap((a) => (NOTICES.has(a.t) ? (actOf(f, foe, a, a.t === "call").split(/(?<=[.!?])\s+/)[0] ?? []) : [])).join(" ")));
     return it === "" ? null : it;
   },
   words: (_f, a) => faces(a as unknown as Arm).join(" "),
@@ -77,10 +77,12 @@ export const rules: Rules = {
   refuses(f, who, to) {
     const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), said = (kind: string): string => { const k = KINDS[kind]; return k === undefined ? "" : fill(k.text, k.n as Record<string, number>); };
     if (a !== undefined) {
+      if (a.waits !== null) return "It does that next turn.";
       if (a.stuck !== null) return `${tongue.name(e.foe(a.stuck)?.kind ?? "")} has it fast.`;
       if (a.limp) return "It is limp until the turn ends.";
       if (a.acted) return "It has had its act this turn.";
       if (a.on !== null) return "It holds something already.";
+      if (who === to) return null;
     }
     const taker = a === undefined ? e.hand(to) : undefined;
     if (taker !== undefined) return taker.stuck !== null ? `${tongue.name(e.foe(taker.stuck)?.kind ?? "")} has that hand fast.` : taker.limp ? "That hand is limp until the turn ends." : taker.acted ? "That hand has had its act this turn." : taker.on !== null ? "That hand holds something already." : null;

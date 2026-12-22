@@ -9,7 +9,7 @@ import { NOISE } from "./light.ts";
 import { pace } from "../ship/watch.ts";
 
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
-const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const smooth = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Its picture; a kind nobody has made one for is drawn as a picket. */
 const pictureOf = (kind: string): string => `foe/${pictures.includes(`foe/${kind}`) ? kind : "picket"}`;

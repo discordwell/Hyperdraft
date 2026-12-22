@@ -160,7 +160,7 @@ describe("taken commons", () => {
   });
 
   it("Boot Scraper: hits for its grip, holds nothing, and is done", () => {
-    const s = board({ hand: ["bootScraper"], crates: 1 });
+    const s = board({ hand: ["bootScraper:7"], crates: 1 });
     expect(allowed(s, "grab:a0:f1") || allowed(s, "grab:a0:c0")).toBe(false);
     const t = press(s, "strike:a0:f1");
     expect(hulls(t)).toEqual([93]);

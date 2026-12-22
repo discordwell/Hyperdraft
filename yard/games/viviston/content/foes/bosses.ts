@@ -8,8 +8,8 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
-  act: 1, hull: 44, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", n: { first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
-  text: "The first thing we take, pass or throw each turn happens next turn, unless it's caught. Once it's half gone, the first {both:word}.",
+  act: 1, hull: 44, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", calls: "The next in the queue steps up.", n: { first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
+  text: "The first thing we take, pass or throw each turn happens next turn, unless it's caught. Once it's half gone, the first {both:word}. Caught or not, a Clerk comes every second turn, up to {clerks:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
@@ -33,8 +33,8 @@ export const clerk = foe({
 
 /** How many hands do you put on the rope, with holes in you? */
 export const properDistance = foe({
-  act: 2, hull: 78, pull: 16, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", n: { first: 8, big: 18, small: 8, half: 2, porters: 2 },
-  text: "Out of reach until its cable is hauled in. Once it's half gone it backs off, and there's another cable.",
+  act: 2, hull: 78, pull: 16, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Porter is on its way.", n: { first: 8, big: 18, small: 8, half: 2, porters: 2 },
+  text: "Out of reach until its cable is hauled in. Once it's half gone it backs off, and there's another cable. Caught or not, a Porter comes every second turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
@@ -75,7 +75,7 @@ function along(c: C, from: number, k: number): readonly SeenFoe[] {
 }
 /** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 230, pull: 99, wreck: 20, parts: [], n: { half: 2, lit: 1, both: 2, most: 5, graze: 2 },
+  act: 3, hull: 230, pull: 99, wreck: 20, parts: [], calls: "Another window is opened.", n: { half: 2, lit: 1, both: 2, most: 5, graze: 2 },
   text: "The lit window fires, and the light moves along, past any with a hand on it. Once it's half gone, {both:word} are lit. Scrapes us for {graze} a turn.",
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,

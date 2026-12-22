@@ -125,10 +125,10 @@ const eats = (c: C, a: Hand, x: number, dead?: string): void => {
   const f = over > 0 && has(a, "secondBreakfast", "metal") ? c.weakest(dead) : undefined;
   if (f) c.hurt(f, over, a);
 };
-/** What the other hands at the table pass her: so much each, not all they squeeze, or she would never bleed again (22 blood a fight, measured 2026-12-22). */
+/** What the other hands at the table pass her: so much each, not all they squeeze, or she would never bleed again (11 blood a fight for each copy, measured 2026-12-22). */
 const fed = (c: C, a: Hand, each: number, id: string): number => (has(a, "secondBreakfast", "own") ? each * c.holders(id).filter((b) => b.id !== a.id).length : 0);
 export const secondBreakfast = part({
-  id: "secondBreakfast", name: "Second Breakfast", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: { each: 2 },
+  id: "secondBreakfast", name: "Second Breakfast", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: { each: 1 },
   text: "What it squeezes off a foe or a thing is blood.",
   job: "eats in the middle of a fight, and eats the pay",
   on: {
@@ -148,7 +148,7 @@ export const secondBreakfast = part({
       if (bite > 0) eats(c, a, bite, f.hull <= 0 ? f.id : undefined);
     },
   },
-  own: { name: "Family Style", grip: 3, text: "Every other hand on the same thing feeds her {each}, too." },
+  own: { name: "Family Style", grip: 2, text: "Every other hand on the same thing feeds her {each}, too." },
   metal: { name: "Fit to Burst", grip: 3, text: "What is too much for her hurts the weakest foe." },
 });
 

@@ -13,6 +13,8 @@ export type Reach = {
   readonly root: Spot;
   /** The direction out of her there, one long, y down; without it, straight down. Her skin swells round `root`, which lies on her outline or a little inside it. */
   readonly out?: Spot;
+  /** What she has become, as `under` of the 3D ship says it: 0 the skin she set out with, 1 dark and wet. Without it, 0. */
+  readonly tone?: number;
   readonly palm: Spot;
   /** What it holds: its middle and how large it is. The fingers close round it. Null: it holds nothing. */
   readonly on: (Spot & { readonly r: number }) | null;

@@ -2,10 +2,11 @@
 // signal with its choices.
 
 import { Fragment, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import type { Chart, Rank, StopKind } from "../../rules/types.ts";
 import { SHAPE } from "../../rules/chart.ts";
 import { SHOWN, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
-import { ACTS, STOPS, entryAt, linesOf } from "../../wiki/pages.ts";
+import { ACTS, STOPS, entryAt, holdsBack, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
 import { ACT_NAMES, STOP_NAMES, besideLast, book, nameOf, taleOf, tongue } from "../../wiki/source.ts";
 import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
@@ -39,8 +40,8 @@ function ChartOf({ chart }: { readonly chart: Chart }) {
         const [x, y] = at.get(s.id) as readonly [number, number];
         const place = { left: `${(100 * x) / W}%`, top: `${(100 * y) / H}%` };
         if (s.kind === "gate") return <span key={s.id} className="hb-at" style={place}>{drawn(s.kind, null, 26)}</span>;
-        const foe = groups[s.group ?? ""]?.foes[0];
-        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{foe === undefined ? drawn(s.kind, null, 26) : <span data-kind={s.kind}>{(groups[s.group ?? ""]?.foes ?? []).filter((f) => !besideLast(f)).map((f, i) => <FoeShape key={i} id={f} w={s.kind === "boss" ? 74 : s.kind === "hard" ? 58 : 34} />)}</span>}</To>;
+        const foe = groups[s.group ?? ""]?.foes[0], secret = foe !== undefined && holdsBack(foe) === "all";
+        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{foe === undefined ? drawn(s.kind, null, 26) : secret ? <Mark name="gate" size={40} /> : <span data-kind={s.kind}>{(groups[s.group ?? ""]?.foes ?? []).filter((f) => !besideLast(f)).map((f, i) => <FoeShape key={i} id={f} w={s.kind === "boss" ? 74 : s.kind === "hard" ? 58 : 34} />)}</span>}</To>;
       })}
     </div>
   );
@@ -114,13 +115,12 @@ function Who({ rank }: { readonly rank: Rank }) {
   return (
     <section className="hb-who">
       <h2>{STOPS_SAY.who}</h2>
-      {ACTS.map((act, i) => <Fragment key={act}>
-        <h3>{act}</h3>
-        <ul>{Object.keys(groups).filter((g) => groups[g]?.act === i + 1 && groups[g]?.rank === rank).map((g) => {
+      {ACTS.map((act, i) => { const all = <ul>{Object.keys(groups).filter((g) => groups[g]?.act === i + 1 && groups[g]?.rank === rank).map((g) => {
           const on = waters[i] ?? [];
           return <li key={g}><Crew group={g} w={rank === "fight" ? 74 : 116} /><small>{on.length < ENOUGH / 2 ? STOPS_SAY.drawing : SHIPS_SAY.often(oneIn(standing(on, rank, g).share), act)}{groups[g]?.soft === true && ` ${SHIPS_SAY.soft}`}</small></li>;
-        })}</ul>
-      </Fragment>)}
+        })}</ul>;
+        return <Fragment key={act}><h3>{act}</h3>{i + 1 < ACTS.length ? all : <Shut keep says={rank === "boss" ? SHIPS_SAY.holdsLast(act) : SHIPS_SAY.shipsOf(act)}>{all}</Shut>}</Fragment>;
+      })}
     </section>
   );
 }
@@ -152,12 +152,18 @@ const laterSignals = Object.keys(signals).filter((s) => signals[s]?.after !== un
 const Signals = () => (
   <section className="hb-signals">
     <h2>{STOPS_SAY.signals}</h2>
-    <div>{openSignals.map((s) => <SignalLine key={s} id={s} />)}</div>
-    {laterSignals.length > 0 && <Shut says={STOPS_SAY.shut.after}><div>{laterSignals.map((s) => <SignalLine key={s} id={s} />)}</div></Shut>}
+    <Shut keep says={STOPS_SAY.shut.all}>
+      <div>{openSignals.map((s) => <SignalLine key={s} id={s} />)}</div>
+      {laterSignals.length > 0 && <Shut says={STOPS_SAY.shut.after}><div>{laterSignals.map((s) => <SignalLine key={s} id={s} />)}</div></Shut>}
+    </Shut>
   </section>
 );
-/** What gives something away stands behind a press that says what kind of thing it is. */
-export const Shut = ({ says, children }: { readonly says: string; readonly children: React.ReactNode }) => <details className="hb-shut"><summary>{says}</summary>{children}</details>;
+const pressed = new Set<string>();
+/** What gives something away stands behind a press that says what kind of thing it is. `keep`: once pressed it stays open, on every page that has it. */
+export function Shut({ says, keep = false, children }: { readonly says: string; readonly keep?: boolean; readonly children: ReactNode }) {
+  const [open, setOpen] = useState(keep && pressed.has(says));
+  return <details className="hb-shut" open={open} onToggle={(e) => { const now = e.currentTarget.open; if (e.target !== e.currentTarget) return; setOpen(now); if (keep) { if (now) pressed.add(says); else pressed.delete(says); } }}><summary>{says}</summary>{children}</details>;
+}
 
 function Choices({ id }: { readonly id: string }) {
   const tale = taleOf(id);

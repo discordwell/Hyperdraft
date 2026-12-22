@@ -21,7 +21,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   itchyPalm: { metal: ["A ship that is thrown is hurt before it flies. One that another hand takes over is hurt too."] },
   whip: { as: ["The wreck of a ship it breaks drifts, unless a hand was on that ship."] },
   goodRiddance: { as: ["Hands that let go before it was drawn count too."] },
-  cork: { as: ["Only hits from outside cost it grip, not what her own hands add to the wound."], metal: ["The first rib and the last have one neighbour each. A wound under another Cork stays where it is."] },
+  cork: { as: ["Only hits from outside cost it grip, not what her own hands add to the wound."], metal: ["The rib nearest her head and the one nearest her tail have one neighbour each. A wound under another Cork stays where it is."] },
   hug: { metal: ["It goes on when this hand has let go. Two of them add up. A pull that is at 1 already gives nothing more."] },
   holdStill: { as: ["If every hand lets go of a ship on the turn it was caught, it does nothing on that turn and the next. Thrown, a ship that lives stays caught too. While no hand is on it, it cannot be thrown."], own: ["The end of the turn on which it slips counts. Let go before any turn has ended, it is one turn more, as without this way."], metal: ["Such a ship stands in front of nothing and cannot be thrown. If the hand slips off it as the turn ends, the ship has already acted."] },
   pinkie: { own: ["One that slips as the turn ends has held in that turn. The new ones make more in turn."] },

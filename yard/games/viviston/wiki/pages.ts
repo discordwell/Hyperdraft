@@ -10,9 +10,9 @@ import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, nameOf, sheetOf, taleOf, tongue } from "./source.ts";
+import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, nameOf, sheetOf, tongue } from "./source.ts";
 import type { Rule, Shelf } from "./words.ts";
-import { BEGINS, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, STOP_LINES } from "./words.ts";
+import { BEGINS, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
 
 export type Kind = "part" | "person" | "arm" | "foe" | "stop" | "signal" | "rule";
 export type Entry = {
@@ -69,6 +69,16 @@ export const actsOf = (foe: string): number[] => {
   const own = groupsWith(foe), where = own.length > 0 ? own : calledBy(foe).flatMap(groupsWith);
   return [...new Set(where.map((g) => groups[g]?.act ?? 1))].sort();
 };
+/** What stands behind a press: all of the last ship, down to its name; the turns of the other ships that hold a way out. */
+export const holdsBack = (foe: string): "all" | "turns" | null => (rankOf(foe) !== "boss" ? null : sheetOf(foe).last && !besideLast(foe) ? "all" : "turns");
+/** What the wiki calls a ship before anybody asked for its name. */
+const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(ACTS[(actsOf(foe)[0] ?? 1) - 1] ?? "") : nameOf(foe));
+/** Everything a ship's page says without a press. */
+const toldOf = (foe: string): string => {
+  const s = sheetOf(foe), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
+  if (held === "all") return where.join(" ");
+  return [s.looks ?? "", ...(held === null ? [s.rule, ...s.always, ...(EXACT_FOES[foe] ?? []), ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where].join(" ");
+};
 /** The ship somebody is locked up in; undefined for whoever is met elsewhere. */
 export const cellOf = (person: string): string | undefined => Object.keys(foes).find((f) => foes[f]?.frees === person);
 /** What the wiki says beside a part's or a person's own words, in one string to look in. */
@@ -95,12 +105,10 @@ export const ENTRIES: readonly Entry[] = [
   }),
   ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? [])].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
   ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? [])].join(" ") })),
-  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: nameOf(id), short: sheetOf(id).last ? (sheetOf(id).looks ?? "") : sheetOf(id).rule, text: [sheetOf(id).looks ?? "", ...(sheetOf(id).last ? [] : [sheetOf(id).rule, ...sheetOf(id).always, ...(EXACT_FOES[id] ?? []), ...sheetOf(id).rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]), ...(foes[id]?.parts ?? []).map(nameOf), ...actsOf(id).map((a) => ACTS[a - 1])].join(" "), later: besideLast(id) })),
+  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? sheetOf(id).rule : holdsBack(id) === "all" ? SHIPS_SAY.press : (sheetOf(id).looks ?? ""), text: toldOf(id), later: besideLast(id) })),
   ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: linesOf[k].join(" "), forms: STOP_FORMS[k] })),
-  ...Object.keys(signals).map((id) => {
-    const t = taleOf(id);
-    return entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? id, short: t.says, text: [t.says, ...(signals[id]?.choices ?? []).map((c) => `${t.choices[c.id] ?? ""} ${tongue.words(c.price)} ${tongue.words(c.gain)}`)].join(" "), later: signals[id]?.after !== undefined });
-  }),
+  // What a signal says, costs and gives is a surprise: it is found by its name, and read on its page.
+  ...Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? id, short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),
   ...RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms })),
   ...FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms, inFight: r.inFight })),
   ...BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more].join(" "), forms: null })),
@@ -113,7 +121,7 @@ export const entryAt: ReadonlyMap<string, Entry> = new Map(ENTRIES.map((e) => [e
 type Item = { readonly to: string; readonly matchers: readonly RegExp[] };
 const itemsOf = (inFight: boolean): readonly Item[] => [
   ...ENTRIES.flatMap((e) => { const forms = [...(e.forms ?? []), ...(inFight ? e.inFight : [])]; return forms.length === 0 ? [] : [{ to: e.id, matchers: formMatchers(forms, TITLE) }]; }),
-  ...ENTRIES.filter((e) => ["part", "person", "arm", "foe"].includes(e.kind)).map((e) => ({ to: e.id, matchers: nameMatchers(e.title, TITLE) })),
+  ...ENTRIES.filter((e) => ["part", "person", "arm", "foe"].includes(e.kind)).map((e) => ({ to: e.id, matchers: nameMatchers(nameOf(e.id.slice(2)), TITLE) })),
 ];
 const [ITEMS, IN_FIGHT] = [itemsOf(false), itemsOf(true)];
 /** What a sentence says, in pieces: words, and words that lead somewhere. `inFight`: it is about a fight, where "hold" and "place" are words of the game. */
@@ -136,7 +144,7 @@ export const leadsTo = (text: string, own?: string, inFight = false): string[] =
 
 const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ'’]/g, "");
 const wordsOf = (s: string): string[] => plain(s).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
-const HAY = ENTRIES.map((e) => ({ e, title: wordsOf(e.title).join(" "), text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) }));
+const HAY = ENTRIES.map((e) => ({ e, title: wordsOf(e.title).join(" "), name: e.kind === "foe" ? wordsOf(nameOf(e.id.slice(2))).join(" ") : null, text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) }));
 
 /** What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it. What only comes later answers to its name alone. */
 export function lookUp(typed: string): Entry[] {
@@ -144,7 +152,7 @@ export function lookUp(typed: string): Entry[] {
   if (words.length === 0) return [];
   const all = words.join(" ");
   const rank = (x: (typeof HAY)[number]): number => {
-    if (x.title === all) return 0;
+    if (x.title === all || x.name === all) return 0;
     if (x.e.later) return 9;
     if (x.title.startsWith(all) || x.said.some((f) => f.test(all))) return 1;
     if (words.every((w) => x.title.includes(w))) return 2;

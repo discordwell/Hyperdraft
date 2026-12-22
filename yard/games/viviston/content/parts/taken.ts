@@ -175,7 +175,7 @@ export const frontDoor = part({
 });
 
 export const bootScraper = part({
-  id: "bootScraper", name: "Boot Scraper", family: "taken", rarity: "common", looks: "horn", grip: 7, places: 1, n: {},
+  id: "bootScraper", name: "Boot Scraper", family: "taken", rarity: "common", looks: "horn", grip: 8, places: 1, n: {},
   text: "Hits a foe with its grip. Holds nothing.",
   job: "hurts what cannot be held",
   on: {
@@ -183,11 +183,11 @@ export const bootScraper = part({
     strike: (c, a, _n, id) => { const f = c.foe(id); if (f) c.hurt(f, c.power(a), a); },
   },
   own: {
-    name: "On the Mat", grip: 9, text: "If the foe breaks, the wreck is in this hand.",
+    name: "On the Mat", grip: 10, text: "If the foe breaks, the wreck is in this hand.",
     on: { anyBroke: (c, a, _n, what) => { if (what.by === a.id && what.wreck !== null && a.on === null) takes(c, a, what.wreck); } },
   },
   metal: {
-    name: "Both Boots", grip: 10, text: "What is over hits the next foe.",
+    name: "Both Boots", grip: 11, text: "What is over hits the next foe.",
     on: {
       strike: (c, a, _n, id) => {
         const done: string[] = [];
@@ -540,7 +540,7 @@ export const goodBoots = part({
 });
 
 export const bagOfBolts = part({
-  id: "bagOfBolts", name: "Bag of Bolts", family: "taken", rarity: "uncommon", looks: "net", grip: 2, places: 1, n: { each: 0, spread: 0 },
+  id: "bagOfBolts", name: "Bag of Bolts", family: "taken", rarity: "uncommon", looks: "net", grip: 3, places: 1, n: { each: 0, spread: 0 },
   text: "Grabs everything that drifts, as one thing.",
   job: "picks up the whole floor",
   on: {
@@ -552,9 +552,9 @@ export const bagOfBolts = part({
       if (n.spread > 0) c.words(y, a);
     },
   },
-  own: { name: "Every Last Bolt", grip: 3, n: { each: 1 }, text: "Each wreck in it pays." },
+  own: { name: "Every Last Bolt", grip: 4, n: { each: 1 }, text: "Each wreck in it pays." },
   metal: {
-    name: "Buckshot", grip: 3, n: { spread: 1 }, text: "Thrown, it hits every foe.",
+    name: "Buckshot", grip: 4, n: { spread: 1 }, text: "Thrown, it hits every foe.",
     on: { flung: (c, x) => { for (const f of c.s.foes.slice()) c.hurt(f, x.n, x.id); return true; } },
   },
 });

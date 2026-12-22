@@ -36,11 +36,11 @@ export function fold(g: CanvasRenderingContext2D, text: string, w: number, px: n
   g.font = font(px, face, weight);
   const lines: string[] = [];
   let line = "";
-  for (const word of text.split(" ")) {
-    const more = line === "" ? word : `${line} ${word}`;
-    if (g.measureText(more).width > w && line !== "") { lines.push(line); line = word; } else line = more;
+  // After a space, or after the hyphen of "Hand-Me-Down".
+  for (const word of text.split(/(?<= )|(?<=[a-z]-)/i)) {
+    if (line !== "" && g.measureText((line + word).trimEnd()).width > w) { lines.push(line.trimEnd()); line = word; } else line += word;
   }
-  if (line !== "") lines.push(line);
+  if (line !== "") lines.push(line.trimEnd());
   if (folded.size > 400) folded.clear();
   folded.set(key, lines);
   return lines;
@@ -69,3 +69,22 @@ export function whole(text: string, sizes: readonly { readonly px: number; reado
 }
 /** The words under a hand, in sizes for a window 934 high. */
 export const UNDER = [{ px: 14.5, most: 3 }, { px: 13, most: 4 }, { px: 12, most: 5 }] as const;
+
+/** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
+export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {
+  let it: { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } = { lines: [name], px: 0, fits: false };
+  for (const { px, most } of sizes) {
+    const lines = fold(g, name, wide, px * unit, "serif", 700);
+    g.font = font(px * unit);
+    it = { lines, px: px * unit, fits: lines.length <= most && lines.every((q) => g.measureText(q).width <= wide) };
+    if (it.fits) break;
+  }
+  return it;
+}
+/** The sizes of a name: for a window 934 high, and as they are on a phone. */
+export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 14, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
+/** The places of so many hands under her: from middle to middle, and how wide a name and the words may be there. */
+export function pitch(w: number, z: number, hands: number, phone: boolean): { readonly step: number; readonly name: number; readonly words: number } {
+  const step = Math.min(196 * z, (w * (phone ? 0.62 : 0.66)) / Math.max(1, hands));
+  return { step, name: step - (phone ? 6 : 14 * z), words: Math.min(178 * z, step - 20 * z) };
+}

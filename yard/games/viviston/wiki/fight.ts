@@ -8,11 +8,14 @@ const nth = ["", "first", "second", "third", "fourth", "fifth", "sixth", "sevent
 const turns = (n: number): string => (n === 1 ? "one turn" : `${["", "", "two", "three", "four"][n] ?? n} turns`);
 const { dark, drift, foes, least, ribs } = LAW;
 
+/** The ribs by what is seen, as the fight itself says them (`fight/words.ts`): she lies with her head to the right. */
+export const RIBS = ["the rib nearest her head", "the second rib from her head", "the middle rib", "the second rib from her tail", "the rib nearest her tail"] as const;
+
 /** What the last stop can do to the next fight, beyond the line the game says. */
 export const BEGIN_MORE = {
   seen: [], tired: [], rested: [],
   unseen: ["They show nothing, either. What is in the air still comes down."],
-  wounded: [`It is at rib ${LAW.middle + 1}, and bleeds when the first turn ends, like any other.`],
+  wounded: [`It is at ${RIBS[LAW.middle]}, and bleeds when the first turn ends, like any other.`],
   weak: [`It counts ${LAW.thin === 2 ? "twice" : `${LAW.thin} times`} for squeezing and for catching, until it lets go. After that no other hand does.`, "Of several ships it is the one with the most hull."],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
@@ -66,7 +69,7 @@ export const WORDS: Readonly<Record<string, Word>> = {
   shot: { name: "Shot", forms: ["shots?"], short: "What a ship fires at a rib. The line shows where, the number how hard.", more: ["What stands in front of the rib loses that much. What it cannot stop goes on and opens a wound."] },
   shell: { name: "Shell", forms: ["shells?"], short: "A shot that is in the air for a turn. A hand can take it before it comes down, and throw it.", more: [] },
   scrape: { name: "Scrape", forms: ["scrapes?"], short: "A ship takes blood off her when the turn ends. No hand and no container stops it, and it leaves no wound.", more: ["It comes from a caught ship as well.", "The siege does not make it larger, and it is the same on Regular."] },
-  rib: { name: "Rib", forms: ["ribs?"], short: `Her side has ${ribs} of them, and every shot goes to one.`, more: ["Room for one thing in front of it, and for one wound.", `Containers lie on them in stacks. The first goes on rib ${STACKING[0] + 1}, then ${STACKING.slice(1).map((r) => r + 1).join(", ")}, and round again.`] },
+  rib: { name: "Rib", forms: ["ribs?"], short: `Her side has ${ribs} of them, and every shot goes to one.`, more: ["Room for one thing in front of it, and for one wound.", `Containers lie on them in stacks. The first goes on ${RIBS[STACKING[0]]}, then come ${STACKING.slice(1).map((r) => RIBS[r]).join(", ")}, and round again.`] },
   bare: { name: "Bare", forms: ["bare"], short: "Nothing stands in front of that rib. A shot at it reaches her.", more: ["Whether it has a wound does not matter."] },
   stand: { name: "Stand", forms: [], inFight: ["[Ss]tands?(?! back| on its page| on the hand| after)", "standing"], short: "To be in front of a rib and take what comes there.", more: ["It needs a hand on it, unless a part says otherwise. One thing for each rib."] },
   wound: { name: "Wound", forms: ["wounds?", "wounded"], short: "A hole in her side, with a number. When a turn ends, she loses that much blood.", more: ["A hand on it makes it smaller first, by its grip. At 0 it is closed.", "A shot that gets through at the same rib makes it larger. A new one bleeds when the next turn ends, so there is always one turn to put a hand on it."] },

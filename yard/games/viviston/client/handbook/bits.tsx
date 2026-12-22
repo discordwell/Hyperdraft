@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StopKind, Way } from "../../rules/types.ts";
 import type { Entry } from "../../wiki/pages.ts";
-import { FIGHT_RULES, crewOf, entryAt, pieces } from "../../wiki/pages.ts";
+import { FIGHT_RULES, crewOf, entryAt, holdsBack, pieces } from "../../wiki/pages.ts";
 import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
@@ -73,7 +73,7 @@ function TipOf({ tip, i, keep }: { readonly tip: Tip; readonly i: number; readon
         <div>
           <b>{e.title}{e.kind === "part" && <Weighs id={id} />}</b>
           <p><Say text={e.short === "" ? TIP_SAY[e.kind as keyof typeof TIP_SAY] ?? "" : e.kind === "person" ? lineOf(id) : e.short} own={e.id} inFight={FIGHTING.has(e.kind) || WORD_IDS.has(id)} /></p>
-          {e.kind === "part" && tongue.more(id) && (["own", "metal"] as const).map((way) => <p key={way} className="hb-tip-way"><Mark name={way} size={15} /><Changed id={id} way={way} /></p>)}
+          {e.kind === "part" && tongue.more(id) && (["own", "metal"] as const).map((way) => <p key={way} className="hb-tip-way"><Mark name={way} size={15} /><Weighs id={id} way={way} size={14} /><Changed id={id} way={way} /></p>)}
         </div>
       </Depth.Provider>
     </div>
@@ -83,8 +83,11 @@ function TipOf({ tip, i, keep }: { readonly tip: Tip; readonly i: number; readon
 /** Entries whose words are the fight's. */
 const FIGHTING: ReadonlySet<string> = new Set(["part", "person", "arm", "foe"]);
 const WORD_IDS: ReadonlySet<string> = new Set(FIGHT_RULES.map((r) => r.id));
-/** Its grip, and a hand for each place when it takes more than one. */
-export const Weighs = ({ id, way = null, size = 17 }: { readonly id: string; readonly way?: Way | null; readonly size?: number }) => { const f = faceOf({ id, way }); return <span className="hb-weighs" title={PARTS_SAY.weighs(f.grip ?? 0, f.places)}>{f.grip}{f.places > 1 && <Hands n={f.places} size={size} />}</span>; };
+/** Its grip, and a hand for each place when it takes more than one; what growing changed of them is marked like changed words. */
+export const Weighs = ({ id, way = null, size = 17 }: { readonly id: string; readonly way?: Way | null; readonly size?: number }) => {
+  const f = tongue.card(id, way), hands = f.places > 1 || f.placesChanged;
+  return <span className="hb-weighs" title={PARTS_SAY.weighs(f.grip, f.places)}><span data-changed={f.gripChanged || undefined}>{f.grip}</span>{hands && <span data-changed={f.placesChanged || undefined}><Hands n={f.places} size={size} /></span>}</span>;
+};
 
 /** Holds the hovers of all that stands in it. */
 export function Hovers({ go, children }: { readonly go: (page: string) => void; readonly children: ReactNode }) {
@@ -136,7 +139,7 @@ export function Picture({ e, size }: { readonly e: Entry; readonly size: number 
     case "part": return <span className="hb-art" style={{ width: size, height: size }}><PartArt id={id} /></span>;
     case "person": return <PersonArt id={id} size={size} />;
     case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} /></span>;
-    case "foe": return <span className="hb-foe-pic"><FoeArt id={id} w={size} /></span>;
+    case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <span className="hb-foe-pic"><FoeArt id={id} w={size} /></span>;
     case "signal": return <Mark name="signal" size={size * 0.6} />;
     case "stop": return ["fight", "boss"].includes(id) ? <span className="hb-foe-pic"><FoeShape id={id === "boss" ? BOSS : "picket"} w={size} /></span> : <Mark name={stopMark(id)} size={size * 0.6} />;
     case "rule": return <RuleMark id={id} size={size * 0.6} />;

@@ -2,12 +2,13 @@
 
 import { expect, test } from "vitest";
 import { effect, taken } from "../client/fight/drag.ts";
-import { UNDER, whole } from "../client/fight/ink.ts";
+import { UNDER, pitch, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
+import { Seats } from "../client/fight/seats.ts";
 import type { Fight, Hand, Move } from "../client/fight/seam.ts";
 import { moveOf } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
-import { keys } from "../fight/engine.ts";
+import { keys, step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { K, board } from "./board.ts";
 
@@ -33,7 +34,7 @@ test("an empty hand does what it does itself", () => {
 });
 
 test("the words under a hand are whole sentences, for every part grown every way, with seven hands", () => {
-  const wide = (1728 * 0.62) / 7 - 12, lines = (text: string, px: number): string[] => {
+  const wide = pitch(1728, 1, 7, false).words, lines = (text: string, px: number): string[] => {
     const out: string[] = [];
     let line = "";
     for (const w of text.split(" ")) { const more = line === "" ? w : `${line} ${w}`; if (more.length * px * 0.52 > wide && line !== "") { out.push(line); line = w; } else line = more; }
@@ -46,4 +47,28 @@ test("the words under a hand are whole sentences, for every part grown every way
     expect(shown.endsWith(" …"), `${id} ${way}: ${shown}`).toBe(true);
     expect(text.startsWith(some) && /[.!?]$/.test(some), `${id} ${way}: ${shown}`).toBe(true);
   }
+});
+
+test("a hand whose act is put off to the next turn says so when it is pulled at", () => {
+  const s = step(K, board({ hand: ["dogLead", "palm"], foes: ["usualChannels"] }), "grab:a0:f1").state;
+  expect(taken(s as unknown as Fight, moves(s), "a0").moves).toEqual([]);
+  expect(rules.refuses(s as unknown as Fight, "a0", "a0")).toBe("It does that next turn.");
+  expect(rules.refuses(s as unknown as Fight, "a1", "a1")).toBeNull();
+});
+
+test("a hand that springs up in a turn comes at the end, and no other moves; without room they draw together", () => {
+  const seats = new Seats(), five = ["a0", "a1", "a2", "a3", "a4"], where = (ids: readonly string[], room: number, turn = 1): number[] => { const it = seats.lay(ids, turn, (seat) => seat < room); return ids.map((id) => it.seat(id) - (it.among - 1) / 2); };
+  const before = where(five, 6);
+  expect(where([...five, "a5"], 6)).toEqual([...before, 3]);
+  expect(where(["a0", "a2", "a3", "a4", "a5"], 6)).toEqual([-2, 0, 1, 2, 3]);
+  expect(where([...five, "a5", "a6"], 6)).toEqual([-3, -2, -1, 0, 1, 2, 3]);
+  expect(where(["a0", "a4"], 6, 2)).toEqual([-0.5, 0.5]);
+});
+
+test("a ship that calls somebody says so on its sign, in the turn before", () => {
+  const signs: (string | null)[] = [];
+  let s = board({ hand: ["palm"], foes: ["usualChannels"] });
+  for (let turn = 0; turn < 3; turn++) { signs.push(rules.notice(s as unknown as Fight, (s as unknown as Fight).foes[0]!)); s = step(K, s, "end").state; if (s.foes.some((f) => f.kind === "clerk")) break; }
+  expect(s.foes.map((f) => f.kind)).toContain("clerk");
+  expect(signs.at(-1)).not.toBeNull();
 });

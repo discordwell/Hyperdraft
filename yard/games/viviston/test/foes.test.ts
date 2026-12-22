@@ -1,0 +1,58 @@
+// What holds of every ship, whatever its numbers.
+
+import { describe, expect, it } from "vitest";
+import { KINDS } from "../content/foes.ts";
+import type { Json } from "../rules/types.ts";
+import type { State } from "../fight/types.ts";
+import { ask, board, end, events, press } from "./board.ts";
+
+type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
+/** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
+const SAID: Readonly<Record<string, RegExp>> = {
+  graze: /scrapes us/i, shot: /fires/i, mend: /mends/i, blast: /goes off/i, call: /comes/i,
+  tidy: /tidies up/i, shrug: /shrugs off/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
+};
+const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
+/** What of this was the doing of the two ships of the test. */
+const deed = (e: Seen): string | null => {
+  const who = e.by ?? e.id;
+  if (e.t !== "dark" && who !== "f1" && who !== "f2") return null;
+  if (e.t === "act") return e.act ?? "";
+  if (SHOTS.includes(e.t)) return "shot";
+  return ["lob", "blast", "call", "seize", "stick", "cut", "leave", "mend", "dark"].includes(e.t) ? e.t : null;
+};
+/** What these do in so many turns, held all the while. */
+function deeds(s: State, turns: number): ReadonlySet<string> {
+  const done = new Set<string>();
+  for (let i = 0; i < turns && s.over === null; i++) {
+    const now = (events(s, "end") as readonly Json[]).flatMap((e) => deed(e as Seen) ?? []);
+    // The wound of a ship that goes off, and its going, are one thing with that.
+    for (const d of now.includes("blast") ? now.filter((x) => x !== "shot" && x !== "leave") : now) done.add(d);
+    s = end(s);
+  }
+  return done;
+}
+/** Those that its line does not say it does though it is caught. */
+const unsaid = (kind: string, done: ReadonlySet<string>): readonly string[] => {
+  const aloud = (KINDS[kind]?.text ?? "").split(/(?<=[.!?])\s+/).filter((x) => /even caught|caught or not/i.test(x));
+  return [...done].filter((d) => !aloud.some((x) => SAID[d]?.test(x)));
+};
+const two = (kind: string): State => board({ hand: ["palm:3"], foes: [{ kind, caught: true }, { kind, caught: true }], on: { a0: "f1" }, wounds: { 2: 3 }, crates: 3, turn: 3 });
+
+// A person held the Pigeon Loft, read "Caught. It does nothing now.", and a pigeon came out (2026-12-22).
+describe("a caught ship does nothing that its own line does not say aloud", () => {
+  const held = Object.keys(KINDS).filter((kind) => { const s = two(kind); return ask(s).caught(s.foes[0]!); });
+  it("is asked of nearly all of them", () => expect(held.length).toBeGreaterThan(35));
+  it.each(held)("%s", (kind) => expect(unsaid(kind, deeds(two(kind), 7))).toEqual([]));
+  it.each(["monitor", "oyster", "hospital", "ram", "duellist", "lighter"])("relief, with the job of a broken %s", (job) => {
+    const s = two("relief");
+    for (const f of s.foes) f.memo = { ...f.memo, job };
+    expect(unsaid("relief", deeds(s, 7))).toEqual([]);
+  });
+  it("bouncer: what is thrown at it hits", () => {
+    const at = (caught: boolean): State => board({ hand: ["palm:9"], foes: [caught ? { kind: "bouncer", caught } : "bouncer"], things: [{ kind: "crate", in: "a0" }] });
+    const hull = (s: State): number => press(s, `throw:${s.things[0]!.id}:f1`).foes[0]!.hull;
+    expect(hull(at(true))).toBeLessThan(KINDS["bouncer"]!.hull);
+    expect(hull(at(false))).toBe(KINDS["bouncer"]!.hull);
+  });
+});

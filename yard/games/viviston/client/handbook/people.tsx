@@ -4,10 +4,9 @@ import { EXACT_ARMS, EXACT_PEOPLE } from "../../wiki/exact.ts";
 import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
 import { peopleOf } from "../../wiki/odds.ts";
 import { ACT_NAMES, book, nameOf, habitsOf, tongue, wasOf } from "../../wiki/source.ts";
-import { PEOPLE_SAY, STOPS_SAY, oneIn } from "../../wiki/words.ts";
+import { ARMS_SHOWN, PEOPLE_SAY, STOPS_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
 import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
-import { linesOf } from "../face.ts";
 import { Answers, ArmPic, Chance, FoeArt, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
 import { Shut } from "./stops.tsx";
 
@@ -15,16 +14,20 @@ const { numbers, people, arms } = book;
 export const ARM_IDS = Object.keys(arms).filter((id) => id !== "plain");
 /** Named hard ships an act has to deal from. */
 const hardIn = (act: number): number => Object.values(book.groups).filter((g) => g.act === act && g.rank === "hard").length;
-/** The act whose boss leaves this kind of arm, and how many kinds that boss has. */
+/** The act whose boss leaves this kind of arm, and every kind that boss has. */
 const bossOf = (id: string): number => arms[id]?.boss ?? 1;
-const kindsOf = (act: number): number => ARM_IDS.filter((a) => bossOf(a) === act).length;
+const kindsOf = (act: number): readonly string[] => ARM_IDS.filter((a) => bossOf(a) === act);
+const BOSSES: readonly number[] = [...new Set(ARM_IDS.map(bossOf))].sort();
+const armsOf = (act: number): string => PEOPLE_SAY.armsOf(act, kindsOf(act).map(nameOf), ARMS_SHOWN);
+/** Whether its words speak of the hand in it: then it matters which one that is. */
+const forOne = (id: string): boolean => /\bhand in it\b/.test(tongue.personWords(id));
 const open = (id: string): boolean => entryAt.get(`r:${id}`)?.later === false;
 
 export const ArmArt = ({ id }: { readonly id: string }) => <span className="hb-art"><ArmPic id={id} /></span>;
 
 /** What they give, and what they ask for it. */
 function Lines({ id, linked = false }: { readonly id: string; readonly linked?: boolean }) {
-  const { gives, asks } = linesOf(id), say = (text: string) => (linked ? <Say text={text} own={`r:${id}`} inFight /> : text);
+  const gives = tongue.personGives(id), asks = tongue.personAsks(id), say = (text: string) => (linked ? <Say text={text} own={`r:${id}`} inFight /> : text);
   return <span className="hb-gives"><span>{say(gives)}</span>{asks !== null && <span className="hb-asks"><i>{PEOPLE_SAY.asks}</i> {say(asks.charAt(0).toLowerCase() + asks.slice(1))}</span>}</span>;
 }
 /** The rule behind the words, where they leave a question. */
@@ -37,8 +40,8 @@ export function PeopleShelf() {
       <p className="hb-lead"><Say text={PEOPLE_SAY.aboard} /></p>
       <div className="hb-people">{ids.map((id) => <To key={id} to={`r:${id}`} quiet className="hb-person"><PersonArt id={id} size={92} /><span><b>{nameOf(id)}</b><Lines id={id} /></span></To>)}</div>
       <h2>{PEOPLE_SAY.arms}</h2>
-      <p className="hb-lead"><Say text={PEOPLE_SAY.armsLine(Math.min(3, ARM_IDS.length))} /></p>
-      <div className="hb-people">{ARM_IDS.map((id) => <To key={id} to={`a:${id}`} quiet className="hb-person"><ArmArt id={id} /><span><b>{nameOf(id)}</b><span>{tongue.personWords(id)}</span></span></To>)}</div>
+      <p className="hb-lead"><Say text={[...BOSSES.map(armsOf), PEOPLE_SAY.armChoice].join(" ")} /></p>
+      <div className="hb-people">{BOSSES.flatMap(kindsOf).map((id) => <To key={id} to={`a:${id}`} quiet className="hb-person"><ArmArt id={id} /><span><b>{nameOf(id)}</b><span>{tongue.personWords(id)}</span></span></To>)}</div>
     </>
   );
 }
@@ -78,11 +81,11 @@ export function ArmPage({ id }: { readonly id: string }) {
   const bosses = Object.keys(book.foes).filter((f) => Object.values(book.groups).some((g) => g.rank === "boss" && g.foes.includes(f) && g.act < numbers.acts)).sort((a, b) => (actsOf(a)[0] ?? 0) - (actsOf(b)[0] ?? 0));
   return (
     <article className="hb-page" data-kind="arm">
-      <header className="hb-face-head"><ArmArt id={id} /><div><h1>{nameOf(id)}</h1><p className="hb-does"><Say text={tongue.personWords(id)} own={`a:${id}`} inFight /></p><p><Say text={PEOPLE_SAY.armHand} /></p></div></header>
+      <header className="hb-face-head"><ArmArt id={id} /><div><h1>{nameOf(id)}</h1><p className="hb-does"><Say text={tongue.personWords(id)} own={`a:${id}`} inFight /></p>{forOne(id) && <p><Say text={`${PEOPLE_SAY.armPlace} ${WHICH_HAND}`} own={`a:${id}`} inFight /></p>}</div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meetArm}</h2>
-        <p><Say text={PEOPLE_SAY.armsLine(Math.min(3, ARM_IDS.length))} /> {PEOPLE_SAY.armOnce}</p>
-        <ul><li><To to="t:boss" className="hb-from-stop"><Mark name="her" size={30} /><b>{ACT_NAMES[bossOf(id) - 1]}</b></To><Chance p={Math.min(1, 3 / kindsOf(bossOf(id)))} /><span>{PEOPLE_SAY.armShown}: {bosses.filter((f) => actsOf(f).includes(bossOf(id))).map(nameOf).join(", ")}</span></li></ul>
+        <p><Say text={`${armsOf(bossOf(id))} ${PEOPLE_SAY.armChoice} ${PEOPLE_SAY.armOnce}`} own={`a:${id}`} /></p>
+        <ul><li><To to="t:boss" className="hb-from-stop"><Mark name="her" size={30} /><b>{ACT_NAMES[bossOf(id) - 1]}</b></To><Chance p={Math.min(1, ARMS_SHOWN / kindsOf(bossOf(id)).length)} /><span>{PEOPLE_SAY.armShown}: {bosses.filter((f) => actsOf(f).includes(bossOf(id))).map(nameOf).join(", ")}</span></li></ul>
         <Exactly line={EXACT_ARMS[id]} more={RULED_ARMS[id]} own={`a:${id}`} />
       </section></div>
     </article>

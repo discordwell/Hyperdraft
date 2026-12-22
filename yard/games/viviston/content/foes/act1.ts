@@ -18,7 +18,7 @@ export const picket = foe({
 /** What can't be held? */
 export const greaser = foe({
   act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 7, share: 2, graze: 1 },
-  text: "Slides out of every hand. Squeezing does half. Hit it. Scrapes us for {graze} a turn.",
+  text: "Slides out of every hand. Squeezing does half. Scrapes us for {graze} a turn.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -111,7 +111,7 @@ export const limpet = foe({
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
   act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 10, more: 5, tires: 2 }, light: true,
-  text: "Goes off when thrown, or after {fuse:word} turns, {more} harder each turn. Tires hands by {tires}.",
+  text: "Goes off when thrown, or after {fuse:word} turns, caught or not, {more} harder each turn. Tires hands by {tires}.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {
     weight: (_c, f, _n, w) => f.acts[0]?.n ?? w,

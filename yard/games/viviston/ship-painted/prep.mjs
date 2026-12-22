@@ -171,7 +171,7 @@ const bordered = (p) => { const m = Math.round(Math.max(p.w, p.h) * 0.03) * 2, w
 /** A painting without the empty room round it. */
 const trimmed = (file) => im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%wx%h%O', 'info:']).toString().trim();
 /** Where a painted ship fires from, in shares of the painting, when it isn't the point of its bow: that is always down on the left. */
-const GUNS = { picket: [0.346, 0.501], tagalong: [0.124, 0.177], bumboat: [0.099, 0.795], usualChannels: [0.545, 0.60] };
+const GUNS = { picket: [0.346, 0.501], tagalong: [0.124, 0.177], bumboat: [0.099, 0.795], usualChannels: [0.545, 0.60], bosun: [0.265, 0.485], knowYourStation: [0.245, 0.50], monitor: [0.10, 0.70], properDistance: [0.955, 0.24], thankYouForWaiting: [0.30, 0.20], tick: [0.27, 0.64], blockship: [0.315, 0.86] };
 const bow = ({ w, h, d }) => { let best = -1e9, at = [0, h - 1]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 200 && y * 0.6 - x > best) { best = y * 0.6 - x; at = [x, y]; } return [(at[0] + w * 0.012) / w, (at[1] - h * 0.012) / h]; };
 const foes = [...new Set(['webp/foe', 'foe'].flatMap((f) => (has(f) ? readdirSync(join(from, f)).map((x) => basename(x, x.endsWith('.png') ? '.png' : '.webp')) : [])))];
 for (const name of foes) {

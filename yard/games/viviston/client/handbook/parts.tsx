@@ -46,7 +46,7 @@ const easy = (id: string): number => {
 
 type Sort = keyof typeof PARTS_SAY.sorts;
 type Sift = { readonly from: From | null; readonly carrier: string | null; readonly rarity: string | null; readonly grip: number | null; readonly places: number | null; readonly says: string | null; readonly sort: Sort; readonly view: "faces" | "list" };
-const OPEN: Sift = { from: null, carrier: null, rarity: null, grip: null, places: null, says: null, sort: "rarity", view: "faces" };
+const OPEN: Sift = { from: null, carrier: null, rarity: null, grip: null, places: null, says: null, sort: "rarity", view: "list" };
 /** Kept while another page is open. */
 let kept = OPEN;
 
@@ -77,7 +77,7 @@ export function PartsShelf() {
         <label>{PARTS_SAY.filters.says}<select value={sift.says ?? ""} onChange={(e) => set({ says: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anything}</option>{TERMS.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.name}</option>)}</select></label>
         <label>{PARTS_SAY.carrier}<select value={sift.carrier ?? ""} onChange={(e) => set({ carrier: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anyone}</option>{ACTS.map((a, i) => <optgroup key={a} label={a}>{Object.keys(book.foes).filter((f) => actsOf(f).includes(i + 1) && (book.foes[f]?.parts.length ?? 0) > 0).map((f) => <option key={f} value={f}>{nameOf(f)}</option>)}</optgroup>)}</select></label>
         <label>{PARTS_SAY.sort}<select value={sift.sort} onChange={(e) => set({ sort: e.currentTarget.value as Sort })}>{(Object.keys(PARTS_SAY.sorts) as Sort[]).map((k) => <option key={k} value={k}>{PARTS_SAY.sorts[k]}</option>)}</select></label>
-        <fieldset className="hb-views">{(["faces", "list"] as const).map((v) => <button key={v} type="button" aria-pressed={sift.view === v} onClick={() => set({ view: v })}>{PARTS_SAY.views[v]}</button>)}</fieldset>
+        <fieldset className="hb-views">{(["list", "faces"] as const).map((v) => <button key={v} type="button" aria-pressed={sift.view === v} onClick={() => set({ view: v })}>{PARTS_SAY.views[v]}</button>)}</fieldset>
         <p>{PARTS_SAY.count(list.length, ALL.length)}{sifted && <button type="button" onClick={() => set({ ...OPEN, sort: sift.sort, view: sift.view })}>{PARTS_SAY.clear}</button>}</p>
       </div>
       {list.length === 0 ? <p className="hb-nothing">{PARTS_SAY.none}</p> : sift.view === "faces" ? <div className="hb-leaves">{list.map((id) => <To key={id} to={`c:${id}`} className="hb-lift"><Leaf id={id} w={172} foot={book.starter.includes(id) ? PARTS_SAY.has(book.starter.filter((x) => x === id).length) : undefined} /></To>)}</div> : <Side list={list} />}
@@ -85,14 +85,14 @@ export function PartsShelf() {
   );
 }
 
-/** Every part a line: what it says as it comes and both ways further, one beside the other. */
+/** Every part a line: its grip and what it says as it comes and both ways further, one beside the other. */
 const Side = ({ list }: { readonly list: readonly string[] }) => (
   <div className="hb-scroll"><table className="hb-side">
     <thead><tr><th /><th>{PARTS_SAY.as.null}</th><th><Mark name="own" size={18} />{PARTS_SAY.as.own}</th><th><Mark name="metal" size={18} />{PARTS_SAY.as.metal}</th><th>{PARTS_SAY.source}</th></tr></thead>
     <tbody>{list.map((id) => (
       <tr key={id}>
-        <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Weighs id={id} size={14} /><Grain rarity={cards[id]?.rarity ?? ""} /></small></span></To></th>
-        {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <Changed id={id} way={way} /> : null}</td>)}
+        <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /></small></span></To></th>
+        {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><Changed id={id} way={way} />{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
         <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
       </tr>
     ))}</tbody>

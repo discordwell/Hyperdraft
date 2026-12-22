@@ -4,7 +4,7 @@
 
 /** From the finest down. `reads`: how often the shadow is looked up for one point. `grain`: the finest marks in her skin and on metal. */
 export const STEPS = [
-  { ratio: 2, reads: 10, grain: true }, { ratio: 1.5, reads: 10, grain: true }, { ratio: 1.25, reads: 10, grain: true }, { ratio: 1, reads: 10, grain: true },
+  { ratio: 2, reads: 14, grain: true }, { ratio: 1.5, reads: 14, grain: true }, { ratio: 1.25, reads: 14, grain: true }, { ratio: 1, reads: 14, grain: true },
   { ratio: 1, reads: 4, grain: true }, { ratio: 1, reads: 4, grain: false },
 ] as const;
 /** Slower than this from picture to picture is too slow (ms), unless the screen itself is slower. */
