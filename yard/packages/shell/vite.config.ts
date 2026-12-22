@@ -112,7 +112,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
           const file = address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
           return files.get(sent.get(file) ?? file) ?? null;
         };
-        const title = await earlyTitle(m, hasPlan(m), urlOf);
+        const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
           return html;

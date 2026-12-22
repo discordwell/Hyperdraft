@@ -9,11 +9,9 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { starterTier } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts";
-import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
-import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -38,7 +36,7 @@ import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, doneTo, goesBy, headsOver, movedBy, WallStruck, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, wallsHit, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
+import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, wallsHit, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -756,10 +754,7 @@ const MARKS_TEXT_PX = 18 * 0.7;
  * Cairns' count and the seam, shrank to 0.61 at 1024 by 768 and its count read 7.69 px under the floor of 8). A row wider
  * than its block at this scale reaches a little over the gaps beside it.
  */
-export const MARKS_LEAST = Math.ceil(100 * Math.max(...SIZE_GRID.map(([w, h], i) => {
-  const b = boxFor({ w, h });
-  return b.ok ? LIMITS["screen.text-floor"].value[i]! / (MARKS_TEXT_PX * b.box.scale) : 0;
-}))) / 100;
+export const MARKS_LEAST = leastScale(MARKS_TEXT_PX);
 
 /**
  * On a phone a row of marks shrinks no further than keeps its smallest words, a chip's number, at the phone's floor
