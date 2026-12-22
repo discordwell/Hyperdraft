@@ -141,13 +141,17 @@ function flagReads(): { flag: FlagId; where: string }[] {
   return out;
 }
 
-/** Rules 104, 118, 185: setFlag operations, consequence leads and the act's calendar. */
+/** The exhibits a kind of lead turns up, whatever the case (content `jobs`). */
+const kindExhibits = Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : [])));
+
+/** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the kinds' exhibits. */
 function flagWrites(): { flag: FlagId; where: string }[] {
   const out: { flag: FlagId; where: string }[] = [];
   for (const { where, effect } of allEffects()) for (const op of opsIn(effect)) if (op.op === "setFlag") out.push({ flag: op.flag, where });
   for (const lead of leads) if (lead.cold.cold === "consequence") out.push({ flag: lead.cold.flag, where: `lead ${lead.id} cold` });
   // Rule 185: the act's calendar.
   for (const act of content.acts) for (const c of act.calendar ?? []) out.push({ flag: c.flag, where: `act ${act.act} calendar day ${c.from}` });
+  for (const flag of kindExhibits) out.push({ flag, where: "a kind of lead" });
   return out;
 }
 
@@ -431,9 +435,9 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
     expect(triggers.filter((t) => triggerFeedsItself(t.trigger)).map((t) => t.where)).toEqual([]);
   });
 
-  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Whenever you gain Grit, gain 1 Grit.'", () => {
+  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Each time you gain any Grit, gain 1 Grit.'", () => {
     const loop: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "gainGrit", n: 1 }] };
-    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Whenever you gain Grit, gain 1 Grit.");
+    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Each time you gain any Grit, gain 1 Grit.");
     expect(triggerFeedsItself(loop)).toBe(true);
     expect(triggerFeedsItself({ ...loop, effect: [{ op: "block", amount: 3 }] })).toBe(false);
   });
@@ -625,7 +629,7 @@ describe("authoring lints (part 1 section 5)", () => {
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
     expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site))).toEqual([]);
-    expect(unwritten.map(([site]) => site)).toEqual([]);
+    expect(unwritten.map(([site]) => site).filter((site) => !kindExhibits.some((f) => f === flagOf(site)))).toEqual([]);
     // Each exemption is still needed: a write nothing reads.
     for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);
   });

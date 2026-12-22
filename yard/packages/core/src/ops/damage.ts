@@ -26,7 +26,9 @@ import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { andList, besideAmount, besideHits, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
+import { andList, besideAmount, besideHits, hitsPhrase, quantity, saysEqual, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
+
+const EACH_ENEMY = new RegExp("for each enemy(?! )");
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
@@ -64,14 +66,18 @@ export const damage: OpModule<"damage"> = {
   text(op, tc) {
     // Rule 170: a hand card's text comes from a copy of its play, so a play that will miss says so.
     if (tc.combat?.ctx.misses === true) return "miss";
-    const hits = hitsPhrase(tc, op.times);
+    const said = hitsPhrase(tc, op.times);
+    // "Deal damage equal to the target's Bleeding, 3 times": the comma keeps the count off the words before it.
+    const hits = said !== "" && !said.startsWith(",") && saysEqual(tc, op.amount) ? `, ${said}` : said;
     const fix = (n: number) => shownHit(tc, op.target, n);
     if (voiceOf(tc) === "it") {
       const to = op.target.sel === "player" ? "to you" : `to ${unitPhrase(tc, op.target)}`;
       return words(quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
     }
     const to = op.target.sel === "chosen" ? "" : `to ${unitPhrase(tc, op.target)}`;
-    return landedText(tc, op, to) ?? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
+    const all = landedText(tc, op, to) ?? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
+    // "Deal 4 damage to all enemies, and again for each of them."
+    return op.target.sel === "allEnemies" ? all.replace(EACH_ENEMY, "for each of them") : all;
   },
 };
 

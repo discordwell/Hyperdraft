@@ -56,7 +56,12 @@ const ROOM = [1400, 788] as const;
  * A face the model does not find, or finds wrong: its middle and its bust's side as shares of the raw picture's width
  * (x, y and side alike), read off the painting.
  */
-const FACES: Readonly<Record<string, readonly [number, number, number]>> = {};
+const FACES: Readonly<Record<string, readonly [number, number, number]>> = {
+  "char.duchess.idle": [0.24, 0.13, 0.36],
+  "person.lot_telephone": [0.47, 0.14, 0.42],
+  // Five people: the widow, in the middle of them.
+  "person.ninth_ward_voters": [0.48, 0.185, 0.22],
+};
 
 const args = process.argv.slice(2);
 const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));

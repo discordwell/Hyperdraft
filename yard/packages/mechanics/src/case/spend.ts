@@ -120,6 +120,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     .map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), dead: enc.turnState.bothDead.includes(uid) }));
   const spent = [...fromHand, ...fromWindow];
   const cards = [...spent, ...both].map((c) => c.uid);
+  if (spend.length > 0) enc.closer = spend.at(-1)!;
 
   // Step 2.
   enc.turnState.pooledWilds = 0;

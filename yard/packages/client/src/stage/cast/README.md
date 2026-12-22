@@ -148,6 +148,9 @@ Who has only been painted standing fights all the same: his standing body strike
 - **In an open gown the near leg goes before `body` and the other after it.** The near one stands in front of the gown's
   inside, and the gown's front hangs over the other. Draw each trouser just inside its own edge, or it takes a dark thread of
   the gown along (the Professor).
+- **A fist held up beside his own shoulder is two pieces**: `handA` is the forearm with its fist, hung on the elbow
+  (`"joints": {"handA": "loA"}`), and `armA` is what is above it, with an `under` round the elbow. In one piece the skin
+  between forearm and shoulder stretches like a wing when he strikes (Little Pat, Roy Dolan, Halfhand Rusk).
 - **A gun's hand is `handA`, then the gun, then `armA`.** The fingers stay in front of it and the sleeve goes on behind it (the
   Torpedo).
 - **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its

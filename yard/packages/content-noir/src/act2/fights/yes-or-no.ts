@@ -51,7 +51,7 @@ export const yesOrNo: Fight = {
   ],
   spot: { district: "crown_hill", spot: [0.66, 0.2] },
   story: {
-    speaker: "bust/desk_sergeant", knows: ["hill", "precinct"],
+    speaker: "bust/desk_sergeant", head: "bust/alden_rooke", knows: ["hill", "precinct"],
     cracked: ["Death by company negligence. The coroner read it out twice. He liked it."],
     hands: {},
   },

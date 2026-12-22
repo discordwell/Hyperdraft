@@ -28,7 +28,7 @@ export const act3Def: ActDef = {
   act: 3,
   name: "The Long Night",
   coldOpens: act3ColdOpens,
-  opensOn: A3_7,
+  opensOn: [A3_7],
   boss: act3BossDef,
   others: { bosses: fightBosses },
   midpoint: A3_MIDPOINT,

@@ -32,7 +32,7 @@ export const tinDerby: Fight = {
   case: {
     id: CASE, name: "The Tin Derby", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Every symbol you pitch moves its horse one length. The first one home pays its odds.", "First one home pays", { rule: { id: "horses" } }),
+    mech: says("Every symbol you pitch moves its horse one length. The first one home pays its odds.", "First one home pays", { rule: { id: "horses", symbolsDealt: true } }),
     place: { plate: "bg/case/ninth_street_shakedown", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HANRATTY }, says: "They're only tin, brother." },
     people: [],
@@ -48,7 +48,7 @@ export const tinDerby: Fight = {
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Pick Hanratty saw what car your redhead got into. He won't say a word to a man who hasn't beat his horses.", by: "bust/vendor" },
-  where: { district: "flats", spot: [0.76, 0.42] },
+  where: { district: "flats", spot: [0.24, 0.17] },
   close: {
     speaker: "bust/vendor", knows: ["street"],
     cracked: ["Nobody's been paid at that stall since spring. A gray car, he says, and she got in like she knew it."],

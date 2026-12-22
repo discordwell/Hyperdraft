@@ -132,7 +132,7 @@ A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 - **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 14 played blind, 7 played carefully (5, 7 and 8 by days 2 to 3, 4 to 7 and 8 to 11), in four to five turns; nobody lost. The owner's habits printed the careful row again. The spread is the supper: whoever pitches through it pays half. Nobody comes in late here, so with only the asking to do after a brawl the room stood empty: Little Pat on the floor does it too.
 
 #### 5. Fingers Farrow Wants Your Best
-The trolley barn · plate `case/dips_on_the_trolley_act1`
+The trolley barn · a room of its own, `case/fingers_farrow`
 
 *He lifts the dearest card you leave lying about.*
 
@@ -201,7 +201,7 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 - **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
 - **Best:** hold one dear card, block with the rest, out by T4 with 24 gold. Doing nothing for three turns wins too, and costs 13. **Wrong:** hit Silk.
 - **Cost** 6 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, the owner's decks and health 9/4/1, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
 
 #### 10. He Can't Talk With His Jaw Broke
 The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
@@ -269,7 +269,7 @@ Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_a
 - **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
 - **Best:** two or three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
 - **Cost** 8 to 16, for the size of the prize · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, the owner's decks and health 9/4/1, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third
 The ring at Kessler's Gym · a room of its own, `case/soldier_dace` (Soldier Dace's ring)
@@ -283,7 +283,7 @@ The ring at Kessler's Gym · a room of its own, `case/soldier_dace` (Soldier Dac
 - **Rewards:** knowing what your hand is worth, to the point.
 - **Best:** leave him one good turn's work. He is Exposed in round 3, so that turn hits half as hard again. **Wrong:** your best hand in round 2.
 - **Cost** 4 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 5/6/3, careful 8/6/1, who came out with 24 to 30 gold; nobody lost, in three to four turns.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 5/6/3, the owner's decks and health 4/3/3, careful 8/6/1, who came out with 24 to 30 gold; nobody lost, in three to four turns.
 
 #### 16. Two Undertakers
 The back door of the morgue · plate `case/a_clean_pair_of_hands`
@@ -311,7 +311,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 - **Rewards:** many small cards. Noise is your shield, and pitching makes none.
 - **Best:** put one of them down early, so three cards are enough, and keep the free drink for the turn that needs it. **Wrong:** one big hit a turn.
 - **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, the owner's decks and health 2/2/3, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
 
 #### 18. Day Twenty
 The flagpole on Lindauer's roof · plate `case/the_roofs`
@@ -355,7 +355,7 @@ A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`
 - **Cost** 6 · Comes as Walk-in, Crook's Errand · **Needs** answer (a card pitched at a person); favors
 
 #### 21. The Ice House
-Front Street, among the blocks · plate `case/rats_in_the_coal_cellar_act1`, the boiler dressed as the ice machine
+Front Street, among the blocks · a room of its own, `case/the_ice_house`
 
 *Nothing melts in here: Block stays, yours and theirs.*
 
@@ -384,7 +384,7 @@ The back seat of a Packard · plate `district/narrows`, sliding past the windows
 - **Cost** 7 · Comes as Walk-in, Cash Up Front, Crook's Errand · **Needs** own rule (a step that does something and opens again)
 
 #### 23. Cuffed to the Witness
-The back stairs of the county jail, going down · plate `district/flats`
+The back stairs of the county jail, going down · a room of its own, `case/cuffed_to_the_witness`
 
 *Every card you play drags the next one along.*
 
@@ -410,7 +410,7 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`
 - **Rewards:** a deck that lives on one symbol. (The Wire Chief is waiting for that deck in Act 2.)
 - **Best:** count your symbols on turn 1 and back the longest horse your deck can bring home. Knock Hanratty down and the favorite stops, so fists buy time. **Wrong:** a length each for three horses.
 - **Cost** 6 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 17/5/0, careful 6/2/1; nobody lost, seven to nine in ten closed it by a horse, the rest with their fists. It was 4 to 8 lengths first, and closed in two turns before anybody had swung.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 17/5/0, the owner's decks and health 3/2/1, careful 6/2/1; nobody lost, seven to nine in ten closed it by a horse, the rest with their fists. It was 4 to 8 lengths first, and closed in two turns before anybody had swung.
 
 ### Act 1's new people
 
@@ -470,6 +470,19 @@ What the built ones cost, measured 2026-12-22 on Hard, on decks a careful player
 | Coyle's Furnace | 19 | 27 | 34, one in eight died | 100% |
 | The Mayor's Special | 19, one in five died | 28, one in five died | 34, one in five died | 82% |
 
+The next eight, the same afternoon, on decks of days 1 to 10 (26 to 91 fights a cell; Election Night on days 9 to 11, 27 to 30). His habits here is the careful player on decks and health that his habits brought (8 to 15 fights). The first five stand as they were before the table of level (`content-noir/src/level.ts`); the last three were set with it in.
+
+| Fight | Careful | His habits | Blind | Closed by its steps (careful) |
+|---|---|---|---|---|
+| Election Night | 17, one in nine died | 42 with the level on it, one in four died | 30, one in three died | 89% |
+| Soldier Dace | 9 | 7 | 16 | 100% |
+| Yes or No, Mr. Sloane | 6 | 4 | 16 | 100% |
+| The Wire Chief | 7 | 4 | 13 | 98% |
+| The Breakwater Light | 8 | 5 | 12 | 73% |
+| The Women at the Gate | 14 | 3 before the level | 18 | 70% |
+| Knock Three Times | 9 | 6 before the level | 13 | 85% |
+| The Old Man's Last Box | 10 | 7 before the level | 15 | 97% |
+
 Coyle was too dear beside the other hard cases: his shot went from 18 to 16 after that, and he grows less than they do. Before Act 2's people grew the ordinary ones cost a careful player 2 to 5.
 
 ### Openings (with Section Four; two of the three are on the board on day 1)
@@ -517,13 +530,13 @@ The ore track at Number Nine, shift change · a room of its own, `case/the_women
 *Each man on the ore car stops for one voice, and his wife is standing in front of him.*
 
 - **Says:** "You can't hit a man while his wife stands there. Every 2 names, one of them stops pushing."
-- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T3, another on T4. The wives stand beside their men and nobody aims at either.
+- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T3, another on T4, and one more man on T7, T9 and T11, or as soon as the room is empty. The wives stand beside their men and nobody aims at either.
 - **Asks:** together *Call them by name*, lips or book 6 (every 2, a man sits down in the cinders), and *Stop the car*, boot or key 4. Then *Break a crate*, key, boot or lens 3; if the car got through, 2 more. Optional *Say Walt's name again*, lips 1: Walt Pacek comes home.
 - **Pays:** 18 to 26 gold and a card. The same beat as Down Number Nine: men who don't know their wives, black glass, and crates stenciled C.I.L., for Mr. Ashworth's League.
 - **Breaks:** hitting first and asking later.
 - **Best:** call one man early to slow the car, then the rest in any order. **Wrong:** look for somebody to hit.
 - **Cost** 8 · Built (part 10)
-- **Built** 2026-12-22. With 3 for the car, 2 for a crate and the Torpedoes later it cost 2. 
+- **Built** 2026-12-22. With 3 for the car, 2 for a crate and the Torpedoes later it cost 2. Two in three were closed by beating whoever came by train, and nobody saw the crates: now there is always another one, and a card whose man is down no longer goes on to the husbands. 14 played carefully and 18 blind, in under five turns.
 
 ### Day 11 (with The Last Rally)
 
@@ -570,7 +583,7 @@ The rotunda, City Hall · a room of its own, `case/election_night`
 - **Breaks:** one good trick. A deck that can only hit faces 110, then 220, then 220.
 - **Best:** hit the first while you pitch for the second, then hit the third. **Wrong:** keep using the fists because they are working.
 - **Cost** 25 to 35 · Built (rule `learns`)
-- **Built** 2026-12-22. 
+- **Built** 2026-12-22. At a cane of 16 it cost a strong deck 4. With 8 a step: 17 played carefully (one in nine lost), 30 blind (one in three), in about six turns. The way through is one of each: a player who uses his fists to the end meets half his hits on the second and the third.
 
 ### Elites
 
@@ -586,7 +599,7 @@ Kessler's Gym, the same ring · a room of its own, `case/soldier_dace`
 - **Breaks:** many small hits.
 - **Best:** one Exposed Haymaker a turn, the rest into Block and talk, and Flurry once he can feel it. **Wrong:** Flurry on T1. Four hits for the price of one.
 - **Cost** 18 · Built (rule `one_blow`)
-- **Built** 2026-12-22. 
+- **Built** 2026-12-22. 9 played carefully, 16 blind (7 in 100 lost), in five to six turns, and always by the bottle: nobody waits for one hit a turn to do it.
 
 #### 32. Nobody Move
 The Savings Bank, Lantern Row · plate `case/the_hill_account`
@@ -613,10 +626,10 @@ The coroner's inquest, County Building · plate `case/night_court`
 - **Breaks:** fishing for a Hunch with wide cards.
 - **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, two wilds, and a swing of 36.
 - **Cost** 15 · Built (rule `yes_or_no`)
-- **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 
+- **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 6 played carefully, 16 blind, in about four turns, always by the answers. Nobody swings on T1, so that is the turn for a long answer.
 
 #### 34. The Wire Chief
-The cable vault under the exchange · plate `case/rats_in_the_coal_cellar_act1`
+The cable vault under the exchange · a room of its own, `case/the_wire_chief`
 
 *He has heard everything, and he hangs up when you repeat yourself.*
 
@@ -649,14 +662,14 @@ The bank that failed, two in the morning · plate `case/sorkins_vault`
 
 *The safe opens in one turn or not at all.*
 
-- **Says:** "The box opens all in one turn, or the pins drop. Each time Jimmy listens, it asks 1 less."
-- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T4 and T6; the turn after he comes he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. From T8 a Flatfoot comes every turn.
-- **Asks:** *The box*, key or lens 6, all in one turn. *Let Jimmy listen*, any 2, up to three times: the box asks 1 less each time.
+- **Says:** "The box opens all in one turn. Fall short and the pins drop, but Jimmy holds one more each time."
+- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T3; the turn after he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. As T3 ends somebody has seen the light, and from then on two Precinct Dicks come every turn, four at once at the most, and they all gain 2 Grit.
+- **Asks:** *The box*, key or lens 6, all in one turn. A try that falls short is lost, all but one pin, and that one stays up.
 - **Pays** 45 to 60 gold, and Jimmy owes you one. No card.
 - **Breaks:** two symbols a turn and the odd wild at the end. Rewards Gumshoe and Palm a Card, which show both, Deduce, and a third pitch.
-- **Best:** a quiet turn or two building the hand, then one turn of four. **Wrong:** open with three, and lose them.
+- **Best:** one poor key a turn at the box, the good ones held for the turn that opens it. **Wrong:** wait with nothing on it, or throw three keys at it on T1.
 - **Cost** one 30, or a card with lips on it · its own pay · Built (rule `pins`)
-- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. At four symbols a hand opened it on T1. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come after him. 
+- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. *Let Jimmy listen* as a step beside the box had to be switched on by hand, and a deck that could not pitch four at once stood there for good: now every try leaves one pin up, and any deck opens it in the end. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come, and there is no end to them. 7 played carefully, 13 blind, in four to five turns, nearly always by the line. With two of them at his side it cost nothing. 10 played carefully, 15 blind, in five turns.
 
 #### 37. The Judge's Private Bottle
 Chambers, County Building · plate `case/ashworth_study`
@@ -699,7 +712,7 @@ The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`
 - **Cost** 10 to 36, as well as you plan · Comes as Walk-in, Quiet Job, Lesson · **Needs** own rule (a last word); a second move
 
 #### 40. The Breakwater Light
-The end of the Narrows · plate `district/narrows`
+The end of the Narrows · a room of its own, `case/the_breakwater_light`
 
 *You can only hit the man in the light, and only the men in the dark can hit you.*
 
@@ -710,7 +723,7 @@ The end of the Narrows · plate `district/narrows`
 - **Rewards:** looking three turns ahead, one big hit, and Bleeding.
 - **Best:** hold the beam a second turn on the Torpedo. **Wrong:** the big hit on whoever happens to be lit.
 - **Cost** 10 · Comes as Walk-in, Cash Up Front, Crook's Errand · Built (part 10, rule `beam`)
-- **Built** 2026-12-22. The first man in the light loses his swing on T2 too, or the light looks like it does nothing. 
+- **Built** 2026-12-22. The first man in the light loses his swing on T2 too, or the light looks like it does nothing. 8 played carefully, 12 blind, in four turns.
 
 #### 41. The Long Drift
 A mile in, Number Nine · plate `case/section_four`
@@ -731,16 +744,16 @@ A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_ac
 *The door wants three knocks and won't say which. A wrong one is crossed off.*
 
 - **Says:** "One knock a turn, and the door won't say which. Each symbol you pitch is a try. A wrong one is crossed off, and he hits 2 harder."
-- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 8, and 2 more for each wrong knock so far. Another on T6.
+- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 6, and 2 more for each wrong knock so far. Another on T6.
 - **Asks:** the three, one after another, one a turn; the same symbol may come twice. A wild opens one when none of your symbols did.
 - **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6.
 - **Rewards:** wide cards, and remembering.
 - **Best:** the three-symbol cards first, the wild with what has been crossed off. **Wrong:** the wild on T1.
 - **Cost** 8 · Comes as Walk-in, Lesson, Crook's Errand · Built (part 13, rule `knocks`)
-- **Built** 2026-12-22. Three slots to choose from and any number of knocks a turn made it one lucky hand. What the door wants is on no screen: the health tag says "8+ ?" before you knock. 
+- **Built** 2026-12-22. Three slots to choose from and any number of knocks a turn made it one lucky hand. What the door wants is on no screen: the health tag says "6+ ?" before you knock. 9 played carefully, 13 blind, in four to five turns, one in seven of them by putting him down.
 
 #### 43. Going Up
-The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
+The City Hall elevator · a room of its own, `case/going_up`
 
 *There's room for three, so the best man to have in the elevator is one who is no trouble.*
 
@@ -805,7 +818,7 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 - **Cost** 6 to 15, by depth · Comes as Evidence, Old File · **Needs** own rule (energy); any one closes; new pay
 
 #### 48. One of Each
-Registration day, the school in the Ninth Ward · plate `case/the_school_on_cable_street`
+Registration day, the school in the Ninth Ward · a room of its own, `case/one_of_each`
 
 *Five people have to get through the door, and no two of them are the same.*
 
@@ -1027,7 +1040,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 ### Ordinary cases
 
 #### 60. Forty Men at the Pay Window
-The old colliery office · plate `case/the_ledger_cage`, its cage for the window
+The old colliery office · a room of its own, `case/forty_men_at_the_pay_window`
 
 *The drowned of 1889 want their last week's wages, and they get up until they are paid.*
 
@@ -1041,7 +1054,7 @@ The old colliery office · plate `case/the_ledger_cage`, its cage for the window
 - **Built** 2026-12-22, all but the money. 11 played carefully (18 fights), 14 by the middle player, 11 blind, in four turns; one careful fight in five ended with everybody on the floor and nobody paid.
 
 #### 61. The Wrong Husband
-Supper at the Sabos' · plate `case/rosa_hears_things`, mirrored
+Supper at the Sabos' · a room of its own, `case/the_wrong_husband`
 
 *Two Janos Sabos at one table, and whatever you do to one happens to the other.*
 
@@ -1332,9 +1345,11 @@ With the 13 new ones: swinging every turn (Ma Mulcahy), leaving the big card for
 
 ## 7. Leads
 
-Every lead is one of ten kinds, and the kind is a stamp and one line on it. It prints what it pays, what it risks and what it changes before you take it. **The board never shows two of a kind.** Each case lists the kinds it can come as, and is dealt as one of them, so the same case can be a Quiet Job in one run and an Old File in the next.
+Every lead to an ordinary case is one of ten kinds, and the kind is a stamp on its picture and one line under what was said. It prints what it pays, what it risks and what it changes before you take it, and the kind's name stands under its pin on the map. **The board shows no two of a kind while a lead has another to come as.** Each case lists the kinds it can come as, and is dealt one of them as it reaches the board, so the same case can be a Quiet Job in one run and an Old File in the next.
 
 A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its own gold and cards in place of those. Anything else a case gives (an exhibit, a favor, an upgrade) comes whatever the kind. A case marked *its own pay* is printed with that pay, and counts as a kind of its own.
+
+**Built** 2026-12-22 (content-noir/src/jobs.ts, and act1/jobs.ts to act3/jobs.ts for what each case comes as; core run/jobs.ts deals them). The act's own story leads (the opening, the midpoint, a lead with two ways to go) carry no stamp. On Hard an Old File is gone a day sooner, as every lead is.
 
 | Gold | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
@@ -1360,17 +1375,17 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 #### Rush Job
 *She has a train at midnight.*
-- **Pays:** the gold and two picks if you close by the end of T3 (T4 where the case asks 9 or more). Else 10 gold. **Risks:** the hits you would have blocked. **Changes:** nothing.
+- **Pays:** the gold and two picks if you close by the end of T3 (T4 in Acts 2 and 3, whose cases ask more). Else 10 gold. **Risks:** the hits you would have blocked. **Changes:** nothing.
 - **Best:** for a deck that starts fast. **Wrong:** 20 health spent to save a second pick.
 
 #### Neighbor's Trouble
 *Somebody who has no money, and says so first.*
-- **Pays:** 5 to 8 gold, no card, and one thing in kind, printed on the lead: a bed (a Rest, no day used), mending (upgrade a card), Sunday dinner (4 max health), or the person owes you one, where the case says so. **Risks:** one more person on the other side. **Changes:** who stands behind you at the end.
+- **Pays:** 5 to 8 gold, no card, and one thing in kind, printed on the lead: a bed (a Rest, no day used), mending (upgrade a card) or Sunday dinner (4 max health). **Risks:** one more person on the other side. **Changes:** who stands behind you at the end.
 - **Best:** when the gold you have can wait. **Wrong:** walking past all of them, and finding out in Courtroom One.
 
 #### Evidence
 *Doc, Dot, Old Tuesday, or a dead man's pocket.*
-- **Pays:** 5 to 10 gold and an exhibit or a piece for the kit. No card. **Risks:** you are no stronger tomorrow than tonight. **Changes:** the last boss.
+- **Pays:** 5 to 10 gold and an exhibit, named on the lead: Doc's carbon copies, Old Tuesday's chalk map or a dead man's receipt, each once a run. No card. **Risks:** you are no stronger tomorrow than tonight. **Changes:** the last boss.
 - **Best:** two or three a run, one of them early. **Wrong:** never taking one, because it pays nothing today.
 
 #### Crook's Errand
@@ -1395,23 +1410,23 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 **Three ways to sit on the board.** Any kind can come with one of these.
 - **Tonight only.** One day, and half again the gold.
-- **Two at once.** Two leads joined by a line. Follow one, and the other goes cold tonight, with what that costs printed on it. Mrs. Toth's movers come at eight. So do the men with flowers.
+- **Two at once.** Two leads joined by a line. Follow one, and the other goes cold tonight, and both cards say so. An act's two openings come this way (built); an ordinary pair is not made yet.
 - **A chain.** Three links, each open one day. The first two pay gold and nothing else. The third pays a relic too. The Water Tower's chain becomes a decision.
 
-**What the old cases come as**
+**What each case comes as.** A case not here has its own pay, or comes unstamped.
 
 | Kind | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| Walk-in | Closing Time, Ninth Street, Sorkin, Ragman's Cart, Dips, Two Drunks | Glass Plates, Last Call | The New Lamp |
-| Cash Up Front | The Packard, A Truck, Closing Time | Crates, The Bag Man | Stop the Presses |
-| Quiet Job | The Ashworth Study, Two Drunks, The Paddy Wagon | Steward's Report, Rosa, Hill Account | The Last Car |
-| Rush Job | The Wine Cellar, The Packard, A Truck | Crates | Stop the Presses |
-| Neighbor's Trouble | Smoke Over Tar Street, The Wine Cellar, Rats, Ninth Street | Coffee on the Picket Line, Glass Plates | The New Lamp, The Dead Cart |
-| Evidence | The Ashworth Study, Chalk, No Name, Coffee in the Jungle | Steward's Report, Hill Account | |
-| Crook's Errand | Sorkin | Rosa, The Bag Man | The Last Car |
-| Old File | Chalk, No Name, Ragman's Cart | Coffee on the Picket Line | The Man in the Rain, The Dead Cart |
-| A Lesson | Rats, Coffee in the Jungle, Dips | Last Call | The Man in the Rain |
-| Its own pay | The Shell Game | The Numbers Man | |
+| Walk-in | Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, The Ragman's Cart, Dips on the Trolley, Two Drunks Swinging, Visiting Hours | Glass Plates, Last Call at the Gilded Bell, The Powder Shed, The Breakwater Light, Knock Three Times, Going Up | The New Lamp, Two Drunks Swinging, After Hours at Lindauer's, Dead Letter Office, Around the Block, The Funhouse |
+| Cash Up Front | Closing Time at the Anchor, The Packard on Pier Nine, A Truck Off Pier Nine | Crates Off the Molly B., The Bag Man, Rye on the Trolley, The Powder Shed, The Breakwater Light | Stop the Presses, A Truck Off Pier Nine, After Hours at Lindauer's, The Funhouse |
+| Quiet Job | Two Drunks Swinging, The Ashworth Study, The Paddy Wagon, The Ice House, Visiting Hours | The Steward's Report, Rosa Hears Things, The Hill Account, The Raid Wagon, Going Up | The Last Car Up the Hill, Two Drunks Swinging, The Paddy Wagon |
+| Rush Job | The Packard on Pier Nine, A Truck Off Pier Nine, Down in the Wine Cellar, Cuffed to the Witness | Crates Off the Molly B., The Raid Wagon, Rye Under the Bread, The Powder Shed | Stop the Presses, A Truck Off Pier Nine, The League's Free Clinic |
+| Neighbor's Trouble | Ninth Street Shakedown, Down in the Wine Cellar, Smoke Over Tar Street, Rats in the Coal Cellar, Visiting Hours | Coffee on the Picket Line, Glass Plates, Rye Under the Bread, The Wake at the Anchor, One of Each | The New Lamp, The Dead Cart, Rats in the Coal Cellar |
+| Evidence | The Ashworth Study, Chalk on the Water Tower, No Name on the Tag, Coffee in the Jungle, The Ice House, Cuffed to the Witness | The Steward's Report, The Hill Account | Coffee in the Jungle, The League's Free Clinic |
+| Crook's Errand | Sorkin Writes Everything Down, The Packard on Pier Nine | The Bag Man, Rosa Hears Things, The Breakwater Light, Knock Three Times | The Last Car Up the Hill, The Paddy Wagon |
+| Old File | The Ragman's Cart, Chalk on the Water Tower, No Name on the Tag, The Ice House, Nobody Touches Him | Coffee on the Picket Line, The Pit Mouth | The Dead Cart, The Man in the Rain, After Hours at Lindauer's, Dead Letter Office, Around the Block, The Funhouse |
+| A Lesson | Dips on the Trolley, Rats in the Coal Cellar, Coffee in the Jungle, Nobody Touches Him | Last Call at the Gilded Bell, The Wake at the Anchor, The Pit Mouth, Rye on the Trolley, Knock Three Times, One of Each | The Man in the Rain, Rats in the Coal Cellar, Coffee in the Jungle, Dead Letter Office |
+| A Grudge | every hard case | every hard case | every hard case |
 
 **On the board:** 43 cases in Act 1, 36 in Act 2, 33 in Act 3.
 
@@ -1671,7 +1686,7 @@ Each part once, with the fights that use it. The case module (`mechanics/src/cas
 | 4 | **Takes a card** (done: `core/src/engine/taken.ts`) | A card of yours sits with a person, face up, until he is beaten or answered, or the act ends | 5, 50, 66 | Act 1 |
 | 5 | **Deeds, and any one closes** (done: `deed` and `anyOf` in `content-noir/src/dsl.ts`) | A step filled by something done (a blow of 18, a man left at 8 health, a man down in round 3, three noisy turns), and a beat of which any one step is enough | 9, 10, 14, 15, 17, 24, 30, 36, 47 | Act 1 |
 | 6 | **Pay that counts** (done: a case's `pays`) | What a case pays is reckoned as it closes: from a pot, from what is left in a flat, from who is standing. Gold is a range everywhere, not 15 | 9, 12, 14, 18, 19, 24, 28, 67; the Shell Game, the Numbers Man | Act 1 |
-| 7 | **The desk** | The ten kinds of lead, their stamps and what they change; one of a kind on the board; tonight only, two at once, chains; events on the mornings of days 3 and 8 and after a boss; things that come true later (day 6 of Act 2, the first morning of Act 3). `opensOn` becomes a list, two of it dealt and joined by a line | Sections 7 and 9; 25, 26, 50, 51 | Act 1 |
+| 7 | **The desk** (done: the ten kinds, `core/src/run/jobs.ts` and `content-noir/src/jobs.ts`; two at once for an act's openings) | The ten kinds of lead, their stamps and what they change; one of a kind on the board; tonight only, two at once, chains; events on the mornings of days 3 and 8 and after a boss; things that come true later (day 6 of Act 2, the first morning of Act 3). An act's `opensOn` is a list: two of it are dealt and joined by a line | Sections 7 and 9; 25, 26, 50, 51 | Act 1 |
 | 8 | **Answer** | A swing that shows a symbol, a price in gold, or a card. Pitch that at him and not at the case, and he does not do it. A card can also be pitched at a person or at a thing (the glass, the lamp, a man at a séance) | 20, 32, 36, 38, 40, 50, 53, 54, 56, 66, 69; the four who made steps ask more; the Paddy Wagon | Act 2 |
 | 9 | **Money is a symbol** | In a case that says so, 15 gold fills 1, as often as you like, on every step or on the ones it names. A coin and its price stand among the symbols the step takes; a press pays | 12, 25, 52, 59, 60, 67 | Act 2 |
 | 10 | **Out of reach** | Somebody you can't aim at just now, and why; somebody who stands in front of somebody | 13, 27, 32, 40; Night Court | Act 2 |
@@ -1736,7 +1751,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 5. The second move, with **Nobody Touches Him**, **Box Forty-One** and **Ma Mulcahy's Table**; and **The Dolan Brothers**, who turned out to need a room rule and no second move (done).
 6. Takes a card, with **Fingers Farrow** (done).
 7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's** (done).
-8. The desk: the ten kinds, the two mornings, Act 1's events, openings as a list.
+8. The desk: the ten kinds (done), openings as a list (done), the two mornings with Act 1's events.
 9. **The Pot**, **Day Twenty**, **Taken for a Ride**.
 10. When Act 2's Answer, money, dealt cards and out of reach are in, and Act 3's new pay and favors: **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you.
 11. The old Act 1 cases, from section 6.

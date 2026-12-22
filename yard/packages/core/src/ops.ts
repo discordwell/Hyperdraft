@@ -41,8 +41,8 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject" | "self">; readonly every?: number }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
-  /** Everybody beaten for good, or gone, in this fight. */
-  | { readonly count: "beaten" }
+  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out. */
+  | { readonly count: "beaten"; readonly only?: "down" }
   /** The case's windows still lit (content CaseDef.windows). */
   | { readonly count: "litWindows" }
   /** What the next card you would draw costs, where it lies face up (content CaseDef.faceUp); 0 with none there. */
@@ -183,7 +183,11 @@ export type RewardGrant =
   /** A piece for the kit, as a case's find goes in; in an act that keeps none, nothing. */
   | { readonly grant: "piece"; readonly find: FindDef }
   /** Somebody owes you one (engine/favors.ts). */
-  | { readonly grant: "favor"; readonly favor: FavorId };
+  | { readonly grant: "favor"; readonly favor: FavorId }
+  /** A bed for the night: what a Rest heals, and no day of it. */
+  | { readonly grant: "rest" }
+  /** A thing the run holds and a later act reads: its flag. */
+  | { readonly grant: "exhibit"; readonly flag: FlagId };
 
 /** What may be done to a card of the deck for pay: made better (rule 11), thrown out, or doubled. */
 export type DeckWork = "upgrade" | "remove" | "copy";
