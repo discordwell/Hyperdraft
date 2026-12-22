@@ -79,8 +79,8 @@ export function makeMove(es: EncSim, move: Action, counter: SearchCounter): void
 /** `hints`: lines found on another sample of the same turn, tried here first as far as each can be made. */
 export function searchWide(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext, hints: readonly (readonly Action[])[] = []): SearchResult {
   const w = params.weights;
-  const grows = payloadsOf(game).search.grow !== undefined;
-  const leafOf = (s: GameState, beam = grows ? Math.min(QUICK_BEAM, params.beam) : params.beam): Leaf => leafValue(game, s, w, counter, params.fullSpends === true, ctx, beam, params.probes === true);
+  const grows = payloadsOf(game).search.grow !== undefined && params.beam > QUICK_BEAM;
+  const leafOf = (s: GameState, beam = grows ? QUICK_BEAM : params.beam): Leaf => leafValue(game, s, w, counter, params.fullSpends === true, ctx, beam, params.probes === true);
   const start = counter.steps;
   // One card at a time (G1) looks at the root's moves, all of them and no further.
   const oneMove = params.maxNodes === 1;
