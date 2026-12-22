@@ -22,4 +22,4 @@ export const PEOPLE: readonly string[] = ["mr_pryce","mrs_sabo","young_wife"];
 /** Whose face there is, painted or cut from the standing painting (`bust.<name>`). */
 export const FACES: readonly string[] = ["bandsman","cap","captain_royce","captain_strake","committee_lady","dominic","major_dix_farrell","mr_pope","mr_pryce","mr_thorne","mrs_sabo","mrs_van_alst","special","striker","the_conductor","well_wisher","young_wife"];
 /** Of these paintings, the ones with a 3D body: whose own he stands in, not the one he borrowed. */
-export const BODIES: readonly string[] = [];
+export const BODIES: readonly string[] = ["char.cap.idle","char.captain_strake.idle","char.dominic.idle","char.mr_pope.idle","char.special.idle","char.striker.idle","char.the_conductor.idle"];
