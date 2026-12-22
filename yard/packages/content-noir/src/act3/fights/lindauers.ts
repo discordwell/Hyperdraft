@@ -1,4 +1,4 @@
-// After Hours at Lindauer's (docs/yard/four-dollars/fights.md, 63): three dummies who only move while nobody looks. A lens
+// After Hours at Lindauer's (docs/yard/four-dollars/fights.md, 63): three mannequins who only move while nobody looks. A lens
 // holds one of them for a turn and does nothing for the case, so when to look, and at whom, is the fight.
 
 import type { EnemyDef } from "@yard/core";
@@ -20,7 +20,7 @@ const stiff = action("stands_stiff", "Stands Stiff", []);
 const people: readonly EnemyDef[] = [
   {
     // Which of the three he makes is the room's to say (mechanics case/rooms/act3/stiff.ts).
-    id: DUMMY, name: "Window Dummy", acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
+    id: DUMMY, name: "Mannequin", acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
     pattern: { actions: [nearer, swing, stiff], opener: [], then: { kind: "cycle", order: [nearer.id] }, swaps: [], ruled: true },
   },
 ];
