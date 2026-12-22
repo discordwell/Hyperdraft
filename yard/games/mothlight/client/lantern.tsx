@@ -42,7 +42,7 @@ export function LanternStake({ lantern, wick }: { readonly lantern: Lantern; rea
 /** What each lantern will ask of whoever carries it, in a few words. One with none here is offered without. */
 export const ASKS: Readonly<Record<string, string>> = {
   moth_jar: "Save up, then spend it all at once.",
-  moth_flint: "Land on 1 as often as you can.",
+  moth_flint: "Strike first, and strike hard.",
   moth_coal: "Burn your own cards.",
   moth_storm: "Wait, and end your turns on 1.",
   moth_dark: "Give up the light for energy.",

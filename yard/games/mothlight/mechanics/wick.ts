@@ -11,7 +11,7 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
-import { deckWorth, leftStanding, relicInDeck } from "./worth.ts";
+import { deckWorth, leftStanding, relicInDeck, turnsLeft } from "./worth.ts";
 import type { Road, Waiting } from "./road.ts";
 import { carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
@@ -25,7 +25,7 @@ export const carryRule = "Win a fight with exactly 1 energy left and your lanter
 const options = () => [""];
 
 /** What the run keeps: the lantern's lights, what the last fight did to them, the Block a Limpet holds, and the road (mechanics/road.ts). */
-export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | null; readonly block?: number; readonly road?: Road };
+export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | null; readonly road?: Road };
 
 /**
  * What the fight's page shows of it: the lights and what one more would give, the energy that counts as 1 (`ones`), what
@@ -336,7 +336,7 @@ export function lightsAfter(es: EncSim, s: Fight, energy = energyAtWin(es, s)): 
   if (holds(es, "neverLit")) return { lit: 0, last: s.lit > 0 ? "out" : "dark", pays: 0 };
   if (countsAsOne(es, energy) || s.cover === 2) return { lit: most(s.lit + 1), last: "lit", pays: 0 };
   if (s.lit === 0) return { lit: 0, last: "dark", pays: 0 };
-  if (s.cover === 1 || (energy === 0 && holds(es, "blue"))) return { lit: most(s.lit), last: "kept", pays: 0 };
+  if (s.cover === 1) return { lit: most(s.lit), last: "kept", pays: 0 };
   if (fee !== undefined && es.run.gold >= fee) return { lit: most(s.lit), last: "kept", pays: fee };
   return { lit: 0, last: "out", pays: 0 };
 }
@@ -402,11 +402,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   run: {
     init: () => ({ lit: 0, last: null }),
     close(es, s, run) {
-      if (s === null || es.enc.outcome !== "victory") return { ...run, block: 0, lit: 0, last: run.lit > 0 ? "out" : "dark", road: closeFight(es, run, 0) };
+      if (s === null || es.enc.outcome !== "victory") return { ...run, lit: 0, last: run.lit > 0 ? "out" : "dark", road: closeFight(es, run, 0) };
       const { lit, last, pays } = lightsAfter(es, s);
       if (pays > 0) gainGold(es, -pays);
       if (holds(es, "chart")) createCard(es.run, key("soot"), 0, "run", gainPlace(es.state));
-      return { lit, last, road: closeFight(es, run, last === "lit" ? lit : 0), ...(holds(es, "limpet") && es.enc.player.block > 0 ? { block: es.enc.player.block } : {}) };
+      return { lit, last, road: closeFight(es, run, last === "lit" ? lit : 0) };
     },
     carried: (game, run) => [...(run.lit === 0 ? [] : [`lantern lit: next fight starts with ${flameOf(run.lit, game)} Flame`]), ...carriedWords(run)].join("; ") || null,
     settle(sim, run, after) {
@@ -418,7 +418,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   offersRelic: (game, run, relic) => heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true,
   offerTier: (game, run, r, tier) => (r !== null && r.lit > 0 && heldRule(game, run, "reading") !== null ? Math.max(tier, 1) : tier),
   face: lensed,
-  deckWorth, relicInDeck,
+  deckWorth, relicInDeck, turnsLeft,
   value: (es, s) => {
     const lights = tuned(es.game).carry > 0;
     if (es.enc.outcome === "victory") return lights ? worth(lightsAfter(es, s).lit) : 0;
@@ -496,8 +496,6 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       Object.assign(s, { caught: 0, drawn: 0, free: 0, wave: 0, twice: 0, hold: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
       if (turn !== 1) return;
       openFight(es, s.waiting);
-      const block = lanternOf(es.run).block ?? 0;
-      if (block > 0) addBlock(es, PLAYER, block, { src: "relic", relic: relicId("moth_shell") });
       const flame = flameOf(s.lit, es.game);
       if (flame === 0) return;
       emitMech(es, WICK, "carried", flame, () => `Your lantern is still lit. ${flame} Flame.`);

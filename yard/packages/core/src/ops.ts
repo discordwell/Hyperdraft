@@ -553,8 +553,8 @@ export type StaticMod =
   | { readonly mod: "blockStays" }
   /** V34b: rule 53 skips the drop of Exposed and Shaken on enemies. */
   | { readonly mod: "enemyStatusesStay" }
-  /** No status falls by itself, on either side: none as a side's turn ends, and none that hurts as it hurts. */
-  | { readonly mod: "statusesStay" }
+  /** No status falls by itself, on either side or on enemies alone: none as a side's turn ends, and none that hurts as it hurts. */
+  | { readonly mod: "statusesStay"; readonly side?: "enemies" }
   /** A standing rule of the module `id`, by its own name for it, with its number. The module reads it (engine/triggers.ts `staticsOf`). */
   | { readonly mod: "mech"; readonly id: string; readonly of: string; readonly n: number }
   /** V34c (2026-12-04, Rosa's Tab): a card with dead symbols can be spent (rule 168), and shows 1 wild in place of its symbols. */

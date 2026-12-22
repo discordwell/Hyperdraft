@@ -60,7 +60,7 @@ export type Rule =
   /** Hits do n more for each Bleeding on the foe. What is set for next turn happens n times. */
   | "red" | "waves"
   /** The rest are relics, by name. */
-  | "lens" | "neverLit" | "fee" | "stone" | "limpet" | "ashpan" | "gaff" | "porch" | "blue" | "whale" | "reading" | "dial" | "star" | "chart" | "candle";
+  | "lens" | "neverLit" | "fee" | "stone" | "ashpan" | "gaff" | "porch" | "whale" | "reading" | "dial" | "star" | "chart" | "candle";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };

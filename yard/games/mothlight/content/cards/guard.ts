@@ -1,7 +1,7 @@
 // The Wall: Block that is kept, doubled, or given up in one blow.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, next, does, each, when, atLeast, guard, heat, own, scale, just, on, turnEnd, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, next, does, each, when, sparked, atLeast, guard, heat, own, scale, just, on, turnEnd, card, habit } from "./kit.ts";
 import { spending } from "./glow.ts";
 
 export const guardCards: CardDef[] = [
@@ -24,7 +24,7 @@ export const guardCards: CardDef[] = [
     "Spend all but 1 energy. For each, gain $1.0 and draw $1.1."], spending),
   card("keeper", "Lightkeeper", "uncommon", 1, (up) => [block(scale(own(up ? "keeper" : "lights"), 5, up ? 1 : 3))],
     "Gain $0.", { light: true }),
-  habit("anchor", "Anchor Light", "uncommon", 1, () => [], (up) => [on("flame", [block(up ? just(own("came"), 3) : 7)])],
+  habit("anchor", "Anchor Light", "uncommon", 1, () => [], (up) => [on("flame", [block(up ? just(own("came"), 4) : 7)])],
     "Whenever you gain Flame, gain $t0.0."),
   card("glass", "Sea Glass", "uncommon", 1, () => [block(4), block(just(guard))],
     "Gain $0. Then double your Block.", { burns: (up) => up === 0 }),
@@ -39,8 +39,9 @@ export const guardCards: CardDef[] = [
   card("twins", "Twin Stars", "uncommon", 0, (up) => [does("twice", 1 + up)],
     ["Your next card this turn happens twice.",
     "Your next #0 cards this turn happen twice."], { burns: true }),
-  habit("wall", "Sea Wall", "rare", 2, () => [block(6)], (up) => [turnEnd([sweep(just(guard), 1 + up)])],
-    "Gain $0. When your turn ends, deal $t0.0."),
+  habit("wall", "Sea Wall", "rare", 2, () => [block(6)], (up) => [turnEnd([sweep(just(guard)), ...(up ? [when(sparked, sweep(just(guard)))] : [])])],
+    ["Gain $0. When your turn ends, deal $t0.0.",
+    "Gain $0. When your turn ends, deal $t0.0, and again with 1 energy left."]),
   card("mirror", "Mirror Bay", "rare", 2, () => [hit(scale(guard, 7), 3)],
     ["Deal $0.",
     "Deal $0. Costs 1 less for each turn it stayed."], { stays: true, less: (up) => (up ? { by: just(own("stayed")) } : null) }),

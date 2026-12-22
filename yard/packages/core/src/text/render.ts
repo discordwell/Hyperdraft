@@ -479,7 +479,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "drinkScries":
       return `Whenever you play a Drink card, scry ${mod.n}.`;
     case "statusesStay":
-      return "Statuses do not drop.";
+      return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";

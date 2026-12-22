@@ -7,7 +7,7 @@ import type { StatusId, StatusKey, StatusStacks, StatusTable, Statuses } from ".
 import { statusKit, statusTableOf } from "../statuses.ts";
 import type { UnitRef } from "../events.ts";
 import { enemyByUid } from "./lookup.ts";
-import { fireHook, hasStatic } from "./triggers.ts";
+import { fireHook, hasStatic, staticsOf } from "./triggers.ts";
 import { loseHp, twinsOf } from "./damage.ts";
 import { idiv } from "../math.ts";
 import { runStatusApplied } from "../mechanic.ts";
@@ -80,6 +80,10 @@ function youApply(ctx: EffectCtx): boolean {
   return src === "card" || src === "habit" || src === "relic";
 }
 
+/** Whether statuses on that side fall by themselves no more (static `statusesStay`). */
+const statusesStay = (es: EncSim, side: "player" | "enemies"): boolean =>
+  staticsOf(es, "statusesStay").some((mod) => side === "enemies" || mod.side === undefined);
+
 /**
  * Rule 76: each status that ticks at the side's end loses 1 stack for the player, or for every enemy (not under an
  * `enemyStatusesStay` static, V34b), except that an enemy keeps a status that spares a fresh application the first
@@ -87,13 +91,12 @@ function youApply(ctx: EffectCtx): boolean {
  */
 export function decayStatuses(es: EncSim, side: "player" | "enemies"): void {
   const ticking = statusKit(statusTableOf(es.game)).sideEnd;
-  const allStay = hasStatic(es, "statusesStay");
   if (side === "player") {
-    if (allStay) return;
+    if (statusesStay(es, side)) return;
     for (const d of ticking) changeStacks(es, { unit: "player" }, d.id, -1);
     return;
   }
-  const stay = allStay || hasStatic(es, "enemyStatusesStay");
+  const stay = statusesStay(es, side) || hasStatic(es, "enemyStatusesStay");
   for (const e of es.enc.enemies) {
     const fresh = e.exposedFresh;
     e.exposedFresh = false;
@@ -168,7 +171,7 @@ export function bleed(es: EncSim, unit: UnitRef): void {
     tick(es, unit, id, n);
     // A unit that died of it is gone, and an ended encounter changes nothing more (rule 39).
     if (isGone(es, unit) || es.enc.outcome !== null) return;
-    if (kit.afterHurt.has(id) && !hasStatic(es, "statusesStay")) changeStacks(es, unit, id, -1);
+    if (kit.afterHurt.has(id) && !statusesStay(es, unit.unit === "player" ? "player" : "enemies")) changeStacks(es, unit, id, -1);
   }
 }
 
