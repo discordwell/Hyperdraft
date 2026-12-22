@@ -32,7 +32,7 @@
 
 import type { About, AtBlock, Built, CourseCardData, CourseOp, CourseState, Dealt, FeedKind, FoeRef, InHand, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
-import { driveHits, foldSteps, goesBeside, temperTiers } from "./standing.ts";
+import { driveHits, foldSteps, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { breakStones } from "./foes/stones.ts";
@@ -473,12 +473,14 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   };
 
   /**
-   * Topple (2.4): every wall to the card's left is thrown down to the discard pile, and `who` is hit for their health,
-   * while a Fold stands that times 1 and the tuning's `toppleFold` for each wall thrown (fork mason-blow), and for `more`
-   * (2026-12-22: with no wall to its left it still hits). Under `toppleWalls` only so many, the nearest first. A3 r1
-   * (synthesis 7): the walls are those the Fold counts (ops/counts.ts `isOtherWall`), so not the Fold.
+   * Topple (2.4): every wall to the card's left is thrown down to the discard pile, and `who` is hit for the health of
+   * them all, once for each (2026-12-22: it was one hit for the sum, so a wall more was only its own health more) and for
+   * what a raise adds (standing.ts `toppleHits`): separate hits, each on the foes `who` names as they stand, as Drive
+   * Home's. While a Fold stands the sum is times 1 and the tuning's `toppleFold` for each wall thrown (fork mason-blow).
+   * Under `toppleWalls` only so many are thrown, the nearest first. A3 r1 (synthesis 7): the walls are those the Fold
+   * counts (ops/counts.ts `isOtherWall`), so not the Fold.
    */
-  const topple = (uid: number, b: number, who: Who, more: number): void => {
+  const topple = (uid: number, b: number, op: Extract<CourseOp, { readonly op: "topple" }>, own: Tier): void => {
     const walls = c.built.filter((w) => works(w) && w.at >= 0 && w.at + w.width <= b && isOtherWall(r.data(w.card))).slice(t.toppleWalls === undefined ? 0 : -t.toppleWalls);
     const times = t.toppleFold > 0 && foldNow() !== null ? 1 + t.toppleFold * walls.length : 1;
     let sum = 0;
@@ -490,7 +492,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (walls.length > 0) port.emit("toppled", walls.length, { card: uid, block: b });
     // A3 r2 (the true-text C1, C2): its foes by the Work's spread at its block, and its block named, so a standing
     // applier to its left reads its hit.
-    strike(uid, foesOf(spreadAt(b, who), b, b + (slots[b]?.width ?? 1) - 1), () => sum * times + more, { block: b });
+    const end = b + (slots[b]?.width ?? 1) - 1;
+    for (let k = 0; k < toppleHits(op, t, walls.length, own) && !port.over(); k++) strike(uid, foesOf(spreadAt(b, op.who), b, end), () => sum * times, { block: b });
   };
 
   /**
@@ -636,7 +639,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
           const strikes = (): void => {
             const count = fx.count(op.count, { built: self, end });
-            fx.hit(fx.foes(op.who), () => count * per);
+            fx.hit(fx.foes(op.who), () => perCount(op, count, per));
           };
           // 2026-12-22: Burst the Vein counts and hits once the row has fired, the digger on the face last of all.
           if (op.after === true) fx.later(strikes);
@@ -659,7 +662,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           for (const x of fx.reach(op.at, end)) quiet[x] = true;
           break;
         case "topple":
-          topple(fx.s.uid, b, op.who, sizeAt(t, op.more, tier));
+          topple(fx.s.uid, b, op, fx.s.tier);
           break;
         case "stone": {
           const hit = sized(tier, op.size);
@@ -693,6 +696,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (left > 0) port.emit("unfired", left);
   };
 
+  port.foesAsk?.starts(row);
   // Things beside the course fire first, in the order they were set (T4 round 4): a Temper reads the row, Light the
   // Room grows and strikes, a Lampstone's fire does nothing. The next card of one there is the card on block 1.
   for (const thing of c.built.filter((x) => x.at < 0)) {
@@ -759,7 +763,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   for (const more of w.again) {
     port.emit("again", c.built.length);
     // The foes that wait at a block have struck in the Work itself.
-    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, before: () => undefined, fired: () => undefined, stilled: () => undefined } }, r, more);
+    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, stilled: () => undefined } }, r, more);
     if (port.over()) return;
   }
 

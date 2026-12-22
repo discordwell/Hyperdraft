@@ -31,7 +31,7 @@ import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
-import { script } from "../facts.tsx";
+import { PIECE, script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
@@ -58,7 +58,6 @@ import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { nextFace } from "../peek.tsx";
-import { PIECE } from "../fixtures.ts";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -731,7 +730,7 @@ describe("what waits past the light", () => {
 });
 
 describe("a waiting figure's words", () => {
-  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", carried: false };
+  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", waited: null, carried: false };
   // T7 r3 fixer, 2026-12-09 (looker-rules 7): the Woken Bear and the Great Tor opened on a told wolf before any card was
   // laid, and its chip said only when it comes; the act's count carried in is why. T7 r5 fixer, 2026-12-09
   // (looker-rules 5): only the arrival the act's noise told says so.
@@ -741,7 +740,14 @@ describe("a waiting figure's words", () => {
   });
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
-  it("says a row that ends the fight cancels what waits", () => {
+  // 2026-12-22 (noise/waits.ts): what the noise told goes on to the act's boss.
+  it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
+    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
+    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
+    expect(waitingWords({ ...wolf, waited: "boss", rise: 2, latest: 1 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
+    expect(waitingWords({ ...wolf, waited: "next", latest: 1 }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
+  });
+  it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
       expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
@@ -1286,7 +1292,7 @@ describe("a card's line of glyphs, op by op", () => {
     twice: { op: "twice", at: "next" },
     widen: { op: "widen", n: 1 },
     muffle: { op: "muffle", at: "right" },
-    topple: { op: "topple", who: "front", more: { m: 1, plus: 0 } },
+    topple: { op: "topple", who: "front", again: 0 },
     stone: { op: "stone", who: "night", size: one },
     light: { op: "light" },
     edgeTier: { op: "edgeTier", count: "edges" },

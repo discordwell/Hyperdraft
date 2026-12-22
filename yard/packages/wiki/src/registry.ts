@@ -207,8 +207,8 @@ export type LaterPage = AskPage & { readonly act: number; /** No answer names it
 
 /**
  * A page the file holds back until each foe of `met` (a page id, `e:<foe>`) has stood in front of the player: the foe one
- * comes back as when it falls, and the whole page of the one that does (pack.ts `PackWikiData.comesBack`). It takes the
- * place of a page of its id.
+ * comes back as when it falls, and the page of the one that does with the ways to them (pack.ts `PackWikiData.comesBack`).
+ * It takes the place of a page of its id.
  */
 export type MetPage = AskPage & { readonly met: readonly string[] };
 

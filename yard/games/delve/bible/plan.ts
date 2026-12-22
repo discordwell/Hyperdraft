@@ -46,7 +46,8 @@ export const PROMISES = [
   "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
   "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
   "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
-  "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+  // 2026-12-22 (dig on): it cancelled it before, so the last Work's dig was free.
+  "What the noise had told as a fight is won goes on to wait with the act's boss; a written arrival still comes (rule 180).",
   "`noise` writes none of `course`'s state, and charges once.",
   "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold, Temper and Light the Room read a count and never grow with the Works that pass.",
   "The draw is two more than the course's blocks, and one more for every four different cards found on the way.",
@@ -141,7 +142,7 @@ export const plan: Plan = {
     // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's fire for each edge laid.
     [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|you lay this Work)\b/,
     [SCALES.oreDug]: "for each ore dug this fight",
-    [SCALES.toppled]: /wall to the left: hit .* for their health/,
+    [SCALES.toppled]: /each hits for their total health/,
     [SCALES.turns]: /\d+ more each time it fires/,
   },
   // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
@@ -174,7 +175,7 @@ export const plan: Plan = {
   unfired: {
     // A3 r2: core's moveEnemy moved a foe with no event, and the fire census's Tier 0 check read a step's events not
     // adding up to its state on 85 of 114 steps that laid Hook. 2026-12-22: ask A3-move-foe-event is answered.
-    delve_hook: "held out of the pool; core says `moved` since 2026-12-22, so it can come in when the pool takes a card",
+    delve_hook: "held out of the pool since ask A3-move-foe-event; core says `moved` since 2026-12-22, so it can come in when the pool takes a card",
     delve_stick: "held out until ask A1-bread: nothing in the run counts bread",
     delve_luckystone: "held out until ask A3-run-keepsakes: no relic hook leans a card offer",
     delve_ledger: "held out until ask A3-run-keepsakes: no relic hook prices the trader's removal",

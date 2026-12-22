@@ -5,7 +5,7 @@
 import { expect } from "vitest";
 import type { ActionDef, CardUid, EncSim, EnemyOrigin, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { addEnemy, enemyDef, enemyId, endTurnPlan } from "../../../../packages/core/src/index.ts";
-import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { encounterState, hpAfterFight } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { foesReady } from "../../mechanics/course/foes/index.ts";
@@ -119,7 +119,8 @@ export function press(f: FoeFight, payload = f.payload): Turn & { readonly next:
     signs: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
     said: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.told ?? ""] : [])),
     hits: all.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])),
-    lost: f.s.run.hp - state.run.hp,
+    // Before what a won fight mends.
+    lost: f.s.run.hp - hpAfterFight(all, f.s.run.hp),
     next: state,
   };
 }
