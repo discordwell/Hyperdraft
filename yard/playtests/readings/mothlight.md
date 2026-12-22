@@ -1,9 +1,12 @@
-# Mothlight: the build of 22 December 2026, 19:32 (283945b63), read by 19:45
+# Mothlight: the build of 22 December 2026, 20:02 (27695b2f9), read by 20:23
 
-- **On Hard the strongest test player won 10 of 30 runs, so 19 to 51 in 100.** From the same thirty starts it won 8 on the build before (9009c67be) and 10 on the one of 18:04. Lost in Act 1: 1, Act 2: 6, Act 3: 13.
-- **It is easier than that for a person who stacks the cards that double.** People won six of six on a build just before this one with White Flame, Blood Moon, Dawn Chorus, Every Third Wave, Pilot Light and Smoulder. Made to take and improve the same six, the test player won 8 of 30: it plans one turn at a time and cannot play them. So this page says how hard the game is without that way, not with it.
-- **Act 1 asks something now.** Its hard fights cost 10 health and its bosses 7, where they cost 3 and 2 at 18:04; its ordinary fights still cost 1.
-- **Act 2** costs 5 health an ordinary fight, 13 a hard one, 10 the boss; All the Stops and Organ Pit ended two runs each.
-- **Act 3's hard fights are what ends runs:** The Wake ended 3 of the 5 that met it, The Still Point 2 of 5, Noon Hole 1 of 6. They cost 20 health on average. Of the last bosses Call Them Home ended 2 of 8 and The Light That Walks none of 4.
-- **Dearest ordinary fights:** The Trench (23 health, 5 met), Two Lights (14) and Anchor Ground (14), few met, so roughly.
-- How: thirty runs on Hard by a test player that sees only what a player sees, in its quick form, and thirty more with the six doubling cards forced. The player with a person's habits and Regular were not played on this build.
+- **The build that is live since 20:22 (e48b4e671) is a little kinder:** there a win that puts the lantern out heals 3 for each light. All else on this page holds for it.
+- **On Hard the strongest test player won 9 of 30 runs, so 17 to 48 in 100;** the game's lead counted 25 of 80 with it. From the same thirty starts it won 10 on the build of 19:32. **On Regular it won 15 of 24, so 43 to 79.**
+- **Expect it to be easier than that for a person who finds the cards that double.** They were cut on this build after people won six of six with them; the test player plans one turn at a time and never could play them, so it does not feel the cut either.
+- **Act 1 loses nobody much:** one run of thirty; its hard fights cost 10 health, its bosses 7, its ordinary fights 1.
+- **Act 2's bosses got dearer:** 15 health where they cost 10, All the Stops 17. An ordinary fight there costs 5, a hard one 14.
+- **Act 3 ends most runs (13 of 21 lost):** ordinary fights cost 9, hard ones 14, the last boss 18. Noon Hole, The Still Point and The Wake ended two runs each.
+- **Light carried from fight to fight matters:** with that rule switched off the same player won 4 of 30.
+- **The three deals make it harder, none hopeless** (twenty runs each; 9 won without a deal): Keep It Lit 7, Two Moons 6, Nothing Overboard 4.
+- **The Dark Lantern** was taken in 8 of the 30 Hard runs and won one of them.
+- How: 144 runs by a test player that sees only what a player sees, in its quick form. The player with a person's habits was not played on this build.
