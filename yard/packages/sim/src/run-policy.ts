@@ -18,7 +18,7 @@ import type { Game, HubActs, Observation, Sym } from "@yard/core";
 import { facesTaken } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
+import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn, removeFeatures } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 import { runPolicyFor } from "./own-table.ts";
@@ -138,6 +138,12 @@ export function stopActs(obs: Observation): Observation["legal"] {
   return own.size === 0 ? [] : obs.legal.filter((l) => own.has(l.key));
 }
 
+/** What a module's offer says it is worth to this run (core `HubOffer.worth`), or undefined where it says nothing. */
+export function offerWorth(obs: Observation, key: string): number | undefined {
+  const s = obs.screen;
+  return s.view === "encounter" || !("hub" in s) ? undefined : s.hub?.find((h) => h.key === key)?.worth;
+}
+
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
@@ -198,6 +204,11 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     const rates = ratesIn(game, p, deckOf(obs), obs.run.relics.map((r) => r.relic));
     return obs.legal.map((legal) => {
       const a = legal.action;
+      if (a.t === "removeCard") {
+        // A removal a stop has given: the card the deck is best without, as the Fence's is priced, for nothing.
+        const card = obs.run.deck.find((c) => c.uid === a.card);
+        return { legal, score: card === undefined ? 0 : 1000 + dot(w, removeFeatures(game, card.card, card.upgraded, 0, rates, shares)) };
+      }
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
@@ -212,15 +223,19 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts).
   // An act that is one of the stop's own choices (`stopActs`) is taken in place of its rest, so it is weighed against it:
   // the module's first as a Study at that stop (policy.ts `STOP_ACT`), the others behind it in order.
+  // An offer that carries its own worth to this run (core `HubOffer.worth`) is weighed by that. Where the module's acts are all
+  // there is to do, at a stop that waits for its answer, the best of them is taken, whatever it is worth.
   const own = stopActs(obs);
+  const must = obs.legal.every((l) => l.action.t === "mech");
   const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l));
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
     if (own.includes(legal)) return { legal, score: dot(w, STOP_ACT) - own.indexOf(legal) };
     if (legal.action.t === "mech") {
+      const said = offerWorth(obs, legal.key);
       const leave = hubLeave(game, legal.action.id);
-      if (leave === null) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
-      const worth = leave.worth?.(game, legal.action.payload) ?? 0;
-      return { legal, score: worth > 0 ? HUB_FIRST + worth : -1000 };
+      if (leave === null && said === undefined) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
+      const worth = said ?? leave?.worth?.(game, legal.action.payload) ?? 0;
+      return { legal, score: worth > 0 || (must && said !== undefined) ? HUB_FIRST + worth : -1000 };
     }
     const item = itemOf(obs, legal.action);
     const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));

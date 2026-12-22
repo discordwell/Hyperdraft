@@ -20,7 +20,7 @@
 // are worth a rollout.
 
 import type { Action, ActionKey, Game, GameState, Observation } from "@yard/core";
-import { actionKey, bossCase, cloneState, createLog, finishEndedEncounters, legalAction, observe, passPay, startEncounter, step } from "@yard/core";
+import { NEVER_WORTH, actionKey, bossCase, cloneState, createLog, finishEndedEncounters, legalAction, observe, passPay, startEncounter, step } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { lastingOver } from "./lasting.ts";
@@ -28,7 +28,7 @@ import type { PublicModel } from "./model.ts";
 import { publicModel, simIn } from "./model.ts";
 import { moneyInHealth } from "./policy.ts";
 import type { Scored } from "./run-policy.ts";
-import { hubLeave, runChoice, stopActs } from "./run-policy.ts";
+import { hubLeave, offerWorth, runChoice, stopActs } from "./run-policy.ts";
 import { watchStep, watching } from "./step-watch.ts";
 import type { T2Params } from "./turn-search.ts";
 
@@ -102,7 +102,9 @@ export const ROLLOUT_FIGHT_TURNS = 100;
 export function runKind(obs: Observation): RunKind | null {
   const s = obs.screen;
   // A module's act between fights is listed beside the screen's own choices (a reward's, the board's) and costs no day.
-  if (s.view !== "encounter" && obs.legal.some((l) => l.action.t === "mech")) return "hub";
+  const acts = s.view === "encounter" ? [] : obs.legal.filter((l) => l.action.t === "mech");
+  // At a Fence, acts that say what they are worth stand among its own buys, which the run policy ranks together.
+  if (acts.length > 0 && !(s.view === "fence" && acts.every((l) => offerWorth(obs, l.key) !== undefined))) return "hub";
   if (s.view === "reward") return s.choice.choice === "card" ? "card" : "relic";
   if (s.view === "board") return "board";
   if (s.view === "fence") return "fence";
@@ -283,7 +285,9 @@ export class LookaheadBot implements Bot {
     const own = stopActs(obs);
     const beside = obs.legal.filter((l) => l.action.t === "mech" && !own.includes(l));
     if (beside.length === 0) return this.stop(obs, model, own);
-    const acts = beside.slice(0, this.p.hubOptions);
+    // Those that say what they are worth to this run, best first, so the ones left out of the look are the least of them.
+    const worth = (l: Observation["legal"][number]): number => offerWorth(obs, l.key) ?? 0;
+    const acts = beside.filter((l) => worth(l) > NEVER_WORTH).sort((a, b) => worth(b) - worth(a)).slice(0, this.p.hubOptions);
     // Offers a player may leave (core HubActs.leave; ask T3-hub-refuse) are weighed against leaving them: the run
     // policy's best action that is no module act is one more option on the same futures.
     const leavable = acts.filter((l) => l.action.t === "mech" && hubLeave(this.game, l.action.id) !== null);

@@ -1480,8 +1480,10 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
     }
     case "event":
       // No fight either: a choice the game's modules give there (delve's events, A4 r3), scored as a prize stop is, so a
-      // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it.
-      x["prize"] = 1;
+      // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it. One the game prices itself
+      // (`StopDoes` event `worth`) is weighed as a module's act's stop is.
+      if (def.does.worth === undefined) x["prize"] = 1;
+      else add(x, "misc", (def.does.worth * Math.max(1, b.deck.length)) / Math.max(1, p.rates.plays));
       return { x, hp };
   }
 }
@@ -1870,7 +1872,7 @@ function buyRelicFeatures(game: Game, deckSize: number, day: number, def: RelicD
   return x;
 }
 
-function removeFeatures(game: Game, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+export function removeFeatures(game: Game, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = scaled(cardFeatures(game, card, upgraded, rates, shares), -1);
   add(x, "removeCard", 1);
   add(x, "price", price / 100);
