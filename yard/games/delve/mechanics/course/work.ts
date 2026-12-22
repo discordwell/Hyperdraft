@@ -15,13 +15,13 @@
 //
 // The three roads (T3 rounds 5 and 6 with LN92's five changes; synthesis 2.4, 6.1, promises 25, 28 and 29) read their
 // counts from standing.ts, the one place the leaf and the words read them too. Where the document leaves a case open:
-//   - a wall reads the Fold as the wall fires, so a wall to the left of a Fold lying flat mends by no Fold until the
-//     Fold stands again, and the flat Fold stands again with its own mend and strikes nothing in that fire;
+//   - a card laid reads the Fold as it has fired, so one to the left of a Fold lying flat, or of one laid with it, gives the
+//     walls nothing, and a Fold laid next to a wall gives that wall what any card laid there would;
 //   - under `temperCopies` "add" (A3 r1 cap 4, as decided) every Temper to an edge's left lifts it and the lifts add, and
 //     each rings in a Work it lifts; under "largest" a Temper rings only when it lifts the edges higher than a Temper
 //     that fired before it this Work, so a second Temper changes nothing, the noise included;
-//   - under `foldCopies` "add" (A3 r1 cap 5, as decided) every Fold standing adds its step to every wall's mend and rings;
-//     under "largest" a Fold rings only while it is the Fold the walls mend by, so a second Fold is a wall and nothing
+//   - under `foldCopies` "add" (A3 r1 cap 5, as decided) what every Fold standing gives adds up and each rings;
+//     under "largest" a Fold rings only while it is the Fold that gives, so a second Fold is a wall and nothing
 //     more, the noise included (T5 r10, LN111);
 //   - a Temper that keeps its block (its card's `beside` off: B1, the pool's Temper) reads the edges to its right at
 //     every Work, as one beside the course reads the row;
@@ -32,7 +32,7 @@
 
 import type { About, AtBlock, Built, CourseCardData, CourseOp, CourseState, Dealt, FeedKind, FoeRef, InHand, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
-import { driveHits, foldSteps, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
+import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { breakStones } from "./foes/stones.ts";
@@ -147,7 +147,7 @@ export function faceOf(c: CourseState): number | null {
 }
 
 /** The Fold the walls mend by now: which it is, how much more a wall mends, whom it strikes, and the kind it counts. */
-type Fold = { readonly uid: number; readonly more: number; readonly who: Who; readonly count: FeedKind };
+type Fold = { readonly uid: number; readonly gives: number };
 
 /**
  * Fires the course once (2.3). Mutates `c` and acts through `port`. Things beside the course fire first, in the order
@@ -391,11 +391,10 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   };
 
   /**
-   * The Fold the walls mend by now (promise 28): each Fold standing on the course, not flat, gives its step
-   * (`foldSteps`, from the walls of its kind standing) times its own M at the tier it last fired at. Under `foldCopies` "add"
-   * (A3 r1 cap 5, as decided) the steps add, and the leftmost Fold names whom the walls strike and the kind they count;
-   * under "largest" the largest counts alone, of two alike the one to the left. `firing`, a Fold lying flat that fires
-   * now and so stands again, is read as standing. Null while no Fold stands.
+   * What a card laid next to a wall gives it now (promise 28): each Fold standing on the course, not flat, gives
+   * `foldGives` times its own M at the tier it last fired at. Under `foldCopies` "add" (A3 r1 cap 5, as decided) what each
+   * gives adds; under "largest" the largest counts alone, of two alike the one to the left. `firing`, a Fold lying flat
+   * that fires now and so stands again, is read as standing. Null while no Fold stands.
    */
   const foldNow = (firing?: Built): Fold | null => {
     let best: Fold | null = null;
@@ -403,12 +402,24 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     for (const f of c.built) {
       const op = foldOf(r.data(f.card));
       if (op === undefined || !(onCourse(f) || f === firing)) continue;
-      const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, standingTier(f));
-      all += more;
-      if (t.foldCopies === "add" && best !== null) continue;
-      if (best === null || more > best.more) best = { uid: f.uid, more, who: op.who, count: op.count };
+      const gives = foldGives(op, c, r.data, t) * magnitudeAt(t, standingTier(f));
+      all += gives;
+      if (best === null || gives > best.gives) best = { uid: f.uid, gives };
     }
-    return best === null || t.foldCopies !== "add" ? best : { ...best, more: all };
+    return best === null || t.foldCopies !== "add" ? best : { ...best, gives: all };
+  };
+
+  /**
+   * The hand lifts the walls (promise 28; 2026-12-22): while a Fold stands, a card Wren laid gives each wall standing next
+   * to it, on either side, what the Fold gives, each time it fires; the wall hits for it as for any health a card gives
+   * (ops/walls.ts `gain`). Every wall hit for its own fire's gain before, so three walls and nothing laid won fights.
+   */
+  const liftWalls = (b: number, end: number): void => {
+    for (const w of c.built.filter((x) => isWall(r.data(x.card)) && onCourse(x) && (x.at + x.width === b || x.at === end + 1))) {
+      const fold = foldNow();
+      if (fold === null || port.over()) return;
+      gainHealth(x, w, fold.gives);
+    }
   };
 
   /** A card that stands is built when the Work reaches it (2.5): it leaves the hand and keeps its block for the fight. */
@@ -433,15 +444,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
 
   /**
    * A wall's fire (2.5): it stands with its health the first time; after that, in the same Work or a later one, it
-   * mends, and a flat wall stands again with what it mends (promise 18). While a Fold stands, every wall, the Fold among
-   * them, mends the Fold's step times its M more and strikes for what it mends; a wall the Fold counts, built while the
-   * Fold stands, strikes at once (promise 28; the tuning's `foldFresh`). A3 r1 S16: one that `guards` gives Wren Guard
-   * equal to each mend, standing again included, and to what it strikes for as it is built (Rampart). A wall with
+   * mends, and a flat wall stands again with what it mends (promise 18). A3 r1 S16: one that `guards` gives Wren Guard
+   * equal to each mend, standing again included (Rampart). A wall with
    * `healthPer` gains `per` for each of its count after the Work it is built in (Tailings Heap: M an ore dug this fight;
    * 2026-12-22, the digger on the face fires last), and breaks if it has no health then.
    */
   const wallFires = (w: Built, wall: WallData, tier: Tier, fresh: boolean, fx: FireCtx): void => {
-    const fold = foldNow();
     if (fresh) {
       const per = wall.healthPer;
       w.health = sizeAt(t, wall.health, tier);
@@ -454,22 +462,15 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           port.emit("broke", 1, { card: w.uid, block: w.at });
           falls(c, r.data, port, w);
         });
-      if (fold !== null && isOtherWall(r.data(w.card)) && t.foldFresh !== "none") {
-        const strikes = sizeAt(t, wall.mend, tier) + (t.foldFresh === "whole" ? fold.more : 0);
-        // 2026-12-22: it gave no Guard for the gain it hits for, until its second Work.
-        if (wall.guards === true && strikes > 0) port.guard(strikes);
-        strike(w.uid, foesOf(spreadAt(w.at, fold.who), ...from(w)), () => strikes, { block: w.at });
-      }
       return;
     }
-    const mend = sizeAt(t, wall.mend, tier) + (fold?.more ?? 0);
+    const mend = sizeAt(t, wall.mend, tier);
     w.health += mend;
     if (w.flat) {
       w.flat = false;
       port.emit("stood", w.health, { card: w.uid, block: w.at });
     } else if (mend > 0) port.emit("mended", mend, { card: w.uid, block: w.at });
     if (wall.guards === true && mend > 0) port.guard(mend);
-    if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who), ...from(w)), () => mend, { block: w.at });
   };
 
   /**
@@ -745,6 +746,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       w.firedAt[b] = tier;
       fire(s, b, tier, k);
       honeAfter(x, s, b);
+      if (s.laid) liftWalls(b, b + s.width - 1);
     }
     if (firings === 0) continue;
     if (s.laid && !port.over()) port.foesAsk?.fired(atBlock(b, s));
