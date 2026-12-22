@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import * as rules from './rules.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
-import { future } from '../board/future.js'
+import { future, rowsOf } from '../board/future.js'
 import { makeSix } from '../board/six.js'
 import { gridOf } from '../board/cells.js'
 import { acts } from '../board/acts.js'
@@ -183,7 +183,7 @@ test('nobody stands on somebody, nobody fires on turn one, and everything has it
 // Both were asked for by a player who was told nothing (2026-12-22): a row said "Hit 5" and it cost 2; the Tug was moved there and the row still said 6; three cards were wasted on the side an Icebreaker points at.
 test('a row says what it costs in lights, the Tug at once, and which side cannot hurt an Icebreaker', () => {
   const six = makeSix({ sc: { g: gridOf('hex') }, words: WORDS, cards: WORDS.cards, phone: false })
-  const row = (s) => { const [d] = rules.deals(s), q = { ...d, over: rules.over(d.state), V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut(d.state), F: future(rules, d.state, 1), crash: [] }; return { text: six.says(q), cost: q.F.cost, lost: q.F.over === 'lost', shut: Object.values(q.shut).flat(), hits: (q.F.turns[0]?.shots ?? []).flatMap((x) => x.hits).filter((h) => h.to === 'me') } }
+  const row = (s) => { const q = { ...rowsOf(rules, s)[0], crash: [] }; return { text: six.says(q), cost: q.F.cost, lost: q.F.over === 'lost', shut: Object.values(q.shut).flat(), hits: (q.F.turns[0]?.shots ?? []).flatMap((x) => x.hits).filter((h) => h.to === 'me') } }
   let lights = 0, tug = 0, shut = 0
   everyFight((s, key) => {
     if (key !== 'end' || rules.deals(s).length < 4) return
@@ -193,6 +193,28 @@ test('a row says what it costs in lights, the Tug at once, and which side cannot
     const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { const moved = press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`); if (rules.over(rules.step(moved, 'end').state)) return; assert.ok(row(moved).text.match(/[Tt]he Tug takes (it|\d)/)); tug++ }
   })
   assert.ok(lights > 10 && tug > 5 && shut > 5, `${lights} ${tug} ${shut}`)
+})
+// A player read "Starboard" as free on a turn that was lethal; it was -4 as soon as she lived (2026-12-22).
+test('the rows tell the same hits when she is about to be lost, and the first of them says so once', () => {
+  const six = makeSix({ sc: { g: gridOf('hex') }, words: WORDS, cards: WORDS.cards, phone: false }), END = /<li class="end">[^<]*lost[^<]*<\/li>/g
+  let now = 0, next = 0, one = 0
+  everyFight((s) => {
+    const rich = rowsOf(rules, { ...s, hull: 99 }), poor = rowsOf(rules, { ...s, hull: 1 }), said = poor.map((d) => six.says(d, 99, poor)); assert.equal(poor.length, rich.length)
+    said.forEach((t, i) => assert.equal(t.replace(END, ''), six.says(rich[i], 99, rich)))
+    const lost = poor.map((d) => d.over === 'lost' && d.V.me.hull === 0), told = said.map((t) => t.match(END)?.length ?? 0)
+    if (lost[0]) { assert.match(said[0], /She is lost this turn/); now++ } else if (lost.length > 1 && lost.slice(1).every(Boolean)) { assert.match(said[0], /she is lost next turn/); next++ } else if (lost.some(Boolean)) one++
+    assert.deepEqual(told, lost[0] || lost.length > 1 && lost.slice(1).every(Boolean) ? told.map((_, i) => +!i) : lost.map(Number))
+  })
+  assert.ok(now > 20 && next > 20 && one > 5, `${now} ${next} ${one}`)
+})
+test('every foe the Fighters cannot go to says why, and no other', () => {
+  const why = new Set(); let to = 0
+  everyFight((s) => {
+    if (!s.fighter) return assert.equal(rules.refuses(s, 'fighter').length, 0)
+    const no = rules.refuses(s, 'fighter'), yes = rules.legal(s).filter((k) => k.kind === 'send').map((k) => String(rules.see(s).foes.find((f) => f.id === k.to.id).at)); assert.equal(no.length + yes.length, foes(s)); to += yes.length
+    for (const r of no) { assert.ok(r.why && !yes.includes(String(r.to.cell))); why.add(r.why) }
+  })
+  assert.ok(to > 20 && why.size >= 2, `${to} ${[...why]}`)
 })
 test('every foe in the lane of a Scattershot is hit for the number that stood on the side, also the one behind a wreck', () => {
   let more = 0
