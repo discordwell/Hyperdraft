@@ -140,7 +140,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_glowworm: ["light", "block", in_("jar", 1.1), null, glow(1.7, I.moss)],
   delve_moonstone: ["light", "block", in_("moonstone", 1.25), null, glow(2.4, I.ice)],
   delve_prospector: ["light", "block", in_("staff", 1.5), null, glow(2), { of: "ore" }],
-  delve_lightroom: ["light", "block", in_("lamp", 1.7), null, glow(3.2), along],
+  delve_lightroom: ["light", "block", in_("lamp", 1.7), null, glow(3.2, I.amber), along],
   delve_noon: ["light", "here", in_("moonstone", 1.4, I.lamp), null, glow(4, I.lamp), { of: "beam" }],
   delve_niche: ["stack", "block", in_("lamp"), null, { of: "wall", high: 3, top: in_("lamp") }, glow(1.8), next],
   delve_mirror: ["plant", "block", in_("mirror", 1.2), null, { of: "prop", item: in_("mirror", 1.2) }, glow(2, I.ice)],
