@@ -85,6 +85,8 @@ export type Foe = {
   readonly falls?: (x: FoeCtx, how: Fall) => void;
   /** What its company adds to its own push now, loose or in the cage (rules.ts `pushOf`). What it gathers is `me.gathered`. */
   readonly pushes?: (x: FoeFold) => number;
+  /** Whom it makes push half as hard while it is in the cage, by uid, given each push in there as it stands without that half, in the order they ran in. A push is halved once at most, whatever halves it. */
+  readonly halves?: (x: FoeSelf & { readonly caged: readonly { readonly uid: number; readonly push: number }[] }) => number | null;
   /** Whether it leans on the bars from outside while something is in the cage: its push is then in the cage's. Asked while it is loose. */
   readonly outside?: (x: FoeSelf) => boolean;
 

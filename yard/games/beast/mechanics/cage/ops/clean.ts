@@ -154,7 +154,8 @@ const at: Points = {
     const st = peek(s);
     if (st !== undefined) delete st.byRun;
   },
-  push: ({ s, th, push }) => (halvedNow(s, th.uid) ? Math.floor(push / 2) : push),
+  // The one place a push is halved, so once at most: There, There's half, or a thing's in there with it (cage/foes `halves`).
+  push: ({ s, th, halved, push }) => (halved || halvedNow(s, th.uid) ? Math.floor(push / 2) : push),
 };
 
 // ---- the words -------------------------------------------------------------------------------------------------------

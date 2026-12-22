@@ -9,6 +9,7 @@ import { stubFamily } from "../ops/family.ts";
 import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
+import { bear } from "./bear.ts";
 import { bigMoth } from "./big_moth.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
@@ -40,6 +41,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   guard,
   hands,
   rats,
+  bear,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -245,6 +247,15 @@ export function foesPush(s: CageState, ctx: RuleCtx, uid: number): number {
   const me = s.foes?.[uid];
   if (me === undefined) return 0;
   return (me.gathered ?? 0) + (FOES[me.ask]?.pushes?.({ ...selfOf(s, { foe: FOES[me.ask]!, me, uid }), ctx, hard: ctx.hard === true }) ?? 0);
+}
+
+/** Whose push a thing in the cage halves, and which thing does, by uid; null where none does. `caged`: each thing in the cage with its push without that half. */
+export function foesHalve(s: CageState, caged: () => readonly { readonly uid: number; readonly push: number }[]): { readonly by: number; readonly on: number } | null {
+  for (const a of asking(s)) {
+    const on = a.foe.halves !== undefined && s.inCage.includes(a.uid) ? a.foe.halves({ ...selfOf(s, a), caged: caged() }) : null;
+    if (on !== null) return { by: a.uid, on };
+  }
+  return null;
 }
 
 /** Who of the loose things leans on the bars from outside. */

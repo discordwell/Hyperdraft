@@ -477,12 +477,13 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const money = moneyWorth(es.game);
   const per = perGuest(ctx);
   let v = 0;
-  for (const th of cagePort(es, null).things()) {
+  const port = cagePort(es, null);
+  for (const th of port.things()) {
     if (s.inCage.includes(th.uid)) continue;
     const runs = frightOf(s, th) * 2 >= th.nerve ? 1 : FIGHT.later;
     const g = guestsOf(s, th.uid);
     if (g > 0) v += runs * money * moreHeads(CELL, g * per);
-    if (st.onRun > 0) v += runs * BAR * Math.floor((pushOf(s, th, ctx) * st.onRun) / 100);
+    if (st.onRun > 0) v += runs * BAR * Math.floor((pushOf(s, port, ctx, th) * st.onRun) / 100);
   }
   return v;
 }

@@ -221,8 +221,8 @@ describe("P-trophies: the rules, played on a fake room", () => {
     applyCardEv(r.s, r.port, "aimed", 0, 2, r.ctx);
     expect(r.fright(2)).toBe(2 * TROPHY_NUMBERS.seekers_lamp.times);
     const [one, , three] = r.port.things();
-    expect(pushOf(r.s, one!, r.ctx)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
-    expect(pushOf(r.s, three!, r.ctx)).toBe(MOTH.push);
+    expect(pushOf(r.s, r.port, r.ctx, one!)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
+    expect(pushOf(r.s, r.port, r.ctx, three!)).toBe(MOTH.push);
   });
 
   // A3 r2 (judge-sameness 1.4): Foam Finger pays for the run-in after another this turn, not for every run-in (The

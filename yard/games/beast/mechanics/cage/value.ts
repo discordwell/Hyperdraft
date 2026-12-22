@@ -186,12 +186,13 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   let v = prize * s.cells.reduce((n, c) => n + cellPay(c, ctx.r.mixed_bag), 0) + roomsBrought(es);
   if (es.enc.outcome !== null) return v;
 
-  const things = cagePort(es, null).things();
+  const port = cagePort(es, null);
+  const things = port.things();
   const loose = things.filter((th) => !inCage(s, th.uid));
   const byUid = new Map<number, EnemyState>(es.enc.enemies.map((e) => [e.uid, e]));
 
   // Bars standing for what is loose, and those a card has still to come (Steel Bars).
-  v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
+  v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, port, ctx, th), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
 
   // The cage's own panic, standing for the next door: a bar for each point, less what a calm takes off it first.
   v -= BAR * KEPT * ownPanic(s);
@@ -206,7 +207,7 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   }
 
   // Hype, by the readers the deck holds, never more than the room can still take.
-  const room = loose.reduce((n, th) => n + FOE_HP * th.left + BAR * pushOf(s, th, ctx), 0);
+  const room = loose.reduce((n, th) => n + FOE_HP * th.left + BAR * pushOf(s, port, ctx, th), 0);
   if (s.hype > 0) v += Math.min(room, s.hype * hypeRate(es, ctx, loose.length)) * drawShare(es);
 
   // A power down, while anything is loose. A2 r1: priced by the turns the room had left, it fell as Fright landed, so the
