@@ -130,9 +130,9 @@ export type EndTurnPayloads = {
    * `card` reads a card as the screen names it ("Mattock+ #3", "Mattock", "#3"), each card once, or null. `step` still
    * checks the payload with `problem`. Text in `name`'s words that names what the module refuses before any payload
    * exists (a card not in the hand, a block off the course) is answered `{ refused }` in the module's words: it read
-   * "unknown command" (T5 r3, LN32 (3)).
+   * "unknown command" (T5 r3, LN32 (3)). `view`: what the module shows of itself (`observe`), for the names on it.
    */
-  readonly read?: (typed: string, card: (named: string) => CardUid | null) => string | { readonly refused: string } | null;
+  readonly read?: (typed: string, card: (named: string) => CardUid | null, view?: Json) => string | { readonly refused: string } | null;
   /**
    * What ending the turn on this payload would fire, in the order it fires (HG; ask T5-forecast-member; delve's rule 2.3
    * and promise 3, "what is shown is what happens"): each fire's place in the module's own order, its card, the tier it

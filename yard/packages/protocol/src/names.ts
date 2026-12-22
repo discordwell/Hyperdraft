@@ -112,7 +112,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "leaveFence":
       return w.leaveShop;
     case "upgrade":
-      return `upgrade ${look.card(a.card)}`;
+      return `${w.upgrade?.act ?? "upgrade"} ${look.card(a.card)}`;
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
@@ -361,7 +361,8 @@ function scryAnswer(s: string, obs: Observation): ParseResult | null {
  * by its number ("#3") or by its name alone, the first copy not yet named.
  */
 function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
-  const read = game.rules.mechanics.defining.endTurn?.read;
+  const { id, endTurn } = game.rules.mechanics.defining;
+  const read = endTurn?.read;
   const v = obs.screen;
   if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
   const used = new Set<number>();
@@ -381,7 +382,7 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
     used.add(hit.uid);
     return cardUid(hit.uid);
   };
-  const payload = read(s, card);
+  const payload = read(s, card, v.mech?.[id]);
   if (payload === null || typeof payload !== "string") return payload;
   const action: Action = { t: "endTurn", payload };
   return { key: actionKey(action), action };

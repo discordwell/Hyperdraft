@@ -223,6 +223,7 @@ const words: Partial<Words> = {
   foeRecovers: "gains",
   dayOffName: { rest: "Rest", study: "Practise", fence: "The cleaners" },
   dayOffAction: { rest: "rest", study: "practise a card", fence: "shop" },
+  upgrade: { act: "practise", done: "Practised" },
   finishUpgrades: "leave without practising a card",
   leaveShop: "leave the cleaners",
   standingPile: "Laid or on your floor",
