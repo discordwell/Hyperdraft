@@ -139,11 +139,11 @@ export type TrialDraftNumbers = {
 
 export const TRIAL_DRAFT: TrialDraftNumbers = {
   pilot: { beam: 1, maxNodes: 10, chanceSamples: 0, probes: false, habitSamples: 1, maxSteps: 300 },
-  least: 3,
+  least: 2,
   most: 24,
   behind: 1.5,
-  share: 2.5,
-  ahead: 3,
+  share: 1.6,
+  ahead: 4,
   more: [2, 4, 6],
   copies: 3,
   weigh: { normal: 0, elite: 1, boss: 2 },
@@ -183,13 +183,27 @@ function leader(rs: readonly Rival[]): Rival {
   return rs.reduce((a, r) => (better(a, r) ? r : a));
 }
 
-/** `a` less `b`, bout for bout over the bouts both fought: the mean and its standard error. */
-function apart(a: readonly number[], b: readonly number[]): { readonly mean: number; readonly se: number } {
-  const d = a.slice(0, Math.min(a.length, b.length)).map((x, i) => x - b[i]!);
-  const m = mean(d);
-  // One bout more than were fought, as wide apart as a card can plainly set two: four equal bouts are no proof.
-  const sum = d.reduce((s, x) => s + (x - m) ** 2, 0) + 0.1 ** 2;
-  return { mean: m, se: Math.sqrt(sum / Math.max(1, d.length - 1) / d.length) };
+/** `a` less `b`, bout for bout over the bouts both fought. */
+const less = (a: readonly number[], b: readonly number[]): number[] => a.slice(0, Math.min(a.length, b.length)).map((x, i) => x - b[i]!);
+
+const squares = (d: readonly number[]): number => d.reduce((s, x) => s + (x - mean(d)) ** 2, 0);
+
+/** How far two options' scores in one bout lie apart by luck: a guess, and what this run's trials say. A few bouts of one reward cannot tell. */
+export class Luck {
+  private sum = 0;
+  private n = 0;
+  /** The variance of one bout's difference as guessed before any trial, and how many bouts that guess is worth. */
+  static readonly GUESS = 0.15;
+  static readonly WORTH = 10;
+  add(d: readonly number[]): void {
+    this.sum += squares(d);
+    this.n += d.length - 1;
+  }
+  /** The mean of `d` and its standard error, by its own spread and, as if it were six bouts more, the run's. */
+  of(d: readonly number[]): { readonly mean: number; readonly se: number } {
+    const known = (this.sum + Luck.GUESS * Luck.WORTH) / (this.n + Luck.WORTH);
+    return { mean: mean(d), se: Math.sqrt((squares(d) + 6 * known) / (d.length - 1 + 6) / d.length) };
+  }
 }
 
 /** The work of a fight's decision beside its search, in search steps: what makes a trial fight and one of the run's own cost alike by the clock (2026-12-22: 19 to 42 on two games, a third's about 0). */
@@ -229,6 +243,7 @@ export class TrialDraftBot implements Bot {
   private readonly counted: Counted;
   private readonly pilot: Pilot;
   private hardness = new Hardness();
+  private luck = new Luck();
   private fought = 0;
   private fights = 0;
   private fighting = false;
@@ -248,6 +263,7 @@ export class TrialDraftBot implements Bot {
   reset(): void {
     this.inner.reset();
     this.hardness = new Hardness();
+    this.luck = new Luck();
     this.fought = 0;
     this.fights = 0;
     this.fighting = false;
@@ -304,11 +320,12 @@ export class TrialDraftBot implements Bot {
       const lead = leader(left);
       left = left.filter((r) => {
         if (r === lead) return true;
-        const d = apart(lead.scores, r.scores);
+        const d = this.luck.of(less(lead.scores, r.scores));
         return d.mean < this.n.behind * d.se;
       });
     }
     this.tried += this.counted.work - from;
+    for (const r of rivals.slice(1)) if (bouts.length > 0) this.luck.add(less(r.scores, rivals[0]!.scores));
     if (bouts.length === 0) return null;
     const took = this.best(left, obs);
     this.onTried?.({ act: now, options: rivals.map((r) => ({ key: r.key, scores: r.scores })), bouts, took, work: this.counted.work - from });
@@ -332,7 +349,7 @@ export class TrialDraftBot implements Bot {
     const near = new Set<ActionKey>(left.filter((r) => {
       if (r === lead) return true;
       if (r.action.t !== "takeCard") return false;
-      const d = apart(lead.scores, r.scores);
+      const d = this.luck.of(less(lead.scores, r.scores));
       return d.mean < this.n.alike * d.se;
     }).map((r) => r.key));
     return runChoice(this.game, obs, this.o.run, this.o.variant).find((s) => near.has(s.legal.key))?.legal.key ?? lead.key;
