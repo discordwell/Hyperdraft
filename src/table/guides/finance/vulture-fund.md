@@ -4,7 +4,7 @@ Everybody of yours is worth more dead. Fill the floor with small ones, let them 
 
 ## What to keep
 
-Cockroach, Lemmings, Magpie, Hyena. Estate Sale with any two bodies.
+Magpie, Cockroach, Hyena, Short Sale. Estate Sale with any two bodies. Send back Phoenix and Chapter Eleven.
 
 ## Lines
 
@@ -23,3 +23,11 @@ Chapter Eleven wipes a Debt and draws; on a Night Owl it draws twice.
 Vulture and Hyena come first, the deaths after.
 
 Your board looks wide and blocks badly. Against big attackers trade early, before Elephants and Unicorns stand.
+
+## Against the other decks
+
+- Bull Run: hard. They attack wider than you can block. Give them Lemmings to chew on and bring the big one back with Dead Cat Bounce.
+- Bear Raid: a good match. They kill what owes, and yours that owe pay when they die: Zombie Company and Default are at their best.
+- Old Money: even. Hyena alone takes a quarter of their Capital. Keep Short Sale for the Goose or the Squirrel.
+- Quick Money: hard. Pump and Dump is worth ten Capital to them, so block or kill the one that owes. Crash and Lemmings help most.
+- The Deep End: even. Phoenix and Zombie Company do not mind their traps.
