@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { CONTAINMENT, containment } from "./containment.ts";
 
 const palettes = [
   { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e", label: "DEEP CELLS" },
@@ -15,17 +16,34 @@ function randomSource(seed: number) {
   };
 }
 
-function cyclorama(palette: Palette, backdrop: string, title: boolean) {
+/**
+ * The wall's texture's share of its full 3840 by 1080 on a phone (the YARD kit, beast stage 2, 2026-12-19): a phone's
+ * stage is at most 2048 buffer px across (the shell's 3D caps), and it sees about half the wall, so 2560 by 720 still gives
+ * it a texture pixel for every buffer pixel, at 7.4 MB where the full one takes 16.6.
+ */
+export const PHONE_WALL = 2 / 3;
+
+/** Whether the page is laid out for a phone now (the shell's app root says its form). */
+const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
+
+function wallCanvas() {
   const canvas = document.createElement("canvas");
-  canvas.width = 3840;
-  canvas.height = 1080;
+  const k = onPhone() ? PHONE_WALL : 1;
+  canvas.width = Math.round(3840 * k);
+  canvas.height = Math.round(1080 * k);
   const paint = canvas.getContext("2d")!;
+  if (k !== 1) paint.scale(k, k);
+  paint.translate(1920, 0);
+  return paint;
+}
+
+function cyclorama(palette: Palette, backdrop: string, title: boolean) {
+  const paint = wallCanvas();
   const { deep, steel, light, signal, label } = palette;
   const outside = palette === palettes[2];
   const offices = palette === palettes[1];
   const random = randomSource([...backdrop].reduce((sum, char) => sum * 31 + char.charCodeAt(0) | 0, 17));
   const tau = Math.PI * 2;
-  paint.translate(1920, 0);
   function rect(left: number, top: number, width: number, height: number, color: string | CanvasGradient) {
     paint.fillStyle = color;
     paint.fillRect(left, top, width, height);
@@ -187,7 +205,7 @@ function cyclorama(palette: Palette, backdrop: string, title: boolean) {
   paint.restore();
   rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
   glow(0, 686, 1780, 135, light + "39");
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(paint.canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
@@ -255,6 +273,7 @@ const shafts = `
   }`;
 
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
+  if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
   const palette = /yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0];
   const clock = { value: 0 };

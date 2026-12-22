@@ -4,8 +4,7 @@
 // player opens. A test of round 2 says so in its name.
 
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { closeSync, existsSync, mkdirSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { pathIn, readManifest } from "../../core/node/manifest.ts";
@@ -15,9 +14,11 @@ import { wikiFrom } from "../bin/which-game.ts";
 import { buildWiki, report } from "../src/build.ts";
 import { describeScene, hasSteps, onMap } from "../src/cases.ts";
 import { checkLinks } from "../src/checks.ts";
+import { slugOf } from "../src/glossary.ts";
 import * as pictures from "../src/pictures.ts";
 import { wikiGame } from "../src/game.ts";
 import { fakePage, rectAt, type FakeEl, type Rect } from "./fake-dom.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const { fillPictures, finalsIn } = pictures;
 
@@ -62,7 +63,7 @@ function namesIn(dir: string): string[] {
   return names;
 }
 const artFiles = namesIn(artDir).filter((f) => /\.(webp|png)$/.test(f));
-const drawn = mkdtempSync(join(tmpdir(), "yard-beast-art-"));
+const drawn = testDir("yard-beast-art-");
 for (const f of artFiles) writeFileSync(join(drawn, f), f.endsWith(".png") ? PNG : WEBP);
 afterAll(() => rmSync(drawn, { recursive: true, force: true }));
 // Few seeds: these tests read the pages, not the behaviour sentences' odds.
@@ -223,6 +224,9 @@ describe("a game's own words", () => {
   it("show the game's parts on fights, things and the manual (looker-rules F9, F10)", () => {
     expect(html("cases/beast-laundry.html")).toContain("<h2>Bonus</h2>");
     expect(shown(section(html("enemies/beast-grey.html"), "In the cage"))).toMatch(/It counts: after each of its moves its count rises by 1/);
+    // Regression (2026-12-21): no page of the wiki showed a foe's traits, so what SCP-3125's part and its spiders do to the
+    // player (the antimemetic field, what A Hundred Days does to them) stood on their hover in a fight alone.
+    for (const e of Object.values(game.content.enemies)) for (const x of e.traits ?? []) expect(shown(section(html(`enemies/${slugOf(e.id)}.html`), "Traits")), `${e.name}: ${x.name}`).toContain(`${x.name}: ${x.says}`);
     const manual = html("manual.html");
     for (const t of ["The map", "The starter deck", "Hard", "Trophies"]) expect(manual, t).toContain(`<h2>${t}</h2>`);
     expect(shown(section(manual, "Hard"))).toContain("of its nerve, rounded up");
@@ -393,7 +397,7 @@ describe("the site's frame", () => {
 
 describe("pictures", () => {
   it("fill only the keys with a final, from any depth, and the link check takes the carried files", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-finals-"));
+    const dir = testDir("yard-finals-");
     try {
       mkdirSync(join(dir, "gloss"));
       writeFileSync(join(dir, "gloss", "card.the_prize.webp"), WEBP);
@@ -417,7 +421,7 @@ describe("pictures", () => {
   });
 
   it("count a final only when its bytes are a picture, and name the pointers (W1 r2, looker-first-timer 1)", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-finals-"));
+    const dir = testDir("yard-finals-");
     try {
       writeFileSync(join(dir, "card.the_prize.webp"), WEBP);
       writeFileSync(join(dir, "bg.cell.night.png"), PNG);

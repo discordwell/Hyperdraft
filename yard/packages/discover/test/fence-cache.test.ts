@@ -5,8 +5,7 @@
 // work than a chunk played whole, so it is no fellow of one; and a fence over chunks that short measures the machine's
 // scheduling, so no chunk is named stuck before a minute nor stopped before ten.
 
-import { readFileSync, rmSync, writeFileSync, mkdtempSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -15,8 +14,9 @@ import type { Progress } from "@yard/sim";
 import { ProgressFile, STOP_LEAST_S, STUCK_LEAST_S, UNFENCED_S, parseFlags } from "@yard/sim";
 import type { CensusJob, Gauntlet, Pilot } from "../src/index.ts";
 import { DiskCache, Lab, Pool, startOf } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-fence-cache-"));
+const dir = testDir("yard-fence-cache-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A progress file on a clock the test moves. */
@@ -124,13 +124,14 @@ describe("a tool's pool on a warm cache", () => {
     work.catch(() => {});
     let p: Progress | null = null;
     const t0 = Date.now();
-    // The old fence (Q3 0.01 s over twelve cached chunks) stopped the plant within a second of its start.
-    while (Date.now() - t0 < 60_000) {
+    // The old fence (Q3 0.01 s over twelve cached chunks) stopped the plant within a second of its start. The plant starts
+    // once the machine has a worker slot free: with all four held elsewhere, 60 s ended before it did (2026-12-21).
+    while (Date.now() - t0 < 540_000) {
       await sleep(250);
       if (!existsSync(file)) continue;
       p = read(file);
       const running = p.running.find((r) => r.arm === "planted");
-      if (running !== undefined && running.seconds > 3) break;
+      if (p.state !== "running" || (running !== undefined && running.seconds > 3)) break;
     }
     await pool.close();
     expect(p).not.toBeNull();

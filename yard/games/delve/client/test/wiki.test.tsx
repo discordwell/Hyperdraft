@@ -16,7 +16,10 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -28,9 +31,12 @@ import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
+import { ListedRows } from "../phone/hand.tsx";
 import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import { FRAME, KEY } from "../shape.tsx";
+import { encounterOf } from "../table.tsx";
 import { whyMore } from "../things.tsx";
+import { forgeRaises } from "../views.tsx";
 import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
@@ -41,12 +47,13 @@ let frames: ReturnType<typeof script>["frames"] | null = null;
 const framesOf = () => (frames ??= script(null).frames.filter((f) => f.save !== null));
 const frame = (id: string): DelveState => framesOf().find((f) => f.id === id)!.save as DelveState;
 
-/** The page's markup at `size` in `form`, by `kind`. */
-function pageAt(state: DelveState, size: Size, form: "desk" | "phone", kind: InputKind): string {
+/** The page's markup at `size` in `form`, by `kind`, after what `then` does. */
+function pageAt(state: DelveState, size: Size, form: "desk" | "phone", kind: InputKind, then?: (store: Store<Shape>) => void): string {
   setInputKind(kind, undefined);
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  then?.(store);
   const b = boxFor(size, form);
   if (!b.ok) throw new Error(`no ${form} box at ${size.w} by ${size.h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
@@ -86,6 +93,32 @@ describe("the wiki's pages of delve's things", () => {
   const ask = shellAskFile(game, "delve", MANIFEST.title, terms);
   const ids = new Set(ask.pages.map((p) => p.id));
 
+  // Regression (2026-12-21): "How do I get a shield?" and "What does exhaust mean?" were answered with "The rules say
+  // nothing on that", and "How do I upgrade a card?" with Ravenous.
+  it("opens the ask box's answer to a question in a player's own words with the page that answers it", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const compiled = compileTerms(terms, MANIFEST.title);
+    for (const [page, ...asked] of [
+      ["t:guard", "How do I get a shield?", "What does armor do?"],
+      ["t:dark", "Why did the monster hit me through my shield?"],
+      ["t:rise", "Why did it hit harder?", "What does strength do?"],
+      ["t:exposed", "How do I make a monster take more damage?", "What is vulnerable?"],
+      ["t:shaken", "How do I make a foe weaker?"],
+      ["t:cracks", "Is there poison?"],
+      ["t:width", "What does a card cost?", "Is there mana or energy?"],
+      ["t:mend", "How do I heal?"],
+      ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
+      ["t:forge", "How do I upgrade a card?"],
+      ["t:gold", "How do I get money?"],
+      ["t:keepsake", "Are there relics?"],
+      ["t:arrival", "Why did another monster come?"],
+      ["t:snap", "Why did it hit me back?"],
+      ["t:rime", "What does frozen mean?"],
+      ["u:course.draw", "How many cards do I draw?"],
+    ] as const)
+      for (const q of asked) expect([q, answerLocal(q, file, compiled).pages[0]], q).toEqual([q, page]);
+  });
+
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
@@ -108,7 +141,7 @@ describe("the wiki's pages of delve's things", () => {
     expect(JSON.stringify(terms.terms)).not.toContain(MOUNTAIN);
     for (const s of tutorial) for (const input of ["mouse", "touch", "keys"] as const) {
       const m = modelAt(firstFight(1), []);
-      const line = s.says({ model: m, obs: m.obs, page: "fight", step: null, input });
+      const line = s.says({ model: m, obs: m.obs, page: "fight", step: null, input, again: false });
       expect(line).not.toContain(MANIFEST.title);
       expect(line).not.toContain(MOUNTAIN);
     }
@@ -129,8 +162,9 @@ describe("the wiki's pages of delve's things", () => {
 
 describe("the terms delve draws", () => {
   // Words that read as a term and are none: a fight's name after "Next:" (a heading, not the course's next block), a card's
-  // own name (names are no terms: the kit, 2026-12-19), and an event's choice named in its button.
-  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=/.test(t.in) || / data-tip="Dig out/.test(t.in);
+  // own name (names are no terms: the kit, 2026-12-19), an event's choice named in its button, and a line of the story
+  // ("Things that eat light come for your lamp."), which marks none (the kit, 2026-12-22).
+  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-card-title| data-choice=| data-words="(?:line|story)"/.test(t.in) || / data-tip="Dig out/.test(t.in);
   it("marks every term it draws on at least one page", () => {
     const c = compileTerms(terms);
     const drawn = new Map<string, string>();
@@ -145,6 +179,44 @@ describe("the terms delve draws", () => {
     expect(never, never.map(([id, at]) => `${id} at ${at}`).join("\n")).toEqual([]);
     expect(marked.size).toBeGreaterThan(10);
   });
+
+  it("marks none in a line of the story: a fight's opening, an event's telling", () => {
+    const told = allPages().flatMap((p) => textsOf(p.markup).filter((t) => / data-words="(?:line|story)"/.test(t.in)));
+    expect(told.some((t) => findTerms(compileTerms(terms), t.text).length > 0)).toBe(true);
+    expect(told.filter((t) => t.inTerm).map((t) => t.text)).toEqual([]);
+  });
+
+  // Regression (the kit's word checks, 2026-12-21): on a phone the rules of a raised card, the words of a held forge tile
+  // over it, and what a held foe, block or pile lists were plain text, so Guard, a cairn or the front foe opened nothing.
+  it("marks the terms of a raised card's rules, a held forge tile's words and a held thing's list on a phone", () => {
+    const c = compileTerms(terms);
+    const plain: string[] = [];
+    const marked = { rules: 0, note: 0, list: 0 };
+    const read = (where: keyof typeof marked, at: string, markup: string) => {
+      for (const t of textsOf(markup)) {
+        if (t.inTerm) marked[where]++;
+        else for (const h of findTerms(c, t.text)) plain.push(`${at}: ${h.term.id} in "${t.text}"`);
+      }
+    };
+    /** The markup of the one element that carries `attr`, to its close. */
+    const inside = (markup: string, attr: string): string => new RegExp(`<div ${attr}[^>]*>.*?</div>`, "s").exec(markup)?.[0] ?? "";
+    const phone = { w: 750, h: 340 };
+    for (const [id, s] of [["first fight", firstFight(1)], ["tor", frame("tor")]] as const)
+      for (const h of encounterOf(client.engine.observe(s).inner)?.hand ?? [])
+        read("rules", `${id}, ${h.card}`, inside(pageAt(s, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "aim", card: h.uid as unknown as number } })), "data-sheet-line"));
+    const forge = frame(FRAME.forgePeek);
+    for (const r of forgeRaises(client.engine.observe(forge))) {
+      const markup = pageAt(forge, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
+      // Its line, under its title (a title is drawn plain, as the desk's tooltip draws it).
+      read("note", `the forge, ${r.card.card}`, /<div data-sheet-note=""[^>]*><div [^>]*>.*?<\/div><div [^>]*>(.*?)<\/div>/s.exec(markup)?.[1] ?? "");
+    }
+    // A list is drawn in the popout a hold opens: here in a held one, as the shell draws it there.
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const rows = terms.terms.map((t) => ({ glyph: "ore", title: "Row", line: t.short }));
+    read("list", "a held list", renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ExplainContext.Provider, { value: { depth: 1, held: true } }, createElement(ListedRows, { rows })))));
+    expect(plain, plain.join("\n")).toEqual([]);
+    for (const [where, n] of Object.entries(marked)) expect(n, where).toBeGreaterThan(0);
+  });
 });
 
 /** A model of a state at rest, with the hints done on this device given. */
@@ -157,9 +229,9 @@ function modelAt(s: DelveState, hintsDone: readonly HintId[]): Model {
 }
 
 /** What the guide reads, of a store, by `input`. */
-const seenOf = (store: Store<Shape>, input: TutorialSeen<Shape>["input"] = "mouse"): TutorialSeen<Shape> => {
+const seenOf = (store: Store<Shape>, input: TutorialSeen<Shape>["input"] = "mouse", again = false): TutorialSeen<Shape> => {
   const snap = store.getSnapshot();
-  return { model: snap.model as unknown as Model, obs: snap.obs as Shape["obs"] | null, page: "fight", step: store.lastStep(), input };
+  return { model: snap.model as unknown as Model, obs: snap.obs as Shape["obs"] | null, page: "fight", step: store.lastStep(), input, again };
 };
 
 /** The guide's step shown now from step `at` (its index, or null where none shows), as Tutorial.tsx `Guide` reads it. */
@@ -194,10 +266,35 @@ describe("the first fight's guide", () => {
   // 5). Their device has done the hints, and past the first fight no step has its moment.
   it("shows nothing to a device that has done its steps, nor in any fight but the run's first", () => {
     const m = modelAt(firstFight(1), ["lay", "work", "dig"]);
-    expect(shown({ model: m, obs: m.obs, page: "fight", step: null, input: "mouse" })).toBeNull();
+    expect(shown({ model: m, obs: m.obs, page: "fight", step: null, input: "mouse", again: false })).toBeNull();
     for (const id of ["fell-row", "salt-row", "tor", "hall-row"]) {
       const later = modelAt(frame(id), []);
-      expect(shown({ model: later, obs: later.obs, page: "fight", step: null, input: "touch" }), id).toBeNull();
+      expect(shown({ model: later, obs: later.obs, page: "fight", step: null, input: "touch", again: false }), id).toBeNull();
+    }
+  });
+
+  // Regression (delve-wiki verify, 2026-12-21): Settings' "Show the guide again" brought nothing back on a device that
+  // had done the steps, for each step asked the device's own record.
+  it("asked for again, shows every step to a device that has done them, in a later fight too", () => {
+    for (const s of [firstFight(1), frame("tor")]) {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(s);
+      const seen = (): TutorialSeen<Shape> => {
+        const now = seenOf(store, "touch", true);
+        return { ...now, model: { ...now.model, hintsDone: ["lay", "work", "dig"] } };
+      };
+      const act = (key: string) => {
+        expect(store.press(key)).toBeNull();
+        store.settleNow();
+      };
+      const at = store.obs() as unknown as { readonly legal: readonly { readonly key: string; readonly action: { readonly t: string } }[] };
+      expect(tutorial[shown(seen())!]!.id).toBe("lay");
+      expect(tutorial[0]!.says(seen())).toBe("Tap a card, then a block.");
+      act(at.legal.find((l) => l.action.t === "lay")!.key);
+      expect(tutorial[shown(seen())!]!.id).toBe("work");
+      act(KEY.work);
+      expect([null, "dig"]).toContain(tutorial[shown(seen(), 1) ?? -1]?.id ?? null);
     }
   });
 });

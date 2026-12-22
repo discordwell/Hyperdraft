@@ -3,14 +3,14 @@
 // repository holding a fixture game, `orbit`: no test here reads a live game.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { asReferences, referencesText } from "../../tools/art/check/references.ts";
 import { BANDS } from "../../tools/art/check/pixels.ts";
 import { guard } from "../run/guard.ts";
 import { recordFaults, recordReferences, recordedPath } from "../run/references.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
 const spread = (mean: number) => ({ mean, p10: mean / 2, median: mean, p90: mean * 1.5 });
@@ -34,7 +34,7 @@ afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })))
 
 /** A repository with the fixture game's manifest and research measures committed on `main`, and a stage branch. */
 function repo(): { readonly dir: string; readonly git: (...a: string[]) => string; readonly write: (p: string, s: string) => void } {
-  const dir = mkdtempSync(join(tmpdir(), "yard-refs-"));
+  const dir = testDir("yard-refs-");
   made.push(dir);
   const git = (...a: string[]) => {
     const r = spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...a], { cwd: dir, encoding: "utf8" });

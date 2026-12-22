@@ -3,17 +3,17 @@
 // runs won, does not. The census of the two cards by the strongest player, 60 Hard runs an arm, read by readCruise.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { readCruise, unpackArms } from "../src/index.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { EDGE, HEAVY } from "./fixtures/cruise.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = fileURLToPath(new URL("../../..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "yard-cruise-"));
+const dir = testDir("yard-cruise-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("the cruise reading on the planted scaffold", () => {

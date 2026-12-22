@@ -5,7 +5,6 @@
 
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { holdsStage, openHarness, type Registry } from "../checks/registry.ts";
@@ -17,6 +16,7 @@ import { probe1 } from "../../packages/content-probe/src/index.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { onPlant, testRoot, type TestRoot } from "../checks/screen/test/ctx.ts";
 import { checkFiles, row, toyHarness, type Toy } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const HARNESS = new URL("..", import.meta.url).pathname;
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
@@ -25,7 +25,7 @@ let registry: Registry;
 let root: string;
 beforeAll(async () => {
   registry = (await openHarness(HARNESS)).registry;
-  root = mkdtempSync(join(tmpdir(), "yard-ia-holds-"));
+  root = testDir("yard-ia-holds-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

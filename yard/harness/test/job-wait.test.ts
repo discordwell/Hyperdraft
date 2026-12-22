@@ -5,17 +5,17 @@
 // scratch run folder; no real job runs.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { waitForJob } from "../cmd/wait.ts";
 import { jobAlive, jobPlanFile, logTail, planJob, readJobPlan, startJob } from "../run/job-start.ts";
 import { type RunConfig, initState, writeState } from "../run/state.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../..", import.meta.url)));
-const root = mkdtempSync(join(tmpdir(), "yard-hr-wait-"));
+const root = testDir("yard-hr-wait-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 /** A run folder with the named stages running a job part, each a stand-in that prints its lines, waits `ms`, and writes

@@ -4,16 +4,16 @@
 // a trunk that has merged another's notes goes on from its own highest number.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { applyIntake, ledgerRows } from "../../intake/apply.ts";
 import { blockFor, blockOf, blocksBeside, nextIn, notesNameAt, readBlocks, trunkAt, WHOLE } from "../../ledger/blocks.ts";
 import { initRun } from "../../run/state.ts";
 import { appendLateNote, nextId } from "../late-notes.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-note-blocks-"));
+const scratch = testDir("yard-note-blocks-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const AT = "2026-12-19T01:00:00.000Z";
 const STARTS = new Map([

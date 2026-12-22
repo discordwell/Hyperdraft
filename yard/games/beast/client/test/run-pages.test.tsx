@@ -813,6 +813,17 @@ describe("the trophies in the bar", () => {
 });
 
 describe("Ruth's page, which makes more than one card better", () => {
+  // Regression (beast-wiki, 2026-12-20): with Reading Glasses held, Read makes one card more (the engine's
+  // `economyValue`), and the Rest room's choice and the plan's tooltip still said the pack's three.
+  it("counts Reading Glasses in how many she makes, on the choice and on the plan", () => {
+    const choice = PAGES.get("choice")!;
+    const glasses: GameState = { ...choice, run: { ...choice.run, relics: [...choice.run.relics, trophyId("reading_glasses")] } };
+    const all = game.content.economy.studyUpgrades + 1;
+    const b = /<button[^>]*data-control="choose-study"[^>]*>[\s\S]*?<\/button>/.exec(renderPage(glasses))?.[0] ?? "";
+    expect(html2text(b)).toContain(`>${studyLabel(all)}<`);
+    expect(eitherSays(obsOf(glasses), ["rest", "study"])).toContain(`Ruth makes ${cardsWord(all).split(" ")[0]} of your cards better`);
+  });
+
   // Regression (G2 r1 p1, the looker-rules and the first-timer, 2026-12-17): the plan said "Ruth makes three of your cards
   // better", and the Rest room's choice said "Pick one card of your deck", the page was headed "Make one card better" all
   // three times, and after one card SKIP still said "Leave without making a card better". A player who believed the page
@@ -1079,7 +1090,10 @@ describe("the pages between fights", () => {
     expect(close, last.case).toBeDefined();
     const markup = renderPage(won);
     // Said whole, in one line by its speaker: cut in two captions, its first half read as a line of its own (the cold read).
-    expect(markup).toContain(`>${html(close!.map((l) => l.text).join(" "))}<`);
+    const said = /<p data-story-line[^>]*>[\s\S]*?<\/p>/.exec(markup)?.[0] ?? "";
+    expect(said.replace(/<[^>]*>/g, "")).toContain(html(close!.map((l) => l.text).join(" ")));
+    // A speaker's story marks no term: its "cell" and "door" are the story's (beast-wiki verify r1, 2026-12-20).
+    expect(said).not.toContain("data-term");
     expect(markup).toContain("data-story-line");
   });
 
@@ -1291,7 +1305,7 @@ describe("the pages between fights", () => {
     expect(kept.length).toBeGreaterThan(0);
     // Each one Nan keeps is one the engine offers no removal for, and each one with a removal is never marked kept.
     for (const r of parts.remove) expect(keptWhy(r.card, r.k, anyOut) !== null, r.card.name).toBe(r.k === null);
-    expect(keptWhy({ card: kindId("duck") }, null, true)).toBe("Nan keeps your last one in: every deck needs a way to calm a thing that's too scared.");
+    expect(keptWhy({ card: kindId("duck") }, null, true)).toBe("Nan keeps your last one in: every deck needs a way to calm a thing that's too scared, even if it only calms it halfway.");
     expect(keptWhy({ card: kindId("put_up_bars") }, null, true)).toMatch(/bars for the cage\.$/);
     expect(keptWhy({ card: kindId("hello") }, null, true)).toMatch(/frighten the whole room\.$/);
     // While she takes nothing (the take-out not affordable), nothing is greyed as kept.

@@ -163,7 +163,8 @@ function ShutRow(props: { readonly shut: { readonly glyphs: readonly GlyphName[]
           <Glyph key={g} name={g} size={s.glyphs.length > 1 ? 16 : 22} />
         ))}
       </span>
-      <span style={{ minWidth: 0, color: INK, opacity: 0.6 }}>{s.name ?? s.tip.title}</span>
+      {/* On the page's own ground, where the ways open have a paper of their own (2026-12-21: ink on it was unread). */}
+      <span style={{ minWidth: 0, color: PAPER, opacity: 0.75 }}>{s.name ?? s.tip.title}</span>
     </span>
   );
 }

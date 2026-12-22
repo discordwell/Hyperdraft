@@ -4,9 +4,7 @@
 // and then ramps, a slow burn, and a boss a strong deck fells on the player's first turn in one fight of fifty, printing
 // that; it lists a route that fells it so often, and fails nothing for it.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
 import bossCheck from "../checks/content/boss-threatens.check.ts";
@@ -15,9 +13,10 @@ import walled from "../plants/content/boss-walled.plant.ts";
 import { bossReading, fightOf } from "../plants/content/boss-base.ts";
 import { plantLab } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-boss-"));
+const root = testDir("yard-boss-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };

@@ -5,14 +5,14 @@
 // client is a module in the game's own folder (graph.ts `clientDraws`, guard.ts `heldClient`), beside any grant of the
 // game's manifest, and mends its own red there. On a scratch repository with a bare remote.
 
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { stageOf } from "../../graph.ts";
 import { readLateNotes } from "../../brief/late-notes.ts";
 import { checkpoint, endStage, stagePaths, startStage } from "../../run/stage.ts";
 import { CONFIG_DIR, type Scratch, run as git, scratch, write } from "./scratch.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../..", "..");
 const made: Scratch[] = [];
@@ -103,7 +103,7 @@ describe("the pool and a client that draws its members by hand", () => {
 
   it("refuses its own red in the client it holds, where a stage that cannot write the client carries it on", async () => {
     const s = withClient();
-    const runs = mkdtempSync(join(tmpdir(), "yard-pool-draws-runs-"));
+    const runs = testDir("yard-pool-draws-runs-");
     mkdirSync(join(runs, "demo"));
     try {
       const lane = started(s, "A3");

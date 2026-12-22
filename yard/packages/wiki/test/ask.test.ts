@@ -2,16 +2,17 @@
 // beside the page. Its shape is the contract the in-game pages, the ask box and the site's ask endpoint read; its links
 // name only pages of the file; and nothing the static wiki hides (a foe first met in a game's last act) is in it.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
 import type { AskFile } from "../src/ask.ts";
 import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
+import { OTHER_WORDS } from "../src/registry.ts";
 import { terms } from "../../../harness/scaffold/wiki/terms.ts";
 import { loadSource } from "../src/game.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const PREFIX: Readonly<Record<string, string>> = { t: "term", c: "card", r: "trophy", e: "foe", u: "rule" };
 
@@ -83,6 +84,18 @@ describe("the ask file of a game the shell draws", () => {
     expect(g.pages.find((p) => p.id === "t:block")!.links).toContain("t:guard");
   });
 
+  // The words a player brings for a page (registry.ts `GameTerms.asks`), 2026-12-21: said in the text, where the site's ask
+  // finds a page by its words and an older one reads them too.
+  it("says the words a player brings for a page as its text's last line, a term's or a rule's, and refuses a page it does not hold", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const f = shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:block": ["shield", "take a hit"], "u:case.spend": ["pay"] } });
+    const last = (id: string) => f.pages.find((p) => p.id === id)!.text.split("\n").at(-1);
+    expect([last("t:block"), last("u:case.spend")]).toEqual([`${OTHER_WORDS}shield, take a hit.`, `${OTHER_WORDS}pay.`]);
+    expect(f.pages.filter((p) => p.text.includes(OTHER_WORDS))).toHaveLength(2);
+    expect(() => shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:nothing": ["shield"] } })).toThrow("t:nothing");
+  });
+
   it("links only pages of the file", async () => {
     const f = (await askFor(readManifest("stub")))!;
     expect(f.pages.flatMap((p) => p.links).length).toBeGreaterThan(2);
@@ -90,7 +103,7 @@ describe("the ask file of a game the shell draws", () => {
   });
 
   it("is written beside the page for a game that names its terms, and not for one that names none", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-ask-"));
+    const dir = testDir("yard-ask-");
     try {
       expect(await writeAsk(readManifest("stub"), join(dir, "stub"))).toBe(join(dir, "stub", "wiki", "ask.json"));
       expect((JSON.parse(readFileSync(join(dir, "stub", "wiki", "ask.json"), "utf8")) as AskFile).game).toBe("stub");

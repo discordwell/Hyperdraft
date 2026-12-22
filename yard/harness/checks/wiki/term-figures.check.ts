@@ -1,9 +1,10 @@
 // wiki.term-figures (the YARD kit's design 2.6; row LN4001): a term's numbers against what the engine says. The engine's
 // own words render every number from the game's tuning and tables (core text: a card's words at its tier, a trophy's, a
 // foe's moves, a status's note, a module's rules), so each figure a sentence of a term's popout or page gives must be
-// one the things that sentence rests on say: the term's rules and its status's note, and what the sentence itself names
-// (a card, trophy or foe by its name, a status by its term). A figure none of them says was typed, and is a fault; so is
-// a figure in a sentence that rests on nothing.
+// one the things that sentence rests on say: the term's rules and its status's note, for the run's money what a won
+// fight pays (the pack's `economy.gold`), for a day off what it gives (`restHeal`, `studyUpgrades`), and what the sentence itself names (a card, trophy or foe by its name, a
+// status by its term). A figure none of them says was typed, and is a fault; so is a figure in a sentence that rests on
+// nothing.
 //
 // A figure is a number written in digits (a percent's number too) or in words, zero to twenty, "twice", and a share in
 // words ("half", "a third", "a quarter", "three quarters"). A figure is held to its sentence's sources, never to every
@@ -56,7 +57,7 @@ export type UnknownId = { readonly term: string; readonly name: string; readonly
 
 /** Every term's figures held to the sources of its sentences, and every id it names held to the game. */
 export async function figureMisses(game: Game, terms: GameTerms, title?: string): Promise<{ readonly misses: FigureMiss[]; readonly unknown: UnknownId[]; readonly examined: number }> {
-  const { modulesOf, relicText, rulesOf, statusTableOf, wordsOf } = await import("../../../packages/core/src/index.ts");
+  const { goldText, modulesOf, moneyWord, relicText, rulesOf, statusTableOf, wordsOf } = await import("../../../packages/core/src/index.ts");
   const { statusNote } = await import("../../../packages/protocol/src/index.ts");
   const { compileTerms, findTerms, termIdOf } = await import("../../../packages/wiki/src/registry.ts");
   const { findHits, formMatchers } = await import("../../../packages/wiki/src/match.ts");
@@ -67,6 +68,12 @@ export async function figureMisses(game: Game, terms: GameTerms, title?: string)
   const notes = new Map(statusTableOf(game).map((d) => [termIdOf(d.id), statusNote(d, w)] as const));
   const tc = wikiVoice(game);
   const c = game.content;
+  // What a won fight pays by its tier, which the run's money rests on and no rule says ("A Hard fight pays 5 to 7 more").
+  const money = moneyWord(w).toLowerCase();
+  const pays = Object.values(c.economy.gold).map((g) => goldText(g));
+  // What a day off gives, which no rule of a module says: the share of health a rest heals and the cards a study raises.
+  const off = [w.dayOffName.rest, w.dayOffName.study].map((x) => x.toLowerCase());
+  const gives = [`${c.economy.restHeal / 100}% ${c.economy.studyUpgrades}`];
   const textOf = (r: Ref): string[] | null => {
     switch (r.kind) {
       case "card": {
@@ -105,7 +112,8 @@ export async function figureMisses(game: Game, terms: GameTerms, title?: string)
   for (const t of all.terms) {
     for (const id of t.rules) if (!rules.has(id)) unknown.push({ term: t.id, name: t.name, what: `the rule ${id}` });
     for (const r of [...t.makes, ...t.reads]) if (textOf(r) === null) unknown.push({ term: t.id, name: t.name, what: `the ${r.kind} ${r.id}` });
-    const own = [...t.rules.map((id) => rules.get(id) ?? ""), notes.get(t.id) ?? ""].filter((x) => x !== "");
+    const names = [t.name, ...(t.forms ?? [])].map((f) => f.toLowerCase());
+    const own = [...t.rules.map((id) => rules.get(id) ?? ""), notes.get(t.id) ?? "", ...(names.includes(money) ? pays : []), ...(names.some((f) => off.includes(f)) ? gives : [])].filter((x) => x !== "");
     const out: string[] = [];
     let most = 0;
     for (const sentence of sentencesOf(t)) {

@@ -25,11 +25,11 @@
 // head: a hit there costs one rename, once, after every stop page has shown the list.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { LIMITS } from "../../targets.ts";
 import type { Check, Ctx, Fault, Game, Verdict } from "../types.ts";
+import { removeDir, tempDir } from "../../../packages/tmp/src/index.ts";
 
 /** A planted research folder, planted words or planted names, given by a plant or a test in place of the game's own. */
 export type ResearchCtx = Ctx & { readonly research?: { readonly dir?: string; readonly repo?: string; readonly words?: readonly Item[]; readonly names?: readonly Item[] } };
@@ -199,7 +199,7 @@ export async function searchedVerdict(check: Pick<Check, "id" | "rows">, ctx: Ct
   const { items, blind } = await storyNames(ctx);
   const row = check.rows[0] ?? null;
   if (blind.length > 0) return failed(check, ctx, "research.names-unread", ctx.gameId, `${blind.join("; ")}, so its names were not read`, "make the bible load: a check that read too little has not passed");
-  const tmp = mkdtempSync(join(tmpdir(), "yard-names-"));
+  const tmp = tempDir("yard-names-");
   try {
     const file = join(tmp, "items.json");
     writeFileSync(file, JSON.stringify(items));
@@ -222,7 +222,7 @@ export async function searchedVerdict(check: Pick<Check, "id" | "rows">, ctx: Ct
       evidence: `${items.length} names the story proposes (the title and the bible's), held to ${out.rows} searched names of ${shown(ctx, at.dir)}/names/searched.json: ${faults.length === 0 ? "every one searched and judged" : `${faults.length} not`}`,
     };
   } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    removeDir(tmp);
   }
 }
 
@@ -370,7 +370,7 @@ type Hit = { readonly where: string; readonly said: string };
 
 /** One list tool run on the game's words: the hits, how many things it read, or why it could not. */
 function runList(toolName: string, dir: string, items: readonly Item[], said: (h: Record<string, unknown>) => string): { readonly hits: readonly Hit[]; readonly read: number | null; readonly error: string | null } {
-  const tmp = mkdtempSync(join(tmpdir(), "yard-research-"));
+  const tmp = tempDir("yard-research-");
   try {
     const file = join(tmp, "items.json");
     writeFileSync(file, JSON.stringify(items));
@@ -379,7 +379,7 @@ function runList(toolName: string, dir: string, items: readonly Item[], said: (h
     const out = JSON.parse(r.out) as { readonly hits: readonly Record<string, unknown>[]; readonly rows?: number; readonly entries?: number | null; readonly titles?: number | null };
     return { hits: out.hits.map((h) => ({ where: String(h["where"]), said: said(h) })), read: out.rows ?? out.entries ?? out.titles ?? null, error: null };
   } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    removeDir(tmp);
   }
 }
 
@@ -468,7 +468,7 @@ export const FIXTURE = resolve(import.meta.dirname, "../../plants/research/fixtu
 export async function plantedCopy(ctx: Ctx, name: string): Promise<NonNullable<ResearchCtx["research"]>> {
   const at = await researchDir(ctx);
   const own = "dir" in at && existsSync(join(at.dir, "research.md"));
-  const to = join(mkdtempSync(join(tmpdir(), `yard-plant-${name}-`)), "research");
+  const to = join(tempDir(`yard-plant-${name}-`), "research");
   cpSync(own ? at.dir : FIXTURE, to, { recursive: true, filter: (src) => !src.includes("__pycache__") });
   return own ? { dir: to, repo: repoOf(ctx) } : { dir: to };
 }

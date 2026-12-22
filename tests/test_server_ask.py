@@ -812,6 +812,40 @@ def test_a_term_by_its_verb_the_foes_asked_for_and_the_term_a_reason_names_are_s
     assert "t:spend-limit" not in picked("why cant I spend another card?")
 
 
+# "Why did the monster hit harder after it got out?" was sent twelve cards and not the Beast's Cornered, the page that
+# says why, and answered "I can only answer questions about Everybody Back In": "got out" was read as getting something,
+# so cards came first, and "monster" found the one card named for monsters (kit, 2026-12-21).
+THINGS = [
+    {"id": "t:cornered", "kind": "term", "title": "Cornered", "text": "It got out when the cage burst. Each of its hits lands half again as hard for each time it got out, until it is caged.\nOther words for it: got out, escaped, hit harder.", "links": ["t:cage"]},
+    {"id": "t:block", "kind": "term", "title": "Block", "text": "Hits take it before health. It lasts until your next turn.\nOther words for it: shield, armor.", "links": []},
+    {"id": "t:cage", "kind": "term", "title": "cage", "text": "The open cage in the room.", "links": []},
+    {"id": "c:vents", "kind": "card", "title": "Monster in the Vents", "text": "Give a thing Creeped Out 3.", "links": []},
+    {"id": "r:shield", "kind": "trophy", "title": "Shield Bash Badge", "text": "Gain 1 more Block.", "links": ["t:block"]},
+] + [{"id": f"c:out{i}", "kind": "card", "title": f"Lights Out {i}", "text": f"Put {i} out. A hit in the dark.", "links": []} for i in range(14)]
+
+
+def _things(tmp_path, q):
+    _game(tmp_path, pages=THINGS)
+    return [p.id for p in ask.pick(ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json"), q)]
+
+
+def test_a_question_of_getting_out_asks_nothing_got_and_a_monster_is_no_word_of_the_pages(tmp_path):
+    assert _things(tmp_path, "Why did the monster hit harder after it got out?")[0] == "t:cornered"
+    # A card named for monsters is found by its whole name still.
+    assert _things(tmp_path, "What does Monster in the Vents do?")[0] == "c:vents"
+    # What is got is asked for as before: the things that make it first.
+    assert _picked(tmp_path, "How do I get Cracks?")[:2] == ["t:cracks", "c:wedge"]
+
+
+# The words a player brings for a page (the file's "Other words for it:" line): a phrase names the page, over a term the
+# question says in passing; a word alone weighs as a word of the page's title does.
+def test_a_page_is_found_by_the_words_a_player_brings_for_it(tmp_path):
+    got = _things(tmp_path, "why did it do more damage once it got out of the cage")
+    assert set(got[:2]) == {"t:cornered", "t:cage"}, got
+    assert "t:block" in _things(tmp_path, "How do I get a shield?")[:2]
+    assert _things(tmp_path, "What does armor do?")[0] == "t:block"
+
+
 # Per visitor: the rightmost X-Forwarded-For entry, the one the site's proxy adds. A leftmost entry is the client's own.
 def test_a_visitor_has_a_bucket_of_questions(tmp_path, model, monkeypatch):
     clock = [1_800_000_000.0]

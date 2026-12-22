@@ -503,7 +503,7 @@ describe("the frame of a forge's raise", () => {
   // the reward with its ore spent and no tile of the card raised: the tile is the page's own, which a save does not
   // carry, and no photograph or check ever read it.
   it("draws the card raised in the forge's row once placed", () => {
-    const f = script(null).frames.find((x) => x.id === "reward-raised")!;
+    const f = (scriptedFrames ??= script(null).frames).find((x) => x.id === "reward-raised")!;
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture(f.save as DelveState);
@@ -2077,7 +2077,7 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
 
 describe("the composed screens (looker-screen 1)", () => {
   it("compose the Old Country's widest course with its cards laid, as every other composed fight is", () => {
-    const f = script(null).frames.find((x) => x.tags.includes(composeTag("old-country-8")))!;
+    const f = (scriptedFrames ??= script(null).frames).find((x) => x.tags.includes(composeTag("old-country-8")))!;
     expect(f.id).toBe("hall-8-row");
     expect((f.save as DelveState).row.length).toBeGreaterThan(0);
   });
@@ -2208,7 +2208,7 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
     expect(tagsWith(page, { "data-value-of": VALUE.dug })).toHaveLength(1);
     expect(page).toContain(`data-value-of="${VALUE.dug}">3<`);
     expect(oreWords(2, 0, 3).line).toContain("You have dug 3 more in this fight");
-    expect(script(null).frames.length).toBeGreaterThan(0);
+    expect((scriptedFrames ??= script(null).frames).length).toBeGreaterThan(0);
     expect(render(s)).not.toContain(`data-value-of="${VALUE.dug}"`);
   });
 });

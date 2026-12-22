@@ -1946,3 +1946,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: content.counts-explained still failed at T5's gate after its fix round (round 8, a band): grind (line.grind): "Grinds are my Block. Lead with four and it stays up. Each one lands harder too." it says it saves the hero health or gives Block as a card is played; play shows it at the turn's end. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN751
+
+- at: 2026-12-21T20:33:37.125Z
+- by: maintainer
+- rule: screen.phone-fits still failed at T7's gate after its one fix round (round 6), and its failure leaves the game playable: "ON" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN752
+
+- at: 2026-12-21T20:33:37.125Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 6, a band): figure band 13.2% edges, over the accepted screens' 12.1% at 1024 wide: 6.6 points where the figures stand (rows 430 to 622), 6.6 under their feet (rows 622 to 880). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1

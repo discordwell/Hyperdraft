@@ -1,10 +1,10 @@
 // A toy harness folder for the tests: ledger rows, targets and check and plant files written into a fresh temporary
 // folder, so each test plants exactly the defect it is about and the real harness is never touched.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { LedgerRow } from "../ledger/schema.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 export const YARD = join(import.meta.dirname, "..", "..");
 
@@ -81,7 +81,7 @@ export type Toy = { readonly dir: string; write(path: string, text: string): voi
 
 /** A toy harness folder: rows.json, targets.ts and the given files (paths relative to it). */
 export function toyHarness(rows: readonly LedgerRow[], files: Readonly<Record<string, string>> = {}): Toy {
-  const dir = mkdtempSync(join(tmpdir(), "yard-harness-toy-"));
+  const dir = testDir("yard-harness-toy-");
   const write = (path: string, text: string) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), text);

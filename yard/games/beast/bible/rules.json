@@ -21,7 +21,7 @@
     {
       "id": "cage.panic",
       "by": "cage",
-      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off.",
+      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none.",
       "kind": "exact",
       "examples": [
         "panic-duck",
@@ -351,7 +351,7 @@
     },
     {
       "n": 4,
-      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it, and pays for what it takes.",
       "rules": [
         "cage.push",
         "cage.panic"

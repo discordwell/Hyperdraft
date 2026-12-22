@@ -4,11 +4,11 @@
 // what git would store for it is read back: it must be an LFS pointer, not the picture.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync, mkdirSync, appendFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync, mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { GIT_ENV, refuseNever } from "../run/lanes.ts";
 import { artFolder } from "./scaffold.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 /** The first game's art run, whose LFS lines a new game's copy. */
 const FIRST = "art-runs/yard-noir";
@@ -68,7 +68,7 @@ export function provePointer(repo: string, id: string): PointerProof {
   const rel = `${art}/lfs-test.png`;
   const dir = join(repo, art);
   const made = !existsSync(dir);
-  const scratch = mkdtempSync(join(tmpdir(), "yard-new-index-"));
+  const scratch = tempDir("yard-new-index-");
   const env = { ...GIT_ENV(), GIT_INDEX_FILE: join(scratch, "index") };
   try {
     mkdirSync(dir, { recursive: true });
@@ -83,6 +83,6 @@ export function provePointer(repo: string, id: string): PointerProof {
   } finally {
     rmSync(join(repo, rel), { force: true });
     if (made && existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
-    rmSync(scratch, { recursive: true, force: true });
+    removeDir(scratch);
   }
 }

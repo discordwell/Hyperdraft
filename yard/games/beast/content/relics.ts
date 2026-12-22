@@ -110,8 +110,11 @@ export const TROPHY_NUMBERS = {
   night_vision: {},
   /** Whistle: bars each card of the big noise's size puts up as its noise lands. */
   whistle: { bars: 3 },
-  /** Laugh Track: Hype for every `per` panic a calm takes off the cage. */
-  laugh_track: { hype: 1, per: 2 },
+  /**
+   * Laugh Track: Hype for every `per` panic a calm takes off the cage. 2026-12-21 (LN743): every 1, was every 2, so the
+   * starter's Duck, which takes half as much off, gives what it gave, and a found calm gives twice that.
+   */
+  laugh_track: { hype: 1, per: 1 },
   /** Catch and Release: Hype for each thing a burst lets out. */
   catch_release: { hype: 3 },
   /**
