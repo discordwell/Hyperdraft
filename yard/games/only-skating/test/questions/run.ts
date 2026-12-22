@@ -226,6 +226,19 @@ export const PROOFS: Proofs = {
       }
     },
   },
+  "picky-about-parts": {
+    says: "yes",
+    shows: "one of three taken after a hard fight leaves the deck as it was, stands beside the part she had, and offers no second",
+    run: () => {
+      const s = won("a1-orders");
+      let x = s;
+      while (x.screen.screen === "reward" && x.screen.queue[0]?.choice !== "eliteRelic") x = act(game, x, legal(x)[0]!).state;
+      const after = act(game, x, legal(x)[0]!).state;
+      expect(after.run.relics.length).toBe(x.run.relics.length + 1);
+      expect(deckOf(after)).toEqual(deckOf(x));
+      expect(after.screen.screen === "reward" ? after.screen.queue.map((q) => q.choice) : []).not.toContain("eliteRelic");
+    },
+  },
   "get-parts": {
     says: "fact",
     shows: "three to choose from after the first fight, a hard one and a boss, and three for sale at prices between the answer's",
@@ -302,7 +315,7 @@ export const PROOFS: Proofs = {
     },
   },
   // ---- the undercity --------------------------------------------------------------------------------------------------------
-  "who-comes-up": {
+  "end-of-the-undercity": {
     says: "fact",
     shows: "the last fight of the road, and no other stop, holds a part nobody sells or gives, not the same on every run",
     run: () => {
