@@ -4,8 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { caseId, observe, relicId } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
-import { encounterOf, noir, starter } from "./helpers.ts";
+import { encounterOf, gameWith, starter } from "./helpers.ts";
 
+const noir = gameWith({});
 const sal = (relics: string[]) => encounterOf(noir, { ...starter(noir, caseId("big_sals_back_office")), relics: relics.map(relicId), hp: 70 }, 3);
 
 describe("hidden intents on the text screen", () => {

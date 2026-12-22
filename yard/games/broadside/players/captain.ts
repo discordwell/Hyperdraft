@@ -1,8 +1,8 @@
 // The players between the fights: the way over the chart, the draft, shops, docks and events.
 //
 //   careful  sails and buys what is worth most to a ship with this hull and purse, by the worth the verbs give.
-//   owner    the game's owner, by the count of what he did in games before this one: tunes up instead of repairing,
-//            takes the hard fight when an easier road is open, takes every trap's gift, and takes what the build wants.
+//   owner    a bold one: tunes up instead of repairing, takes the hard fight when an easier road is open,
+//            takes every trap's gift, and takes what the build wants.
 
 import { book, tongue } from "../content/index.ts";
 import { ahead, stopOf } from "../rules/chart.ts";
@@ -12,9 +12,7 @@ import type { Act, Ask, Rank, RunState, Stop, Use } from "../rules/types.ts";
 
 export type Habits = "careful" | "owner";
 
-/** What the owner did where he could do otherwise: 94 of 114 rests went to a card, 93 of 108 open hard fights were taken. */
-export const OWNER = { tunesUp: 94 / 114, takesHard: 93 / 108 } as const;
-/** The share of the hull under which he does repair, and under which he does go round a hard fight: set so that he comes out near those counts. */
+/** The share of the hull under which this player repairs all the same, and under which it goes round a hard fight. */
 const REPAIRS = 0.24;
 const GOES_ROUND = 0.32;
 /** What a card of the build is worth to him over one that is not, in points of hull. */

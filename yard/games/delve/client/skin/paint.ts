@@ -18,7 +18,9 @@ export function surface(r: Raster, light: Lighting = 0) {
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
   canvas.height = r.h;
-  const ctx = canvas.getContext("2d")!;
+  // Kept in the page's own memory: it is copied from there, to the stage's sheet and into the cards' pictures (still.ts),
+  // and one that lies with the graphics process is waited for while that draws the stage.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const image = ctx.createImageData(r.w, r.h);
   r.pixels.forEach((ink, i) => {
     if (!ink) return;

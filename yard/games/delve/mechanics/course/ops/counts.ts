@@ -38,8 +38,11 @@ export function rise(k: number): number {
   return k <= 0 ? 0 : (k * (k + 1)) / 2;
 }
 
-/** A thing that stands on the course now: on a block (`at` >= 0) and not lying flat. Beside the course is not on it. */
-export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
+/** Whether a thing is under no foe's shield, where it would do nothing (2026-12-22, types.ts `Built.under`). */
+export const works = (b: Built): boolean => b.under !== true;
+
+/** A thing that stands on the course now: on a block (`at` >= 0), not lying flat, and under no foe's shield. Beside the course is not on it. */
+export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat && works(b);
 
 /** A thing that stands, on the course or beside it (a thing beside the course is never flat). */
 const stands = (b: Built): boolean => b.at < 0 || onCourse(b);
@@ -90,13 +93,17 @@ export function doubling(c: CourseState, data: (card: string) => CourseCardData,
   return m;
 }
 
+/** How many lights a thing is while it stands, before the doubling: its own, and the one a wall holds for a Lamp Niche. */
+export const lightWeight = (c: CourseState, data: (card: string) => CourseCardData, b: Built): number => feedWeight(c, data(b.card), "light", b.tier) + (b.lamp === true ? 1 : 0);
+
 /**
  * The things of `kind` standing, each by its weight, before the doubling. A fight lit for the fight (`litAlways`: Sun-Stone,
- * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light).
+ * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light), and so
+ * does each foe that carries a lamp, while it stands (2026-12-22, the Stair Watch).
  */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
-  let n = kind === "light" && c.litAlways ? 1 : 0;
-  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(c, data(b.card), kind, b.tier) + (kind === "light" && b.lamp === true ? 1 : 0);
+  let n = kind === "light" ? (c.litAlways ? 1 : 0) + Object.values(c.foes ?? {}).filter((f) => f.lamp === true).length : 0;
+  for (const b of c.built) if (countsAt(b, kind) && !(kind === "light" && b.dark === true)) n += kind === "light" ? lightWeight(c, data, b) : feedWeight(c, data(b.card), kind, b.tier);
   return n;
 }
 
@@ -104,7 +111,7 @@ function standingWeight(c: CourseState, data: (card: string) => CourseCardData, 
  * Whether a thing standing is a light: its card is one (`isLight`), or it is a wall that holds a Lamp Niche's light (A4
  * r3, LN468: `Built.lamp`, counted while the wall stands).
  */
-export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && (isLight(data(b.card)) || b.lamp === true);
+export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && b.dark !== true && (isLight(data(b.card)) || b.lamp === true);
 
 /**
  * How many things of kind `kind` stand now (`feeds`; S10, S12): a Cairn built to the left of the card that reads it in
@@ -204,7 +211,7 @@ export const leftInHand = (x: Pick<WorkCtx, "port" | "w">): readonly InHand[] =>
 
 /** The front foe's count of something the port reads, or 0 with no foe standing. */
 const front = (x: WorkCtx, read: (foe: number) => number): number => {
-  const f = x.port.foes()[0];
+  const f = x.front();
   return f === undefined ? 0 : read(f);
 };
 
@@ -235,6 +242,8 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
       return front(x, (f) => x.port.stacks(f, "cracks"));
     case "hand":
       return leftInHand(x).length;
+    case "lost":
+      return (x.c.lost ?? 0) + (x.c.wallsLost ?? 0);
     case "kinds":
       return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))], x.edges.some((n) => n > 0));
     case "own":
@@ -248,7 +257,7 @@ export type LeafFight = { readonly foes: number };
 /**
  * A count as the leaf reads it on the course as it stands (value.ts `opYield`), `n` the reading thing's own number. No
  * Work is running there, so no footing and no edge laid counts, and the counts the port alone knows (the noise's marks,
- * the foes in the dark, the front foe's statuses and Cracks, the hand) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
+ * the foes in the dark, the front foe's statuses and Cracks, the hand, the foes' last turn) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
  * did would need the leaf's `Reading` to carry it. `foes` reads `fight` when given.
  */
 export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardData, count: Count, n: number, fight?: LeafFight): number {
@@ -275,6 +284,7 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
     case "statuses":
     case "cracksFront":
     case "hand":
+    case "lost":
       return 0;
   }
 }
@@ -335,6 +345,8 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "cracksFront":
       return ["Cracks on the front foe", "Cracks on the front foe"];
+    case "lost":
+      return ["health the foes' last turn took from you and your walls", "health the foes' last turn took from you and your walls"];
     case "hand":
       return ["card left in your hand", "cards left in your hand"];
     case "own":
@@ -371,6 +383,7 @@ export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   kinds: "course:kinds laid or standing this Work",
   cracksFront: "course:Cracks on the front foe",
   hand: "course:cards left in the hand",
+  lost: "course:health the foes' last turn took from you and your walls",
 };
 
 /** What an op that reads `count` grows with: its count's word; a thing's own number is the spike's `turns`, not the op's. */

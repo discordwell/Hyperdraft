@@ -26,9 +26,11 @@ export type SaveFormat = {
    * relic the content no longer has.
    */
   readonly retired: readonly string[];
+  /** The game goes on with a save of any earlier build that its content can still show (Game.anyBuild), listed above or not. */
+  readonly anyBuild?: true;
 };
 
 export function saveFormat(game: Game): SaveFormat {
   const variants = Object.fromEntries(variantsOf(game).map((v) => [v.name, hashOf(withNamedTuning(game, v.name))]));
-  return { key: SAVE_KEY, storage: STORAGE_PREFIX, v: 1, schema: SCHEMA, contentHash: hashOf(game), variants, retired: (game.retired ?? []).map((r) => r.contentHash) };
+  return { key: SAVE_KEY, storage: STORAGE_PREFIX, v: 1, schema: SCHEMA, contentHash: hashOf(game), variants, retired: (game.retired ?? []).map((r) => r.contentHash), ...(game.anyBuild === true ? { anyBuild: true as const } : {}) };
 }

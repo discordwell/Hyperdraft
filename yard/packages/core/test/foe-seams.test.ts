@@ -1,4 +1,4 @@
-// What a module may say of a foe (mechanic.ts foeHit, afterFoeHit, foeFell, foeDeals, aimed, hooks.cardPlayed), on the
+// What a module may say of a foe (mechanic.ts foeHit, afterFoeHit, foeFell, foeDeals, aimed, hooks.cardDone), on the
 // contract's fixture with cards played by hand: what the screen shows is what lands, and a game that states none plays
 // as before.
 
@@ -45,9 +45,9 @@ describe("a module's say about a foe", () => {
     expect(text).toContain(String(whole - 2));
   });
 
-  it("tells afterFoeHit what the hit took, and cardPlayed the foe the card went to", () => {
+  it("tells afterFoeHit what the hit took, and cardDone the foe the card went to", () => {
     const seen: unknown[] = [];
-    const game = withRisk({ afterFoeHit: (_es, _s, hit) => void seen.push(hit.lost), hooks: { cardPlayed: (_es, _s, _card, target) => void seen.push(target) } });
+    const game = withRisk({ afterFoeHit: (_es, _s, hit) => void seen.push(hit.lost), hooks: { cardDone: (_es, _s, _card, target) => void seen.push(target) } });
     const s = opened(game);
     strike(game, s, second!);
     // The screen's copies of a play run them too; the play itself comes last.

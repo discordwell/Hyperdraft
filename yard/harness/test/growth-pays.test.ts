@@ -9,7 +9,7 @@ import type { Ctx, Game, Verdict } from "../checks/types.ts";
 import growth from "../checks/balance/growth-pays.check.ts";
 import never from "../plants/balance/growth-never-pays.plant.ts";
 import { soundGrowth } from "../plants/balance/growth-base.ts";
-import { plantLab } from "../plants/content/census-base.ts";
+import { plantLab } from "../plants/content/lab-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
@@ -21,12 +21,12 @@ const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root,
 const codes = (v: Verdict) => (v.faults ?? []).map((f) => f.code).sort();
 
 describe("balance.growth-pays", () => {
-  it("passes when taking by the table beats taking none by the mark act's boss", async () => {
-    const r = soundGrowth(game, "stub", { "draft:first": -0.3, "draft:random": -0.2, "draft:table": 0.15, "dead:1": -0.1, "live:1": 0.05 });
+  it("passes when taking what the player judges best beats taking none by the mark act's boss", async () => {
+    const r = soundGrowth(game, "stub", { "draft:first": -0.3, "draft:random": -0.2, "draft:judged": 0.15, "dead:1": -0.1, "live:1": 0.05 });
     const v = await growth.run(game, plantLab(ctx, "pays", "growth", r));
     expect(codes(v)).toEqual([]);
     expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/table against none \+0\.15 \[\+0\.15, \+0\.15\] on 120 runs, beats it/);
+    expect(v.evidence).toMatch(/judged against none \+0\.15 \[\+0\.15, \+0\.15\] on 120 runs, beats it/);
   });
 
   it("fails a game where no way of taking cards pays, with the next cards' cost and the engine as the reason", async () => {
@@ -34,7 +34,7 @@ describe("balance.growth-pays", () => {
     const v = await growth.run(made.game, made.ctx);
     expect(codes(v)).toEqual(["balance.growth-never-pays"]);
     const f = v.faults![0]!;
-    expect(f.message).toMatch(/no way of taking cards beats taking none by act 1's boss .* every first offer -0\.30 .* by the table -0\.05/);
+    expect(f.message).toMatch(/no way of taking cards beats taking none by act 1's boss .* every first offer -0\.30 .* by its own judgement -0\.05/);
     expect(f.message).toMatch(/one dead card added costs \+0\.10 .*; the starter's engine meets in one hand in 50% of act 1's turns \(the starter\)/);
     expect(f.fix).toMatch(/never fail or cut a route because more copies of its own card do not lift it \(LN75\)/);
   });

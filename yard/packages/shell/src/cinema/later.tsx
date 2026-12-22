@@ -24,8 +24,8 @@ export function laterTheatre<M>(part: Later<M>, pick: (module: M) => Theatre): T
       return <Here {...props} />;
     }
     return (
-      <StageBox at={props.scene.rect}>
-        <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={levelOf(props.motion()) === "off"} />
+      <StageBox scene={props.scene} bleed={props.bleed}>
+        <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={levelOf(props.motion()) === "off"} {...props.bleed} />
       </StageBox>
     );
   }

@@ -263,6 +263,8 @@ describe("each archetype has the spike the pool names (L124, B5.24-routes)", () 
     expect(game.content.firstChoice?.draw).toBe(RUN_POOL.seedsDraw);
     expect(RUN_POOL.seeds.map((k) => Object.values(ROAD_POOL).some((r) => r.scaler === k))).toEqual(RUN_POOL.seeds.map(() => true));
     const partners = Object.entries(RUN_POOL.partners).map(([k, ps]) => [`delve_${k}`, ps.map((p) => `delve_${p}`)]);
-    expect(Object.entries(game.content.firstChoice?.partners ?? {}).map(([k, ps]) => [k, ps.map((p) => p.card)])).toEqual(partners);
+    // The content names two roads more, which only a deal's first morning lays out (content/seeds.ts `PARTNERS`).
+    const { cards = [], partners: named = {} } = game.content.firstChoice ?? {};
+    expect(Object.entries(named).filter(([k]) => cards.some((c) => c === k)).map(([k, ps]) => [k, ps.map((p) => p.card)])).toEqual(partners);
   });
 });

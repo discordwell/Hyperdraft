@@ -20,13 +20,18 @@ import type { CardView, CaseId, Content } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { AccountLine, CaseLine } from "./account.ts";
 import { OFF_DUTY_LABEL, runAccount } from "./account.ts";
-import { OFF_DUTY_SYM } from "./Calendar.tsx";
+import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
+import { useFrameNow } from "../shared/layout/phone.ts";
+import { spare } from "../shared/layout/screens.ts";
 import { Fact, RunScreen } from "./parts.tsx";
+import { EndCount } from "./Streak.tsx";
 
 /**
  * Strand closing the statement on a won run (run-whole R9; the words table, 2026-12-09): shown only on a profile that
@@ -54,11 +59,11 @@ export function caseCost(l: CaseLine): number | null {
 }
 
 /** A day of the run in words, for its tooltip: how each case ended, never on which turn (the owner: "I don't want a timer"). */
-function dayWords(l: AccountLine): { readonly title: string; readonly line: string } {
+function dayWords(l: AccountLine): { readonly title: string; readonly line: string; readonly page: string } {
   if (l.kind === "case") {
     const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` No HP lost${l.healed > 0 ? `, then healed ${l.healed}` : ""}.` : ` HP ${l.hpIn} to ${l.hpClose}${l.healed > 0 ? `, then healed ${l.healed}` : ""}.`;
     const how = l.result === "lost" ? "You died here." : `Closed the case.`;
-    return { title: `Day ${l.day}: ${l.name}`, line: `${how}${hp}` };
+    return { page: "t:case", title: `Day ${l.day}: ${l.name}`, line: `${how}${hp}` };
   }
   const parts: string[] = [];
   if (l.upgraded > 0) parts.push(`${l.upgraded} ${l.upgraded === 1 ? "card" : "cards"} upgraded`);
@@ -66,7 +71,7 @@ function dayWords(l: AccountLine): { readonly title: string; readonly line: stri
   if (l.removed > 0) parts.push(`${l.removed} removed`);
   const name = OFF_DUTY_LABEL[l.kind];
   const hp = l.hpIn !== null && l.hpOut !== null && l.hpOut !== l.hpIn ? `HP ${l.hpIn} to ${l.hpOut}.` : "";
-  return { title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") };
+  return { page: OFF_DUTY_PAGE[l.kind], title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") };
 }
 
 /**
@@ -121,19 +126,25 @@ function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly
   return [...out.values()].sort((a, b) => (a.card.type < b.card.type ? -1 : a.card.type > b.card.type ? 1 : a.card.name < b.card.name ? -1 : 1));
 }
 
-/** A relic as its emblem, its name and text the tooltip. */
-function Emblem(props: { readonly relic: string; readonly name: string; readonly text: string; readonly act: number }) {
-  const tip = useTip({ title: props.name, line: props.text });
+/** A card of the deck in its list, as many as it holds: its name and symbols, its words and upgrade in its explanation. */
+function DeckPill(props: { readonly card: CardView; readonly n: number }) {
+  const { card, n } = props;
+  const tip = useTip(cardWords(card));
   return (
-    <span {...tip} className="over-relic" data-relic-id={props.relic} role="img" aria-label={`${props.name}: ${props.text}`}>
-      <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
-    </span>
+    <li {...tip} data-card={card.card}>
+      <span>
+        {cardName(card)}
+        {n > 1 ? ` ×${n}` : ""}
+      </span>
+      <Symbols symbols={card.symbols} size={14} />
+    </li>
   );
 }
 
 export function Over() {
   const store = useStore();
   const snap = useSnap();
+  const frame = useFrameNow();
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "over") return null;
   const won = obs.screen.result === "won";
@@ -144,16 +155,20 @@ export function Over() {
   // The ending panel shows once it is drawn (real art or a stand-in); its typeset placeholder says nothing the quote does not.
   const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
   const strand = strandLine(snap.profile);
+  // A page wider than 1440 would stand mostly empty after a short run: the place the run ended in is behind it.
+  const wide = frame !== null && spare(frame) > 0;
   return (
-    <RunScreen region="over">
-      <div className="over-grid">
-        <section className="col" style={{ gap: 14, minHeight: 0 }}>
+    <RunScreen region="over" room={wide && snap.room !== null ? { art: snap.room, act: run.act } : undefined}>
+      <div className="over-grid" style={wide ? { gridTemplateColumns: "31% 1fr", gap: 36, padding: "0 36px 0 0" } : undefined}>
+        {/* Over a painted place the result stands on an ink cover, as the title's menu does. */}
+        <section className="col" style={{ gap: 14, minHeight: 0, ...(wide ? { padding: "32px 36px", background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" } : {}) }}>
           {won && endingArt && (
             <div className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
               <Art assetKey="panel/ending" act={run.act} />
             </div>
           )}
           <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
+          <EndCount end={snap.runEnd} />
           {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
           {won && strand !== null && (
             <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
@@ -176,31 +191,24 @@ export function Over() {
             </button>
           </div>
         </section>
-        <section className="col over-right" style={{ gap: 18, minHeight: 0 }}>
+        <section className="col over-right" style={{ gap: 18, minHeight: 0, ...(wide ? { padding: "32px 0" } : {}) }}>
           <div data-region="account" className="over-days" aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
             {account.map((l, i) => (
               <DayTile key={i} l={l} fatal={l === fatal} act={run.act} />
             ))}
           </div>
           <div className="over-deck" data-region="over-deck">
-            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "" }} />
+            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ page: "t:deck", title: `Your deck, ${run.deck.length} cards`, line: "" }} />
             <ul className="deck-list">
               {grouped(run.deck).map((g) => (
-                <li key={`${g.card.card}${g.card.upgraded}`} data-card={g.card.card}>
-                  <span>
-                    {g.card.name}
-                    {g.card.upgraded ? "+" : ""}
-                    {g.n > 1 ? ` ×${g.n}` : ""}
-                  </span>
-                  <Symbols symbols={g.card.symbols} size={14} />
-                </li>
+                <DeckPill key={`${g.card.card}${g.card.upgraded}`} card={g.card} n={g.n} />
               ))}
             </ul>
           </div>
           <div className="over-relics" data-region="over-relics">
             <Fact sym="relic" n={run.relics.length} tone="paper" size={22} tip={{ title: `${run.relics.length} ${run.relics.length === 1 ? "relic" : "relics"}`, line: "Point at one for what it does." }} />
             {run.relics.map((r) => (
-              <Emblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} />
+              <RelicEmblem className="over-relic" key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} />
             ))}
           </div>
         </section>

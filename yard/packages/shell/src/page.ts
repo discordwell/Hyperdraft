@@ -237,6 +237,9 @@ export const encounterTag = (id: string): string => `case:${id}`;
  */
 export const INTRO_TAG = "intro";
 
+/** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
+export const DEALS_TAG = "deals";
+
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
  * first). A game scripts one frame of each screen, in order (asks T2-intro-pictures).
@@ -560,6 +563,11 @@ export type ShellHooks = {
    */
   press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
+  /**
+   * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere. Absent on a page with no such rule.
+   */
+  pressable?(): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

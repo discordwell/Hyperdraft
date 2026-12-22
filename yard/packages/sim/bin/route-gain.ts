@@ -23,7 +23,7 @@ if (game.content.map === undefined) {
 }
 const seeds = seedsOf(flags.pool, flags.runs, flags.from);
 const arm = (route: boolean): Task[] =>
-  chunk(seeds, flags.taskSize).map((s) => ({ game: flags.game, spec: route ? { ...flags.spec, route: { salt: flags.spec.spread?.salt ?? flags.spec.fallible?.salt ?? 17 } } : flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides, tier0: flags.tier0 }));
+  chunk(seeds, flags.taskSize).map((s) => ({ game: flags.game, spec: route ? { ...flags.spec, route: { salt: 17 } } : flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides, tier0: flags.tier0 }));
 const play = async (tasks: Task[]): Promise<RunRow[]> => {
   const results: (TaskResult | undefined)[] = flags.workers === 0 ? await Promise.all(tasks.map(runTask)) : await runPool(tasks, flags.workers, () => {});
   return results.flatMap((r) => r?.rows ?? []);

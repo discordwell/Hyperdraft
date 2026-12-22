@@ -94,6 +94,27 @@ describe("the page a run is planned from", () => {
 
 describe("what changed from one step to the next", () => {
   const as = (kind: string, from: string, to: string): string[] => changed(from, to).filter((x) => x.as === kind).map((x) => x.text.trim());
+  it("says once what every act says alike, and under an act what it alone says", () => {
+    const act = (name: string, where: readonly string[]) => ({ ...plan.acts[0]!, name, where });
+    const said = (acts: RunPlan["acts"]): string => words(planPage({ ...plan, acts }).replace(/<script[\s\S]*?<\/script>/g, " "));
+    const three = said([act("Act 1: The Low Country", ["No two shops running.", "A bridge."]), act("Act 2: The Hills", ["No two shops running."]), act("Act 3: The Top", [])]);
+    expect(three.match(/No two shops running\./g)).toHaveLength(1);
+    expect(three).toContain("In Acts 1 and 2 No two shops running.");
+    expect(three.indexOf("A bridge.")).toBeGreaterThan(three.indexOf("Act 1: The Low Country"));
+    expect(said([act("Act 1", ["A bridge."]), act("Act 2", ["A bridge."])])).toContain("In every act A bridge.");
+    expect(said([act("Act 1", ["A bridge."])])).not.toContain("In every act");
+  });
+
+  it("names the acts an offer comes in as a reader would", () => {
+    const stops = plan.stops.map((x) => (x.id === "hard" ? { ...x, offers: [{ ...x.offers![0]!, acts: [1, 2, 3] }] } : x));
+    const acts = [1, 2, 3, 4].map((n) => ({ ...plan.acts[0]!, name: `Act ${n}: Somewhere` }));
+    expect(words(planPage({ ...plan, stops, acts }))).toContain("1 charm in Acts 1, 2 and 3 only");
+  });
+
+  it("marks a changed phrase without the space beside it", () => {
+    expect(html).not.toMatch(/<mark>\s|\s<\/mark>/);
+  });
+
   it("marks a word that took another's place, and says a word gone only where nothing took its place", () => {
     expect(as("new", "Deal 5 damage. Draw a card.", "Deal 8 damage. Draw a card.")).toEqual(["8"]);
     expect(as("gone", "Deal 5 damage. Draw a card.", "Deal 8 damage. Draw a card.")).toEqual([]);

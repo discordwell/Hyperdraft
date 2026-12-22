@@ -47,7 +47,7 @@ export const KEEP_CLEAR = [
 ].join(", ");
 
 /** What is drawn over the screen: a note waits while one stands over most of its thing, and keeps off the rest. */
-export const COVERS = '[role="dialog"], [data-region="passage"], [data-region="inspect"], [data-region="peek"], [data-region="choice-banner"]';
+export const COVERS = '[role="dialog"], [data-region="passage"], [data-region="inspect"], [data-explain][data-pinned], [data-region="choice-banner"]';
 
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type Point = { readonly x: number; readonly y: number };

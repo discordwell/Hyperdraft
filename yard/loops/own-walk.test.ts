@@ -31,12 +31,18 @@ const run = { player: "any", difficulty: "regular", seed: 1 } as const;
 
 describe("a game walked by its own rules", () => {
   it("comes to an end, and one that looks ahead by the door to the fight wins it", () => {
-    expect(walkOwn(toy(), null, run)).toMatchObject({ finding: null, act: 1 });
-    expect(walkOwn(toy(), door, { ...run, player: "ahead" })).toMatchObject({ end: "won", finding: null });
+    expect(walkOwn(toy(), { door: null }, run)).toMatchObject({ finding: null, act: 1 });
+    expect(walkOwn(toy(), { door }, { ...run, player: "ahead" })).toMatchObject({ end: "won", finding: null });
+  });
+
+  it("is played by the game's own player too, whose keys the rules must take", () => {
+    const pilot = (key: string) => ({ door: null, pilot: () => (s: unknown) => ((s as State).place.fight.left > 0 ? key : "f:end") });
+    expect(walkOwn(toy(), pilot("f:hit"), { ...run, player: "pilot" })).toMatchObject({ end: "won", finding: null });
+    expect(walkOwn(toy({ step: (f, k) => (k === "f:gone" ? null : next(f, k)) }), pilot("f:gone"), { ...run, player: "pilot" }).finding).toMatchObject({ kind: "refused" });
   });
 
   it("names what stops a person: nothing offered, an offer refused, a throw, a run with no end", () => {
-    const kind = (o: Over, cap?: number) => walkOwn(toy(o), null, run, cap).finding?.kind;
+    const kind = (o: Over, cap?: number) => walkOwn(toy(o), { door: null }, run, cap).finding?.kind;
     expect(kind({ offers: () => [] })).toBe("stuck");
     expect(kind({ step: () => null })).toBe("refused");
     expect(kind({ step: () => { throw new Error("no such foe"); } })).toBe("crash");

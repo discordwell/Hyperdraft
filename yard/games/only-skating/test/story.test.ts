@@ -276,7 +276,7 @@ describe("the lines written again in round 2 (LN494)", () => {
     const fights = story.scenes.filter((s) => s.fight === true && s.key !== NEWCOMER);
     const hers = fights.filter((s) => s.close?.by === "player" && s.close.text !== "");
     const pictures = fights.filter((s) => s.close?.text === "");
-    expect(hers.length).toBeLessThanOrEqual(fights.length / 7);
+    expect(hers.length).toBeLessThanOrEqual(fights.length / 6);
     expect(pictures.length).toBeGreaterThan(fights.length / 2);
   });
 

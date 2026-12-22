@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import * as M from "../players/measures.ts";
 import type { DummyRecord, FightRecord, PaybackRecord, RunRecord, TurnRecord } from "../players/record.ts";
 
-const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({ turn: 1, hp: 80, share: 1, cars: 0, flatcars: 3, drag: 0, heat: 0, played: 0, laid: [], highball: false, idle: "lost", ...o });
+const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({ turn: 1, hp: 80, share: 1, cars: 0, flatcars: 3, drag: 0, heat: 0, played: 0, laid: [], lever: "end", idle: "lost", ...o });
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
   tag: "run", fight: "a1_gate", act: 1, tier: "normal", trouble: "ahead", deck: "starter", player: "reference", seed: 1, flatcars: 3,
@@ -32,7 +32,7 @@ describe("the train that plays the fight (LN280's second and third numbers)", ()
 
   it("shares by act, hard fights apart, the act each run first reaches it, and the later turns that differ from doing nothing", () => {
     const strict = fight({ act: 1, turns: turns(3, 1, 0.9, [{}, { played: 1 }, {}]) });
-    const literal = fight({ act: 2, tier: "boss", turns: turns(3, 2, 0.2, [{}, { laid: ["coal_shovel"] }, { highball: true }]) });
+    const literal = fight({ act: 2, tier: "boss", turns: turns(3, 2, 0.2, [{}, { laid: ["coal_shovel"] }, { lever: "highball" }]) });
     const none = fight({ act: 3, tier: "elite", turns: turns(3, null, 1) });
     const p = M.playsItself(records({ runs: [run({ fights: [strict, literal] }), run({ fights: [none] })] }));
     expect(p.byAct["1"]).toEqual({ literal: M.shareOf(1, 1), strict: M.shareOf(1, 1) });
@@ -47,11 +47,12 @@ describe("the train that plays the fight (LN280's second and third numbers)", ()
     expect(p.later.literal).toEqual(M.shareOf(3, 5));
   });
 
-  it("counts a turn as doing something when it plays, lays or highballs", () => {
+  it("counts a turn as doing something when it plays, lays or pulls the lever", () => {
     expect(M.differs(turn())).toBe(false);
     expect(M.differs(turn({ played: 1 }))).toBe(true);
     expect(M.differs(turn({ laid: ["brace"] }))).toBe(true);
-    expect(M.differs(turn({ highball: true }))).toBe(true);
+    expect(M.differs(turn({ lever: "highball" }))).toBe(true);
+    expect(M.differs(turn({ lever: "wide" }))).toBe(true);
   });
 });
 
@@ -70,7 +71,7 @@ describe("payback (LN280's first number)", () => {
   });
 });
 
-describe("every flatcar against half (LN280's fourth number)", () => {
+describe("every carriage against half (LN280's fourth number)", () => {
   it("reads health and wins the half train gives up, by act", () => {
     const s = M.spread([
       fight({ tag: "spread-full", act: 2, hpEnd: 60 }),
@@ -91,7 +92,7 @@ describe("every flatcar against half (LN280's fourth number)", () => {
 });
 
 describe("the forks' measures", () => {
-  it("first-fire: the starter's growth, the hands that clear the line, Act 1's share", () => {
+  it("first-activate: the starter's growth, the hands that clear the line, Act 1's share", () => {
     const base = [dummy({ dealt: [10, 10, 10, 0, 0, 0, 20, 20, 20] })];
     const hand = (seed: number, late: number) => dummy({ tag: "hand", seed, hand: ["rivet_gun", "mail_car", "cowcatcher"], dealt: [10, 10, 10, 0, 0, 0, late, late, late] });
     const m = M.firstFire(records({ dummies: [...base, hand(1, 30), hand(2, 20)] }), W, 2.5);
@@ -99,10 +100,11 @@ describe("the forks' measures", () => {
     expect(m.hands).toMatchObject({ k: 1, n: 2, mean: 2.5 });
   });
 
-  it("highball: a fight's highballs, and the share of turns taking one that does not end the fight", () => {
-    const f = fight({ turns: [turn({ turn: 1, highball: true }), turn({ turn: 2 }), turn({ turn: 3, highball: true })] });
+  it("highball: the lever's pulls a fight, those at Wide open, and the share of turns with one that does not end the fight", () => {
+    const f = fight({ turns: [turn({ turn: 1, lever: "wide" }), turn({ turn: 2 }), turn({ turn: 3, lever: "highball" })] });
     const h = M.highball(records({ runs: [run({ fights: [f] })] }))["1"];
     expect(h.aFight).toBe(2);
+    expect(h.wide).toBe(1);
     expect(h.notEnding).toEqual(M.shareOf(1, 3));
   });
 

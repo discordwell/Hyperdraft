@@ -12,8 +12,9 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { BLOCK_TIP } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
+import { countedWhy } from "../table.tsx";
 import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
-import type { CageThing, CardPick, GlyphName, PlayPreview } from "../shape.tsx";
+import type { CageThing, CardPick, GlyphName, PlayPreview, SignMark } from "../shape.tsx";
 import { CLASS_GLYPH, FAMILY_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
@@ -41,7 +42,7 @@ type BlockWords = Parameters<typeof BLOCK_TIP>[1];
  * (cage.tsx `breakPreview`): an exact break, the panic it adds, the panic a calm leaves, or the push it leaves. The Fright alone
  * is the line's own dashed number.
  */
-export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses"> | null, block: BlockWords, pick: CardPick | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
+export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"> & Partial<Pick<EnemyView, "enemy">>) | null, block: BlockWords, pick: CardPick | null, preview: PlayPreview["things"][string] | null, calming = false, signs: readonly SignMark[] = []): readonly LineChip[] {
   const fig = thingFigure(x.uid);
   const out: LineChip[] = [];
   if (e !== null && e.block > 0) out.push({ key: "block", glyph: "block", n: e.block, tip: BLOCK_TIP(e.block, block), attrs: {} });
@@ -54,8 +55,9 @@ export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses">
     const glyph = STATUS_GLYPH[id];
     if (n === 0 || id === CORNERED || glyph === undefined) continue;
     const counts = game.words?.statusCounts?.[id];
-    out.push({ key: `status-${id}`, glyph, n: counts === "none" ? null : counts === "adds" ? `+${n}` : n, tip: statusWords(id, n), attrs: { "data-status-of": fig, "data-status": glyph } });
+    out.push({ key: `status-${id}`, glyph, n: counts === "none" ? null : counts === "adds" ? `+${n}` : n, tip: statusWords(id, n, countedWhy(e?.enemy)), attrs: { "data-status-of": fig, "data-status": glyph } });
   }
+  for (const m of signs) out.push({ key: m.key, glyph: m.glyph, n: m.n, tip: m.tip, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tone: "warn" });
   if (pick !== null) out.push({ key: "pick", glyph: "pick", n: null, tip: pickWords(pick), attrs: { "data-pick": pick, "data-pick-of": fig }, tone: "his" });
   const told = breakPreview(x, preview, calming);
   if (preview !== null && told !== null && told.mark !== "fright") {

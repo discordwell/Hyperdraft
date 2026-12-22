@@ -13,7 +13,7 @@ import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { DebtBoard, actPlace, blessingSays, blessingsByGod } from "../bar.tsx";
+import { DebtBoard, placeNow, blessingSays, blessingsByGod } from "../bar.tsx";
 import { BehindItem } from "../grid.tsx";
 import { GODS_INK, debtMeans, godName, owedWords } from "../offer.tsx";
 import type { Gods, Shape } from "../shape.tsx";
@@ -32,8 +32,8 @@ const PART_GAP = PHONE.tap - PART_PX;
 const TAP = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minWidth: PHONE.tap, minHeight: PHONE.tap, flex: "none" } as const;
 
 /** The act at the bar's left: "ACT 1", its place in its words. */
-function Act(props: { readonly act: number }) {
-  const place = actPlace(props.act);
+function Act(props: { readonly act: number; readonly place: string | null }) {
+  const place = props.place;
   const tip = useTip({ title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Four acts, each with its boss at the end of the map." }, { focusable: false });
   return (
     <span {...tip} data-region="act" role="img" aria-label={`Act ${props.act}${place === null ? "" : `, ${place}`}`} className="display" style={{ ...TAP, whiteSpace: "nowrap", color: "var(--game-brass, var(--hot))" }}>
@@ -125,7 +125,7 @@ export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; r
       style={{ position: "absolute", left: 0, top: 0, width: props.box.size.w, height: PHONE.bar, boxSizing: "border-box", gap: GAP, padding: `0 ${PHONE.edge - 4}px` }}
       left={
         <>
-          <Act act={o.run.act} />
+          <Act act={o.run.act} place={placeNow(o)} />
           {props.fight !== true && <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
           <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />
           <Parts parts={o.run.relics} />

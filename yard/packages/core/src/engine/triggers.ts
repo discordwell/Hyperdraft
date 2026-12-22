@@ -36,12 +36,14 @@ export type HookEvent =
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
   | { readonly on: "drinkPlayed"; readonly card: CardUid }
+  | { readonly on: "pairedPlayed"; readonly card: CardUid }
   /** V35: the card that missed, and the target it was played at. */
   | { readonly on: "cardMissed"; readonly card: CardUid; readonly target: EnemyUid | null }
   | { readonly on: "scried" }
   | { readonly on: "enemyDefeated"; readonly enemy: EnemyUid }
   /** Rule 54 (LN466): the enemy that came in after the encounter started. */
   | { readonly on: "enemyArrived"; readonly enemy: EnemyUid }
+  | { readonly on: "enemyAttacked"; readonly enemy: EnemyUid }
   | { readonly on: "playerStepFilled"; readonly optional: boolean }
   | { readonly on: "caseClosed" };
 
@@ -70,12 +72,14 @@ function subjectOf(event: HookEvent): Subject | null {
     case "cardDrawnPaired":
     case "cardSpent":
     case "drinkPlayed":
+    case "pairedPlayed":
     case "cardMissed":
       return { subj: "card", uid: event.card };
     case "statusApplied":
       return event.subject;
     case "enemyDefeated":
     case "enemyArrived":
+    case "enemyAttacked":
       return { subj: "enemy", uid: event.enemy };
     default:
       return null;

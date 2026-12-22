@@ -6,8 +6,9 @@
 //   selection, and the offer stands beside the three parts: promise 33); every Rest; the pump room, Act 4's Rest. Never
 //   at another stop, and never at the boss.
 // - **What is shown** (`shownAt`): `shown` of the arm's twelve she does not hold, any god's in any act (LN632), drawn by
-//   the act's map, the act and the stop. The draw reads the map the run's seed laid, never the seed itself, so a
-//   searching player's public samples (which draw the seed again) are shown what the truth shows.
+//   the act's map, the act and the stop, and at the pump room by the fights she has won too, since Act 4's map is one
+//   road, the same in every run. The draw reads what the run's seed laid, never the seed itself, so a searching player's
+//   public samples (which draw the seed again) are shown what the truth shows.
 // - **Places** (`placesLeft`): two an act and eight a run (2026-12-19, LN612, the owner's number, built as given),
 //   counted on the blessings she holds, by the act each was taken in, as the gods' screen draws them. A place emptied by
 //   handing a blessing back can be filled again while its act lasts.
@@ -83,13 +84,14 @@ export function standsOn(place: OfferPlace, at: HubAt | undefined): boolean {
 /** The gods' stream at a place, by the act and the stop (rule 129: a stream of its own). It stays `gods/...` (ask T7-story-ids: renaming it moves every seed). */
 const godsKey = (run: RunState, place: OfferPlace): RngKey => `gods/a${run.act}/${place.stop}` as RngKey;
 
-/** The seed the gods draw by in an act: a hash of its map, every stop's place, kind and fight, as the run's seed laid them. */
-function godsSeed(map: MapState): Seed {
+/** The seed the gods draw by at a place: a hash of the act's map, every stop's place, kind and fight, as the run's seed laid them; at the pump room, of the fights won on the way there too. */
+function godsSeed(map: MapState, run: RunState, place: OfferPlace): Seed {
   let h = 0x811c9dc5;
-  for (const s of map.stops) {
-    const text = `${s.id}:${s.kind}:${s.case ?? ""};`;
+  const read = (text: string): void => {
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-  }
+  };
+  for (const s of map.stops) read(`${s.id}:${s.kind}:${s.case ?? ""};`);
+  if (place.at === "pump") for (const won of run.closed) read(`${won};`);
   return seed(h);
 }
 
@@ -99,7 +101,7 @@ export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace
   const t = debtTuning(game);
   const held = new Set(r.blessings.map((b) => b.id));
   const ids = blessingsOf(t.bargain, t).map((b) => b.id);
-  return shuffled(godsSeed(run.map), godsKey(run, place), ids)
+  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), ids)
     .filter((id) => !held.has(id))
     .slice(0, t.shown);
 }

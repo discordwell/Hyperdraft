@@ -27,7 +27,7 @@ import { addEnemy, castName } from "./encounter.ts";
 import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
-import { LAST_WAVE_AGAIN, runCleared } from "../mechanic.ts";
+import { LAST_WAVE_AGAIN, definingTurnEnds, runCleared } from "../mechanic.ts";
 import { hereOf, lying } from "./down.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
@@ -140,7 +140,9 @@ export function callUpTo(es: EncSim, n: number): void {
  * brings no one (rule 55's cap, an enemy its flag leaves out) leaves the room
  * cleared, so the next is brought, except a last wave coming again. Before
  * the room ends that way, a module may bring in what it told (X4c, mechanic.ts
- * `cleared`), and then the room is not cleared.
+ * `cleared`), and then the room is not cleared. A wave that waits for the
+ * turn end (content `WaveDef.afterTurnEnd`) leaves the room empty and the
+ * fight open until it is done (`waveAfterTurnEnd`).
  */
 export function checkCleared(es: EncSim): void {
   const { enc } = es;
@@ -155,6 +157,7 @@ export function checkCleared(es: EncSim): void {
     // boss waits for his people to stand.
     if (lying(es).length > 0 && (next === -1 ? enc.tier !== "normal" : enc.waves[next]!.due !== null && waveSlotsAt(es, next).length > 0)) return;
     if (next !== -1) {
+      if (def.waves[next]?.afterTurnEnd === true && definingTurnEnds()) return;
       bringIn(es, next, "cleared");
       continue;
     }
@@ -172,9 +175,16 @@ export function checkCleared(es: EncSim): void {
   }
 }
 
+/** The defining module's turn end is done: the wave that waited for it (content `WaveDef.afterTurnEnd`) comes into the room it cleared. */
+export function waveAfterTurnEnd(es: EncSim): void {
+  const next = es.enc.waves.findIndex((w) => w.came === 0);
+  if (next !== -1 && caseDef(es.game.content, es.enc.caseId).waves[next]?.afterTurnEnd === true) checkCleared(es);
+}
+
 /** Rules 39 and 181: how a won encounter ended: with every step filled it was cracked, with a step left it was passed, as a case with no step always is (X4b). */
 export function wayOf(enc: EncounterState): EncounterWay | null {
   if (enc.outcome !== "victory") return null;
+  if (enc.unpaid === true) return "unpaid";
   const steps = progressSteps(enc.progress);
   return steps.length > 0 && steps.every((s) => s.filled) ? "cracked" : "passed";
 }
@@ -188,7 +198,12 @@ export function wayOf(enc: EncounterState): EncounterWay | null {
 function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   const w = es.enc.waves[i];
   const def = caseDef(es.game.content, es.enc.caseId).waves[i];
-  if (w === undefined || def === undefined) throw new Error(`no wave ${i}`);
+  if (w === undefined) throw new Error(`no wave ${i}`);
+  // A fight saved with a wave its case has since lost: nobody is left to come (delve's two Lamp-eaters, 2026-12-22).
+  if (def === undefined) {
+    w.came += 1;
+    return;
+  }
   const times = w.came;
   // Rule 179 (ruling 24): a told wave brings the slots fixed as its tell showed; any other, those its flags let in now.
   const slots = new Set(waveSlotsAt(es, i));
@@ -212,8 +227,8 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
     const origin = (times === 0 ? `w${i}s${s}` : `w${i}r${times}s${s}`) as EnemyOrigin;
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
-    const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy)), grows.healthBps, streak);
-    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }) });
+    const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
+    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }) });
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });
   // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the

@@ -27,7 +27,7 @@ import type { CardKey } from "./keys.ts";
 import { STARTER, card } from "./keys.ts";
 import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES } from "./map.ts";
 import { act4 } from "./park.ts";
-import { RELICS } from "./parts.ts";
+import { RELICS, RUN_PARTS } from "./parts.ts";
 
 /** The content's name. */
 export const PACK_NAME = "only-skating-probe";
@@ -58,8 +58,9 @@ const ACTS = [act1(), act2(), act3(), act4()] as const;
 /** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
 const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act] });
 
-/** The board parts the run's first selection draws three of (LN545): every part but a boss's. */
-export const FIRST_PARTS = RELICS.filter((r) => r.rarity !== "boss").map((r) => r.id);
+/** The board parts the run's first selection draws three of (LN545): the ones that change a run (content/parts.ts). */
+// With fewer than three of those, any part but a boss's and a shop's.
+export const FIRST_PARTS = RUN_PARTS.length >= 3 ? RUN_PARTS : RELICS.filter((r) => r.rarity !== "boss" && r.rarity !== "fence" && (r.place === undefined || r.place.at === "prize")).map((r) => r.id);
 
 /**
  * The run around the fights (synthesis 2.11; LN541: Slay the Spire's economy in proportion, for now). A fight's coin is
@@ -93,7 +94,7 @@ const economy: Economy = {
   // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
   // a fight could offer, three that Wheels has fixed already and two sold only here (`SHOP_ONLY`), one of the ten at half
   // price, and three parts. It stays open until she leaves it.
-  fence: { cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" },
+  fence: { cards: 10, relics: 3, ownRelics: 1, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" },
   // 2.11: a fight's three cards at common 60, uncommon 37 and rare 3 in a hundred; a hard fight's at 50, 40 and 10.
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: 0, perCommon: 0 },

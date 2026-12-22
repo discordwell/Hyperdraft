@@ -1,313 +1,230 @@
 import * as T from 'three';
 import { sculpt } from '../sculpt.ts';
 import type { Pt } from '../materials.ts';
-import { ease, flesh, lerp, once, reach, skinned, type Figure } from './kit.ts';
+import { ballOf, block, ease, eyeSkin, flesh, inOpen, lerp, once, reach, skinned, type Figure } from './kit.ts';
+import { foreArm, hand, SKINS, sleeve, upperArm } from './people.ts';
 
-/** Lost Property is the municipal trunk beneath the city. It walks on the hands
- * of the people whose things it swallowed, and keeps its mouth in the lid. */
+/**
+ * Lost Property: the trunk under the counter, which has eaten everything anybody ever handed in, and then the people who
+ * came to ask for it. It gets about on their arms. It has teeth where its lid shuts, somebody looks out through its
+ * keyhole, and two boards it has not finished stick out of its mouth.
+ */
 
-const TALL = 84;
-const metalPaint = { dye: 0x222a2e, deep: 0x070a0d, wet: .38 };
-const rustPaint = { dye: 0xc2764f, deep: 0x35151b, wet: .3 };
-const handPaint = { dye: 0x887a6d, deep: 0x27181b, wet: .55 };
-const tonguePaint = { dye: 0xaa3f56, deep: 0x310c20, wet: .94 };
-const cardPaint = { dye: 0xe2c99e, deep: 0x68434a, wet: .16 };
+const TALL = 88;
+/** Where the box stands on its arms, and how big it is. */
+const FLOOR = 25, HIGH = 32, WIDE = 66, DEEP = 40, HINGE: Pt = [0, FLOOR+HIGH, -DEEP/2];
 
-const ironMark = `
-  float p=texture2D(grit,Q.xy*.033+Q.z*.011).g-.5;
-  float rust=smoothstep(.46,.82,texture2D(grit,Q.yz*.071+Q.x*.009+.3).r);
-  dye=mix(dye,vec3(.25,.095,.045),rust*.52);
-  dye+=vec3(.18,.20,.18)*smoothstep(.42,.5,p)*(.2+.35*sin(Q.y*.18));
-`;
-const rustMark = `
-  float grain=texture2D(grit,Q.xy*.05+Q.z*.013).b-.5;
-  dye+=vec3(.12,.04,.018)*smoothstep(.04,.34,grain+.18*sin(Q.y*.2));
-`;
-const tongueMark = `
-  float vein=sin(Q.x*.34+sin(Q.z*.25)*2.4+time*1.4)*.5+.5;
-  dye=mix(dye,vec3(.42,.035,.09),smoothstep(.67,.9,vein)*.24);
-`;
-const cardMark = `
-  float dirt=smoothstep(.2,.7,texture2D(grit,Q.xy*.13+Q.z*.02).r);
-  dye=mix(dye,vec3(.2,.12,.09),dirt*.25);
-`;
-const latch = once(() => new T.BoxGeometry(7, 12, 3));
+/** Planks across, under old council paint that is coming off, darker where a wet hand has been at it. */
+const PLANKS = `
+  float lie=abs(N.y)>.8?Q.z:Q.y;
+  float row=lie/7.4,of=floor(row),gap=abs(fract(row)-.5);
+  float grain=texture2D(grit,vec2(Q.x*.006+of*.37,lie*.09)).r;
+  vec3 wood=vec3(.36,.2,.115)*(.5+1.*grain);
+  float chip=smoothstep(.47,.56,texture2D(grit,vec2(Q.x*.017+of*.21,lie*.026+Q.z*.013)).g+.1*sin(Q.x*.19+of*2.));
+  dye=mix(dye*(.82+.4*grain),wood,chip);
+  dye*=mix(.16,1.,smoothstep(.5,.44,gap));
+  wet=mix(.42,.12,chip);`;
+const paint = once(() => flesh({ dye: 0x3f8d86, deep: 0x0d1c22, wet: .4, mark: PLANKS }));
+const brass = once(() => flesh({ dye: 0xc4913f, deep: 0x3b1d16, wet: .72, mark: `float rub=texture2D(grit,Q.xy*.03+Q.z*.02).r; dye=mix(dye,vec3(.23,.36,.29),smoothstep(.52,.66,rub)*.7); dye*=.7+.5*rub;` }));
+const gumSkin = once(() => flesh({ dye: 0xb23a51, deep: 0x3a0716, wet: 1, mark: `dye*=.7+.6*texture2D(grit,Q.xz*.04+Q.y*.03).r;` }));
+const toothSkin = once(() => flesh({ dye: 0xf1e3bd, deep: 0x7a4a2c, wet: .85, mark: `dye=mix(dye,vec3(.5,.33,.14),smoothstep(1.2,-2.4,Q.y)*.65);` }));
+const inside = once(() => flesh({ dye: 0x3a0d18, deep: 0x080206, wet: .25, mark: `dye*=.35+.65*smoothstep(.35,1.,length(Q.xz)); ` }));
 
-const trunk = once(() => sculpt({ k: 7, of: [
-  // These overlapping ovals make a battered municipal box rather than a clean egg.
-  { at: [0, 28, 0], r: [41, 26, 23] },
-  { at: [0, 49, -1], r: [39, 12, 22] },
-  { a: [-37, 8, 0], b: [37, 8, 0], ra: 8, rb: 8 },
-  { a: [-39, 48, 0], b: [39, 48, 0], ra: 6, rb: 6 },
-] }, { cell: 2.15, shade: 9, carve: (x, y, z) => {
-  const a = Math.atan2(x, z);
-  return .45 * Math.sin(a * 8 + y * .06) + .24 * Math.sin(y * .55 + z * .12);
-}, cut: (_x, y) => 3.8 - y }));
+const box = block(WIDE, HIGH, DEEP, 2.2);
+/** A round-topped lid, its flat side down, hinged along its back. */
+const lid = once(() => {
+  const s = new T.Shape();
+  s.moveTo(0, 0); s.lineTo(DEEP, 0); s.lineTo(DEEP, 6); s.absellipse(DEEP/2, 6, DEEP/2, 11, 0, Math.PI, false); s.lineTo(0, 0);
+  const g = new T.ExtrudeGeometry(s, { depth: WIDE-2, bevelEnabled: true, bevelSize: 1, bevelThickness: 1, bevelSegments: 2, curveSegments: 18 });
+  // The shape is seen from the side: its x is how far forward, its depth how far across.
+  g.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(0, 1, 0), new T.Vector3(-1, 0, 0)));
+  g.translate(WIDE/2-1, 0, 0);
+  return inOpen(g);
+});
+const strap = once(() => {
+  const s = new T.Shape();
+  s.moveTo(-.9, 0); s.lineTo(DEEP+.9, 0); s.lineTo(DEEP+.9, 6); s.absellipse(DEEP/2, 6, DEEP/2+.9, 12, 0, Math.PI, false); s.lineTo(-.9, 0);
+  const g = new T.ExtrudeGeometry(s, { depth: 5, bevelEnabled: true, bevelSize: .4, bevelThickness: .4, bevelSegments: 1, curveSegments: 18 });
+  g.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(0, 1, 0), new T.Vector3(-1, 0, 0)));
+  g.translate(2.5, 0, 0);
+  return inOpen(g);
+});
+const band = block(5, HIGH+1.6, DEEP+2, .8), corner = block(7, 7, 7, 1.6), plate = block(15, 17, 2.4, 1.1), tag = block(13, 7.5, .8, .4);
+const stud = once(() => inOpen(new T.SphereGeometry(1.35, 9, 6)));
+const gum = once(() => sculpt({ k: 5, of: [
+  { a: [-28, 0, 14], b: [28, 0, 14], ra: 4.2, rb: 4.2 }, { a: [-28, 0, 14], b: [-28, 0, -12], ra: 4, rb: 3 }, { a: [28, 0, 14], b: [28, 0, -12], ra: 4, rb: 3 },
+] }, { cell: 1.35, shade: 6, carve: (x, y, z) => Math.sin(x*1.1+z*.7)*.35+Math.sin(y*1.3+x*.4)*.25 }));
+/** A big back tooth, its root down. */
+const tooth = once(() => sculpt({ k: 2.4, of: [
+  { at: [0, 1.6, 0], r: [2.8, 3.3, 2.5] }, { at: [-1.3, 4, .3], r: [1.35, 1.2, 1.5] }, { at: [1.3, 4, .2], r: [1.35, 1.2, 1.5] }, { a: [0, -3, 0], b: [0, 1, 0], ra: 1.8, rb: 2.3 },
+] }, { cell: .7, shade: 3 }));
 
-// The lid is in hinge-space. Its group origin is the rear hinge at world z=-14.
-const lid = once(() => sculpt({ k: 6, of: [
-  { at: [0, 4, 38], r: [42, 10.5, 23] },
-  { a: [-37, -2, 18], b: [37, -2, 18], ra: 5, rb: 5 },
-  { a: [-39, 5, 57], b: [39, 5, 57], ra: 4, rb: 4 },
-] }, { cell: 2.05, shade: 8, carve: (x, y, z) => .4 * Math.sin(Math.atan2(x, z) * 9 + z * .18) + .2 * Math.sin(y * .7) }));
+/** A tongue as long as the box is wide: out over the front teeth and down, its tip turned up. */
+const tongue = once(() => sculpt({ k: 6, of: [
+  { a: [0, 0, -8], b: [0, 2, 6], ra: 6, rb: 6 }, { a: [0, 2, 6], b: [-1, -3, 14], ra: 6, rb: 5.6 },
+  { a: [-1, -3, 14], b: [-3, -15, 16.5], ra: 5.6, rb: 4.9 }, { a: [-3, -15, 16.5], b: [-7, -25, 18], ra: 4.9, rb: 3.6 }, { a: [-7, -25, 18], b: [-13, -27, 21], ra: 3.6, rb: 2 },
+] }, { cell: 1.2, shade: 6, carve: (x, y, z) => (Math.abs(x+(y < 0 ? -y*.2 : 0)) < 1 ? .9 : 0)+Math.sin(z*1.7+y*1.5)*.16 }));
+const tongueSkin = once(() => flesh({ dye: 0xe0637c, deep: 0x5c0d24, wet: 1,
+  bend: `float out_=smoothstep(4.,-26.,p.y); p.x+=sin(time*2.1+p.y*.17)*2.2*out_*(1.-dead); p.z+=cos(time*1.6+p.y*.14)*1.4*out_;`,
+  mark: `float bud=texture2D(grit,Q.xz*.16+Q.y*.11).r; dye*=.72+.55*bud;` }));
 
-const cavity = once(() => sculpt({ k: 4, of: [
-  { at: [0, 53, 25], r: [36, 8.8, 5.8] },
-  { at: [0, 57, 28], r: [32, 5, 3.5] },
-] }, { cell: 1.8, shade: 5 }));
-
-const tongue = once(() => sculpt({ k: 4, of: [
-  { a: [1, 0, 0], b: [-27, -.7, .2], ra: 4.1, rb: 3.2 },
-  { at: [-28, -.7, .2], r: [4.2, 3.1, 3.4] },
-] }, { cell: 1.35, shade: 5, carve: (x, y, z) => .16 * Math.sin(x * .8 + z * .5) }));
-
-const bar = once(() => new T.CylinderGeometry(1, 1, 1, 8, 1));
-const rivet = once(() => new T.SphereGeometry(2.25, 8, 6));
-const tooth = once(() => new T.ConeGeometry(2.2, 7, 7));
-const eye = once(() => new T.SphereGeometry(2.1, 10, 8));
-const label = once(() => new T.BoxGeometry(8.5, 5, .7));
-const card = once(() => new T.BoxGeometry(6, 10, .65));
-const umbrellaDome = once(() => new T.SphereGeometry(8, 10, 6));
-const trumpetBell = once(() => new T.ConeGeometry(5.2, 10, 10));
-const shoe = once(() => sculpt({ k: 4, of: [
-  { at: [2, 3, 0], r: [8, 3.8, 4.8] },
-  { at: [7, 2.8, 1], r: [5.5, 2.7, 4.1] },
-] }, { cell: 1.35, shade: 4, cut: (_x, y) => 1.3 - y }));
-const hand = once(() => sculpt({ k: 3, of: [
-  { at: [0, 3, 0], r: [4.3, 4.4, 3.7] },
-  { a: [-3.2, 5, 0], b: [-4.2, 11, .4], ra: 1.55, rb: 1.05 },
-  { a: [-1.1, 5.4, .2], b: [-1.4, 12.5, .4], ra: 1.6, rb: 1.05 },
-  { a: [1.1, 5.4, .2], b: [1.4, 12.2, .2], ra: 1.55, rb: 1.0 },
-  { a: [3.2, 5, 0], b: [4.3, 10.4, -.2], ra: 1.5, rb: .95 },
-  { a: [3.6, 2.5, -1], b: [6.2, 5.4, -1.2], ra: 1.65, rb: 1.05 },
-] }, { cell: 1.25, shade: 4, carve: (x, y, z) => .18 * Math.sin(y * 1.4 + x * 2 + z) }));
-
-function rod(parent: T.Object3D, from: Pt, to: Pt, radius: number, material: T.Material): T.Mesh {
-  const m = skinned(parent, bar(), material);
-  reach(m, from, to, 1);
-  m.scale.x = radius; m.scale.z = radius;
-  return m;
+/** A board with both ends turned up, its wheels under it. */
+const deck = once(() => {
+  const s = new T.Shape(), L = 13, r = 4.6;
+  s.moveTo(-L, -r); s.lineTo(L, -r); s.absarc(L, 0, r, -Math.PI/2, Math.PI/2, false); s.lineTo(-L, r); s.absarc(-L, 0, r, Math.PI/2, Math.PI*1.5, false);
+  const g = new T.ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: true, bevelSize: .3, bevelThickness: .3, bevelSegments: 1, curveSegments: 10, steps: 1 });
+  g.rotateX(-Math.PI/2);
+  const at = g.getAttribute('position');
+  for (let i = 0; i < at.count; i++) { const x = Math.abs(at.getX(i)), up = Math.max(0, x-11); at.setY(i, at.getY(i)+up*up*.085); }
+  g.computeVertexNormals();
+  return inOpen(g);
+});
+const wheel = once(() => inOpen(new T.CylinderGeometry(1.75, 1.75, 1.7, 14).rotateX(Math.PI/2)));
+const axle = once(() => inOpen(new T.CylinderGeometry(.6, .6, 8, 7).rotateX(Math.PI/2)));
+const DECKS = [0xd8452f, 0xe7b43a, 0x4a8fd0].map((c) => once(() => flesh({ dye: c, deep: 0x2a1420, wet: .4, mark: `
+  dye=mix(dye,vec3(.93,.9,.8),step(abs(Q.x+Q.z*.7),1.7)); dye=mix(dye,vec3(.93,.9,.8),step(abs(Q.x+Q.z*.7-5.),.6));
+ dye*=.7+.5*texture2D(grit,Q.xz*.05).r;` })));
+const rubber = once(() => flesh({ dye: 0xefe6cf, deep: 0x5a4a44, wet: .5 }));
+const steel = once(() => flesh({ dye: 0x9aa3ad, deep: 0x22252c, wet: .8 }));
+function board(parent: T.Object3D, colour: number): T.Group {
+  const g = new T.Group(); parent.add(g);
+  skinned(g, deck(), DECKS[colour]!());
+  for (const x of [-9, 9]) { skinned(g, axle(), steel(), x, -1.6, 0); for (const z of [-3.7, 3.7]) skinned(g, wheel(), rubber(), x, -2, z); }
+  return g;
 }
+const shoe = once(() => sculpt({ k: 3, of: [
+  { a: [-4, 3, 0], b: [6, 2.4, 0], ra: 3.2, rb: 2.9 }, { a: [-4, 3, 0], b: [-4.6, 8, 0], ra: 3.1, rb: 2.9 }, { a: [-1, 4.6, 0], b: [3, 3.6, 0], ra: 2.5, rb: 2.4 },
+] }, { cell: .95, shade: 4, cut: (_x, y) => .2-y }));
+const shoeSkin = once(() => flesh({ dye: 0xc7342b, deep: 0x340b12, wet: .3, mark: `dye=mix(vec3(.93,.9,.84),dye,smoothstep(1.7,2.1,Q.y)); dye=mix(dye,vec3(.93,.9,.84),step(4.6,Q.x)*.9); dye=mix(dye,vec3(.93,.9,.84),step(.6,sin(Q.x*4.2))*step(4.2,Q.y)*step(-2.,Q.x)*step(Q.x,2.8));` }));
 
-function boxMesh(parent: T.Object3D, geo: T.BufferGeometry, material: T.Material, at: Pt): T.Mesh {
-  const m = skinned(parent, geo, material);
-  m.position.set(...at);
-  return m;
-}
+const SLEEVES = [
+  `dye=mix(dye,vec3(.86,.82,.74),step(0.,sin(Q.y*1.05)));`, `dye*=.7+.5*texture2D(grit,Q.xy*.05).g;`,
+  `float a_=atan(Q.x,Q.z)*4.; dye=mix(dye,vec3(.1,.13,.2),.55*step(0.,sin(a_))+.4*step(0.,sin(Q.y*.9)));`,
+].map((mark, i) => once(() => flesh({ dye: [0x2a3350, 0xd97a26, 0xb23b34][i]!, deep: 0x160b14, wet: .16, mark })));
 
-type Prop = { readonly group: T.Group; readonly base: Pt; readonly target: Pt; readonly spin: number };
-type CardDrop = { readonly mesh: T.Mesh; readonly base: Pt; readonly target: Pt; readonly peak: number; readonly spin: number };
+/** What it stands on: where each arm leaves the box, where its hand is, and whose it was. */
+const ARMS: readonly { readonly from: Pt; readonly to: Pt; readonly who: 0 | 1 | 2; readonly clad: 0 | 1 | 2 | null }[] = [
+  { from: [-25, 30, 17], to: [-43, 0, 27], who: 0, clad: 0 }, { from: [1, 27, 19], to: [-7, 0, 36], who: 1, clad: null }, { from: [27, 30, 16], to: [43, 0, 24], who: 2, clad: 1 },
+  { from: [-29, 30, -13], to: [-52, 0, -13], who: 1, clad: 2 }, { from: [29, 30, -13], to: [54, 0, -11], who: 0, clad: null },
+];
+const card = block(7, 10, .5, .2);
+const CARDS = [0xe06a3c, 0x3fa7a0, 0xe2b53b, 0x8d6bc4].map((c) => once(() => flesh({ dye: c, deep: 0x2b1a22, wet: .25, mark: `dye=mix(vec3(.95,.92,.84),dye,step(abs(Q.x),2.7)*step(-.4,Q.y)*step(Q.y,4.2)); dye=mix(dye,vec3(.3,.26,.27),step(abs(Q.x),2.4)*step(.6,sin(Q.y*4.6))*step(Q.y,-1.));` })));
+const LOOKS = once(() => eyeSkin(0x5aa83a));
 
-function addUmbrella(parent: T.Object3D, base: Pt, lean: number, fabric: T.Material): Prop {
-  const g = new T.Group(); g.position.set(...base); g.rotation.z = lean; parent.add(g);
-  rod(g, [0, 0, 0], [0, 29, 0], 1.25, flesh({ ...rustPaint, mark: rustMark }));
-  const cap = boxMesh(g, umbrellaDome(), fabric, [0, 30, 0]);
-  cap.scale.set(1.15, .5, 1.15);
-  return { group: g, base, target: [base[0] + Math.sign(base[0] || 1) * (18 + Math.abs(base[2]) * .2), 22, base[2] + Math.sign(base[2] || 1) * 24], spin: lean * 1.7 };
-}
-
-function addShoe(parent: T.Object3D, base: Pt, turn: number, material: T.Material): Prop {
-  const g = new T.Group(); g.position.set(...base); g.rotation.y = turn; parent.add(g);
-  boxMesh(g, shoe(), material, [0, 0, 0]);
-  const sole = boxMesh(g, bar(), flesh({ dye: 0x191b1d, deep: 0x08090a, wet: .12 }), [2.4, 1.1, 0]);
-  sole.scale.set(8.6, .8, 5.1);
-  return { group: g, base, target: [base[0] + (turn > 0 ? 28 : -24), 9, base[2] + 20], spin: turn * 2.4 };
-}
-
-function addBoard(parent: T.Object3D, base: Pt, turn: number, boardMaterial: T.Material): Prop {
-  const g = new T.Group(); g.position.set(...base); g.rotation.set(0, turn, -.62); parent.add(g);
-  const deck = boxMesh(g, bar(), boardMaterial, [0, 0, 0]); deck.scale.set(19, 1.35, 4.8);
-  for (const x of [-8, 8] as const) {
-    const axle = rod(g, [x, -2.2, -5], [x, -2.2, 5], 1.05, flesh({ dye: 0x28292b, deep: 0x0c0d10, wet: .18 }));
-    for (const z of [-5, 5] as const) boxMesh(g, rivet(), flesh({ dye: 0x7d6653, deep: 0x19161a, wet: .2 }), [x, -3.2, z]).scale.setScalar(1.35);
-  }
-  return { group: g, base, target: [base[0] + (turn < 0 ? -38 : 34), 7, base[2] + 16], spin: turn * 2.1 };
-}
-
-function addCrutch(parent: T.Object3D, base: Pt, turn: number, material: T.Material): Prop {
-  const g = new T.Group(); g.position.set(...base); g.rotation.z = turn; parent.add(g);
-  rod(g, [0, 0, 0], [0, 34, 0], 1.55, material);
-  rod(g, [-5, 30, 0], [5, 30, 0], 1.6, material);
-  rod(g, [-5, 30, 0], [0, 0, 0], 1.25, material);
-  rod(g, [5, 30, 0], [0, 0, 0], 1.25, material);
-  return { group: g, base, target: [base[0] - 30, 11, base[2] + 18], spin: turn * 1.5 };
-}
-
-function addTrumpet(parent: T.Object3D, base: Pt, turn: number, material: T.Material): Prop {
-  const g = new T.Group(); g.position.set(...base); g.rotation.z = turn; parent.add(g);
-  rod(g, [0, 0, 0], [0, 24, 0], 1.55, material);
-  const bell = boxMesh(g, trumpetBell(), material, [0, 25, 0]); bell.rotation.x = Math.PI / 2;
-  rod(g, [-4, 8, 0], [4, 8, 0], .8, material);
-  return { group: g, base, target: [base[0] + 24, 15, base[2] + 23], spin: turn * 2.8 };
-}
+const mix3 = (a: Pt, b: Pt, t: number): Pt => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 export const lost = { tall: TALL, make(rank: number): Figure {
-  const root = new T.Group();
-  const turned = new T.Group(); turned.rotation.y = -.6; root.add(turned);
-  const carrier = new T.Group();
-  const limbs = new T.Group();
-  const spill = new T.Group();
-  limbs.position.z = 30;
-  turned.add(carrier, limbs, spill);
+  const root = new T.Group(), turned = new T.Group(), hull = new T.Group(), legs = new T.Group(), out = new T.Group();
+  turned.rotation.y = -.52; root.add(turned); turned.add(hull, legs, out);
 
-  const metal = flesh({ ...metalPaint, mark: ironMark, bend: `
-    float tremor=(.25*sin(time*2.8)+.12*sin(time*7.1))*(1.-dead);
-    p.xz*=1.+.012*tremor;
-    p.y+=tremor*.35*sin(Q.x*.11+Q.z*.07);
-  ` });
-  const rim = flesh({ ...rustPaint, mark: rustMark });
-  const dark = flesh({ dye: 0x09090d, deep: 0x010106, wet: .05 });
-  const handMat = flesh({ ...handPaint, mark: `
-    float bruise=smoothstep(.5,.82,texture2D(grit,Q.yz*.045+Q.x*.02).b);
-    dye=mix(dye,vec3(.27,.08,.09),bruise*.3);
-  ` });
-  const gloveMat = flesh({ dye: 0x4d4c58, deep: 0x14131a, wet: .38, mark: rustMark });
-  const tongueMat = flesh({ ...tonguePaint, mark: tongueMark });
-  const cardMat = flesh({ ...cardPaint, mark: cardMark });
-  const paperMat = flesh({ dye: 0x9f8057, deep: 0x28181a, wet: .14, mark: rustMark });
-  const blackMat = flesh({ dye: 0x202126, deep: 0x07080b, wet: .25 });
-  const greenMat = new T.MeshBasicMaterial({ color: 0x477664 });
-  const ochreMat = new T.MeshBasicMaterial({ color: 0xa7794f });
+  skinned(hull, box(), paint(), 0, FLOOR+HIGH/2, 0);
+  for (const x of [-22, 22]) skinned(hull, band(), brass(), x, FLOOR+HIGH/2, 0);
+  for (const x of [-1, 1]) for (const y of [FLOOR+2.6, FLOOR+HIGH-2.6]) skinned(hull, corner(), brass(), x*(WIDE/2-2), y, DEEP/2-2);
+  for (const x of [-22, 22]) for (const y of [31, 41, 51]) skinned(hull, stud(), brass(), x, y, DEEP/2+1.2);
+  skinned(hull, plate(), brass(), 0, 42, DEEP/2+.6);
+  // Somebody is in there.
+  const hole = skinned(hull, ballOf(), inside(), 0, 42.5, DEEP/2+1); hole.scale.set(5.3, 5.9, 1.4);
+  const peep = skinned(hull, ballOf(), LOOKS(), 0, 42.5, DEEP/2-1.2); peep.scale.setScalar(4.6);
 
-  skinned(carrier, trunk(), metal);
-  // Broad iron straps and corner rivets make the silhouette read as a chest before the mouth is noticed.
-  rod(carrier, [-34, 11, 15], [-34, 49, 15], 2.25, rim);
-  rod(carrier, [34, 11, 15], [34, 49, 15], 2.25, rim);
-  rod(carrier, [-34, 52, 15], [34, 52, 15], 2.1, rim);
-  rod(carrier, [-34, 12, -18], [-34, 47, -18], 1.7, rim);
-  rod(carrier, [34, 12, -18], [34, 47, -18], 1.7, rim);
-  for (const x of [-33, 33] as const) for (const y of [14, 47] as const) boxMesh(carrier, rivet(), rim, [x, y, 18]);
-
-  const jaw = new T.Group(); jaw.position.set(0, 54, -14); carrier.add(jaw);
-  skinned(jaw, lid(), metal);
-  for (const x of [-34, -17, 0, 17, 34] as const) boxMesh(jaw, rivet(), rim, [x, -3, 57]);
-  // The cavity is deliberately black enough to hide its depth until the little lights move.
-  skinned(carrier, cavity(), dark);
-  const eyes = [-1, 1].map(s => boxMesh(carrier, eye(), new T.MeshBasicMaterial({ color: 0x8dffae }), [s * 12, 54, 31]));
-  // Upper teeth and umbrella ribs belong to the moving lid. Lower teeth stay with the box.
+  const lower = new T.Group(); lower.position.y = FLOOR+HIGH; hull.add(lower);
+  const throat = skinned(lower, ballOf(), inside(), 0, -1, -1); throat.scale.set(WIDE/2-3, 5, DEEP/2-3);
+  skinned(lower, gum(), gumSkin(), 0, -.5, 1);
+  const jaw = new T.Group(); jaw.position.set(...HINGE); hull.add(jaw);
+  skinned(jaw, lid(), paint());
+  for (const x of [-22, 22]) skinned(jaw, strap(), brass(), x, 0, 0);
+  const roof = skinned(jaw, ballOf(), inside(), 0, 0, DEEP/2-1); roof.scale.set(WIDE/2-3, 3, DEEP/2-3);
+  skinned(jaw, gum(), gumSkin(), 0, .5, DEEP/2+1).scale.y = -1;
   for (let i = 0; i < 9; i++) {
-    const x = -30 + i * 7.5;
-    const t = boxMesh(jaw, tooth(), flesh({ dye: 0xe0d0a7, deep: 0x50322b, wet: .3 }), [x, -3.8, 43 + Math.sin(i * 1.7) * 1.5]);
-    t.rotation.z = Math.PI + (i % 2 ? .12 : -.12);
+    const x = -26+i*6.5, big = .92+.22*Math.sin(i*2.7), lean = .13*Math.sin(i*4.1);
+    // One of them is gold.
+    const a = skinned(lower, tooth(), i === 6 ? brass() : toothSkin(), x, 3.6, 15.8); a.scale.setScalar(big); a.rotation.z = lean;
+    const b = skinned(jaw, tooth(), toothSkin(), x+3, -3.4, DEEP/2+15.6); b.scale.setScalar(1.04-.2*Math.cos(i*3.3)); b.rotation.set(0, 0, Math.PI-lean);
   }
-  for (let i = 0; i < 8; i++) {
-    const x = -27 + i * 7.7;
-    boxMesh(carrier, tooth(), flesh({ dye: 0xd1bd8b, deep: 0x3e2825, wet: .26 }), [x, 55.2, 29]);
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const a = skinned(lower, tooth(), toothSkin(), s*28.5, 3.2, 8-i*7); a.scale.setScalar(.9); a.rotation.y = Math.PI/2;
+    const b = skinned(jaw, tooth(), toothSkin(), s*28.5, -3, DEEP/2+4-i*7); b.scale.setScalar(.9); b.rotation.set(0, Math.PI/2, Math.PI);
   }
-  // Bent umbrella ribs and coat-hanger arcs sit behind the teeth.
-  for (let i = 0; i < 5; i++) {
-    const x = -29 + i * 14.5, bend = (i - 2) * 1.3;
-    rod(jaw, [x, -1, 39], [x + bend, -8, 44], 1.05, rim);
-    rod(jaw, [x + bend, -8, 44], [x + bend * 1.6, -2, 49], 1.05, rim);
-  }
+  const lick = new T.Group(); lick.position.set(-11, 4, 6); lower.add(lick);
+  skinned(lick, tongue(), tongueSkin());
 
-  const mouth = new T.Group(); mouth.position.set(0, 53, 31); carrier.add(mouth);
-  const tongueMesh = skinned(mouth, tongue(), tongueMat);
-  const tag = boxMesh(mouth, label(), paperMat, [-14, -1.3, 4]); tag.rotation.z = -.18; tag.scale.set(1.3, 1.15, 1);
-  boxMesh(carrier, latch(), new T.MeshBasicMaterial({ color: 0x9b6b43 }), [0, 34, 26]);
-  rod(mouth, [-12, .8, 0], [-14, -1, 0], .45, rim);
+  // What it has not finished: two boards, and somebody's shoe.
+  const food = [
+    { g: board(hull, 0), at: [19, 66, 12] as Pt, turn: [.5, -.62, .86] as Pt, to: [70, 3, 20] as Pt },
+    { g: board(hull, 1), at: [27, 61, 2] as Pt, turn: [-.3, -.2, .38] as Pt, to: [-66, 3, 8] as Pt },
+  ];
+  const left = new T.Group(); hull.add(left); skinned(left, shoe(), shoeSkin());
+  const wares = [...food, { g: left, at: [4, 60, 17] as Pt, turn: [.2, -.7, -.35] as Pt, to: [16, 0, 44] as Pt }];
 
-  // Things visibly jammed in the back of the office.
-  const props: Prop[] = [
-    addUmbrella(carrier, [-42, 40, 2], -.26, greenMat),
-    addUmbrella(carrier, [34, 42, -1], .31, ochreMat),
-    addCrutch(carrier, [-15, 39, 15], -.2, rim),
-    addShoe(carrier, [14, 61, 5], -.35, blackMat),
-    addShoe(carrier, [-24, 58, 1], .42, greenMat),
-    addBoard(carrier, [38, 50, -22], .38, rim),
-    addBoard(carrier, [-40, 52, -22], -.5, greenMat),
-    addTrumpet(carrier, [4, 54, 18], -.36, rim),
-  ];
-  // A doll arm is a particularly wrong thing to see among the civic hardware.
-  const doll = new T.Group(); doll.position.set(27, 49, 25); doll.rotation.z = .32; carrier.add(doll);
-  const dollPaint = new T.MeshBasicMaterial({ color: 0xd19a87 });
-  rod(doll, [0, 0, 0], [0, 22, 0], 2.1, dollPaint);
-  boxMesh(doll, eye(), dollPaint, [0, 24, 0]).scale.set(1.2, 1.4, .8);
+  // And one arm it has only just started on. It is still holding on to a ticket.
+  const last = { a: new T.Group(), b: new T.Group(), h: new T.Group() };
+  hull.add(last.a, last.b, last.h);
+  skinned(last.a, upperArm(), SKINS[0]!()); skinned(last.b, foreArm(), SKINS[0]!()); skinned(last.h, hand(), SKINS[0]!(), 0, -9, 0);
+  skinned(last.h, tag(), CARDS[2]!(), 0, 4, 17);
 
-  // Twelve two-jointed arms hold the chest up like a crab. The hand mesh has five uneven fingers.
-  type Arm = { readonly upper: T.Mesh; readonly lower: T.Mesh; readonly palm: T.Group; readonly shoulder: Pt; readonly rest: Pt; readonly elbowBias: number; };
-  const armGeo = once(() => new T.CylinderGeometry(3.2, 3.8, 1, 8, 1));
-  const arms: Arm[] = [];
-  const shoulders: readonly Pt[] = [
-    [-34, 14, 25], [-23, 11, 28], [-11, 9, 30], [2, 8, 31], [16, 10, 28], [30, 14, 24],
-    [-39, 11, 8], [39, 11, 7], [-28, 9, -7], [28, 9, -8], [-13, 8, -10], [14, 8, -10],
-  ];
-  const rests: readonly Pt[] = [
-    [-51, 2, 28], [-43, 1, 35], [-30, 1, 39], [-14, 1, 41], [3, 1, 38], [20, 2, 32],
-    [-55, 1, 7], [55, 1, 6], [-45, 1, -15], [45, 1, -16], [-20, 1, -24], [23, 1, -23],
-  ];
-  shoulders.forEach((shoulder, i) => {
-    const upper = skinned(limbs, armGeo(), i % 4 === 0 ? gloveMat : handMat);
-    const lower = skinned(limbs, armGeo(), i % 4 === 0 ? gloveMat : handMat);
-    const palm = new T.Group(); palm.add(skinned(palm, hand(), i % 4 === 0 ? gloveMat : handMat)); limbs.add(palm);
-    arms.push({ upper, lower, palm, shoulder, rest: rests[i]!, elbowBias: (i % 3 - 1) * 8 });
+  const arms = ARMS.map((of) => {
+    const a = new T.Group(), b = new T.Group(), h = new T.Group();
+    legs.add(a, b, h);
+    skinned(a, upperArm(), SKINS[of.who]!()); skinned(b, foreArm(), SKINS[of.who]!()); skinned(h, hand(), SKINS[of.who]!());
+    if (of.clad !== null) skinned(a, sleeve(), SLEEVES[of.clad]!());
+    h.rotation.y = Math.atan2(of.to[0]-of.from[0], of.to[2]-of.from[2]);
+    return { a, b, h, of, face: h.rotation.y };
+  });
+  const cards = Array.from({ length: 26 }, (_, i) => {
+    const m = skinned(out, card(), CARDS[i%4]!());
+    const a = i*2.4;
+    return { m, from: [((i*17)%44)-22, 56, ((i*7)%20)-8] as Pt, to: [Math.sin(a)*(26+(i*13)%46), .5+(i%4)*.3, 14+Math.cos(a)*(12+(i*7)%18)] as Pt, high: 34+(i*11)%44, when: (i%9)*.022, turn: i*1.7 };
   });
 
-  const drops: CardDrop[] = [];
-  for (let i = 0; i < 34; i++) {
-    const x = ((i * 17) % 56) - 28;
-    const base: Pt = [x, 28 + (i % 6) * 4, 18 + (i % 4) * 2];
-    const target: Pt = [(i % 2 ? 1 : -1) * (30 + (i * 13) % 43), 1.2 + (i % 4) * .6, -18 + ((i * 11) % 57)];
-    const m = boxMesh(spill, card(), cardMat, base); m.scale.setScalar(.1); m.rotation.set(i * .7, i * .3, i * .2);
-    drops.push({ mesh: m, base, target, peak: 68 + (i % 7) * 3, spin: (i % 2 ? 1 : -1) * (.8 + i % 5 * .13) });
-  }
-
-  const sway = rank * 2.1;
+  const sway = rank*2.1;
   return { root, pose({ time, attack, hit, dying }) {
-    const breath = Math.sin(time * 1.35 + sway) * .8 + Math.sin(time * 2.7 + sway * .3) * .25;
-    const hiccup = ease(.04, .42, dying) * (1 - ease(.4, .72, dying)) * Math.sin(time * 18 + sway);
-    const dieDrop = ease(.38, .92, dying);
-    const bodyUp = 1 - dieDrop * .72;
-    const push = -7 * attack + 6 * hit + breath * .35;
-    carrier.position.set(push, -dieDrop * 2.3 + hiccup * 1.8, hit * 1.6);
-    carrier.rotation.set(.045 * attack - .12 * hit + .07 * dieDrop, .025 * Math.sin(time * .8), .035 * hit - .08 * dieDrop);
-    carrier.scale.set(1 + hiccup * .035, bodyUp, 1 + hiccup * .045);
-    const deathGape = ease(.05, .23, dying) * (1 - ease(.72, .95, dying));
-    const open = Math.max(.22 + .08 * Math.sin(time * 2.4), attack * 1.08, hit * .72, deathGape * 1.3);
-    jaw.position.set(0, 52 + deathGape * 10 - 7 * ease(.72, .98, dying), -14);
-    jaw.rotation.set(-open * .84, .03 * Math.sin(time * 2.1), .06 * Math.sin(time * 1.3 + 1));
-    mouth.scale.set(lerp(.85, 1.7, attack), 1 + attack * .2, 1);
-    mouth.rotation.z = -.08 * attack + .08 * hit + .22 * dying;
-    mouth.position.y = 53 - dying * 9;
-    tongueMesh.scale.set(lerp(.8, 1.85, attack) * (1 - dying * .35), 1 + attack * .1, 1 + .1 * Math.sin(time * 4));
-    tongueMesh.rotation.z = -.08 * attack + .12 * hit + .5 * dying;
-    tag.rotation.z = -.18 - .2 * attack + .7 * dying;
-    eyes.forEach((e, i) => {
-      const blink = .25 + .75 * (Math.sin(time * (2.1 + i * .3) + i * 4) > -.82 ? 1 : .08);
-      e.scale.set(1, blink, 1);
-      e.position.y = 54 + Math.sin(time * 2 + i) * .65 + deathGape * 4;
-    });
+    const t = time*2.1+sway, live = 1-ease(0, .1, dying);
+    // It retches, twice, and then it all comes up.
+    const retch = Math.sin(Math.PI*ease(.02, .11, dying))+Math.sin(Math.PI*ease(.12, .2, dying)), burst = ease(.2, .3, dying);
+    const down = ease(.34, .62, dying), gulp = Math.max(0, Math.sin(t*.7))**6*live;
+    const bob = (1.4*Math.sin(t)+1.1*gulp)*live, lunge = attack*attack;
+    const at: Pt = [(-15*lunge+7*hit)*1, bob-3.4*hit+5*lunge-(FLOOR-1)*down+3*retch, 9*lunge-6*hit];
+    hull.position.set(...at);
+    hull.rotation.set((.2*lunge-.16*hit)*(1-down)+.05*down, 0, (.03*Math.sin(t*.5)+.09*hit-.05*lunge)*(1-down)-.06*down);
+    // The lid chews at rest, gapes to bite, shuts tight on a blow, and falls open for good.
+    const chew = .3+.1*Math.sin(t*1.3)*live-.2*gulp;
+    jaw.rotation.x = -lerp(lerp(chew, 1.12, attack), .06, hit)*(1-burst)-.5*retch*(1-burst)-(1.95+.05*Math.sin(time*14)*(1-ease(.4, .6, dying)))*burst;
+    lick.scale.set(1+.1*lunge, 1-.35*lunge, 1+1.5*lunge); lick.rotation.x = -.32*lunge+.1*hit; lick.position.z = 6-14*ease(.02, .5, hit)*(1-burst);
+    peep.rotation.set(.22*Math.sin(t*.61)*(1-attack), lerp(.6*Math.sin(Math.floor(t*.8)*2.7), -.1, attack), 0);
+    // Shut on a blow, and for good at the end.
+    peep.scale.set(4.6, 4.6*Math.max(.06, 1-hit-ease(.6, .72, dying)), 4.6);
 
-    // Arms take weight at rest, punch left during the attack, and lose their grip in sequence.
-    arms.forEach((a, i) => {
-      const release = ease(.12 + i * .035, .42 + i * .045, dying);
-      const side = a.rest[0] < 0 ? -1 : 1;
-      const shoulder: Pt = [a.shoulder[0] + push * .13, lerp(a.shoulder[1], 2.4, release), a.shoulder[2] + hit * (i % 2 ? -5 : 5)];
-      const handX = a.rest[0] - attack * (7 + (i % 4) * 2) + hit * (8 + i * .4) + side * release * (8 + i % 3 * 5);
-      const handY = lerp(a.rest[1] + Math.sin(time * 1.6 + i) * .35, .8, release);
-      const handZ = a.rest[2] + attack * 8 + hit * (i % 2 ? 10 : -10) + release * (i % 2 ? 9 : -8);
-      const handAt: Pt = [handX, handY, handZ];
-      const elbow: Pt = [(shoulder[0] + handAt[0]) * .5 + a.elbowBias, Math.max(2, (shoulder[1] + handAt[1]) * .5 - 8 * (1 - release)), (shoulder[2] + handAt[2]) * .5 - 3];
-      reach(a.upper, shoulder, elbow, 27); reach(a.lower, elbow, handAt, 27);
-      a.upper.scale.x = a.upper.scale.z = a.lower.scale.x = a.lower.scale.z = 1.18;
-      a.palm.position.set(...handAt); a.palm.quaternion.copy(a.lower.quaternion); a.palm.scale.set(1 + attack * .15, 1 + attack * .1, 1);
-    });
+    for (const [i, w] of wares.entries()) {
+      const go = ease(.2+i*.02, .56+i*.03, dying), arc = Math.sin(Math.PI*go)*(46-i*8);
+      const p = mix3(w.at, [w.to[0]-at[0], w.to[1]-at[1], w.to[2]], go);
+      w.g.position.set(p[0], p[1]+arc+1.6*gulp, p[2]);
+      w.g.rotation.set(w.turn[0]*(1-go)+go*12.57, w.turn[1]+go*2.4, (w.turn[2]+.05*Math.sin(t*1.3+i)-.1*gulp)*(1-go));
+    }
+    // It waves. It is the last thing to go down, and it lets go of its ticket.
+    const drown = ease(.62, .96, dying), up: Pt = [-19, 58, -2], wave = Math.sin(time*(2.4+4*burst))*(.6+.6*burst);
+    const palm: Pt = mix3([-29+5*wave-9*lunge, 96+2*Math.sin(t*.9)+4*lunge-8*hit, 3+4*lunge], [-38, 38, 26], drown);
+    const bend: Pt = mix3([-17, 78, -4], [-31, 58, 12], drown);
+    reach(last.a, up, bend, 27); reach(last.b, bend, palm, 27);
+    last.h.position.set(...palm); last.h.quaternion.copy(last.b.quaternion); last.h.rotateX(-1.5+.5*drown); last.h.scale.setScalar(.86);
 
-    props.forEach((p, i) => {
-      const fly = ease(.08 + i * .018, .52 + i * .02, dying);
-      const fall = ease(.52 + i * .02, .96, dying);
-      const t = Math.min(1, fly + fall * .55);
-      p.group.position.set(lerp(p.base[0], p.target[0], t), lerp(p.base[1], p.target[1], t) + Math.sin(Math.PI * Math.min(1, fly)) * (35 + i * 2), lerp(p.base[2], p.target[2], t));
-      p.group.rotation.y += .01 * Math.sin(time * 2 + i);
-      p.group.rotation.x = Math.sin(time * 1.5 + i) * dying * p.spin;
+    arms.forEach(({ a, b, h, of, face }, i) => {
+      const go = ease(.3+i*.045, .5+i*.045, dying), side = Math.sign(of.to[0]) || -1;
+      // They take their steps in turn, on the spot, and drum when it is kept waiting.
+      const step = Math.max(0, Math.sin(t*.9-i*1.9))**8*live*(1-attack)*(1-hit), slap = i === 0 ? lunge : 0;
+      const shoulder: Pt = mix3([of.from[0]+at[0], of.from[1]+at[1], of.from[2]+at[2]], [of.from[0]*.9, 9, of.from[2]], down);
+      const to: Pt = [of.to[0]-20*slap+side*13*go, 5.5*step+(slap > 0 ? 26*Math.sin(Math.PI*slap) : 0), of.to[2]+6*slap+4*go*(i%2 ? 1 : -1)];
+      const wrist: Pt = [to[0]-Math.sin(face)*2, to[1]+lerp(10, 5, go), to[2]-Math.cos(face)*2];
+      const high = lerp(27, 5, go), elbow: Pt = [lerp(shoulder[0], wrist[0], .52)+side*lerp(9, 2, go), Math.max(4, (shoulder[1]+wrist[1])/2+high), lerp(shoulder[2], wrist[2], .5)+(of.to[2] > 0 ? 3 : -4)];
+      reach(a, shoulder, elbow, 27); reach(b, elbow, wrist, 27);
+      h.position.set(...to);
+      // Palm up and open at the end: it has nothing left.
+      h.rotation.set(-.35*step+.12*Math.sin(t*3+i)*.3*live, face, go*2.7*side); if (go > 0) h.position.y += 6*go;
     });
-    drops.forEach((d, i) => {
-      const fly = ease(.04 + (i % 8) * .018, .52 + (i % 8) * .02, dying);
-      const fall = ease(.48 + (i % 7) * .02, .96, dying);
-      const t = Math.min(1, fly + fall * .58);
-      d.mesh.position.set(lerp(d.base[0], d.target[0], t), lerp(d.base[1], d.target[1], t) + Math.sin(Math.PI * Math.min(1, fly)) * d.peak, lerp(d.base[2], d.target[2], t));
-      d.mesh.scale.setScalar(.1 + .9 * ease(.03, .25, dying));
-      d.mesh.rotation.set(time * d.spin + i, time * d.spin * .63 + i * .4, time * d.spin * .41 + i * .2);
-    });
+    for (const c of cards) {
+      const go = ease(.2+c.when, .62+c.when*1.6, dying), fly = Math.sin(Math.PI*go);
+      c.m.visible = go > .01;
+      const p = mix3(c.from, c.to, go);
+      c.m.position.set(p[0], p[1]+fly*c.high, p[2]);
+      c.m.rotation.set(lerp(c.turn*3, -Math.PI/2, ease(.8, 1, go)), lerp(c.turn*2, 0, ease(.8, 1, go)), c.turn+go*3);
+    }
   } };
 } };

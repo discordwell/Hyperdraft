@@ -10,7 +10,7 @@ import { observe, spendAction } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { edit, enc, end, flat, act, noir, play, screen, start } from "./helpers.ts";
 
-const opened = (deck: string[]) => start(noir, { case: "big_sals_back_office", deck, hp: 999 });
+const opened = (deck: string[]) => start(noir, { case: "big_sals_back_office", flags: ["ragman_paying"], deck, hp: 999 });
 const beatsOf = (s: ReturnType<typeof opened>) => screen(noir, s).beats.map((b) => [b.state, b.steps.map((x) => (x.filled ? `${x.name} done` : x.name))]);
 const lines = (s: ReturnType<typeof opened>) => renderObservation(observe(noir, s)).split("\n");
 /** The uids of these cards in hand. */

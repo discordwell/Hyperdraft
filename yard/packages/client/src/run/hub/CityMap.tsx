@@ -28,12 +28,12 @@ import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn } from "./way-on.ts";
-import { Fact } from "../parts.tsx";
+import { Fact, PayCoin } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
-import { busyDistricts, buildingsOf, containIn, onPicture, pinSpots, pinsOf } from "./places.ts";
+import { busyDistricts, buildingsOf, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 const MAP_W = 3200;
@@ -57,8 +57,8 @@ export function MapGround(props: { readonly act: ActNo }) {
 /** The id the profile keeps (`ClientProfile.taught`) once it has opened the map: its first visit names the districts. */
 export const MAP_FIRST = "map-first";
 
-/** The map's picture in the design box: the whole painting, fitted, from the top. */
-export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_H);
+/** The map's picture in the design box: the whole painting, or on a wide window the painting from edge to edge (`placeRect`). */
+export const mapRect = (frame: Frame): Rect => placeRect(frame, MAP_W, MAP_H);
 
 /** The hot tip's elite beside its days (rule 187): open today only, the lead card's own words (LeadCard.tsx). */
 export function TipMark(props: { readonly size: number }) {
@@ -79,7 +79,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         ))}
       </span>
       {l.tip === true && <TipMark size={14} />}
-      {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
+      {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
       {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
@@ -100,7 +100,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
   const p = props.pin;
   const l = p.lead;
   const words = useCardWords(l.lead, props.act);
-  const tip = useTip({ title: l.title, line: words.says.join(" ") });
+  const tip = useTip({ title: l.title, line: words.says.join(" "), story: true, page: l.redPencil ? "t:elite" : "t:lead" });
   const face = words.corner !== null && isReal(words.corner) ? words.corner : null;
   return (
     <button
@@ -148,7 +148,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
  */
 function News(props: { readonly news: DayNews }) {
   const n = props.news;
-  const tip = useTip({ title: n.title, line: `It ${n.line}` });
+  const tip = useTip({ title: n.title, line: `It ${n.line}`, page: n.why === "sour" ? "t:sours" : "t:goes-cold" });
   return (
     <span {...tip} data-news={n.why} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       {n.why === "sour" ? (
@@ -172,7 +172,7 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
 export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean }) {
-  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
+  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
   return (
@@ -303,8 +303,9 @@ export function CityMap(props: { readonly frame: Frame }) {
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
     [...fixed, ...names, ...newsBox],
-    // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides.
-    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
+    // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides, and on the
+    // screen where the picture runs past its foot.
+    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
     phone,
   );
   const city = noirCity.acts[act];

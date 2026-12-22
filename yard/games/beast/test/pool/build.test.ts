@@ -175,7 +175,7 @@ describe("P-build: the Build's rules, played", () => {
   it("Final Round shuts the door now where the bars hold: a door in the middle of the turn, every bar taken", () => {
     const r = fakeRoom([IN(4), BIG], { inside: [1], s: { bars: 6 } });
     applyCardEv(r.s, r.port, "holdNow", 0, null, r.ctx);
-    expect([r.s.marks, r.caged, r.s.bars, r.hero.health]).toEqual([[{ kind: "door", heads: 1, held: false, mid: true }], [[1]], 0, 70]);
+    expect([r.s.marks, r.caged, r.s.bars, r.hero.health]).toEqual([[{ kind: "door", heads: 1, held: false, mid: true, spare: 2 }], [[1]], 0, 70]);
   });
 
   it("Final Round holds a short door now at the door's price a bar short, Brace Yourself's where it is down", () => {
@@ -237,8 +237,8 @@ describe("P-build: the words", () => {
       not_you: ["The thing in the cage that pushes least goes back out at half its nerve. Put up 4 bars. Quiet.", "The thing in the cage that pushes least goes back out 1 short of its nerve. Put up 4 bars. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
-        "The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Quiet.",
-        "The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Do it again until only one still pushes. Quiet.",
+        "Put up 6 bars. The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Quiet.",
+        "Put up 6 bars. The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Do it again until only one still pushes. Quiet.",
       ],
       deluxe_cage: [
         "For the rest of the fight, every card that puts up bars puts up half again as many. Put up 4 bars. Used up. Quiet.",

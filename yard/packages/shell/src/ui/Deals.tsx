@@ -1,0 +1,166 @@
+// The game's deals on a page (engine.ts `DealTable`; 2026-12-22): those laid out for a run on Hard, a press on one
+// starting the run with it; every deal of the game on a wall of marks; and the mark of the one a run plays, in the run
+// bar and wherever the run is told. The game draws the things themselves (game.ts `DealDress`); what a deal is, every
+// page says by the deal's own name and face.
+
+import type { CSSProperties } from "react";
+import { useState } from "react";
+import { useForm } from "../app/box.ts";
+import { useStore } from "../app/context.tsx";
+import type { Deal, DealDress, DealMark, GameShape, Send } from "../game.ts";
+import { PHONE } from "../theme/css.ts";
+import type { TipWords } from "./Tip.tsx";
+import { useTip } from "./Tip.tsx";
+
+/** A deal's letters, for a mark a few px wide: the first of its first two words that start with one. */
+export const dealLetters = (name: string): string =>
+  name
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w !== "" && !/^(the|a|an|of|and)$/iu.test(w))
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
+/** The shell's plain deals, for a game that gives no dress of its own. */
+export const PLAIN_DEALS: DealDress = {
+  Card: ({ deal, held, won }) => (
+    <span className="col" style={{ gap: 8, height: "100%", boxSizing: "border-box", padding: 14, background: deal === null ? "transparent" : "var(--paper)", color: deal === null ? "inherit" : "var(--on-paper)", border: `var(--stroke) ${deal === null ? "dashed" : "solid"} ${held ? "var(--focus)" : "currentColor"}` }}>
+      <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
+        {deal === null ? PLAIN_DEALS.words.none.title : deal.name}
+        {won > 0 && ` ×${won}`}
+      </span>
+      <span>{deal === null ? PLAIN_DEALS.words.none.line : deal.face}</span>
+    </span>
+  ),
+  Mark: ({ mark, size }) => (
+    <span className="display" style={{ width: size, height: size, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", fontSize: size * 0.4, border: `var(--stroke-hair) ${mark.seen ? "solid" : "dashed"} currentColor`, ...(mark.won > 0 ? { background: "var(--paper)", color: "var(--on-paper)" } : {}) }}>
+      {!mark.seen ? "?" : mark.won > 1 ? mark.won : dealLetters(mark.deal.name)}
+    </span>
+  ),
+  words: { wall: "Deals", none: { title: "No deal", line: "The run as it is." } },
+};
+
+const useDress = (): DealDress => useStore().game.views.deals ?? PLAIN_DEALS;
+
+/** One way on, laid on the table: a deal, or none. A press starts the run on Hard at once. */
+function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly won: number; readonly send: Send<G>; readonly style: CSSProperties }) {
+  const store = useStore();
+  const { Card, words } = useDress();
+  const phone = useForm() === "phone";
+  const [over, setOver] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const { deal } = props;
+  const name = deal?.name ?? words.none.title;
+  const tip = useTip({ title: name, line: deal === null ? "Start a new run on Hard with no deal." : "Start a new run on Hard with this deal." });
+  return (
+    <button
+      type="button"
+      {...tip}
+      // The way on with none is the page's START.
+      data-control={deal === null ? "start" : `deal-${deal.id}`}
+      data-deal={deal?.id ?? ""}
+      data-words="rules"
+      data-move-on="new-run"
+      aria-label={`${name}: ${deal?.face ?? words.none.line}`}
+      onPointerEnter={(e) => (tip.onPointerEnter(e), e.pointerType === "mouse" && setOver(true))}
+      onPointerLeave={(e) => (tip.onPointerLeave(e), setOver(false))}
+      onFocus={(e) => (tip.onFocus(e), setFocus(e.currentTarget.matches(":focus-visible")))}
+      onBlur={(e) => (tip.onBlur(e), setFocus(false))}
+      onClick={() => props.send({ kind: "newRun", difficulty: "hard", variant: deal?.tuning ?? store.withoutDeal(), again: true })}
+      style={{ all: "unset", cursor: "pointer", display: "block", boxSizing: "border-box", minWidth: 0, textAlign: "left", ...props.style }}
+    >
+      <Card deal={deal} held={over || focus} won={props.won} phone={phone} />
+    </button>
+  );
+}
+
+/**
+ * The deals laid out for a run on Hard, side by side, and the way on with none beside them; nothing for a player who is
+ * offered none. `none` false where the page has its own way on with no deal (an ending's main control).
+ */
+export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; readonly none?: boolean; readonly style?: CSSProperties }) {
+  const deals = useStore().dealsNow();
+  const phone = useForm() === "phone";
+  if (deals === null || deals.offered.length === 0) return null;
+  const won = (d: Deal) => deals.wall.find((m) => m.deal.id === d.id)?.won ?? 0;
+  return (
+    <div data-region="deals" style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: phone ? 8 : 20, ...props.style }}>
+      {deals.offered.map((d) => (
+        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={{ flex: "1 1 0", maxWidth: 300 }} />
+      ))}
+      {props.none !== false && <Laid deal={null} won={0} send={props.send} style={{ flex: phone ? "0 0 104px" : "0 1 190px" }} />}
+    </div>
+  );
+}
+
+const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+
+/** What a mark on the wall says when pointed at: the deal by its own words and how the player has done with it. */
+function wallTip(m: DealMark, open: boolean): TipWords {
+  if (!m.seen) return { title: "Not met yet", line: open ? "It will be laid out for a later run on Hard." : "Win a run on Hard, and deals are laid out for the next one." };
+  return { title: m.deal.name, line: m.deal.face, math: m.won > 0 ? `You have won with it ${times(m.won)}.` : m.tried ? "You have not won with it yet." : "You have not tried it yet." };
+}
+
+function WallMark(props: { readonly mark: DealMark; readonly open: boolean; readonly size: number }) {
+  const { Mark } = useDress();
+  const m = props.mark;
+  const words = wallTip(m, props.open);
+  const tip = useTip(words);
+  return (
+    <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", width: props.size, height: props.size }}>
+      <Mark mark={m} size={props.size} />
+    </span>
+  );
+}
+
+/** Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none. */
+export function DealWall() {
+  const deals = useStore().dealsNow();
+  const { words } = useDress();
+  const phone = useForm() === "phone";
+  if (deals === null) return null;
+  const size = phone ? 34 : 44;
+  return (
+    <div data-region="deal-wall" className="row" style={{ gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)" }}>
+      <span className="display" style={{ marginRight: phone ? 2 : 6 }}>
+        {words.wall}
+      </span>
+      {deals.wall.map((m) => (
+        <WallMark key={m.deal.id} mark={m} open={deals.offered.length > 0} size={size} />
+      ))}
+    </div>
+  );
+}
+
+/** A run's deal by its mark and its name, its face a hover away; a tap's size on a phone. */
+export function DealTag(props: { readonly deal: Deal; readonly size: number; readonly named: boolean }) {
+  const { Mark } = useDress();
+  const phone = useForm() === "phone";
+  const { deal } = props;
+  const tip = useTip({ title: deal.name, line: deal.face });
+  return (
+    <span {...tip} role="img" aria-label={`${deal.name}: ${deal.face}`} data-run-deal={deal.id} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, flex: "none", whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap } : {}), ...(props.named ? {} : { justifyContent: "center" }) }}>
+      <Mark mark={{ deal, won: 0, tried: true, seen: true }} size={props.size} />
+      {props.named && <span>{deal.name}</span>}
+    </span>
+  );
+}
+
+/** The run's deal in the run bar: its mark and its name, on a phone the mark alone. */
+export function DealInBar(props: { readonly deal: Deal }) {
+  const phone = useForm() === "phone";
+  return <DealTag deal={props.deal} size={phone ? 26 : 24} named={!phone} />;
+}
+
+/** How tall `RunDeal` stands, in design px. */
+export const RUN_DEAL_H = 48;
+
+/** The run's deal on a page that tells the run (its deck, its counts, its end); nothing for a run with none. */
+export function RunDeal() {
+  const deal = useStore().deal();
+  return deal === null ? null : (
+    <div data-region="run-deal" style={{ display: "flex", alignItems: "center", height: RUN_DEAL_H, flex: "none" }}>
+      <DealTag deal={deal} size={36} named />
+    </div>
+  );
+}

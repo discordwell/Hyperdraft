@@ -17,6 +17,7 @@
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -24,6 +25,7 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
+import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { DiscFace, SubscribeJoke } from "./dress.tsx";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
@@ -64,6 +66,20 @@ const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", a
 
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 15, fontSize: "var(--fs-lg)" };
 
+/**
+ * The picture of a phone held upright (the shell's app/Upright.tsx, over which it writes the name and the ask to turn):
+ * the title's hall and him in it, waving, one still frame.
+ */
+export function UprightCover() {
+  const { w, h } = useViewport();
+  return (
+    <>
+      <Art artKey={ART.home} w={w} h={h} fit="cover" />
+      <Broadcast still />
+    </>
+  );
+}
+
 export function Cover(props: ViewProps<Shape>) {
   const store = useStore();
   const snap = useSnap();
@@ -80,7 +96,9 @@ export function Cover(props: ViewProps<Shape>) {
   // px, the buttons a finger tall two or three to a row beside the disc, the card standing whole above the page's foot,
   // and scrolling where a short box still cuts it (the YARD kit, beast stage 2).
   const buttons = (save.kind === "ok" ? 1 : 0) + 1 + (credited ? 1 : 0) + (history.videos.length > 0 ? 1 : 0) + (history.book.length > 0 ? 1 : 0);
-  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, titleChars: words.title.length, hookChars: words.hook?.length ?? 0 }) : null;
+  const finished = store.past.last.length > 0;
+  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, titleChars: words.title.length, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0 }) : null;
+  const ran = phone?.ran ?? finished;
   const phoneCard = phone?.parts.find((x) => x.name === "card")?.r ?? null;
   const saved = save.kind === "ok";
   // The joke follows New Run between the play disc and the button column. Below the disc, extend the paper into the
@@ -140,10 +158,18 @@ export function Cover(props: ViewProps<Shape>) {
             {words.hook}
           </p>
         )}
+        {/* His wins in a row and his last runs, by New Run (the owner, 2026-12-22: "I want to try streaking on these
+            runs."): one line, on a phone a finger tall for the marks. Nothing for a browser that never finished a run. */}
+        {ran && (
+          <div data-region="past" className="row" style={{ gap: phone === null ? 14 : 8, alignItems: "center", flexWrap: "nowrap", ...(phone === null ? {} : { minHeight: TAP }) }}>
+            <StreakLine style={{ fontSize: phone === null ? "var(--fs-md)" : 13 }} />
+            <LastRuns {...(phone === null ? {} : { most: 4 })} />
+          </div>
+        )}
         {/* The play disc takes up the run a save holds, and starts one where there is none; the other is a plain button.
             Regression (the looker-screen, T7 r1 p1, 2026-12-11): with a run saved, the big disc said NEW RUN and
             CONTINUE was the small button, so the plain press threw the run away for a new-run page. */}
-        <div style={{ display: "flex", alignItems: "center", gap: phone === null ? 18 : 12, marginTop: 4, marginBottom: chalkRoom }}>
+        <div style={{ display: "flex", alignItems: "center", gap: phone === null ? 18 : 12, marginTop: phone === null ? 4 : 0, marginBottom: chalkRoom }}>
           {saved ? (
             <TipButton words={COVER_TIPS.continue} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={DISC_BUTTON}>
               <DiscFace size={disc} mark="play" />

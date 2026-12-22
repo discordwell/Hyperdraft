@@ -50,6 +50,7 @@ const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["c
 /** sim.py `FOES`, round 5: nerve and push at Act 1's size, the hits in order (16.1). */
 export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   moth: { name: "Hall Moth", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Batter", "fist", 4), move("Dive at the Light", "fist", 6)] },
+  // What it asks is in mechanics/cage/foes/chair.ts (2026-12-22).
   chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)] },
   guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Cut the Bars", "club", 9, 1, { ev: "cut", n: 2 })] },
   hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)] },

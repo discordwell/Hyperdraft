@@ -12,7 +12,7 @@ import { gameForRun, legalActions, newRun, seed, step } from "@yard/core";
 import type { RecorderStart, RunLog } from "@yard/protocol";
 import { assembleLog, runLogFromActions, runLogText } from "@yard/protocol";
 import type { Corpus, LoadedLog } from "../src/index.ts";
-import { RUN_DEFAULTS, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport, turnsReport } from "../src/index.ts";
+import { RUN_DEFAULTS, RandomBot, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport, turnsReport } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
 /** A greedy bot's run, recorded: G1 is fast and plays to the Fence, rewards and days off. */
@@ -69,7 +69,7 @@ describe("reading a run log", () => {
 
   it("a disagreement is measured by a rollout of each side", () => {
     // The random bot disagrees often; two rollouts of its choices against the greedy run's.
-    const cmp = compareRun(run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 2, runRollouts: 0 });
+    const cmp = compareRun(run, { makeBot: () => new RandomBot(3), fightRollouts: 2, runRollouts: 0 });
     const measured = cmp.filter((c) => c.cost !== undefined);
     expect(measured.length).toBeGreaterThan(0);
     for (const m of measured) expect(m.rollout?.player.fight).toBe(true);
@@ -189,7 +189,7 @@ describe("refusals and inputs", () => {
   it("a measured disagreement is the mean over several futures, and the report says how many", () => {
     const r = readRun(noir, loaded, null);
     if (!r.ok) throw new Error(r.refusal.reason);
-    const cmp = compareRun(r.run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 2, runRollouts: 0, futures: 3 });
+    const cmp = compareRun(r.run, { makeBot: () => new RandomBot(3), fightRollouts: 2, runRollouts: 0, futures: 3 });
     const measured = cmp.filter((x) => x.cost !== undefined);
     expect(measured.length).toBeGreaterThan(0);
     for (const m of measured) {
@@ -197,10 +197,10 @@ describe("refusals and inputs", () => {
       expect(m.range![0]).toBeLessThanOrEqual(m.cost!);
       expect(m.range![1]).toBeGreaterThanOrEqual(m.cost!);
     }
-    const text = runReport(r.run, runAccount(r.run), { bot: "fallible", rows: cmp });
+    const text = runReport(r.run, runAccount(r.run), { bot: "random", rows: cmp });
     expect(text).toContain("the mean over 3 futures");
-    const one = compareRun(r.run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 1, runRollouts: 0 });
-    expect(runReport(r.run, runAccount(r.run), { bot: "fallible", rows: one })).toContain("do not quote it");
+    const one = compareRun(r.run, { makeBot: () => new RandomBot(3), fightRollouts: 1, runRollouts: 0 });
+    expect(runReport(r.run, runAccount(r.run), { bot: "random", rows: one })).toContain("do not quote it");
     // Four searches a decision over a whole run: 75 s with the machine full, past the suite's 60 s (2026-12-21).
   }, 300_000);
 

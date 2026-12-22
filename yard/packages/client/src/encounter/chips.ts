@@ -14,7 +14,7 @@ import { STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -160,7 +160,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   for (let k = 0; k < parts.length; k++) {
     const p = parts[k]!;
     const family = (f: ChipFamily): ChipFamily => (none ? "none" : f);
-    const tip = (t: TipWords): TipWords => (none ? { title: i.name, line: nothingLine(i) } : t);
+    const page = p.part === "junk" || p.part === "card" ? `c:${p.card}` : p.part === "harm" ? `e:${p.enemy}` : SYMBOL_PAGE[partSymbol(p)];
+    const tip = (t: TipWords): TipWords => (none ? { title: i.name, line: nothingLine(i), page: "t:intent" } : { ...t, page });
     const plain = (f: ChipFamily, n: string | null, t: TipWords): Chip => ({ family: family(f), sym: partSymbol(p), times: null, n, byThen: null, nothing: none, riders: [], faces: [], tip: tip(t), hit: null });
     switch (p.part) {
       case "hit": {
@@ -189,7 +190,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "block":
         // A named target (the Diver's Stand Between gives Mayor Hale the Block wherever the Diver stands: ruling 10) wears
         // that one's face, so the chip says whose Block it is.
-        out.push({ ...plain("self", String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : p.to === "named" ? `Gives ${p.name} ${p.amount} Block.` : `Gives the enemy on its left ${p.amount} Block.` }), faces: p.to === "named" ? [p.enemy] : [] });
+        out.push({ ...plain("self", p.to === "all" ? `${p.amount} each` : String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : p.to === "all" ? `Gives everybody on their side ${p.amount} Block, himself too.` : p.to === "named" ? `Gives ${p.name} ${p.amount} Block.` : `Gives the enemy on its left ${p.amount} Block.` }), faces: p.to === "named" ? [p.enemy] : [] });
         break;
       case "status": {
         const name = STATUS_NAME[p.status];
@@ -205,6 +206,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push({ ...plain("board", String(count), count === 0 ? { title: i.name, line: nothingLine(i) } : { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
+      case "cuff":
+        out.push(plain("harm", p.n > 1 ? "2" : "1", { title: `${i.name} · ${p.n > 1 ? "The second cuff" : "A cuff"}`, line: `${words("cuff").line} ${p.n > 1 ? "It is the second: you sleep in the cell, and nothing is paid." : "With one on you, you spend one card a turn."}` }));
+        break;
       case "flees":
         out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));
         break;
@@ -226,11 +230,14 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       // the water going down off the red track. A kind it would hurt for nothing now (none of them stands, or no water
       // under them) has no chip: the number is what lands if you end now (rule 47), and nothing lands on nobody.
       case "harm":
-        if (p.amount > 0) out.push({ ...plain("board", String(p.amount), { title: `${i.name} · ${p.name} ${p.amount}`, line: `Each ${p.name} takes ${p.amount}.` }), faces: [p.enemy] });
+        if (p.amount > 0) out.push({ ...plain("board", String(p.amount), { title: `${i.name} · ${p.name} ${p.amount}`, line: p.how === undefined ? `Each ${p.name} takes ${p.amount}.` : `A swing at ${p.name}, not at you.` }), faces: [p.enemy] });
+        break;
+      case "hesitate":
+        out.push(plain("self", null, words("hesitate")));
         break;
       case "drain": {
         const m = ctx.meter;
-        out.push(plain("case", `−${p.n}`, { title: `${i.name} · −${p.n}`, line: m === null ? `Takes ${p.n} off the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} less if you end now.` }));
+        out.push(plain("case", `−${p.n}`, { title: `${i.name} · −${p.n}`, line: m === null ? `Takes ${p.n} off the red track.` : m.page === true ? "He starts a new page. You owe nothing on it." : `${m.name}: ${m.filled} of ${m.size}, ${p.n} less if you end now.` }));
         break;
       }
       case "rewrite": {
@@ -252,7 +259,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", p.gold === null ? null : `+${p.gold}`, { title: i.name, line: p.gold === null ? words("tip").line : words("coin", { n: p.gold }).title }));
         break;
       case "reward":
-        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : "A reward." }));
+        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : `${p.says}.` }));
+        break;
+      case "mend":
+        out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
         break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));
@@ -260,7 +270,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
     }
   }
   // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
-  if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i) }, hit: null });
+  if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i), page: "t:intent" }, hit: null });
   return out;
 }
 
@@ -274,7 +284,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
 export function comingChip(i: IntentView): Chip {
   const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
   const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
-  return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null };
+  return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line, page: "t:intent" }, hit: null };
 }
 
 /**
@@ -287,7 +297,7 @@ export function tellChip(tell: TellView): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
   const names = and(tell.arrivals.map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
   const n = tell.upTo !== null ? `≤${count}` : String(count);
-  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line }, hit: null };
+  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line, page: "t:tell" }, hit: null };
 }
 
 /**
@@ -310,12 +320,12 @@ export function tellChips(tell: TellView, ctx: IntentContext): Chip[] {
 export function aimChip(c: IfClearedView): Chip {
   const sets = clearedFlags(c);
   const title = `Clears the room · ${sets.length === 0 ? c.text : c.text.slice(0, c.text.indexOf(SETS))}`;
-  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: sets.length === 0 ? words("folder").line : `${words("folder").line} ${setsLine(sets)}` }, hit: null };
+  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, page: "t:passed", line: sets.length === 0 ? words("folder").line : `${words("folder").line} ${setsLine(sets)}` }, hit: null };
   // Screen look 2, defect 1 (2026-12-04): a kill that fills the case's last steps closes it, and nobody comes in.
-  if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: "That fills the last steps, so the case closes before anyone else comes in." }, hit: null };
+  if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, page: "t:case", line: "That fills the last steps, so the case closes before anyone else comes in." }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
-  return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };
+  return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
 
 const SETS = ", which sets ";

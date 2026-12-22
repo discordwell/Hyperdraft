@@ -16,35 +16,44 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- the run bar -------------------------------------------------------------------------------------------------
 
-/** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals. */
-export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number };
+/** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals, the run's deal. */
+export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
 
 /**
  * Each bar item's width on a phone: its glyph (18) and its number at 13 px, a finger wide at least. Health holds
  * "999/999". The keepsakes fold to one chip (the first one's picture and "+N"); a tap lists them all. The ore folds to
  * one chip too (`oreFolded`) when the bar has no room for a chip a metal.
  */
-export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, settings: TAP } as const;
-const BAR_GAP = 4;
+export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
+/** Between two of the bar's items (phone/bar.tsx `PHONE_BAR_CSS` sets it; the shell's own gap is a desk's). */
+export const BAR_GAP = 4;
 
-/** The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). */
-export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean } {
+/**
+ * The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). Where they are
+ * more than its width holds, the ores fold to one chip, and then the depth goes: "This run" beside it says it too.
+ */
+export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean; readonly depth: boolean } {
   const left: [string, number, Part["kind"]][] = [["health", BAR_ITEM.health, "explain"]];
   if (need.rested) left.push(["rested", BAR_ITEM.rested, "explain"]);
   left.push(["gold", BAR_ITEM.gold, "explain"]);
   if (need.keepsakes > 0) left.push(["keepsakes", BAR_ITEM.keepsakes, "explain"]);
   if (need.keepers) left.push(["keepers", BAR_ITEM.keepers, "explain"]);
-  const right = (fold: boolean): [string, number, Part["kind"]][] => [
-    ["depth", BAR_ITEM.depth, "explain"],
+  if (need.deal) left.push(["deal", BAR_ITEM.deal, "explain"]);
+  const right = (fold: boolean, depth: boolean): [string, number, Part["kind"]][] => [
+    ...(depth ? ([["depth", BAR_ITEM.depth, "explain"]] as [string, number, Part["kind"]][]) : []),
     ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),
     ["deck", BAR_ITEM.deck, "control"],
     ["stats", BAR_ITEM.stats, "control"],
+    // The shell's own two, last (RunBar.tsx): the "?" was left out of this sum, and a bar with a deal's mark, keepsakes and
+    // three metals pushed the settings past a phone's edge (2026-12-22).
+    ["rules", BAR_ITEM.rules, "control"],
     ["settings", BAR_ITEM.settings, "control"],
   ];
   const width = (xs: readonly [string, number, Part["kind"]][]): number => xs.reduce((a, [, w]) => a + w, 0) + Math.max(0, xs.length - 1) * BAR_GAP;
   const room = size.w - 2 * SIDE - 2 * BAR_GAP;
-  const oreFolded = need.ore > 1 && width(left) + width(right(false)) > room;
-  const r = right(oreFolded);
+  const oreFolded = need.ore > 1 && width(left) + width(right(false, true)) > room;
+  const depth = width(left) + width(right(oreFolded, true)) <= room;
+  const r = right(oreFolded, depth);
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
   let x = SIDE;
   for (const [name, w, kind] of left) {
@@ -56,7 +65,7 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
     parts.push(part(name, kind, { x, y: 0, w, h: BAR_H }, { in: "bar", px: 13 }));
     x += w + BAR_GAP;
   }
-  return { size, parts, oreFolded };
+  return { size, parts, oreFolded, depth };
 }
 
 // ---- a popout --------------------------------------------------------------------------------------------------------
@@ -138,7 +147,7 @@ export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number):
 
 /** The right column's width: a forge tile and the slab's room round it. */
 export const COL_W = 156;
-/** A forge tile on a phone (views.tsx `TILE` is 150 by 60): the card's name, the tier it rises to, the ore it costs. */
+/** A forge tile on a phone (views.tsx `PHONE_TILE`): the card's picture, its name, the tier it rises to, the ore it costs. */
 export const TILE = { w: 140, h: 52 } as const;
 /** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
@@ -606,28 +615,9 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls };
 }
 
-/** Her removal's deck opened on a phone: what to do and Back on its head row, the deck's cards in tabs under it, scrolling. */
-export function phoneRemovalLayout(size: Size, need: { readonly cards: number }): Page & { readonly cols: number; readonly tab: Size; readonly scrolls: boolean } {
-  const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const head = { h: TAP + 8 };
-  const backW = REMOVAL_BACK_W;
-  const parts: Part[] = [part("removal", "area", room)];
-  parts.push(part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - backW - GAP, h: head.h - 8 }, { in: "removal", px: 14 }));
-  parts.push(part("back", "control", { x: room.w - SIDE - backW, y: room.y + 4, w: backW, h: TAP }, { in: "removal", px: 14 }));
-  const list: Rect = { x: SIDE, y: room.y + head.h + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head.h + 4) };
-  parts.push(part("deck", "area", list, { in: "removal" }));
-  const tab = REMOVAL_TAB;
-  const cols = Math.max(1, Math.floor((list.w + GAP) / (tab.w + GAP)));
-  const rows = Math.ceil(need.cards / cols);
-  const fit = Math.max(1, Math.floor((list.h + GAP) / (tab.h + GAP)));
-  for (let i = 0; i < Math.min(need.cards, cols * fit); i++)
-    parts.push(part(`card ${i + 1}`, "control", { x: list.x + (i % cols) * (tab.w + GAP), y: list.y + Math.floor(i / cols) * (tab.h + GAP), w: tab.w, h: tab.h }, { in: "deck", px: 13 }));
-  return { size, parts, cols, tab, scrolls: rows > fit };
-}
-
 /**
- * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, as her removal's, and
- * under them the cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
+ * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, and under
+ * them Keld's cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
  */
 export function phoneNightLayout(size: Size, need: { readonly cards: number }): Page & { readonly face: Size; readonly scrolls: boolean } {
   const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
@@ -637,8 +627,8 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number }): 
   const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
   const parts: Part[] = [
     part("night list", "area", room),
-    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - REMOVAL_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
-    part("back", "control", { x: room.w - SIDE - REMOVAL_BACK_W, y: room.y + 4, w: REMOVAL_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
+    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
     part("row", "area", row, { in: "night list" }),
   ];
   const fit = Math.floor((row.w + 12) / (face.w + 12));
@@ -646,35 +636,39 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number }): 
   return { size, parts, face, scrolls: need.cards > fit };
 }
 
-/** A card of the deck in her removal's list on a phone: its name in a finger's tab; a hold reads it, a tap takes it out. */
-export const REMOVAL_TAB = { w: 150, h: TAP + 8 } as const;
-/** Her removal's Back on a phone. */
-export const REMOVAL_BACK_W = 96;
+/** Its Back's width. */
+const NIGHT_BACK_W = 96;
 
 // ---- the ending, the title ------------------------------------------------------------------------------------------
 
-/** The ending's slab: the heading at 24 px in two lines at most, the counts (or what took Wren and the depth), the buttons. */
+/**
+ * The ending's slab (views.tsx `Ending`): the heading, what the run did to his wins in a row, the counts (or what took
+ * Wren and the depth), the one press to the next run, and the other ways on beside each other under it.
+ */
 export function phoneEndingLayout(size: Size, need: { readonly counts: number; readonly lost: boolean }): Page {
   const w = Math.min(size.w - 4 * SIDE, 640);
-  const headH = 2 * lineH(24);
-  const h = 12 + headH + 10 + TAP + 10 + TAP + 12;
+  const gap = 8;
+  const h = 10 + lineH(26) + gap + lineH(15) + gap + TAP + gap + TAP + 10 + TAP + 10;
   const slab: Rect = { x: Math.round((size.w - w) / 2), y: Math.round(BAR_H + (size.h - BAR_H - h) / 2), w, h };
-  const parts: Part[] = [part("slab", "area", slab), part("heading", "words", { x: slab.x + 16, y: slab.y + 12, w: w - 32, h: headH }, { in: "slab", px: 24 })];
-  const rowY = slab.y + 12 + headH + 10;
-  const items = need.lost ? [["took", 200], ["depth", 64]] as const : Array.from({ length: need.counts }, (_, i) => [`count ${i + 1}`, 64] as const);
-  const span = items.reduce((a, [, iw]) => a + iw, 0) + (items.length - 1) * 8;
-  let x = Math.round(slab.x + (w - span) / 2);
-  for (const [name, iw] of items) {
-    parts.push(part(name, "explain", { x, y: rowY, w: iw, h: TAP }, { in: "slab", px: 18 }));
-    x += iw + 8;
-  }
-  const buttons = need.lost ? [["to title", 220]] as const : [["credits", 140], ["to title", 220]] as const;
-  const bspan = buttons.reduce((a, [, bw]) => a + bw, 0) + (buttons.length - 1) * 12;
-  x = Math.round(slab.x + (w - bspan) / 2);
-  for (const [name, bw] of buttons) {
-    parts.push(part(name, "control", { x, y: rowY + TAP + 10, w: bw, h: TAP }, { in: "slab", px: 14 }));
-    x += bw + 12;
-  }
+  const parts: Part[] = [part("slab", "area", slab)];
+  let y = slab.y + 10;
+  /** Parts side by side in the middle of the slab, each by its name and width. */
+  const across = (role: "explain" | "control", px: number, items: readonly (readonly [string, number])[], between: number): void => {
+    let x = Math.round(slab.x + (w - items.reduce((a, [, iw]) => a + iw, 0) - (items.length - 1) * between) / 2);
+    for (const [name, iw] of items) {
+      parts.push(part(name, role, { x, y, w: iw, h: TAP }, { in: "slab", px }));
+      x += iw + between;
+    }
+  };
+  parts.push(part("heading", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(26) }, { in: "slab", px: 26 }));
+  y += lineH(26) + gap;
+  parts.push(part("wins in a row", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(15) }, { in: "slab", px: 15 }));
+  y += lineH(15) + gap;
+  across("explain", 18, need.lost ? [["took", 200], ["depth", 64]] : Array.from({ length: need.counts }, (_, i) => [`count ${i + 1}`, 64] as const), 8);
+  y += TAP + gap;
+  across("control", 14, [["again", 400]], 10);
+  y += TAP + 10;
+  across("control", 14, need.lost ? [["choose how hard", 220], ["to title", 220]] : [["choose how hard", 220], ["credits", 110], ["to title", 220]], 10);
   return { size, parts };
 }
 

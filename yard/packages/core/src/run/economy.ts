@@ -51,6 +51,13 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
       return adjusted(game, run, field, eco.offDutyPerAct);
     case "healAfterCase":
       return adjusted(game, run, field, eco.healAfterCase[run.difficulty]);
+    // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
+    // copy of it along; a card passed takes one out of the deck; a Rest cannot be slept through.
+    case "wholeOffer":
+    case "fixCopies":
+    case "passRemoves":
+    case "noRest":
+      return adjusted(game, run, field, 0);
   }
 }
 
@@ -61,10 +68,11 @@ export type OfferSlot = "power" | "rare" | "normal" | "elite";
  * The cards of a card choice, each as it is drawn, in the order shown (rules 96, 100, 101, 123): a case's own reward is
  * offerSize cards at its tier's odds (a boss's all rares); a take (rule 100) is offerSize rares, or with `power` one of
  * the decks' powers first. `joins` is the case's own reward when it joins the take (rule 100, the one tuning, 2026-12-08:
- * an elite pays one choice): the take's first two cards, then offerSize at that tier's odds.
+ * an elite pays one choice): the take's first two cards, then offerSize at that tier's odds. `cards`: the number the
+ * defining module gives this fight in offerSize's place (mechanic.ts `Mechanic.offer`), the relics' changes added to it.
  */
-export function offerSlots(game: Game, run: RunState, tier: CaseTier | "rare" | "power", joins?: CaseTier): OfferSlot[] {
-  const size = economyValue(game, run, "offerSize");
+export function offerSlots(game: Game, run: RunState, tier: CaseTier | "rare" | "power", joins?: CaseTier, cards?: number): OfferSlot[] {
+  const size = cards === undefined ? economyValue(game, run, "offerSize") : adjusted(game, run, "offerSize", cards);
   const at = (t: CaseTier | "rare", n: number): OfferSlot[] => Array<OfferSlot>(n).fill(t === "rare" || t === "boss" ? "rare" : t);
   if (joins !== undefined) return [tier === "power" ? "power" : "rare", "rare", ...at(joins, size)];
   if (tier !== "power") return at(tier, size);

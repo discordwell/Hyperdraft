@@ -60,7 +60,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Backspin | uncommon | 1, spin | Add the points of the trick before it to the line. | costs 0 | makes order matter |
 | Red Mist | uncommon | Style 1 | When a landing fells a foe, draw 3 cards and gain 3 energy next turn. | costs 0 | turns crowds into turns |
 | Vertigo | uncommon | Style 0 | At the start of your turn, put two spins on the bar. | three | spins from nothing, landed or not |
-| Centrifuge | uncommon | Style 1 | Each spin past the second adds 1 more to the multiplier. | costs 0 | why to go past a 360 |
+| Centrifuge | uncommon | Style 1 | Each spin past the second adds 2 more to the multiplier. | costs 0 | why to go past a 360 |
 | Eye of the Storm | rare | 1, two spins | While this is in the line, everything on the bar counts as a spin. | costs 0 | any deck's tricks become a 720 |
 | Kinetic | rare | Style 1 | Landing does not clear your spins. | costs 0 | the one that takes off |
 
@@ -68,15 +68,15 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Card | | Cost, print | Says | ↑ | Its one job |
 |---|---|---|---|---|---|
 | Handrail | common | 1, grind, 3, Block 4 | Ride: gain 8 Block. | 5 for each grind on the bar | Block that comes back every ride |
-| Sparks | common | Style 1 | When a foe hits you, it takes 4 for each grind on the bar. | 6 | their hits are your damage |
+| Sparks | common | Style 1 | When a foe hits you, it takes 6 for each grind on the bar. | 9 | their hits are your damage |
 | Not a Scratch | common | 1, grind, 3, Block 5 | If nothing got through to you last turn, draw 1 card and gain 1 energy. | costs 0 | pays a turn blocked whole |
 | Body Armour | common | 1, grind and Hands, 3 | Gain 3 Block for each Grip you hold. | costs 0 | Grip into Block |
 | Slow Grind | uncommon | 1, grind, 4, Block 3 | Ride: triple this trick's points. | costs 0 | outgrows the closing-in hit |
 | Dead Weight | uncommon | 1, grind, Block 4 | Add the Block you hold to the line. | costs 0 | the wall, thrown |
 | Wax | uncommon | Style 1 | The first grind trick you play each turn costs 0. | costs 0 | speed for the slow kind |
 | Wallride | uncommon | 2, grind, 6, Block 12 | Land: your Block does not fall at the start of your next turn. | costs 1 | lands without dropping the guard |
-| Rot | rare | Style 1 | When you ride on, every foe loses 3 health for each grind on the bar. | 5 | wins without landing |
-| Gravel Rash | rare | Style 1 | When you gain Block, the foe with the least health takes half as much. | as much | every Block card is an attack |
+| Rot | rare | Style 1 | When you ride on, every foe loses 5 health for each grind on the bar. | 8 | wins without landing |
+| Gravel Rash | rare | Style 1 | When you gain Block, the foe with the least health takes as much. | twice as much | every Block card is an attack |
 
 ### Hands
 | Card | | Cost, print | Says | ↑ | Its one job |
@@ -86,10 +86,10 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Death Grip | common | 1, Hands, 4 | Ride: gain 2 Grip. | costs 0 | Grip that grows |
 | Long Game | common | 1, Hands, 4 | Scry 1 for each Grip you hold. Draw 1 card. | costs 0 | Grip into the card you need |
 | Yank | uncommon | 1, Hands, 5 | Land: spend 1 Grip to halve what every foe deals until your next turn. | costs 0 | Grip into safety |
-| Grudge | uncommon | Style 1 | When you spend a Grip, +12 to the line. | +5 for each Hands on the bar | makes every Grip spender an attack |
+| Grudge | uncommon | Style 1 | When you spend a Grip, +20 to the line. | +8 for each Hands on the bar | makes every Grip spender an attack |
 | Let Go | uncommon | 1, Hands | Spend all your Grip, +7 to the line for each one. | costs 0 | the Grip finisher |
-| Crash Test | uncommon | Style 1 | When you lose health, gain 2 Grip. | costs 0 | pain into Grip, so a hit pays for its own ride |
-| Hangtime | rare | Style 1 | The closing-in hit goes into your line as points, three times over, and not into you. | costs 0 | ride as long as you dare |
+| Crash Test | uncommon | Style 1 | When you lose health, gain 3 Grip. | costs 0 | pain into Grip, so a hit pays for its own ride |
+| Hangtime | rare | Style 1 | The closing-in hit goes into your line as points, five times over, and not into you. | costs 0 | ride as long as you dare |
 | Ambidextrous | rare | Style 1 | Each Grip you hold adds 1 to the multiplier. | costs 0 | keep it or spend it |
 
 ### Flip
@@ -102,7 +102,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Double Take | uncommon | 1, flip | Do the trick before it again. | costs 0 | copies anything |
 | Clean Catch | uncommon | Style 1 | Each flip on the bar adds 0.5 more to the multiplier. | 1 | makes flips a multiplier |
 | Ghost Ride | uncommon | 1, flip, 2 | Ride: do the trick before it again. | costs 0 | a copy every ride |
-| Kitchen Sink | uncommon | 2, flip, 4 | Put one of each kind you are missing on the bar. | costs 1 | the bridge to every kind |
+| Kitchen Sink | uncommon | 1, flip, 4 | Put one of each kind you are missing on the bar. | costs 0 | the bridge to every kind |
 | Déjà Vu | rare | Style 1 | The first trick you play each turn happens twice. | costs 0 | the one that takes off |
 | Everything at Once | rare | 1, no kind. Snap. | Double everything on the bar. | costs 0 | the road to the Groove |
 
@@ -127,3 +127,28 @@ pages use them.
   they fell counts as felled, not as landed on.
 - Nothing is capped for safety. What must not exist is a loop that never ends: a card that comes back to the hand costs
   energy or needs a landing.
+
+## What fights say (2026-12-22)
+
+Two measures, both played by the test player on Hard.
+
+`players/engines.ts`: the starter and six cards of one kind. Every card is played and fires. At Act 1's boss the bare
+starter wins 7 fights of 16 and each engine deck wins 16 of 16. In Act 2 the starter wins 12 of 68, and the engine decks
+47 to 66. A grind deck rides more than half its turns at that boss, a hands deck two in five, and a flip deck lays four
+cards a turn and is done in three.
+
+`players/worths.ts`: 5,000 fights of random decks, each card's share of the health kept.
+
+- A grind deck loses the least in Act 1 (4 health a fight, the others 7). Flip and spin decks lose the least in Act 2 (44
+  and 47, grind and hands 55), where a fight not ended soon ends her.
+- Cards good in any deck: Body Armour, Vertigo, Déjà Vu, Flip Out, Big Spin, Dead Weight, White Knuckles, Take the Hit.
+- Sparks, Rot, Gravel Rash, Crash Test, Centrifuge, Grudge and Hangtime were a loss in a random deck, as they should be,
+  and saved next to nothing in their own, as they should not. Their numbers went up by half or more, and Kitchen Sink went
+  to 1 energy. In their own decks Centrifuge, Gravel Rash and Kitchen Sink now save 4 health at Act 1's boss, Hangtime 3.
+- Still thin: Crash Test saves nothing the test player can find, though by hand it is what lets a hands deck ride with no
+  Block. Hang On, Stalefish and Dig In are worth about nothing in any deck.
+
+The test player's drafter prices a card from the same rows (`mechanics/line/value.ts`, `PAYS`). On Hard, over the same 58
+seeds, she now beats Act 2 in 41 runs where the old prices beat it in 11. A price does not know the deck it joins, so she
+never drafts what only its own deck wants: Sparks, Rot, Wax, Gravel Rash, Crash Test, Hangtime, Quick Feet, Red Mist. When
+cards are added, run `worths.ts` again and refit it.

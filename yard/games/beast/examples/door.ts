@@ -33,9 +33,9 @@ const n = (k: KindKey, word: string): number => ((KINDS[k] as Kind).base.ops.fin
 const COVER = (KINDS.take_cover as Kind).base.ops.reduce((sum, o) => sum + ("block" in o ? o.block : 0), 0);
 /** A kind's Loud at its base face. */
 const loudOf = (k: KindKey): number => (KINDS[k] as Kind).base.loud;
-/** Put Up Bars at its better face, and the cell of it and a plain one: 9 bars and 6. */
+/** Put Up Bars at its better face, and the cell of it and a plain one with two in the cage at their nerve: 6 bars and 3 for each, and 6. */
 const BIG_BARS: DeckEntry = { label: "BigBars", card: kindId("put_up_bars"), upgraded: true };
-const BIG_AND_PLAIN = 9 + 6;
+const BIG_AND_PLAIN = 6 + 2 * 3 + 6;
 /** Jump Scare then Found You! on the Rat Swarm (nerve 19): what lands on it, and on the Hall Moth beside it. */
 const RATS = n("jump_scare", "scare") + n("jump_scare", "scareLoose") + loudOf("jump_scare") + n("found_you", "scare") + loudOf("found_you");
 const BESIDE = n("jump_scare", "scareLoose") + loudOf("jump_scare") + loudOf("found_you");
@@ -181,22 +181,22 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "door-shuts",
     title: "Bars that cover the push shut the door on both moths in the cage as one cell, which takes every bar; a new, empty cage stands",
     teaches: [],
-    setup: fight(MOTHS, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), BIG_BARS, card("BarsA", "put_up_bars")], {
+    setup: fight(MOTHS, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Bump", "bump"), BIG_BARS, card("BarsA", "put_up_bars")], {
       enemies: THREE_MOTHS,
-      shuffles: [["SurpriseA", "SurpriseB", "Hello", "BigBars", "BarsA"], ["SurpriseA", "SurpriseB", "Hello", "BigBars", "BarsA"]],
+      shuffles: [["SurpriseA", "SurpriseB", "Bump", "BigBars", "BarsA"], ["SurpriseA", "SurpriseB", "Bump", "BigBars", "BarsA"]],
     }),
     script: [
       // Moth1 6, Moth2 1, Moth3 1; then Moth2 6, and Loud 1: 7, 7, 2.
       play("SurpriseA", "Moth1"),
       play("SurpriseB", "Moth2"),
-      // 2 on each, then Loud 2: Moth1 and Moth2 3 past their nerve, in the cage; Moth3 6.
-      play("Hello"),
-      { expect: [...thing(0, { panic: 3, push: 7, inCage: true }), ...thing(1, { panic: 3, push: 7, inCage: true }), ...thing(2, { fright: 6, inCage: false }), seen("push", 14)] },
+      // 5 on each and none past its nerve, with no noise: Moth1 and Moth2 at their nerve, in the cage; Moth3 7.
+      play("Bump"),
+      { expect: [...thing(0, { panic: 0, push: 4, inCage: true }), ...thing(1, { panic: 0, push: 4, inCage: true }), ...thing(2, { fright: 7, inCage: false }), seen("push", 8)] },
       play("BigBars"),
       play("BarsA"),
       { expect: [seen("bars", BIG_AND_PLAIN)] },
       end(),
-      // One cell of two, which takes every bar, though they pushed 14. Moth3 hits for 4.
+      // One cell of two, which takes every bar, though they pushed 8. Moth3 hits for 4.
       { expect: [events("shut:2", `taken:${BIG_AND_PLAIN}`), { check: "enemies", are: ["Moth3"] }, seen("cells", 1), seen("caged", 2), seen("bars", 0), seen("push", 0), seen("things.0.inCage", false), { check: "hp", is: 66 }] },
     ],
   },
@@ -526,7 +526,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     title: "In Two Guards the door shuts on the first guard and the fight goes on; it is won as the door shuts on the second",
     teaches: [],
     setup: fight(fightId("guards"), [
-      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), BIG_BARS, card("BarsA", "put_up_bars"),
+      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsD", "put_up_bars"), card("BarsA", "put_up_bars"),
       card("SurpriseD", "surprise"), card("SurpriseE", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("Hello", "hello"),
     ], { enemies: { Guard1: 1, Guard2: 2 } }),
     script: [
@@ -534,12 +534,12 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("SurpriseA", "Guard1"),
       play("SurpriseB", "Guard1"),
       play("SurpriseC", "Guard1"),
-      play("BigBars"),
+      play("BarsD"),
       play("BarsA"),
-      { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", BIG_AND_PLAIN)] },
+      { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", 12)] },
       end(),
       // Guard2's Baton lands; the fight goes on.
-      { expect: [events("shut:1", `taken:${BIG_AND_PLAIN}`), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 64 }] },
+      { expect: [events("shut:1", "taken:12"), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 64 }] },
       // Guard2 3, 9, then the last 5 of its nerve and 1 panic: it pushes 6.
       play("SurpriseD", "Guard2"),
       play("SurpriseE", "Guard2"),
@@ -554,19 +554,19 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     title: "A cell of two and a cell of one pay 4 and 1 prize money as the fight closes: each the square of its head count",
     teaches: [],
     setup: fight(MOTHS, [
-      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), BIG_BARS, card("BarsA", "put_up_bars"),
+      card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Bump", "bump"), BIG_BARS, card("BarsA", "put_up_bars"),
       card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("SurpriseD", "surprise"), card("HelloB", "hello"),
     ], { enemies: THREE_MOTHS }),
     script: [
       // As in door-shuts: Moth1 and Moth2 in one cell.
       play("SurpriseA", "Moth1"),
       play("SurpriseB", "Moth2"),
-      play("Hello"),
+      play("Bump"),
       play("BigBars"),
       play("BarsA"),
       end(),
       { expect: [events("shut:2", `taken:${BIG_AND_PLAIN}`), { check: "gold", is: 0 }] },
-      // Moth3 at 6: 5 and Loud 1 send it in, 4 past its nerve, pushing 8 against 12 bars.
+      // Moth3 at 7: 5 and Loud 1 send it in, 5 past its nerve, pushing 9 against 12 bars.
       play("SurpriseC", "Moth3"),
       play("BarsB"),
       play("BarsC"),

@@ -92,6 +92,19 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   // no kind
   ollie: { air: .5 }, boneless: { grab: 'heel', air: .5 }, brace: { act: 'brace' }, bail_out: { act: 'slide' }, scout: { act: 'look' }, mixtape: { act: 'nod' },
   owe_it: { act: 'raise' }, pay_them_back: { act: 'raise' }, long_way_round: { act: 'nod' }, lean_on_it: { act: 'brace' }, scab_over: { act: 'brace' }, dig_in: { grind: 'tail' },
+  // the pool
+  show_off: { grab: 'nose', air: .6 }, let_it_ride: { grab: 'back', air: .3 }, cannonball: { grab: 'both', air: .64, ms: 1000 }, tough_crowd: { air: .6 }, come_at_me: { air: .36 },
+  hospital_flip: { act: 'bail', flips: 2 }, hung_up: { grind: 'board', ms: 1000 }, drop_in: { grind: 'tail', air: .1 }, slam_section: { act: 'bail', ms: 900 }, stomp: { shove: .5, air: .5, ms: 620 },
+  energy_drink: { act: 'look' }, put_money_on_it: { act: 'raise' },
+  call_it_a_night: { act: 'nod' }, blindside: { turns: 1.5, air: .56 }, hush_money: { act: 'raise' }, barricade: { grind: 'fifty', ms: 1000 }, victory_lap: { act: 'raise' },
+  do_a_kickflip: { flips: 1, air: .5 }, primo: { flips: .5, air: .34, ms: 620 }, getting_warmer: { shove: 1, air: .34 }, hair_trigger: { flips: 3, air: .6, ms: 1000 }, noise_complaint: { grind: 'tail', ms: 1000 },
+  curl_up: { grab: 'both', air: .16, ms: 700 }, loose_board: { act: 'bail', ms: 900 }, lunch_money: { flips: 1, air: .44 }, photo_incentive: { grab: 'toe', air: .5 }, crowd_surf: { act: 'raise' },
+  rail_burn: { grind: 'tail', ms: 1100 }, layback: { grind: 'smith', grab: 'back', ms: 1050 }, look_no_hands: { flips: 1, air: .5 }, tre_flip: { flips: 1, turns: .5, air: .56, ms: 1000 },
+  run_it_back: { grab: 'back', air: .5, ms: 900 }, muscle_memory: { act: 'nod' },
+  hurricane: { grind: 'fifty', turns: 1, ms: 1200 }, axle_stall: { grind: 'fifty', ms: 900 }, caveman: { grind: 'board', air: .6, ms: 1050 }, timber: { grind: 'nose', ms: 1050 },
+  everything_is_a_ledge: { grind: 'crook', ms: 1050 }, jersey_barrier: { grind: 'feeble', ms: 1050 }, method: { grab: 'back', air: .66, ms: 1000 }, break_a_leg: { grab: 'foot', air: .6 },
+  roast_beef: { grab: 'heel', air: .56 }, kick_out: { grab: 'nose', shove: .5, air: .5 }, chicken: { grab: 'both', air: .2, ms: 700 }, stunt_double: { act: 'nod' },
+  no_comply: { shove: .5, flips: 0, air: .3, ms: 700 }, bomb_the_hill: { grab: 'heel', air: .12, ms: 900 },
   bail: { act: 'bail', ms: 900 }, land: { air: .3 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
   high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },

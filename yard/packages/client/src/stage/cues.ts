@@ -56,6 +56,10 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   },
   intent: null,
   spent: (e) => (dir, t) => dir.spent(e.cards, t),
+  answered: (e) => {
+    const card = e.card;
+    return card === null ? null : (dir, t) => dir.spent([card], t);
+  },
   hunch: null,
   floor: null,
   placed: null,

@@ -37,10 +37,16 @@ const COMPILED = compileTerms(terms);
 export const marksOf = (text: string): readonly Mark[] => findTerms(COMPILED, text).map((h) => [h.start, h.end]);
 
 /** The face widths measured: the client's (hand, drawer, crate, reward, shed) at the grid's sizes, and the template's old ones. */
-export const WIDTHS = [96, 104, 111, 120, 126, 128, 134, 141, 149, 150, 167, 188] as const;
+export const WIDTHS = [96, 104, 111, 120, 121, 126, 128, 134, 141, 149, 150, 167, 188] as const;
 
 /** A face's padding, as the shell's Card draws it: a narrow face (under 136) 5 px, a wider 7. */
 export const padOf = (w: number): number => (w < 136 ? 5 : 7);
+
+/** What an upgraded face's words keep clear of the line inside its frame (Card.tsx `PLUS_CLEAR`): at each side, and at the foot. */
+export const PLUS_CLEAR = { side: 3, foot: 2 } as const;
+
+/** How wide a face's words stand at a tier. */
+export const wordsWide = (w: number, tier: number): number => w - 2 * padOf(w) - (tier > 0 ? 2 * PLUS_CLEAR.side : 0);
 
 /** The text's line boxes at 11 px, as the shell's Card sets them: the picture window whole, and cut. */
 export const LINE_AT_11 = { whole: 11 * 1.22, cut: 11 * 1.15 } as const;
@@ -155,7 +161,7 @@ async function main(): Promise<void> {
     const faces = faceTexts();
     const chars = metricChars(faces);
     const measured = await page.evaluate(
-      ({ faces, widths, chars }) => {
+      ({ faces, widths, chars, clear }) => {
         const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
         const host = document.querySelector("[data-region=app]")!;
         const box = document.createElement("div");
@@ -178,7 +184,7 @@ async function main(): Promise<void> {
             const read = (line: number): number => {
               const d = document.createElement("div");
               d.className = "card-text";
-              d.style.cssText = `width:${w - 2 * pad}px;font-size:11px;line-height:${line};text-align:center`;
+              d.style.cssText = `width:${w - 2 * pad - (f.tier > 0 ? 2 * clear : 0)}px;font-size:11px;line-height:${line};text-align:center`;
               d.innerHTML = `<div>${html}</div>`;
               box.appendChild(d);
               const h = d.getBoundingClientRect().height;
@@ -227,7 +233,7 @@ async function main(): Promise<void> {
         });
         return { faces: out, metrics: { chars, text, keyword, title } };
       },
-      { faces, widths: [...WIDTHS], chars },
+      { faces, widths: [...WIDTHS], chars, clear: PLUS_CLEAR.side },
     );
     writeFileSync(FACES_FILE, `${JSON.stringify({ widths: WIDTHS, metrics: measured.metrics, faces: measured.faces }, null, 1)}\n`);
     console.log(`faces.ts: ${measured.faces.length} faces at ${WIDTHS.length} widths, ${chars.length} characters -> ${FACES_FILE}`);

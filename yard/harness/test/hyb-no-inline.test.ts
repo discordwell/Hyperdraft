@@ -1,5 +1,5 @@
 // No measure is made in line inside `advance` (harness unit HY, gap 1a; builder B's readers). On 2026-12-14 a gate's
-// measures job failed twice, the gate fell back to making the measures inside `pnpm yard advance`, and a census of
+// measures job failed twice, the gate fell back to making the measures inside `pnpm yard advance`, and one of
 // 1,200 chunks ran five hours there, printing nothing, unseen by `pnpm yard status`, with no clean way to stop it.
 // `advance` now runs a gate's checks with YARD_NO_INLINE_MEASURE=1: a check that finds its measure missing or stale
 // makes nothing and reads `verdict.harness-unread`, which holds its stage with no round. Run by hand, it still makes it.
@@ -9,10 +9,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Check, Ctx, Game, Verdict } from "../checks/types.ts";
-import dudCensus from "../checks/content/dud-census.check.ts";
 import bossThreatens from "../checks/content/boss-threatens.check.ts";
 import growthPays from "../checks/balance/growth-pays.check.ts";
-import noCruise from "../checks/balance/no-cruise.check.ts";
 import poolSeen from "../checks/balance/pool-seen.check.ts";
 import poolSeenCensus from "../checks/content/pool-seen-census.check.ts";
 import winsThrough from "../checks/players/wins-through.check.ts";
@@ -35,9 +33,7 @@ const unread = (v: Verdict) => (v.faults ?? []).filter((f) => f.code === HARNESS
 
 describe("inside advance, a check makes no measure in line", () => {
   const checks: readonly [Check, string][] = [
-    [dudCensus, "the census measure"],
-    [winsThrough, "the census measure"],
-    [noCruise, "the census measure"],
+    [winsThrough, "the growth measure"],
     [growthPays, "the growth measure"],
     [bossThreatens, "the boss measure"],
     [poolSeen, "the pool-seen measure"],

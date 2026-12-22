@@ -19,6 +19,13 @@ export function digAt(t: CourseTuning, tier: Tier): number {
   return onLadder(t.dig, t.digPast, tier);
 }
 
+/**
+ * The tier a thing that stands works at between its fires (Raise the Fold's mend, Prospector's Lamp's dig, Buttress's hit
+ * back, Shale Wall's Cracks): the one it last fired at. Regression (2026-12-22, played on Hard): each read its metal
+ * alone, so a Fold lifted by a Cairn said 24, 72 and 144, and gave 12 and 36.
+ */
+export const standingTier = (b: { readonly tier: Tier; readonly lift?: number }): Tier => b.tier + (b.lift ?? 0);
+
 /** Whether a card at `tier` digs a seam of `metal` (2.9): its tier is no more than `digReach` below the metal. */
 export function reachesSeam(t: CourseTuning, tier: Tier, metal: Tier): boolean {
   return tier >= metal - t.digReach;
@@ -37,7 +44,7 @@ export function stepsAt(n: Whole, own: Tier): number {
 /** An op with each of its steps as the one number the card gives at its own metal. */
 export type Settled<Op> = { readonly [K in keyof Op]: Steps extends Op[K] ? Exclude<Op[K], Steps> | number : Op[K] };
 
-const isTable = (v: unknown): v is Steps => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number");
+export const isTable = (v: unknown): v is Steps => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number");
 
 /** `op` as a card of the metal `own` does it: its steps read (the page's lines, client/ops/). */
 export const settled = <Op extends CourseOp>(op: Op, own: Tier): Settled<Op> => Object.fromEntries(Object.entries(op).map(([k, v]) => [k, isTable(v) ? stepsAt(v, own) : v])) as unknown as Settled<Op>;

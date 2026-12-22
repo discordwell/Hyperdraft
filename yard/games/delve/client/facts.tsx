@@ -13,15 +13,16 @@
 // it. A moment the script cannot reach is left out and named in `script(...).missed`; the client's test fails on any.
 
 import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cardsForSale, createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { cardsForSale, createLog, dealsOf, gameForRun, newRun, seed, startEncounter, stateUnder } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
-import { STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
 import { forgePrice, oreOf } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { OreByMetal } from "../mechanics/types.ts";
 import { engine } from "./engine.tsx";
@@ -44,7 +45,7 @@ export const NIGHT_TAG = "night";
 export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
-/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on CONTROL.remove does. */
+/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on her offer does. */
 export const REMOVING_TAG = "removing";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -69,7 +70,8 @@ export const facts: FactsTable<Shape> = {
   // loop failed on every title frame. A1 r2 (2026-12-12): the map's rest and trader are pages of their own; the rest's is
   // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
   // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
-  budgets: { title: 31, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
+  // The wins in a row (2026-12-22) are 8 words more on the title and at most 14 on an ending, with what beat her.
+  budgets: { title: 39, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {
@@ -98,7 +100,7 @@ export const facts: FactsTable<Shape> = {
     const course = courseOn(o);
     if (course !== null) {
       t[VALUE.seam] = course.seam.ore;
-      t[VALUE.dug] = course.dug + course.loose;
+      t[VALUE.dug] = oreWonOf(course);
       for (const b of course.blocks) {
         if (b.stands?.wall === true) t[VALUE.wall(b.at)] = b.stands.health;
         if (b.stands?.spike === true) t[VALUE.spike(b.at)] = b.stands.n;
@@ -132,7 +134,7 @@ export const facts: FactsTable<Shape> = {
   where: (o) => {
     const e = o.inner.screen;
     // At the trader, and between fights, each card of the deck, which her removal's claim says leaves it (views.tsx
-    // `Trader`; A1 r2), and a card burned at the bunk's (bunk.tsx `NightPick`).
+    // `Trader`; A1 r2), and a card burned at the bunk's (both takeout.tsx).
     if (e.view === "fence" || e.view === "board") return Object.fromEntries(o.inner.run.deck.map((c) => [`card:${c.uid}`, "deck"]));
     if (e.view !== "encounter") return {};
     const at: Record<string, string> = {};
@@ -370,12 +372,14 @@ function enter(c: CaseDef, setup: Setup): S {
   return { inner, row: [] };
 }
 
-/** One of the pack's fights by its number in the simulation (`delve_fight_<n>`, content/fights.ts). */
-function fight(n: number): CaseDef {
-  const c = Object.values(game.content.cases).find((x) => x.id === `delve_fight_${n}`);
-  if (c === undefined) throw new Missed(`the pack has no fight ${n}`);
+/** One of the pack's fights by its id. */
+function named(id: string): CaseDef {
+  const c = Object.values(game.content.cases).find((x) => x.id === id);
+  if (c === undefined) throw new Missed(`the pack has no ${id}`);
   return c;
 }
+/** One of them by its number in the simulation (`delve_fight_<n>`, content/fights.ts). */
+const fight = (n: number): CaseDef => named(`delve_fight_${n}`);
 
 const kinds = (...k: readonly KindKey[]): CardId[] => k.map(kindId);
 
@@ -688,7 +692,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-discard", s, ["drawer:discard"]);
   });
 
-  // A row of the map with one way on, on Hard (the owner plays Hard first, LN42): the act's middle fight and its bunk's
+  // A row of the map with one way on, on Hard (LN42): the act's middle fight and its bunk's
   // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
   // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
@@ -931,11 +935,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push(FRAME.beside, fill(s));
   });
 
-  // Two Folds standing with two drystone walls (ask T5-fold-chip): The Shell-Beast, on a deck of six, the walls and the
-  // Folds set on the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5), and a
+  // Two Folds standing with two drystone walls (ask T5-fold-chip): the Lamp-eater, who reaches past every wall
+  // (2026-12-22: the Shell-Beast's first blow brought a wall down), on a deck of six, the walls and the Folds set on
+  // the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5), and a
   // Pick on the face.
   moment("two Folds", () => {
-    let s = enter(fight(9), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
+    let s = enter(fight(17), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
     s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Raise the Fold", "Raise the Fold"), KEY.work);
     const stands = (courseOf(s)?.blocks ?? []).flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
     if (stands.filter((x) => x.spike).length !== 2) throw new Missed("two Folds do not stand after the first Work");
@@ -997,6 +1002,36 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
     if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell");
     push("ending-lost", s);
+  });
+
+  // The King's wagers (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the slabs on the new-run page,
+  // a run that plays one, its lost ending, and the summary of a run won on Hard under another.
+  moment("the wagers", () => {
+    const [first, second, third] = dealsOf(game);
+    if (first === undefined) return;
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const opened = engine.newRun({ seed: runSeed, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh);
+    const s = press(opened, innerKey(opened, "skipCard"));
+    push("fight-deal", s);
+    push("fight-deal-deck", s, ["drawer:deck"]);
+    push("fight-deal-stats", s, [`drawer:${DRAWER.stats}`]);
+    // The longest course a wager gives, Act 3's; and two cards on loan, one laid before a Pick, which gains a tier for good.
+    push("fight-deal-long", enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant: first.tuning, difficulty: "hard" }));
+    if (second !== undefined) push("fight-deal-lent", layRow(enter(fight(1), { variant: second.tuning, difficulty: "hard", deck: kinds("doubleshift", "guide", "pick", "pick", "brace") }), "Guide Stone", "Pick"));
+    // The first wolf felled, on the block it fell to, with Topple laid after it.
+    if (third !== undefined) {
+      const wolves = enter(fight(1), { variant: third.tuning, difficulty: "hard", deck: kinds("mattock", "pick", "brace", "wall", "topple") });
+      const felled = press(lay(lay(wolves, "Mattock", 0), "Pick", 2), KEY.work);
+      push("fight-deal-felled", lay(felled, "Topple", (courseOf(felled)?.blocks.findIndex((b) => b.stands !== null) ?? 0) + 1));
+      push("fight-deal-felled-deck", felled, ["drawer:deck"]);
+    }
+    // The deal with the longest name, which the lost page's one button says.
+    const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
+    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
+      const f = out.find((x) => x.id === from)?.save as S | undefined;
+      if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
+      push(id, { ...f, inner: stateUnder(game, f.inner, deal.tuning, "hard") }, tags);
+    }
   });
 
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the

@@ -92,7 +92,7 @@ function loaded(f: { readonly tags: readonly string[]; readonly save: unknown })
 
 /** The page the store is on at a size, with what stands over it: the introduction, a panel, an open drawer. */
 function rendered(store: Store<Shape>, w: number, h: number): string {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   const snap = store.getSnapshot();
   const s = snap.shell;
