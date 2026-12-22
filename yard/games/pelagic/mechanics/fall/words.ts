@@ -12,6 +12,7 @@ import { sourcesOf } from "./floor.ts";
 import { costNow } from "./mana.ts";
 import { deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
+import { BURNED } from "./verbs/food.ts";
 import { grownBefore } from "./verbs/join.ts";
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -71,7 +72,8 @@ const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])
   [/for each card you have played(?: this turn)?/, ({ s }) => s.ledger.turn.cards],
   [/for each card you drew this turn/, ({ s }) => s.ledger.turn.drawn],
   [/for each time you Vented(?: before it)? this turn/, ({ s }) => s.ledger.turn.vented],
-  [/for each food you Vented this turn/, ({ s }) => s.ledger.turn.burned],
+  [/for each food you Vented(?: before it)? this turn/, ({ s }) => s.ledger.turn.burned],
+  [/for each food you Vented before it this fight/, ({ s }) => s.flags[BURNED] ?? 0],
   [/for each time food has dropped this turn/, ({ s }) => s.ledger.turn.dropcount],
   [/all the food you dropped this turn/, ({ s }) => s.ledger.turn.mydropped],
   [/for each ink this fight/, ({ s }) => s.ledger.fight.inks],
@@ -182,7 +184,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("fall", "The fall is the heap of food both sides eat from."),
     rule("join", "A follower joins when it comes on to your floor, from anywhere, in any way. Where several join, each is answered and makes room before the next one joins."),
     rule("sink", `What has no toughness left sinks. It leaves food in the fall for its printed toughness, ${numberWord(t.deathMost)} at most, and a follower's card goes to your spent pile.`),
-    rule("leave", "A follower leaves your floor when it sinks, when it goes back to your hand, or when it leaves and joins again."),
+    rule("leave", "A follower leaves your floor when it sinks, when it goes back to your hand, or when it leaves and joins again. One that leaves and joins again as your turn ends still does what you told it to."),
     rule("grow", "A follower that grows N has +N/+N until it leaves your floor."),
     rule("size", "Biggest and smallest go by power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last."),
     rule("spent", "Your spent pile holds the tricks you have played, the followers that sank and the cards you gave up. When your deck is empty it is shuffled and becomes your deck."),

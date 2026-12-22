@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DECK_CARDS } from "../content/index.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { STEPS_IN } from "../content/pool.ts";
+import { fallRunOf } from "../mechanics/state.ts";
 import { GOOD_WITH } from "../wiki/cards.ts";
 import { packWith } from "./helpers/fight.ts";
 import type { Row } from "./helpers/water.ts";
@@ -322,6 +323,48 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   "shape-in-the-ink": [[{ floor: ["wreckfish"], hand: ["shape-in-the-ink", "nip"] }, (w) => { w.cast("shape-in-the-ink").ink("nip:g"); expect(w.food).toBe(2); w.end().end([["wreckfish", "s"], ["wreckfish", "s"]]); }, { dealt: 4 + 4 }]],
   megamouth: [[{ floor: ["fry", "fry", "fry", "fry", "fry"], hand: ["megamouth"] }, (w) => w.cast("megamouth"), { floor: ["fry 2/2", "fry 2/2", "fry 2/2", "fry 2/2", "fry 2/2", "megamouth 4/5"] }]],
   "sixgill-shark": [[{ hand: ["sixgill-shark", "glass-shrimp"], food: 4, kin: ["kin-isopod-1"] }, (w) => { w.cast("sixgill-shark", { young: true }).cast("glass-shrimp"); expect(w.paid).toBe(1 + 2); w.end().end([["sixgill-shark", "e"]]); }, { kin: [], also: (w) => expect(w.floor).toContain("sixgill-shark 5/5") }]],
+  // ---- the rares
+  siphonophore: [[{ floor: ["siphonophore", "krill", "lanternfish", "whiptail-gulper"] }, () => 0, { also: (w) => expect(w.floor[0]).toBe("siphonophore 8/9") }]],
+  hatching: [[{ floor: ["frilled-shark", "fry", "fry", "fry"], hand: ["hatching"] }, (w) => w.cast("hatching").end(Array(4).fill(["frilled-shark", "s"]) as [string, string][]), { dealt: 12 }]],
+  "the-shoal-turns": [[{ floor: Array(5).fill("krill") as string[], hand: ["the-shoal-turns"] }, (w) => { w.cast("the-shoal-turns"); expect(w.dealt).toBe(25); w.end(Array(5).fill(["krill", "s"]) as [string, string][]); }, { dealt: 50 }]],
+  "the-bloom": [[{ floor: ["herring-ball"], hand: ["false-bottom", "the-bloom"] }, (w) => w.cast("false-bottom").cast("the-bloom"), { dealt: 6 + 1, also: (w) => expect(w.floor[0]).toBe("herring-ball 1/4") }]],
+  "black-swallower": [[{ floor: ["wreckfish^2"], hand: ["black-swallower"], kin: ["kin-isopod-1"] }, (w) => w.cast("black-swallower", { at: "kin-isopod-1" }).end([["wreckfish", "g>h"]]), { kin: [], floor: ["wreckfish 6/6", "black-swallower 3/4"], hurt: 0 }]],
+  "what-falls": [[{ floor: ["pelican-eel", "rockfish", "krill"], hand: ["what-falls"], food: 5 }, (w) => w.cast("what-falls"), { floor: ["pelican-eel 11/14", "rockfish 12/12", "krill 11/11"] }]],
+  "ocean-sunfish": [[{ hand: ["ocean-sunfish", "scraps"] }, (w) => { w.cast("ocean-sunfish", { young: true }).cast("scraps"); expect(w.paid).toBe(1 + 1); w.end().end([["ocean-sunfish", "e"]]); }, { floor: ["ocean-sunfish 8/8"] }]],
+  "giant-oarfish": [[{ floor: ["giant-oarfish"], hand: ["cannonball", "cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["giant-oarfish"] }).cast("cannonball", { name: ["giant-oarfish"] }).cast("cannonball", { name: ["giant-oarfish"] }), { dealt: 18, floor: [] }]],
+  "greenland-shark": [[{ hand: ["greenland-shark"], floor: ["rockfish"], health: 2 }, (w) => { w.cast("greenland-shark"); const card = w.follower("greenland-shark").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 2 }); }, {}]],
+  "whale-fall": [[{ hand: ["wreckfish", "kitefin-shark", "down-they-go", "whale-fall"] }, (w) => { w.cast("wreckfish").cast("kitefin-shark").cast("down-they-go", { name: ["wreckfish", "kitefin-shark"] }); expect([w.dealt, w.food]).toEqual([2 * 3, 2 + 3 + 2 - 2]); w.cast("whale-fall"); }, { dealt: 6 + 2, food: 5 + 2 }]],
+  "old-seep-worm": [[{ hand: ["old-seep-worm"] }, (w) => { w.cast("old-seep-worm").end().act("old-seep-worm"); expect(w.paid).toBe(-2); w.end().act("old-seep-worm"); expect(w.paid).toBe(-4); w.end().act("old-seep-worm"); }, { paid: -6 }]],
+  "pearl-octopus": [
+    [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout"], food: 3 }, (w) => { w.cast("spout"); expect(w.dealt).toBe(6 + 3); }, {}],
+    [{ floor: ["pearl-octopus", "bone-worm"], hand: ["spout"], spent: ["wreckfish"], food: 3 }, (w) => w.cast("spout"), { floor: ["pearl-octopus 1/4", "bone-worm 5/6"] }],
+    [{ floor: ["pearl-octopus"], hand: ["marine-snow", "spout"], food: 2 }, (w) => w.cast("marine-snow").cast("spout"), { food: 1 }],
+  ],
+  "black-smoker": [
+    [{ hand: ["black-smoker", "hot-plume"], food: 8 }, (w) => w.cast("black-smoker").cast("hot-plume"), { dealt: 52 }],
+    [{ hand: ["hot-plume"], food: 8 }, (w) => w.cast("hot-plume"), { dealt: 24 }],
+  ],
+  "elephant-seal": [[{ floor: ["elephant-seal"], hand: ["gobble"], food: 5 }, (w) => { w.cast("gobble", { name: ["elephant-seal"] }).act("elephant-seal"); expect(w.paid).toBe(3 - 5); w.end().act("elephant-seal"); }, { paid: -5 }]],
+  quake: [[{ hand: ["quake"], sources: Array(6).fill("source-heat") as string[] }, (w) => w.cast("quake", { name: Array(6).fill("source-heat") as string[] }), { dealt: 18, sources: 0 }]],
+  "night-rise": [[{ hand: ["night-rise", "wreckfish"] }, (w) => { w.cast("night-rise").cast("wreckfish").end([["wreckfish", "r"]]); expect(w.food).toBe(2); w.cast("wreckfish"); }, { food: 4, paid: 3 }]],
+  upwelling: [[{ floor: ["wreckfish", "kitefin-shark", "comb-jelly", "krill"], hand: ["upwelling"] }, (w) => w.cast("upwelling", { name: ["wreckfish", "kitefin-shark", "comb-jelly", "krill"] }), { paid: 0, hand: ["comb-jelly", "kitefin-shark", "krill", "wreckfish"] }]],
+  "beaked-whale": [[{ floor: ["wreckfish^1", "kitefin-shark", "giant-larvacean"], hand: ["beaked-whale"], fight: { mysunk: 2 } }, (w) => w.cast("beaked-whale"), { food: 2 + 3, dealt: 2, also: (w) => expect(w.floor).toContain("wreckfish 5/5") }]],
+  "firefly-squid": [
+    [{ hand: ["feel-around", "lanternfish", "sea-cucumber", "firefly-squid"] }, (w) => w.cast("feel-around", { name: ["lanternfish", "sea-cucumber"] }).cast("firefly-squid"), { also: (w) => expect([...w.floor].sort()).toEqual(["firefly-squid 2/2", "lanternfish 1/1", "sea-cucumber 0/2"]) }],
+    [{ floor: ["king-crab"], hand: ["firefly-squid"], spent: ["lanternfish", "sea-cucumber"] }, (w) => w.cast("firefly-squid").end(), { dealt: 2 + 2 }],
+  ],
+  "the-feast": [[{ floor: ["rockfish", "krill"], hand: ["the-feast", "spawning-run", "down-they-go"] }, (w) => w.cast("the-feast").cast("spawning-run").cast("down-they-go", { name: ["fry", "fry"] }), { floor: ["rockfish 4/4", "krill 3/3"] }]],
+  "lions-mane": [[{ floor: ["lions-mane", "krill", "fry"], hand: ["trailing-threads"] }, (w) => w.cast("trailing-threads", { at: "hunter" }).end().end().end(), { dealt: 9 }]],
+  "giant-squid": [[{ hand: ["source-glow", "giant-squid"], kin: ["kin-squid-1", "kin-hagfish-1"] }, (w) => w.ink("source-glow").cast("giant-squid"), { kin: [], floor: ["giant-squid 7/7", "kin-squid-1 2/2", "kin-hagfish-1 2/2"] }]],
+  "eight-arms": [
+    [{ hand: ["eight-arms", "settle"] }, (w) => w.cast("eight-arms").end().cast("settle"), { food: 6 }],
+    [{ hand: ["eight-arms", "black-water"], fight: { inks: 2 } }, (w) => w.cast("eight-arms").end().cast("black-water"), { dealt: 6 * 2 }],
+  ],
+  "one-body": [[{ floor: ["frilled-shark", "wreckfish"], hand: ["one-body"] }, (w) => w.cast("one-body", { name: ["frilled-shark", "wreckfish"] }).end([["frilled-shark", "s"]]), { dealt: 3 * (1 + 4) }]],
+  "mimic-octopus": [[{ floor: ["sea-cucumber^8"], hand: ["mimic-octopus"] }, (w) => w.cast("mimic-octopus", { name: ["sea-cucumber"] }), { floor: ["sea-cucumber 8/10", "sea-cucumber 8/10"], paid: 4 }]],
+  "everything-she-knows": [[{ floor: ["rockfish"], hand: ["everything-she-knows"], spent: ["change-colour", "little-fry", "light-up"] }, (w) => w.cast("everything-she-knows").cast("change-colour").cast("little-fry").cast("light-up"), { floor: ["rockfish 6/2", "fry 5/1"], paid: 4 - 1 + 1 + 2 }]],
+  "open-arms": [[{ hand: ["open-arms"], kin: ["kin-squid-1", "kin-squid-1", "kin-squid-1"] }, (w) => w.cast("open-arms", { at: "kin-squid-1" }).end([["kin-squid-1", "g>h"]]), { kin: [], hurt: 1 }]],
+  "sperm-whale": [[{ hand: ["sperm-whale", "gobble"], food: 6 }, (w) => { w.cast("sperm-whale", { young: true }); expect(w.paid).toBe(1); w.cast("gobble", { name: ["sperm-whale"] }); }, { dealt: 9, floor: ["sperm-whale 9/9"] }]],
   // ---- sources
   "reef-edge": [
     [{ hand: ["reef-edge", "krill"] }, (w) => w.cast("reef-edge").cast("krill"), { floor: ["fry 1/1", "krill 1/1", "fry 1/1"] }],
@@ -344,6 +387,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "warm-shallows": [[{ floor: ["boxer-crab"], hand: ["warm-shallows"] }, (w) => w.cast("warm-shallows", { at: "hunter" }).end([["boxer-crab", "s"]]), { dealt: 1 + 4 }]],
   "mussel-bed": [[{ hand: ["mussel-bed"], first: "set" }, (w) => w.cast("mussel-bed").end().end([["mussel-bed", "g>h"]]), { hurt: 0 }]],
+  "whale-ribs": [[{ floor: ["fry", "krill", "fry"], hand: ["whale-ribs", "down-they-go"] }, (w) => w.cast("whale-ribs").cast("down-they-go", { name: ["fry", "krill", "fry"] }), { paid: 2 - 4 }]],
 };
 
 const WHOLE = packWith();

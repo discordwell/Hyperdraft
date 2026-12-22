@@ -82,9 +82,12 @@ export function countsRead(game: Game, rule: readonly string[], hears: (when: st
 const BY_HAND: readonly (readonly [RegExp, string])[] = [
   [/\b(?:pw|th)\(/, "power of one creature"],
   [/\b(?:down|lift_many)\(/, "followers you name"],
-  [/\beatsources\(/, "sources you name"],
+  [/\b(?:eat|sink)sources\(/, "sources you name"],
   [/\blook\([^)]*grow=/, "followers it turns up"],
   [/\bguests\(/, "guests it carries"],
+  [/^static keywords\b/, "keywords your other followers have"],
+  [/\bsmoker=/, "food burned before it"],
+  [/\bgr\(|\ballgrown\b/, "what your followers have grown"],
   [/^static guard_(?:each|all)\b/, "other guards"],
   [/\bburnednow\b|^vents.*\bn\b/, "food burned at once"],
   [/^struck.*\b(?:n|took)\b/, "damage it takes"],

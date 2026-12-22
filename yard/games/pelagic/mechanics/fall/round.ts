@@ -18,7 +18,7 @@ import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, sta
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
 import { ordersTaken } from "./payload.ts";
-import { ENDED, atOnce, happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { gulp } from "./verbs/food.ts";
 import { LAST_BLOW } from "./verbs/index.ts";
@@ -120,11 +120,11 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
 
 const STRIKE = ruleCause("strike");
 
-/** END TURN is pressed with these orders. The eaters eat and are tapped; then the strikers set out. Returns those that did, by id. */
-export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<number> {
+/** END TURN is pressed with these orders. The eaters eat and are tapped; then the strikers set out. Returns those that did (`bearerId`). */
+export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<string> {
   s.flags[ENDED] = 1;
   s.orders = [...ordersTaken(es, s, orders)];
-  const out = new Set<number>();
+  const out = new Set<string>();
   for (const f of ordered(s, "e")) {
     if (!fit(es, s, f)) continue;
     f.tapped = true;
@@ -135,22 +135,23 @@ export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): Read
   for (const f of strikersOf(s)) {
     if (!fit(es, s, f) || strikesOf(es, s, f) <= 0) continue;
     setsOut(es, s, f, STRIKE);
-    out.add(f.id);
+    out.add(bearerId(s, f));
   }
   return out;
 }
 
 /** Step 4: the strikes land, one after another. One that strikes more than once sets out again before each after its first. */
-function strikes(es: EncSim, s: FallState, out: ReadonlySet<number>, before: ReadonlyMap<number, EnemyUid>): void {
-  const done = new Set<number>();
+function strikes(es: EncSim, s: FallState, out: ReadonlySet<string>, before: ReadonlyMap<string, EnemyUid>): void {
+  const done = new Set<string>();
   for (;;) {
-    const f = strikersOf(s).find((x) => !done.has(x.id));
+    const f = strikersOf(s).find((x) => !done.has(bearerId(s, x)));
     if (f === undefined || es.enc.outcome !== null) return;
-    done.add(f.id);
+    const one = bearerId(s, f);
+    done.add(one);
     const times = strikesOf(es, s, f);
     for (let i = 0; i < times && fit(es, s, f); i++) {
-      if ((i > 0 || !out.has(f.id)) && !setsOut(es, s, f, STRIKE)) break;
-      lands(es, s, f, STRIKE, { kin: before.get(f.id) ?? null });
+      if ((i > 0 || !out.has(one)) && !setsOut(es, s, f, STRIKE)) break;
+      lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
     }
     f.tapped = true;
   }
@@ -176,7 +177,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   if (es.enc.outcome !== null) return;
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);
-  strikes(es, s, out, new Map(pairs.map((b) => [b.striker, b.kin as EnemyUid])));
+  strikes(es, s, out, new Map(pairs.map((b) => [bearerId(s, byId(s, b.striker)!), b.kin as EnemyUid])));
   restGulps(es, s);
   if (es.enc.outcome !== null) return;
 

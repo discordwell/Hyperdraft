@@ -67,7 +67,7 @@ function off(es: EncSim, s: FallState, uid: number): number {
   }
   n += offNow(es, s, uid);
   if (card.data.kind === "follower") {
-    if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) n += s.ledger.timesjoined[String(uid)] ?? 0;
+    if (s.kept.length > 0) n += keptStatic(es, s, "nightrise") * (s.ledger.timesjoined[String(uid)] ?? 0);
     if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
   } else if (card.data.kind === "trick") {
     if (s.ledger.turn.tricks === 0) n += keepsakeStatic(es, s, "trick_less");

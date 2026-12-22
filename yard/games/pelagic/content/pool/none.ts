@@ -242,11 +242,11 @@ export const NONE: Cards = {
     name: "Eight Arms", rarity: "rare", step: 5, builds: ["ink", "vent"],
     cost: cost(3),
     plain: {
-      text: "For the rest of the fight, the first trick you play each turn happens twice.",
+      text: "For the rest of the fight, the first other trick you play each turn happens twice.",
       rule: ["keep: firstagain=1"],
     },
     practised: {
-      text: "For the rest of the fight, the first trick you play each turn happens once more for each trick you hold.",
+      text: "For the rest of the fight, the first other trick you play each turn happens once more for each trick you hold.",
       rule: ["keep: firstagain=held"],
     },
   }),
@@ -299,12 +299,12 @@ export const NONE: Cards = {
     name: "Open Arms", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4),
     plain: {
-      text: "A kin joins you.",
+      text: "A kin joins you, and every other of its kind with it.",
       rule: ["cast: turnkin(aim,0)"],
       ask: one("kin"),
     },
     practised: {
-      text: "A kin joins you, and is yours for the run.",
+      text: "A kin joins you, and every other of its kind with it. They are yours for the run.",
       rule: ["cast: turnkin(aim,1)"],
       ask: one("kin"),
     },

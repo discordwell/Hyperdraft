@@ -182,8 +182,9 @@ describe("the numbers on the board before END TURN", () => {
         // The working behind each strike is the strike: its parts add up to what lands, on the kin or the hunter.
         for (const [id, f] of Object.entries(known.followers)) {
           const by = o!.strikers[Number(id)];
-          expect(f.strike === null || by !== undefined, `${at}: follower ${id}`).toBe(true);
-          if (f.strike !== null && f.dies !== "end" && truth.after.foes[theHunter(es) as number]?.dies === null) expect(by!.parts.reduce((n, x) => n + x.n, 0), `${at}: follower ${id}`).toBe(f.strike.n);
+          // One that a card has strike as others set out (a practised Moray) was told no strike of its own: its number stands alone, with no working beside it.
+          if (by === undefined) expect(f.strike === null || orderOf(d, Number(id)).kind !== "s", `${at}: follower ${id}`).toBe(true);
+          else if (f.strike !== null && f.dies !== "end" && truth.after.foes[theHunter(es) as number]?.dies === null) expect(by.parts.reduce((n, x) => n + x.n, 0), `${at}: follower ${id}`).toBe(f.strike.n);
         }
         // Each strike's lane: it comes where the foe that shows it strikes in the turn, and lands what the turn lands.
         for (const x of o!.strikes) {

@@ -6,6 +6,7 @@ import { legalActions, relicId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { fallRunOf } from "../mechanics/state.ts";
 import type { Given, Row, Water } from "./helpers/water.ts";
 import { played } from "./helpers/water.ts";
 
@@ -169,6 +170,9 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ambergris: [[{ floor: ["wreckfish^2", "wreckfish^2"] }, (w) => w.end([["wreckfish", "s"], ["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2 + 2) }], [{ floor: ["wreckfish^1"] }, (w) => w.end([["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2) }]],
   // The first follower you cast each fight that costs 5 or more joins with a twin.
   "twin-pearl": [[{ hand: ["coelacanth", "moray"] }, (w) => w.cast("coelacanth"), { floor: ["coelacanth 7/6", "coelacanth 7/6"], paid: 6 }], [{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish"), { floor: ["wreckfish 4/4"] }]],
+
+  // Your biggest follower keeps half of what it has grown for the next fight it joins. (Of 5 that is 2.)
+  "whale-tooth": [[{ floor: ["rockfish^5", "krill^3"], health: 7 }, (w) => { const card = w.follower("rockfish").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).next).toEqual({ [card]: 2 }); }, {}]],
 
   // ---- the bosses' own
   // Your first striker each turn has Through, and +1 power for each turn of the fight so far. (It is turn 2.)
