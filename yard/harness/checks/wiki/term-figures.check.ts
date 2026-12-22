@@ -17,7 +17,7 @@
 // has none of is a fault (a typo there was dropped without a sound by the ask file and the glossary).
 
 import type { Game } from "../../../packages/core/src/index.ts";
-import type { GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
+import type { GameTerms, Question, Ref } from "../../../packages/wiki/src/registry.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
@@ -46,8 +46,9 @@ export function figuresIn(text: string): string[] {
   return out;
 }
 
-/** A term's popout and page as sentences, each once. */
-const sentencesOf = (t: { readonly short: string; readonly page: readonly string[] }): string[] => [...new Set([t.short, ...t.page].flatMap((l) => l.split(/(?<=[.!?])\s+/)).filter((x) => x.trim() !== ""))];
+/** A term's popout, page and answered questions as sentences, each once. */
+const sentencesOf = (t: { readonly short: string; readonly page: readonly string[] }, questions: readonly Question[]): string[] =>
+  [...new Set([t.short, ...t.page, ...questions.flatMap((x) => [x.q, x.a])].flatMap((l) => l.split(/(?<=[.!?])\s+/)).filter((x) => x.trim() !== ""))];
 
 /** One term's figures that none of the sources of the sentence giving it says, and the most sources one such sentence rests on. */
 export type FigureMiss = { readonly term: string; readonly name: string; readonly figures: readonly string[]; readonly sources: number };
@@ -116,7 +117,7 @@ export async function figureMisses(game: Game, terms: GameTerms, title?: string)
     const own = [...t.rules.map((id) => rules.get(id) ?? ""), notes.get(t.id) ?? "", ...(names.includes(money) ? pays : []), ...(names.some((f) => off.includes(f)) ? gives : [])].filter((x) => x !== "");
     const out: string[] = [];
     let most = 0;
-    for (const sentence of sentencesOf(t)) {
+    for (const sentence of sentencesOf(t, terms.questions?.[`t:${t.id}`] ?? [])) {
       const said = figuresIn(sentence);
       if (said.length === 0) continue;
       examined += said.length;

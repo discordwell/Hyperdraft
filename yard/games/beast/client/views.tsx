@@ -899,6 +899,8 @@ export function shopParts(m: Model): { readonly cards: readonly ForSale[]; reado
  */
 export const OWN_SHELF = { title: "Only at Nan's", line: "Cards no fight gives you. Any deck can use them." } as const;
 const OWN_CAPTION_H = 22;
+/** The caption's room over the shelf, clear of the rarity tags pinned over its cards' tops. */
+const OWN_CAPTION_GAP = 14;
 
 function OwnCaption() {
   const tip = useTip(OWN_SHELF, { focusable: false });
@@ -1078,7 +1080,7 @@ function Shop(props: Dressed) {
         const own = parts.own.length > 0;
         // Two rows of wares (LN538, LN539): the five a fight could offer and the trophies; her own shelf, under its
         // caption, and her take-out's offer. His deck is drawn only once the offer is pressed, over her page.
-        const fixed = leave + head + Math.max(HEADING_H, face) + 3 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP) + OWN_CAPTION_H + GAP;
+        const fixed = leave + head + Math.max(HEADING_H, face) + 3 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP) + OWN_CAPTION_H + OWN_CAPTION_GAP;
         const row = { cards: parts.cards.length, beside: parts.trophies.length > 0 ? TROPHY_W + ROW_GAP : 0 };
         const even = goodsSize(room, fixed, 2, row);
         // The first row is as tall as its trophies' column where that is taller than its cards (three trophies, LN541).
@@ -1108,7 +1110,7 @@ function Shop(props: Dressed) {
               </div>
               <div className="row" style={{ gap: ROW_GAP, alignItems: "flex-end", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
                 {own && (
-                  <div className="col" style={{ alignItems: "center", gap: GAP / 2, flex: "none" }}>
+                  <div className="col" style={{ alignItems: "center", gap: OWN_CAPTION_GAP, flex: "none" }}>
                     <OwnCaption />
                     <div className="row" data-zone="own" data-glide="" style={{ gap: GOODS_GAP, flexWrap: "nowrap" }}>
                       {parts.own.map((c) => (

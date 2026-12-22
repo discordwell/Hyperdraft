@@ -5,6 +5,7 @@
 
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
+import type { Question } from "./registry.ts";
 
 /** A rule a line cites, from the page that holds it: `rule(n)` links "rule n", `refs(ns)` links each number alone. */
 export type Cite = { readonly rule: (n: number) => string; readonly refs: (ns: readonly number[]) => string };
@@ -83,4 +84,6 @@ export type WikiOwn = {
    * glossary, so a status's page and how a player comes by it are on the site (W1 r1, looker-screen 13; LN4001).
    */
   readonly termPages?: Readonly<Record<string, readonly string[]>>;
+  /** The questions each term's page answers, by its id (registry.ts `GameTerms.questions`), after its lines in the glossary. */
+  readonly termQuestions?: Readonly<Record<string, readonly Question[]>>;
 };

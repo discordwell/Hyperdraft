@@ -192,6 +192,25 @@ describe("the wiki panel's pages", () => {
     expect(m).toContain("To give a foe ");
   });
 
+  it("draws the questions a page answers under its lines, each with its answer once and its words marked, and no such section on a page with none", () => {
+    const asked = { ...TERMS, questions: { "t:grit": [{ id: "grit-block", q: "Does Grit get past Block?", a: "No. Block takes the whole hit first." }] } };
+    const pages = new Map(termPages(asked).map((p) => [p.id, p]));
+    const m = render(withTerms(), createElement(PageView, { id: "t:grit", byId: pages, tap: 44 }));
+    expect(tagsWith(m, { "data-wiki-questions": "" })).toHaveLength(1);
+    expect(m.match(/takes the whole hit first\./g)).toHaveLength(1);
+    expect(m.indexOf("takes the whole hit first.")).toBeGreaterThan(m.indexOf("Each hit adds your "));
+    // Block is a button to its page in both lines; the page's own word is not.
+    expect(tagsWith(m, { "data-term": "block" })).toHaveLength(2);
+    expect(render(withTerms(), createElement(PageView, { id: "t:block", byId: pages, tap: 44 }))).not.toContain("data-wiki-questions");
+  });
+
+  it("heads the answer to a question of the game's own with the question as the game asks it", () => {
+    const answer = { answer: "No. Block takes the whole hit first.", pages: ["t:cracks"], asked: "Does Grit get past Block?", from: "wiki" as const, seq: 1 };
+    const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
+    expect(tagsWith(m, { "data-wiki-meaning": "" })).toHaveLength(1);
+    expect(m.indexOf("Does Grit get past Block?")).toBeLessThan(m.indexOf("No. Block takes the whole hit first."));
+  });
+
   it("draws a term's page from the game's terms alone where no wiki file stands beside the page", () => {
     const pages = new Map(termPages(TERMS).map((p) => [p.id, p]));
     const m = render(withTerms(), createElement(PageView, { id: "t:grit", byId: pages, tap: 44 }));

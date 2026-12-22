@@ -45,6 +45,21 @@ export type GameTerm = {
 };
 
 /**
+ * A question a player asks, with its answer in a line of its own: what a page's lines leave to be worked out, how one
+ * mechanic meets another most of all ("Does Drag stop a highball?"). A game holds each to its engine by a test that plays it.
+ */
+export type Question = {
+  /** Lower case, hyphens; one question's in the whole game (its proof in the game's tests is found by it). */
+  readonly id: string;
+  /** The question as a player says it, ending in "?". */
+  readonly q: string;
+  /** The answer: one line, whole without the page round it. */
+  readonly a: string;
+  /** Other ways a player says the same question. The ask finds it by them; nothing shows them. */
+  readonly also?: readonly string[];
+};
+
+/**
  * A game's terms. `names`: the names of its things (cards, trophies, foes, places; `thingNames`), which are no terms: each
  * is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says no wall).
  */
@@ -52,6 +67,8 @@ export type GameTerms = {
   readonly game: string;
   readonly terms: readonly GameTerm[];
   readonly names?: readonly string[];
+  /** The questions a page answers, by the page's id (`t:drag`), in the order the page shows them. */
+  readonly questions?: Readonly<Record<string, readonly Question[]>>;
   /**
    * The words a player brings for a page before they know the game's own ("escaped", "shield", "upgrade"), by the page's
    * id (`t:cornered`, `u:cage.hand`). The ask finds the page by them, in any case; no text marks one and no page shows one.
@@ -143,7 +160,16 @@ export type AskPage = {
   readonly reads?: readonly string[];
   /** The words a player brings for it (`GameTerms.asks`): in the file they are its text's last line, `OTHER_WORDS`. */
   readonly asks?: readonly string[];
+  /** The questions it answers (`GameTerms.questions`): in the file each is a line of its text too (`questionLine`). */
+  readonly questions?: readonly Question[];
 };
+
+/**
+ * A question and its answer as one line of a page's text. They are said there because the site's ask picks its pages by
+ * their text and answers from it; a page in the game draws them apart, and takes these lines off again (the shell's
+ * `parseAskFile`).
+ */
+export const questionLine = (x: Pick<Question, "q" | "a">): string => `${x.q} ${x.a}`;
 
 /**
  * How a page's text in the file opens its line of `asks`. They are said there, beside "Makes it:", because the site's

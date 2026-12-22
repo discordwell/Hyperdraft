@@ -270,4 +270,19 @@ describe("the registry's terms in the pack's glossary and in a page's address", 
       "terms[0] (A): its makes are not a list of { kind, id }",
     ]);
   });
+
+  it("refuses questions of the wrong shape, a line each, and two of one id anywhere in the game", () => {
+    const terms = [term({ id: "a", name: "A" })];
+    const good = { id: "a-stays", q: "Does it stay?", a: "No.", also: ["is it kept"] };
+    expect(termsShapeFaults({ game: "g", terms, questions: { "t:a": [good], "u:end": [{ ...good, id: "end" }] } })).toEqual([]);
+    expect(termsShapeFaults({ game: "g", terms, questions: { "t:a": [good, { id: "B c", q: "It stays", a: "No.\nIt goes.", also: "kept" }], "u:end": [good], "u:map": good } })).toEqual([
+      "questions[t:a][1]: its id is not lower case words joined by hyphens",
+      'questions[t:a][1]: its question is not one line that ends in "?"',
+      "questions[t:a][1]: its answer is not one line",
+      "questions[t:a][1]: its other wordings are not a list of words",
+      "questions[u:end][0]: two questions have the id a-stays",
+      "questions[u:map] is not a list",
+    ]);
+    expect(termsShapeFaults({ game: "g", terms, questions: [good] })).toEqual(["`terms.questions` is not an object of lists by page"]);
+  });
 });
