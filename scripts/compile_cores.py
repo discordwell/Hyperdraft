@@ -28,7 +28,7 @@ CORES = {
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
 LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",
-          "return-value")
+          "return-value", "func-returns-value")
 
 
 def compiled(modules: list[str], out: Path) -> None:
