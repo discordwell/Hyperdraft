@@ -16,8 +16,8 @@
 //   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action|panel]
 //
 // The first act of a turn that can be taken back is: UNDO pressed, the page as it was before the act, the act made again.
-// A page may stand still after that and after nothing else (HOLD FAST, 2026-12-22): one that draws its fight itself is asked
-// for it once more after the run, by each way it has to end a turn (`answersAfterUndo`).
+// A page may stand still after that and after nothing else: one that draws its fight itself is asked for it once more, on
+// pages beside the run's (undo-holds.ts).
 //
 // The client must be built. It takes the machine's browser slot and a free port. Exits 0 (played), 1 (a finding), or
 // MACHINE_EXIT when no browser could be started, or it went away in the middle of the run.
@@ -33,17 +33,17 @@ import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import { firstDifference } from "../harness/checks/screen/whole.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
-import { MOTION_TAG } from "../packages/shell/src/page.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";
 import { gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
 import type { Door, E, Pick, S } from "./own-player.ts";
-import { anyPick, endOf, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
+import { anyPick, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
 import { openRunStore } from "./run-store.ts";
 import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
+import { UNDO, undoHolds } from "./undo-holds.ts";
 import { readWiki } from "./wiki-open.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
 
@@ -62,11 +62,6 @@ const OTHERS = 12;
 const UNDOS = 5;
 /** How many files that are not there are named. */
 const NAMED = 5;
-const UNDO = '[data-control="undo"]:not([disabled]):visible';
-
-/** END TURN by the page's own control, beside the keys that may end one; and how often a way is tried, half a second apart. */
-const CONTROL = "control";
-const END_TRIES = 12;
 
 export type PageKind = "crash" | "refused" | "stuck" | "no-end";
 export type PageFinding = { readonly kind: PageKind; readonly where: string; readonly what: string };
@@ -141,14 +136,13 @@ function plantPanel(): void {
  * Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. `absent`
  * gathers the files the page asked for in vain: it goes on without a picture its build does not carry, and says nothing.
  */
-async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null, own: boolean, absent: Set<string>): Promise<Played> {
+async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null, own: boolean, flat: boolean, absent: Set<string>): Promise<Played> {
   const e = client.engine;
   const ctx = await browser.newContext({ viewport: sizeOf(SIZE) });
   ctx.setDefaultTimeout(WAIT_MS);
   const page = await ctx.newPage();
   const kept = await openRunStore();
   await page.route("**/runlog", async (route) => route.fulfill({ status: await kept.take(route.request().postData()) }));
-  const flat = await drawsSlowly(browser);
   if (flat) await page.addInitScript(no3d);
   if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
   if (plant === "panel") await page.addInitScript(plantPanel);
@@ -259,79 +253,6 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       const no = await act(key);
       return { wrong: d === null ? null : `UNDO after ${key} brings back another page than the one before it: ${d.path}`, stops: no === null ? null : `after UNDO the page does not take ${key} again: ${no.said}` };
     };
-    /** Ends the turn as a person does, by `way`: false when the run did not move. */
-    const endBy = async (way: string, end: ActionKey): Promise<boolean> => {
-      const before = await revisionOf(page);
-      if (way === CONTROL) {
-        const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), end);
-        const at = g?.kind === "click" ? await seenPoint(page, g.at) : null;
-        if (at === null) return false;
-        await page.mouse.click(at.x, at.y);
-      } else await page.keyboard.press(way);
-      await still(page, WAIT_MS);
-      return (await revisionOf(page)) !== before;
-    };
-    /** Whether `way` ends the turn, tried for some seconds: the page may still be drawing what came before. */
-    const ends = async (way: string, end: ActionKey): Promise<boolean> => {
-      for (let i = 0; i < (way === CONTROL ? 2 : END_TRIES); i++) {
-        if (await endBy(way, end)) return true;
-        await page.waitForTimeout(500);
-      }
-      return false;
-    };
-    /**
-     * For a page that draws its fight itself, whose acts go in by the hook: that hook works on a board that takes no press
-     * any more. So the fight `at` is opened again and its turn ended as a person ends it, an act is made and taken back, and
-     * the turn must end the same way once more. Every way is asked by itself, since they do not all go through the board:
-     * HOLD FAST's button and the shell's E ended a turn whose board took no drag and no Space (2026-12-22). With motion on
-     * and at the ordinary pace: a board that need not play what happened never waits for it. Answers what is wrong, or why
-     * it could not be asked; `stuck` where no way was left.
-     */
-    const answersAfterUndo = async (at: S): Promise<{ readonly said: string; readonly stuck: boolean } | null> => {
-      const live: string[] = [];
-      const dead: string[] = [];
-      for (const way of [CONTROL, "Space", "e"]) {
-        await page.evaluate(async ([x, tag]) => {
-          const y = (window as unknown as Win).__yard;
-          await y.loadSave(x);
-          await y.place([tag]);
-          y.setSpeed("normal");
-        }, [at, `${MOTION_TAG}:light`] as const);
-        await still(page, WAIT_MS);
-        if (!(await ends(way, endOf(e, at)!))) continue;
-        await pastPanels(page);
-        const end = await undoneAct(at);
-        if (end === null) return { said: "whether the fight goes on after UNDO was not tried: no act after an ended turn could be taken back", stuck: false };
-        ((await ends(way, end)) ? live : dead).push(way === CONTROL ? "its button" : `the ${way} key`);
-      }
-      if (live.length + dead.length === 0) return { said: "whether the fight goes on after UNDO was not tried: neither a button of END TURN's nor Space or E ends a turn", stuck: false };
-      if (dead.length === 0) return null;
-      const all = live.length === 0;
-      return { said: `after a turn ended, one act and UNDO, END TURN no longer answers to ${dead.join(" or ")}, which ended the turn before: ${all ? "the fight stands still" : `the board may take no press or drag either (the turn still ends by ${live.join(" and ")})`}`, stuck: all };
-    };
-    /** The turn of `at` has just ended in the page: makes an act that can be taken back and presses UNDO. Answers the key that ends this turn. */
-    const undoneAct = async (at: S): Promise<ActionKey | null> => {
-      const ended = e.step(at, endOf(e, at)!);
-      let now: S | null = ended.ok ? ended.state : null;
-      for (let i = 0; i < OTHERS && now !== null && fightOf(now) !== null; i++) {
-        const end = endOf(e, now);
-        const key = legalOf(e, now).find((k) => k !== end);
-        if (end === undefined || key === undefined) return null;
-        const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
-        await still(page, WAIT_MS);
-        if (!took.ok) return null;
-        if (await canUndo()) {
-          await page.locator(UNDO).first().click();
-          await still(page, WAIT_MS);
-          return end;
-        }
-        const r = e.step(now, key);
-        now = r.ok ? r.state : null;
-      }
-      return null;
-    };
-    /** A fight whose turn the run ended, and which went on: where `answersAfterUndo` asks. */
-    let turned: S | null = null;
     const lacks = new Set<string>();
     const pickHere = lastPick(seed);
     while (n < CAP) {
@@ -380,7 +301,6 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         if (!r.ok) return await found("refused", `the engine refused ${key}, which it offered: ${r.reason}`);
         const before = s;
         s = r.state;
-        if (own && turned === null && fightOf(before) !== null && fightOf(s) !== null && key === endOf(e, before)) turned = before;
         n++;
         last = key;
         await heard();
@@ -390,10 +310,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           if (k !== "ending") return await found("stuck", `the run ${ended} and no ending is drawn`);
           const wrong = await kept.judge(client, s);
           if (wrong !== null) logged.push(wrong);
-          const played = { n, hooked, undone, result: ended, logged, kept: wrong === null };
-          const undo = turned === null ? null : await answersAfterUndo(turned);
-          if (undo !== null && !undo.stuck) logged.push(undo.said);
-          return { ...played, finding: undo?.stuck === true ? { kind: "stuck", where: "a fight's page", what: undo.said } : null };
+          return { n, hooked, undone, result: ended, logged, kept: wrong === null, finding: null };
         }
         if (open && (await canUndo())) {
           const { wrong, stops } = await takeBack(key, before);
@@ -467,7 +384,11 @@ async function main(argv: readonly string[]): Promise<number> {
       try {
         // Thirty of Harrow's pictures were missing on the site and no check had a word for it (2026-12-22).
         const absent = new Set<string>();
-        const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own, absent);
+        const flat = await drawsSlowly(browser);
+        const [p, undo] = await Promise.all([
+          play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own, flat, absent),
+          own ? undoHolds(browser, server.url, client.engine, run, { flat, size: sizeOf(SIZE), waitMs: WAIT_MS }) : null,
+        ]);
         if (!browser.isConnected()) {
           console.error(`page-run: the browser itself went away after ${p.n} actions of the run (${p.finding?.what ?? "no word why"}): the page was not judged`);
           return MACHINE_EXIT;
@@ -475,7 +396,7 @@ async function main(argv: readonly string[]): Promise<number> {
         const wiki = existsSync(join(dist, "wiki/index.html")) ? await readWiki(browser, `${server.url}wiki/`) : null;
         const vain = [...absent].sort();
         const missing = vain.length === 0 ? [] : [`${vain.length} file${vain.length === 1 ? "" : "s"} the page asked for ${vain.length === 1 ? "is" : "are"} not in its build: ${vain.slice(0, NAMED).join(", ")}${vain.length > NAMED ? " and more" : ""}`];
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: [...p.logged, ...missing, ...(wiki?.faults ?? [])] });
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding ?? (undo?.stuck === true ? { kind: "stuck", where: "a fight's page", what: undo.said } : null), logged: [...p.logged, ...(undo === null || undo.stuck ? [] : [undo.said]), ...missing, ...(wiki?.faults ?? [])] });
       } finally {
         await browser.close();
       }
