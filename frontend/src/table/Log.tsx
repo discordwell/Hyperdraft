@@ -76,7 +76,7 @@ export function tellBeat({ beat, board }: Played, before: Board, game: GameModul
     const name = whom === 'you' || whom === 'foe' ? nameOf(page, whom) : called(whom);
     if (name) parts.push(`${name}: ${field.join(' ').replace(/_/g, ' ')} ${change.from} → ${change.to}`);
   }
-  const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? called(id) ?? [] : []));
+  const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? before.cards[id]?.name ?? called(id) ?? [] : [])); // as it was called when it stood there
   if (gone.length) parts.push(`gone: ${listed(gone)}`);
   const head = shown && springs(beat) ? `${shown} springs` : source;
   if (!parts.length) return shown ? head! : source && at ? `${source}, ${at}` : null;
