@@ -60,8 +60,12 @@ export type Failed = { readonly arm: Arm; readonly seed: number; readonly why: s
 /** A set of runs: how many were won, and the fights a run won on average, which still tells where nearly none was won. */
 export type Came = Count & { readonly fights: number };
 
-/** A fight runs were lost in: how many of those that met it, and the health they came in with, against those that won it (the middle one of each; null where none won). */
-export type End = { readonly act: number; readonly case: string; readonly name: string; readonly tier: string; readonly lost: number; readonly met: number; readonly hpIn: number; readonly hpWon: number | null; readonly maxHp: number };
+/**
+ * A fight runs were lost in: how many of those that met it, and the health they came in with, against those that won it
+ * (the mean of each; null where none won). `hpTells`: the two lie further apart than luck sets them; absent on facts of
+ * before 22 December 2026.
+ */
+export type End = { readonly act: number; readonly case: string; readonly name: string; readonly tier: string; readonly lost: number; readonly met: number; readonly hpIn: number; readonly hpWon: number | null; readonly hpTells?: boolean; readonly maxHp: number };
 
 /** What the first, second, ... fight of an act cost in health, over the runs that fought it. `spread`: how far one run's cost lies from the mean, as a standard deviation. */
 export type Cost = { readonly act: number; readonly nth: number; readonly runs: number; readonly mean: number; readonly spread: number };
@@ -244,6 +248,9 @@ export type Facts = {
   readonly cards: Cards | null;
 };
 
+/** The fewest runs a fight ended, and that won it, before the health they came with is set side by side. */
+const HP_TELLS = 5;
+
 const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[(xs.length - 1) >> 1] ?? 0;
 
 /** How far a run got, to be compared and not added up: a won run is past any other. */
@@ -261,7 +268,8 @@ export function playerFacts(who: Who, all: readonly KitRow[], unfinished = 0): P
   const ends = [...groupBy(lost, (r) => `${r.act} ${r.end?.case ?? ""}`).values()].map((rs): End => {
     const [act, e] = [rs[0]!.act, rs[0]!.end];
     const beat = e === null ? [] : rows.flatMap((r) => r.fights.filter((f) => f.won && f.act === act && f.case === e.case).slice(0, 1));
-    return { act, case: e?.case ?? "", name: e?.name ?? "", tier: e?.tier ?? "", lost: rs.length, met: rs.length + beat.length, hpIn: median(rs.map((r) => r.end?.hpIn ?? 0)), hpWon: beat.length === 0 ? null : median(beat.map((f) => f.hpIn)), maxHp: median(rs.map((r) => r.end?.maxHp ?? 0)) };
+    const [came, those] = [spreadOf(rs.map((r) => r.end?.hpIn ?? 0)), spreadOf(beat.map((f) => f.hpIn))];
+    return { act, case: e?.case ?? "", name: e?.name ?? "", tier: e?.tier ?? "", lost: rs.length, met: rs.length + beat.length, hpIn: Math.round(came.mean), hpWon: beat.length === 0 ? null : Math.round(those.mean), hpTells: Math.min(came.runs, those.runs) >= HP_TELLS && costApart(came, those) < 0.05, maxHp: median(rs.map((r) => r.end?.maxHp ?? 0)) };
   });
   return {
     who,
@@ -284,17 +292,22 @@ function costsOf(rows: readonly KitRow[]): Cost[] {
   const fights = rows.flatMap((r) => [...groupBy(r.fights, (f) => f.act).values()].flatMap((fs) => fs.map((f, i) => ({ act: f.act, nth: i + 1, cost: f.hpIn - f.hpOut }))));
   return [...groupBy(fights, (f) => `${f.act} ${f.nth}`).values()]
     .map((fs): Cost => {
-      const mean = fs.reduce((s, f) => s + f.cost, 0) / fs.length;
-      const spread = Math.sqrt(fs.reduce((s, f) => s + (f.cost - mean) ** 2, 0) / Math.max(1, fs.length - 1));
-      return { act: fs[0]!.act, nth: fs[0]!.nth, runs: fs.length, mean: tenth(mean), spread: tenth(spread) };
+      const { runs, mean, spread } = spreadOf(fs.map((f) => f.cost));
+      return { act: fs[0]!.act, nth: fs[0]!.nth, runs, mean: tenth(mean), spread: tenth(spread) };
     })
     .sort((a, b) => a.act - b.act || a.nth - b.nth);
 }
 
+type Spread = Pick<Cost, "runs" | "mean" | "spread">;
+function spreadOf(xs: readonly number[]): Spread {
+  const mean = xs.reduce((s, x) => s + x, 0) / Math.max(1, xs.length);
+  return { runs: xs.length, mean, spread: Math.sqrt(xs.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, xs.length - 1)) };
+}
+
 /** The chance that luck alone sets two means this far apart (Welch, on a normal curve: each has tens of runs behind it). */
-export function costApart(a: Cost, b: Cost): number {
+export function costApart(a: Spread, b: Spread): number {
   const wide = Math.sqrt(a.spread ** 2 / a.runs + b.spread ** 2 / b.runs);
-  return wide === 0 ? 1 : beyond((a.mean - b.mean) / wide);
+  return wide === 0 ? (a.mean === b.mean ? 1 : 0) : beyond((a.mean - b.mean) / wide);
 }
 
 /** The runs with no end and the runs that failed, alike ones together, the most first. */

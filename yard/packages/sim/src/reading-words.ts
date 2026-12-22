@@ -50,7 +50,7 @@ function endsOf(p: PlayerFacts, before: PlayerFacts | undefined): string {
   const same = before?.ends[0]?.case === top!.case && before.ends[0].act === top!.act;
   const [came, beat] = [`they came with about ${top!.hpIn} of ${top!.maxHp} health`, top!.hpWon === null ? "" : `, those that won it with about ${top!.hpWon}`];
   // Where both came with as much, their health is not what told them apart.
-  const health = top!.hpWon !== null && Math.abs(top!.hpWon - top!.hpIn) < top!.maxHp / 10 ? "" : `: ${came}${beat}`;
+  const health = top!.hpWon !== null && (top!.hpTells === false || Math.abs(top!.hpWon - top!.hpIn) < top!.maxHp / 10) ? "" : `: ${came}${beat}`;
   return `${byAct}. ${same ? `${top!.name} again` : fightAt(top!)} ended the most, ${top!.lost} of the ${top!.met} that met it${health}.`;
 }
 

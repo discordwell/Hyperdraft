@@ -71,6 +71,10 @@ describe("what a page says", () => {
     expect(line(47)).toContain("The Queen (Act 2's boss) ended the most, 19 of the 58 that met it: they came with about 24 of 70 health, those that won it with about 47.");
     // Where both came with as much, it says nothing.
     expect(line(27)).toMatch(/19 of the 58 that met it\.$/);
+    // Four that lost came with 20, 24, 68 and 70: half of them whole, so their health is not what told.
+    const came = (hpIn: number, i: number): Played => ({ arm: PLAIN, row: { ...lostTo(2, 2), seed: i, end: { ...lostTo(2, 2).end!, hpIn }, fights: lostTo(2, 2).fights.map((f) => ({ ...f, hpIn })) } });
+    const few = lines(read([...[20, 24, 68, 70].map(came), ...plain("strongest", 7, 0).map((p, i) => ({ ...p, row: { ...p.row, seed: 50 + i } })), ...Array.from({ length: 9 }, (_, i) => ({ arm: PLAIN, row: { ...beat, seed: 100 + i, fights: beat.fights.map((f) => ({ ...f, hpIn: 70 - 3 * i })) } }))]))[0]!;
+    expect(few).toMatch(/ended the most, 4 of the 13 that met it\.$/);
   });
 
   it("a handful of runs: how few, and nothing else", () => {
