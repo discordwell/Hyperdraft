@@ -20,7 +20,7 @@ import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { Hover, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
-import { InWord, TermWord, wordOnPage } from "../Words.tsx";
+import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
 import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
@@ -571,7 +571,7 @@ export function Card(props: CardProps) {
   // The kind tag says what the kind means where the game says it, and carries no tooltip where it does not: never the
   // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
   const kindLine = store.game.words.kinds?.[f.kind];
-  const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
+  const kindTip = useCardPart({ title: f.kind, line: kindLine ?? "" });
   const thing = useCardThing(f, props, phone && slots?.rarity === undefined ? marked(f.rarity) : null);
   useLayoutEffect(() => {
     const name = nameRef.current;

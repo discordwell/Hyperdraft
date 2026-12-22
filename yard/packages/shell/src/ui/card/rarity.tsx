@@ -6,7 +6,7 @@
 // A game may draw its own mark in the frame's rarity slot (game.ts `CardSlots.rarity`); this is the shell's.
 
 import type { Rarity } from "../../game.ts";
-import { useTip } from "../Tip.tsx";
+import { useCardPart } from "../Words.tsx";
 
 /** The rarities a face marks. */
 export type Marked = "uncommon" | "rare";
@@ -63,7 +63,7 @@ export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; r
  */
 export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly words?: boolean }) {
   const m = marked(props.rarity);
-  const tip = useTip(m === null ? { title: "", line: "" } : RARITY_WORDS[m], { focusable: false });
+  const tip = useCardPart(m === null ? { title: "", line: "" } : RARITY_WORDS[m]);
   if (m === null) return null;
   const L = leg(m, props.w);
   const g = L * 0.42;
