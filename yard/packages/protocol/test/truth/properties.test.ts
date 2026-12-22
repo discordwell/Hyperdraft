@@ -65,7 +65,8 @@ const STATUS: Record<string, StatusId> = { Grit: "grit", Exposed: "exposed", Sha
 
 /** What one sentence of a card's text promises, or "none" for a sentence with no number to check, or null for one this test does not read. */
 function promises(sentence: string): Expect[] | "none" | null {
-  const s = sentence.replace(/ (instead|again)\.$/, ".");
+  // A counted number's rule stands beside it in brackets; the number is what the play is held to.
+  const s = sentence.replace(/ (instead|again)\.$/, ".").replace(/ \([^()]*(?:equal to|for each)[^()]*\)/g, "");
   let m: RegExpExecArray | null;
   if ((m = /^Deal (\d+) damage( to all enemies)?( twice| (\d+) times)?\.$/.exec(s))) {
     const times = m[3] === " twice" ? 2 : m[4] !== undefined ? Number(m[4]) : 1;
@@ -106,7 +107,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
   if (/^Owe \d+\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch\.$|^Every card in your hand is Paired\.$/.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw cards until |^Add a |^Its attack lands /.test(s)) return "none";
   return null;
 }
 
@@ -132,6 +133,8 @@ function promisesOf(card: HandCardView): { expects: Expect[]; unchecked: Set<str
     // all shown and its statuses go unchecked.
     // Rumor Mill puts the same statuses on others too, so what lands is more than what it applies to the target.
     if (/^Double |^Put the target's /.test(body)) unchecked.add("status");
+    // How many it takes to show the symbols is not known, so the card's draws are not all shown.
+    if (/^Draw cards until /.test(body)) unchecked.add("draw");
     if (p === null) {
       unread.push(sentence);
       continue;

@@ -347,16 +347,37 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
 /**
  * V10: how many times a hit lands, after its amount: "" once, "twice",
  * "3 times"; a count reads "once for each <this>" outside combat and, in it,
- * the number it comes to, or its words at 0 (countedShown).
+ * the number it comes to, or its words at 0 (countedShown), and in the hand
+ * both: "3 times (once for each turn of this encounter)".
  */
 export function hitsPhrase(tc: TextCtx, hits: Amount): string {
   if (typeof hits === "number") return hits === 1 ? "" : times(hits);
   const shown = countedShown(tc, hits);
-  if (shown !== null) return shown === 1 ? "" : times(shown);
+  return shown === null ? hitsRule(tc, hits) : words(shown === 1 ? "" : times(shown), besideHits(tc, hits));
+}
+
+/** How a count of hits is worked out: "once for each turn of this encounter", "twice, plus once for each filled step". */
+function hitsRule(tc: TextCtx, hits: Exclude<Amount, number>): string {
   const { base, per, of } = hits;
   const each = per === 1 ? `once for each ${eachPhrase(tc, of)}` : `${per} times for each ${eachPhrase(tc, of)}`;
   return base === 0 ? each : `${times(base)}, plus ${each}`;
 }
+
+/** The rule of a counted number of hits in brackets, to stand beside it on a card in your hand; nothing anywhere else. */
+export function besideHits(tc: TextCtx, hits: Amount): string {
+  return tc.inHand !== true || typeof hits === "number" ? "" : `(${hitsRule(tc, hits)})`;
+}
+
+/** The rule of a counted amount in brackets, to stand beside its number on a card in your hand; nothing anywhere else. */
+export function besideAmount(tc: TextCtx, amount: Amount): string {
+  if (tc.inHand !== true || typeof amount === "number") return "";
+  const { base, per, of } = amount;
+  if (equals(amount)) return `(equal to ${equalPhrase(tc, of)})`;
+  return `(${base === 0 ? "" : `${base}, ${per < 0 ? "minus" : "plus"} `}${Math.abs(per)} for each ${eachPhrase(tc, of)})`;
+}
+
+/** Whether an amount is said as "equal to" its count. The men about to swing are counted one by one, as you would aloud: "draw 1 card for each enemy about to attack". */
+const equals = ({ base, per, of }: Exclude<Amount, number>): boolean => base === 0 && per === 1 && of.count !== "aboutToAttack";
 
 /**
  * The number an amount comes to now, when the text is shown in combat and the
@@ -389,7 +410,8 @@ function countedShown(tc: TextCtx, amount: Exclude<Amount, number>): number | nu
  * your window", "4 damage, plus 4 for each different status on the target",
  * "Grit equal to your Drunk". `noun` takes the count: (n) => "card"/"cards".
  * `fix` turns a known number into the shown number (computeHit for damage).
- * `after` goes right after the noun: "2 damage to you".
+ * `after` goes right after the noun: "2 damage to you". In the hand the number
+ * comes first and its rule beside it: "9 damage (3 for each card in your window)".
  */
 export function quantity(
   tc: TextCtx,
@@ -406,10 +428,9 @@ export function quantity(
   // At 0 the words say what the card waits on (countedShown), unless the number shown is not 0: an attack's Grit on a
   // count of 0 (the doubled pool's review, 2026-12-20: Stiff-Arm at 0 Block and 5 Grit read its words and dealt 5).
   const shown = shownAmount(tc, amount);
-  if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return known(shown);
+  if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return words(known(shown), besideAmount(tc, amount));
   const { base, per, of } = amount;
-  // The men about to swing are counted one by one, as you would aloud: "draw 1 card for each enemy about to attack".
-  if (base === 0 && per === 1 && of.count !== "aboutToAttack") return words(noun(2), after, "equal to", equalPhrase(tc, of));
+  if (equals(amount)) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
   return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;

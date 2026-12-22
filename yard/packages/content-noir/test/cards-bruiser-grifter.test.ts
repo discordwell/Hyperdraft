@@ -194,7 +194,7 @@ describe("Bruiser", () => {
   it("Combination in combat prints the number of hits", () => {
     const s = play(G, play(G, begin("bg_arena", ["combination", "book_a", "book_a"]), 2), 3);
     const v = observe(G, s).screen;
-    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 5 damage twice.");
+    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 5 damage twice (once for each card you played this turn).");
   });
 
   it.each([[false, 0, 4], [false, 2, 10], [true, 0, 6], [true, 2, 14]])("Iron Jaw (upgraded %s) with %i Grit gains %i Block", (u, grit, n) => {
