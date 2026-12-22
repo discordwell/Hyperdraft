@@ -392,7 +392,7 @@ process.on("message", (m: any) => {
     expect(bad.get(2)).toBe("it threw");
     expect(bad.get(3)).toMatch(/ended \(code 7\): out of memory/);
     expect(bad.get(4)).toMatch(/no end after/);
-  }, 60_000);
+  });
 
   it("a build that cannot make the player ends it at once, and says so", async () => {
     const t = Date.now();
@@ -400,7 +400,7 @@ process.on("message", (m: any) => {
     expect(Date.now() - t).toBeLessThan(30_000);
     expect(existsSync(kit)).toBe(true);
     await expect(playAll({ yard: kit, kit, ask: ask("broken"), starts: starts(5), workers: 2, limitMs: 60_000, onRow: () => {}, onBad: () => {} })).rejects.toThrow(CannotPlay);
-  }, 60_000);
+  });
 
   it("a worker killed while it loads is started again, and the build is not blamed; a machine that kills each one ends it", async () => {
     const rows: number[] = [];
@@ -414,14 +414,14 @@ process.on("message", (m: any) => {
     expect(await playAll({ ...o, ask: ask("killed 1"), starts: seeds(1, 5) })).toBe(null);
     expect(rows).toEqual([1, 5]);
     await expect(playAll({ ...o, ask: ask("killed"), starts: seeds(1, 5) })).rejects.toThrow(WorkersDied);
-  }, 60_000);
+  });
 
   it("ends when its time is up: the rows so far stand, the runs under way are given up and not called bad, and no other starts", async () => {
     const rows: number[] = [];
     const bad: number[] = [];
     const end = await playAll({ yard: kit, kit, ask: ask("some"), starts: seeds(5, 4, 4, 6, 7), workers: 2, limitMs: 60_000, forMs: 4000, onRow: (r) => void rows.push(r.seed), onBad: (s) => void bad.push(s.seed) });
     expect([end, rows, bad]).toEqual([{ givenUp: seeds(4, 4) }, [5], []]);
-  }, 60_000);
+  });
 });
 
 describe("a player's name", () => {
@@ -470,7 +470,7 @@ describe("a build that refuses the table in its own game's folder", () => {
       expect(p.plays, id).toContain("--bot");
       expect(p.plays, id).not.toContain("yard-table-");
     }
-  }, 60_000);
+  });
 });
 
 describe("a list of cards to take or to leave", () => {

@@ -21,12 +21,12 @@ export const starterCards: readonly CardDef[] = [
   {
     id: JAB, name: "Jab", rarity: "starter", archetype: "starter", type: "attack", symbols: ["boot"],
     base: face(1, [damage(6)]),
-    upgraded: face(1, [damage(6), { op: "comeBack", to: "hand" }]),
+    upgraded: face(1, [damage(8), { op: "comeBack", to: "hand" }]),
   },
   {
     id: DUCK, name: "Duck", rarity: "starter", archetype: "starter", type: "skill", symbols: ["key"],
     base: face(1, [block(5)]),
-    upgraded: face(1, [block(5), { op: "delay", effect: [gainEnergy(1)] }]),
+    upgraded: face(1, [block(7), { op: "delay", effect: [gainEnergy(1)] }]),
   },
   {
     id: ROUGH_UP, name: "Rough Up", rarity: "starter", archetype: "starter", type: "attack", symbols: ["boot"],

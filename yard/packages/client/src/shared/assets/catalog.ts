@@ -12,10 +12,10 @@ import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
 import { ALT_FIGURES, BUST_OF, CAST_AS, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
 import { looks } from "../../assets/acts/index.ts";
-import { BODIES, FACES, PEOPLE as PAINTED_PEOPLE, POSES } from "../../assets/arrived.gen.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./hub-art.ts";
+import { KNOWN } from "./known.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
@@ -90,8 +90,7 @@ const paintingOf = (id: string): string => namesOf(id)[0]!;
 const KEEPS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.keeps ?? {}));
 /** Whether somebody is ever seen in one pose, and so in what he sits in: a row of barber's chairs. */
 export const keepsPose = (id: string): boolean => KEEPS[id] !== undefined;
-const bodied: ReadonlySet<string> = new Set(BODIES);
-const faced: ReadonlySet<string> = new Set(FACES);
+const { bodies: bodied, faces: faced } = KNOWN;
 
 /** Whether somebody of the new fights is painted, so his face is his own wherever a face is shown. */
 export const hasOwnFace = (id: string): boolean => KEEPS[id] === undefined && faced.has(paintingOf(id));
@@ -99,7 +98,7 @@ export const hasOwnFace = (id: string): boolean => KEEPS[id] === undefined && fa
 /** The painting somebody of the new fights stands in, once he is painted: a fighter's rest, or the one of a person who stands by; null before. */
 export function ownPainting(id: string): string | null {
   const name = paintingOf(id);
-  return POSES[name] !== undefined ? `char.${name}.idle` : PAINTED_PEOPLE.includes(name) ? `person.${name}` : null;
+  return KNOWN.poses[name] !== undefined ? `char.${name}.idle` : KNOWN.people.has(name) ? `person.${name}` : null;
 }
 
 /** Whether an enemy fights in a body made from his own painting: until then he borrows another's (`ART_OF`). */

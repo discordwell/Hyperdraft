@@ -75,7 +75,7 @@ describe("the text a player reads", () => {
     for (const said of ["Drunk 1", "Choose a relic:", "The act ends with"]) expect(first.map((w) => w.text.includes(said)), said).toEqual([true, true, true]);
     const lines = [...small, ...first.map((w) => recordLine("first", w.seed, w.difficulty, w))];
     await expect(`# Recorded by text-digest.test.ts, whose head says how to record it again.\n${lines.join("\n")}\n`).toMatchFileSnapshot("text/digest.txt");
-  }, 120_000);
+  });
 });
 
 describe("the first game's text", () => {

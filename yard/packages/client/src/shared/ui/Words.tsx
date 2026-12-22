@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import type { CompiledTerm } from "../../../../wiki/src/registry.ts";
 import { openWiki } from "../wiki/store.ts";
-import { termPage, termsIn } from "../wiki/terms.ts";
+import { termPage, termsIn, useTerms } from "../wiki/terms.ts";
 import { useTip } from "./Tip.tsx";
 
 /** How a term in a sentence answers: a popout and a page (`tip`), a button to its page (`link`, the wiki's own pages), or marked alone (`mark`). */
@@ -46,6 +46,7 @@ function TermWord(props: { readonly text: string; readonly term: CompiledTerm; r
 
 /** A sentence with its terms marked; `not` is a term left plain, the one whose own page or popout this is. */
 export function Words(props: { readonly text: string; readonly not?: string | undefined; readonly way?: TermWay | undefined }): ReactNode {
+  useTerms();
   const hits = termsIn(props.text).filter((h) => h.term.id !== props.not);
   if (hits.length === 0) return props.text;
   const out: ReactNode[] = [];

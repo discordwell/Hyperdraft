@@ -115,7 +115,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Applejack", "Gain 7 Block. Drink.", "Gain 7 Block. Your Block stays next turn. Drink."],
     ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 more energy. Drink 2.", "Gain 2 energy. If your Drunk is 3 or more, gain 2 more energy and draw 2 cards. Drink 2."],
     ["Black Coffee", "Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust.", "Costs 0. Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust."],
-    ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 7 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
+    ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 9 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
     ["Brass Tacks", "Deal 10 damage. If this defeats the target, draw 1 card.", "Deal 10 damage. If there is only one enemy, deal 10 damage again. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. The cards left in your hand stay when this turn ends.", "Costs 0. Gain 5 Block. The cards left in your hand stay when this turn ends."],
@@ -292,8 +292,8 @@ describe("commons", () => {
     expect(handSize(play(game, begin("n_post", ["black_coffee"]), 1))).toBe(4 + 1);
   });
 
-  it.each(["walk_it_off", up("walk_it_off")])("Walk It Off gains 7 Block", (card) => {
-    expect(e(play(game, begin("n_post", [card]), 1)).player.block).toBe(7);
+  it.each([["walk_it_off", 7], [up("walk_it_off"), 9]] as const)("Walk It Off %o gains %i Block", (card, n) => {
+    expect(e(play(game, begin("n_post", [card]), 1)).player.block).toBe(n);
   });
 
   it("Brass Tacks draws 1 card when its 8 damage defeats the target", () => {
