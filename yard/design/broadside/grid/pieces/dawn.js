@@ -115,13 +115,13 @@ function stage({ R, cam, space, ship, her }) {
   ship.pose(her, { x: 0, z: 0, turn: 0 }); her.visible = true
   const c = sun.shadow.camera, fine = (n) => { if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null }; was.map = sun.shadow.mapSize.x; if (was.map >= 2048) fine(4096)
   sun.target.position.set(-10, 0, 14); sun.position.copy(sun.target.position).addScaledVector(LIGHT, 900); sun.target.updateMatrixWorld(); Object.assign(c, { left: -170, right: 170, top: 130, bottom: -130, near: 500, far: 1500 }); c.updateProjectionMatrix()
-  const W = WHEN, eye = {}, half = TO.x * 172 + 40
+  const W = WHEN, eye = {}, eyes = { ...EYE, ...ship.eyes }, half = TO.x * 172 + 40
   /** where the morning is, along the way to the lamp: it comes over the ice fast, walks down her, and goes on */
   const front = (t) => (t < W.takes + 0.6 ? 1e6 : t < W.bow ? lerp(9000, half, 1 - (1 - (t - W.takes - 0.6) / (W.bow - W.takes - 0.6)) ** 3) : t < W.stern ? lerp(half, -half, (t - W.bow) / (W.stern - W.bow)) : -half - (t - W.stern) * 49 - Math.max(0, t - W.stern) ** 3 * 60)
   const pace = own.uWalk.value = 2 * half / (W.stern - W.bow)
   /** the picture t seconds after the press; before it t is below 0. up: how far the eyes have opened, 0 to 1 */
   function at(t, up = 1) {
-    const T1 = Math.max(0, t), q = clamp((t - W.up) / (W.bow + 1.4 - W.up), 0, 1), k = q * q * q * (q * (6 * q - 15) + 10), rest = (1 - clamp((t - W.up) / (W.end - W.up), 0, 1)) ** 2, a = EYE.low, b = EYE.high, aspect = innerWidth / innerHeight; for (const q in a) eye[q] = lerp(a[q], b[q], k)
+    const T1 = Math.max(0, t), q = clamp((t - W.up) / (W.bow + 1.4 - W.up), 0, 1), k = q * q * q * (q * (6 * q - 15) + 10), rest = (1 - clamp((t - W.up) / (W.end - W.up), 0, 1)) ** 2, a = eyes.low, b = eyes.high, aspect = innerWidth / innerHeight; for (const q in a) eye[q] = lerp(a[q], b[q], k)
     eye.x += 5 * smooth(0, W.up, t) * (1 - k) - 9 * rest * k; eye.y += 6 * rest * k; eye.z += 3 * rest * k; eye.pitch -= 0.04 * rest * k + 0.14 * (1 - up)
     cam.fov = 2 * Math.atan(Math.tan(eye.fov * Math.PI / 360) * Math.max(1, 1.5 / aspect)) * 180 / Math.PI; cam.aspect = aspect; cam.near = 1.2; cam.far = 40000; cam.clearViewOffset(); cam.position.set(eye.x, eye.y, eye.z)
     const cp = Math.cos(eye.pitch); cam.lookAt(eye.x + Math.sin(eye.yaw) * cp, eye.y + Math.sin(eye.pitch), eye.z - Math.cos(eye.yaw) * cp); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); own.uBack.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse)
@@ -133,7 +133,7 @@ function stage({ R, cam, space, ship, her }) {
     const sing = smooth(W.first, W.whole, T1) * (1 - smooth(W.stop, W.stop + 0.5, T1)), hush = smooth(0, W.first, T1) * (1 - smooth(W.takes, W.takes + 1, T1))
     ship.dawn?.(her, { night: 1, glow, guns: 1 - smooth(W.stop + 0.6, W.takes + 0.4, t), sing, house: 0.62 * (1 - 0.72 * hush) + 0.4 * sing, lamp: 0.8 * (1 - 0.7 * hush) + 0.5 * sing, age, day, since: (x) => (x * TO.x - s) / pace, lights: by.lights(Math.max(0, t) + 20, day) })
   }
-  return { at, frame(clock) { sun.updateMatrixWorld(); ship.frame(cam, clock); R.render(scene, cam) },
+  return { at, eyes, frame(clock) { sun.updateMatrixWorld(); ship.frame(cam, clock); R.render(scene, cam) },
     leave() { for (const o of set) { o.removeFromParent(); o.traverse((m) => { if (o !== by) m.geometry?.dispose(); m.material?.dispose() }) } fine(was.map); for (const [o, v] of was.seen) o.visible = v; scene.background = was.ground; cam.fov = was.fov; sun.position.copy(was.sun); sun.target.position.copy(was.to); const { left, right, top, bottom, near, far } = was.box; Object.assign(c, { left, right, top, bottom, near, far }); c.updateProjectionMatrix(); U.uNight.value = 0; ship.dawn?.(her, null); ship.pose(her, was.at) } }
 }
 
@@ -149,6 +149,6 @@ export function dawn(table) {
   scene.lend((s) => { q = stage(s); return {
     frame(dt, clock) { up = Math.min(1, up + dt / 4.5); if (t >= 0 && !held) t = (performance.now() - t0) / 1000 /* by the clock the sound goes by: a slow machine shows fewer pictures and is never late */; q.at(t, up * up * (3 - 2 * up)); line.classList.toggle('on', t > WHEN.says && t < WHEN.says + 9); if (t >= WHEN.end) finish(); q.frame(clock) },
     leave() { q.leave(); hush(0.1); removeEventListener('keydown', keys, true); root.classList.remove('dawning', 'sounding', 'risen'); for (const e of [box, line, lids]) e.remove(); delete table.dawning; finish() } } })
-  table.dawning = { eye: EYE, press, skip, at(s) { held = true; up = 1; t = s }, get seconds() { return t } }
+  table.dawning = { get eye() { return q.eyes }, press, skip, at(s) { held = true; up = 1; t = s }, get seconds() { return t } }
   return new Promise((go) => { done = go })
 }
