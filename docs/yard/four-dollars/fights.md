@@ -136,13 +136,14 @@ The trolley barn · plate `case/dips_on_the_trolley_act1`
 
 *He lifts the dearest card you leave lying about.*
 
-- **Says:** "As your turn ends he takes the dearest card you didn't use. Each one he holds makes him hit 1 harder."
-- **Who:** Ned Farrow, "Fingers", 80. T1 he shakes your hand, and lifts. From T2 he hits for 6 twice, 1 more a hit for each card he holds. Deal him 15 in a turn and he drops the last one back into your hand. T3 his nephew, a Pickpocket.
-- **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free this turn, and he has 2 Exposed. Beat him.
+- **Says:** "As your turn ends he takes the dearest card you didn't use. Each one he holds makes him hit 2 harder."
+- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and lifts. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T4 his nephew, a Pickpocket. Junk is beneath him.
+- **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free, and stays there until you use it, and he has 2 Exposed. Beat him.
 - **Pays:** an elite's prize, and one of the five cards offered is already upgraded. It was somebody else's.
 - **Breaks:** leaving the big card for later.
 - **Best:** leave him a Duck. Or feed him three big ones, empty his pockets, and play all three for nothing. **Wrong:** stop one energy short of the two-cost card.
-- **Cost** 12 · **Needs** takes a card
+- **Cost** 12 · Built
+- **Built** 2026-12-22. On Hard (15 a cell), days 2 to 3, 4 to 7 and 8 to 11: 9, 12 and 21 played blind, 3, 8 and 11 played carefully, in three to six turns; nobody lost. At 6 a blow and 1 more a card it cost a careless player no more than a careful one early. Gone: the last card dropped for 15 damage, one rule too many on one man. The cards that come back could not be "free this turn": the pockets are turned out as the turn ends.
 
 #### 6. The Dolan Brothers
 The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`
@@ -179,7 +180,7 @@ The Kessler yards, gray light · plate `case/chalk_on_the_water_tower`
 
 *A dog won't let anyone near a dead man, and she's right.*
 
-- **Says:** "She bites whoever reaches for him: 9. After turn 1 that's you, when you pitch."
+- **Says:** "She bites whoever reaches for him: 9. This turn that's the bull; from the next, you, if you pitch."
 - **Who:** Duchess, a brindle mastiff, 40. The night watchman, dead. A Gate Bull, 26, and another at the end of T3. In turn a bull reaches for the body, and Duchess bites him for 9 (with her gone he gains 8 Block instead), then swings his club: 12, and 1 Shaken. Duchess only guards. Pitch at either step and she bites you for 9 that turn: it stands small beside what she is doing now.
 - **Asks:** *His coat pocket*, lens or key 4. Then *Carry him home*, boot or key 5. Optional *Talk to her*, lips 3: she lets you near for good. She never lets them.
 - **Pays:** 12 to 16 gold and a card. Carry him home with Duchess still on her feet and she comes too. **Duchess**, a relic: whenever an enemy comes in, she deals 6 to him.
@@ -1064,7 +1065,7 @@ The department store, the street windows · plate `district/lantern_row`
 - **Rewards:** scry. And a man on the floor is not walking.
 - **Best:** two turns at the gate while they walk, then a lens for each one who has reached you. **Wrong:** a lens on T1, when nobody is near.
 - **Cost** 8 · Comes as Walk-in, Old File, Cash Up Front · **Needs** own rule; gets up
-- **Built** 2026-12-22. LI_ROWS One lens holding all three cost nothing at all, whatever their health.
+- **Built** 2026-12-22. Hard, days 9 to 11: 9 health played carefully (23 fights), 12 one turn ahead (15), 13 blind (16, two lost), in four and a half turns, a little over half with fists. One lens holding all three cost nothing at all, whatever their health.
 
 #### 64. Strand at My Door
 The landing on Cable Street · the office room, a tall mirror by the coat rack
@@ -1129,14 +1130,14 @@ The Main Post Office, sub-basement · plate `case/sorkin_writes_everything_down`
 
 *Whatever you Exhaust comes back to your hand next turn.*
 
-- **Says:** "What you Exhaust comes back to your hand next turn. Each one makes Loom hit 4 harder."
-- **Who:** Dedrick Loom, postmaster, 150, *gets up*, 22 from T2 and 4 more for every card that has come back. A Sorter (55, *gets up*), 11 a turn, and another on T4. There is a letter waiting for you, Burn the Letter, so a deck that Exhausts nothing meets the rule too.
+- **Says:** "What you Exhaust comes back to your hand next turn. Each one makes Loom hit 3 harder."
+- **Who:** Dedrick Loom, postmaster, 150, *gets up*, 20 from T2 and 3 more for every card that has come back. A Sorter (55, *gets up*), 11 a turn, and another on T4. There is a letter waiting for you, Burn the Letter, so a deck that Exhausts nothing meets the rule too.
 - **Asks:** together *Return to sender*, lips or book 6, and *The pigeonhole with your name on it*, key or lens 6.
 - **Pays:** 16 to 28 gold and a card.
 - **Breaks:** keeping the one-shot card for the last wave. Play it tonight, and tomorrow, and the day after.
 - **Best:** Everybody Freeze every other turn, Deduce every single one. **Wrong:** hold it, as always.
 - **Cost** 10 · Comes as Walk-in, Lesson, Old File · **Needs** own rule; gets up
-- **Built** 2026-12-22. DL_ROWS At 110 health, 10 and 3, it was over in three turns for 2.
+- **Built** 2026-12-22. Hard, days 9 to 11, at 20 to 22 and 3 to 4 a card: 16 health played carefully (14 fights), 16 one turn ahead (6), 14 blind (16), in three to four turns, a third to a half with fists. Half the fights cost under 7. One board of the bench, a deck that Exhausts most of what it holds and got it all thrown back at 3 each, died in every row. At 110 health, 10 and 3, it was over in three turns for 2.
 
 #### 69. Five at Table
 Madame Zofia's, over the laundry on Cable Street · plate `case/somebodys_been_in_her_room`
@@ -1163,7 +1164,7 @@ A whitewashed cellar in the Narrows · plate `case/wine_cellar`
 - **Breaks:** never paying in health when there is a slower way.
 - **Best:** pitch for three turns, then buy the last three for 24 while 48 is on its way. **Wrong:** three pints on T1, before you know how many you need.
 - **Cost** 8 to 32, by your own hand · Comes as Rush Job, Evidence · **Needs** own rule; gets up
-- **Built** 2026-12-22. CL_ROWS With no end to the pints, every strong test player bled himself out of the door for 40 to 50 on the second turn, at any price, so she stops at three.
+- **Built** 2026-12-22. Hard, days 9 to 11: with no pint given 9 played carefully (18 fights), 8 one turn ahead, 20 blind (8 each), in three and a half turns. With pints, 25, 24 and 19: the test players always give all three to be out a turn sooner. With no end to the pints, every strong test player bled himself out of the door for 40 to 50 on the second turn, at any price, so she stops at three.
 
 #### 71. Around the Block
 Cable Street, ten past three · plate `case/the_paddy_wagon_act1`
@@ -1204,7 +1205,7 @@ A box · its own plate, drawn in code: boards, a crack of light, dirt coming thr
 - **Breaks:** counting on next turn's hand, and leaving energy lying about.
 - **Best:** four to pitch, four to live on, two left to choose from. **Wrong:** play it like a hand of five.
 - **Cost** 10 · its own pay · **Needs** own rule (no draw, no discard); new pay
-- **Built** 2026-12-22. TE_ROWS Before energy counted, a hand played out by T2 left you lying there until the air was gone: one careful player in three died, and one blind one in two.
+- **Built** 2026-12-22. Hard, days 9 to 11: 9 health played carefully (18 fights), 9 one turn ahead, 14 blind (8 each, one lost), in three and a half turns. Before energy counted, a hand played out by T2 left you lying there until the air was gone: one careful player in three died, and one blind one in two.
 
 #### 74. The Funhouse
 The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_crown_hill`, mirrors all round

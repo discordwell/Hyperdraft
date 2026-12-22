@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { SCHEMA, caseDef, caseId, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, legalActions, observe, progressSteps, seed, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { act, edit, enc, end, play, start } from "./verify/helpers.ts";
+import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
 const see = (s: GameState): EncounterView => {
@@ -341,11 +341,57 @@ describe("The Dolan Brothers", () => {
   it("told what his brother said, he swings at his brother, Grit and all; the last one standing swings at you twice", () => {
     const told = edit(hit(two(), 0), (c) => { progressSteps(enc(c).progress).find((s) => s.key === "tell_roy")!.placed = 5; });
     const before = enc(told).enemies[0]!.hp;
-    const s = edit(told, (c) => { c.run.deck[enc(c).piles.hand[0]!.uid]!.card = "sweet_talk" as never; });
+    const s = edit(told, (c) => { const uid = enc(c).piles.hand[0]!.uid; c.run.deck[uid] = { ...c.run.deck[uid]!, card: "sweet_talk" as never }; });
     const after = end(noir, s, [enc(s).piles.hand[0]!.uid]);
     expect(enc(after).enemies[0]!.hp).toBe(before - 12);
     const alone = edit(after, (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); });
     expect(see(alone).incoming.total).toBe(18);
+  });
+});
+
+describe("Fingers Farrow Wants Your Best", () => {
+  const CASE = "fingers_farrow";
+  // Haymaker costs 2; the rest cost 1.
+  const deck = ["haymaker", ...Array<string>(11).fill("jab")];
+  /** Turn 2, with the 2-cost card among five in the hand. */
+  const holding = (s = at(CASE, deck)) => setHand(s, [2, 1, 3, 4, 5]);
+  const him = (s: GameState) => see(s).enemies.find((e) => e.name === "Fingers")!;
+  const held = (s: GameState) => (him(s).holds ?? []).map((c) => c.name);
+  const wants = (s: GameState) => (see(s).mech!["case"] as { now: { wants: { cards: number[] } } }).now.wants.cards[0];
+
+  it("as your turn ends he takes the dearest card you did not use, says which, and hits 2 harder for it", () => {
+    const s = holding();
+    expect(wants(s)).toBe(1);
+    const two = end(noir, s, []);
+    expect(held(two)).toEqual(["Haymaker"]);
+    // The one he has, and the one he takes if she stops here.
+    expect(him(two).intent?.text).toBe("Both Hands 9x2");
+    expect(end(noir, two, []).run.hp).toBe(70 - 18);
+    // Pitched, it is out of his reach, and he takes the next.
+    expect(held(end(noir, s, [1]))).toEqual(["Jab"]);
+  });
+
+  it("his pockets turned out, every card he holds comes to your hand, free, and stays there until it is used", () => {
+    const s = edit(end(noir, end(noir, holding(), []), []), (c) => {
+      for (const st of progressSteps(enc(c).progress)) { if (st.key === "which_car") st.filled = true; if (st.key === "his_pockets") st.placed = 3; }
+      const uid = enc(c).piles.hand[0]!.uid;
+      c.run.deck[uid] = { ...c.run.deck[uid]!, card: "snoop" as never };
+    });
+    expect(held(s)).toEqual(["Haymaker", "Jab"]);
+    // The pitch goes in as the turn ends: he takes nothing that has just come back, and it is still there next turn.
+    const after = end(noir, s, [enc(s).piles.hand[0]!.uid]);
+    expect(see(after).hand.filter((h) => h.cost === 0).map((h) => h.name)).toEqual(["Haymaker", "Jab"]);
+  });
+
+  it("beaten, he drops them all, and one card of the offer comes upgraded", () => {
+    const s = edit(holding(end(noir, holding(), [])), (c) => { for (const e of enc(c).enemies) e.hp = 1; });
+    const jab = enc(s).piles.hand.find((h) => h.uid !== 1)!.uid;
+    const won = play(noir, s, jab, enc(s).enemies[0]!.uid);
+    expect(won.run.lastEncounter?.way).toBe("cracked");
+    const offers = (g: GameState) => (g.screen.screen === "reward" && g.screen.queue[0]?.choice === "card" ? g.screen.queue[0].options : []);
+    let g = won;
+    while (g.screen.screen === "reward" && offers(g).length === 0) g = act(noir, g, legalActions(noir, g)[0]!.action).state;
+    expect(offers(g).filter((o) => o.tier > 0).length).toBeGreaterThanOrEqual(1);
   });
 });
 

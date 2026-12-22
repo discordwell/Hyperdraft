@@ -15,7 +15,6 @@
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset, undrawn } from "../shared/assets/resolve.ts";
 import { DRAWINGS } from "../shared/app/parts.ts";
-import { ahead } from "../shared/assets/ahead.ts";
 import { artIdOf, enemyFile } from "../shared/assets/catalog.ts";
 import { shapeAt } from "../shared/assets/shapes.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
@@ -28,7 +27,8 @@ import { SOFT_LIGHT, pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
-import { SHADE } from "./figure-shade.ts";
+import { RIM_PX, SHADE } from "./figure-shade.ts";
+import { raster } from "./raster.ts";
 import { tieFilter } from "./tie.ts";
 import type { Body, Sample, Stride } from "./rig.ts";
 import { deformAt } from "./rig.ts";
@@ -45,26 +45,6 @@ export type PoseArt = Shape & {
 };
 
 const cache = new Map<string, Promise<PoseArt | null>>();
-
-/** An image as a canvas: a code drawing (an SVG data URL) is rasterized at 3 times its size so its alpha survives the upload to WebGL. */
-export function raster(url: string): Promise<HTMLCanvasElement> {
-  const p = new Promise<HTMLCanvasElement>((resolve, reject) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.fetchPriority = "high";
-    img.onload = () => {
-      const k = url.startsWith("data:image/svg") ? 3 : 1;
-      const c = document.createElement("canvas");
-      c.width = Math.max(1, (img.naturalWidth || 100) * k);
-      c.height = Math.max(1, (img.naturalHeight || 200) * k);
-      c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c);
-    };
-    img.onerror = () => reject(new Error(`failed to load ${url.startsWith("data:") ? "a drawing" : url}`));
-    img.src = url;
-  });
-  return url.startsWith("data:") ? p : ahead.hold(p);
-}
 
 /** What `shapeOf` reads of a painting, from a copy at most 256 px on its long side, and which of the copy's pixels are painted. */
 function measure(c: HTMLCanvasElement): Shape & { readonly mask: PoseArt["mask"] } {
@@ -134,15 +114,15 @@ function artOf(from: PoseFile, m: Shape & { readonly mask: PoseArt["mask"] }, te
 const shapes = new Map<string, PoseArt | null>();
 
 /**
- * A figure's pose with no painting: its measures alone (shared/assets/shapes.ts), at once, for a fighter who is drawn as a
+ * A figure's pose with no painting: its measures alone (shared/assets/shapes.ts), at once, for somebody who is drawn as a
  * 3D body. Null where the pose is no painting the build measured (a drawing, a stand-in), which `loadPose` loads.
  */
-export function poseShape(id: string, pose: string, act: number): PoseArt | null {
-  const from = poseFile(id, pose, act, "char");
+export function poseShape(id: string, pose: string, act: number, kind: "char" | "person" = "char"): PoseArt | null {
+  const from = poseFile(id, pose, act, kind);
   let art = shapes.get(from.key);
   if (art === undefined) {
     const shape = from.status !== "real" || from.url === null ? null : shapeAt(from.url);
-    art = shape === null ? null : artOf(from, { ...shape, mask: null }, Texture.EMPTY, id, "char");
+    art = shape === null ? null : artOf(from, { ...shape, mask: null }, Texture.EMPTY, id, kind);
     shapes.set(from.key, art);
   }
   return art;
@@ -177,9 +157,6 @@ function shadeFilter(id: string): ColorMatrixFilter {
   }
   return f;
 }
-
-/** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
-export const RIM_PX = 1.6;
 
 /**
  * The body's mesh (notes/motion-design.md 4.3): a 4 by 16 grid over the painting, 64 vertices, under Pixi's 100 that
@@ -262,11 +239,14 @@ const RETURN_STRETCH = 0.25;
  * How a figure's painting stands this frame, for the 3D stage (standing.ts): the place, scale, lean and breath `draw`
  * gives its sprite, so a figure stands and moves the same in both.
  */
+/** What the 3D stage reads of a pose's art: a body is drawn with no painting, so a figure that is one has none. */
+export type Drawn = Omit<PoseArt, "texture" | "placed" | "poseScale"> & { readonly texture: Texture | null };
+
 export type Stance = {
   readonly id: string;
   /** The painting's file without its ending (`char.goon.idle`, `person.bridget`), which its relief is named by. */
   readonly file: string;
-  readonly art: PoseArt;
+  readonly art: Drawn;
   /** The feet's middle in the painting, in its pixels. */
   readonly ax: number;
   readonly ay: number;
@@ -334,13 +314,14 @@ export class ActorView {
   /**
    * Loads every pose of the figure once, so a swap mid-move never waits. A bystander (role "person") has one figure.
    * `needs`: "all" of its paintings; "one", the idle alone, for someone who only stands and waits; "measures", none of
-   * them, for a fighter drawn as a 3D body, whose paintings say only where he stands (`poseShape`).
+   * them, for somebody drawn as a 3D body, whose paintings say only where he stands (`poseShape`).
    * Returns the loads it starts (none when the figure is already loading), so the stage draws again as each lands.
    */
   load(id: string, role: string, act: number, needs: "all" | "one" | "measures" = "all"): readonly Promise<void>[] {
     const want = `${id}@${act} ${needs}`;
     if (this.loading === want) return [];
     this.loading = want;
+    const kind = role === "person" ? "person" : "char";
     this.id = id;
     this.act = act;
     // The filter is the act's (Augie's tie): chosen again on the next draw.
@@ -351,13 +332,13 @@ export class ActorView {
     this.idle = null;
     const poses = needs === "one" ? ["idle"] : posesOf(id, role);
     return poses.filter((pose) => {
-      const art = needs === "measures" ? poseShape(id, pose, act) : null;
+      const art = needs === "measures" ? poseShape(id, pose, act, kind) : null;
       if (art === null) return true;
       this.arts.set(pose, art);
       if (pose === "idle") this.idle = art;
       return false;
     }).map((pose) =>
-      loadPose(id, pose, act, role === "person" ? "person" : "char").then((art) => {
+      loadPose(id, pose, act, kind).then((art) => {
         if (art === null || this.destroyed || this.loading !== want) return;
         this.arts.set(pose, art);
         if (pose === "idle") this.idle = art;

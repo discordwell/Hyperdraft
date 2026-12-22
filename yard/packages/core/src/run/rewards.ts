@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PassPay, PayWay, PlayableCardDef, RelicDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, RelicDef, RelicRarity, StopDoes } from "../content.ts";
 import type { CardId, CaseId, RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -26,19 +26,22 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
-import { workable } from "./off-duty.ts";
+import { topTier, workable } from "./off-duty.ts";
 import { raiseMostHealth } from "./most-health.ts";
+import { stopPay } from "./map.ts";
 
-type RewardRarity = keyof ByRarity<number>;
+export type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
 
 /** Roll counters within one offer stream: three per card (rarity, pick, upgrade). */
 const ROLLS_PER_CARD = 3;
 /** The defining module's own rolls on a page (mechanic.ts `OfferPlace.roll`), apart from every slot's. */
 const PLACE_ROLLS = 100;
+/** Which cards of an offer come made better (`RewardGrant` upgraded), apart from every slot's and the module's. */
+const BETTER_ROLLS = 1000;
 
 // ---------------------------------------------------------------------------
 // Run-level changes with their events
@@ -173,10 +176,10 @@ export function fenceOnlyCards(game: Game): RewardCard[] {
 /**
  * Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`; LN540), each as
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
- * says what was paid.
+ * says what was paid. `stop`: what the map's stop pays in the tier's place.
  */
-export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1, way: PayWay | null = null): number {
-  const { min, max } = way === null ? tierGold(game, run, tier, times) : goldBounds(way.gold);
+export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1, way: PayWay | null = null, stop?: Gold): number {
+  const { min, max } = way === null ? tierGold(game, run, tier, times, stop) : goldBounds(way.gold);
   return max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1);
 }
 
@@ -217,7 +220,7 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
 
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
-  const pool = rewardCards(game);
+  const pool = mechOfferCards(game, run, rewardCards(game));
   // The defining module's weight on each card (Mechanic.offerWeight; ask T3-weights), read from the run as it stands now.
   const weigh = mechOfferWeight(game, run);
   const out: CardOffer[] = [];
@@ -247,10 +250,11 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
 /**
  * Rules 123-125: different cards, each as its slot draws it (economy.ts offerSlots; V32: every card reward, the boss's
  * rares included, offers economyValue's number), with rare pity, maybe upgraded by act; the card of a slot's rarity drawn
- * by the defining module's weight where it states one (Mechanic.offerWeight). Updates run.rarePity.
+ * by the defining module's weight where it states one (Mechanic.offerWeight). `cards`: the number that module gave the
+ * fight (Mechanic.offer). Updates run.rarePity.
  */
-export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", joins?: CaseTier): CardOffer[] {
-  return rollOffer(game, run, key, offerSlots(game, run, tier, joins), tier);
+export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", joins?: CaseTier, cards?: number): CardOffer[] {
+  return rollOffer(game, run, key, offerSlots(game, run, tier, joins, cards), tier);
 }
 
 /**
@@ -332,6 +336,18 @@ function fireCaseClosed(es: EncSim, heals: boolean): void {
   es.enc.outcome = outcome;
 }
 
+/** Whether winning this fight wins the run: the last act's boss, which pays nothing (rule 102). */
+const winsRun = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss" && isLastAct(es.game, es.run);
+
+/**
+ * How many cards the fight's own card reward would show were it won as it stands, 0 where it gives none: what
+ * `closeCase` below then rolls, so a page can show it while the fight is on.
+ */
+export function fightOffer(es: EncSim): number {
+  if (winsRun(es) || es.enc.unpaid === true || es.enc.soured || wayPaid(es)?.card === false) return 0;
+  return offerSlots(es.game, es.run, caseDef(es.game.content, es.enc.caseId).tier, undefined, mechOffer(es)).length;
+}
+
 /**
  * Rule 96, called by encounter.finishEncounter on victory, while the encounter
  * is still on screen: the case's onClose effect; heal; caseClosed triggers
@@ -355,7 +371,7 @@ export function closeCase(es: EncSim): void {
   if (def.told !== undefined) es.log.emit({ e: "told", case: def.id, says: def.told });
   // Rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run and pays nothing. A card, gold
   // and a heal after the last fight buy nothing; the ending plays at once.
-  if (def.tier === "boss" && isLastAct(game, run)) {
+  if (winsRun(es)) {
     if (!run.closed.includes(def.id)) run.closed.push(def.id);
     es.log.close();
     winRun(es);
@@ -377,7 +393,8 @@ export function closeCase(es: EncSim): void {
   fireCaseClosed(es, heals);
   // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
   dealOnClose(es, def, gainGold);
-  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way));
+  const stop = stopPay(game, run);
+  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold));
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We
@@ -386,13 +403,16 @@ export function closeCase(es: EncSim): void {
   // Replayed on the expert's 51 elites, the cards an elite gives fall from +2.6 HP a fight to about +2.25, a power still
   // on offer at every elite (notes/one-tuning-design.md 3.5). Soured, it pays no card of its own, and the take is alone.
   let joined = false;
+  const cards = mechOffer(es);
+  const upgraded = enc.bonusRewards.reduce((n, g) => n + (g.grant === "upgraded" ? g.n : 0), 0);
+  const counted = { ...(cards === undefined ? {} : { cards }), ...(upgraded === 0 ? {} : { upgraded }) };
   enc.bonusRewards.forEach((grant, i) => {
     const key = rngKeys.bonus(enc.key, i + 1);
     // Rule 100's take (teeth): an elite case's own rares (or a power first), named on screen as the elite's take.
     const take = def.tier === "elite" && grant.grant === "card" && (grant.tier === "rare" || grant.tier === "power");
     const joins = take && !joined && joinsTake(def, soured);
     if (joins) joined = true;
-    if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}), ...(joins ? { joins: def.tier } : {}) });
+    if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}), ...(joins ? { joins: def.tier, ...counted } : {}) });
     if (grant.grant === "relic" && grant.tier === "normal") {
       for (const relic of rollRelics(run, key, relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
     }
@@ -413,7 +433,7 @@ export function closeCase(es: EncSim): void {
   if (def.tier === "elite" && enc.noRelic !== true) choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key), of: def.id, ...(more("relics") > 0 ? { more: more("relics") } : {}) });
   // Rule 101: the boss relic; the heal after a boss is rule 186's, between the acts (days.endDay).
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act), of: def.id });
-  if (!soured && !joined && way?.card !== false) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier, ...(more("picks") > 0 ? { picks: 1 + more("picks") } : {}) });
+  if (!soured && !joined && way?.card !== false) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: stop?.card ?? def.tier, ...counted, ...(more("picks") > 0 ? { picks: 1 + more("picks") } : {}) });
   choices.push(...bonus);
   // The run's own first choice, where the game gives it after the first fight (content `FirstChoice` at "firstFight").
   if (firstWon && game.content.firstChoice?.at === "firstFight") choices.push(...openingRolls(game));
@@ -479,12 +499,24 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
   return listed.filter((c) => drawn.has(c));
 }
 
+/** The offer with `n` of its cards one tier better (`RewardGrant` upgraded), drawn from those that still can be. */
+function madeBetter(game: Game, run: RunState, key: RngKey, offer: CardOffer[], n: number): CardOffer[] {
+  let out = offer;
+  for (let i = 0; i < n; i++) {
+    const open = out.filter((o) => o.tier < topTier(game));
+    const one = drawFrom(run.seed, key, BETTER_ROLLS + i, open, (o) => o.card);
+    if (one === undefined) break;
+    out = out.map((o) => (o === one ? { ...o, tier: o.tier + 1 } : o));
+  }
+  return out;
+}
+
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
   if (roll.choice === "card") {
-    const options = rollCardOffer(game, run, roll.key, roll.tier, roll.joins);
+    const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
     const whole = economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }

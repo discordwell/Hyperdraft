@@ -6,7 +6,7 @@
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
 import { actionText, cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
-import { hardMove } from "./behaviour.ts";
+import { hardMove, movesOf } from "./behaviour.ts";
 import { termsOf } from "./game-terms.ts";
 import type { GameTerms, Ref } from "./registry.ts";
 import { compileTerms, findTerms, termIdOf } from "./registry.ts";
@@ -43,7 +43,7 @@ export const cardLine = (t: ReturnType<typeof cardTiers>[number]): string => `${
 /** A foe's moves as its intents say them, a line each; `hard` where Hard's words are others (behaviour.ts `hardMove`). */
 export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string; readonly hard: string | null }[] {
   const tc = withVoice({ game, combat: null }, "it");
-  return def.pattern.actions.map((a) => ({ name: a.name, text: actionText(tc, a, "enemy"), hard: hardMove(game, a)?.intent ?? null }));
+  return movesOf(def.pattern).map((a) => ({ name: a.name, text: actionText(tc, a, "enemy"), hard: hardMove(game, a)?.intent ?? null }));
 }
 
 /**

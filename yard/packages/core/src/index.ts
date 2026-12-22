@@ -38,6 +38,8 @@ export * from "./engine/deals.ts";
 export * from "./engine/held.ts";
 export * from "./engine/down.ts";
 export * from "./engine/favors.ts";
+export * from "./engine/deeds.ts";
+export * from "./engine/taken.ts";
 export * from "./engine/lives.ts";
 export * from "./engine/turn.ts";
 export * from "./engine/enemy-turn.ts";
@@ -59,7 +61,8 @@ export { forecastTurn, payloadForecast } from "./engine/forecast.ts";
 export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
 
 export { coreOps } from "./ops/index.ts";
-export { hesitate } from "./ops/changeIntent.ts";
+export { hesitate, showMove } from "./ops/changeIntent.ts";
+export { attackNow } from "./ops/attack.ts";
 export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";

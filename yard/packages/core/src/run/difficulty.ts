@@ -2,7 +2,7 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
+import type { ActDef, CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
@@ -17,10 +17,13 @@ export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
   return null;
 }
 
-/** The index of the step whose symbol way asks for the most symbols, the earliest on a tie (caseSteps' order); -1 if none. */
+/**
+ * The index of the step whose symbol way asks for the most symbols, the earliest on a tie (caseSteps' order); -1 if none.
+ * One that asks for a single symbol is a single thing (a knock on a door), and is never the one that asks more.
+ */
 export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
   let best = -1;
-  let bestCount = 0;
+  let bestCount = 1;
   steps.forEach((step, i) => {
     const way = symbolsWay(step.goals);
     if (way !== null && way.count > bestCount) {
@@ -126,7 +129,7 @@ export function healAfterCase(game: Game, run: RunState): number {
   return economyValue(game, run, "healAfterCase");
 }
 
-/** Rules 133 and 186: the heal between acts, after an Act 1 or Act 2 boss's rewards (a share of missing HP, rounded down). */
-export function healBetweenActs(game: Game, run: RunState): number {
-  return mulBps(run.maxHp - run.hp, game.content.economy.bossHealMissing[run.difficulty]);
+/** Rules 133 and 186: the heal between acts, after a boss's rewards and into the act `into` (a share of missing HP, rounded down). */
+export function healBetweenActs(game: Game, run: RunState, into?: ActDef): number {
+  return mulBps(run.maxHp - run.hp, (into?.healsIn ?? game.content.economy.bossHealMissing)[run.difficulty]);
 }

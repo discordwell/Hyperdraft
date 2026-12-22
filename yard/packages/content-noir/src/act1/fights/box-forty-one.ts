@@ -32,7 +32,7 @@ export const boxFortyOne: BossFight = {
   case: {
     id: BOX_FORTY_ONE, name: "Box Forty-One", act: 1, tier: "normal", street: false,
     mech: says(`They only dig, till you hit one. ${DIRT} shovelfuls and the lid asks ${HEAVIER} more.`, `Hit a digger and he hits you: ${SHOVEL}`),
-    place: { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/box_forty_one", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: DIGGER }, says: "Forty-one. Forty-two's by the fence." },
     people: [],
     enemies: [digger("Dominic"), digger("Cap")],
@@ -43,7 +43,7 @@ export const boxFortyOne: BossFight = {
         step("down_in_the_hole", "Down in the hole", [symbols(3, "boot", "key")], { at: 0.4, pose: "boot" }),
         step("what_the_list_says", "What the list says", [symbols(2, "lens", "book")], { at: 0.24, pose: "lens", onFill: [setFlag(BURIAL_SLIP)] }),
       ),
-      together(step(LID, "Get the lid up", [symbols(4, "key", "boot")], { at: 0.4, pose: "force", subject: { thing: "the lid of a pine box", at: 0.46 } })),
+      together(step(LID, "Get the lid up", [symbols(4, "key", "boot")], { at: 0.4, pose: "force", subject: { thing: "the lid of a pine box", at: 0.53 } })),
     ],
     optional: null,
     rival: { name: "The dirt goes back on", meter: DIRT, advancedBy: [DIGGER], result: [{ op: "rewriteStep", step: { step: "key", key: stepKey(LID) }, to: { grow: HEAVIER } }] },

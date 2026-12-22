@@ -10,8 +10,9 @@
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
 import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
-import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_AS, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
 import { looks } from "../../assets/acts/index.ts";
+import { BODIES, FACES, PEOPLE as PAINTED_PEOPLE, POSES } from "../../assets/arrived.gen.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./hub-art.ts";
@@ -79,6 +80,24 @@ export const OVERLAYS = [
   { key: "scene/landlord", kind: "scene", id: "landlord" },
 ] as const;
 
+/** The name somebody's own paintings go by, where it is not his id (assets/acts/ `painted`). */
+const PAINTED: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.painted ?? {}));
+const paintingOf = (id: string): string => PAINTED[id] ?? id;
+const bodied: ReadonlySet<string> = new Set(BODIES);
+const faced: ReadonlySet<string> = new Set(FACES);
+
+/** Whether somebody of the new fights is painted, so his face is his own wherever a face is shown. */
+export const hasOwnFace = (id: string): boolean => faced.has(paintingOf(id));
+
+/** The painting somebody of the new fights stands in, once he is painted: a fighter's rest, or the one of a person who stands by; null before. */
+export function ownPainting(id: string): string | null {
+  const name = paintingOf(id);
+  return POSES[name] !== undefined ? `char.${name}.idle` : PAINTED_PEOPLE.includes(name) ? `person.${name}` : null;
+}
+
+/** Whether an enemy fights in a body made from his own painting: until then he borrows another's (`ART_OF`). */
+export const standsAsHimself = (id: string): boolean => bodied.has(`char.${paintingOf(id)}.idle`);
+
 /** An enemy drawn in another's paintings: each act says whose, in its own file (assets/acts/). */
 export const ART_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.paintedAs));
 
@@ -93,10 +112,20 @@ const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
-export const artIdOf = (id: string): string => ART_OF[id] ?? id;
+export const artIdOf = (id: string): string => (standsAsHimself(id) ? paintingOf(id) : (ART_OF[id] ?? id));
 
-/** The painting of an enemy in a pose, without its ending. */
-export const enemyFile = (id: string, pose: string): string => `char.${artIdOf(id)}.${POSE_FILE[artIdOf(id)]?.[pose] ?? pose}`;
+/** The painting of an enemy in a pose, without its ending. A boss painted with one blow gives it both times. */
+export function enemyFile(id: string, pose: string): string {
+  const art = artIdOf(id);
+  const blow = /^attack\d$/.test(pose) && !bodied.has(`char.${art}.${pose}`) && bodied.has(`char.${art}.attack`) ? "attack" : undefined;
+  return `char.${art}.${POSE_FILE[art]?.[pose] ?? blow ?? pose}`;
+}
+
+/** The painting of a person who stands by in another's until his own has a body (cast.ts WEARS, DRAWN_AS_ENEMY): his own, or null. */
+function standingBy(who: string): { readonly file: string; readonly facing: Facing } | null {
+  const own = ownPainting(who);
+  return own === null || !bodied.has(own) ? null : { file: own, facing: own.startsWith("char.") ? "left" : "right" };
+}
 
 /** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
@@ -249,7 +278,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const poses = def.role === "boss" ? BOSS_POSES : ENEMY_POSES;
     for (const pose of poses) {
       const from = DERIVED_ENEMY[def.id];
-      const art = ART_OF[def.id];
+      const art = standsAsHimself(def.id) ? undefined : ART_OF[def.id];
       const file = enemyFile(def.id, pose);
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file, parent: from !== undefined ? `char/${from}/${pose}` : art !== undefined ? `char/${art}/${pose}` : null, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
@@ -263,10 +292,27 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const [p, facing] of Object.entries(HUB_FIGURES)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing, poseScale: 1, role: null, act: null }));
   // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
   // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
-  for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: `char/${enemy}/idle`, standin: null, facing: DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
-  for (const [p, worn] of Object.entries(WEARS)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${worn}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) {
+    const own = standingBy(p);
+    rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own?.file ?? `person.${p}`, parent: own === null ? `char/${enemy}/idle` : null, standin: null, facing: own?.facing ?? DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
+  }
+  for (const [p, worn] of Object.entries(WEARS)) {
+    const own = standingBy(p);
+    rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own?.file ?? `person.${worn}`, standin: null, facing: own?.facing ?? "right", poseScale: 1, role: null, act: null }));
+  }
+  // Two of one kind who are two people (cast.ts CAST_AS): each his own man once he has a body.
+  for (const fig of Object.values(CAST_AS)) if (standsAsHimself(fig)) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: enemyFile(fig, pose), standin: null, facing: "left", poseScale: 1, role: null, act: null }));
+  // Everybody of the new fights as his own painting shows him, whoever's body he still stands in: the wiki's page of him.
+  const everybody = [...new Set([...enemies.map((e) => e.id as string), ...Object.keys(content.people), ...Object.values(CAST_AS)])];
+  for (const id of everybody) {
+    const own = ownPainting(id);
+    if (own !== null) rows.push(row({ key: `own/${id}`, kind: "person", contentId: id, file: own, standin: null, facing: own.startsWith("char.") ? "left" : "right", poseScale: 1, role: null, act: null }));
+  }
   for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
-  for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  // The faces of the new fights' people, cut from their own paintings or painted.
+  const faces = everybody.filter((id) => hasOwnFace(id) && !(BUSTS as readonly string[]).includes(id));
+  for (const id of faces) rows.push(row({ key: `bust/${id}`, kind: "bust", contentId: id, file: `bust.${paintingOf(id)}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const [p, b] of Object.entries(BUST_OF)) if (!faces.includes(p)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
   const own = new Set(cases.map((c) => `bg/case/${c.id}`));
@@ -389,6 +435,8 @@ export type ArtStatus = {
 
 /** A character's entry in the finals' manifest.json (tools/art/finals.ts `CharacterEntry`). */
 export type ManifestCharacter = {
+  /** Where the face is on the idle's canvas, where the art measured it: its middle's x as a share of the width, its y and its disc's radius as shares of the height. */
+  readonly head?: readonly [number, number, number];
   /** The idle figure's height in stage units (a unit is the background's height). */
   readonly height: number;
   /** Every pose file's size in pixels. */
@@ -485,7 +533,9 @@ const num = (v: unknown): v is number => typeof v === "number" && Number.isFinit
 function measuredOf(c: Record<string, unknown>): ManifestPerson | null {
   const canvas = c["canvas"] as unknown[];
   if (!num(c["height"]) || !Array.isArray(canvas) || !num(canvas[0]) || !num(canvas[1]) || !num(c["baseline"]) || !num(c["anchor"])) return null;
-  return { height: c["height"], canvas: [canvas[0], canvas[1]], baseline: c["baseline"], anchor: c["anchor"] };
+  const head = c["head"] as unknown[] | undefined;
+  const measured = { height: c["height"], canvas: [canvas[0], canvas[1]] as const, baseline: c["baseline"], anchor: c["anchor"] };
+  return Array.isArray(head) && num(head[0]) && num(head[1]) && num(head[2]) ? { ...measured, head: [head[0], head[1], head[2]] } : measured;
 }
 
 /** Reads a manifest.json, or null when it is not one (the page then draws every figure's height from its role). */

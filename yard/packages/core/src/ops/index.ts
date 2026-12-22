@@ -22,6 +22,7 @@ import { getOut } from "./getOut.ts";
 import { nextEnergy } from "./nextEnergy.ts";
 import { playsYours } from "./playsYours.ts";
 import { tag, untag } from "./tag.ts";
+import { giveBack } from "./giveBack.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
 import { setFlag } from "./setFlag.ts";
@@ -62,6 +63,7 @@ export const coreOps: CoreOps = {
   playsYours,
   tag,
   untag,
+  giveBack,
   addJunk,
   addCard,
   setFlag,

@@ -2,8 +2,10 @@
 // in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
+import type { Sym } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import type { EncounterModel } from "./model.ts";
+import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
 
@@ -30,8 +32,9 @@ export function SaysLine(props: { readonly m: EncounterModel }) {
 export function SaysShort(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const says = saysOf(props.m);
   // How many of something are left this turn (a room rule's `left`), as pips.
-  const left = ((props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number } } | undefined)?.left;
-  const tip = useTip({ title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
+  const now = (props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number }; readonly dead?: readonly Sym[] } | null | undefined;
+  const left = now?.left;
+  const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null) return null;
   return (
     <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
@@ -43,6 +46,14 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
           ))}
         </span>
       )}
+      {/* The symbols that count for nothing this turn (a room rule's `dead`). */}
+      {now?.dead !== undefined && now.dead.length > 0 && (
+        <span data-says-dead={now.dead.join(" ")} style={{ display: "inline-flex", gap: 4, marginLeft: 6, verticalAlign: "middle" }}>
+          {now.dead.map((x) => (
+            <StruckSymbol key={x} name={x} size={Math.max(16, 20 * props.m.layout.u)} />
+          ))}
+        </span>
+      )}
     </span>
   );
 }
@@ -51,14 +62,16 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
 export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const { m } = props;
   const paying = m.enc.paying;
-  const tip = useTip({ title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
+  const tip = useTip({ page: "t:case", title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
   if (paying === undefined) return null;
   const size = Math.max(16, 20 * m.layout.u);
+  const nothing = paying.now.goldRange === undefined && paying.now.gold === 0 && !paying.now.card;
   return (
-    <span {...tip} data-region="pays-now" role="note" aria-label={`It would pay ${paying.now.text} now.`} className="enc-pays">
-      <span>{paying.now.goldRange === undefined && paying.now.gold === 0 && !paying.now.card ? paying.now.says : `${paying.now.says}:`}</span>
+    <span {...tip} data-region="pays-now" role="note" aria-label={`It would pay ${paying.now.text} now.`} className="enc-pays" style={{ fontSize: Math.max(13, 17 * m.layout.u) }}>
+      {/* With one way for it to end there is no way to name, only what it pays. */}
+      {(nothing || paying.ways.length > 1) && <span>{nothing ? paying.now.says : `${paying.now.says}:`}</span>}
       <PayCoin pay={paying.now} size={size} focusable={false} />
-      {paying.now.owes !== undefined && <span className="pay-owes">{paying.now.owes} owes you</span>}
+      {paying.now.owes !== undefined && <span className="pay-owes">{paying.now.goldRange === undefined && paying.now.gold === 0 ? "" : "and "}a favor</span>}
       {paying.now.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
     </span>
   );

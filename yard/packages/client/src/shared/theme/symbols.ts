@@ -629,6 +629,24 @@ export type SymbolName = keyof typeof SYMBOLS;
 
 export const SYMBOL_NAMES = Object.keys(SYMBOLS) as SymbolName[];
 
+/** The page of the game's wiki that says what a symbol stands for, its tooltip's way in; null for a control that needs none. */
+export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
+  fist: "t:attack", knife: "t:attack", club: "t:attack", hook: "t:attack", bite: "t:attack", bottle: "t:attack", gun: "t:attack", reach: "t:attack",
+  flame: "t:scene", water: "t:scene", earth: "t:scene",
+  shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
+  drunk: "t:drunk", miss: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
+  arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
+  hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
+  advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
+  hat: "t:passed", folder: "t:passed", meter: "t:rival",
+  coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",
+  deck: "t:draw-pile", discard: "t:discard-pile", eye: "t:window", exhaust: "t:exhaust", spend: "t:spend", undo: null,
+  link: "t:paired", relic: "t:relic", vanish: "t:goes-cold", sour: "t:sours", consequence: "t:consequence",
+  upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", casebook: "t:flag", log: null,
+  boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
+  pip: "t:step", pipOn: "t:step", pipGhost: "t:step",
+};
+
 /**
  * Where symbols stand side by side and are read against each other: no two in one slot may look alike at fight size
  * (e2e/symbols.spec.ts). A symbol in no two slots together with another is told apart by where it stands and the
@@ -640,7 +658,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
@@ -688,6 +706,8 @@ export function partSymbol(p: PartView): SymbolName {
       return "tag";
     case "trade":
       return "swap";
+    case "giveBack":
+      return "deck";
     case "junk":
       return "junk";
     case "card":
@@ -723,8 +743,8 @@ export function partSymbol(p: PartView): SymbolName {
   }
 }
 
-/** A symbol's tooltip title and line with its names filled; a name the template uses and `values` lacks throws. */
-export function words(name: SymbolName, values: Readonly<Record<string, string | number>> = {}): { readonly title: string; readonly line: string; readonly key?: string } {
+/** A symbol's tooltip title and line with its names filled, and its page; a name the template uses and `values` lacks throws. */
+export function words(name: SymbolName, values: Readonly<Record<string, string | number>> = {}): { readonly title: string; readonly line: string; readonly page: string | null; readonly key?: string } {
   const fill = (t: string): string =>
     t.replace(/\{(\w+)\}/g, (_, k: string) => {
       const v = values[k];
@@ -732,7 +752,7 @@ export function words(name: SymbolName, values: Readonly<Record<string, string |
       return String(v);
     });
   const d: SymbolDef = SYMBOLS[name];
-  return d.key === undefined ? { title: fill(d.title), line: fill(d.line) } : { title: fill(d.title), line: fill(d.line), key: d.key };
+  return { title: fill(d.title), line: fill(d.line), page: SYMBOL_PAGE[name], ...(d.key === undefined ? {} : { key: d.key }) };
 }
 
 /** The names each template asks for, so a test can fill every one. */

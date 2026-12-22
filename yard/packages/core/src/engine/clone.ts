@@ -21,8 +21,12 @@ import type {
 function copyJson(v: Json): Json {
   if (v === null || typeof v !== "object") return v;
   if (Array.isArray(v)) return v.map(copyJson);
-  const out: Record<string, Json> = {};
-  for (const [k, x] of Object.entries(v)) out[k] = copyJson(x as Json);
+  // The spread copies the record at once; only what is itself a record or a list is copied further.
+  const out: Record<string, Json> = { ...(v as Readonly<Record<string, Json>>) };
+  for (const k in out) {
+    const x = out[k]!;
+    if (typeof x === "object" && x !== null) out[k] = copyJson(x);
+  }
   return out;
 }
 
@@ -76,6 +80,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     enemies: enc.enemies.map(cloneEnemy),
     ...(enc.down === undefined ? {} : { down: enc.down.map((d) => ({ ...d, enemy: cloneEnemy(d.enemy) })) }),
     ...(enc.tagged === undefined ? {} : { tagged: [...enc.tagged] }),
+    ...(enc.taken === undefined ? {} : { taken: [...enc.taken] }),
     ...(enc.rack === undefined ? {} : { rack: [...enc.rack] }),
     arrived: [...enc.arrived],
     defeated: [...enc.defeated],
@@ -84,7 +89,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     stage: { ...enc.stage },
     progress: {
       ...pr,
-      beats: pr.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
+      beats: pr.beats.map((b) => ({ ...b, steps: b.steps.map((s) => ({ ...s })) })),
       optional: pr.optional === null ? null : { ...pr.optional },
       meter: pr.meter === null ? null : { ...pr.meter },
       held: { symbols: [...pr.held.symbols], wilds: pr.held.wilds },

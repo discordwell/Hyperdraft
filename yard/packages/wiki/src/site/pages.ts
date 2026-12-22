@@ -9,7 +9,7 @@ import type { CardId, EnemyDef, FavorDef } from "@yard/core";
 import { RACK, andList, cardDef, cardTextAt, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import { firstMet } from "../ask.ts";
 import type { Part, Sentence } from "../behaviour.ts";
-import { besides, plainSentence, traitLines } from "../behaviour.ts";
+import { BY_DAY, besides, foeHealth, plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
 import { hasSteps, healthSaid, kitKinds, onMap, roleSaid, tierSaid } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
@@ -32,7 +32,7 @@ import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
 import type { Credits } from "../../../protocol/src/credits.ts";
 import type { Entity, PageSpec, RichOpts, Site } from "./html.ts";
-import { a, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
+import { a, dressOf, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipGlyph, chipsHtml, enemyPath, enemyPicture, enemyTile, hpSaid, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, roPlay, symbolChips, upgradeShows } from "./faces.ts";
 
 /** t title, k kind, u path from the root, x the snippet shown, m more words to match. */
@@ -184,7 +184,7 @@ function orderPage(model: Model): string {
 // The glossary
 
 function termChip(model: Model, from: string, t: Term): string {
-  return a(from, termPath(t), `${t.glyph === undefined ? "" : glyph(t.glyph)}${esc(t.name)}`, `chip kw-${t.kind}`, ` data-tip="t:${esc(t.id)}"`);
+  return a(from, termPath(t), `${t.glyph === undefined ? "" : glyph(t.glyph)}${esc(t.name)}`, `chip kw-${dressOf(t, t.glyph ?? null)}`, ` data-tip="t:${esc(t.id)}"`);
 }
 
 const KIND_TITLE: Readonly<Record<Term["kind"], string>> = { status: "Statuses", symbol: "Symbols", keyword: "Keywords on cards", term: "Terms" };
@@ -523,11 +523,6 @@ ${kin.length === 0 ? "" : `<h2>More ${esc(relicRarity(r.def.rarity))} ${esc(reli
 // ---------------------------------------------------------------------------
 // Enemies
 
-function hardText(model: Model, e: EnemyFacts): string {
-  if (e.hpHard.length === 1) return String(e.hpHard[0]!.hp);
-  return e.hpHard.map((h) => `${h.hp} (${h.tiers.map((t) => `${t} ${fights(model)}`).join(", ")})`).join("; ");
-}
-
 function partsHtml(model: Model, from: string, parts: readonly Part[]): string {
   // A move's name is a name, not a sentence: its words link no term ("Stare at the Door"; W1 r1, looker-screen 8).
   const said = (p: Exclude<Part, string>): string => (p.intent.startsWith(p.name) ? `${esc(p.name)}${rich(p.intent.slice(p.name.length), ro(model, from))}` : rich(p.intent, ro(model, from)));
@@ -583,6 +578,8 @@ function enemyPage(model: Model, e: EnemyFacts): string {
   const from = enemyPath(e);
   const d = e.def;
   const own = placed(model.own.enemyParts?.(d.id) ?? []);
+  const body = mechFoeBody(model.game, d.id);
+  const { regular, hard, byDay } = foeHealth(model.game, d);
   const does =
     own.moves.length > 0
       ? `${partsOf(model, from, own.moves)}${sentencesHtml(model, from, besides(model.game, d))}`
@@ -592,9 +589,10 @@ ${sentencesHtml(model, from, e.behaviour.sentences)}`;
 <dl class="facts">
 <dt>Act</dt><dd>${d.acts.map((n) => a(from, `enemies/index.html?act=${n}`, `Act ${n}`)).join(", ")}</dd>
 <dt>Role</dt><dd>${esc(roleSaid(model.game, d.role))}</dd>
-${mechFoeBody(model.game, d.id) !== null ? `<dt>Body</dt><dd>${esc(mechFoeBody(model.game, d.id)!)}</dd>` : `<dt>${healthHead(model)}</dt><dd>${e.hpRegular}${hardText(model, e) === String(e.hpRegular) ? "" : `; on Hard ${esc(hardText(model, e))}`}</dd>`}
+${body !== null ? `<dt>Body</dt><dd>${esc(body)}</dd>` : `<dt>${healthHead(model)}</dt><dd>${regular}${hard === null ? "" : `; on Hard ${hard}`}</dd>`}
 </dl>
-${own.moves.length > 0 ? "" : `<h2>Intents</h2>
+${body === null && byDay ? `<p class="small">${BY_DAY}</p>
+` : ""}${own.moves.length > 0 ? "" : `<h2>Intents</h2>
 ${intentRows(model, from, e)}
 <p class="muted small">${model.own.lines.intents(cite(model, from))}${a(from, "glossary.html#intents", "Intent icon key")}</p>
 `}${drawnAs(model, from, e)}
@@ -700,7 +698,7 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
   const steps = c.steps
     .map(
       (s) =>
-        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.</span>`}</li>`,
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
     )
     .join("");
   const enemyIds = [...new Set(caseSlots(d).map((s) => s.enemy))];

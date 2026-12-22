@@ -39,8 +39,9 @@ export type Chip = {
   readonly note: string;
 };
 
-function num(a: Amount | number): string {
-  return typeof a === "number" ? String(a) : "X";
+/** An amount as a chip writes it: "3+" for one that starts at 3 and grows with a count, "X" for one that is the count alone. */
+function num(a: Amount): string {
+  return typeof a === "number" ? String(a) : a.base > 0 ? `${a.base}+` : "X";
 }
 
 function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: MechChips | undefined, hitGlyph: HitGlyph | undefined): Chip[] {
@@ -135,6 +136,9 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         break;
       case "trade":
         out.push({ part: { part: "trade" }, family: "board", n: "", note: "your health for his" });
+        break;
+      case "giveBack":
+        out.push({ part: { part: "card" }, family: "self", n: "", note: "every card he holds comes back" });
         break;
       case "cuff":
         out.push({ part: { part: "cuff" }, family: "harm", n: "", note: "" });

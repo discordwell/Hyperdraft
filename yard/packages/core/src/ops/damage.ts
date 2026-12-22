@@ -25,7 +25,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { andList, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
+import { andList, besideAmount, besideHits, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
@@ -137,7 +137,7 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
     prev = at;
   }
   const [first, ...rest] = rounds.map((r) => andList(r.map(String)));
-  return [words("deal", first!, "damage", to), ...rest].join(", then ");
+  return words([words("deal", first!, "damage", to), ...rest].join(", then "), besideAmount(tc, op.amount), besideHits(tc, op.times));
 }
 
 /** Rule 47: in combat, the number a hit would deal now, before Block. */

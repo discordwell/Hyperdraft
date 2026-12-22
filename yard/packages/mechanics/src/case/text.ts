@@ -8,6 +8,8 @@ export function describeGoal(game: Game, goal: Goal): string {
   switch (goal.goal) {
     case "symbols":
       return goal.accepts.length === SYMBOLS.length ? `${goal.count} of any symbol` : `${goal.count} of ${orList(SYMBOLS.filter((s) => goal.accepts.includes(s)))}`;
+    case "deed":
+      return goal.says;
     case "defeat":
       return `Defeat ${midSentence(typeof goal.enemy === "object" ? goal.enemy.cast : enemyDef(game.content, goal.enemy).name)}`;
   }

@@ -473,6 +473,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           took = true;
           lines.push(`You take ${n.card(e.card)}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
+        else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
+        else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         // Rules 86-87 (2026-12-06): a scry's cards show at once, so its reveals are one line, and so are its discards.
         else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", n.card(e.card));

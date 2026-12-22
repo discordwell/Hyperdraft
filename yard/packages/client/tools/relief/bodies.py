@@ -400,8 +400,9 @@ def lying(j):
     return abs(j["chest"][0] - j["hip"][0]) > abs(j["chest"][1] - j["hip"][1])
 
 
-def weigh(part, P, j, tall, foot, skirt=False):
-    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with them."""
+def weigh(part, P, j, tall, foot, skirt=False, nods=False):
+    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with
+    them. `nods`: his head is not cut free, so it is moved as one piece with him."""
     hip, chest = np.array(j["hip"], float), np.array(j["chest"], float)
     # He is bent along his back, whichever way it runs.
     lies = lying(j)
@@ -443,6 +444,11 @@ def weigh(part, P, j, tall, foot, skirt=False):
             low = max(j["legA"][0][1], j["legB"][0][1])
             t = 0.94 * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
             w = w * (1 - t) + t * ((1 - b) * leg("A", False) + b * leg("B", False))
+        if nods:
+            up = np.array(j["crown"], float) - j["neck"]
+            t = ramp(0, 0.6 * np.hypot(*up), (P - j["neck"]) @ up / np.hypot(*up))
+            w *= 1 - t[:, None]
+            w[:, BONE["head"]] += t
         return w
     if part == "head":
         t = ramp(j["neck"][1] + 0.012 * tall, j["neck"][1] - 0.03 * tall, P[:, 1])
@@ -560,9 +566,6 @@ def reaches(part, parts, m, z, over, j, tall):
         q = np.where((m & (yy > j["neck"][1] - 0.05 * tall)).any(0))[0]
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
-        if lying(j):
-            # A beast's neck has no collar: it stays well inside, or it looks out over the back when the head lifts.
-            under &= shrink(solid, round(0.09 * tall))
     return under
 
 
@@ -609,12 +612,13 @@ def seat(parts, j, tall):
     H, W = parts["body"].shape
     yy, xx = np.mgrid[:H, :W]
     both = parts["legA"] | parts["legB"]
-    # Where they part: the first row under the hips with a gap between them; a tenth of him down where they never do.
+    # Where they part: the first row under the hips with a gap between them, and a tenth of him down at most: wide trousers
+    # that meet at the knee would hang a cloth between his thighs as he walks.
     top = min(j[p][0][1] for p in legs)
     a, b = (int(j[p][0][0]) for p in legs)
     solid = sum(parts.values(), np.zeros((H, W), int)) > 0
     gaps = [y for y in range(int(top), int(min(top + 0.25 * tall, H - 1))) if not solid[y, min(a, b) : max(a, b)].all()]
-    fork = gaps[0] if gaps else min(top + 0.11 * tall, H - 1)
+    fork = min([*gaps[:1], top + 0.11 * tall, H - 1])
     # Round below, so it never looks out beside a thigh.
     mid, half = (a + b) / 2, abs(a - b) / 2 + 0.03 * tall
     down = np.clip((yy - top) / max(1, fork - top), 0, 1)
@@ -820,7 +824,7 @@ def build(name, spec, cutter, readings, out):
         points.append(np.c_[G, np.r_[zf, zb]])
         back_.append(np.r_[np.zeros(n), np.ones(len(P2))])
         other_.append(np.r_[hid, np.zeros(len(P2))])
-        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts))
+        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts, "head" not in parts))
         whose.append(np.full(len(G), len(tiles) - 1))
         triangles.append(np.r_[T, T2[:, [0, 2, 1]] + n] + base)
         base += len(G)

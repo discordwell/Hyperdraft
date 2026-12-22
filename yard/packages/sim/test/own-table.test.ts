@@ -3,7 +3,7 @@
 
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Game } from "@yard/core";
 import { noir } from "@yard/content-noir";
@@ -42,7 +42,7 @@ describe("the table a player drafts by when it names none", () => {
       const game = await loadGame(gameRefOf(manifestOf(id)));
       const own = join(GAMES, id, OWN_TABLE);
       const table = tableFor(game);
-      expect(foreignTo(game, table), id).toBeNull();
+      expect(foreignTo(game, table, own), id).toBeNull();
       if (table !== RUN_TABLE) expect(table, id).toEqual(existsSync(own) ? loadTable(own) : prior);
       read[id] = table !== RUN_TABLE;
     }
@@ -109,6 +109,20 @@ describe("a table a player names", () => {
     const { fitted: _said, ...old } = RUN_TABLE;
     const path = written("old-shipped", [], old);
     for (const game of [scaffold, noir]) expect(() => makeBot(game, spec("--policy", path))).toThrow(/old-shipped.json is not this game's .*does not say which game it was fitted on/);
+  });
+
+  // 2026-12-22: a game whose table was written by hand, with no card priced and no word of whose it is, could not be played.
+  it("is played by when it is kept in the game's own folder, whatever it leaves unsaid, and is still refused to another game", async () => {
+    const home = join(dir, "yard/games/hand-made");
+    const table = join(home, OWN_TABLE);
+    for (const d of [join(home, "content"), dirname(table)]) mkdirSync(d, { recursive: true });
+    writeFileSync(join(home, "content/index.ts"), `export { game } from ${JSON.stringify(new URL("../../../harness/scaffold/content/index.ts", import.meta.url).href)};\n`);
+    writeFileSync(table, JSON.stringify(unsaid));
+    expect(() => makeBot(scaffold, spec("--policy", table))).toThrow(/does not say which game/);
+    const game = await loadGame({ module: pathToFileURL(join(home, "content/index.ts")).href, export: "game" });
+    expect(() => makeBot(game, spec("--policy", table))).not.toThrow();
+    expect(ownTable(game, join(dir, "yard/games"))).toEqual(unsaid);
+    expect(() => makeBot(noir, spec("--policy", table))).toThrow(/does not say which game/);
   });
 
   it("is played by when most of its cards are this game's, or it is the prior or a copy of it", () => {

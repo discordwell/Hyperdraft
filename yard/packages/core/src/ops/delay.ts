@@ -9,12 +9,12 @@
 import type { OpModule, TextCtx } from "../rules.ts";
 import { clauses } from "../text/render.ts";
 
-const LIMIT_THIS_TURN = new RegExp("(spend limit is \\d+ (?:higher|lower)) this turn");
-
 /** The same text as it reads for an effect that happens later than now. */
 function later(tc: TextCtx): TextCtx {
   return tc.combat === null ? tc : { ...tc, combat: { ...tc.combat, countsUnknown: true } };
 }
+
+const NAMED_TWICE = new RegExp("(spend limit is \\d+ (?:higher|lower)) this turn");
 
 export const delay: OpModule<"delay"> = {
   execute(op, ctx, es) {
@@ -24,6 +24,6 @@ export const delay: OpModule<"delay"> = {
   text(op, tc) {
     // It happens next turn, so a count in it is read then: it prints as its rule.
     // "Next turn, your spend limit is 1 higher": the turn is named once.
-    return `next turn, ${clauses(later(tc), op.effect).replace(LIMIT_THIS_TURN, "$1")}`;
+    return `next turn, ${clauses(later(tc), op.effect).replace(NAMED_TWICE, "$1")}`;
   },
 };

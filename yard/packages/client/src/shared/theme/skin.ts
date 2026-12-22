@@ -199,9 +199,9 @@ export type Skin = {
     readonly dip: string;
     /**
      * Acts 2 and 3 drawn in code (stage/look-layer.ts; run-whole R12): Hale's Shadow's flat plum-black, the flood's
-     * water and its edge, the pour's concrete and its edge, and a lit lamp's glow.
+     * water and its edge, the pour's concrete and its edge, a lit lamp's glow, and a window with its light out.
      */
-    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string };
+    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string; readonly glassOut: string };
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {
@@ -253,7 +253,7 @@ export type Skin = {
     readonly inspect: number;
     readonly dialog: number;
     /**
-     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog and a card's peek above it.
+     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog above it.
      * Regression (scry look, defect 2, 2026-12-06): at `inspect` the scry panel's own tooltips drew under the panel.
      */
     readonly tip: number;

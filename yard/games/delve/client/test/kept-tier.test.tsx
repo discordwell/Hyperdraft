@@ -11,10 +11,11 @@ import type { CardFaceView, CaseId, GameState, RelicId } from "../../../../packa
 import { cloneState, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { RISE } from "../../content/statuses.ts";
 import { preview } from "../../mechanics/course/forecast.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
@@ -148,6 +149,45 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect([got.shown, got.fired]).toEqual([2, 2]);
     expect(got.line).not.toContain("{glyph:seam}");
     expect(got.words).not.toMatch(/for the rest of this fight/);
+  });
+});
+
+// Regression (a player at the hosted copy, 2026-12-22: "Cards in the hand don't show what the Rise adds to them now; he had
+// to lay one to see it"). A hand card's hit says what it deals with the Rise Wren has, as it does once it is laid.
+describe("Wren's Rise is on the hits of the cards in the hand", () => {
+  const risen = (s: GameState, n: number): GameState => {
+    const q = cloneState(s);
+    if (q.screen.screen !== "encounter") throw new Error("no fight");
+    q.screen.enc.player.statuses[RISE] = n;
+    return q;
+  };
+  const inTheHand = (s: GameState, k: KindKey) => {
+    const c = inHand(s, k);
+    return faceOf(c, c.uid as number, observe(game, s));
+  };
+
+  it("a Pick in the hand says the hit it deals once laid, and why on its hover", () => {
+    const s = risen(fight(["pick", "brace", "brace", "brace", "brace"]), 2);
+    const pick = inHand(s, "pick");
+    const uid = pick.uid as number;
+    const turn = turnOf(game, s, [{ uid, at: 0 }])!;
+    const laid = faceOf(pick, uid, observe(game, s), 1, undefined, turn.counted[uid], null, turn.dealt[uid] ?? []);
+    const hand = inTheHand(s, "pick");
+    expect(hand.face.text).toBe(laid.face.text);
+    expect(hand.said.line).toContain("Your Rise adds 2 to each hit.");
+    const plain = inTheHand(risen(s, 0), "pick");
+    expect(plain.face.text).not.toBe(hand.face.text);
+    expect(plain.said.line).not.toContain("Rise");
+  });
+
+  it("says it of each hit of several, once for a hit a count makes, and not on a card that hits nothing", () => {
+    const line = (k: KindKey, n: number) => inTheHand(risen(fight([k, "brace", "brace", "brace", "brace"]), n), k).face.text;
+    expect(line("brace", 2)).toBe(line("brace", 0));
+    for (const k of Object.keys(KINDS) as KindKey[]) {
+      const ops = KINDS[k].course.ops ?? [];
+      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple"].includes(o.op));
+      expect(line(k, 2) !== line(k, 0), k).toBe(own.length > 0 || ops.some((o) => o.op === "spendOre" || o.op === "hitBack"));
+    }
   });
 });
 

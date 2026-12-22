@@ -39,9 +39,9 @@ describe("C3's rollouts", () => {
       let state = encounterState(noir, { caseId: caseId("the_undertaker"), act: 3, difficulty: "hard", soured: false, deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 40, favors: [id] }, 7);
       bot.reset();
       for (let d = 0; d < 12 && state.screen.screen === "encounter" && state.screen.enc.turn === 1; d++) {
-        const next = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
-        if (!next.ok) throw new Error(`the bot's own choice was refused: ${next.rejected}`);
-        state = next.state;
+        const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
+        if (!r.ok) throw new Error(`the bot's own choice was refused: ${r.rejected.reason}`);
+        state = r.state;
       }
       return state.run.favors!.length === 0;
     });

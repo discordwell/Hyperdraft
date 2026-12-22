@@ -287,7 +287,7 @@ export function fightOf(seat: RunSeat, start: GameState): { readonly fight: RunF
 // ---- between fights ---------------------------------------------------------------------------------------------------
 
 /** Actions that gain or lose a card or a relic: the plan's, never the player's. */
-const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "removeCard", "upgrade"]);
+const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "tradeCard", "removeCard", "upgrade"]);
 
 /** The forge's raise of a card: the uid it raises, or null for any other action. */
 function raiseOf(a: LegalAction): number | null {
@@ -295,6 +295,9 @@ function raiseOf(a: LegalAction): number | null {
   const m = /^raise:([1-9][0-9]*)$/.exec(a.action.payload);
   return m === null ? null : Number(m[1]);
 }
+
+/** A night at the bunk spent on the deck in the rest's place, a card raised or burned: the deck is the plan's, so no choice of the player's. */
+const bunkOnDeck = (a: LegalAction): boolean => a.action.t === "mech" && a.action.id === COURSE && /^(?:sit|burn):/.test(a.action.payload);
 
 /** Of the run's copies of a counting spike, the one the Work counts: the highest tier, then the lowest uid. */
 function countedCopy(run: RunState, card: string): number | null {
@@ -370,7 +373,7 @@ function between(seat: RunSeat, plan: RunPlan, state: GameState, raised: string[
     raised.push(`${kindOf(inst.card)}@${inst.tier + 1}`);
     key = raise.key;
   } else {
-    const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null));
+    const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null && !bunkOnDeck(a)));
     const skip = kept.find((a) => a.action.t === "skipCard");
     if (skip !== undefined) key = skip.key;
     else if (kept.length > 0) key = seat.bot.decide({ ...obs, legal: kept }, publicModel(seat.botGame, state)).key;

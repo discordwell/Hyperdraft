@@ -114,7 +114,7 @@ describe("textured cubes (LN471)", () => {
 
   it("distinguishes the folk and beasts by silhouette even without their skins", () => {
     for (const group of [
-      ["hero","household","tender","tender2","bearer","hornblower","hod","watch","maren","foreman","noonman","delver","hallminer","stowe"],
+      ["hero","household","tender","tender2","bearer","toll","hornblower","hod","watch","maren","foreman","noonman","delver","hallminer","stowe"],
       ["wolf","dam","bear","thaw","gnawer","hound","hungry","thief"],
     ]) {
       const silhouettes = group.map(key => {

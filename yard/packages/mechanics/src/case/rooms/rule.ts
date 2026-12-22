@@ -1,8 +1,9 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { EncSim, Json, Mechanic, StepKey } from "@yard/core";
+import type { CardSymbol, EncSim, Json, Mechanic, StepKey } from "@yard/core";
 import { caseDef } from "@yard/core";
+import type { Pool } from "../place.ts";
 
 /**
  * A fight's odd rule in words: `line`, said large before the first card, and `short`, which stays by END TURN for the
@@ -27,12 +28,17 @@ export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; r
  * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
- * in it is drawn as pips beside the short rule, and with `near`, 0 to 1, their whole row stands that much closer to you), and `narrate` says that in the text game.
+ * in it is drawn as pips beside the short rule, a `dead` list of symbols as those struck out, and with `near`, 0 to 1,
+ * their whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
   readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd">>;
-  /** A step of the case has filled, and what it does as it fills is done; the case may have more to come. */
+  /** The turn's symbols and wilds before they are put on the case: what goes on to it is what is returned. */
+  readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool;
+  /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
+  readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
+  /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
 } & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "value" | "observe" | "narrate">>;
 

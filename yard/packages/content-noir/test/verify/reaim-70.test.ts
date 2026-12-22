@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, Op } from "@yard/core";
-import { cardUid, enemyUid, observe, progressSteps, withTuning } from "@yard/core";
+import { cardId, cardUid, enemyUid, observe, progressSteps, withTuning } from "@yard/core";
 import { act, attackCard, caseOf, DUMMY, edit, enc, flatEvents, gameWith, play, POST, skill, start, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -24,6 +24,9 @@ const KIDNEY_PUNCH: CardDef = attackCard("r70_kidney_punch", ["boot", "lens"], [
 /** "Deal 3 damage 3 times. If this defeats the target, gain 4 Block.": the plan's 'If this defeats the target' on a repeat. */
 const FINISHER: CardDef = attackCard("r70_finisher", ["boot"], [damage(3, 3), gate({ cond: "targetDefeated" }, [{ op: "block", amount: 4 }])], 1);
 const FILL_TWO: CardDef = skill("r70_fill_two", ["lips"], [{ op: "fill", n: 2 }]);
+const drawing = { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "enemyDefeated", when: null, effect: [{ op: "draw", n: 1 }] }], statics: [] } } as const;
+/** "Whenever an enemy is defeated, draw 1 card." */
+const DRAWS_ON_KILL: CardDef = { id: cardId("r70_draws_on_kill"), name: "Draws on a Kill", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["book"], base: drawing, upgraded: drawing };
 
 const cases = [
   caseOf("r70_dummy_post", { enemies: [DUMMY, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
@@ -39,7 +42,7 @@ const cases = [
   // A Dummy alone, and a Post the cleared room brings in.
   caseOf("r70_dummy_wave", { enemies: [DUMMY], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }], waves: [{ enemies: [{ enemy: POST, cast: null, ownStep: null }], turn: 9 }] as never }),
 ];
-const g = gameWith({ cases, cards: [BY_THE_BOOK, KIDNEY_PUNCH, FINISHER, FILL_TWO] });
+const g = gameWith({ cases, cards: [BY_THE_BOOK, KIDNEY_PUNCH, FINISHER, FILL_TWO, DRAWS_ON_KILL] });
 /** The game as the other games play rule 70: the re-aim off. */
 const off = withTuning(g, { repeatHitsRetarget: false });
 
@@ -126,10 +129,10 @@ describe("the hand shows the numbers the play deals (LN446)", () => {
     expect(hitsOf(g, s, 1, 2)).toEqual([[2, 4], [2, 4], [1, 3]]);
   });
 
-  // The doubled pool's review (2026-12-20): beside Back Alley Rules, whose draw on the Dummy's fall meets cards nobody
-  // has seen, the part printed the target's own 4 for every hit, and the hit that moved on to the Post landed 3.
-  it("Sucker Punch beside Back Alley Rules: a hit that moves on after an unseen draw is not promised the target's Exposed", () => {
-    const s = edit(play(g, start(g, { case: "r70_dummy_post", deck: ["back_alley_rules", "sucker_punch", ...Array<string>(12).fill("duck")] }), 1), (c) => void (enc(c).player.energy = 9));
+  // The doubled pool's review (2026-12-20): beside a Habit whose draw on the Dummy's fall meets cards nobody has seen,
+  // the part printed the target's own 4 for every hit, and the hit that moved on to the Post landed 3.
+  it("Sucker Punch beside a Habit that draws on a kill: a hit that moves on after an unseen draw is not promised the target's Exposed", () => {
+    const s = edit(play(g, start(g, { case: "r70_dummy_post", deck: ["r70_draws_on_kill", "sucker_punch", ...Array<string>(12).fill("duck")] }), 1), (c) => void (enc(c).player.energy = 9));
     expect(hitsOf(g, s, 2, 1)).toEqual([[1, 4], [1, 4], [2, 3]]);
     expect(handText(g, s, 2)).toBe("Apply 1 Exposed. Deal 3 damage 3 times.");
   });

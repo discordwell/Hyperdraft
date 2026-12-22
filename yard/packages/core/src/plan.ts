@@ -29,6 +29,7 @@ import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
 import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
+import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
@@ -75,7 +76,7 @@ export type SpendLanding = {
   readonly lost: SymbolPool;
   /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
   readonly held: SymbolPool;
-  /** False when a card you have not seen, drawn or shuffled at the end of your turn, decides some of it. */
+  /** False when a card you have not seen, drawn or shuffled at the end of your turn, or something a rule keeps from you, decides some of it. */
   readonly certain: boolean;
 };
 
@@ -84,7 +85,9 @@ export type PlanUnknown =
   /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
   | { readonly why: "hiddenIntents" }
   /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
-  | { readonly why: "unseenCard" };
+  | { readonly why: "unseenCard" }
+  /** A rule of the room keeps something from you that ending the turn tells (Knock Three Times: what the door wants). */
+  | { readonly why: "foundOut" };
 
 /**
  * An enemy the end of your turn brings in, just in (rule 54): the wave it comes with (null for a summon), where its figure waits now
@@ -134,6 +137,8 @@ export type EndTurnPlan = {
    * when none took any.
    */
   readonly taken?: number;
+  /** The hits on you as your turn ends, before any enemy comes to act (a module's own: the beast's Third Chair, ramming him as a door shuts), which `total` and `afterBlock` leave out. Absent when there are none. */
+  readonly early?: { readonly total: number; readonly afterBlock: number };
   readonly unknown: readonly PlanUnknown[];
   /** The hand cards that stay in your hand (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
@@ -261,6 +266,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
   if (board.some((a) => a.unknown && !a.justIn)) unknown.push({ why: "hiddenIntents" });
   if (fc.drew) unknown.push({ why: "unseenCard" });
+  if (fc.foundOut) unknown.push({ why: "foundOut" });
   return { actors: [...board, ...arrivals, scene], unknown };
 }
 
@@ -343,12 +349,18 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const mech: MechEvent[] = [];
+  const early = { total: 0, afterBlock: 0 };
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
+      if (e.e === "hit" && e.target.unit === "player") {
+        early.total += e.amount;
+        early.afterBlock += e.amount - (e.taken ?? 0) - e.absorbed;
+      }
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
-      if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
+      if (isFoundOut(e)) certain = false;
+      else if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
@@ -372,7 +384,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(early.total === 0 ? {} : { early }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

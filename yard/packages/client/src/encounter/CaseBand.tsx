@@ -112,8 +112,8 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
             <div className="enc-beat enc-tray" data-beat={bi} data-beat-state={b.state} data-tray="true">
               {b.tiles.map((t, ti) => (
                 <Fragment key={t.key}>
-                  {ti > 0 && <Joiner sym="plus" done={false} u={u} reduced={reduced} />}
-                  {tile(t, bi < band.beats.length - 1 ? ["plus", "chevron"] : ["plus"])}
+                  {ti > 0 && <Joiner sym={b.any ? "or" : "plus"} done={false} u={u} reduced={reduced} />}
+                  {tile(t, [b.any ? "or" : "plus", ...(bi < band.beats.length - 1 ? ["chevron" as const] : [])])}
                 </Fragment>
               ))}
             </div>
@@ -153,8 +153,8 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
 }
 
 /** A chevron between beats (yellow once the beat before it is done) or a "+" between a tray's tiles, its words on hover. */
-/** A join between steps: "then" between beats, "together" inside a tray. */
-type Join = "chevron" | "plus";
+/** A join between steps: "then" between beats, "together" inside a tray, "or" where any one of them is enough. */
+type Join = "chevron" | "plus" | "or";
 
 /**
  * A join's words, which on a phone its steps carry: a join is drawn a glyph's size between two steps, and a press of
@@ -232,10 +232,6 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       aria-label={t.label}
       {...tip}
       onClick={props.onInspect}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        props.onInspect();
-      }}
       onKeyDown={(e) => {
         if (e.key !== "Enter") return;
         e.stopPropagation();
@@ -309,6 +305,16 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
       </span>
     );
   }
+  if (w.way === "deed")
+    return (
+      <span className="enc-way enc-deed" data-deed={w.mark} data-missed={w.missed ? "true" : undefined}>
+        <span className="enc-syms">
+          {w.enemy !== null && <EnemyFace enemy={w.enemy} act={m.act} size={26 * u} />}
+          <span className="display">{w.mark}</span>
+        </span>
+        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
+      </span>
+    );
   return (
     <span className="enc-way">
       <span className="enc-syms">

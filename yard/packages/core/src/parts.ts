@@ -9,6 +9,7 @@
 // intent is read at the state its actor comes to act in (rule 47), so its
 // numbers are the ones that land if you end your turn now.
 
+import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { HowDone, StepDef, StepGrowth } from "./content.ts";
 import { grownStep } from "./content.ts";
@@ -19,7 +20,7 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
-import { mechEnemyOpText } from "./mechanic.ts";
+import { foeDeals, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
@@ -52,7 +53,9 @@ export type ByThen = { readonly status: StatusId; readonly on: "you" | "it"; rea
  */
 export type GoalView =
   | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number }
-  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean };
+  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
+  /** Something done (content DeedGoal), its words and its tile's mark, whom it is about, and how often it is done of how often it must be. */
+  | { readonly goal: "deed"; readonly says: string; readonly mark: string; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
 
 /** One thing an effect does, in order (rule 68), as a glyph and a number. */
 export type PartView =
@@ -97,6 +100,8 @@ export type PartView =
   | { readonly part: "untag" }
   /** You and he change places (ops.ts TradeOp): the health you would have after it and who he is. */
   | { readonly part: "trade"; readonly n: number; readonly name: string }
+  /** The cards of yours somebody holds come back to your hand (ops.ts GiveBackOp): how many he holds now. */
+  | { readonly part: "giveBack"; readonly n: number }
   /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
   | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
@@ -209,7 +214,8 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       if (op.op === "attack" && ctx.source.src === "enemy" && actor === null) return { part: "hit", how: at.how, hits: 0, perHit: 0, byThen: [] };
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const attack = isAttack(ctx.source, op.op);
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+      const base = evalAmount(es, op.amount, ctx);
+      const perHit = computeHit(op.op === "attack" ? foeDeals(es, ctx.source, base) : base, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
       return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack), ...flags };
     }
@@ -289,6 +295,8 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const n = tradedHealth(es, op.with);
       return n === null ? null : { part: "trade", n, name: enemyDef(es.game.content, op.with).name };
     }
+    case "giveBack":
+      return { part: "giveBack", n: es.enc.taken?.length ?? 0 };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":
@@ -367,9 +375,10 @@ function byThen(at: PartsAt, actor: StatusStacks | null, attack: boolean): ByThe
 }
 
 /** A step's ways as data (rule 37). */
-export function goalsOf(es: EncSim, def: StepDef): GoalView[] {
+export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
   return def.goals.map((g): GoalView => {
     if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count };
+    if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
     const target = g.enemy;
     const cast = typeof target === "object" ? target.cast : null;
     // A cast name names its slot's enemy (rule 146).

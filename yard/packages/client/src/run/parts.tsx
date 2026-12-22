@@ -13,7 +13,9 @@ import { hashId, pick } from "../shared/assets/draw/seed.ts";
 import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { motionLevel, systemReduced } from "../stage/level.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
+import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -35,7 +37,7 @@ export function Fact(props: {
   readonly data?: Record<string, string | number>;
   readonly children?: ReactNode;
 }) {
-  const tip = useTip(props.tip, { focusable: props.focusable ?? true });
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip }, { focusable: props.focusable ?? true });
   const pad = useTapPad(true);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const size = props.size ?? 20;
@@ -89,9 +91,8 @@ export function symbolCounts(deck: readonly Pick<CardView, "symbols">[]): Readon
 /** Whether the run screens animate: off under reduced motion (the setting, or the system's when it says so) and at Instant. */
 export function useAnim(): boolean {
   const s = useSnap().settings;
-  const [systemReduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
-  const reduced = s.motion === "reduced" || (s.motion === "system" && systemReduced);
-  return !reduced && s.speed !== "instant";
+  const [reduced] = useState(systemReduced);
+  return motionLevel(s.motion, reduced) !== "off" && s.speed !== "instant";
 }
 
 /**
@@ -119,18 +120,29 @@ export function DeckStrip(props: { readonly deck: readonly Pick<CardView, "symbo
   const extra = symbolCounts(props.ghost === undefined || props.ghost === null ? [] : [{ symbols: props.ghost }]);
   return (
     <div data-region="deck-strip" className="deck-strip" style={props.style}>
-      <Fact sym="deck" tone="paper" size={20} tip={{ title: "Your deck's symbols", line: "" }} />
+      <Fact sym="deck" tone="paper" size={20} tip={{ page: "t:deck", title: "Your deck's symbols", line: "" }} />
       {SYMBOL_ORDER.map((s) => {
         const n = counts.get(s) ?? 0;
         const plus = extra.get(s) ?? 0;
         return (
-          <span key={s} className={plus > 0 ? "sym ghost" : "sym"} data-count={s} aria-label={`${s} ${n + plus}`}>
-            <Glyph glyph={{ set: "symbol", name: s }} size={18} title={s} />
-            {n + plus}
-          </span>
+          <SymbolCount key={s} symbol={s} n={n} plus={plus} />
         );
       })}
     </div>
+  );
+}
+
+/** One symbol's count in the deck's strip; `plus`: the offer's beside it, in the count. */
+function SymbolCount(props: { readonly symbol: CardSymbol; readonly n: number; readonly plus: number }) {
+  const { symbol: s, n, plus } = props;
+  const tip = useTip({ ...words(s), math: `Your deck has ${n}${plus > 0 ? `, ${n + plus} with this card` : ""}.` });
+  const pad = useTapPad(true);
+  return (
+    <span {...tip} className={plus > 0 ? "sym ghost" : "sym"} data-count={s} aria-label={`${s} ${n + plus}`} style={pad.style}>
+      <Glyph glyph={{ set: "symbol", name: s }} size={18} title={s} />
+      {n + plus}
+      {pad.node}
+    </span>
   );
 }
 

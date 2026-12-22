@@ -34,8 +34,11 @@ export type Count =
    * operation, Hip Flask's free one included.
    */
   | { readonly count: "playedThisTurn"; readonly only?: "drink" }
-  /** V3: stacks of one status on one unit, read when the operation runs (rule 68). */
-  | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject"> }
+  /**
+   * V3: stacks of one status on one unit, read when the operation runs (rule 68). `self`: on the enemy whose intent it is.
+   * `every`: counted by so many at a time, what is left over not at all ("1 for each 8 Strength it has").
+   */
+  | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject" | "self">; readonly every?: number }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
   /** Everybody beaten for good, or gone, in this fight. */
@@ -46,6 +49,8 @@ export type Count =
   | { readonly count: "topCost" }
   /** Your relics that are tagged (TagOp). */
   | { readonly count: "tagged" }
+  /** Cards of yours that somebody here holds (engine/taken.ts). */
+  | { readonly count: "taken" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies the wave due next turn brings (rule 179: those its tell shows), 0 with none due. */
@@ -66,6 +71,8 @@ export type Count =
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }
+  /** What the case's deed came to (content DeedGoal): the damage of the blow, the health he was left with. 0 with none done. */
+  | { readonly count: "deed" }
   | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
   /** Rules 60-62: the boxes of the case's rival meter filled so far, 0 with none (Act 2's flood reads its water: run-whole.md section 9, "Build it"). */
   | { readonly count: "meterFilled"; /** They are what you owe (content RivalDef `page`), and the words say so. */ readonly page?: true }
@@ -142,6 +149,8 @@ export type Condition =
    * maintainer's ruling 18 (2026-12-04): Sorkin's case passed by fighting warns the Ragman.
    */
   | { readonly cond: "passed" }
+  /** That step was filled, and not passed over for another of its beat. */
+  | { readonly cond: "stepDone"; readonly step: StepKey }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
   | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean };
 
@@ -165,6 +174,8 @@ export type RewardGrant =
   | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number; readonly held?: true }
   /** So many more relics to choose from at this case's own relic, or cards to take at its own card. */
   | { readonly grant: "more"; readonly of: "relics" | "picks"; readonly n: number }
+  /** So many of the cards offered come already made better. */
+  | { readonly grant: "upgraded"; readonly n: number }
   /** A piece for the kit, as a case's find goes in; in an act that keeps none, nothing. */
   | { readonly grant: "piece"; readonly find: FindDef }
   /** Somebody owes you one (engine/favors.ts). */
@@ -264,9 +275,10 @@ export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: st
 /**
  * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
  * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
- * as Leon Hatch, the Ragman's Debtors wearing faces the run met).
+ * as Leon Hatch, the Ragman's Debtors wearing faces the run met). `before`: an enemy's call, which stands right in front
+ * of the one that called it and not at the row's end (delve, 2026-12-22).
  */
-export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef };
+export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef; readonly before?: true };
 /** Rule 58: a fleeing enemy is defeated. */
 export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "named" | "allEnemies"> };
 /**
@@ -288,6 +300,8 @@ export type TagOp = { readonly op: "tag"; readonly of: number };
 export type UntagOp = { readonly op: "untag" };
 /** You and this person change places: his health is yours, never past your full health, and yours is his. One lying beaten stands up with it. */
 export type TradeOp = { readonly op: "trade"; readonly with: EnemyId };
+/** Every card of yours that somebody holds comes back to your hand, and costs nothing this turn (engine/taken.ts). */
+export type GiveBackOp = { readonly op: "giveBack" };
 export type GetOutOp = { readonly op: "getOut" };
 /** Rule 63. */
 export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonly to: "discard" | "drawTop" };
@@ -384,6 +398,7 @@ export type Op =
   | TagOp
   | UntagOp
   | TradeOp
+  | GiveBackOp
   | CallOp
   | TipOp
   | IfOp;
@@ -430,7 +445,7 @@ export const OPS_ALLOWED_IN = {
   intent: INTENT,
   /** A Scene's actions: an enemy's, and `call`, a room that lets its next people in (the elevator's doors). */
   scene: [...INTENT, "call"],
-  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "giveBack", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 
@@ -559,7 +574,7 @@ export type StaticMod =
   | { readonly mod: "drinkScries"; readonly n: number };
 
 /** V32: the run numbers a relic may change. */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop";
 
 export type StaticModKind = StaticMod["mod"];
 
