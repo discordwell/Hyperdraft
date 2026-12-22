@@ -5,6 +5,7 @@ import type { CardFaceView, CardId, CaseId, Game, GameState, RelicId, RunState }
 import { LAST_STOP, bossCase, caseAt, enemyDef, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
 import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
 import { answersAt, bedPrice, carriedWords, chartDrawn, choiceAt, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
+import type { Room } from "../../mechanics/foes.ts";
 import { heldRule, lanternOf } from "../../mechanics/wick.ts";
 
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
@@ -22,8 +23,8 @@ export type RoadView = {
   readonly drawn: { readonly seed: number; readonly ways: readonly (readonly [string, string])[] };
   readonly omens: readonly string[];
   readonly choice: ChoiceView | null;
-  /** Who waits at each fight the run knows of, by stop: always the beacon's, the others by the lantern's light. */
-  readonly foes: Readonly<Record<string, readonly string[]>>;
+  /** Who waits at each fight the run knows of, and who comes after, by stop: always the beacon's, the others by the lantern's light. */
+  readonly foes: Readonly<Record<string, string>>;
   /** The choice at each dark stop the lantern has shown, by stop. */
   readonly dark: Readonly<Record<string, string>>;
   /** The acts gone through and the one under way. */
@@ -35,6 +36,12 @@ export type RoadView = {
   readonly lostTo: { readonly foes: readonly string[]; readonly names: readonly string[] } | null;
 };
 
+export const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
+/** Who waits in a fight, and who comes after them: "Barnacle, then Wax Acolyte". */
+function waiting(game: Game, id: CaseId): string {
+  const then = ((game.content.cases[id]?.mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((r) => ("held" in r ? r.held : r));
+  return [list(names(game, id)), ...(then.length === 0 ? [] : [`then ${list([...new Set(then)].map((foe) => enemyDef(game.content, foe).name))}`])].join(", ");
+}
 const names = (game: Game, id: CaseId): string[] =>
   [...new Set(game.content.cases[id]?.enemies.map(slot => enemyDef(game.content, slot.enemy).name) ?? [])];
 
@@ -66,7 +73,7 @@ export function roadView(game: Game, state: GameState): RoadView {
         ...(relic === undefined ? {} : { relic: relicView(game, relic as RelicId) }),
       })) })),
     },
-    foes: Object.fromEntries(waits.map(([stop, fight]) => [stop, names(game, fight)])),
+    foes: Object.fromEntries(waits.map(([stop, fight]) => [stop, waiting(game, fight)])),
     dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
     way: wayView(game, run), best: roadOf(run).best, bed: bedPrice(r),
     lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: [...new Set(game.content.cases[last.case]?.enemies.map(slot => slot.enemy))], names: names(game, last.case) } : null,

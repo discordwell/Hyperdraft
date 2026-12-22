@@ -5,13 +5,14 @@
 // - `comesBack`: and each shape one of those bosses rises as. The boss's own page says that it comes back from the start,
 //   as its plate does; a shape's page, with its health and moves, opens once it has stood in front of the player.
 // - `differ`: the front page's word on what this game does that others do not.
+// - `own.caseParts`: who comes into a fight once its first foes have fallen (foes.ts).
 // - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { game } from "../content/index.ts";
 import { WICK_TUNING, darkRule, flameOf } from "../mechanics/wick.ts";
 import type { Trait } from "../mechanics/foes.ts";
-import { enemyParts } from "./foes.ts";
+import { caseParts, enemyParts } from "./foes.ts";
 
 const comesBack: ComesBack = Object.fromEntries(
   Object.values(game.content.enemies).flatMap((foe) =>
@@ -38,7 +39,7 @@ const differ: PackWikiData["differ"] = {
     },
     {
       title: "Your lantern remembers how you won",
-      text: `Win with exactly 1 energy left and a light is lit in your lantern. The next fight starts with ${flameOf(1)} Flame, and ${WICK_TUNING.more} more for each light after the first. Win any other way and they all go out. ${darkRule}`,
+      text: `Win with exactly 1 energy left and a light is lit in your lantern. The next fight starts with ${flameOf(1)} Flame, and ${WICK_TUNING.more} more for each light after the first. Win any other way and they go out, and each heals you ${WICK_TUNING.warm}. ${darkRule}`,
       rules: ["wick.carry", "wick.dark"],
     },
     {
@@ -48,7 +49,7 @@ const differ: PackWikiData["differ"] = {
     },
     {
       title: "Foes answer you",
-      text: "Most foes have a rule of their own, on a mark under them: one steps in front of your first attack, another hits harder for each energy you hold.",
+      text: "Most foes have a rule of their own, on a mark under them: one steps in front of your first attack, another hits harder for each energy you hold. From Act 2 on some fights hold more foes than you see, and a mark says who comes next.",
       rules: [],
     },
     {
@@ -59,4 +60,4 @@ const differ: PackWikiData["differ"] = {
   ],
 };
 
-export const wikiData: PackWikiData = { foldsFrom: 2, comesBack, differ, own: { enemyParts } };
+export const wikiData: PackWikiData = { foldsFrom: 2, comesBack, differ, own: { enemyParts, caseParts } };

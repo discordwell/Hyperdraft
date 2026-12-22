@@ -87,7 +87,7 @@ help them:
 | Command | What it does |
 |---|---|
 | `pnpm yard play --game X --live` | serves it, shows each save, and says a type error over the page |
-| `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link |
+| `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link. `--cards` plays each card by hand too, some minutes more, and holds a build in which a card leaves nobody a way on: before a build that has new cards or a new hand goes up |
 | `pnpm yard met --game X` | which written lines and pictures no code uses, which people, scenes and endings came in no run, and which lines come seldom or in nearly every run, with no browser. It plays for two minutes, up to 300 runs, and says how many it managed: under 50 it names nothing as unmet, and `--seconds 900` gives a game with long fights more. `--unused` is the first part alone, in seconds. Every line stands in a file, with what became of it |
 | `pnpm yard alive --wait` | for a lead with builders at work, run in the background: it ends when one of them stands still behind a tool call that was lost, and names it. Without `--wait`: when each last wrote a line, what it waits for, and which messages it has not read |
 | `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight; with `--act 3`, a fight of act 3 at its fullest, and as it moves from its start to its end. On a machine with a graphics card |
