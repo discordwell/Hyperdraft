@@ -41,48 +41,18 @@ import { cloneState, legalAction, modulesOf, observe, rollCardOffer } from "@yar
 import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, mixString, publicModel, unit } from "../src/model.ts";
-import { Meetings } from "./first-meeting.ts";
 import * as runPolicy from "../src/run-policy.ts";
+import { Meetings } from "./first-meeting.ts";
+import type { Habit, Habits, HabitsName } from "./habits-rule.ts";
+import { HABITS, isCareful, knows, passes, placeOf } from "./habits-rule.ts";
+
+export type { Habit, HabitsName } from "./habits-rule.ts";
+export { HABITS, isHabits } from "./habits-rule.ts";
 
 /** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
 const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
 
-/** The decisions with two sides the habits are about. */
-export type Habit = "rest" | "hard" | "gift";
-
-/**
- * How often a habit does the careful thing instead (heals, goes round, leaves the gift): under a share of full health
- * always and over it never; or by steps, each a share of full health and the chance under it, the first that fits.
- */
-type Careful = number | readonly (readonly [under: number, chance: number])[];
-
-type Preset = Readonly<Record<Habit, Careful>> & {
-  /** Every gift that may be left is one, and a board of leads has its rests and hard fights too. Absent: the gifts a module names, on a map. */
-  readonly everywhere?: true;
-  /** The share of card rewards passed, by act; a later act's is the last. Absent: the player under it decides. */
-  readonly pass?: readonly number[];
-  /** A foe's own rule is not known in the first fight against it. */
-  readonly meets?: true;
-};
-
-/** The players `--habits` names. */
-export const HABITS = {
-  bold: { rest: 0.2, hard: 0.25, gift: 0 },
-  full: {
-    rest: [[0.25, 0.7], [0.5, 0.25], [0.95, 0.14]],
-    hard: [[Infinity, 0.14]],
-    gift: 0,
-    everywhere: true,
-    pass: [0.15, 0.29, 0.47],
-    meets: true,
-  },
-} as const satisfies Record<string, Preset>;
-
-export type HabitsName = keyof typeof HABITS;
-
-export const isHabits = (s: string): s is HabitsName => Object.hasOwn(HABITS, s);
-
-const presetOf = (habits: HabitsName): Preset => HABITS[habits];
+const habitsOf = (name: HabitsName): Habits => HABITS[name];
 
 /** A decision a habit is about, with both its sides open: the bold acts and the careful ones. The screen's other acts are in neither. */
 export type Crossing = { readonly habit: Habit; readonly bold: readonly LegalAction[]; readonly careful: readonly LegalAction[] };
@@ -91,7 +61,7 @@ const NONE: ReadonlySet<string> = new Set();
 
 /** The decision a habit is about on this screen; null where there is none, or only one side of it is open. `held`: the names of the gifts the run took. */
 export function crossingAt(game: Game, obs: Observation, habits: HabitsName = "bold", held: ReadonlySet<string> = NONE): Crossing | null {
-  const everywhere = presetOf(habits).everywhere === true;
+  const everywhere = habitsOf(habits).everywhere === true;
   const onBoard = everywhere && obs.run.map === undefined;
   return (everywhere ? anyGiftAt(game, obs, held) : null) ?? giftAt(game, obs) ?? (onBoard ? null : restAt(obs)) ?? (onBoard ? leadAt(obs) : forkAt(game, obs));
 }
@@ -178,10 +148,7 @@ const without = (obs: Observation, out: ReadonlySet<LegalAction>): Observation =
 /** A crossing with one side's acts taken out, by the habit's chance of the careful one at this health. */
 function crossed(obs: Observation, at: Crossing, habits: HabitsName, roll: Roll): Observation {
   const { hp, maxHp } = obs.run;
-  const careful = presetOf(habits)[at.habit];
-  const chance = typeof careful === "number" ? (hp < careful * maxHp ? 1 : 0) : (careful.find(([under]) => hp < under * maxHp)?.[1] ?? 0);
-  const isCareful = chance === 1 || (chance > 0 && roll(at.habit) < chance);
-  return without(obs, new Set(isCareful ? at.bold : at.careful));
+  return without(obs, new Set(isCareful(habitsOf(habits), at.habit, { hp, maxHp, roll: roll(at.habit) }) ? at.bold : at.careful));
 }
 
 /** The screen a player with these habits chooses on: at a crossing, one side's acts are not among the legal ones; anywhere else, the screen itself. */
@@ -194,9 +161,8 @@ export function withHabits(game: Game, obs: Observation, habits: HabitsName, rol
 const OTHER_OFFERS = 10;
 
 /**
- * Where a card reward stands among what the same fight could have paid, by the cards `judge` takes: in [0, 1), 0 the
- * worst, every place as likely for an offer like any other. Each pair is asked in both orders: a judge that takes the
- * first card either way finds the two alike, and a roll places the offer among its likes.
+ * Where a card reward stands among what the same fight could have paid (`placeOf`), by the cards `judge` takes. Each pair
+ * is asked in both orders: a judge that takes the first card either way finds the two alike.
  */
 function standing(model: PublicModel, judge: Bot, roll: Roll): number {
   const { game } = model;
@@ -214,7 +180,7 @@ function standing(model: PublicModel, judge: Bot, roll: Roll): number {
     const { key } = judge.decide({ ...obs, legal: obs.legal.filter((l) => l.action.t === "takeCard") }, publicModel(game, s));
     return (obs.legal.find((l) => l.key === key)!.action as Extract<Action, { t: "takeCard" }>).card;
   };
-  let under = 0;
+  let worse = 0;
   let alike = 0;
   for (let i = 0; i < OTHER_OFFERS; i++) {
     const other = rollCardOffer(game, cloneState(state).run, `habits/a${run.act}/${i}` as RngKey, tier);
@@ -222,10 +188,10 @@ function standing(model: PublicModel, judge: Bot, roll: Roll): number {
     // 1 for a card of this offer, -1 for one of the other, 0 for one that is in both.
     const from = (card: CardId): number => Number(own.some((c) => c.card === card)) - Number(other.some((c) => c.card === card));
     const likes = from(taken([...own, ...other])) + from(taken([...other, ...own]));
-    if (likes > 0) under++;
+    if (likes > 0) worse++;
     else if (likes === 0) alike++;
   }
-  return (under + roll("alike") * (alike + 1)) / (OTHER_OFFERS + 1);
+  return placeOf({ others: OTHER_OFFERS, worse, alike, roll: roll("alike") });
 }
 
 /** What a player with rolls, first meetings or passes needs besides the player under it. */
@@ -247,7 +213,7 @@ export class HabitBot implements Bot {
   readonly inner: Bot;
   private readonly game: Game;
   private readonly habits: HabitsName;
-  private readonly preset: Preset;
+  private readonly who: Habits;
   private readonly salt: number;
   private readonly make: (game: Game) => Bot;
   /** Says which of two offers it likes better, apart from `inner`, whose plans it must not touch. */
@@ -259,18 +225,18 @@ export class HabitBot implements Bot {
   private readonly held = new Set<string>();
 
   constructor(game: Game, inner: Bot, habits: HabitsName, more: HabitsMore = {}) {
-    const preset = presetOf(habits);
+    const who = habitsOf(habits);
     // Two of the bold three are read off a map's stops: on a board of leads the result would name a player that did not play.
-    if (preset.everywhere !== true && game.content.map === undefined) throw new Error(`--habits ${habits} needs a game whose run is travelled on a map`);
-    if ((preset.meets === true || preset.pass !== undefined) && more.make === undefined) throw new Error(`the ${habits} habits need the maker of the player under them (HabitsMore.make)`);
+    if (who.everywhere !== true && game.content.map === undefined) throw new Error(`--habits ${habits} needs a game whose run is travelled on a map`);
+    if ((who.meets === true || who.pass !== undefined) && more.make === undefined) throw new Error(`the ${habits} habits need the maker of the player under them (HabitsMore.make)`);
     this.game = game;
     this.inner = inner;
     this.habits = habits;
-    this.preset = preset;
+    this.who = who;
     this.salt = more.salt ?? 0;
     this.make = more.make ?? (() => inner);
-    this.judge = preset.pass === undefined ? inner : this.make(game);
-    this.meetings = preset.meets === true ? new Meetings(game) : null;
+    this.judge = who.pass === undefined ? inner : this.make(game);
+    this.meetings = who.meets === true ? new Meetings(game) : null;
     this.name = `${inner.name}, ${habits}`;
   }
 
@@ -287,14 +253,14 @@ export class HabitBot implements Bot {
     if (obs.screen.view === "encounter") return this.fight(obs, model);
     let screen: number | null = null;
     const roll: Roll = (choice) => unit(mix((screen ??= mixString(JSON.stringify(obs))), this.salt, mixString(choice)));
-    const { gifts, backs } = this.preset.everywhere === true ? offeredAt(this.game, obs, this.held) : NOTHING;
+    const { gifts, backs } = this.who.everywhere === true ? offeredAt(this.game, obs, this.held) : NOTHING;
     const kept = without(obs, new Set(obs.legal.filter((l) => backs.some((h) => h.key === l.key))));
     const seen = this.withPasses(withHabits(this.game, kept, this.habits, roll, this.held), model, roll);
     const own = this.inner.decide(seen, model);
     const gift = gifts.find((h) => h.key === own.key);
     if (gift !== undefined) this.held.add(gift.name);
     // On a board a day off is one way to spend the day among others: that is the player's choice, and what it does with it the habit's.
-    const dayOff = this.preset.everywhere === true && obs.run.map === undefined ? healOrImprove(seen) : null;
+    const dayOff = this.who.everywhere === true && obs.run.map === undefined ? healOrImprove(seen) : null;
     if (dayOff === null || ![...dayOff.bold, ...dayOff.careful].some((l) => l.key === own.key)) return own;
     return this.inner.decide(crossed({ ...seen, legal: [...dayOff.bold, ...dayOff.careful] }, dayOff, this.habits, roll), model);
   }
@@ -302,7 +268,8 @@ export class HabitBot implements Bot {
   /** The player under it plays the fight; while a foe on the board has something to find out, as made on the game the run knows. */
   private fight(obs: Observation, model: PublicModel): Decision {
     const { meetings } = this;
-    if (meetings === null || !meetings.unsure(obs)) return this.inner.decide(obs, model);
+    const foes = obs.screen.view === "encounter" ? obs.screen.enemies : [];
+    if (meetings === null || foes.every(({ enemy }) => knows(this.who, { met: meetings.hasMet(enemy), hides: meetings.hides(enemy) }))) return this.inner.decide(obs, model);
     let told = this.told.get(meetings.key);
     if (told === undefined) {
       if (this.told.size >= MOST_KEPT) this.told.clear();
@@ -320,14 +287,11 @@ export class HabitBot implements Bot {
 
   /** A card reward passed, or its skip taken away; the run's own first choice is no reward, and any other screen is itself. */
   private withPasses(obs: Observation, model: PublicModel, roll: Roll): Observation {
-    const { pass } = this.preset;
     const { screen, legal } = obs;
-    if (pass === undefined || screen.view !== "reward" || screen.choice.choice !== "card" || screen.opening === true) return obs;
+    if (this.who.pass === undefined || screen.view !== "reward" || screen.choice.choice !== "card" || screen.opening === true) return obs;
     const takes = legal.filter((l) => l.action.t === "takeCard");
     const skips = legal.filter((l) => l.action.t === "skipCard");
     if (takes.length === 0 || skips.length === 0) return obs;
-    const share = pass[Math.min(obs.run.act, pass.length) - 1]!;
-    const place = standing(model, this.judge, roll);
-    return without(obs, new Set(place < share ? takes : skips));
+    return without(obs, new Set(passes(this.who, { act: obs.run.act, place: standing(model, this.judge, roll) }) ? takes : skips));
   }
 }

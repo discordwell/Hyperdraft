@@ -3,10 +3,11 @@
 // another share would fail it.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, EnemyDef, Game, GameState, HubOffer, Mechanic, RngKey, RunState, Sim } from "@yard/core";
-import { cardId, cloneState, enemyDef, legalAction, newRun, observe, rollCardOffer, seed, step } from "@yard/core";
+import type { CardId, EnemyDef, Game, GameState, HubOffer, MapRules, Mechanic, RngKey, RunState, Sim } from "@yard/core";
+import { cardId, choosingAt, cloneState, enemyDef, legalAction, newRun, observe, rollCardOffer, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { HabitBot, describeSpec, makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
+import { playerOf } from "../src/kit-play.ts";
 import { game as stub } from "../../../harness/scaffold/content/index.ts";
 import { eitherRest, onMap, pick, player, stubMap, withGift, withModule } from "./habits-cases.ts";
 
@@ -42,6 +43,28 @@ describe("--habits full: rests and hard fights", () => {
       const [low, hurt, well, full] = [heals(0.15), heals(0.4), heals(0.7), heals(1)];
       expect([p, near(low!, 0.7), near(hurt!, 0.25), near(well!, 0.14), full]).toEqual([p, true, true, true, 0]);
     }
+  });
+
+  it("heals as often where a module's act stands in the rest's place, and takes that act for no gift", () => {
+    // The act says what it gives and may be left, as a gift does; the stop has no Study.
+    const map = stubMap.content.map!;
+    const rules: MapRules = { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest"], acts: "work the night" } } } };
+    const game = withModule({ ...stubMap, content: { ...stubMap.content, map: rules } }, {
+      id: "night",
+      hub: {
+        menu: (g: Game, run: RunState): HubOffer[] => (choosingAt(g, run) === null ? [] : [{ payload: "work", name: "Work the night", price: "no sleep", gives: "a better card", instead: true }]),
+        apply: () => null,
+        leave: { worth: () => 0 },
+      },
+    } as unknown as Partial<Mechanic> & { readonly id: string });
+    const bot = player(game, "--bot greedy --habits full");
+    const heals = (share: number): number => {
+      const keys = Array.from({ length: N }, (_, i) => decide(bot, game, withGold(onMap(game, "rest", ["fight"], share), i)));
+      expect(keys.filter((k) => k !== "offDuty:rest" && k !== "mech:night:work")).toEqual([]);
+      return keys.filter((k) => k === "offDuty:rest").length;
+    };
+    const [low, hurt, full] = [heals(0.15), heals(0.4), heals(1)];
+    expect([low, near(low!, 0.7), hurt, near(hurt!, 0.25), full]).toEqual([low, true, hurt, true, 0]);
   });
 
   it("takes the hard fight at 86 of 100 forks, however hurt, and has no say where every way is hard", () => {
@@ -331,6 +354,16 @@ describe("--habits full: a run", () => {
       checked++;
     });
     expect(checked).toBeGreaterThan(60);
+  });
+
+  it("plays the same run through the kit as by the sim's own flags, salt for salt", async () => {
+    const kit = await playerOf({ game: "stub-map", pack: { module: "yard/games/stub-map/content/index.ts", export: "game" }, player: "--bot greedy", laid: { habits: "full" } });
+    for (const [salt, flags] of [[0, ""], [1, " --salt 18"]] as const) {
+      const rows = await Promise.all([1, 2, 3].map((n) => kit.play({ seed: n, difficulty: "hard", salt })));
+      const own = play(stubMap, player(stubMap, `--bot greedy --habits full${flags}`), 3);
+      const deckOf = (s: GameState): string[] => observe(stubMap, s).run.deck.map((c) => `${c.card}${c.upgraded ? "+" : ""}`);
+      expect(rows.map((r) => [r.act, r.day, [...r.deck].sort()])).toEqual(own.map((s) => [s.run.act, s.run.day, deckOf(s).sort()]));
+    }
   });
 
   it("is a flag of every run command, its salt in the run's record only where it is not the usual one", () => {
