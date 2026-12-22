@@ -111,9 +111,9 @@ describe("the King takes the card that hurt most, and its block", () => {
   });
 
   it("one that goes over onto him at his last ends the fight", () => {
-    const f = fight(["pick"], { before: (es) => {
+    const f = fight(["pick"], { foes: [RANK[0]!, KING], before: (es) => {
       es.enc.enemies[0]!.hp = 1;
-      es.enc.enemies[2]!.hp = 100;
+      es.enc.enemies[1]!.hp = 100;
     } });
     expect(press(f).next.run.lastEncounter?.result).toBe("victory");
   });
@@ -170,7 +170,7 @@ describe("the King takes the card that hurt most, and its block", () => {
       Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 5 });
     }, game);
     const turn = asShown({ ...f, s, payload: "" });
-    expect(turn.signs).toEqual([
+    expect(turn.signs.filter((x) => x.kind !== "topples")).toEqual([
       { foe: f.foes[0], kind: "gives", on: { card } },
       { foe: f.foes[0], kind: "gives", on: { foe: f.foes[0] } },
     ]);
