@@ -31,11 +31,11 @@ function wins(s: GameState, keys: readonly string[]): GameState {
 const goesOn = (s: GameState): GameState => nextFight(game, s, fight(RAIL));
 
 describe("who came up with her", () => {
-  it("the Can of Worms eats the first card of a fight, and every line after it starts with half its symbols on the bar, rounded up", () => {
+  it("the Can of Worms eats the first card of a fight, and every line after it starts with its symbols on the bar", () => {
     // The next line of the same fight does, and eats no second card.
     const again = edit(game, at(["can_of_worms"], ["five_forty", "ollie"]), (es) => void (es.enc.enemies[0]!.hp = 900));
     const landed = endTurn(game, play(game, again, one(again, "five_forty")).state, `land:${firstFoe(again)}`).state;
-    expect(lineIn(game, landed).bar).toEqual({ spin: 2, grind: 0, hands: 0, flip: 0 });
+    expect(lineIn(game, landed).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
     const spun = plantHand(game, landed, ["kickflip"]);
     expect(Object.keys(play(game, spun, one(spun, "kickflip")).state.run.deck)).toHaveLength(Object.keys(spun.run.deck).length);
 
@@ -45,10 +45,10 @@ describe("who came up with her", () => {
     expect(Object.keys(won.run.deck).map(Number)).not.toContain(fed);
     expect(Object.keys(won.run.deck).map(Number)).toContain(kept);
     const next = goesOn(won);
-    expect(lineIn(game, next).bar).toEqual({ spin: 2, grind: 0, hands: 0, flip: 0 });
+    expect(lineIn(game, next).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
     // A second one is eaten on top of it, and what is on the bar in between goes with its fight.
     const third = goesOn(wins(plantHand(game, next, ["fifty_fifty", "kickflip"]), ["fifty_fifty", "kickflip"]));
-    expect(lineIn(game, third).bar).toEqual({ spin: 2, grind: 1, hands: 0, flip: 0 });
+    expect(lineIn(game, third).bar).toEqual({ spin: 3, grind: 1, hands: 0, flip: 0 });
   });
 
   it("Finders Keepers holds the dearest card left in her hand, over the fight's end too, and it goes off once more for each turn it waited, free", () => {
@@ -105,8 +105,7 @@ describe("who came up with her", () => {
   it("what they have done is kept through a fight they do nothing in, and a run without them keeps nothing", () => {
     const fed = goesOn(wins(at(["can_of_worms"], ["five_forty", "ollie"]), ["five_forty", "ollie"]));
     const idle = goesOn(wins(plantHand(game, fed, ["ollie"]), ["ollie"]));
-    expect(barSize(lineIn(game, fed).bar)).toBeGreaterThan(0);
-    expect(barSize(lineIn(game, idle).bar)).toBeGreaterThanOrEqual(barSize(lineIn(game, fed).bar));
+    expect(barSize(lineIn(game, idle).bar)).toBeGreaterThanOrEqual(3);
     const none = wins(at([], ["ollie"]), ["ollie"]);
     expect(noCompany(lineRunOf(none.run)!.company!)).toBe(true);
   });

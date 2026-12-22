@@ -318,7 +318,7 @@ One of the Management has had enough and quits: it waits past Old No, large, on 
 
 | Part | Who | Says | What it does to a run |
 |---|---|---|---|
-| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with half the tricks it has eaten on the bar. | A pick is food. A 540 fed is a spin and a half on every landing for the rest of the run, and the deck gets smaller as the bar gets longer. |
+| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar. | A pick is food. A 540 fed is three spins on every landing for the rest of the run, and the deck gets smaller as the bar gets longer. |
 | **Finders Keepers** | Lost Property (only on a road he stands on) | Each turn it holds the dearest card left in your hand. Play that card and it's free, and goes off once more for every turn it waited. | Holding back. It stays held from one fight into the next, so every fight asks: can I win this one without my best card? A Tre Flip that waited four turns took a landing from 205 to 873. |
 | **Stamp of Approval** | the Inspector (only on a road he stands on) | Each time you beat your best landing, you get another of its last trick for good. It's in your next hand, free until you play it. | Beating yourself. Which trick goes last is which trick he wants nine of, on three energy; and his sign says how far the line is from his best, so he rides once more to beat it. |
 
