@@ -96,7 +96,7 @@ export function OfferNotes(props: { readonly run: Observation["run"]; readonly a
   const note = { relics: run.relics, phone: props.phone === true };
   const never = fewestKind(run.deck.flatMap((c) => game.content.cards[c.card] ?? []));
   return (
-    <div style={{ display: "contents" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
       {all && <PartNote part="shopping_cart" {...note} />}
       <PartNote part="dumpster_key" {...note} />
       <PartNote part="no_skating_sign" says={`No ${KIND_WORD[never].many} here.`} {...note} />

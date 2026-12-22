@@ -312,7 +312,8 @@ describe("the hand", () => {
   // Screen 2: a card picked up marked no target.
   it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
     const aiming = AIMING!;
-    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], []);
+    // A card is aimed to land the line, so there is one to land.
+    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], ["ollie"]);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const uid = handUid(game, s, aiming);

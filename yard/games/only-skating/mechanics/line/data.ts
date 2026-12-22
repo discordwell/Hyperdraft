@@ -9,6 +9,7 @@ import { part } from "../../content/keys.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
+import { lineTuning } from "./tuning.ts";
 
 /** The line's card operations: a trick's, each card act's, and `fx`, its clauses that happen as it is played. */
 export const LINE_CARD_EVS = ["trick", ...CARD_ACTS, "fx"] as const;
@@ -169,6 +170,12 @@ export function symbolsAt(d: CardLine, tier: number): Bar {
 /** A card that prints no symbol at that tier: its points add after spin (promise 11). */
 export function isPlain(d: CardLine, tier: number): boolean {
   return barSize(symbolsAt(d, tier)) === 0;
+}
+
+/** What a line card is with the parts she holds, on the ground she is on (`spot` the first kind it favours, null off a fight): a plain card is a trick of that kind under Locals Only, and a trick has more points under Heavy Wheels (`more`). Its words and its icons both read it. */
+export function lineHeld(game: Game, d: CardLine, tier: number, held: readonly string[], spot: Kind | null): { readonly d: CardLine; readonly more: number } {
+  const local = spot !== null && isPlain(d, tier) && held.includes("locals_only") ? { ...d, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : d;
+  return { d: local, more: !isPlain(local, tier) && held.includes("heavy_wheels") ? lineTuning(game).parts.heavyPoints : 0 };
 }
 
 /** A card's points at a tier, as its data says them. */

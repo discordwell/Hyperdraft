@@ -23,7 +23,7 @@ import { lineOf } from "../state.ts";
 import type { Arm, CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
-import { cardFxOf, cardLineOf, isPlain } from "./data.ts";
+import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
@@ -79,14 +79,12 @@ function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | nu
   return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
 }
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false): string {
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0): string {
   const arm = lineTuning(game).bargain;
   const face = tier > 0 ? card.upgraded : card.base;
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
-  // Heavy Wheels' points are on every trick's face.
-  const heavy = held?.includes("heavy_wheels") === true && KINDS.some((k) => (d.symbols[at(tier)][k] ?? 0) > 0) ? lineTuning(game).parts.heavyPoints : 0;
   const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], pointsOf(face) ?? 0);
   // A card act is said after the face's other operations ("Gain 6 Block. Your Block does not fall ..."): it acts on a
   // later moment of the turn, and none reads what the others did.
@@ -94,7 +92,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   for (const op of face.effect as readonly Op[]) {
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(arm, d, tier, op.n + heavy, plus));
+        out.push(...trickSentences(arm, d, tier, op.n + more, plus));
         continue;
       }
       if (op.ev === "fx") {
@@ -127,11 +125,11 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const line = cardLineOf(game, card);
   // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
-  // A plain card under Locals Only is a trick of the ground it is skated on, which only a fight knows.
-  const local = line !== null && isPlain(line, tier) && held?.includes("locals_only") === true && now?.fight != null ? (lineOf(now.fight)?.spot.kinds[0] ?? null) : null;
-  const d = line !== null && local !== null ? { ...line, kind: local, symbols: [{ [local]: 1 }, { [local]: 1 }] as const } : line ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
+  // The ground she skates it on is known only in a fight.
+  const her = line === null ? null : lineHeld(game, line, tier, held ?? [], now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null));
+  const d = her !== null ? her.d : does === null ? null : { ...does, symbols: [{}, {}] as const };
   // The Best Trick Medal changes what the words mean, so it changes the words.
-  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps);
+  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more);
   return words !== null && held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line") : words;
 }
 
