@@ -265,8 +265,8 @@ export type StepView = {
   readonly startedBy?: readonly string[];
 };
 
-/** Somebody who owes you one: his name, what he says as he does it, and what it does in this act. */
-export type FavorView = { readonly favor: FavorId; readonly name: string; readonly says: string; readonly text: string };
+/** Somebody who owes you one: his name, what he says as he does it, what it does in this act, and the card he is thrown as. */
+export type FavorView = { readonly favor: FavorId; readonly name: string; readonly says: string; readonly text: string; readonly card: CardFaceView };
 
 /** One on the rack of a fight: what he does, as the card he is thrown as (`play:<uid>`), with why he cannot be asked now, if he cannot. */
 export type RackView = { readonly favor: FavorId; readonly says: string; readonly card: HandCardView };
@@ -274,7 +274,8 @@ export type RackView = { readonly favor: FavorId; readonly says: string; readonl
 function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
   const def = favorDef(game.content, favor);
   const card = cardDef(game.content, favorCard(game.content, favor, run.act));
-  return { favor, name: def.name, says: def.says, text: cardTextAt({ game, combat: null }, card, 0) };
+  const tc = { game, combat: null };
+  return { favor, name: def.name, says: def.says, text: cardTextAt(tc, card, 0), card: faceViewOf(tc, card, 0, []) };
 }
 
 /** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
@@ -671,7 +672,7 @@ export type RewardView = {
      * card choice. `pass`: what passing it pays if pressed now (rewards.ts `passPay`), exactly; absent where it gains
      * nothing.
      */
-    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; readonly pass?: PassPay }
+    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; /** How many of them go in the deck, where a case paid more than one. */ readonly picks?: number; readonly pass?: PassPay }
     /**
      * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
      * (content `StopDoes` prize), which may be left (`leaveRelic`).
@@ -1480,7 +1481,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
         const pass = choice === undefined ? null : passPay(game, run, choice);
-        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(pass === null ? {} : { pass }) }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
+        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(pass === null ? {} : { pass }) }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
