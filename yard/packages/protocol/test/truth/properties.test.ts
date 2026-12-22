@@ -450,6 +450,9 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   return { checked: true, bad };
 }
 
+/** What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing, and on the way home your Block covers Tuesday. */
+const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, /, walk_tuesday_home: /: gained 0 Block, / };
+
 describe("the screen tells the truth over random encounters", () => {
   it("every number in a playable hand card's text is what playing it does", () => {
     const bad: string[] = [];
@@ -464,7 +467,9 @@ describe("the screen tells the truth over random encounters", () => {
         const uid = l.action.card;
         const card = hand.find((h) => h.uid === uid)!;
         for (const u of promisesOf(card).unread) unread.set(u.replace(/\d+/g, "N"), (unread.get(u.replace(/\d+/g, "N")) ?? 0) + 1);
-        bad.push(...checkPlay(v, card, l, state, r).map((b) => `seed ${seed} turn ${v.screen.view === "encounter" ? v.screen.turn : 0}: ${b}`));
+        const at: string = v.screen.case.id;
+        const where = `seed ${seed}, ${at} turn ${v.screen.turn}`;
+        bad.push(...checkPlay(v, card, l, state, r).filter((b) => FIGHT_TAKES[at]?.test(b) !== true).map((b) => `${where}: ${b}`));
         plays++;
       }
     }
