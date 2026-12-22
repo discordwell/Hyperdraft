@@ -25,7 +25,8 @@ import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
-import type { FirstTurn, InActTwo } from "./foes.ts";
+import type { TurnOne } from "../turn-one.ts";
+import type { InActTwo } from "./foes.ts";
 import { foeIdTwo, slotsTwo } from "./foes.ts";
 import { sceneTwo } from "./scenes.ts";
 
@@ -48,8 +49,8 @@ export type ActTwoFight = {
    * that felled the first." On Hard a strong row felled both watches in one Work.
    */
   readonly after?: true;
-  /** What the last foe of the first wave does on the foes' first turn (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
-  readonly last?: FirstTurn;
+  /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
+  readonly turnOne?: TurnOne;
   /** What the noise wakes here. */
   readonly sends: "eel" | "crawler";
   /** Its seam where it is not the caves' plain one (tuning seamMetal and seamOre). */
@@ -74,18 +75,21 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // In order: two eels, then a third (the probe pack's fight 8).
   // 2026-12-22 (the first turn): the second opens on Coil and bites on turn 3. Its Bite beside the first one's Shock cost
   // health in 6 first hands of 40 on Hard, whatever was laid.
-  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], last: { opensOn: actionId("eel_2") }, then: ["eel"], sends: "eel" },
+  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, then: ["eel"], sends: "eel" },
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
   // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
   // whatever was laid.
-  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], last: "waits", then: ["crawler"], sends: "crawler" },
+  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler" },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
   { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler" },
 
   // ---- the middle fight, every route's: the Mason takes Marl (story 7.2, boss-2.harm) ----------------------------------
   // In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
-  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], then: ["crawler"], after: true, sends: "crawler", over: "last" },
+  // 2026-12-22 (the first turn), as asked: "turn one asks one question ... the spear comes on turn two and is seen being
+  // lowered on turn one; what comes on turn one with nothing laid is 20 at most on Hard." The Watch's Strike beside the
+  // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, sends: "crawler", over: "last" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).
@@ -103,7 +107,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // loud), and holds a third more ore for that.
   { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], sends: "crawler", gives: "song", seam: { metal: 2, ore: 8 } },
   // In order: two climb out, then two more.
-  { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], then: ["climber", "climber"], after: true, sends: "crawler" },
+  // 2026-12-22 (the first turn): the first two are still climbing out on turn one, and Grab from turn two. Both Grabs at
+  // once were 64 on Hard with nothing laid.
+  { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], turnOne: { 0: { opensWith: [actionId("climber_3")] }, 1: { opensWith: [actionId("climber_3")] } }, then: ["climber", "climber"], after: true, sends: "crawler" },
   // The story's "Dig the whole bed": a seam of half as much ore again. In order: an eel, and over the face what heard the
   // pick, then an eel.
   { key: "a2.iron", id: own("iron"), slot: "pool", foes: ["eel", "crawler"], then: ["eel"], sends: "eel", seam: { metal: 3, ore: 9 }, over: "last" },
@@ -156,7 +162,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes, f.last), waves,
+    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes, f.turnOne), waves,
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],
