@@ -65,6 +65,16 @@ describe("the Shield-bearer covers half the course", () => {
     expect(under(asShown(back).next, back)).toEqual([4, 6]);
   });
 
+  // The design's own fight against him (its fight 18), turns 1 and 2.
+  it("36 dealt from the open left turns him to it, and a Work that strikes nothing keeps the shield there", () => {
+    const first = fight([{ kind: "capstone", tier: 2 }, { kind: "drive", tier: 3 }, { kind: "pick", tier: 3 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
+    const turn = asShown(first);
+    expect(turn.hits.reduce((n, [, amount]) => n + amount, 0)).toBe(36);
+    expect(under(turn.next, first)).toEqual([1, 3]);
+    const second = fight([{ stands: { kind: "capstone", tier: 2 } }, { kind: "cairn", tier: 2 }, { kind: "cairn", tier: 2 }, null, { kind: "brace", tier: 2 }], { left: true });
+    expect(under(asShown(second).next, second)).toEqual([1, 3]);
+  });
+
   it("is gone the moment he falls: the rest of the row strikes", () => {
     const f = fight(["pick", null, null, "pick"], { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] });
     expect(asShown(f).hits.map(([foe]) => foe)).toEqual(f.foes);
