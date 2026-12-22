@@ -23,6 +23,8 @@ import itertools
 import random
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 COLORS = "WUBRG"
 BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
 PLAYERS = ("p1", "p2")
@@ -131,6 +133,8 @@ class Card:
             setattr(self, slot, given.get(slot, DEFAULTS.get(slot)))
         if isinstance(self.stops, str):
             self.stops = frozenset(self.stops.split())
+        faults.spare(self, name, ok=False, when=False, can=False, kick_can=False, less=0, enters=0, mana="",
+                     pt=lambda g, o: (o.card.p, o.card.t))
         CARDS[name] = self
 
     def __reduce__(self):
@@ -243,7 +247,7 @@ class Ask:
         self.resume, self.window, self.logged = resume, window, 0
 
 
-class NeedChoice(Exception):
+class NeedChoice(faults.NoFault):
     def __init__(self, ask: Ask):
         self.ask = ask
 
@@ -1473,7 +1477,7 @@ def _resolve(g: Game, c: Ctx) -> None:
     note(g, "resolve", it.src, it.kind, it.id)
     if it.kind != "spell":
         if not missed:
-            it.do(c)
+            faults.skips(it.do, it.card.name)(c)
         return
     permanent = not is_spellcard(it.card)
     if permanent:
@@ -1484,7 +1488,7 @@ def _resolve(g: Game, c: Ctx) -> None:
                 marks=frozenset({"evoked"}) if it.how == "evoke" else frozenset())
         return
     if not missed:
-        it.do(c)
+        faults.skips(it.do, it.card.name)(c)
     if g.obj[it.src].zone != "stack":
         return
     if it.how == "flashback":

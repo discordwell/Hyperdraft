@@ -207,7 +207,7 @@ def test_any_moves_at_all_keep_the_match_whole(seed):
         dealt = game.copied()
         deal_hidden(dealt.state, me, random.Random(1))
         assert position(dealt.state, me) == position(s, me)
-        assert PORT.apply(game, rng.choice(able)).ok
+        assert HAND.apply(game, rng.choice(able)).ok
 
 
 def test_the_yard_can_be_bought_from_by_the_other_side_after_the_turn_passes(s):
@@ -286,3 +286,32 @@ def test_the_search_goes_on_from_an_attack_half_sent(s):
     from src.ai.clankers.port import parse
     assert lines and all(parse(line[0]) in C.moves(s) for line in lines)
     assert any("fight" in line for line in lines)
+
+
+def test_a_turn_as_the_wiki_tells_it():
+    s = begun(4, "forge", "ethos")
+    given = [s.seats[0].compute]
+    while s.turn < 7:
+        s.seats[s.active].hand[:] = s.seats[s.active].hand[:2]
+        C.do(s, ("end",))
+        given.append(s.seats[s.active].compute)
+        assert len(s.seats[s.active].hand) == C.HAND
+    first = C.compute_on(1)
+    assert given == [first, first + 1, first + 1, first + 2, first + 2, first + 2, first + 3]  # the second one is a turn ahead, twice
+    s.seats[s.active].hand.clear()
+    s.seats[s.active].lib.clear()
+    left = s.seats[s.active].life
+    C.do(s, ("end",))
+    C.do(s, ("end",))
+    assert s.seats[s.active].life == left and not s.seats[s.active].hand  # an empty deck costs nothing
+
+
+def test_a_program_and_a_machine_as_the_wiki_tells_it(s):
+    theirs = stand(s, 1, "Tinkerling", "Vault Bracer")
+    left = s.seats[1].life
+    salvo, baffle = give(s, 0, "Scrap Salvo"), give(s, 0, "Containment Baffle")
+    C.do(s, ("run", salvo, theirs.id))
+    assert not C.has(s, theirs.id) and s.seats[1].life == left  # past the plate and the chassis, and no further
+    C.do(s, ("set up", baffle))
+    assert [m.card.name for m in s.seats[0].machines] == ["Containment Baffle"]
+    assert not any(m[0] != "act" and baffle in m[1:] for m in C.moves(s))

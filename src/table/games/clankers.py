@@ -143,13 +143,26 @@ class Clankers(TableGame):
     # ── what happened inside a move ─────────────────────────────────────────
 
     def beats(self, before: ClankersGame, after: ClankersGame, action: Action, seat: str) -> list[dict[str, Any]]:
-        """The rules' own log of the move, in order, sides as ``seat`` sees them."""
-        out = []
+        """The rules' own log of the move, in order, sides as ``seat`` sees them. Two robots that trade hits are one beat,
+        "clash", with what each lost and what went through."""
+        out: list[dict[str, Any]] = []
+        lane: Optional[dict[str, Any]] = None
         for event in after.state.log or ():
             told = {k: v for k, v in event.items() if k != "seat" and v is not None}
             if "seat" in event:
                 told["side"] = "you" if event["seat"] == seat else "foe"
-            out.append(told)
+            if told["what"] == "clash":
+                lane = told | {"off": [], "through": 0}
+                out.append(lane)
+            elif lane and told["what"] == "off" and told["robot"] in (lane["attacker"], lane["blocker"]):
+                lane["off"].append(told["part"])
+            elif lane and told["what"] == "hit" and told["robot"] in (lane["attacker"], lane["blocker"]):
+                continue
+            elif lane and told["what"] == "workshop" and told.get("by") == lane["attacker"]:
+                lane["through"], lane["side"] = told["amount"], told["side"]
+            else:
+                lane = None
+                out.append(told)
         return out
 
     # ── what an AI at the table asks of our search ──────────────────────────
@@ -187,18 +200,19 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
 
     def loses(x: Optional[str]) -> dict[str, Any]:
         if x is None:
-            return {"breaks": False, "loses": []}
+            return {"breaks": False, "loses": [], "left": None}
         r, still = C.find(s, x)[1], after.get(x)
         left = {p.id for p in still.parts} if still else set()
-        return {"breaks": still is None, "loses": [p.id for p in reversed(r.parts) if p.id not in left]}
+        return {"breaks": still is None, "loses": [p.id for p in reversed(r.parts) if p.id not in left],
+                "left": C.body(still) if still else 0}
 
     lanes = []
     for x in s.sent:
         b = s.blocks.get(x)
         mine, theirs = loses(x), loses(b)
         lanes.append({"attacker": x, "blocker": b, "through": through.get(x, 0),
-                      "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"],
-                      "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"]})
+                      "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"], "attacker_body_after": mine["left"],
+                      "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"]})
     return {"by": side_of[s.active], "lanes": lanes,
             "workshop_after": max(0, then.seats[1 - s.active].life), "ends_the_match": then.phase == "over"}
 
