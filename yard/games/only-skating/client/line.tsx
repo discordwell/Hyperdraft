@@ -676,31 +676,30 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
  * over it (L100); `noteBeside` (a phone) stands why beside what stands over the sticker instead, that many px in from its
  * right edge, on at most two lines: on a phone UNDO stands right over the sticker, and the words over it took UNDO from a
  * finger (T7 r5, the verifier's finding 1: UNDO gave 48 by 14 under "Whistled: land the line").
+ *
+ * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
+ * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly over?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
-  // While the fight's last landing replays, the newest state holds no fight: the sticker says so, not that she cannot ride.
+  // While the fight's last landing replays, the newest state holds no fight.
   const over = props.over === true && key === null;
+  const quiet = over || props.playing === true;
   const why = props.turn?.noRide ?? "You can't ride now.";
-  const off = over ? "The fight is over." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const off = quiet ? null : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
   const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && end.after.takes >= hp ? ` ${afterLine(end, hp)}` : "";
   const line = off ?? (end === null ? "Ends your turn." : `${end.words}${trick === null || end.words.includes(trick) ? "" : ` ${trick} covers it.`}${goesDown}`);
   const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
   const takes = end?.after?.takes ?? null;
-  const button = (
-    <ActionButton
-      actionKey={key}
-      tip={tip}
-      reason={off ?? undefined}
-      moveOn="end-turn"
-      control={CONTROL.endTurn}
-      attrs={off === null ? undefined : { "aria-describedby": whyId }}
-      style={{ position: "relative", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off === null ? (props.ready === false ? { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-base) solid var(--game-iron-edge)" } : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) : { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" }) }}
-    >
+  const priced = quiet ? null : end;
+  const lit = off === null && !quiet && props.ready !== false;
+  const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-base) solid var(--game-iron-edge)" }) };
+  const body = (
+    <>
       {/* The kicktail's two truck bolts. */}
       <span aria-hidden="true" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", display: "flex", flexDirection: "column", gap: 10 }}>
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
@@ -710,16 +709,27 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
         <Glyph name="ride" size={18} />
         {RIDE_ON}
       </span>
-      {end !== null && (
+      {priced !== null && (
         <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1 }}>
-          <Glyph name="health" size={15} {...(props.ready === false ? {} : { style: ON_LIT })} />
+          <Glyph name="health" size={15} {...(lit ? { style: ON_LIT } : {})} />
           {takes !== null && (hp !== null && takes >= hp ? `${hp} → 0` : `−${takes}`)}
-          {rideBadges(end).map((g) => (
+          {rideBadges(priced).map((g) => (
             <Glyph key={g} name={g} size={17} />
           ))}
         </span>
       )}
-      {end !== null && claimsOf(end).map((s, i) => <Claim key={i} says={s} />)}
+      {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
+    </>
+  );
+  if (over)
+    return (
+      <span data-sticker-picture="" aria-hidden="true" style={look}>
+        {body}
+      </span>
+    );
+  const button = (
+    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={off === null ? undefined : { "aria-describedby": whyId }} style={look}>
+      {body}
     </ActionButton>
   );
   if (off === null) return button;
@@ -727,7 +737,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
     <span style={{ position: "relative", display: "inline-flex" }}>
       {button}
       <span id={whyId} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", whiteSpace: "nowrap", padding: "2px 8px", fontSize: "var(--fs-md)" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, width: "max-content", maxWidth: props.noteBeside.room, whiteSpace: "normal", padding: "2px 6px", fontSize: props.noteBeside.font, lineHeight: 1.15, textAlign: "right" }), background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6 }}>
-        {over ? "Fight over" : (props.offWords ?? "Can't ride: land the line")}
+        {props.offWords ?? "Can't ride: land the line"}
       </span>
     </span>
   );

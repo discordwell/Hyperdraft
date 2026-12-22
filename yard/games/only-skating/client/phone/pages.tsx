@@ -19,7 +19,6 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { drawerWidth } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, phoneOfferWidth } from "../../../../packages/shell/src/ui/Offer.tsx";
@@ -34,9 +33,12 @@ import { PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, ToldLine, lossLine, overPictures } from "../views.tsx";
-import { PartForSale, Price, ShopWithDeck, TakeOutTile, shopOf } from "../shop.tsx";
+import { FightWon, PlaceBehind, ToldLine, fixCloser, fixName, lossLine, overPictures } from "../views.tsx";
+import { BARE, LookAt, WithCloser } from "../closer.tsx";
+import type { ShelfCard } from "../shop.tsx";
+import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
+import { SmallCard } from "./card.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -153,8 +155,10 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 }
 
 /** A card offered or chosen: the button that takes it, its face inside, its upgrades in its explanation held by a finger (LN528). */
-function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined }) {
-  const tip = useTip({ title: props.face.name, line: props.k === null ? "You can't take it now." : props.take });
+function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined }) {
+  const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
+  const tip = useTip({ title: props.face.name, line });
+  const face = <SmallCard first="words" face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (
@@ -165,20 +169,26 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
     );
   return (
     <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
-      </ActionButton>
+      {props.at !== undefined && props.onLook !== undefined ? (
+        <LookAt at={props.at} label={props.face.name} tip={{ title: props.face.name, line }} onLook={props.onLook} style={BARE}>
+          {face}
+        </LookAt>
+      ) : (
+        <ActionButton actionKey={props.k} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+          {face}
+        </ActionButton>
+      )}
       {props.price !== undefined && <Price n={props.price} on={props.k} full={props.full} px={16} />}
     </span>
   );
 }
 
 /** A row of offered cards that wraps where the page scrolls. */
-function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean }[]; readonly wide?: boolean; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
+function Offered(props: { readonly onLook?: (name: string) => void; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: PHONE.gap, flexShrink: 0, ...(props.wide === false ? {} : { width: "100%" }) }}>
       {props.cards.map((c) => (
-        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} sold={c.sold} />
+        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} sold={c.sold} at={c.at} onLook={props.onLook} />
       ))}
     </div>
   );
@@ -429,6 +439,9 @@ function PhoneReward(props: Props) {
 
 // ---- Wheels's cart: the Shop --------------------------------------------------------------------------------------------------
 
+/** What a tap on a thing of the cart, or on a card to fix, does. */
+const LOOK_TAP = "Tap to take a closer look.";
+
 /** A part for sale's tile on a phone: a tap high, three of them a card high. */
 const PART = { w: 206, h: PHONE.tap, art: 32, name: 13 } as const;
 
@@ -436,17 +449,18 @@ const PART = { w: 206, h: PHONE.tap, art: 32, name: 13 } as const;
 function PhoneShop(props: Props) {
   const m = props.model;
   const shop = shopOf(m);
-  const page = (open: () => void) => (
+  const named = (cards: readonly ShelfCard[]) => cards.map((c) => ({ ...c, at: shelfName.card(c.face) }));
+  const page = (open: () => void, look: (name: string) => void) => (
     <Page {...props} region="fence" align="flex-start" behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />}>
       {shop !== null && (
         <>
-          <Offered zone={ZONE.shop} size={SMALL} take="Tap to buy it." cards={[...shop.offered, ...shop.fixed]} />
+          <Offered zone={ZONE.shop} size={SMALL} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
-            <Offered zone={ZONE.shop} size={SMALL} take="Tap to buy it. No fight offers it." cards={shop.only} wide={false} />
+            <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
             {shop.parts.length > 0 && (
               <div data-region="parts-for-sale" className="col" style={{ gap: PHONE.gap }}>
                 {shop.parts.map((p) => (
-                  <PartForSale key={p.relic} part={p} w={PART.w} h={PART.h} art={PART.art} name={PART.name} />
+                  <PartForSale key={p.relic} part={p} w={PART.w} h={PART.h} art={PART.art} name={PART.name} onLook={look} />
                 ))}
               </div>
             )}
@@ -457,7 +471,7 @@ function PhoneShop(props: Props) {
       )}
     </Page>
   );
-  return shop === null ? page(() => undefined) : <ShopWithDeck shop={shop} top={PHONE.bar} page={page} />;
+  return shop === null ? page(() => undefined, () => undefined) : <ShopWithDeck shop={shop} room={props.box.size} top={PHONE.bar} page={page} />;
 }
 
 // ---- the fix (the template's Study) -----------------------------------------------------------------------------------------
@@ -466,25 +480,31 @@ function PhoneFix(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const legal = m.legal;
-  const up = (uid: number) => legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
   const back = o?.screen.view === "study" && o.screen.back === true;
   const finish = legal.find((l) => l.action.t === "finishStudy");
   const cards = o?.screen.view === "study" ? o.screen.upgrades : [];
   const r = columnRoom(props);
   const size = cards.length <= 3 ? fewCards(r, cards.length) : SMALL;
   return (
-    <Page {...props} region="study" align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="study" />}>
-      <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", flexShrink: 0 }}>
-        <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
-        {back && finish !== undefined && (
-          <ActionButton actionKey={finish.key} moveOn="back" style={{ textTransform: "none", minHeight: PHONE.tap }}>
-            Back
-          </ActionButton>
-        )}
-      </div>
-      {o !== null && <PartNote part="stencil" relics={o.run.relics} phone />}
-      <Offered zone={ZONE.fix} size={size} take="Tap to make it better." cards={cards.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />
-    </Page>
+    <WithCloser
+      room={props.box.size}
+      zone={ZONE.fix}
+      find={(name) => fixCloser(m, name)}
+      page={(look) => (
+        <Page {...props} region="study" align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="study" />}>
+          <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", flexShrink: 0 }}>
+            <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+            {back && finish !== undefined && (
+              <ActionButton actionKey={finish.key} moveOn="back" style={{ textTransform: "none", minHeight: PHONE.tap }}>
+                Back
+              </ActionButton>
+            )}
+          </div>
+          {o !== null && <PartNote part="stencil" relics={o.run.relics} phone />}
+          <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: legal.find((l) => l.action.t === "upgrade" && l.action.card === c.uid)?.key ?? null, uid: c.uid, at: fixName(c.uid) }))} />
+        </Page>
+      )}
+    />
   );
 }
 
@@ -534,7 +554,7 @@ function PhoneEnding(props: Props) {
 function DeckCard(props: { readonly face: CardFaceView & { readonly uid: number } }) {
   return (
     <span style={{ display: "inline-flex", flex: "none" }}>
-      <Card face={faceOf(props.face)} w={SMALL.w} h={SMALL.h} zone={ZONE.deck} kindWord={false} pick />
+      <SmallCard first="words" face={faceOf(props.face)} w={SMALL.w} h={SMALL.h} zone={ZONE.deck} kindWord={false} pick />
     </span>
   );
 }

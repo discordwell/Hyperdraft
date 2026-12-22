@@ -14,16 +14,20 @@
 //   endTurn:skate:<uid>          a click on Skate with her                           line.tsx `SkateMark`
 //   removeCard:<uid>             a click on the cart's tile, on the card in the      shop.tsx, the shell's TakeOut
 //                                deck it opens, then on the button that takes it
-//   every other action           a click on the control that carries its key        the gods' offer, the map, the reward,
-//                                (mech:debt:*, travel, take, skip, buy, rest ...)    the Rest, the Shop, the ending
+//   buyCard, buyRelic, upgrade   a click on the thing, which brings it up large,    closer.tsx
+//                                then on the button beside it that pays for it
+//   mech:debt:take:<id>          the same, on a gift of the dark gods               offer.tsx
+//   every other action           a click on the control that carries its key        the map, the reward, the Rest, the
+//                                (travel, take, skip, walk on, rest ...)             ending
 //
 // On a phone every click is a tap (phone/fight.tsx). T7 r5 (the fight unit, 2026-12-20): the skate was sent to the
 // kicktail's click, which carries the ride; Skate with her is its own control.
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { CLOSER } from "./closer.tsx";
 import type { Shape } from "./shape.tsx";
-import { CONTROL, DROP, SEL, readEnd } from "./shape.tsx";
+import { CONTROL, DROP, SEL, readEnd, readHub } from "./shape.tsx";
 
 export const gestures: Gestures<Shape> = (l) => {
   const a = l.action;
@@ -32,5 +36,6 @@ export const gestures: Gestures<Shape> = (l) => {
   if (end?.t === "land") return { kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(end.foe)) };
   if (end?.t === "ride") return { kind: "click", at: SEL.control(CONTROL.endTurn) };
   if (a.t === "removeCard") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(TAKE_OUT.open), SEL.control(TAKE_OUT.pick(a.card as number))] };
+  if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || readHub(l.key as string)?.t === "take") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(CLOSER.at(l.key as string))] };
   return { kind: "click", at: SEL.action(l.key as string) };
 };

@@ -39,12 +39,14 @@ import { DRESS } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
+import type { CloseUp } from "./closer.tsx";
+import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { CUT_WORDS, GodsAnswer, Offer, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
-import type { Size } from "./shop.tsx";
-import { PartForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shopOf } from "./shop.tsx";
+import type { ShelfCard, Size } from "./shop.tsx";
+import { PartForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
@@ -58,14 +60,20 @@ const OFFER_BAND = 212;
 const CARD = { w: 152, h: 212 } as const;
 const SHOP_CARD = { w: 120, h: 168 } as const;
 /**
- * A card drawn small (the deck to take one out of, a Fix of more than five), eight to a row. 108 wide: at 96 a name that
- * filled its face ("Brace+", "Boneless") stood a fraction of a pixel past it, which the grid's largest windows magnify
- * past the clipping check's pixel (the integrator, 2026-12-14; screen.clipping on the fix page at 2560 by 1440 and the
- * Shop at 1920 by 1080 and 2560 by 1440).
+ * A card drawn small (a Fix of a big deck on a small page). 108 wide: at 96 a name that filled its face ("Brace+",
+ * "Boneless") stood a fraction of a pixel past it, which the grid's largest windows magnify past the clipping check's
+ * pixel (screen.clipping on the fix page at 2560 by 1440).
  */
 const SMALL = { w: 108, h: 151 } as const;
-/** A row of small cards: eight, inside the page's least width (1024 less its pads). */
-const SMALL_ROW = (SMALL.w + 12) * 8;
+/** The gap between offered cards, and the most to a row. */
+const CARD_GAP = 12;
+const ROW_MOST = 8;
+/** The cards of a Fix as large as `n` of them fit the page's room with a row of buttons under them, at most eight to a row. */
+export function fixCards(n: number, r: Size): { readonly size: Size; readonly width: number } {
+  const row = (c: Size): number => Math.min(ROW_MOST, Math.max(1, Math.floor((r.w + CARD_GAP) / (c.w + CARD_GAP))));
+  const size = [CARD, SHOP_CARD, SMALL].find((c) => Math.ceil(n / row(c)) * (c.h + CARD_GAP) + 64 <= r.h) ?? SMALL;
+  return { size, width: row(size) * (size.w + CARD_GAP) };
+}
 
 /** Whether a legal action is one of the gods' offer's acts, which offer.tsx draws. */
 const isOffer = (l: Legal<Shape>): boolean => readHub(l.key as string) !== null;
@@ -160,46 +168,39 @@ const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "
  * Offered cards, each the button that takes it, drawn as the hand draws them, with what it costs where it costs; a right
  * click on one, or a finger's hold, holds its explanation with its upgrades (the shell's, index.tsx `upgradesOf`; LN528).
  */
-function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
+function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
   const size = props.size ?? CARD;
   return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: 12, flexWrap: "wrap", width: props.width, ...props.style }}>
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: CARD_GAP, flexWrap: "wrap", width: props.width, ...props.style }}>
       {props.cards.map((c) => (
-        <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} />
+        <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} {...(props.onLook === undefined ? {} : { onLook: props.onLook })} />
       ))}
     </div>
   );
 }
 
-type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly tip?: { readonly title: string; readonly line: string } };
+type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly tip?: { readonly title: string; readonly line: string }; /** The name it is looked at closer by, where taking it costs something (closer.tsx): a press brings it up and takes nothing. */ readonly at?: string };
 
 /** One card offered: the control that takes it, its price under it, its upgrades in its held explanation. */
-function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: { readonly w: number; readonly h: number } }) {
+function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: Size; readonly onLook?: (name: string) => void }) {
   const c = props.card;
   // A card bought is gone from the shelf, its place kept empty so the row does not move (T7 r5 p1, first-timer 5: it
   // stood in the row with its price greyed and an empty tooltip, and read as still for sale).
   if (c.sold === true) return <SoldPlace size={props.size} />;
-  // Out of her coin's reach, the card says so when pointed at.
-  if (c.key === null && c.price !== undefined) return <TippedFace card={c} zone={props.zone} size={props.size} words={{ title: c.face.name, line: `You need ${c.price} coin.` }} />;
-  return c.tip === undefined ? <OfferedFace card={c} zone={props.zone} size={props.size} tip={null} /> : <TippedFace card={c} zone={props.zone} size={props.size} words={c.tip} />;
-}
-
-/** An offered card whose control says its own words (a fix: what the upgrade changes). */
-function TippedFace(props: { readonly card: OfferedCard; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly words: { readonly title: string; readonly line: string } }) {
-  const tip = useTip(props.words);
-  return <OfferedFace card={props.card} zone={props.zone} size={props.size} tip={tip} />;
-}
-
-function OfferedFace(props: { readonly card: OfferedCard; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly tip: ReturnType<typeof useTip> | null }) {
-  const c = props.card;
+  if (c.at !== undefined && props.onLook !== undefined)
+    return (
+      <span className="col" style={{ alignItems: "center", gap: 4 }}>
+        <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} onLook={props.onLook} style={BARE}>
+          <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
+        </LookAt>
+        {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
+      </span>
+    );
   return (
-    <span className="col" style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={c.key} {...(props.tip === null ? {} : { tip: props.tip })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-        {/* No kind word: a trick said ATTACK on the reward and nothing in the hand (the rules looker's found 2). */}
-        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
-      </ActionButton>
-      {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
-    </span>
+    <ActionButton actionKey={c.key} style={{ ...BARE, minHeight: 0, minWidth: 0, textTransform: "none" }}>
+      {/* No kind word: a trick said ATTACK on the reward and nothing in the hand (the rules looker's found 2). */}
+      <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
+    </ActionButton>
   );
 }
 
@@ -496,6 +497,7 @@ function Shop(props: Props) {
   const r = under(props);
   const size = shopCard(r);
   const partH = Math.floor((size.h - 2 * SHELF.parts) / 3);
+  const named = (cards: readonly ShelfCard[]) => cards.map((c) => ({ ...c, at: shelfName.card(c.face) }));
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />
@@ -503,26 +505,27 @@ function Shop(props: Props) {
       {shop !== null && (
         <ShopWithDeck
           shop={shop}
+          room={props.box.size}
           top={BAR_H}
-          page={(open) => (
+          page={(open, look) => (
             <Body region="fence" rect={r} style={{ gap: SHELF.gap }}>
               <Shelf>
                 <ShelfGroup>
-                  <Offered zone={ZONE.shop} size={size} cards={shop.offered} />
+                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.offered)} />
                 </ShelfGroup>
                 <ShelfGroup word={SHELF_WORDS.only}>
-                  <Offered zone={ZONE.shop} size={size} cards={shop.only} />
+                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.only)} />
                 </ShelfGroup>
               </Shelf>
               <Shelf>
                 <ShelfGroup word={SHELF_WORDS.fixed}>
-                  <Offered zone={ZONE.shop} size={size} cards={shop.fixed} />
+                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.fixed)} />
                 </ShelfGroup>
                 {shop.parts.length > 0 && (
                   <ShelfGroup>
                     <div data-region="parts-for-sale" className="col" style={{ gap: SHELF.parts }}>
                       {shop.parts.map((p) => (
-                        <PartForSale key={p.relic} part={p} w={PART_TILE.w} h={partH} art={48} name={partNamePx(p.name)} />
+                        <PartForSale key={p.relic} part={p} w={PART_TILE.w} h={partH} art={48} name={partNamePx(p.name)} onLook={look} />
                       ))}
                     </div>
                   </ShelfGroup>
@@ -584,26 +587,59 @@ function Fix(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const legal = m.legal;
-  const up = (uid: number) => legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
-  const back = o?.screen.view === "study" && o.screen.back === true;
+  const study = o?.screen.view === "study" ? o.screen : null;
+  const back = study?.back === true;
   const finish = legal.find((l) => l.action.t === "finishStudy");
+  const r = under(props);
+  const fit = fixCards(study?.upgrades.length ?? 0, r);
   return (
     <>
       <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="study" />
       <Bar {...props} />
-      <Body region="study" rect={under(props)}>
-        {o?.screen.view === "study" && <PartNote part="stencil" relics={o.run.relics} />}
-        {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid, tip: fixWords(o.run.deck.find((d) => d.uid === c.uid) ?? null, c) }))} />}
-        {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
-        <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
-        {back && finish !== undefined && (
-          <ActionButton actionKey={finish.key} moveOn="back" style={{ textTransform: "none" }}>
-            Back
-          </ActionButton>
+      <WithCloser
+        room={props.box.size}
+        zone={ZONE.fix}
+        find={(name) => fixCloser(m, name)}
+        page={(look) => (
+          <Body region="study" rect={r}>
+            {study !== null && <PartNote part="stencil" relics={o!.run.relics} />}
+            {study !== null && <Offered zone={ZONE.fix} size={fit.size} width={fit.width} onLook={look} cards={study.upgrades.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid), tip: fixWords(o!.run.deck.find((d) => d.uid === c.uid) ?? null, c) }))} />}
+            {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
+            <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+            {back && finish !== undefined && (
+              <ActionButton actionKey={finish.key} moveOn="back" style={{ textTransform: "none" }}>
+                Back
+              </ActionButton>
+            )}
+          </Body>
         )}
-      </Body>
+      />
     </>
   );
+}
+
+/** The key that fixes a card of the deck, or null where it cannot be; and the name it is looked at by. */
+const fixKey = (m: Model, uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
+export const fixName = (uid: number): string => `upgrade:${uid}`;
+
+/** A card looked at before it is fixed: as it is, then as it becomes, its new words marked. */
+export function fixCloser(m: Model, name: string): CloseUp | null {
+  const o = pageObs(m);
+  if (o?.screen.view !== "study") return null;
+  const now = o.screen.upgrades.find((c) => fixName(c.uid) === name);
+  if (now === undefined) return null;
+  const was = o.run.deck.find((d) => d.uid === now.uid);
+  const face = faceOf(now, now.uid);
+  return {
+    key: fixKey(m, now.uid),
+    show: { cards: was === undefined ? [face] : [faceOf(was), { ...face, was: { text: was.text, cost: was.cost } }] },
+    take: (
+      <>
+        <Glyph name="upgrade" size={22} />
+        <span className="display">Fix it</span>
+      </>
+    ),
+  };
 }
 
 /**
