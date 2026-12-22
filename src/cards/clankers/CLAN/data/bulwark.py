@@ -100,7 +100,7 @@ CARDS = (
     weapon("Riot Mortar", 3, 4, 3, "At the end of your turn, if its robot is ready, their workshop loses 2.",
            on={"end": _shell}),
     # armour and gadgets
-    armour("Vault Bracer", 1, 0, 4),
+    armour("Vault Bracer", 1, 0, 4, "It takes no mount: it fits on a robot that is full.", size=0),
     armour("Reactive Shielding", 2, 0, 5, "When a robot knocks it off, that robot is hit for 5.",
            on={"comes_off": _burst}),
     armour("Containment Lining", 3, 0, 7, "Every hit on its robot is 2 smaller.", hard=2),
