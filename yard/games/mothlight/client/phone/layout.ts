@@ -66,8 +66,9 @@ export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFig
     figures,
     energy: { x: EDGE, y: top, w: left, h: half },
     piles: { x: EDGE, y: top + card.h - TAP, w: left, h: TAP },
-    undo: { x: rx, y: top - 5, w: TAP, h: TAP },
-    lantern: { x: rx + TAP + 2, y: top - 5, w: right - TAP - 2, h: TAP },
+    // A shade over End turn, whose press reaches a little past its edge.
+    undo: { x: rx, y: top - 7, w: TAP, h: TAP },
+    lantern: { x: rx + TAP + 2, y: top - 7, w: right - TAP - 2, h: TAP },
     end: { x: rx, y: top + upper, w: right, h: card.h - upper },
     sheet: { x: EDGE, y: STRIP + 2, w: Math.min(214, heroW), h: plateY - STRIP - 8 },
     columns: figures.map((f, i) => {

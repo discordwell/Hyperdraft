@@ -46,11 +46,18 @@ export function halved(word: string): string {
   return best === 0 ? word : `${word.slice(0, best)}\u00ad${word.slice(best)}`;
 }
 
+/** A name of three words or more on two lines, broken where the longer of them is shortest: Fan the / Wick. */
+export function onTwo(words: readonly string[]): string {
+  const at = (i: number) => [words.slice(0, i).join("\u00a0"), words.slice(i).join("\u00a0")] as const;
+  const longer = (i: number) => Math.max(...at(i).map((line) => line.length));
+  return at(words.reduce((best, _, i) => (i > 0 && longer(i) < longer(best) ? i : best), 1)).join(" ");
+}
+
 function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
   const fx = useStore().fx;
   const flying = () => fx.flying(card.uid);
   const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
-  const title = cardLabel(card);
+  const title = cardLabel(card), words = title.split(" ");
   const name = useRef<HTMLSpanElement>(null);
   const room = width - 8;
   useLayoutEffect(() => {
@@ -84,7 +91,7 @@ function Rest({ card, width, live }: { readonly card: HandCard; readonly width: 
         )}
       </span>
       <span ref={name} data-spine-name="" className="display ph-name">
-        {title.split(" ").map((word) => (word.length * LETTER * NARROWEST > room ? halved(word) : word)).join(" ")}
+        {words.length > 2 ? onTwo(words) : words.map((word) => (word.length * LETTER * NARROWEST > room ? halved(word) : word)).join(" ")}
       </span>
     </span>
   );

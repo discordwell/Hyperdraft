@@ -156,6 +156,10 @@ const CSS = `
 .ph-says-stop > span { display: flex; flex-wrap: wrap; column-gap: 12px; }
 
 /* The road's pages */
+/* A phone's shop is one column that scrolls: its cards over their prices, then its relics. */
+.market { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.market > .deal { flex: none; max-height: none; }
+.tag { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 4px; font-family: var(--font-display); font-size: 15px; line-height: 1; }
 [data-form="phone"] .market .things { flex: none; padding-bottom: 6px; }
 [data-form="phone"] .market .thing-picture { width: 84px; }
 [data-form="phone"] .market .thing-words { min-height: 0; }
@@ -218,6 +222,7 @@ const CSS = `
 [data-form="phone"] .shore .stand-words span, [data-form="phone"] .shore .thing-words .asks, [data-form="phone"] .shore .ways-notes, [data-form="phone"] .shore .way span { font-size: 13px; }
 /* More below: the row at the foot of what scrolls fades out. */
 [data-form="phone"] .shore :is(.deal, .market)[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
+[data-form="phone"] .shore[data-region="ending"] h1 { font-size: 26px; line-height: 1.2; }
 [data-form="phone"] .shore .deal-card[data-gone] { opacity: 0.35; }
 [data-form="phone"] .shore .thing { transition: opacity 140ms; border-radius: 16px; }
 [data-form="phone"] .shore .things:has([data-picked]) .thing:not([data-picked]) { opacity: 0.5; }
@@ -232,6 +237,8 @@ const CSS = `
 [data-form="phone"] [data-region^="drawer-"] { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
 
 /* What a press says */
+/* What the words of a card mean, beside the card: its rule is there to read. */
+.tip:has(.ph-rows) [data-explain-card] { display: none; }
 .ph-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.3; }
 .ph-rows li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
 [data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
