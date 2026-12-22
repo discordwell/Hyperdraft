@@ -264,13 +264,13 @@ def table(s: Site, side: int, key: str) -> int:
     return c
 
 
-def test_who_looks_at_the_portrait_burns_its_heat_and_pays_the_director():
+def test_who_looks_at_the_portrait_burns_its_heat_and_the_director_draws():
     s = site("blackfiles", "serpent")
     portrait = hold(s, GUARDS, lambda card: card.key == "portrait")
     laid(s, portrait, 1, 2)
-    money, hand = s.money[GUARDS], len(s.hand[THIEVES])
+    files, hand = len(s.hand[GUARDS]), len(s.hand[THIEVES])
     s.do(("use", next(c for c in s.table[THIEVES] if s.cards[c].key == "ilya"), 1))
-    assert len(s.hand[THIEVES]) == hand - 2 and s.money[GUARDS] == money + 2
+    assert len(s.hand[THIEVES]) == hand - 2 and len(s.hand[GUARDS]) == files + 1
     assert s.cells[1].card == portrait  # looked at, not opened
 
 

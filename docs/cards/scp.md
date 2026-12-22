@@ -44,7 +44,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 | Site | Boss | What it wants |
 |---|---|---|
 | The Long Corridor | Warden Vela Cross: the first door closed each turn costs 2 less | One cell behind three doors, and the big monsters in it |
-| The Black Files | Director Ana Vale: a lie that is opened or looked at brings 2 money | Full cells, and lies hot enough to burn the thieves out |
+| The Black Files | Director Ana Vale: a lie that is opened brings 2 money, one that is only looked at a card | Full cells, and lies hot enough to burn the thieves out |
 | The Night Shift | Captain Nora Rem: each break-in puts 1 heat on every other laid card | Small monsters in every cell, locked up the next turn |
 | The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 2 money and a card | To lose a monster early, get strong on it (the Aftercare Ward warms what it lays), and take it back |
 

@@ -386,8 +386,8 @@ def _swept(s, c, place, x):
 VELA = boss("vela", "Warden Vela Cross", "kbo/kbo-hero-warden-vela-cross",
             "The first door you close each turn costs 2 less.", _price=_first_close)
 VALE = boss("vale", "Director Ana Vale", "acw/acw-hero-director-ana-vale",
-            "When the thieves open a lie or look at one, gain 2 money.", _lie=lambda s, c, x, heat: s.gain(GUARDS, 2),
-            _look=lambda s, c, x: s.gain(GUARDS, 2) if s.cards[x].kind != MONSTER else None)
+            "When the thieves open a lie, gain 2 money. When they only look at one, draw a card.",
+            _lie=lambda s, c, x, heat: s.gain(GUARDS, 2), _look=lambda s, c, x: s.draw(GUARDS) if s.cards[x].kind != MONSTER else None)
 REM = boss("rem", "Captain Nora Rem", "oar/oar-hero-captain-nora-rem",
            "When the thieves break in, every other laid card gets 1 heat.",
            _run=lambda s, c, p: [s.heat(q, 1) for q in s.laid() if q != p])
