@@ -28,12 +28,12 @@ describe("the pictures that come next", () => {
     expect(intro).toContain(finalUrl("char.villain.idle"));
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, art.picture(`card/${String(c)}`)));
-    const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("yard_bull"), "idle")].map((u) => at(list, u));
+    const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("heeler"), "idle")].map((u) => at(list, u));
     expect(Math.max(...scene)).toBeLessThan(Math.min(...starter));
     const offer = at(list, art.picture("card/coal_shovel"));
     expect(Math.max(...starter)).toBeLessThan(offer);
     expect(offer).toBeLessThan(at(list, figureUrl(ART.foe("hangman"), "idle")));
-    expect(at(list, figureUrl(ART.foe("heeler"), "idle"))).toBeLessThan(at(list, figureUrl(ART.foe("hangman"), "idle")));
+    expect(at(list, figureUrl(ART.foe("yard_bull"), "idle"))).toBeLessThan(at(list, figureUrl(ART.foe("hangman"), "idle")));
   });
 
   it("in a run: its own act's place and foes, and the deck it carries, before any other act's; no introduction first", () => {
