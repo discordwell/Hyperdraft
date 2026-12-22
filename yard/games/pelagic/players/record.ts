@@ -26,6 +26,8 @@ export type FightRecord = {
   readonly hpEnd: number;
   /** The hunter's health left as each turn of hers ended, turn 1 first. */
   readonly hunter: readonly number[];
+  /** The health she lost in each turn the hunt took, from its first strike on (turn 2); a turn that felled it is none. */
+  readonly lost: readonly number[];
 };
 
 /** The fights of an act, by key. */
@@ -57,8 +59,9 @@ export function playFight(game: Game, bot: Bot, f: FightSetup, watch?: (w: Watch
   const def = caseDef(game.content, idOf(f.fight) as CaseId);
   const hpStart = state.run.hp;
   const hunter: number[] = [];
+  const lost: number[] = [];
   let turn = 0;
-  const record = (won: boolean, hpEnd: number): FightRecord => ({ fight: f.fight, act: def.act, tier: def.tier, seed: f.seed, won, turns: turn, hpStart, hpEnd, hunter });
+  const record = (won: boolean, hpEnd: number): FightRecord => ({ fight: f.fight, act: def.act, tier: def.tier, seed: f.seed, won, turns: turn, hpStart, hpEnd, hunter, lost });
   bot.reset();
   for (let i = 0; i < DECISIONS && state.screen.screen === "encounter" && state.screen.enc.turn <= TURN_CAP; i++) {
     turn = state.screen.enc.turn;
@@ -71,6 +74,7 @@ export function playFight(game: Game, bot: Bot, f: FightSetup, watch?: (w: Watch
     watch?.({ state, obs, legal, events: r.events, next: r.state });
     const ended = flat(r.events).find((e) => e.e === "encounterEnded");
     if (legal.action.t === "endTurn" || ended !== undefined) hunter.push(r.state.screen.screen === "encounter" ? (r.state.screen.enc.enemies[0]?.hp ?? 0) : 0);
+    if (legal.action.t === "endTurn" && turn > 1 && ended?.result !== "victory") lost.push(state.run.hp - (ended === undefined ? r.state.run.hp : 0));
     if (ended?.e === "encounterEnded") return ended.result === "victory" ? record(true, hpAfterFight(flat(r.events), state.run.hp)) : record(false, 0);
     state = r.state;
   }
