@@ -8,8 +8,8 @@
 // line is emptied. Every other end is a ride (`ride.ts` `rideOn`): an empty line can only stay on, and it counts the
 // same (2.1; LN652).
 
-import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EndTurnPayloads, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
+import { addBlock, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
@@ -23,6 +23,7 @@ import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
 import { deal, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
+import { armOut, bringReceiver, heldUp, velvetOf } from "./park.ts";
 import { payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -64,12 +65,6 @@ export function rideRefusal(es: EncSim, s: LineState): string | null {
   return null;
 }
 
-/** Velvet on the board, or null. */
-function velvetOf(es: EncSim): { readonly uid: EnemyUid; readonly hp: number; readonly block: number } | null {
-  const v = es.enc.enemies.find((e) => e.hp > 0 && foeLineOf(es.game, e.enemy)?.role === "velvet");
-  return v === undefined ? null : { uid: v.uid, hp: v.hp, block: v.block };
-}
-
 /** Whether the bar holds the 8x4: two Emperor's Own Grooves in one line (2.6), as the feats' one function finds them; a bar short of eight of a kind holds none, and is not read further. */
 const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT).filter((f) => f.feat === "groove").length >= 2;
 
@@ -92,8 +87,8 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
  * Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her."
  */
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
-  const v = velvetOf(es);
-  if (v === null || v.hp > lineTuning(es.game).velvetFloor) return null;
+  const v = heldUp(es);
+  if (v === null) return null;
   if (!s.doubled && !holds8x4(s.bar)) return null;
   return freeAndClearAfter(es, s.bar) ? v.uid : null;
 }
@@ -192,17 +187,6 @@ export const lineEndTurn: EndTurnPayloads = {
   },
 };
 
-/** The Receiver stands up out of Velvet hit at 1, at full health, in the same fight, and she is gone (promise 31). */
-function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid): void {
-  const def = Object.values(es.game.content.enemies).find((d) => foeLineOf(es.game, d.id)?.role === "receiver");
-  if (def === undefined || s.receiver) return;
-  const id: EnemyId = def.id;
-  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
-  s.receiver = true;
-  emitMech(es, LINE, LINE_EV.receiver, uid as number, undefined, { foe: uid });
-  defeatEnemies(es, [velvet], "fled");
-}
-
 /** The landing's public events, read off the bar before it deals: `landed` with the bar packed, then an `ultimate` for each kind at four or more. */
 function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead): void {
   emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s) });
@@ -215,7 +199,8 @@ function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead): void
 function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   const t = lineTuning(es.game);
   const bar: BarRead = { ...s.bar };
-  const before = velvetOf(es);
+  const velvet = velvetOf(es);
+  const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
@@ -285,6 +270,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
+  if (es.enc.outcome === null) armOut(es);
   s.whistled = false;
   s.roped = false;
   s.heckled = false;

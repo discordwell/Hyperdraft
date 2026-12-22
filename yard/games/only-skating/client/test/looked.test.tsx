@@ -44,7 +44,7 @@ import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
+import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
@@ -157,7 +157,7 @@ describe("a moment of the gods", () => {
   });
 
   it("is said over the stage: the owner's line by the dark gods when a debt goes, and the god whose Bailiff comes in", () => {
-    expect(saidLine({ ev: "letGo", n: 1 }, null)).toEqual({ by: GODS, text: OWNER_LINE });
+    expect(saidLines({ ev: "letGo", n: 1 }, null)).toEqual([{ by: GODS, text: OWNER_LINE }]);
     const s = owing();
     const store = storeOf(s);
     const m = store.getSnapshot().model;
@@ -167,7 +167,7 @@ describe("a moment of the gods", () => {
     expect(view(store, Fight, m)).not.toContain("data-said");
     const mech = mechOf(engine.observe(s));
     const id = mech!.debt.owed[0]!.id;
-    expect(saidLine({ ev: "bailiff", n: id }, mech).text).toContain("Carver");
+    expect(saidLines({ ev: "bailiff", n: id }, mech)[0]!.text).toContain("Carver");
   });
 
   it("stands clear of every foe's intent and plate and of her plate, at every size of the grid, in every room", () => {

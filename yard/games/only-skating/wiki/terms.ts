@@ -189,6 +189,7 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:fee": [reads("ride")],
   "line:sand": [{ term: "sand", role: "makes", on: "you", way: "adds" }, reads("land")],
   "line:eat": [reads("spot")],
+  "line:collect": [reads("block")],
   "line:seize": [reads("trick")],
   "line:penance": [reads("trick")],
   "line:mark": [{ term: "marked", role: "makes", on: "you", way: "puts" }, reads("land")],
@@ -552,7 +553,7 @@ export function termsFor(g: Game): GameTerms {
     { id: "boss", name: bibleWord("page/key/boss", "Boss"), kind: "term", forms: [bibleWord("page/key/boss", "Boss")], short: "The last fight of an act. Beat it to go on to the next act.", rules: [], page: ["The last fight of an act.", "Beat it to go on to the next act."] },
 
     // Core's words the cards say (core text/render.ts), in the game's own words to the player.
-    { id: "block", name: "Block", kind: "keyword", forms: ["Block"], short: "A hit takes Block before it takes health. Yours falls when your next turn starts.", rules: only("line.last-rail"), page: ["A hit takes Block before it takes health.", "What is left of it falls when your next turn starts.", ...only("line.last-rail").map((id) => rules.get(id)!)] },
+    { id: "block", name: "Block", kind: "keyword", forms: ["Block"], short: "A hit takes Block before it takes health. Yours falls when your next turn starts.", rules: only("line.last-rail", "line.receiver"), page: ["A hit takes Block before it takes health.", "What is left of it falls when your next turn starts.", ...only("line.last-rail", "line.receiver").map((id) => rules.get(id)!)] },
     { id: "energy", name: "Energy", kind: "keyword", forms: ["energy"], short: "What a card costs to play. It fills up again as each of your turns starts.", rules: [], page: ["What a card costs to play.", "It fills up again as each of your turns starts."], glyph: "energy" },
     { id: "exhaust", name: exhaust, kind: "keyword", forms: [exhaust], short: "Once played, it is out of your deck until the fight ends.", rules: [], page: ["Once played, it is out of your deck until the fight ends."] },
     { id: "pocket", name: "Pocket", kind: "keyword", forms: ["Pocket"], short: "It stays in your hand when your turn ends.", rules: [], page: ["It stays in your hand when your turn ends, where the rest of your hand is discarded."] },

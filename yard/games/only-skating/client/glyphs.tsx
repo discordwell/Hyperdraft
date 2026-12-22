@@ -123,6 +123,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   oath: { svg: pen("M6 3.5h12v17H6z", 2) + pen("M9 8h6M9 11.5h6", 1.4) + crack("M8 20l8-8", 1.4), title: "Oath" },
   // A foe pulled off its feet: a figure tipped back, and the hand's pull on it.
   yanked: { svg: dot(16.5, 5, 2.3) + pen("M14.5 8.5L9 14.5l4.5 2.5-1.5 4.5M9 14.5L5.5 20", 2.2) + pen("M2.5 7.5h8M5.5 4.5l-3 3 3 3", 1.8), title: "Yanked" },
+  // The Receiver's: what its hits have grown by; and a hand under the Block it takes.
+  interest: { svg: ring(6.8, 6.8, 3.4, 2.4) + ring(17.2, 17.2, 3.4, 2.4) + pen("M19 4.5L5 19.5", 2.6), title: "Interest" },
+  collect: { svg: pen("M8 2.5h8v5c0 3-2 4.6-4 5.500-2-.9-4-2.500-4-5.500Z", 2) + pen("M2.500 17c3-2 5-1 7.500.5h4M2.500 21.500h10l8-5.500c-1.500-1.800-3-1.500-4.500-.5L13 17.500", 2), title: "Takes your Block" },
   marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },

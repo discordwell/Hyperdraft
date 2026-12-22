@@ -25,6 +25,7 @@ import { addPoints, fire, loseHealth, spendGrip, standing, stood } from "./effec
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
+import { interestAtTurnStart } from "./park.ts";
 import { lineTuning } from "./tuning.ts";
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
@@ -137,6 +138,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
   }
   habitsAtTurnStart(es, s);
+  interestAtTurnStart(es, s);
   s.tookOnRide = false;
   s.noSaves = false;
   s.riding = null;
