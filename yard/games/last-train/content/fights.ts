@@ -5,7 +5,7 @@
 // Hangman Express's close brings the back car home (`bringsBackCar`, LN286, promise 23). Its way out, where Daisy says
 // it, is the case's closing line (`told`).
 //
-// Each act has one cold open (Act 1's Yard Gate; Act 2's Rail Gang, section 9's fight; Act 3's Outriders), the one stop
+// Each act has one cold open (Act 1's Heelers; Act 2's Rail Gang, section 9's fight; Act 3's Outriders), the one stop
 // of the chart's first row; two plain fights, dealt on its Fight stops; a hard fight in Acts 1 and 3 (the Brand
 // Inspector, the Drovers), dealt on its Hard fight stops (Act 2 has none, 12.5); and its boss at the end of the line.
 // Each piece stands no lower than the story's row for it (`OWN_ROWS`, the chart's `caseRows`).
@@ -114,7 +114,10 @@ type Board = { readonly act: 1 | 2 | 3; readonly name: string; readonly open: Fi
 
 /** The acts' names are the story's (story synthesis 7; the seams' act cards). */
 const BOARDS: readonly Board[] = [
-  { act: 1, name: "The Low Country", open: "a1_gate", pool: "a1_heelers", midpoint: "a1_rustlers", hard: "a1_inspector", boss: "a1_hangman" },
+  // The dogs open the run and the gate comes later, once there is a train to lose. Regression (two players' looks,
+  // 2026-12-21): the run opened on the Yard Bull, whose Drag shuts the coupled carriages off from turn 1, so the first
+  // fight was lost by coupling at all. The dogs go for the back carriage, so one coupled there is bait.
+  { act: 1, name: "The Low Country", open: "a1_heelers", pool: "a1_gate", midpoint: "a1_rustlers", hard: "a1_inspector", boss: "a1_hangman" },
   { act: 2, name: "The Steerworks", open: "a2_gang", pool: "a2_committee", midpoint: "a2_repo", hard: null, boss: "a2_town" },
   { act: 3, name: "Over the Moon", open: "a3_outriders", pool: "a3_ties", midpoint: "a3_coyotes", hard: "a3_drovers", boss: "a3_devil" },
 ];

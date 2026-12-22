@@ -400,6 +400,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (drink) es.enc.turnState.drinksPlayed += 1;
   if (def.type === "attack") es.enc.turnState.attacksPlayed = (es.enc.turnState.attacksPlayed ?? 0) + 1;
   // Pushed in reverse, so the miss's triggers run first, then the drink's.
+  if (ctx.paired) fireHook(es, { on: "pairedPlayed", card: uid });
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);

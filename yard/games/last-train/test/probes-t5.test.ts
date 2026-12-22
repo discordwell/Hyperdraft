@@ -91,10 +91,10 @@ describe("finding 1: the measuring player takes cards", () => {
 
 // ---- finding 2: the pack's run never grows the train ---------------------------------------------------------------
 
-describe("finding 2: the run picks up flatcars (promise 22)", () => {
+describe("finding 2: the run picks up carriages (promise 22)", () => {
   // `pickUp` has no caller outside its test and the forks' runner (players/record.ts PICK_UPS, four Pick-ups a run), so
   // every played run kept three flatcars for all its fights while the fork job measured trains of up to seven.
-  it("finding 2: the pack's own run brings a flatcar before Act 1's boss", () => {
+  it("finding 2: the pack's own run brings a carriage before Act 1's boss", () => {
     const most: number[] = [];
     walkRun(1000003, (s) => {
       if (s.run.act !== 1) return true;
@@ -117,11 +117,11 @@ function land(ctx: TrainCtx, f: FakeFight, amount: number): number {
   return lost;
 }
 
-describe("finding 3: a hit past a car's Hold reaches Daisy (promise 12)", () => {
+describe("finding 3: a hit past a carriage's Hold reaches Daisy (promise 12)", () => {
   // Players laid the cheapest card where an intent's car hit would land and Daisy took none of a 16, a 20 or a 26
   // (model-b F1, model-c 3, model-d 6, first-timer-b 2: about half of all lays were such shields).
   for (const carHitArm of ["loose", "hold"] as const) {
-    it(`finding 3: under carHit ${carHitArm}, a 26 on a Brace car at no Block costs Daisy all but what the car can hold`, () => {
+    it(`finding 3: under carHit ${carHitArm}, a 26 on a Brace carriage at no Block costs Daisy all but what the carriage can hold`, () => {
       const f = fakeFight([{ key: "drover", hp: 110, at: "alongside" }]);
       const t: Partial<TrainTuning> = { carHit: carHitArm };
       const base = fakeCtx(f, { flatcars: 3, tuning: t });
@@ -150,10 +150,10 @@ describe("finding 4: every seam between acts plays a scene (B5.14-seam-shown, ga
 
 // ---- finding 5: Dining Car pays while it sits out for Drag ---------------------------------------------------------
 
-describe("finding 5: a car sitting out for Drag hears nothing (promise 6)", () => {
+describe("finding 5: a carriage sitting out for Drag hears nothing (promise 6)", () => {
   // model-d run2 line 137: "Energy 4/3" while the train panel showed "Flatcar 3: Dining Car. Sits out: Drag." The opening
   // draw's hearing (index.ts afterDraw) runs on a chain outside the run, so Drag never reaches it.
-  it("finding 5: a coupled Dining Car on the rearmost flatcar under Drag 1 gains no energy from the opening draw", () => {
+  it("finding 5: a coupled Dining Car on the back carriage under Drag 1 gains no energy from the opening draw", () => {
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "coal_shovel", "dining_car"];
     const s = fightOf("first", deck, { fittings: ["berth_1"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
     expect(trainIn(s).cars["1"]).toBe(uidsOf(s.run, "dining_car")[0]);
@@ -213,7 +213,7 @@ describe("finding 7: the Hook Car's intent says what a hooked card gives the Han
 
 // ---- finding 8: an intent names a car its foe does not stand on -----------------------------------------------------
 
-describe("finding 8: a hit on the car a foe stands on names no car while it stands on none", () => {
+describe("finding 8: a hit on the carriage a foe stands on names no carriage while it stands on none", () => {
   // "Brand the Car: 18 damage (on the car it stands on)" was shown with the Inspector on no car, and the hit landed on
   // Daisy (model-c 12, model-d 3, first-timer-a 5, first-timer-b 9): a decoy laid where the words pointed took nothing.
   it("finding 8: the Brand Inspector's Brand the Car, with no car boarded, does not say it hits the car it stands on", () => {
@@ -221,12 +221,12 @@ describe("finding 8: a hit on the car a foe stands on names no car while it stan
     const s = cloneState(s0);
     const es = sim(s);
     const inspector = es.enc.enemies.find((e) => e.enemy === foe("brand_inspector"))!;
-    const move = enemyDef(es.game.content, inspector.enemy).pattern.actions.find((a) => a.name === "Brand the Car")!;
+    const move = enemyDef(es.game.content, inspector.enemy).pattern.actions.find((a) => a.name === "Brand the Carriage")!;
     inspector.intent = { ...inspector.intent!, action: move.id };
     (es.enc.mech![TRAIN] as unknown as TrainState).boarders = {};
     const screen = renderObservation(observe(game, s));
-    expect(screen).toContain("Brand the Car");
-    expect(screen).not.toContain("on the car it stands on");
+    expect(screen).toContain("Brand the Carriage");
+    expect(screen).not.toContain("on the carriage it stands on");
   });
 });
 
@@ -242,7 +242,7 @@ describe("finding 9: the train's lines say what happened", () => {
     const told = flat(endTurn(s, `${shovel}@1`).events)
       .flatMap((e: GameEvent) => (e.e === "mech" && e.ev === "couple" && "told" in e ? [e.told as string] : []));
     const def = cardDef(fixture.content, card("coal_shovel"));
-    expect(told).toContain(`${cardLabel({ name: def.name, tierMark: tierMark(fixture, def, 1) })} couples on flatcar 1.`);
+    expect(told).toContain(`${cardLabel({ name: def.name, tierMark: tierMark(fixture, def, 1) })} couples on carriage 1.`);
   });
 
   it("finding 9: a played Heat card says the Heat it made", () => {
@@ -257,7 +257,7 @@ describe("finding 9: the train's lines say what happened", () => {
     expect(trainTell({ by: TRAIN, ev: "build", n: 1 }, CHASSIS_WORDS)).not.toMatch(/another/);
   });
 
-  it("finding 9: a hit on a car says the car took it, after Block, as the train meets it", () => {
+  it("finding 9: a hit on a carriage says the carriage took it, after Block, as the train meets it", () => {
     const taken = game.words?.takenAfterBlock;
     expect(taken).toBeDefined();
     expect(taken).toMatch(/car/);
@@ -285,11 +285,11 @@ describe("finding 13: the screen says what the train has and what a foe will do"
     expect(carriedOf(fixture, s.run).join(" ")).toContain("Berth 2: Steam Hammer");
   });
 
-  it("finding 13: a boarding says it takes the nearest car when the one it names is not there", () => {
+  it("finding 13: a boarding says it takes the nearest carriage when the one it names is not there", () => {
     expect(enemyOpText("board:third", 0)).toMatch(/nearest/);
   });
 
-  it("finding 13: Incoming names the cars beside Block, which take a car hit's share", () => {
+  it("finding 13: Incoming names the carriages beside Block, which take a carriage hit's share", () => {
     expect(game.words?.incomingAfter).toMatch(/car/);
   });
 

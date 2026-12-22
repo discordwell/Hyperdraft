@@ -182,6 +182,10 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "man you've beaten here";
     case "aboutToAttack":
       return "enemy about to attack";
+    case "comingIn":
+      return "enemy coming in next turn";
+    case "turn":
+      return `turn of this ${encounterWord(wordsOf(tc.game))}`;
     case "energy":
       return "energy you have";
     case "playedThisTurn":
@@ -230,6 +234,10 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of men you've beaten here";
     case "aboutToAttack":
       return "the number of enemies about to attack";
+    case "comingIn":
+      return "the number of enemies coming in next turn";
+    case "turn":
+      return `the number of turns this ${encounterWord(wordsOf(tc.game))} has taken`;
     case "energy":
       return "your energy";
     case "playedThisTurn":
@@ -265,6 +273,10 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your window holds ${n} ${more} cards`;
     case "drunk":
       return `if your Drunk is ${n} ${less}`;
+    case "comingIn":
+      return `if ${n} ${more} enemies are coming in next turn`;
+    case "turn":
+      return `if it is turn ${n} ${atLeast ? "or later" : "or sooner"}`;
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "block":

@@ -60,10 +60,18 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
-  if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(tc, "you"), face.held)}.`);
+  if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(noAttack(tc), "you"), face.held)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
   if (face.keywords.includes("exhaust")) parts.push(`${wordsOf(tc.game).exhaust ?? "Exhaust"}.`);
   return parts.filter((p) => p !== "").join(" ");
+}
+
+/** What a held card does is no attack (engine/held.ts), so your Grit is not in its number. */
+function noAttack(tc: TextCtx): TextCtx {
+  const combat = tc.combat;
+  if (combat === null || combat.ctx.source.src !== "card") return tc;
+  const ctx = { ...combat.ctx, source: { ...combat.ctx.source, attack: false } };
+  return { ...tc, combat: { ...combat, ctx } };
 }
 
 function junkText(leaves: JunkCardDef["leaves"], w: Words): string {
@@ -223,6 +231,7 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
         if (cond.of.count === "playedThisTurn" && !cond.of.only && cond.exactly === 0) return "if you played no cards this turn";
         return `if ${equalPhrase(tc, cond.of)} is exactly ${cond.exactly}`;
       }
+      if ("atMost" in cond && cond.atMost === 0 && cond.of.count === "playedThisTurn" && !cond.of.only) return "if this is the first card you play this turn";
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
@@ -397,6 +406,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever the Floor gives you a wild, ${cond}${body}.`;
     case "drinkPlayed":
       return `Whenever you play a Drink card, ${cond}${body}.`;
+    case "pairedPlayed":
+      return `Whenever you play a Paired card, ${cond}${body}.`;
     case "cardMissed":
       return `Whenever an Attack card misses, ${cond}${body}.`;
     case "scried":

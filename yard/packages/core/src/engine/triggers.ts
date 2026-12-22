@@ -37,6 +37,7 @@ export type HookEvent =
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
   | { readonly on: "drinkPlayed"; readonly card: CardUid }
+  | { readonly on: "pairedPlayed"; readonly card: CardUid }
   /** V35: the card that missed, and the target it was played at. */
   | { readonly on: "cardMissed"; readonly card: CardUid; readonly target: EnemyUid | null }
   | { readonly on: "scried" }
@@ -72,6 +73,7 @@ function subjectOf(event: HookEvent): Subject | null {
     case "cardDrawnPaired":
     case "cardSpent":
     case "drinkPlayed":
+    case "pairedPlayed":
     case "cardMissed":
       return { subj: "card", uid: event.card };
     case "statusApplied":

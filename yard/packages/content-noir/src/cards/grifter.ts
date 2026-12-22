@@ -92,8 +92,8 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("mutual_friend"), name: "Mutual Friend", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["book"],
-    base: face(1, [apply("exposed", 2), apply("shaken", 1), apply("bleeding", 2)]),
-    upgraded: face(1, [apply("exposed", 3), apply("shaken", 2), apply("bleeding", 3)]),
+    base: face(1, [ifAttacking([{ op: "turnAround", target: chosen }])], ["exhaust"]),
+    upgraded: face(1, [apply("exposed", 2, allEnemies), ifAttacking([{ op: "turnAround", target: chosen }])], ["exhaust"]),
   },
   {
     id: cardId("loose_lips"), name: "Loose Lips", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["wild"],

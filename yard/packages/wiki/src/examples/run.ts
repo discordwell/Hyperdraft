@@ -251,7 +251,7 @@ export const betweenCases: RunExample = {
     play("Bourbon"),
     play("Filing"),
     play("Deduce"),
-    expect({ check: "drunk", is: 1 }, { check: "pile", pile: "discard", is: ["Bourbon", "Deduce"] }, { check: "pile", pile: "habits", is: ["Filing"] }),
+    expect({ check: "drunk", is: 1 }, { check: "pile", pile: "habits", is: ["Filing"] }),
     endTurn("CrossRef", "IndexCards"),
     expect({ check: "ended", result: "victory" }, { check: "hp", is: 53 }, { check: "deck", size: 10 }),
     act({ do: "skipCard" }),

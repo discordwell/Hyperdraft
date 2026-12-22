@@ -28,10 +28,7 @@ const raise: Op = { op: "spendLimit", delta: 1, lasts: "turn" };
 const hesitate: Op = { op: "changeIntent", target: chosen, to: "hesitate" };
 const energy: Count = { count: "energy" };
 const connections: Passives = { triggers: [{ on: "cardDrawnPaired", when: null, effect: [damage(3, { target: allEnemies })] }], statics: [] };
-const kickback = (n: number): Passives => ({
-  triggers: [{ on: "turnStart", when: { cond: "compare", of: paired, atLeast: 2 }, effect: [gainEnergy(n), draw(1)] }],
-  statics: [],
-});
+const kickback = (...effect: Effect): Passives => ({ triggers: [{ on: "pairedPlayed", when: null, effect: nextTurn(...effect) }], statics: [] });
 const onPairedSpend = (...effect: Effect): Passives => ({ triggers: [{ on: "cardSpent", when: { cond: "paired" }, effect }], statics: [] });
 const cutMeIn = onPairedSpend(damage(6, { target: allEnemies }));
 const exposedAndShaken: Effect = [apply("exposed", 2, allEnemies), apply("shaken", 2, allEnemies)];
@@ -119,8 +116,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("pass_the_hat"), name: "Pass the Hat", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
-    base: face(1, [block(6), ifPaired([raise])]),
-    upgraded: face(1, [block(6), raise, ifPaired([gainEnergy(1)])]),
+    base: face(1, [block({ base: 4, per: 4, of: paired })]),
+    upgraded: face(1, [block({ base: 4, per: 7, of: paired })]),
   },
   {
     // A Fixer card that drinks: cards kept in hand are never marked by Drunk.
@@ -142,8 +139,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("kickback"), name: "Kickback", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["key"],
-    base: habit(1, kickback(1)),
-    upgraded: habit(1, kickback(2)),
+    base: habit(1, kickback(gainEnergy(1))),
+    upgraded: habit(1, kickback(gainEnergy(1), draw(1))),
   },
   {
     id: cardId("cut_me_in"), name: "Cut Me In", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["lips", "key"],
