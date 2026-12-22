@@ -304,22 +304,22 @@ const megaphoneTurn: ModuleExample = {
   teaches: [],
   // A3 r1: Megaphone draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
   setup: room("guards", [W(1), W(2), card("Megaphone", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
-    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1")],
+    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1")],
   }),
   script: [
     play("Wait1"),
     play("Wait2"),
     // Its Loud lands on both guards.
     play("Megaphone"),
-    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
+    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand, and next turn they come back, besides your five`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * WAIT}/Surprise1`)),
     play("Bars1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
-    // Duck is left in his hand: each Wait For It pays for it as the turn ends.
+    // Duck is left in his hand: each Wait For It pays for it as the turn ends, and it comes back beside the next five.
     end(),
-    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
+    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Duck1", "Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
     // No Megaphone this turn: Surprise! is 5 and its Loud 1.
     play("Surprise3", "G2"),
     expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - 2 * WAIT - 6 - 1))),
