@@ -93,6 +93,7 @@ function runs(t, future) {
 const SIDES = ['up', 'down', 'east', 'west']
 function apart(t) {
   const box = (e) => e.getBoundingClientRect(), over = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+  const hits = []; for (const e of [...t.root.querySelectorAll('.tag.hit:not(.held)')].sort((a, b) => box(a).top - box(b).top)) { const b = box(e), by = Math.max(0, ...hits.filter((q) => over(b, q)).map((q) => q.bottom - b.top + 1)); e.style.translate = by ? `0 ${by.toFixed(0)}px` : ''; hits.push(box(e)) } // two bays hit, one beside the other
   const still = [...t.root.querySelectorAll('.tag:is(.chip,.hit)')].map(box), mid = t.scene.px(t.scene.flat(t.seen.me.at), t.scene.UP)[1]
   for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e), up = (b.top + b.bottom) / 2 < mid; let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
   const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-top > *, .tb-first:not(:empty)')].map(box)
@@ -100,7 +101,7 @@ function apart(t) {
   for (const e of all.sort((a, b) => !!b.querySelector('.now') - !!a.querySelector('.now'))) {
     const was = SIDES.find((c) => e.classList.contains(c)), at = was ? [was, ...SIDES.filter((c) => c !== was)] : [null, 'down', 'east', 'west'], h = e.offsetHeight + 3; let best = null
     const put = ([side, by]) => { e.classList.remove(...SIDES); if (side) e.classList.add(side); e.style.marginTop = by ? `${by}px` : '' }
-    for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h]]))]) {
+    for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h], [c, -2 * h]]))]) {
       put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 500 : 0)
       if (!best || bad < best.bad - 20) best = { spot, bad, b }; if (bad < 20) break
     }
@@ -119,7 +120,7 @@ function bay(t, me, c, v, hits = []) {
   const beside = [...v.foes, ...v.small.filter((q) => !q.rides)].some((q) => q.cells.some((w) => c.cells.some((d) => Math.abs(w[0] - d[0]) + Math.abs(w[1] - d[1]) <= 1))), to = sc.flat([c.at[0] - o * me.facing[1] * (beside ? 0.1 : 1.15), c.at[1] + o * me.facing[0] * (beside ? 0.1 : 1.15)])
   if (!beside) sc.high.line([at, to], 1.6, '#ffffff', 0.7, { y: 2 })
   const out = hits.some((h) => h.lost && h.card !== 'tug'), n = c.id && (c.n === null ? c.takes : c.n)
-  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? `<em>Tug, ${c.tug} ${c.tug === 1 ? 'hit' : 'hits'}</em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
+  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? `<em>Tug<s>,</s> ${c.tug}<s> ${c.tug === 1 ? 'hit' : 'hits'}</s></em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
 }
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
@@ -132,7 +133,7 @@ function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
   const under = gone?.why === 'crushed', off = !gone && next.gone.some((e) => e.id === q.id && e.why === 'left')
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : off ? 'breaks off' : q.fires === 1 ? '' : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
-  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : end ? `at her ${astern(t.seen.me, end.cell) ? 'stern' : 'bow'}: no card stops it` : lands.length && q.wake && 'in her wake: only a Tug stops it'), !gone && q.again && `hit for ${q.again}, and whole again`, (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', off && q.aims && 'then breaks off', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
+  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : end ? `at her ${astern(t.seen.me, end.cell) ? 'stern' : 'bow'}: no card stops it` : lands.length && q.wake && '<s>in her wake: </s>only a Tug stops it'), !gone && q.again && `hit for ${q.again}, and whole again`, (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', off && q.aims && 'then breaks off', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {
